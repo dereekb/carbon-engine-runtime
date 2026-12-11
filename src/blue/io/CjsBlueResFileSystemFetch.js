@@ -35,6 +35,10 @@ const RETRY_STATUSES = new Set([ 408, 429, 500, 502, 503, 504 ]);
  *
  * Modelled on: BlueResFileSystemRemote (blue/src/BlueResFileSystemRemote.h:9)
  */
+@meta.define({
+  name: "CjsBlueResFileSystemFetch",
+  interfaces: [ IBlueResFileSystem ]
+})
 export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
 {
   /** The protocols served: `res:` through the URL table, `http(s):` as they are. */
@@ -109,7 +113,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
   SetPath(prefix, urlBase)
   {
     const key = CjsBlueResFileSystemFetch._normalizePathPrefix(prefix);
-    if (!CjsBlueResFileSystemFetch.protocols.includes(key) || key === "http" || key === "https")
+    if (!this.constructor.protocols.includes(key) || key === "http" || key === "https")
     {
       throw new TypeError(`CjsBlueResFileSystemFetch does not map the protocol "${key}".`);
     }
@@ -508,8 +512,3 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
     });
   }
 }
-
-meta.define(CjsBlueResFileSystemFetch, {
-  name: "CjsBlueResFileSystemFetch",
-  interfaces: [ IBlueResFileSystem ]
-});

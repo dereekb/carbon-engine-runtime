@@ -31,7 +31,7 @@
 // - `md5`: bytes to a lowercase hex digest. Runtime computes no digests
 //   (`global/utils/resFile.js`), so a host that verifies supplies one.
 import { exposure as be } from "#be";
-import { type, meta } from "#schema";
+import { type } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { normalizeResPath } from "#utils/path";
 import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
@@ -40,48 +40,90 @@ import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
  * `RemoteFileCache` - a build's file index, and the downloads and local cache
  * it drives. One instance per build.
  */
+@be.define({
+  name: "RemoteFileCache",
+  // RemoteFileCache.h:12-13: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "server", be.READWRITE ],
+    [ be.ATTR, "backupServer", be.READWRITE ],
+    [ be.ATTR, "prefix", be.READWRITE ],
+    [ be.ATTR, "cacheFolder", be.READWRITE ],
+    [ be.ATTR, "registerDownloadErrors", be.READWRITE ],
+    [ be.ATTR, "primaryServerFailThreshold", be.READWRITE ],
+    [ be.ATTR, "bytesDownloaded", be.READ ],
+    [ be.ATTR, "filesDownloaded", be.READ ],
+    [ be.ATTR, "bytesCached", be.READ ],
+    [ be.ATTR, "filesCached", be.READ ],
+    [ be.ATTR, "filesUsedFromCache", be.READ ],
+    [ be.ATTR, "fullHeaderLogging", be.READWRITE ],
+    [ be.ATTR, "verifyContentsOnSave", be.READWRITE ],
+    [ be.ATTR, "verifyContentsOnLoad", be.READWRITE ],
+    [ be.METHOD, "DownloadFileIndex", be.WRAP ],
+    [ be.METHOD, "AddFileIndex", be.WRAP ],
+    [ be.METHOD, "GetStreamFromPath", be.WRAP, "GetStreamFromPathW" ],
+    [ be.METHOD, "FileExists", be.WRAP ],
+    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
+    [ be.METHOD, "ListDir", be.WRAP ],
+    [ be.METHOD, "RegisterOnServerFailedCallback", be.WRAP ]
+  ]
+})
 export class RemoteFileCache extends IRoot
 {
   /** Server, and optionally port, to get files from. */
+  @type.string
   server = "http://127.0.0.1:5000";
 
   /** Backup server to get files from when the download from `server` fails. Empty for none. */
+  @type.string
   backupServer = "";
 
   /** Prefix added to file names requested from the server. */
+  @type.string
   prefix = "/res/";
 
   /** Folder where downloaded files are cached. */
+  @type.wstring
   cacheFolder = "cache:/ResFiles";
 
   /** Whether to call the server-failed callback when a download from the primary server fails. */
+  @type.boolean
   registerDownloadErrors = true;
 
   /** Failures from the primary server before the backup server replaces it; -1 never. */
+  @type.int32
   primaryServerFailThreshold = 10;
 
   /** Bytes successfully downloaded from the server. */
+  @type.uint64
   bytesDownloaded = 0;
 
   /** Files successfully downloaded from the server. */
+  @type.uint32
   filesDownloaded = 0;
 
   /** Bytes successfully cached after download. */
+  @type.uint64
   bytesCached = 0;
 
   /** Files successfully cached after download. */
+  @type.uint32
   filesCached = 0;
 
   /** Files used from the cache rather than downloaded. */
+  @type.uint32
   filesUsedFromCache = 0;
 
   /** Log all headers received from the server on network problems. */
+  @type.boolean
   fullHeaderLogging = false;
 
   /** Verify downloaded contents against the md5 before caching them. */
+  @type.boolean
   verifyContentsOnSave = true;
 
   /** Verify cached contents against the md5 the first time they are used. */
+  @type.boolean
   verifyContentsOnLoad = true;
 
   /** @carbon */
@@ -341,6 +383,19 @@ export class RemoteFileCache extends IRoot
   }
 
   /**
+   * @adapted Browser delivery needs the indexed stored name without opening a native local cache file.
+   * Returns the index's stored name for browser filesystem delivery, without
+   * consulting or creating a local cache file. The parser retains the entry.
+   * @param {string|null} resPath Published res:/ index path, or null for a routing miss.
+   * @returns {string|null} Stored name, or null when the index has no entry.
+   */
+  GetStoredName(resPath)
+  {
+    const info = this._GetFileInfo(resPath);
+    return info === null ? null : info.cachedName;
+  }
+
+  /**
    * `GetLocallyCachedName` - where the file's bytes are cached, or the path
    * itself when the index does not list it (cpp:295-309).
    *
@@ -594,47 +649,3 @@ export class RemoteFileCache extends IRoot
     return count === -1 ? text.slice(start) : text.slice(start, start + count);
   }
 }
-
-meta.decorateField(RemoteFileCache, "server", type.string);
-meta.decorateField(RemoteFileCache, "backupServer", type.string);
-meta.decorateField(RemoteFileCache, "prefix", type.string);
-meta.decorateField(RemoteFileCache, "cacheFolder", type.wstring);
-meta.decorateField(RemoteFileCache, "registerDownloadErrors", type.boolean);
-meta.decorateField(RemoteFileCache, "primaryServerFailThreshold", type.int32);
-meta.decorateField(RemoteFileCache, "bytesDownloaded", type.uint64);
-meta.decorateField(RemoteFileCache, "filesDownloaded", type.uint32);
-meta.decorateField(RemoteFileCache, "bytesCached", type.uint64);
-meta.decorateField(RemoteFileCache, "filesCached", type.uint32);
-meta.decorateField(RemoteFileCache, "filesUsedFromCache", type.uint32);
-meta.decorateField(RemoteFileCache, "fullHeaderLogging", type.boolean);
-meta.decorateField(RemoteFileCache, "verifyContentsOnSave", type.boolean);
-meta.decorateField(RemoteFileCache, "verifyContentsOnLoad", type.boolean);
-be.define({
-  name: "RemoteFileCache",
-  // RemoteFileCache.h:12-13: the C++ base list, in Carbon's order.
-  inherit: [ IRoot ],
-  members: [
-    [ be.ATTR, "server", be.READWRITE ],
-    [ be.ATTR, "backupServer", be.READWRITE ],
-    [ be.ATTR, "prefix", be.READWRITE ],
-    [ be.ATTR, "cacheFolder", be.READWRITE ],
-    [ be.ATTR, "registerDownloadErrors", be.READWRITE ],
-    [ be.ATTR, "primaryServerFailThreshold", be.READWRITE ],
-    [ be.ATTR, "bytesDownloaded", be.READ ],
-    [ be.ATTR, "filesDownloaded", be.READ ],
-    [ be.ATTR, "bytesCached", be.READ ],
-    [ be.ATTR, "filesCached", be.READ ],
-    [ be.ATTR, "filesUsedFromCache", be.READ ],
-    [ be.ATTR, "fullHeaderLogging", be.READWRITE ],
-    [ be.ATTR, "verifyContentsOnSave", be.READWRITE ],
-    [ be.ATTR, "verifyContentsOnLoad", be.READWRITE ],
-    [ be.METHOD, "DownloadFileIndex", be.WRAP ],
-    [ be.METHOD, "AddFileIndex", be.WRAP ],
-    [ be.METHOD, "GetStreamFromPath", be.WRAP, "GetStreamFromPathW" ],
-    [ be.METHOD, "FileExists", be.WRAP ],
-    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
-    [ be.METHOD, "ListDir", be.WRAP ],
-    [ be.METHOD, "RegisterOnServerFailedCallback", be.WRAP ]
-  ]
-})(RemoteFileCache);
-

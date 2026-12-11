@@ -361,3 +361,20 @@ test("bounded fetch still distinguishes absence from416 and other request errors
     else assert.equal(await promise,null);
   }
 });
+
+test("Fetch subclasses map only their declared protocol without changing base declarations", async () =>
+{
+  const Source = class extends CjsBlueResFileSystemFetch
+  {
+    static protocols = ["app"];
+  };
+  const calls = [];
+  const source = new Source({paths:{app:"https://app.example/root/"}, fetch:async url => { calls.push(url); return new Response("ok"); }});
+  const paths = new BluePaths();
+  paths.RegisterFileSystem(source);
+  assert.equal((await paths.GetStreamFromPath("app:/a.txt", {accept:[TEXT]})).data, "ok");
+  assert.equal(source.FileExists("app:/a.txt"), false);
+  assert.throws(() => source.SetPath("res", "https://wrong.example/"), /does not map/u);
+  assert.deepEqual(CjsBlueResFileSystemFetch.protocols, ["res", "http", "https"]);
+  assert.deepEqual(calls, ["https://app.example/root/a.txt"]);
+});

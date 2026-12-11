@@ -115,6 +115,7 @@ export const DefaultConfiguration = {
   // CjsTriDeviceResources.resourceIdleRule and .resourceSweepInterval, whose fields hold the defaults.
   deviceResources: {},
 
+  fileSources: {},
   paths: {},
   // Where writers write (CjsBlueResOutputs), as `paths` says where reads come from.
   outputs: {},

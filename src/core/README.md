@@ -26,6 +26,29 @@ settings change through `cjs.blue.settings` and file systems through
 `cjs.blue.paths`; there is no configuration readback. `Shutdown` ends Trinity, the
 backend and the audio; Blue's services stay alive.
 
+`fileSources` is a flat startup section, for example:
+
+```js
+await cjs.Initialize({ fileSources: { res: [
+  { root: "https://files.example/overrides/" },
+  { root: "https://files.example/stored/", indices: ["https://indices.example/resfileindex.txt"] }
+] } });
+```
+
+Each entry registers one filesystem, in array order. Roots and index locations
+are complete HTTP(S) URLs. A source without `indices` reads by logical path and
+reports no files through `FileExists`. An indexed source reads each index in
+order, with later entries replacing earlier entries for the same path, and reads
+bytes at its root plus the stored name. Published index paths remain `res:/`;
+the filesystem maps a configured protocol to that vocabulary. Index loading
+finishes before Blue and the domain roots start. `AcquireBackend` validates the
+same option but does not load indices or register filesystems.
+
+The host supplies already-composed indices. Library does not rebuild overlays,
+resource groups or appfileindex, and `fileSources` has no byte-storage option.
+Existing host filesystems and their storage setup stay on `blue.paths`.
+Startup failure propagates without rolling back earlier registrations.
+
 The library's SOF door reads its catalogue lazily by default: its start reads
 generic.black, and each DNA fetches only the records it needs, through resMan.
 `Fetch` routes DNA to `cjs.sof` and everything else to resMan; `awaitResources`

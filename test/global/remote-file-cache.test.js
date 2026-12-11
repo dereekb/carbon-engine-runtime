@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 
-import { BlueResFileSystemRemote, BluePaths, RemoteFileCache } from "../../npm/dist/blue/index.js";
+import { BlueResFileSystemRemote, BluePaths, RemoteFileCache, CjsBlueResFileSystemFetch, IBlueResFileSystem } from "../../npm/dist/blue/index.js";
 import { normalizeResPath } from "../../npm/dist/global/utils/index.js";
 import { localFileSystem } from "../support/localFileSystem.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
@@ -222,4 +223,147 @@ test("GetStreamFromPathW is Carbon's method, exposed as GetStreamFromPath (Remot
   assert.equal(row.macro, "MAP_METHOD_AND_WRAP");
   assert.equal(row.name, "GetStreamFromPath");
   assert.equal(MarkerTag("RemoteFileCache", row.key), "adapted");
+});
+
+/** A concrete Fetch-backed indexed filesystem, with its declared source protocol. */
+function indexedSource(protocol, fetch)
+{
+  const FetchSource = class extends CjsBlueResFileSystemFetch
+  {
+    static protocols = [protocol];
+  };
+  const RemoteSource = class extends BlueResFileSystemRemote
+  {
+    static protocols = [protocol];
+  };
+  const transport = new FetchSource({fetch, retries:0, paths:{[protocol]:"https://bytes.example/root/"}});
+  const cache = new RemoteFileCache();
+  return {transport, cache, fileSystem:new RemoteSource(cache, transport)};
+}
+
+test("indexed browser sources load full URLs sequentially and later index entries replace earlier ones", async () =>
+{
+  const calls = [];
+  const {cache, fileSystem} = indexedSource("res", async url =>
+  {
+    calls.push(url);
+    if (url === "https://first-index.example/A.txt") return new Response("res:/a.bin,old.bin,old,1\n");
+    if (url === "https://second-index.example/B.txt")
+    {
+      assert.equal(cache.GetStoredName("res:/a.bin"), "old.bin", "first index was applied before reading the second");
+      return new Response("res:/a.bin,Case/Stored.bin,new,2\n");
+    }
+    assert.equal(url, "https://bytes.example/root/Case/Stored.bin");
+    return new Response(Uint8Array.of(9,10));
+  });
+  await fileSystem.LoadIndices(["https://first-index.example/A.txt", "https://second-index.example/B.txt"]);
+  assert.equal(cache.GetStoredName("res:/a.bin"), "Case/Stored.bin");
+  assert.equal(cache.GetStoredName("res:/absent.bin"), null);
+  assert.equal(fileSystem.FileExists("res:/a.bin"), true);
+  assert.equal(fileSystem.ResolvePathW("res:/a.bin"), "https://bytes.example/root/Case/Stored.bin");
+  assert.deepEqual(Array.from((await fileSystem.GetStreamFromPath("res:/a.bin", {form:"bytes"})).data), [9,10]);
+  assert.deepEqual(calls, ["https://first-index.example/A.txt", "https://second-index.example/B.txt", "https://bytes.example/root/Case/Stored.bin"]);
+});
+
+test("indexed source protocols stay isolated for existence directories and byte reads", async () =>
+{
+  const calls = [];
+  const {cache, fileSystem} = indexedSource("app", async url => { calls.push(url); return new Response(Uint8Array.of(3)); });
+  cache.AddFileIndex("res:/folder/a.black,Case/A.red,hash,1\n");
+  const paths = new BluePaths();
+  paths.RegisterFileSystem(fileSystem);
+  assert.equal(paths.FileExists("app:/folder/a.red"), true);
+  assert.equal(paths.FileExists("res:/folder/a.red"), false);
+  assert.equal(paths.FileExists("other:/folder/a.red"), false);
+  assert.equal(paths.IsDirectory("app:/folder"), true);
+  assert.equal(paths.IsDirectory("res:/folder"), false);
+  assert.deepEqual([...paths.GetDirectoryContents("app:/folder")], ["a.red"]);
+  assert.deepEqual([...paths.GetDirectoryContents("res:/folder")], []);
+  assert.equal(await fileSystem.GetStreamFromPath("other:/folder/a.red", {form:"bytes"}), null);
+  assert.equal(fileSystem.ResolvePathW("other:/folder/a.red"), null);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(Array.from((await paths.GetStreamFromPath("app:/folder/a.red", {accept:["bytes"]})).data), [3]);
+  assert.deepEqual(calls, ["https://bytes.example/root/Case/A.red"], "stored address is not rewritten as a logical .red path");
+});
+
+test("indexed browser reads forward the exact request and preserve partial response coverage", async t =>
+{
+  const controller = new AbortController();
+  const request = {form:"bytes", offset:4, byteLength:3, signal:controller.signal};
+  const {cache, transport, fileSystem} = indexedSource("res", async (url, options) =>
+  {
+    assert.equal(url, "https://bytes.example/root/Stored.bin");
+    assert.equal(options.headers.Range, "bytes=4-6");
+    return new Response(Uint8Array.of(4,5,6), {status:206, headers:{"Content-Range":"bytes 4-6/20"}});
+  });
+  cache.AddFileIndex("res:/a.bin,Stored.bin,hash,20\n");
+  const read = transport.GetStreamFromPath;
+  t.mock.method(transport, "GetStreamFromPath", function(path, actual)
+  {
+    assert.equal(actual, request);
+    return read.call(this, path, actual);
+  });
+  const result = await fileSystem.GetStreamFromPath("res:/a.bin", request);
+  assert.deepEqual(result, {form:"bytes", data:Uint8Array.of(4,5,6), offset:4, totalByteLength:20});
+});
+
+test("indexed browser whole200 range fallback stays complete for BufferRes slicing", async () =>
+{
+  const {cache, fileSystem} = indexedSource("res", async () => new Response(Uint8Array.of(1,2,3,4)));
+  cache.AddFileIndex("res:/a.bin,stored.bin,hash,4\n");
+  assert.deepEqual(await fileSystem.GetStreamFromPath("res:/a.bin", {form:"bytes", offset:1, byteLength:2}),
+    {form:"bytes", data:Uint8Array.of(1,2,3,4), offset:0, totalByteLength:4, rangeIgnored:true});
+});
+
+test("indexed browser misses do not use native cache and only absent transport results fall through", async t =>
+{
+  let status = 404;
+  let calls = 0;
+  const {cache, fileSystem} = indexedSource("res", async () => { calls++; return new Response(null, {status}); });
+  t.mock.method(cache, "GetStreamFromPath", () => assert.fail("browser delivery must not enter the native host cache"));
+  cache.AddFileIndex("res:/a.bin,stored.bin,hash,1\n");
+  assert.equal(await fileSystem.GetStreamFromPath("res:/not-indexed.bin", {form:"bytes"}), null);
+  assert.equal(calls, 0);
+  assert.equal(await fileSystem.GetStreamFromPath("res:/a.bin", {form:"bytes"}), null);
+  status = 401;
+  await assert.rejects(fileSystem.GetStreamFromPath("res:/a.bin", {form:"bytes"}), error => error.code === "CJS_RESOURCE_FETCH_FAILED" && error.status === 401);
+  assert.equal(calls, 2);
+});
+
+test("indexed browser cancellation preserves the caller reason without cache fallback", async t =>
+{
+  const {cache, fileSystem} = indexedSource("res", async () => assert.fail("already aborted request cannot fetch"));
+  t.mock.method(cache, "GetStreamFromPath", () => assert.fail("cancellation cannot fall back to the native cache"));
+  cache.AddFileIndex("res:/a.bin,stored.bin,hash,1\n");
+  const controller = new AbortController();
+  const reason = new Error("synthetic source cancellation");
+  controller.abort(reason);
+  await assert.rejects(fileSystem.GetStreamFromPath("res:/a.bin", {form:"bytes", signal:controller.signal}), error => error === reason);
+});
+
+test("missing full index fails before a later index is read", async () =>
+{
+  const calls = [];
+  const {fileSystem} = indexedSource("res", async url => { calls.push(url); return new Response(null, {status:404}); });
+  await assert.rejects(fileSystem.LoadIndices(["https://indices.example/missing.txt", "https://indices.example/later.txt"]),
+    /^Error: File index does not exist: https:\/\/indices.example\/missing.txt$/u);
+  assert.deepEqual(calls, ["https://indices.example/missing.txt"]);
+});
+
+test("filesystem metadata and native cache field rows remain registered", () =>
+{
+  const cache = new RemoteFileCache();
+  const remote = new BlueResFileSystemRemote(cache);
+  const fetch = new CjsBlueResFileSystemFetch({fetch:async () => new Response()});
+  for (const [Class, instance] of [[BlueResFileSystemRemote, remote], [CjsBlueResFileSystemFetch, fetch]])
+  {
+    assert.equal(ClassInfo.exposeToBlue(Class).classId, Class.name);
+    assert.equal(BeClasses.DynamicCast(instance, IBlueResFileSystem), instance);
+  }
+  const {fieldRow} = classRows(ClassInfo);
+  for (const key of ["server", "backupServer", "prefix", "cacheFolder", "registerDownloadErrors", "primaryServerFailThreshold",
+    "bytesDownloaded", "filesDownloaded", "bytesCached", "filesCached", "filesUsedFromCache", "fullHeaderLogging",
+    "verifyContentsOnSave", "verifyContentsOnLoad"])
+    assert.equal(fieldRow(RemoteFileCache, key).key, key);
+  assert.equal(methodRow(RemoteFileCache, "GetStoredName"), null, "browser lookup adds no native exposed method");
 });

@@ -1,4 +1,4 @@
-import { blue } from "../blue/index.js";
+import { blue, RemoteFileCache, BlueResFileSystemRemote, CjsBlueResFileSystemFetch } from "../blue/index.js";
 import { BeClasses } from "../blue/exposure/classes/registry.js";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
@@ -110,12 +110,14 @@ export class CjsLibrary
    * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
    * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
    * @param {string[]} [options.preference] Legacy candidate order, mapped to `backends.given` and `request`.
+   * @param {object} [options.fileSources={}] Protocols mapped to ordered `{ root, indices? }` source arrays.
    * @returns {Promise<CjsLibrary>} This library.
    */
   async Initialize({ canvas, alphaMode, shaderModel, preference, ...configuration } = {})
   {
     const configured = await this.backend.Acquire({ canvas, alphaMode, shaderModel, preference, configuration: RequestedConfiguration(configuration) });
     this._ApplyConfiguration(configured);
+    await this._RegisterFileSources(configured.fileSources);
     this.backend.ConfigureTextureLoads(blue.resMan);
     await blue.Initialize();
 
@@ -132,6 +134,42 @@ export class CjsLibrary
     await this.character.Initialize();
     blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
     return this;
+  }
+
+  /**
+   * Registers each configured source in order, after loading its indices in order.
+   * @adapted Browser hosts provide URL roots and complete index locations before Blue startup.
+   * @param {object} fileSources Protocols mapped to ordered source descriptions.
+   * @returns {Promise<void>} Resolves when every source is registered.
+   */
+  async _RegisterFileSources(fileSources)
+  {
+    for (const [protocol, sources] of Object.entries(fileSources))
+    {
+      const FetchFileSystem = class extends CjsBlueResFileSystemFetch
+      {
+        static protocols = [protocol];
+      };
+      const RemoteFileSystem = class extends BlueResFileSystemRemote
+      {
+        static protocols = [protocol];
+      };
+      for (const source of sources)
+      {
+        const fetchFileSystem = new FetchFileSystem();
+        fetchFileSystem.SetPath(protocol, source.root);
+        if (source.indices === undefined)
+        {
+          blue.paths.RegisterFileSystem(fetchFileSystem);
+        }
+        else
+        {
+          const remoteFileSystem = new RemoteFileSystem(new RemoteFileCache(), fetchFileSystem);
+          await remoteFileSystem.LoadIndices(source.indices);
+          blue.paths.RegisterFileSystem(remoteFileSystem);
+        }
+      }
+    }
   }
 
   /**

@@ -69,6 +69,12 @@ export function ValidateConfiguration(configuration)
       }
       else if (section === "imageHandlers") valid = typeof value === "function";
       else if (section === "resourceConstructors") valid = typeof value === "function" || !!BeClasses.DynamicCast(value, IBlueDynamicResourceConstructor);
+      else if (section === "fileSources")
+        valid = /^[a-z][a-z0-9+.-]*$/u.test(key) && key !== "http" && key !== "https"
+          && Array.isArray(value) && value.every(source => plain(source)
+            && Object.keys(source).every(name => name === "root" || name === "indices")
+            && isFileSourceUrl(source.root)
+            && (source.indices === undefined || (Array.isArray(source.indices) && source.indices.every(isFileSourceUrl))));
       else if (section === "paths") valid = !!BeClasses.DynamicCast(value, IBlueResFileSystem);
       else if (section === "outputs") valid = !!BeClasses.DynamicCast(value, ICjsBlueResOutput);
       else if (section === "settings") valid = ["string", "boolean", "number"].includes(typeof value)
@@ -102,4 +108,10 @@ export function ValidateConfiguration(configuration)
       if (!valid) throw new TypeError(`Invalid configuration entry: ${section}.${key}`);
     }
   }
+}
+
+/** Whether a configured source location is a complete HTTP(S) URL. */
+function isFileSourceUrl(value)
+{
+  return typeof value === "string" && URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);
 }
