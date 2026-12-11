@@ -71,7 +71,7 @@ export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
    * @param {object[]} outputs Temporary outputs (TempOutput).
    * @param {number} realTime Real time (Be::Time).
    * @param {number} simTime Simulation time (Be::Time).
-   * @param {object} rootTimer Profile timer (Tr2ProfileTimer).
+   * @param {import("../../core/Tr2ProfileTimer.js").Tr2ProfileTimer} rootTimer The root profile timer, handed to the background.
    * @param {Tr2RenderContext} renderContext Render context.
    * @throws {Error} Always.
    * @carbon

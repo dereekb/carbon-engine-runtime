@@ -44,8 +44,8 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
    * Validates and executes the owned render-node contract. The runtime render
    * context records Carbon's failure clear as engine-consumable intents.
    *
-   * @adapted dimension spans contain JS value records and the unported
-   *   profile timer is null. The destination is the underlying texture, as in
+   * @adapted dimension spans contain JS value records. The destination is the
+   *   underlying texture, and the node's root timer is this step's, as in
    *   Tr2StepExecuteRenderNode.cpp:35-49.
    * @carbon
    */
@@ -90,7 +90,7 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
       return TriRenderStep.Result.RS_FAILED;
     }
 
-    this.node.Execute([target.GetRenderTarget()], [], realTime, simTime, null, renderContext);
+    this.node.Execute([target.GetRenderTarget()], [], realTime, simTime, this._timer, renderContext);
     return TriRenderStep.Result.RS_OK;
   }
 

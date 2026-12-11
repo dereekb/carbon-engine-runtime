@@ -64,6 +64,8 @@ export class TriRenderStep extends IRoot
    * Before Execute, as the owning job calls it: a GPU marker named for the step, or its class when it has no name, then
    * the step's timer starts (TriRenderStep.cpp:39-53).
    *
+   * @adapted the step renews its timer before starting it: our device resources register on use, where Carbon's
+   *   register when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
    * @param {object} renderContext The render context.
    * @returns {void}
    * @carbon
@@ -71,6 +73,7 @@ export class TriRenderStep extends IRoot
   BeginExecute(renderContext)
   {
     renderContext.GetRenderContextAL().AddGpuMarker(this.name === "" ? this.ClassType().classId : this.name);
+    this._timer.KeepAlive();
     this._timer.Begin(renderContext);
   }
 

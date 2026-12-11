@@ -66,6 +66,8 @@ import "#consts/renderContext/formats";
 import { trinity } from "../../CjsTrinity.js";
 import { ITr2Scene } from "../../core/ITr2Scene.js";
 
+/** @typedef {import("../../core/Tr2ProfileTimer.js").Tr2ProfileTimer} Tr2ProfileTimer */
+
 /**
  * Carbon's default m_settings (EveSpaceSceneRenderDriver.h:46-65): the flat
  * Settings attributes below take their defaults from it, so the record and the
@@ -676,10 +678,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   _upscalingContext = null;
 
   /**
-   * m_timers (h:155-168): one profile timer per frame section, embedded by value.
+   * m_timers (h:156-169 at trinity 2387352d): one profile timer per frame section, embedded by value.
    *
    * @carbon
    */
+  @type.object.embed("EveSpaceSceneRenderDriverTimers")
   _timers = new EveSpaceSceneRenderDriverTimers();
 
   /** Carbon's Tr2Renderer is static; ours is an instance, prepared per context. */
@@ -861,6 +864,52 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
+   * Starts timing a section of the frame under the root timer: while the root captures CPU or GPU time, the
+   * section's timer is named `<root stat name>/<name>`, captures what the root captures, and begins; otherwise it
+   * captures nothing. Carbon's TimeSection constructor (EveSpaceSceneRenderDriver.cpp:76-92 at trinity 2387352d);
+   * the struct is local to that file, so it is two statics here, with `_TimeSectionStop` for its Stop and
+   * destructor.
+   *
+   * @adapted the section's timer is renewed before it begins: our device resources register on use, where
+   *   Carbon's register when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
+   * @param {Tr2ProfileTimer} timer The section's timer.
+   * @param {string} name The section's name.
+   * @param {Tr2ProfileTimer} rootTimer The root timer.
+   * @param {object} renderContext The render context.
+   * @returns {boolean} Whether the section began, for `_TimeSectionStop`.
+   */
+  static _TimeSection(timer, name, rootTimer, renderContext)
+  {
+    if (rootTimer.GetCaptureCpuTime() || rootTimer.GetCaptureGpuTime())
+    {
+      timer.SetStatName(rootTimer.GetStatName() + "/" + name);
+      timer.SetCaptureCpuTime(rootTimer.GetCaptureCpuTime());
+      timer.SetCaptureGpuTime(rootTimer.GetCaptureGpuTime());
+      timer.KeepAlive();
+      timer.Begin(renderContext);
+      return true;
+    }
+
+    timer.SetCaptureCpuTime(false);
+    timer.SetCaptureGpuTime(false);
+    return false;
+  }
+
+  /**
+   * Ends a section `_TimeSection` began: TimeSection's Stop and destructor (EveSpaceSceneRenderDriver.cpp:97-112 at
+   * trinity 2387352d).
+   *
+   * @param {Tr2ProfileTimer} timer The section's timer.
+   * @param {boolean} began What `_TimeSection` returned.
+   * @param {object} renderContext The render context.
+   * @returns {void}
+   */
+  static _TimeSectionStop(timer, began, renderContext)
+  {
+    if (began) timer.End(renderContext);
+  }
+
+  /**
    * Drives one frame of a space scene into its destination.
    *
    * Run through a TriRenderJob containing Tr2StepExecuteRenderNode, which
@@ -873,10 +922,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * Rendering-disabled is not a no-op in Carbon either: the scene still
    * updates, so simulation keeps running while nothing is drawn (cpp:408-419).
    *
-   * Waiting: Carbon brackets eleven sections with TimeSection over m_timers
-   * (cpp:72-114, 478-612). Tr2ProfileTimer (Tr2ProfileTimer.h:7-41) is not
-   * ported, and the render-job step hands this driver no root timer, so the
-   * sections are not timed; see EveSpaceSceneRenderDriverTimers.
+   * Each section of the frame is timed under the root timer, as Carbon's
+   * TimeSections over m_timers (cpp:480-628 at trinity 2387352d); Render3dUI is
+   * not ported, so its section is not.
    *
    * @adapted the scene's CPU gather is split across driver and scene methods;
    *   named outputs and 3D UI remain unported. A null destination is retained
@@ -885,7 +933,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @carbon
    */
 
-  Execute(destinations = null, _outputs = null, realTime = 0, simTime = 0, rootTimer = null, renderContext = null)
+  Execute(destinations = null, _outputs = null, realTime = 0, simTime = 0, rootTimer, renderContext = null)
   {
     if (this._destroyed || !renderContext || !this.scene || !(this.camera || (this.view && this.projection))) return false;
 
@@ -972,7 +1020,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // own update reads this frame's view (cpp:476 -> 479).
       this._SetCameraToRenderer(renderContext);
 
+      const updateSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.update, "Update", rootTimer, renderContext);
       this.scene.Update(realTime, simTime);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.update, updateSection, renderContext);
       this.UpdateGpuParticleSystem(renderContext);
 
       // THE SCENE DEPTH IS A GLOBAL, "DepthMap" (cpp:494): TAA, the circle of
@@ -994,7 +1044,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // when the setting is on and anything was drawn.
       if (offscreen) offscreen.distortion = this._GetDistortionMapIfNeeded(offscreen.size);
 
-      const submitted = this._RenderMainPass(renderContext, offscreen);
+      const submitted = this._RenderMainPass(renderContext, offscreen, rootTimer);
 
       if (offscreen?.distortion && this.enableDistortion && offscreen.hasDistortion)
       {
@@ -1033,14 +1083,18 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       }
 
       // EndRender's last-frame store, handed back out to this driver (cpp:597-598).
+      const endRenderSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.endRender, "EndRender", rootTimer, renderContext);
       this.scene.EndRender(renderContext);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.endRender, endRenderSection, renderContext);
       mat4.copy(this._viewLast, this.scene.viewLast);
       mat4.copy(this._projectionLast, this.scene.projectionLast);
 
       if (offscreen)
       {
         handedOff = true;
+        const postProcessSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.postProcess, "PostProcess", rootTimer, renderContext);
         this._PostProcess(target, offscreen, renderContext);
+        EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.postProcess, postProcessSection, renderContext);
       }
 
       return submitted;
@@ -1180,10 +1234,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *   RenderMainPass batches are submitted here through the JS batch manager.
    * @param {object} renderContext Recording render context.
    * @param {object|null} offscreen The scene's borrowed targets, if any.
+   * @param {Tr2ProfileTimer} rootTimer The root timer its sections are timed under.
    * @returns {boolean} Whether anything was submitted.
    */
-  _RenderMainPass(renderContext, offscreen)
+  _RenderMainPass(renderContext, offscreen, rootTimer)
   {
+    // BeginRender's section (cpp:489-506 at trinity 2387352d): the light manager and the scene's BeginRender.
+    const beginRenderSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.beginRender, "BeginRender", rootTimer, renderContext);
+
     // BeginRender's CPU half, in the order EveSpaceScene's own contract gives.
     // Carbon returns from the whole of BeginRender for an undisplayed scene
     // (EveSpaceScene.cpp:1306-1310); the scene-side tail checks it again.
@@ -1275,11 +1333,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // after the gather and lights and BEFORE the batches are drawn. RenderBatches
     // draws immediately - Carbon's shape - so the blocks must be bound here.
     this.scene.BeginRender(this.enableDistortion, renderContext);
+    EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.beginRender, beginRenderSection, renderContext);
 
     // The reflection probe's cube faces, right after BeginRender (cpp:491-494). Lens flares go into them at ULTRA
     // quality (cpp:846).
     const lensflares = EveSpaceScene.lensflaresInReflections && this.reflectionQuality === ReflectionQuality.ULTRA;
+    const reflectionsSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.reflections, "RenderReflections", rootTimer, renderContext);
     this.scene.RenderReflectionPass(this._gpuResourcePool, renderContext, this._renderer, lensflares);
+    EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.reflections, reflectionsSection, renderContext);
 
     // THE BACKGROUND PASS (cpp:502-511): the nebula and the rest of the
     // background, into the scene colour before the depth pass, with the
@@ -1287,7 +1348,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // applied at once, and the depth buffer rebound.
     if (offscreen)
     {
+      const backgroundSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.background, "BackgroundPass", rootTimer, renderContext);
       const hasBackgroundDistortionBatches = this.scene.RenderBackgroundPass(offscreen.depth.Get(), offscreen.distortion?.Get() ?? null, offscreen.velocity?.Get() ?? null, renderContext, this._renderer);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.background, backgroundSection, renderContext);
       if (this.enableDistortion && hasBackgroundDistortionBatches && offscreen.distortion)
       {
         this._ApplyDistortion(offscreen.color.Get(), offscreen.distortion.Get(), renderContext);
@@ -1303,7 +1366,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       offscreen.normal = this._GetNormalMapIfNeeded(offscreen.size);
       offscreen.customStencil = this._GetCustomStencilMapIfNeeded(offscreen.size);
+      const depthPassSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.depthPass, "DepthPass", rootTimer, renderContext);
       this.scene.RenderDepthPass(offscreen.depth.Get(), offscreen.normal?.Get() ?? null, offscreen.customStencil?.Get() ?? null, renderContext, this.depthPassTechnique, map);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.depthPass, depthPassSection, renderContext);
     }
 
     this._normalMapReference.SetTexture(offscreen?.normal?.Get() ?? null);
@@ -1337,11 +1402,22 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     // SHADOWS (cpp:529-532), after the depth pass: the cascaded shadow map and
     // its screen-space factor, held until the frame ends.
-    if (offscreen) offscreen.shadows = this.scene.RenderShadows(offscreen.depth.Get(), offscreen.normal?.Get() ?? null, this._gpuResourcePool, renderContext, this._renderer);
+    if (offscreen)
+    {
+      const shadowsSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.shadows, "Shadows", rootTimer, renderContext);
+      offscreen.shadows = this.scene.RenderShadows(offscreen.depth.Get(), offscreen.normal?.Get() ?? null, this._gpuResourcePool, renderContext, this._renderer);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.shadows, shadowsSection, renderContext);
+    }
 
     // SSAO (cpp:534-537), after the shadows and before the main pass samples
     // SSAOMap.
-    if (offscreen) this._RegisterSSAOMap(this._RenderSSAO(offscreen.depth.Get(), offscreen.normal?.Get() ?? null, renderContext));
+    if (offscreen)
+    {
+      const ssaoSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ssao, "SSAO", rootTimer, renderContext);
+      const ssao = this._RenderSSAO(offscreen.depth.Get(), offscreen.normal?.Get() ?? null, renderContext);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ssao, ssaoSection, renderContext);
+      this._RegisterSSAOMap(ssao);
+    }
 
     // The light lists, against this frame's depth read-only (cpp:539-546).
     if (offscreen && lightManager)
@@ -1360,6 +1436,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     const opaque = offscreen?.opaque?.Get() ?? null;
     const esm = renderContext.GetEffectStateManager();
     let submitted;
+
+    // The main pass's section (cpp:569-572 at trinity 2387352d), around EveSpaceScene::RenderMainPass.
+    const mainPassSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.mainPass, "MainPass", rootTimer, renderContext);
 
     // EveSpaceScene::RenderMainPass's managed-rendering span (cpp:2713, :2789),
     // around the whole main pass as Carbon's is.
@@ -1479,6 +1558,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       esm.EndManagedRendering();
     }
+    EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.mainPass, mainPassSection, renderContext);
 
     // cpp:557 - the shadow globals are emptied after the main pass.
     if (offscreen?.shadows) EveSpaceScene.registerWithVariableStore(EveSpaceSceneRenderDriver._noShadowResources, this._gpuResourcePool);

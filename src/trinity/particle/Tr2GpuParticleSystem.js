@@ -38,6 +38,7 @@ import { Tr2EffectStateManager } from "../shader/Tr2EffectStateManager.js";
 import { MAX_TURBULENCE_LENGTH, Tr2GpuParticleSystemEmitterParamsGpu } from "./Tr2GpuParticleSystemEmitterParamsGpu.js";
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { Tr2GpuParticleSystemNoCompute } from "./Tr2GpuParticleSystemNoCompute.js";
+import { Tr2ProfileTimer } from "../core/Tr2ProfileTimer.js";
 
 /** Carbon DEFAULT_MAX_PARTICLES (cpp:19). */
 const DEFAULT_MAX_PARTICLES = 1024 * 1024;
@@ -367,6 +368,38 @@ export class Tr2GpuParticleSystem extends IInitialize
    */
   _variableStore = new Tr2VariableStore();
 
+  /**
+   * m_emitTimer (h:273): times EmitParticles on the GPU.
+   *
+   * @carbon
+   */
+  @type.object.embed("Tr2ProfileTimer")
+  _emitTimer = new Tr2ProfileTimer();
+
+  /**
+   * m_updateTimer (h:274): times RunSimulation on the GPU.
+   *
+   * @carbon
+   */
+  @type.object.embed("Tr2ProfileTimer")
+  _updateTimer = new Tr2ProfileTimer();
+
+  /**
+   * m_sortTimer (h:275): times Sort on the GPU.
+   *
+   * @carbon
+   */
+  @type.object.embed("Tr2ProfileTimer")
+  _sortTimer = new Tr2ProfileTimer();
+
+  /**
+   * m_renderTimer (h:276): times Render on the GPU.
+   *
+   * @carbon
+   */
+  @type.object.embed("Tr2ProfileTimer")
+  _renderTimer = new Tr2ProfileTimer();
+
   /** The emit constants: prefix plus EMITS_PER_DISPATCH emitters. */
   _emitData = new Uint8Array(EMITTER_CB_PREFIX_SIZE + EMITS_PER_DISPATCH * EMITTER_GPU_SIZE);
 
@@ -422,8 +455,8 @@ export class Tr2GpuParticleSystem extends IInitialize
   static scratch = { words4_0: new Uint32Array(4), vec4_0: vec4.create() };
 
   /**
-   * Carbon's constructor (cpp:79-104): the buffers and their variables, then
-   * the default capacity.
+   * Carbon's constructor (cpp:79-104): the buffers and their variables, the
+   * default capacity, then GPU time captured by all four timers.
    *
    * Infrastructure, one per scene: on Carbon's registry from here to `Destruct`, as the
    * Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13), and never
@@ -436,6 +469,11 @@ export class Tr2GpuParticleSystem extends IInitialize
     this.InitializeBuffers();
     this.RegisterVariables();
     this.SetMaxParticles(this.maxParticles);
+
+    this._emitTimer.SetCaptureGpuTime(true);
+    this._updateTimer.SetCaptureGpuTime(true);
+    this._sortTimer.SetCaptureGpuTime(true);
+    this._renderTimer.SetCaptureGpuTime(true);
   }
 
   /**
@@ -450,7 +488,7 @@ export class Tr2GpuParticleSystem extends IInitialize
    * Carbon: ~Tr2GpuParticleSystem (trinity/trinity/Particle/Tr2GpuParticleSystem.cpp:106-119).
    * @adapted Explicit Destroy releases by-value constant-buffer shares (Tr2GpuParticleSystem.h:241-245); the graph dispatches base teardown.
    * @adapted The existing no-compute backend owns extra rendering resources, released through its private helper.
-   * @adapted Native reference buffers/effects (h:146-176) remain shared; CPU emitter records (h:225-237) need no active release. Profile timers (h:273-276) are not acquired in JS.
+   * @adapted Native reference buffers/effects (h:146-176) remain shared; CPU emitter records (h:225-237) need no active release.
    * @returns {void}
    */
   _Destructor()
@@ -783,9 +821,11 @@ export class Tr2GpuParticleSystem extends IInitialize
 
   /**
    * Carbon RunSimulation (cpp:411-454): the update constants, the counter
-   * reset technique, then the update kernel over the whole capacity.
+   * reset technique, then the update kernel over the whole capacity, timed by
+   * the update timer (cpp:413-414).
    *
-   * @implemented
+   * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
+   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
    * @param {number} dt The frame time.
    * @param {Float32Array|number[]} originShift The world origin shift.
    * @param {object} renderContext The Tr2RenderContext.
@@ -794,6 +834,9 @@ export class Tr2GpuParticleSystem extends IInitialize
 
   RunSimulation(dt, originShift, renderContext)
   {
+    this._updateTimer.KeepAlive();
+    this._updateTimer.Begin(renderContext);
+
     const { vec4_0 } = Tr2GpuParticleSystem.scratch;
     const numthreadsX = 16;
     const numthreadsY = 16;
@@ -821,6 +864,7 @@ export class Tr2GpuParticleSystem extends IInitialize
     Tr2RenderUtils.fillAndSetConstants(this._updateCB, data, UPDATE_CB_SIZE, COMPUTE_MASK, PER_OBJECT_VS, renderContext);
     Tr2Renderer.runComputeShader(this.update, "ClearCounters", 1, 1, 1, renderContext);
     Tr2Renderer.runComputeShader(this.update, groupX, groupY, groupZ, renderContext);
+    this._updateTimer.End(renderContext);
   }
 
   /**
@@ -941,19 +985,25 @@ export class Tr2GpuParticleSystem extends IInitialize
 
   /**
    * Carbon EmitParticles (cpp:562-598): the requests' emitters in batches of
-   * EMITS_PER_DISPATCH, one emit dispatch per batch with a group per emitter.
+   * EMITS_PER_DISPATCH, one emit dispatch per batch with a group per emitter,
+   * timed by the emit timer (cpp:578-579).
    *
-   * @implemented
+   * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
+   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
 
   EmitParticles(renderContext)
   {
+    this._emitTimer.KeepAlive();
+    this._emitTimer.Begin(renderContext);
+
     const noCompute = this._GetNoCompute();
     if (noCompute)
     {
       noCompute.Emit(this._emitRequests, this._emitRequestCount, renderContext);
+      this._emitTimer.End(renderContext);
       return;
     }
 
@@ -972,13 +1022,15 @@ export class Tr2GpuParticleSystem extends IInitialize
       Tr2RenderUtils.fillAndSetConstants(this._emitCB, data, EMITTER_CB_PREFIX_SIZE + count * EMITTER_GPU_SIZE, COMPUTE_MASK, PER_OBJECT_VS, renderContext);
       Tr2Renderer.runComputeShader(this.emit, count, 1, 1, renderContext);
     }
+    this._emitTimer.End(renderContext);
   }
 
   /**
    * Carbon Sort (cpp:604-630): the sort arguments, an indirect pre-sort, then
-   * incremental merges up to the capacity.
+   * incremental merges up to the capacity, timed by the sort timer (cpp:611-612).
    *
-   * @implemented
+   * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
+   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
@@ -989,6 +1041,9 @@ export class Tr2GpuParticleSystem extends IInitialize
     {
       return;
     }
+
+    this._sortTimer.KeepAlive();
+    this._sortTimer.Begin(renderContext);
 
     Tr2Renderer.runComputeShader(this.setSortParameters, 1, 1, 1, renderContext);
     if (this._sortParameters.IsValid())
@@ -1007,6 +1062,7 @@ export class Tr2GpuParticleSystem extends IInitialize
         }
       }
     }
+    this._sortTimer.End(renderContext);
   }
 
   /**
@@ -1062,9 +1118,11 @@ export class Tr2GpuParticleSystem extends IInitialize
 
   /**
    * Carbon Render (cpp:682-694): additive standard states, then the render
-   * effect draws through this system's SubmitGeometry.
+   * effect draws through this system's SubmitGeometry, timed by the render
+   * timer (cpp:689-690).
    *
-   * @implemented
+   * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
+   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
@@ -1073,15 +1131,20 @@ export class Tr2GpuParticleSystem extends IInitialize
   {
     if (!this.render || !this.display || this._liveTime <= 0) return;
 
+    this._renderTimer.KeepAlive();
+    this._renderTimer.Begin(renderContext);
+
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_ALPHA_ADDITIVE);
     const noCompute = this._GetNoCompute();
     if (noCompute)
     {
       noCompute.Render(this, renderContext);
+      this._renderTimer.End(renderContext);
       return;
     }
 
     this.render.Render(this, renderContext);
+    this._renderTimer.End(renderContext);
   }
 
   /**
@@ -1152,28 +1215,21 @@ export class Tr2GpuParticleSystem extends IInitialize
   }
 
   /**
-   * Carbon GetEmitTime (cpp:732-735), the Blue "emitTime" property.
+   * Carbon GetEmitTime (cpp:732-735), the Blue "emitTime" property: the emit
+   * timer's last GPU time in milliseconds, or -1 without a GPU timer.
    *
-   * Not implemented: Tr2ProfileTimer's GPU timing is not ported; WebGPU
-   * timestamps need a query set resolved and read back asynchronously.
-   * Waiting: the emitTime, updateTime, sortTime and renderTime
-   * MAP_PROPERTY_READONLY rows (Tr2GpuParticleSystem_Blue.cpp:89-104) stay
-   * unconverted until these Gets exist, since a reading getter would throw.
-   *
-   * @notImplemented
+   * @returns {number}
    * @carbon
    */
 
   GetEmitTime()
   {
-    throw new Error("Tr2GpuParticleSystem.GetEmitTime is not implemented: Tr2ProfileTimer is not ported.");
+    return this._emitTimer.GpuTime();
   }
 
   /**
    * emitTime (MAP_PROPERTY_READONLY): Carbon's property over GetEmitTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:89).
-   *
-   * @notImplemented
    */
   @type.float32
   get emitTime()
@@ -1182,22 +1238,20 @@ export class Tr2GpuParticleSystem extends IInitialize
   }
 
   /**
-   * Carbon GetUpdateTime (cpp:737-740); see GetEmitTime. Waiting: its "updateTime" property.
+   * Carbon GetUpdateTime (cpp:737-740), the Blue "updateTime" property; see GetEmitTime.
    *
-   * @notImplemented
+   * @returns {number}
    * @carbon
    */
 
   GetUpdateTime()
   {
-    throw new Error("Tr2GpuParticleSystem.GetUpdateTime is not implemented: Tr2ProfileTimer is not ported.");
+    return this._updateTimer.GpuTime();
   }
 
   /**
    * updateTime (MAP_PROPERTY_READONLY): Carbon's property over GetUpdateTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:93).
-   *
-   * @notImplemented
    */
   @type.float32
   get updateTime()
@@ -1206,22 +1260,20 @@ export class Tr2GpuParticleSystem extends IInitialize
   }
 
   /**
-   * Carbon GetSortTime (cpp:742-745); see GetEmitTime. Waiting: its "sortTime" property.
+   * Carbon GetSortTime (cpp:742-745), the Blue "sortTime" property; see GetEmitTime.
    *
-   * @notImplemented
+   * @returns {number}
    * @carbon
    */
 
   GetSortTime()
   {
-    throw new Error("Tr2GpuParticleSystem.GetSortTime is not implemented: Tr2ProfileTimer is not ported.");
+    return this._sortTimer.GpuTime();
   }
 
   /**
    * sortTime (MAP_PROPERTY_READONLY): Carbon's property over GetSortTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:97).
-   *
-   * @notImplemented
    */
   @type.float32
   get sortTime()
@@ -1230,22 +1282,20 @@ export class Tr2GpuParticleSystem extends IInitialize
   }
 
   /**
-   * Carbon GetRenderTime (cpp:747-750); see GetEmitTime. Waiting: its "renderTime" property.
+   * Carbon GetRenderTime (cpp:747-750), the Blue "renderTime" property; see GetEmitTime.
    *
-   * @notImplemented
+   * @returns {number}
    * @carbon
    */
 
   GetRenderTime()
   {
-    throw new Error("Tr2GpuParticleSystem.GetRenderTime is not implemented: Tr2ProfileTimer is not ported.");
+    return this._renderTimer.GpuTime();
   }
 
   /**
    * renderTime (MAP_PROPERTY_READONLY): Carbon's property over GetRenderTime, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp:101).
-   *
-   * @notImplemented
    */
   @type.float32
   get renderTime()

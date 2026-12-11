@@ -88,6 +88,13 @@ export class Tny
     driver = null;
 
     /**
+     * The root profile timer the driver times its sections under (Tr2ProfileTimer), as a render-job step hands
+     * its own (Tr2StepExecuteRenderNode.cpp:49); it captures nothing. Null before Initialize.
+     * @type {object|null}
+     */
+    rootTimer = null;
+
+    /**
      * The camera controls (TnyCameraControls) over `camera`; null before Initialize.
      * @type {object|null}
      */
@@ -261,6 +268,7 @@ export class Tny
             engine.Tr2Renderer.SetShaderModel(engine.TR2SHADERMODEL[SHADER_MODELS[selectedShaderModel]]);
 
             this.driver = engine.createSpaceSceneDriver();
+            this.rootTimer = new engine.Tr2ProfileTimer();
             this.camera = this.driver.camera = new engine.EveCamera();
             this.input = new engine.TnyInputMan().Attach({ target: canvas });
             this.controls = new engine.TnyCameraControls({ camera: this.camera,
@@ -432,7 +440,7 @@ export class Tny
         al.SetRenderTarget(0, backBuffer);
         al.SetDepthStencil(null);
         if (this.driver.Validate([ { width: backBuffer.GetWidth(), height: backBuffer.GetHeight() } ], [], realTime, simTime))
-            this.driver.Execute([ backBuffer ], null, realTime, simTime, null, renderContext);
+            this.driver.Execute([ backBuffer ], null, realTime, simTime, this.rootTimer, renderContext);
         al.SetRenderTarget(0, backBuffer);
         al.SetDepthStencil(null);
     }
@@ -594,7 +602,7 @@ export class Tny
         if (this.input) this.input.Destruct();
         const library = this.library;
         this.library = null;
-        this.scene = this.camera = this.driver = this.controls = this.input = this.focus = null;
+        this.scene = this.camera = this.driver = this.rootTimer = this.controls = this.input = this.focus = null;
         this.backend = this.canvas = null;
         if (library) await library.Shutdown();
     }
@@ -637,6 +645,7 @@ async function LoadEngine()
         TR2SHADERMODEL: consts.TR2SHADERMODEL,
         trinity: trinityIndex.trinity,
         Tr2Renderer: trinityIndex.Tr2Renderer,
+        Tr2ProfileTimer: trinityIndex.Tr2ProfileTimer,
         GetEffectPathDefaults: effectPath.GetEffectPathDefaults,
         Tr2RenderContext_GetMainThreadRenderContext: trinityIndex.Tr2RenderContext_GetMainThreadRenderContext,
         Tr2RenderJobs: renderJob.Tr2RenderJobs,

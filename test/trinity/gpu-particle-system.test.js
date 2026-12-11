@@ -121,6 +121,18 @@ test("the schema carries Carbon's fields and the constructor's capacity", () =>
   }
 });
 
+test("the four timers capture GPU time from construction, and each time reads its timer (cpp:100-103, :732-750)", () =>
+{
+  const ps = new Tr2GpuParticleSystem();
+  for (const [ get, property, timer ] of [ [ "GetEmitTime", "emitTime", "_emitTimer" ], [ "GetUpdateTime", "updateTime", "_updateTimer" ],
+    [ "GetSortTime", "sortTime", "_sortTimer" ], [ "GetRenderTime", "renderTime", "_renderTimer" ] ])
+  {
+    assert.equal(ps[timer].GetCaptureGpuTime(), true, timer);
+    assert.equal(ps[get](), ps[timer].GpuTime(), get);
+    assert.equal(ps[property], ps[get](), property);
+  }
+});
+
 test("Initialize and OnModified give every effect slot the local store", () =>
 {
   const ps = system();

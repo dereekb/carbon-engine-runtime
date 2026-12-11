@@ -260,7 +260,7 @@ export class TnyOutlineHelper extends ITr2RenderNode
    * @param {object[]} _outputs Unused named render outputs.
    * @param {number} realTime Real frame timestamp in engine ticks.
    * @param {number} simTime Simulation frame timestamp in engine ticks.
-   * @param {object|null} _rootTimer Unused render-job timer.
+   * @param {import("../../trinity/core/Tr2ProfileTimer.js").Tr2ProfileTimer} _rootTimer The root profile timer, unused.
    * @param {object} renderContext Active render context.
    */
   Execute(destinations, _outputs, realTime, simTime, _rootTimer, renderContext)

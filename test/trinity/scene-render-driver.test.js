@@ -24,11 +24,15 @@ import {
   Tr2VolumetricsRenderer,
   TriProjection,
   TriView, TriRenderJob, Tr2StepExecuteRenderNode, Tr2RenderTarget, Tr2Renderer,
-  TriDevice, trinity
+  TriDevice, Tr2ProfileTimer, trinity
 } from "../../npm/dist/trinity/index.js";
 import { RenderingMode, TriBatchType, TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { StubContext, StubTarget } from "../support/stubContext.js";
+import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
+
+// The root timer a render-job step hands the driver (Tr2StepExecuteRenderNode.cpp:49); it captures nothing.
+const rootTimer = new Tr2ProfileTimer();
 
 /**
  * A stub-backed context whose backend calls are recorded in order.
@@ -200,7 +204,7 @@ test("the frame runs Carbon's order", () =>
   const calls = [];
   const driver = driverOver(calls);
 
-  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, null, StubContext()), true);
+  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext()), true);
 
   assert.deepEqual(calls.map(([ name ]) => name), [
     "StampFrameContext",
@@ -246,12 +250,46 @@ test("the frame runs Carbon's order", () =>
   ]);
 });
 
+test("each section is timed under the root timer's name and capture flags (cpp:74-116, :480-628 at trinity 2387352d)", t =>
+{
+  const sections = [ [ "update", "Update" ], [ "beginRender", "BeginRender" ], [ "reflections", "RenderReflections" ],
+    [ "background", "BackgroundPass" ], [ "depthPass", "DepthPass" ], [ "shadows", "Shadows" ], [ "ssao", "SSAO" ],
+    [ "mainPass", "MainPass" ], [ "endRender", "EndRender" ], [ "postProcess", "PostProcess" ] ];
+  // Each section's first end makes its <name>/cpuTime entry (Tr2ProfileTimer.cpp:74-80).
+  t.after(() =>
+  {
+    for (const entry of CcpStatistics.GetEntryArray().filter(entry => entry.GetName().startsWith("DriverSections/")))
+      CcpStatistics.Unregister(entry);
+  });
+
+  const root = new Tr2ProfileTimer();
+  root.SetStatName("DriverSections");
+  root.SetCaptureCpuTime(true);
+  const driver = driverOver([]);
+  driver.Execute([ StubTarget() ], null, 1, 2, root, StubContext());
+
+  for (const [ member, name ] of sections)
+  {
+    const timer = driver._timers[member];
+    assert.equal(timer.GetStatName(), "DriverSections/" + name, member);
+    assert.equal(timer.GetCaptureCpuTime(), true, member);
+    assert.equal(timer.GetCaptureGpuTime(), false, member);
+    assert.ok(timer.CpuTime() >= 0, member + " ended");
+  }
+  assert.equal(driver._timers.ui3d.GetStatName(), "", "Render3dUI is not ported, so its section is not");
+
+  // A root that captures nothing turns each section's capture off (cpp:89-90).
+  root.SetCaptureCpuTime(false);
+  driver.Execute([ StubTarget() ], null, 1, 2, root, StubContext());
+  for (const [ member ] of sections) assert.equal(driver._timers[member].GetCaptureCpuTime(), false, member);
+});
+
 test("the instanced mesh manager draws into the primary accumulators (EveSpaceScene.cpp:1527)", () =>
 {
   const calls = [];
   const driver = driverOver(calls);
 
-  driver.Execute([ StubTarget() ], null, 1, 2, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext());
 
   const [ , frustum, invLodFactor, batches ] = calls.find(([ name ]) => name === "GetBatches");
   assert.equal(frustum, driver.scene.updateContext.frustum, "the update context's frustum");
@@ -278,7 +316,7 @@ test("a GPU particle system updates after the scene and renders in the main pass
   driver.scene.updateTime = 20_000_000;
   driver.scene.updateContext.GetOriginShift = () => "shift";
 
-  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, null, StubContext()), true);
+  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext()), true);
 
   const names = calls.map(([ name ]) => name);
   const update = names.indexOf("Update");
@@ -294,7 +332,7 @@ test("the camera reaches the renderer before the scene updates", () =>
   // frame's view rather than the previous one's.
   const calls = [];
 
-  driverOver(calls).Execute(null, null, 0, 0, null, StubContext());
+  driverOver(calls).Execute(null, null, 0, 0, rootTimer, StubContext());
 
   assert.ok(
     calls.findIndex(([ name ]) => name === "StampFrameContext")
@@ -306,7 +344,7 @@ test("opaque and decal are submitted, in that order", () =>
 {
   const { context, calls } = recordingContext();
 
-  driverOver([]).Execute(null, null, 0, 0, null, context);
+  driverOver([]).Execute(null, null, 0, 0, rootTimer, context);
 
   const submissions = calls.filter(call => call.type === "render-batches");
 
@@ -331,7 +369,7 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   const readOnly = context.SetReadOnlyDepth.bind(context);
   context.SetReadOnlyDepth = enable => { calls.push({ type: "readOnly", enable }); return readOnly(enable); };
 
-  driver.Execute(null, null, 0, 0, null, context);
+  driver.Execute(null, null, 0, 0, rootTimer, context);
 
   const trace = calls.map(call =>
     call.type === "render-batches" ? call.batches.id
@@ -354,7 +392,7 @@ test("the target and a clear are recorded before anything is submitted", () =>
   const { context, calls } = recordingContext();
   const target = StubTarget();
 
-  driverOver([]).Execute([ target ], null, 0, 0, null, context);
+  driverOver([]).Execute([ target ], null, 0, 0, rootTimer, context);
 
   const types = calls.map(call => call.type);
 
@@ -369,7 +407,7 @@ test("rendering disabled still updates the scene", () =>
   const { context, calls: backend } = recordingContext();
 
   assert.equal(
-    driverOver(calls, { enableRendering: false }).Execute(null, null, 0, 0, null, context),
+    driverOver(calls, { enableRendering: false }).Execute(null, null, 0, 0, rootTimer, context),
     false
   );
 
@@ -385,7 +423,7 @@ test("no batch manager means nothing is submitted, not a throw", () =>
 
   driver.SetBatchManager(null);
 
-  assert.equal(driver.Execute(null, null, 0, 0, null, context), false);
+  assert.equal(driver.Execute(null, null, 0, 0, rootTimer, context), false);
   assert.equal(calls.filter(call => call.type === "render-batches").length, 0);
 });
 
@@ -394,7 +432,7 @@ test("the collect sees the render context it will be submitted through", () =>
   const calls = [];
   const context = StubContext();
 
-  driverOver(calls).Execute(null, null, 0, 0, null, context);
+  driverOver(calls).Execute(null, null, 0, 0, rootTimer, context);
 
   const [ , , passed ] = calls.find(([ name ]) => name === "Collect");
 
@@ -410,7 +448,7 @@ test("with a destination, the scene renders off-screen and the post process draw
   const driver = driverOver([]);
   const before = context.GetRenderTarget(0).TrinityALImpl_GetObject();
 
-  driver.Execute([ target ], null, 0, 0, null, context);
+  driver.Execute([ target ], null, 0, 0, rootTimer, context);
 
   const tonemapping = driver.postProcess.tonemappingEffect;
   assert.equal(tonemapping.GetOption("TONE_MAPPING_METHOD"), "TONE_MAPPING_DISABLED", "the tonemapper ran");
@@ -436,7 +474,7 @@ test("the frame is reverse-Z: depth clears to 0 under an inverted depth test, re
     return clear(options);
   };
 
-  driver.Execute([ StubTarget() ], null, 1, 2, null, context);
+  driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, context);
 
   // Carbon: SetInvertedDepthTest( true ) for the frame (cpp:446-447) and the
   // scene target cleared to depth 0 (cpp:474).
@@ -455,7 +493,7 @@ test("rendering disabled updates the scene and borrows, binds and clears nothing
 
   al.Clear = options => { cleared++; return clear(options); };
 
-  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, null, context), false);
+  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, context), false);
 
   // Carbon's disabled branch (cpp:408-419): camera to renderer, scene update.
   assert.deepEqual(calls.map(([ name ]) => name), [ "StampFrameContext", "Update" ]);
@@ -480,7 +518,7 @@ function taaFrame(antiAliasingQuality)
     return execute(...args);
   };
 
-  driver.Execute([ StubTarget() ], null, 0, 0, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
 
   return { driver, received };
 }
@@ -504,7 +542,7 @@ test("ambient occlusion: the depth pass gets a normal map, and the SSAO filters 
   // High (cpp:257-280): enabled at HIGHEST, full resolution, and a normal map
   // for the depth pass (GetNormalMapIfNeeded, cpp:672-685).
   driver.aoQuality = EveSpaceSceneRenderDriver.AmbientOcclusionQuality.High;
-  driver.Execute([ StubTarget() ], null, 0, 0, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
 
   const [ , normalMap, techniqueName ] = calls.find(([ name ]) => name === "RenderDepthPass");
 
@@ -514,14 +552,14 @@ test("ambient occlusion: the depth pass gets a normal map, and the SSAO filters 
 
   // Low: LOW, downsampled.
   driver.aoQuality = EveSpaceSceneRenderDriver.AmbientOcclusionQuality.Low;
-  driver.Execute([ StubTarget() ], null, 0, 0, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
   assert.equal(driver.SSAO.quality, Tr2SSAO.SSAOQuality.LOW);
   assert.equal(driver.SSAO.downsampled, true);
 
   // Disabled: the SSAO is switched off and the depth pass draws depth only.
   calls.length = 0;
   driver.aoQuality = EveSpaceSceneRenderDriver.AmbientOcclusionQuality.Disabled;
-  driver.Execute([ StubTarget() ], null, 0, 0, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
   assert.equal(driver.SSAO.enabled, false);
   assert.equal(calls.find(([ name ]) => name === "RenderDepthPass")[1], null);
 });
@@ -537,7 +575,7 @@ test("PropagateSettings puts TAA on the scene's default post process at the sett
 
   // Disabled removes it.
   driver.antiAliasingQuality = 0;
-  driver.Execute([ StubTarget() ], null, 0, 0, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
   assert.equal(driver.scene.postprocess.GetTaaIfAvailable(), null);
 });
 
@@ -565,12 +603,12 @@ test("the last frame's camera is handed to the scene and back, around EndRender"
   const stored = Float32Array.of(2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1);
 
   driver.scene.EndRender = () => driver.scene.viewLast.set(stored);
-  driver.Execute(null, null, 0, 0, null, StubContext());
+  driver.Execute(null, null, 0, 0, rootTimer, StubContext());
   assert.deepEqual(Array.from(driver._viewLast), Array.from(stored), "handed out after EndRender");
 
   driver.scene.viewLast.fill(0);
   driver.scene.EndRender = () => {};
-  driver.Execute(null, null, 0, 0, null, StubContext());
+  driver.Execute(null, null, 0, 0, rootTimer, StubContext());
   assert.deepEqual(Array.from(driver.scene.viewLast), Array.from(stored), "handed in at the next frame");
 });
 
@@ -716,7 +754,7 @@ test("SH directional/source refresh precedes textures, and receivers follow batc
     scene.GetRenderables=out=>{calls.push(["GetRenderables"]);out.push(flattened);return out;};
     scene.UpdateShLighting=objects=>calls.push(["SHReceivers",objects]);
     scene.dataTextureMgr={SetVariables(){calls.push(["DataTextures"]);}};
-    driver.Execute(null,null,0,0,null,StubContext());
+    driver.Execute(null,null,0,0,rootTimer,StubContext());
     const names=calls.map(([name])=>name);
     if(mode!=="active") {assert.ok(!names.includes("SHSun"));assert.ok(!names.includes("SHReceivers"));continue;}
     assert.deepEqual(calls.find(([name])=>name==="SHSun"),["SHSun",[0,-1,0],[1,1,1]]);
@@ -735,10 +773,10 @@ test("retiring one driver preserves the other driver's published SSAO value", as
   const {Tr2VariableStore}=await import('../../npm/dist/trinity/index.js');
   const context=StubContext(),target=StubTarget();
   const first=driverOver([]),second=driverOver([]);
-  assert.equal(first.Execute([target],null,0,0,null,context),true);
+  assert.equal(first.Execute([target],null,0,0,rootTimer,context),true);
   const firstValue=Tr2VariableStore.globalStore().FindVariable('SSAOMap').GetValue().GetTexture();
   const firstBackend=firstValue.TrinityALImpl_GetObject();
-  assert.equal(second.Execute([target],null,0,0,null,context),true);
+  assert.equal(second.Execute([target],null,0,0,rootTimer,context),true);
   const published=Tr2VariableStore.globalStore().FindVariable('SSAOMap').GetValue();
   const secondBackend=published.GetTexture().TrinityALImpl_GetObject();
   assert.notEqual(firstBackend,secondBackend);
@@ -746,7 +784,7 @@ test("retiring one driver preserves the other driver's published SSAO value", as
   assert.equal(firstBackend.IsRegistered(),false);
   assert.equal(Tr2VariableStore.globalStore().FindVariable('SSAOMap').GetValue(),published);
   assert.equal(published.GetTexture().IsValid(),true);
-  assert.equal(second.Execute([target],null,0,0,null,context),true);
+  assert.equal(second.Execute([target],null,0,0,rootTimer,context),true);
   second.Destruct();assert.equal(secondBackend.IsRegistered(),false);
   target.Destroy();context.Destruct();
 });
@@ -785,14 +823,14 @@ test("the opaque map is available to scene draws and cleared before post-process
     {
       driver.antiAliasingQuality = quality;
       expectedOpaque = quality >= 2;
-      driver.Execute([ target ], null, 0, 0, null, context);
+      driver.Execute([ target ], null, 0, 0, rootTimer, context);
       assert.equal(driver._opaqueMapReference.GetTexture().IsValid(), false);
     }
     // A forced opaque output remains useful even when AA is disabled.
     driver.antiAliasingQuality = 0;
     driver.forceOpaqueBuffer = true;
     expectedOpaque = true;
-    driver.Execute([ target ], null, 0, 0, null, context);
+    driver.Execute([ target ], null, 0, 0, rootTimer, context);
     assert.equal(draws, 7);
   }
   finally
@@ -817,7 +855,7 @@ test("an interrupted transparent pass releases the published opaque-map share", 
   };
   try
   {
-    assert.throws(() => driver.Execute([ target ], null, 0, 0, null, context), /interrupted scene pass/);
+    assert.throws(() => driver.Execute([ target ], null, 0, 0, rootTimer, context), /interrupted scene pass/);
     assert.equal(driver._opaqueMapReference.GetTexture().IsValid(), false);
     assert.equal(Tr2VariableStore.globalStore().GetVariable("EveSpaceSceneOpaqueMap").GetValue().GetTexture().IsValid(), false);
   }
@@ -835,7 +873,7 @@ test("an undisplayed scene skips the whole of BeginRender's driver half, as Carb
   const driver = driverOver(calls);
   driver.scene.display = false;
 
-  driver.Execute([ StubTarget() ], null, 1, 2, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext());
 
   const names = calls.map(([ name ]) => name);
   for (const step of [ "Jitter", "BlendLightingOverrides", "UpdateFogSettings", "UpdateFogEnvironmentMap", "UpdateVisibility", "GetRenderables", "UpdateVariableStore" ])
@@ -857,7 +895,7 @@ test("the main pass runs inside its own managed-rendering span (EveSpaceScene.cp
   esm.BeginManagedRendering = (...args) => { spans.push("begin"); return begin(...args); };
   esm.EndManagedRendering = (...args) => { spans.push("end"); return end(...args); };
 
-  driver.Execute([ StubTarget() ], null, 1, 2, null, context);
+  driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, context);
 
   assert.ok(spans.includes("begin") && spans.includes("end"), "the main pass opens and closes a span");
   assert.equal(esm.IsManagedRendering(), false, "the main pass's span is closed when the frame ends");
@@ -885,7 +923,7 @@ for (const skipped of [false, "disabled", "hidden"])
     const calls = [];
     const driver = driverOver(calls);
     const context = StubContext();
-    const { job, target } = nodeJob(t, driver, context);
+    const { job, step, target } = nodeJob(t, driver, context);
     driver.forceNormalMap = true;
     driver.forceVelocityMap = true;
     driver.forceOpaqueBuffer = true;
@@ -952,7 +990,12 @@ for (const skipped of [false, "disabled", "hidden"])
       { name: "background", args: [[colour], [], 17, 29] },
       { name: "overlay", args: [[colour, { ...colour, format: PixelFormat.PIXEL_FORMAT_R16G16_FLOAT }], [], 17, 29] }
     ], "cpp:326-345: validate each child once, background first");
-    for (const { args } of executions) assert.deepEqual(args.slice(1), [[], 17, 29, null, context]);
+    for (const { args } of executions)
+    {
+      assert.deepEqual(args.slice(1, 4), [[], 17, 29]);
+      assert.equal(args[4], step._timer, "the step's timer is the root timer (Tr2StepExecuteRenderNode.cpp:49)");
+      assert.equal(args[5], context);
+    }
     const names = trace.map(x => x.name);
     assert.deepEqual(names.slice(0, 4), ["clear", "background", "clear", "main-start"]);
     assert.equal(trace[0].options.clearColor, true);
@@ -1156,7 +1199,7 @@ test("the driver hands its lightingQuality to the light manager before the gathe
   EveSpaceScene.eveSpaceSceneDynamicLighting = true;
   try
   {
-    driver.Execute(null, null, 0, 0, null, StubContext());
+    driver.Execute(null, null, 0, 0, rootTimer, StubContext());
     assert.equal(manager.GetLightingQuality(), 0, "SetLightingQuality( m_settings.lightingQuality ), cpp:925");
     assert.deepEqual(gathered, [ 0 ], "set before the lights are gathered");
   }
@@ -1192,7 +1235,7 @@ test("eveReflectionSetting sets the driver's reflectionQuality, which reaches th
     ])
     {
       blue.settings.eveReflectionSetting = reflection;
-      driver.Execute(null, null, 0, 0, null, StubContext());
+      driver.Execute(null, null, 0, 0, rootTimer, StubContext());
       assert.equal(driver.reflectionQuality, quality, `setting ${reflection}`);
       assert.equal(manager._reflectionQuality, quality, "SetReflectionQuality( m_settings.reflectionQuality ), cpp:926");
     }
@@ -1225,10 +1268,10 @@ test("the reflection faces draw lens flares only at ULTRA reflection quality, wi
     for (const quality of [ ReflectionQuality.HIGH, ReflectionQuality.ULTRA ])
     {
       driver._PropagateSettings = () => { driver.reflectionQuality = quality; };
-      driver.Execute(null, null, 0, 0, null, StubContext());
+      driver.Execute(null, null, 0, 0, rootTimer, StubContext());
     }
     EveSpaceScene.lensflaresInReflections = false;
-    driver.Execute(null, null, 0, 0, null, StubContext());
+    driver.Execute(null, null, 0, 0, rootTimer, StubContext());
     assert.deepEqual(passes, [ false, true, false ]);
   }
   finally
@@ -1308,7 +1351,7 @@ test("a custom stencil format gives the depth pass a custom stencil target, publ
   const driver = driverOver(calls);
 
   // PIXEL_FORMAT_UNKNOWN (Carbon's default, h:144): none.
-  driver.Execute([ StubTarget() ], null, 0, 0, null, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
   assert.equal(calls.find(([ name ]) => name === "RenderDepthPass")[3], null);
 
   calls.length = 0;
@@ -1330,7 +1373,7 @@ test("a custom stencil format gives the depth pass a custom stencil target, publ
   };
   try
   {
-    driver.Execute([ StubTarget() ], null, 0, 0, null, StubContext());
+    driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
   }
   finally
   {
