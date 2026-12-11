@@ -49,7 +49,7 @@ for (const key of ["hullDatas", "factionData", "raceData", "genericData", "patte
   {
     const info = ClassInfo.exposeToBlue(EveSOFDNA), dna = new EveSOFDNA();
     assert.equal(info.storageMembers.some(row => row.key === key), false);
-    assert.equal(info.GetEntries(ALL).some(row => row.key === key), false);
+    assert.equal(info.GetEntries(ClassInfo.allEditFlags, ALL).some(row => row.key === key), false);
     const array = key === "hullDatas" || key === "layoutData";
     assert.deepEqual(dna[key], array ? [] : null);
     const record = { name: "selected" }, value = array ? [record] : record;
@@ -62,7 +62,7 @@ test("taskGroup remains an untyped borrowed scheduler through its existing sette
 {
   const info = ClassInfo.exposeToBlue(EveUpdateContext), context = new EveUpdateContext();
   assert.equal(info.storageMembers.some(row => row.key === "taskGroup"), false);
-  assert.equal(info.GetEntries(ALL).some(row => row.key === "taskGroup"), false);
+  assert.equal(info.GetEntries(ClassInfo.allEditFlags, ALL).some(row => row.key === "taskGroup"), false);
   assert.equal(context.GetTaskGroup(), null);
   const group = { run() {}, wait() {} };
   context.SetTaskGroup(group);

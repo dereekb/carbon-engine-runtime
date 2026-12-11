@@ -5,6 +5,7 @@ import { EveSpaceScene } from "../../npm/dist/trinity/index.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import { BeClasses, createInstance, getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { GraphWriter as LibraryGraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { clientResources } from "../support/clientResources.js";
@@ -52,7 +53,7 @@ meta.define(GuidNode, { name: "GraphUpdaterGuidNode", members: [
  */
 function newInstance({ name, type })
 {
-  if (!ClassInfo.hasData(type) || ClassInfo.exposeToBlue(type).GetEntries(BLUE | BLUE_IMPOSTER).length === 0) return null;
+  if (!ClassInfo.hasData(type) || ClassInfo.exposeToBlue(type).GetEntries(ClassInfo.allEditFlags, BLUE | BLUE_IMPOSTER).length === 0) return null;
   try
   {
     const object = createInstance(name);
@@ -151,7 +152,7 @@ test("the mask names the rows: Carbon's alone leave out our mapped rows", () =>
   {
     const object = newInstance(registration), name = registration.name;
     if (object === null) continue;
-    const ours = ClassInfo.exposeToBlue(object.constructor).GetEntries(BLUE_IMPOSTER).filter(row => ClassInfo.exposeToBlue(object.constructor).GetEntry(row.name, BLUE | BLUE_IMPOSTER) === row);
+    const ours = ClassInfo.exposeToBlue(object.constructor).GetEntries(ClassInfo.allEditFlags, BLUE_IMPOSTER).filter(row => ClassInfo.exposeToBlue(object.constructor).GetEntry(row.name, EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER) === row);
     if (ours.length === 0) continue;
     const all = blue.classes.graph.GetValues(object), carbon = blue.classes.graph.GetValues(object, { mask: BLUE });
     for (const row of ours)
@@ -690,7 +691,7 @@ test("an array whose elements Carbon names one by one is one member in values, t
 {
   const set = createInstance("EveSOFDataFactionColorSet");
   const info = ClassInfo.exposeToBlue(set.constructor);
-  const element = info.GetEntry("Primary");
+  const element = info.GetEntry("Primary", EDITFLAGS.PERSIST);
   assert.ok(element.index >= 0, "Primary names one element");
   const values = blue.classes.graph.GetValues(set);
   assert.equal("Primary" in values, false);

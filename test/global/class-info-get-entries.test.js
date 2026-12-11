@@ -5,10 +5,10 @@ import { be, meta, type } from "../../src/global/blueexposure/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { Tr2Sprite2dLayer } from "../../src/trinity/sprite2d/Tr2Sprite2dLayer.js";
 
-// ClassInfo.GetEntries(rowMask, editFlags): the one door to a class's rows, walked as Carbon walks them
+// ClassInfo.GetEntries(editFlags, rowMask): the one door to a class's rows, walked as Carbon walks them
 // (blueexposure/BlueMemberIterator.cpp:18-176): the class's table, then each parent's, each in declaration order,
-// every row kept. GetEntry(name, mask): the first PERSIST row of a name in that order, as Carbon's FindEntry
-// (blue/src/IRootReader.cpp:304-321).
+// every row kept. GetEntry(name, editFlags, rowMask): the first row of a name in that order that passes the same
+// tests; GetEntry(name, PERSIST) is Carbon's FindEntry (blue/src/IRootReader.cpp:304-321).
 
 const { BLUE, BLUE_IMPOSTER, CJS } = ClassInfo.RowMask;
 
@@ -51,68 +51,71 @@ test("GetEntries walks the class's table, then its parent's, every row in declar
     "GetEntriesBase.shared", "GetEntriesBase.baseOnly", "GetEntriesBase.masked"
   ], "Carbon's rows by default; a name the parent repeats is visited again");
 
-  assert.deepEqual(label(info.GetEntries(BLUE | BLUE_IMPOSTER)), [
+  assert.deepEqual(label(info.GetEntries(ClassInfo.allEditFlags, BLUE | BLUE_IMPOSTER)), [
     "GetEntriesChild.carbon", "GetEntriesChild.shared", "GetEntriesChild.readOnly",
     "GetEntriesChild.ours", "GetEntriesChild.masked", "GetEntriesChild.readOnly",
     "GetEntriesBase.shared", "GetEntriesBase.baseOnly", "GetEntriesBase.masked"
   ], "ours too, where the bag declares them; nothing is regrouped");
 
-  assert.deepEqual(label(info.GetEntries(CJS)), [ "GetEntriesChild.typed" ], "the typed field no row maps");
-  assert.deepEqual(label(info.GetEntries(BLUE_IMPOSTER)), [ "GetEntriesChild.ours", "GetEntriesChild.masked", "GetEntriesChild.readOnly" ]);
+  assert.deepEqual(label(info.GetEntries(ClassInfo.allEditFlags, CJS)), [ "GetEntriesChild.typed" ], "the typed field no row maps");
+  assert.deepEqual(label(info.GetEntries(ClassInfo.allEditFlags, BLUE_IMPOSTER)), [ "GetEntriesChild.ours", "GetEntriesChild.masked", "GetEntriesChild.readOnly" ]);
 });
 
 test("GetEntries keeps a row carrying any of the edit flags; every bit is no flag test", () =>
 {
   const info = ClassInfo.exposeToBlue(GetEntriesChild);
-  assert.deepEqual(label(info.GetEntries(BLUE, EDITFLAGS.PERSIST)), [
+  assert.deepEqual(label(info.GetEntries(EDITFLAGS.PERSIST)), [
     "GetEntriesChild.carbon", "GetEntriesChild.shared", "GetEntriesBase.shared", "GetEntriesBase.baseOnly", "GetEntriesBase.masked"
   ], "Carbon's READ row does not persist");
-  assert.deepEqual(label(info.GetEntries(BLUE, EDITFLAGS.READ)), label(info.GetEntries(BLUE)), "every Carbon row here reads");
-  assert.deepEqual(label(info.GetEntries(BLUE | BLUE_IMPOSTER, EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST)), [
+  assert.deepEqual(label(info.GetEntries(EDITFLAGS.READ)), label(info.GetEntries()), "every Carbon row here reads");
+  assert.deepEqual(label(info.GetEntries(EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST, BLUE | BLUE_IMPOSTER)), [
     "GetEntriesChild.carbon", "GetEntriesChild.shared", "GetEntriesChild.ours", "GetEntriesChild.masked",
     "GetEntriesChild.readOnly", "GetEntriesBase.shared", "GetEntriesBase.baseOnly", "GetEntriesBase.masked"
   ], "reading's flags");
 
   // A CJS row has no edit flags (VarEntry.create__TypedMember): a flag test leaves it out, every bit keeps it.
-  assert.equal(info.GetEntries(CJS)[0].editFlags, 0);
-  assert.deepEqual(label(info.GetEntries(CJS, ClassInfo.allEditFlags)), [ "GetEntriesChild.typed" ]);
-  assert.deepEqual(info.GetEntries(CJS, EDITFLAGS.PERSIST), []);
+  assert.equal(info.GetEntries(ClassInfo.allEditFlags, CJS)[0].editFlags, 0);
+  assert.deepEqual(info.GetEntries(EDITFLAGS.PERSIST, CJS), []);
 });
 
-test("GetEntries keeps one list per mask and flags until a definition changes", () =>
+test("GetEntries and GetEntry pick from one list of every row, kept until the class's definition changes", () =>
 {
   class GetEntriesCached { value = 0; }
   meta.decorateField(GetEntriesCached, "value", type.int32);
   meta.define(GetEntriesCached, { name: "GetEntriesCached", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] });
   const info = ClassInfo.exposeToBlue(GetEntriesCached);
+  assert.equal(info._rows, null, "made on the first ask");
 
-  const rows = info.GetEntries();
-  assert.equal(info.GetEntries(), rows, "kept");
-  assert.equal(info.GetEntries(BLUE, ClassInfo.allEditFlags), rows, "the default flags are every bit");
-  assert.notEqual(info.GetEntries(BLUE | BLUE_IMPOSTER), rows, "one list per mask");
-  assert.notEqual(info.GetEntries(BLUE, EDITFLAGS.PERSIST), rows, "one list per flags");
-  const found = info.GetEntry("value");
+  assert.equal(info.GetEntry("value", EDITFLAGS.PERSIST).key, "value");
+  const rows = info._rows;
+  assert.deepEqual(label(rows), [ "GetEntriesCached.value" ], "every row, unfiltered");
+  assert.deepEqual(info.GetEntries(EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER), rows);
+  assert.equal(info._rows, rows, "every ask picks from the same list");
+  assert.notEqual(info.GetEntries(), info.GetEntries(), "each GetEntries call gives its own list");
 
   class GetEntriesOther {}
   meta.define(GetEntriesOther, { name: "GetEntriesOther" });
-  assert.notEqual(info.GetEntries(), rows, "a definition drops it");
-  assert.deepEqual(info.GetEntries(), rows);
-  assert.equal(info.GetEntry("value"), found, "the name lookup is made again from the same rows");
+  assert.equal(info._rows, rows, "another class's definition leaves it");
+
+  ClassInfo.setData(GetEntriesCached, {});
+  assert.equal(info._rows, null, "its own definition drops it");
+  assert.equal(info.GetEntry("value", EDITFLAGS.PERSIST).key, "value");
 });
 
-test("GetEntry finds the first persisted row of a name in walk order", () =>
+test("GetEntry finds the first row of a name in walk order that passes the flags and mask", () =>
 {
   const info = ClassInfo.exposeToBlue(GetEntriesChild);
-  assert.equal(label([ info.GetEntry("shared") ])[0], "GetEntriesChild.shared");
-  assert.equal(label([ info.GetEntry("baseOnly") ])[0], "GetEntriesBase.baseOnly");
-  assert.equal(info.GetEntry("ours"), null, "our row is not one of Carbon's");
-  assert.equal(info.GetEntry("readOnly"), null, "Carbon's row without Carbon's PERSIST");
+  assert.equal(label([ info.GetEntry("shared", EDITFLAGS.PERSIST) ])[0], "GetEntriesChild.shared");
+  assert.equal(label([ info.GetEntry("baseOnly", EDITFLAGS.PERSIST) ])[0], "GetEntriesBase.baseOnly");
+  assert.equal(info.GetEntry("ours", EDITFLAGS.PERSIST), null, "our row is not one of Carbon's");
+  assert.equal(info.GetEntry("readOnly", EDITFLAGS.PERSIST), null, "Carbon's row without Carbon's PERSIST");
+  assert.equal(info.GetEntry("readOnly").editFlags, EDITFLAGS.READ, "every flag by default: Carbon's READ row");
   assert.equal(info.GetEntry("missing"), null);
 
-  assert.equal(info.GetEntry("ours", BLUE | BLUE_IMPOSTER).origin, ClassInfo.Origin.BLUE_IMPOSTER);
-  assert.equal(label([ info.GetEntry("masked", BLUE | BLUE_IMPOSTER) ])[0], "GetEntriesChild.masked");
-  assert.equal(info.GetEntry("masked").origin, ClassInfo.Origin.BLUE, "Carbon's mask finds the base's Carbon row under ours");
-  const readOnly = info.GetEntry("readOnly", BLUE | BLUE_IMPOSTER);
+  assert.equal(info.GetEntry("ours", EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER).origin, ClassInfo.Origin.BLUE_IMPOSTER);
+  assert.equal(label([ info.GetEntry("masked", EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER) ])[0], "GetEntriesChild.masked");
+  assert.equal(info.GetEntry("masked", EDITFLAGS.PERSIST).origin, ClassInfo.Origin.BLUE, "Carbon's mask finds the base's Carbon row under ours");
+  const readOnly = info.GetEntry("readOnly", EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER);
   assert.equal(readOnly.origin, ClassInfo.Origin.BLUE_IMPOSTER, "the name's persisted row is ours, Carbon's is READ");
 });
 
@@ -133,8 +136,10 @@ test("a parent's PERSIST row under a nearer row of its name that does not persis
 
   const info = ClassInfo.exposeToBlue(ClientBallFixture);
   assert.deepEqual(label(info.GetEntries()), [ "GetEntriesClientBallFixture.maxAngularVelocity", "GetEntriesBallFixture.maxAngularVelocity" ]);
-  assert.deepEqual(label(info.GetEntries(BLUE, EDITFLAGS.PERSIST)), [ "GetEntriesBallFixture.maxAngularVelocity" ]);
-  assert.equal(info.GetEntry("maxAngularVelocity").key, "maxAngVel");
+  assert.deepEqual(label(info.GetEntries(EDITFLAGS.PERSIST)), [ "GetEntriesBallFixture.maxAngularVelocity" ]);
+  assert.equal(info.GetEntry("maxAngularVelocity", EDITFLAGS.PERSIST).key, "maxAngVel");
+  assert.equal(info.GetEntry("maxAngularVelocity").key, "maxAngularVelocity", "every flag by default: ClientBall's row");
+  assert.deepEqual(info.GetNotifyKeys(), [ "maxAngVel" ], "Ball's NOTIFY row is not hidden by ClientBall's quiet row");
 });
 
 test("a name the parent repeats is visited at both levels (Tr2Sprite2dLayer.children)", () =>
@@ -143,7 +148,7 @@ test("a name the parent repeats is visited at both levels (Tr2Sprite2dLayer.chil
   const rows = ClassInfo.exposeToBlue(Tr2Sprite2dLayer).GetEntries().filter(row => row.name === "children");
   assert.deepEqual(label(rows), [ "Tr2Sprite2dLayer.children", "Tr2Sprite2dContainerBase.children" ]);
   assert.deepEqual(rows.map(row => row.key), [ "children", "children" ]);
-  const persisted = ClassInfo.exposeToBlue(Tr2Sprite2dLayer).GetEntries(BLUE, EDITFLAGS.PERSIST).filter(row => row.name === "children");
+  const persisted = ClassInfo.exposeToBlue(Tr2Sprite2dLayer).GetEntries(EDITFLAGS.PERSIST).filter(row => row.name === "children");
   assert.deepEqual(label(persisted), [ "Tr2Sprite2dLayer.children" ]);
 });
 
@@ -180,7 +185,7 @@ test("GetAllObjectMembers selects the mask before a nearer row hides a base refe
   const info = ClassInfo.exposeToBlue(ObjectRowsChild);
   assert.deepEqual(label(info.GetAllObjectMembers(BLUE)), [ "ObjectRowsBase.child" ]);
   assert.deepEqual(label(info.GetAllObjectMembers(BLUE | BLUE_IMPOSTER)), [ "ObjectRowsChild.child" ]);
-  assert.equal(info.GetAllObjectMembers(BLUE)[0], info.GetEntry("child", BLUE));
+  assert.equal(info.GetAllObjectMembers(BLUE)[0], info.GetEntry("child", EDITFLAGS.PERSIST, BLUE));
   assert.equal(info.GetAllObjectMembers(BLUE | BLUE_IMPOSTER)[0].key, "ours");
 });
 

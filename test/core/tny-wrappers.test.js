@@ -330,7 +330,7 @@ test("wrapper ids are unique and kept; identity is read-only to editors and save
 {
     const first = TnyShip.fromWrapped(new EveShip2()), second = TnyShip.fromWrapped(new EveShip2());
     assert.notEqual(first.id, second.id);
-    const hull = ClassInfo.exposeToBlue(first.identity.constructor).GetEntries(7).find(row => row.key === "hull");
+    const hull = ClassInfo.exposeToBlue(first.identity.constructor).GetEntries(ClassInfo.allEditFlags, 7).find(row => row.key === "hull");
     assert.equal(hull.editFlags & EDITFLAGS.WRITE, 0, "the UI cannot edit identity");
     assert.ok(hull.editFlags & EDITFLAGS.PERSIST, "saved values include identity");
     assert.notEqual(first.identity.SetValues({ hull: "x" }), false);

@@ -366,29 +366,14 @@ export class ClassInfo
   _defaultsRegistrations = -1;
 
   /**
-   * Ours: `GetEntries`' lists, by `rowMask:editFlags`, each made on its first ask.
+   * Ours: every row of the class's chain in walk order, unfiltered, which `GetEntries` and `GetEntry` pick from.
+   * Made by `ClassInfo._buildRows` on the first ask, null until then and again where the record's definition changes.
    *
    * Carbon walks its member tables on each iteration.
    *
-   * @type {Map<string, import("./VarEntry.js").VarEntry[]>}
+   * @type {?import("./VarEntry.js").VarEntry[]}
    */
-  _rows = new Map();
-
-  /**
-   * Ours: `GetEntry`'s persisted rows by name, a Map per mask, each made on its first ask.
-   *
-   * Carbon's FindEntry walks the member tables on each lookup (IRootReader.cpp:304-320).
-   *
-   * @type {Array<Map<string, import("./VarEntry.js").VarEntry>>}
-   */
-  _rowsByName = [];
-
-  /**
-   * Ours: the `ClassInfo._revision` `_rows` and `_rowsByName` were made under; a definition since drops both.
-   *
-   * @type {number}
-   */
-  _rowsRevision = -1;
+  _rows = null;
 
   /**
    * The persisted rows by exposed name.
@@ -422,7 +407,7 @@ export class ClassInfo
    * whose type is one, or a raw struct of a registered class. Not an embedded member of no class, nor a raw struct of
    * a native type with no class. The walk needs a class record to enumerate an embedded member's edges.
    * Weak rows are included; a walk decides what it follows. Built each call; a caller caches what it keeps.
-   * A name takes the rows of the nearest class with a row of it in the mask (`GetEntries(mask)`, walk order).
+   * A name takes the rows of the nearest class with a row of it in the mask (`GetEntries`, walk order).
    *
    * Carbon's EnumerateChildren picks the IROOT and IROOTPTR rows and the list and dict interfaces as it walks
    * (blueexposure/include/Find.h:72-135).
@@ -432,7 +417,7 @@ export class ClassInfo
    */
   GetAllObjectMembers(mask = ClassInfo.RowMask.BLUE)
   {
-    const rows = this.GetEntries(mask);
+    const rows = this.GetEntries(ClassInfo.allEditFlags, mask);
     const owners = new Map();
     for (const row of rows) if (!owners.has(row.name)) owners.set(row.name, row.owner);
     return rows.filter(row =>
@@ -442,25 +427,15 @@ export class ClassInfo
   }
 
   /**
-   * The JavaScript keys of this class's selected NOTIFY rows, without reading instance values.
-   * The first row of a name in walk order claims it before NOTIFY filtering, including a nearer quiet property.
+   * The JavaScript keys of this class's NOTIFY rows, `GetEntries(NOTIFY, rowMask)` in walk order, without reading
+   * instance values.
    * @adapted the graph batches native member notifications by JavaScript key, including unsaved accessors.
-   * @returns {string[]} The selected keys in declaration-chain order.
+   * @param {number} [rowMask=ClassInfo.RowMask.BLUE] The rows' origins, `ClassInfo.RowMask` bits.
+   * @returns {string[]} The keys in walk order.
    */
-  GetNotifyKeys()
+  GetNotifyKeys(rowMask = ClassInfo.RowMask.BLUE)
   {
-    ClassInfo.ready(this);
-    const keys = [], names = new Set();
-    for (const owner of this.compiled.chain)
-    {
-      for (const row of owner.compiled.ownMembers)
-      {
-        if (names.has(row.name)) continue;
-        names.add(row.name);
-        if (row.notify) keys.push(row.key);
-      }
-    }
-    return keys;
+    return this.GetEntries(EDITFLAGS.NOTIFY, rowMask).map(row => row.key);
   }
 
   /**
@@ -469,46 +444,46 @@ export class ClassInfo
    * (`ClassInfoCompile.ownMembers`). Every row is kept, a name the chain repeats included, as every Carbon walk visits
    * it; a search takes the first row in this order that its test passes.
    *
-   * A row is kept when its origin is in `rowMask` and it carries any of `editFlags`, as Carbon tests
+   * A row is kept when it carries any of `editFlags` and its origin is in `rowMask`, as Carbon tests
    * `mEditFlags & (...)` (BlueMemberIterator::IsInteresting, blueexposure/BlueMemberIterator.cpp:151-176).
    * `ClassInfo.allEditFlags` (every bit) means no flag test, as Carbon's iterator with persist-only off, and keeps rows
-   * with no edit flags too. The list is made once per (rowMask, editFlags) and dropped when a definition changes
-   * (`_revision`); it is shared, so a caller does not write to it.
+   * with no edit flags too. The rows are picked from `_rows`, every row of the chain, into a new list on each call.
    *
    * Carbon: BlueMemberIterator (blueexposure/BlueMemberIterator.cpp:18-176), Copier::CopyToInternal
    * (blueexposure/Copier.cpp:150-189), and the other walks of `mMemberTable` along `mParentClassInfo`.
    *
    * @adapted the rows carry an origin, which `rowMask` selects.
-   * @param {number} [rowMask=ClassInfo.RowMask.BLUE] The rows' origins, `ClassInfo.RowMask` bits.
    * @param {number} [editFlags=ClassInfo.allEditFlags] The edit flags a row must carry one of, `EDITFLAGS` bits.
+   * @param {number} [rowMask=ClassInfo.RowMask.BLUE] The rows' origins, `ClassInfo.RowMask` bits.
    * @returns {import("./VarEntry.js").VarEntry[]} The rows.
    */
-  GetEntries(rowMask = ClassInfo.RowMask.BLUE, editFlags = ClassInfo.allEditFlags)
+  GetEntries(editFlags = ClassInfo.allEditFlags, rowMask = ClassInfo.RowMask.BLUE)
   {
-    ClassInfo.ready(this);
-    if (this._rowsRevision !== ClassInfo._revision)
-    {
-      this._rows = new Map();
-      this._rowsByName = [];
-      this._rowsRevision = ClassInfo._revision;
-    }
-
-    const cacheKey = `${rowMask}:${editFlags}`;
-    let rows = this._rows.get(cacheKey);
-    if (rows !== undefined) return rows;
-
+    const all = this._rows ?? ClassInfo._buildRows(this);
     const testFlags = (editFlags & ClassInfo.allEditFlags) !== ClassInfo.allEditFlags;
-    rows = [];
-    for (const owner of this.compiled.chain)
+    const rows = [];
+    for (const row of all)
     {
-      for (const row of owner.compiled.ownMembers)
-      {
-        if ((ClassInfo.RowMask[row.origin] & rowMask) === 0) continue;
-        if (testFlags && (row.editFlags & editFlags) === 0) continue;
-        rows.push(row);
-      }
+      if ((ClassInfo.RowMask[row.origin] & rowMask) === 0) continue;
+      if (testFlags && (row.editFlags & editFlags) === 0) continue;
+      rows.push(row);
     }
-    this._rows.set(cacheKey, rows);
+    return rows;
+  }
+
+  /**
+   * Ours: fills `_rows`, every row of the class's chain in walk order: the class's own table, then each parent's along
+   * `parentClassInfo`, each in declaration order (`ClassInfoCompile.ownMembers`). Nothing is left out.
+   *
+   * @param {ClassInfo} ci The class information.
+   * @returns {import("./VarEntry.js").VarEntry[]} The rows.
+   */
+  static _buildRows(ci)
+  {
+    ClassInfo.ready(ci);
+    const rows = [];
+    for (const owner of ci.compiled.chain) for (const row of owner.compiled.ownMembers) rows.push(row);
+    ci._rows = rows;
     return rows;
   }
 
@@ -554,28 +529,28 @@ export class ClassInfo
   }
 
   /**
-   * Ours: the first row of a name among `GetEntries(mask, PERSIST)`, as Carbon's FindEntry takes the first PERSIST row
-   * of the name in walk order, so a base's PERSIST row is found under a nearer row of the name that does not persist.
-   * The name cache is kept per mask and dropped with the row list.
+   * Ours: the first row of a name, in walk order, that passes `GetEntries`' tests, picked from `_rows`: each row is
+   * tested, then its name matched, as Carbon's FindEntry searches. FindEntry is `GetEntry(name, PERSIST)`: a
+   * base's PERSIST row is found under a nearer row of the name that does not persist.
    *
-   * Carbon: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-321), which walks the tables on each lookup.
+   * Carbon: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-321).
    *
    * @param {string} name The exposed name.
-   * @param {number} [mask=ClassInfo.RowMask.BLUE] The kinds of row, `ClassInfo.RowMask` bits.
+   * @param {number} [editFlags=ClassInfo.allEditFlags] The edit flags a row must carry one of, `EDITFLAGS` bits.
+   * @param {number} [rowMask=ClassInfo.RowMask.BLUE] The rows' origins, `ClassInfo.RowMask` bits.
    * @returns {?import("./VarEntry.js").VarEntry} The row, or null.
    */
-  GetEntry(name, mask = ClassInfo.RowMask.BLUE)
+  GetEntry(name, editFlags = ClassInfo.allEditFlags, rowMask = ClassInfo.RowMask.BLUE)
   {
-    // GetEntries drops this cache with its lists when a definition changes, so it is asked first.
-    const rows = this.GetEntries(mask, EDITFLAGS.PERSIST);
-    let byName = this._rowsByName[mask];
-    if (byName === undefined)
+    const all = this._rows ?? ClassInfo._buildRows(this);
+    const testFlags = (editFlags & ClassInfo.allEditFlags) !== ClassInfo.allEditFlags;
+    for (const row of all)
     {
-      byName = new Map();
-      for (const row of rows) if (!byName.has(row.name)) byName.set(row.name, row);
-      this._rowsByName[mask] = byName;
+      if ((ClassInfo.RowMask[row.origin] & rowMask) === 0) continue;
+      if (testFlags && (row.editFlags & editFlags) === 0) continue;
+      if (row.name === name) return row;
     }
-    return byName.get(name) ?? null;
+    return null;
   }
 
   /**
@@ -771,6 +746,7 @@ export class ClassInfo
     if ("interfaceTable" in data) info.exposed = true;
     info._entries = null;
     info._entriesWithOurs = null;
+    info._rows = null;
     this.unbuilt.add(info);
     this._revision++;
     return info;
@@ -858,6 +834,7 @@ export class ClassInfo
     info.compiled = compiled;
     info._entries = null;
     info._entriesWithOurs = null;
+    info._rows = null;
     this.unbuilt.delete(info);
     building.delete(info);
   }
@@ -1131,6 +1108,7 @@ export class ClassInfo
 
     ci._entries = null;
     ci._entriesWithOurs = null;
+    ci._rows = null;
     ci.rtti = null;
     ClassInfo.unbuilt.add(ci);
     ClassInfo._revision++;

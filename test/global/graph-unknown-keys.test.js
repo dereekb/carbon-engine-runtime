@@ -127,7 +127,7 @@ function assertUnknown(operation, key = "unknownField")
 }
 
 const graph = blue.classes.graph;
-const persisted = Class => ClassInfo.exposeToBlue(Class).GetEntries(ClassInfo.RowMask.BLUE, EDITFLAGS.PERSIST);
+const persisted = Class => ClassInfo.exposeToBlue(Class).GetEntries(EDITFLAGS.PERSIST, ClassInfo.RowMask.BLUE);
 const nodeValues = (extra = {}) => ({ _type: "UnknownKeyNode", ...extra });
 
 for (const target of [ "values", "json" ])

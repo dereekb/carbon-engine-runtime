@@ -10,7 +10,7 @@ import { type, meta } from "../../src/global/blueexposure/index.js";
 import { classRows } from "../support/classRows.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
-import { VARTYPE } from "../../src/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { BlueVariable } from "../../src/global/blueexposure/BlueVariable.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
@@ -169,12 +169,12 @@ test("a std::vector is the graph's array, and its item row says what it holds", 
   const info = ClassInfo.exposeToBlue(ObjectArrayOwner);
   for (const [ name, item ] of [ [ "embedded", VARTYPE.IROOT ], [ "counted", VARTYPE.IROOTPTR ], [ "raw", VARTYPE.IROOTWEAKREF ] ])
   {
-    const row = info.GetEntry(name, mask);
+    const row = info.GetEntry(name, EDITFLAGS.PERSIST, mask);
     assert.equal(row.variable, BlueVariable.getBlueVariableFromVarType(VARTYPE.STD_VECTOR), name);
     assert.equal(row.item.variable, BlueVariable.getBlueVariableFromVarType(item), name);
     assert.deepEqual(row.item.edgeType, [ "ObjectArrayItem" ], name);
   }
-  const colors = ClassInfo.exposeToBlue(ObjectArrayValuesOwner).GetEntry("colors", mask);
+  const colors = ClassInfo.exposeToBlue(ObjectArrayValuesOwner).GetEntry("colors", EDITFLAGS.PERSIST, mask);
   assert.equal(colors.variable, BlueVariable.getBlueVariableFromVarType(VARTYPE.STD_VECTOR));
   assert.equal(colors.edgeKind, null);
   assert.equal(colors.type, VARTYPE.STD_VECTOR);

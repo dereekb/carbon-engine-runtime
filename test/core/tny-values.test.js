@@ -21,7 +21,7 @@ test("Tny saved value rows all carry PERSIST", () =>
     for (const Constructor of [ TnySpaceObject, TnyShip, TnyMobile, TnySlot,
         TnySpaceObjectIdentity, TnyShipIdentity, TnySkinIdentity, TnySkinrIdentity ])
     {
-        const rows = ClassInfo.exposeToBlue(Constructor).GetEntries(7);
+        const rows = ClassInfo.exposeToBlue(Constructor).GetEntries(ClassInfo.allEditFlags, 7);
         assert.ok(rows.length > 0, Constructor.name);
         for (const row of rows)
         {
@@ -90,7 +90,7 @@ test("Tny DNA forwards the native value and has no setter", () =>
         wrapper.dna = "forbidden:faction:race";
     }, TypeError);
     assert.equal(native.dna, "other:faction:race");
-    const row = ClassInfo.exposeToBlue(TnySpaceObject).GetEntries(7).find(entry => entry.key === "dna");
+    const row = ClassInfo.exposeToBlue(TnySpaceObject).GetEntries(ClassInfo.allEditFlags, 7).find(entry => entry.key === "dna");
     assert.equal(row.editFlags, EDITFLAGS.READ | EDITFLAGS.PERSIST);
     assert.equal(wrapper.GetTypeInfo()[2].dna.editflags, EDITFLAGS.READ | EDITFLAGS.PERSIST);
 });

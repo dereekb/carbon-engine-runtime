@@ -2,6 +2,9 @@ import { isPlainObject } from "../../global/blueexposure/type.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { GraphUpdater } from "./GraphUpdater.js";
 
+/** Every row origin: OnModified with no keys tells an object of each of its NOTIFY rows, ours as well as Carbon's. */
+const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+
 /**
  * The options of the values doors. `target` picks the output form and `source` the input form; the rest are passed
  * to GraphUpdater, and each applies only where its description says.
@@ -56,14 +59,14 @@ export class CjsBlueClassesGraph
    * Tells one object about explicit keys or all its declared NOTIFY members.
    * @adapted one native notification body call per supplied key, with ordered batch refusal aggregation.
    * @param {object} object The object whose own members changed.
-   * @param {string|string[]} [keys] Explicit keys; omission asks ClassInfo for the NOTIFY keys.
+   * @param {string|string[]} [keys] Explicit keys; omission asks ClassInfo for the NOTIFY keys of every origin.
    * @param {object} [_options] Reserved caller options; no event or notification suppression is implemented.
    * @returns {*} A single body's answer, or false only when one body in a batch answers false.
    */
   OnModified(object, keys, _options)
   {
     if (typeof keys === "string") return object._OnNotifyMember(keys);
-    if (keys === undefined) keys = ClassInfo.exposeToBlue(object.constructor).GetNotifyKeys();
+    if (keys === undefined) keys = ClassInfo.exposeToBlue(object.constructor).GetNotifyKeys(ALL_ROWS);
     let result = true;
     for (const key of keys) if (object._OnNotifyMember(key) === false) result = false;
     return result;

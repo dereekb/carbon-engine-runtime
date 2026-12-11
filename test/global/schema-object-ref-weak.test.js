@@ -8,6 +8,7 @@ import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { type, meta } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
@@ -134,7 +135,7 @@ test("Find reaches the target, as ref does", () =>
 
 test("our recursive walks skip notOwned even when ref edges are explicitly selected", () =>
 {
-  const member = Holder => ClassInfo.exposeToBlue(Holder).GetEntry("target");
+  const member = Holder => ClassInfo.exposeToBlue(Holder).GetEntry("target", EDITFLAGS.PERSIST);
   assert.equal(member(OwnedHolder).edgeKind, "ref");
   assert.equal(member(UnownedHolder).edgeKind, "ref");
   assert.equal(member(UnownedHolder).notOwned, true);

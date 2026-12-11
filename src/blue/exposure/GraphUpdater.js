@@ -216,7 +216,7 @@ export class GraphUpdater
    * equal to the default skipped when skipping defaults, a binary block through the object's ICustomPersist, every
    * other member by its type. A member that cannot be written is "Error" and ends the object's members.
    *
-   * @adapted the rows are `GetEntries(mask, PERSIST)`, walked as BlueMemberIterator walks a table
+   * @adapted the rows are `GetEntries(PERSIST, mask)`, walked as BlueMemberIterator walks a table
    *   (`_IsInteresting`, SkipEquals through `_AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
    *   into the values under its row's exposed name, as Carbon's writers name it.
    * @adapted values shape pending the element-row step (graph-methods-review :489): an array whose elements Carbon
@@ -235,7 +235,7 @@ export class GraphUpdater
   {
     if (this._skipDefaults && defaultInstance === null) defaultInstance = ClassInfo.getDefaults(instance.constructor);
 
-    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(instance.constructor).GetEntries(this.mask, EDITFLAGS.PERSIST));
+    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(instance.constructor).GetEntries(EDITFLAGS.PERSIST, this.mask));
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
@@ -283,7 +283,7 @@ export class GraphUpdater
    * @adapted values shape pending the element-row step (graph-methods-review :489): one row per JavaScript key, so a
    *   member with two PERSIST names keeps its first, and an element row stands for its whole array; Carbon writes
    *   every PERSIST row.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(mask, PERSIST)`.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(PERSIST, mask)`.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows values carry.
    */
   static _ValueRows(rows)
@@ -675,7 +675,7 @@ export class GraphUpdater
     const init = this._copying || created ? this._QueryThisInterface(dest, IInitialize) : null;
 
     const changed = [];
-    const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask, EDITFLAGS.PERSIST);
+    const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(EDITFLAGS.PERSIST, this.mask);
     const rows = GraphUpdater._ValueRows(entries);
     for (let i = 0; i < rows.length; i++)
     {

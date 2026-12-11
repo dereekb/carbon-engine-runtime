@@ -151,8 +151,8 @@ test("a class's define and its compiled members share one stable class record", 
 
   const resolved = ClassInfo.exposeToBlue(getRegisteredConstructor("GraphInfoExample"));
   assert.equal(resolved, info);
-  assert.equal(resolved.GetEntry("value", ROWS).key, "storedValue");
-  assert.equal(resolved.GetEntry("value", ROWS).type, VARTYPE.FLOAT);
+  assert.equal(resolved.GetEntry("value", EDITFLAGS.PERSIST, ROWS).key, "storedValue");
+  assert.equal(resolved.GetEntry("value", EDITFLAGS.PERSIST, ROWS).type, VARTYPE.FLOAT);
   assert.equal(ClassInfo.exposeToBlue(Example).compiled, built);
   assert.equal(constructions, 0);
   assert.equal(reads, 0);
@@ -187,10 +187,10 @@ test("compilation preserves derived precedence and authored member order", () =>
   ClassInfo.rebuild();
   const compiled = ClassInfo.exposeToBlue(Derived).compiled;
   assert.deepEqual(compiled.members.map(member => member.name), ["own", "shared", "baseOnly"]);
-  assert.equal(info.GetEntry("shared", ROWS).key, "derivedValue");
-  assert.equal(info.GetEntry("shared", ROWS).owner, info);
-  assert.equal(info.GetEntry("baseOnly", ROWS).owner, ClassInfo.exposeToBlue(Base));
-  assert.equal(info.GetEntry("missing", ROWS), null);
+  assert.equal(info.GetEntry("shared", EDITFLAGS.PERSIST, ROWS).key, "derivedValue");
+  assert.equal(info.GetEntry("shared", EDITFLAGS.PERSIST, ROWS).owner, info);
+  assert.equal(info.GetEntry("baseOnly", EDITFLAGS.PERSIST, ROWS).owner, ClassInfo.exposeToBlue(Base));
+  assert.equal(info.GetEntry("missing", EDITFLAGS.PERSIST, ROWS), null);
   assert.equal(info.compiled.ownMembers.length, 2);
 });
 
@@ -243,9 +243,9 @@ test("a member lookup accepts object-prototype names without collision", () =>
   })(Names);
   ClassInfo.rebuild();
   const info = ClassInfo.exposeToBlue(Names);
-  assert.equal(info.GetEntry("__proto__", ROWS).name, "__proto__");
-  assert.equal(info.GetEntry("constructor", ROWS).name, "constructor");
-  assert.equal(info.GetEntry("toString", ROWS), null);
+  assert.equal(info.GetEntry("__proto__", EDITFLAGS.PERSIST, ROWS).name, "__proto__");
+  assert.equal(info.GetEntry("constructor", EDITFLAGS.PERSIST, ROWS).name, "constructor");
+  assert.equal(info.GetEntry("toString", EDITFLAGS.PERSIST, ROWS), null);
   // The per-operation tables are keyed by name with no prototype behind them.
   assert.equal(CjsGraph._getMemberTable(info, GraphOperation.SET, {}).byName.toString, undefined);
   assert.equal(CjsGraph._getMemberTable(info, GraphOperation.SET, {}).byName.constructor.name, "constructor");
