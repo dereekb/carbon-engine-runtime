@@ -281,3 +281,18 @@ test("a root queued for keep-alive is walked once, whole, at this frame's RunWal
   scheduler.RunWalks();
   assert.deepEqual(kept, [ root ], "nothing is held past the frame");
 });
+
+test("a sliced walk counts its time and the objects it reached each frame in its own entries", () =>
+{
+  const scheduler = new CjsBlueScheduler(), plan = { resumable: true };
+  const entry = scheduler.AddWalk(plan, [ {} ], 5, 100, "probe");
+  let count = 0;
+  entry.walk = { Start: () => { count = 0; }, Run: () => { count += 3; return true; }, get count() { return count; } };
+  tick(scheduler);
+  scheduler.RunWalks();
+  entry.objects.Capture();
+  entry.time.Capture();
+  assert.equal(entry.objects.GetName(), "Blue/scheduler/probe/objects");
+  assert.equal(entry.objects.GetValue(), 3);
+  assert.equal(entry.time.GetName(), "Blue/scheduler/probe/time");
+});

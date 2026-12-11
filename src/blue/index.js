@@ -198,7 +198,7 @@ registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes
 // resMan's job: the hidden keep-alive walk over the scenes, a slice a frame, a whole pass within half the purge window
 // (scheduler page step 8). Its slice is the scheduler's setting.
 registerSetting(blue.scheduler.AddWalk(blue.traversal.keepAliveHiddenPlan, blue.scenes, 1,
-  blue.resMan.autoPurgeMaxIdleMilliseconds / 2), "slice",
+  blue.resMan.autoPurgeMaxIdleMilliseconds / 2, "keepAlive"), "slice",
 { name: "resManKeepAliveSlice", category: SettingCategory.RESOURCES }, false);
 export * from "./interfaces/Tr2DebugColor.js";
 export * from "./interfaces/Tr2DebugObjectReference.js";

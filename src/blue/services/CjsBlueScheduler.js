@@ -1,5 +1,13 @@
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+
+// The scheduler's own costs (ours; blue-statistics plan section 2, defined in scheduler step 10), reset each frame.
+const wholeWalkTime = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalkTime", true, CcpStatisticsType_t.CST_TIME,
+  "Time spent this frame in whole walks: Run's (the desMan's claims) and queued keep-alive roots.");
+const wholeWalks = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalks", true, CcpStatisticsType_t.CST_COUNTER_LOW,
+  "Roots walked whole this frame.");
 
 /**
  * A manager whose budget member the scheduler sets.
@@ -25,6 +33,8 @@ import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
  * @property {?Array<object>} pass The roots of the current pass, or null between passes.
  * @property {number} index The current pass's root being walked.
  * @property {boolean} started Whether `walk` has started on that root.
+ * @property {CcpStaticStatisticsEntry} time `Blue/scheduler/<name>/time`: milliseconds the walk ran this frame.
+ * @property {CcpStaticStatisticsEntry} objects `Blue/scheduler/<name>/objects`: objects it reached this frame.
  */
 
 /**
@@ -130,7 +140,22 @@ export class CjsBlueScheduler
    */
   Run(plan, roots)
   {
-    for (const root of roots) this.traversal.Walk(root, plan);
+    for (const root of roots) this._RunWhole(root, plan);
+  }
+
+  /**
+   * One whole walk, counted in `Blue/scheduler/wholeWalkTime` and `wholeWalks`: a plan's, or with none a keep-alive.
+   * @param {object} root The root.
+   * @param {?import("./CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} plan The plan, or null for `KeepGraphAlive`.
+   * @returns {void}
+   */
+  _RunWhole(root, plan)
+  {
+    const start = performance.now();
+    if (plan === null) this.traversal.KeepGraphAlive(root);
+    else this.traversal.Walk(root, plan);
+    wholeWalkTime.Add__double((performance.now() - start) / 1000);
+    wholeWalks.Inc();
   }
 
   /**
@@ -141,9 +166,10 @@ export class CjsBlueScheduler
    * @param {Iterable<object>} roots The roots each pass walks, such as the scene list.
    * @param {number} deadline Milliseconds it has to complete a pass, after which it is forced: a time, not frames,
    *   so a low frame rate cannot stretch a pass past the window it serves.
+   * @param {string} name The walk's name in its statistics entries, `Blue/scheduler/<name>/time` and `/objects`.
    * @returns {void}
    */
-  AddWalk(plan, roots, slice, deadline)
+  AddWalk(plan, roots, slice, deadline, name)
   {
     const entry = {
       plan,
@@ -155,7 +181,11 @@ export class CjsBlueScheduler
       walk: new CjsBlueTraversalWalk(),
       pass: null,
       index: 0,
-      started: false
+      started: false,
+      time: new CcpStaticStatisticsEntry(`Blue/scheduler/${name}/time`, true, CcpStatisticsType_t.CST_TIME,
+        "Time the scheduler's walk ran this frame."),
+      objects: new CcpStaticStatisticsEntry(`Blue/scheduler/${name}/objects`, true, CcpStatisticsType_t.CST_COUNTER_HIGH,
+        "Objects the scheduler's walk reached this frame.")
     };
     this._walks.push(entry);
     return entry;
@@ -284,7 +314,7 @@ export class CjsBlueScheduler
    */
   RunWalks()
   {
-    for (const root of this._keepAliveRoots) this.traversal.KeepGraphAlive(root);
+    for (const root of this._keepAliveRoots) this._RunWhole(root, null);
     this._keepAliveRoots.clear();
 
     for (let i = 0; i < this._walks.length; i++)
@@ -304,9 +334,12 @@ export class CjsBlueScheduler
 
         if (!entry.started) entry.walk.Start(root, entry.plan);
         entry.started = true;
+        const reached = entry.walk.count;
         const start = performance.now();
         const ended = entry.walk.Run(budget);
         const used = performance.now() - start;
+        entry.time.Add__double(used / 1000);
+        entry.objects.Add(entry.walk.count - reached);
         if (entry.plan.resumable) this.RecordWalkPart(entry.plan, used);
         else this.RecordWalk(entry.plan, root, used);
         if (!ended) break;

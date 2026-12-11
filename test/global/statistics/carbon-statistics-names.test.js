@@ -35,7 +35,12 @@ const OURS = new Map([
     [ "Blue/resMan/ResourcesHeld", false ],
     // Long animation frames (non-carbon-extensions).
     [ "Blue/longAnimationFrameCount", true ],
-    [ "Blue/longAnimationFrameBlockingTime", true ]
+    [ "Blue/longAnimationFrameBlockingTime", true ],
+    // The scheduler's own costs (non-carbon-extensions; scheduler page step 10).
+    [ "Blue/scheduler/wholeWalkTime", true ],
+    [ "Blue/scheduler/wholeWalks", true ],
+    [ "Blue/scheduler/keepAlive/time", true ],
+    [ "Blue/scheduler/keepAlive/objects", true ]
 ]);
 
 await ImportAllDistModules();
