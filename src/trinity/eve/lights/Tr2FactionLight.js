@@ -40,7 +40,7 @@ const TRI_2PI = Math.fround(6.283185307);
   // Tr2FactionLight.h:10-12: the C++ base list, in Carbon's order.
   inherit: [ Tr2Light, IEveInheritPropertiesOwner ],
   interfaces: [ IEveInheritPropertiesOwner, Tr2Light, IInitialize, INotify ],
-  // Tr2FactionLight_Blue.cpp:10-55, in Carbon's order; the second "rotation" row (:32) maps the same member again.
+  // Tr2FactionLight_Blue.cpp:10-55, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "flags", be.READWRITE | be.PERSIST, "trinity.Tr2LightFlags" ],
@@ -54,6 +54,9 @@ const TRI_2PI = Math.fround(6.283185307);
     [ be.ATTR_CHOOSER, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ],
     [ be.PROP_RO, "selectedColor" ],
     [ be.ATTR, "isSpotlight", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    // Quirk (Tr2FactionLight_Blue.cpp:20, :32; Carbon quirk, reproduced): "rotation" is mapped twice on the one
+    // member, both READWRITE | PERSIST, so a writer writes it twice and a reader takes the first.
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "innerAngle", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "outerAngle", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseAmplitude", be.READWRITE | be.PERSIST ],

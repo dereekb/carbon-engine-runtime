@@ -16,7 +16,9 @@ const FLOAT_MAX = 3.4028234663852886e38;
   abstract: true,
   // AudListener.h:18: the C++ base list, in Carbon's order.
   inherit: [ AudGameObjResource ],
+  // AudListener_Blue.cpp:14-24, in Carbon's order; "ID" maps AudGameObjResource's m_ID again.
   members: [
+    [ be.ATTR, "ID", be.READ ],
     [ be.METHOD, "SetPosition", be.WRAP, "SetPlacementFromParent" ]
   ],
   chainTo: AudGameObjResource
