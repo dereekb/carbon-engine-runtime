@@ -37,6 +37,17 @@ test("inherited from uses the concrete class and initializes through the graph s
   assert.equal(FromChild.from({}, { skipInitialize: true }).initialized, 0);
 });
 
+test("no values is from() or from({}): both build the class defaults, and null throws", () =>
+{
+  const none = FromChild.from();
+  const empty = FromChild.from({});
+  assert.equal(none.constructor, FromChild);
+  assert.deepEqual(blue.classes.graph.GetValues(none, { skipGUIDs: true }), blue.classes.graph.GetValues(empty, { skipGUIDs: true }));
+  assert.equal(none.value, 2);
+  assert.equal(none.initialized, 1);
+  assert.throws(() => FromChild.from(null), /ClassFrom: values must be a plain object/);
+});
+
 test("from forwards the JSON source to the shared values service", () =>
 {
   const values = JSON.parse(JSON.stringify(blue.classes.graph.GetValues(

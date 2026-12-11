@@ -199,13 +199,14 @@ export class ICjsGraphRoot
   }
 
   /**
-   * Creates an instance of this class from plain values. A _type the values name must be this class.
+   * Creates an instance of this class from plain values. A _type the values name must be this class. No values is
+   * `from()` or `from({}, options)`: the object gets its class defaults; null is not values and throws.
    *
-   * @param {object} values Plain values.
+   * @param {object} [values] Plain values; `{}` when omitted.
    * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Values target and creation options.
    * @returns {object} The new object.
    */
-  static from(values, options)
+  static from(values = {}, options)
   {
     return BeClasses.graph.ClassFrom(this, values, options);
   }
