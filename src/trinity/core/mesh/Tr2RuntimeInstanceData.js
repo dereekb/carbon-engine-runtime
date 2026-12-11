@@ -2,7 +2,6 @@
 // Source: trinity/trinity/Tr2RuntimeInstanceData.cpp
 // Source: trinity/trinity/Tr2RuntimeInstanceData_Blue.cpp
 import { exposure as be } from "#be";
-import { ICopierCustomAssignment } from "#blue";
 import { Failed } from "../../../trinityal/ALResult.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2VertexDefinition } from "../vertex/Tr2VertexDefinition/Tr2VertexDefinition.js";
@@ -24,14 +23,12 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
  * per-instance rows and their bounding box - and can spawn the same rows into a
  * particle system on demand.
  *
- * Bases are Tr2RuntimeInstanceData.h:23-27 and the table _Blue.cpp:401-405, in Carbon's order, plus ICopierCustomAssignment.
- *
- * ICopierCustomAssignment is inherited and mapped, which Carbon's is not: Copier copies the layout and rows, which are not members, only through a mapped AssignTo.
+ * Bases are Tr2RuntimeInstanceData.h:23-27 and the table _Blue.cpp:401-405, in Carbon's order.
  */
 @be.define({
   name: "Tr2RuntimeInstanceData",
-  inherit: [ ITr2GenericEmitter, Tr2DeviceResource, ITr2GpuBuffer, ICopierCustomAssignment ],
-  interfaces: [ ITr2InstanceData, ITr2GenericEmitter, ITr2GpuBuffer, ICopierCustomAssignment ],
+  inherit: [ ITr2GenericEmitter, Tr2DeviceResource, ITr2GpuBuffer ],
+  interfaces: [ ITr2InstanceData, ITr2GenericEmitter, ITr2GpuBuffer ],
   // Tr2RuntimeInstanceData_Blue.cpp:401-521, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
@@ -132,12 +129,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   SetItemElement(index, elementIndex, value)
   {
     return this.PySetItemElement(index, elementIndex, value);
-  }
-
-  /** This class holds values that are not members (GetOwnValues). */
-  static get ownValues()
-  {
-    return true;
   }
 
   @type.string
@@ -324,77 +315,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   GetLayout()
   {
     return this._layout;
-  }
-
-  /**
-   * The layout and rows as plain values, which a graph holds in place of members.
-   *
-   * Carbon keeps both private and never copies them. JS has callers that copy SOF-built instance data, and SOF's documents carry them.
-   *
-   * @returns {{layout?: object[], rows?: Array}} Plain values; none while no layout is set.
-   */
-  GetOwnValues()
-  {
-    if (this._elements.length === 0) return {};
-
-    return {
-      layout: this._elements.map(Tr2RuntimeInstanceData._describeElement),
-      rows: this._rows.map(row => row.map(Tr2RuntimeInstanceData._cloneValue))
-    };
-  }
-
-  /**
-   * Takes a layout and rows from plain values. A missing one leaves its state alone.
-   *
-   * See GetOwnValues.
-   *
-   * @param {{layout?: object[], rows?: Array}} values Plain values.
-   * @returns {void}
-   */
-  SetOwnValues({ layout, rows })
-  {
-    if (layout !== undefined) this.SetElementLayout(layout);
-    if (rows !== undefined && (rows.length || this._rows.length)) this._setData(rows);
-  }
-
-  /**
-   * Whether plain values describe the layout and rows held now.
-   *
-   * See GetOwnValues.
-   *
-   * @param {{layout?: object[], rows?: Array}} values Plain values.
-   * @returns {boolean} True when nothing would change.
-   */
-  IsOwnValues({ layout, rows })
-  {
-    const { layout: ownLayout = [], rows: ownRows = [] } = this.GetOwnValues();
-
-    return (layout === undefined || JSON.stringify(layout) === JSON.stringify(ownLayout))
-      && (rows === undefined || JSON.stringify(rows) === JSON.stringify(ownRows));
-  }
-
-  /**
-   * Copies the layout and rows, which are not members.
-   *
-   * See GetOwnValues. Carbon's class has no AssignTo.
-   *
-   * @param {Tr2RuntimeInstanceData} other The destination.
-   * @returns {boolean} True.
-   */
-  AssignTo(other)
-  {
-    other.SetOwnValues(this.GetOwnValues());
-    return true;
-  }
-
-  /**
-   * The rows, as held. Callers do not change them.
-   *
-   * @returns {Array} One array of element values per instance.
-   */
-  GetRows()
-  {
-    return this._rows;
   }
 
   /**
@@ -1160,20 +1080,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       byteSize: typeInfo.componentCount * typeInfo.componentByteSize,
       offset,
       name: String(legacy ? `element${index}` : value.name ?? `element${index}`)
-    };
-  }
-
-  /**
-   * The plain summary of an element descriptor: usage, usage index,
-   * type and name.
-   */
-  static _describeElement(value)
-  {
-    return {
-      usage: value.usage,
-      usageIndex: value.usageIndex,
-      type: value.type,
-      name: value.name
     };
   }
 

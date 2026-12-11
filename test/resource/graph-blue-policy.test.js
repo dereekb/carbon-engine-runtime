@@ -4,7 +4,6 @@ import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -21,18 +20,16 @@ const readQuiet = (target, values) => new DictReader().ReadIRoot(target, values)
 test("Blue-only graph values exclude the mesh area's values-only depth-generation setting", () =>
 {
   const area = create("Tr2MeshArea");
-  assert.deepEqual(CjsGraph.get(area), {});
+  assert.deepEqual(area.GetValues({ skipDefaults: true }), { _type: "Tr2MeshArea" });
   area.display = false;
-  assert.equal(Object.hasOwn(CjsGraph.get(area, { full: true }), "display"), false);
-  assert.equal(CjsGraph.get(area, { persistOnly: false }).display, false);
+  assert.equal(Object.hasOwn(area.GetValues(), "display"), false);
   area.name = "origin-filter";
   area.generateDepthArea = true;
-  const options = { persistOnly: true, allowedOrigins: ClassInfo.blueOrigins };
-  assert.equal(CjsGraph.get(area).generateDepthArea, true);
-  const values = CjsGraph.get(area, options);
+  assert.equal(area.GetValues().generateDepthArea, true);
+  const values = area.GetValues({ mask: ClassInfo.RowMask.BLUE });
   assert.equal(values.name, "origin-filter");
   assert.equal(Object.hasOwn(values, "generateDepthArea"), false);
-  assert.equal(CjsGraph.get(area, { ...options, allowedOrigins: ClassInfo.valuesOrigins }).generateDepthArea, true);
+  assert.equal(area.GetValues({ mask: ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER }).generateDepthArea, true);
 });
 
 /** Records what an instance is told, without running its hooks. */
@@ -78,10 +75,11 @@ test("blue.classes Get and Create are thin wrappers over its real methods", () =
 
 test("_type names resolve through Blue's class library, and an unknown name is an error", () =>
 {
-  const area = CjsGraph.from(null, { _type: "Tr2MeshArea", name: "a" }, { skipEvents: true });
+  const area = blue.classes.graph.ClassFrom(blue.classes.GetClassRegistration("Tr2MeshArea").type, { _type: "Tr2MeshArea", name: "a" });
   assert.equal(area.constructor, blue.classes.GetClassRegistration("Tr2MeshArea")?.type ?? null);
   assert.equal(area.name, "a");
-  assert.throws(() => CjsGraph.from(null, { _type: "NoSuchGraphClass" }), /Unknown graph class/);
+  // A root is made from its class; a held object's _type is resolved through the class library.
+  assert.throws(() => create("Tr2Mesh").SetValues({ opaqueAreas: [ { _type: "NoSuchGraphClass" } ] }), /no registered class NoSuchGraphClass/);
 });
 
 test("a member keeps the class it declares, though that class is defined after its holder", () =>
@@ -100,12 +98,13 @@ test("a member keeps the class it declares, though that class is defined after i
     ]
   })(GraphPolicyHolder);
 
-  assert.deepEqual(CjsGraph._FindEntry(ClassInfo.exposeToBlue(GraphPolicyHolder), "held").edgeType, [ "GraphPolicyLate" ]);
+  assert.deepEqual(ClassInfo.exposeToBlue(GraphPolicyHolder).compiled.members.find(row => row.name === "held").edgeType, [ "GraphPolicyLate" ]);
 
-  // A class nothing defines is not answered by "any object": the member refuses what it is given.
+  // A class nothing defines is not answered by "any object": the member refuses what it is given. Values do not check
+  // a held object's class; the walk does, and fails reading the undefined class's record.
   const holder = new GraphPolicyHolder();
   holder.held = create("Tr2MeshArea");
-  assert.throws(() => CjsGraph.get(holder, { full: true }), /Unknown graph class: GraphPolicyLate/);
+  assert.throws(() => blue.traversal.Traverse(holder, () => {}), TypeError);
 
   class GraphPolicyLate
   {
@@ -119,65 +118,18 @@ test("a member keeps the class it declares, though that class is defined after i
     ]
   })(GraphPolicyLate);
 
-  assert.throws(() => CjsGraph.get(holder, { full: true }), /not assignable to GraphPolicyLate/);
+  assert.throws(() => blue.traversal.Traverse(holder, () => {}), /not assignable to GraphPolicyLate/);
   holder.held = new GraphPolicyLate();
   holder.held.name = "late";
-  assert.equal(CjsGraph.get(holder, { full: true }).held.name, "late");
-});
-
-test("a member of two classes keeps what it declares, and set and diff ask the graph as get does", () =>
-{
-
-  class GraphPolicyBag
-  {
-    either = null;
-  }
-  meta.decorateField(GraphPolicyBag, "either", type.object.ref([ "Tr2MeshArea", "GraphPolicyMapped" ]));
-  be.define({
-    name: "GraphPolicyBag",
-    members: [
-      [ be.ATTR, "either", be.READWRITE | be.PERSIST ]
-    ]
-  })(GraphPolicyBag);
-
-  const info = ClassInfo.exposeToBlue(GraphPolicyBag);
-  assert.deepEqual(CjsGraph._FindEntry(info, "either").edgeType, [ "Tr2MeshArea", "GraphPolicyMapped" ]);
-
-  // The first class a member accepts is defined, and an object of it is held without asking for the second.
-  const bag = new GraphPolicyBag();
-  bag.either = create("Tr2MeshArea");
-  bag.either.name = "area";
-  assert.equal(CjsGraph.get(bag, { full: true, typeTags: true }).either.name, "area");
-  assert.deepEqual(CjsGraph.diff(bag, { either: { name: "other" } }), { either: { name: "other" } });
-
-  class GraphPolicyMapped
-  {
-    name = "";
-  }
-  meta.decorateField(GraphPolicyMapped, "name", type.string);
-  be.define({
-    name: "GraphPolicyMapped",
-    members: [
-      [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
-    ]
-  })(GraphPolicyMapped);
-
-  // The second accepted class, by its tag.
-  CjsGraph.set(bag, { either: { _type: "GraphPolicyMapped", name: "second" } }, { skipEvents: true });
-  assert.equal(bag.either.constructor, GraphPolicyMapped);
-  assert.equal(CjsGraph.get(bag, { full: true, typeTags: true }).either._type, "GraphPolicyMapped");
+  assert.equal(blue.classes.graph.GetValues(holder).held.name, "late");
 });
 
 test("a member declared by a Carbon alias names the class it stands for, and a private typed member is read by its key", () =>
 {
   // Carbon's OnTextureChangeEvent is Tr2Event<> (ITr2TextureProvider.h:14): a walk passes through the event.
   const seen = [];
-  CjsGraph.traverse(create("Tr2TextureReference"), (object, info) => { seen.push(info.classId); });
+  blue.traversal.Traverse(create("Tr2TextureReference"), object => { seen.push(ClassInfo.exposeToBlue(object.constructor).classId); });
   assert.deepEqual(seen.filter(name => name === "Tr2Event"), [ "Tr2Event" ]);
-
-  // A Carbon-private member is `_` and its name, a key the graph can read; a #private one is not.
-  const manager = create("Tr2ShLightingManager");
-  assert.deepEqual(Array.from(CjsGraph.get(manager, { full: true, persistOnly: false, allowedOrigins: ClassInfo.typedOrigins })._sunDirection), [ 0, 1, 0 ]);
 });
 
 test("a member that declares a Carbon interface holds a class that maps it", () =>
@@ -190,18 +142,18 @@ test("a member that declares a Carbon interface holds a class that maps it", () 
   probe.customSourceTexture = create("TriTextureRes");
   probe.customSourceTexture.SetName("probe source");
   const seen = [];
-  CjsGraph.traverse(probe, object => { seen.push(object); });
+  blue.traversal.Traverse(probe, object => { seen.push(object); });
   assert.equal(seen.includes(probe.customSourceTexture), true);
   assert.equal(probe.customSourceTexture.GetName(), "probe source");
 
   probe.customSourceTexture = create("Tr2MeshArea");
-  assert.throws(() => CjsGraph.traverse(probe, () => {}), /not assignable to ITriTextureRes/);
+  assert.throws(() => blue.traversal.Traverse(probe, () => {}), /not assignable to ITriTextureRes/);
 
   // And it maps ITr2TextureProvider (TriTextureRes_Blue.cpp:140), which a runtime texture parameter declares.
   const parameter = create("Tr2RuntimeTextureParameter");
   parameter.texture = create("TriTextureRes");
   const reached = [];
-  CjsGraph.traverse(parameter, object => { reached.push(object); });
+  blue.traversal.Traverse(parameter, object => { reached.push(object); });
   assert.equal(reached.includes(parameter.texture), true);
 
   // A class of ours that maps ITr2WorldTransformUpdater is held by a skinned object's member.
@@ -213,7 +165,7 @@ test("a member that declares a Carbon interface holds a class that maps it", () 
   const skinned = create("Tr2SkinnedObject");
   skinned.worldTransformUpdater = new GraphPolicyUpdater();
   const walked = [];
-  CjsGraph.traverse(skinned, object => { walked.push(object); });
+  blue.traversal.Traverse(skinned, object => { walked.push(object); });
   assert.equal(walked.includes(skinned.worldTransformUpdater), true);
 });
 
@@ -275,62 +227,6 @@ test("a class with an Initialize method but no IInitialize mapping is not initia
   assert.deepEqual(told, []);
 });
 
-test("UpdateValues with a name tells the same OnModified as Set", () =>
-{
-  const transition = create("Tr2StateMachineTransition");
-  const told = spy(transition);
-
-  transition.name = "direct";
-  CjsGraph.commitValues(transition, "name");
-  assert.deepEqual(told, [ [ "OnModified", "name" ] ]);
-});
-
-test("skipEvents tells nothing and still writes lists", () =>
-{
-  const mesh = create("Tr2Mesh");
-  const told = spy(mesh);
-  const list = mesh.opaqueAreas;
-
-  CjsGraph.set(mesh, { name: "x", opaqueAreas: [ { _type: "Tr2MeshArea", name: "a" } ] }, { skipEvents: true });
-  assert.deepEqual(told, []);
-  assert.equal(mesh.opaqueAreas, list);
-  assert.equal(list.length, 1);
-});
-
-test("a live set edits a mapped list item by item; a quiet values read keeps ReadList's events", () =>
-{
-  const run = write =>
-  {
-    const mesh = create("Tr2Mesh");
-    const list = mesh.opaqueAreas;
-    const first = create("Tr2MeshArea");
-    first.name = "old";
-    list.Append(first);
-
-    const events = [];
-    mesh.OnListModified = (event, key, key2, value, target) =>
-    {
-      events.push([ event & BLUELISTEVENT.BELIST_EVENTMASK, target.length ]);
-      return true;
-    };
-    list.SetNotify(mesh);
-
-    write(mesh);
-    return { events, identity: mesh.opaqueAreas === list, names: Array.from(list, area => area.name) };
-  };
-
-  const values = { opaqueAreas: [ { _type: "Tr2MeshArea", name: "a" }, { _type: "Tr2MeshArea", name: "b" } ] };
-  const graph = run(mesh => CjsGraph.set(mesh, values));
-  const old = run(mesh => readQuiet(mesh, values));
-
-  // Live list edits through Values (non-carbon-extensions.md): Remove(-1), then Append per item.
-  assert.deepEqual(graph.events, [ [ BLUELISTEVENT.BELIST_UNLOADSTART, 1 ], [ BLUELISTEVENT.BELIST_INSERTED, 1 ], [ BLUELISTEVENT.BELIST_INSERTED, 2 ] ]);
-  assert.deepEqual(old.events, [ [ BLUELISTEVENT.BELIST_UNLOADSTART, 1 ], [ BLUELISTEVENT.BELIST_LOADFINISHED, 2 ] ]);
-  assert.deepEqual(old.names, graph.names);
-  assert.equal(graph.identity, true);
-  assert.deepEqual(graph.names, [ "a", "b" ]);
-});
-
 test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its areas", () =>
 {
   const Mesh = blue.classes.GetClassRegistration("Tr2Mesh").type;
@@ -350,24 +246,5 @@ test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its ar
     assert.equal(mesh.opaqueAreas.length, 1);
   }
   finally { Mesh.prototype.OnListModified = original; }
-});
-
-test("instance data publishes its own-values capability at class definition", () =>
-{
-  assert.equal(ClassInfo.exposeToBlue(getRegisteredConstructor("Tr2RuntimeInstanceData")).ctor.ownValues, true);
-});
-
-test("Graph construction retains instance-data layout and rows", () =>
-{
-  const source = create("Tr2RuntimeInstanceData");
-  source.SetTransformInstances([ [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1 ] ]);
-  const values = CjsGraph.get(source, { typeTags: true });
-  const copy = CjsGraph.from(null, values, { initialize: false });
-  assert.deepEqual(copy.GetOwnValues(), source.GetOwnValues());
-  assert.equal(copy.count, 1);
-  assert.deepEqual(copy.GetItem(0), copy.PyGetItem(0));
-  copy.SetItem(0, copy.GetItem(0));
-  copy.SetItemElement(0, 0, copy.GetItemElement(0, 0));
-  assert.deepEqual(copy.GetOwnValues(), source.GetOwnValues());
 });
 

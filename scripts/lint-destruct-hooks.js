@@ -28,8 +28,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The two teardown functions: OnDestruct, and _Destructor, the C++ destructor body. */
 const HOOKS = new Set([ "OnDestruct", "_Destructor" ]);
 
-/** The manager owns ending; the legacy graph runner remains until its callers migrate. */
-const RUNNERS = new Set([ "src/blue/exposure/CjsBlueDesMan.js", "src/global/graph/CjsGraph.js" ]);
+/** The manager owns ending. */
+const RUNNERS = new Set([ "src/blue/exposure/CjsBlueDesMan.js" ]);
 
 /** A _Destructor's donor line: the class, the members of an implicit destructor, the cites. */
 const CITE = /^\s*\* Carbon: ~(\w+)(?:, implicit: ([^(]+))? \(([^)]*:\d+[^)]*)\)/m;

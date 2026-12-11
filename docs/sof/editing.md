@@ -27,7 +27,7 @@ edits.SetValues(layer, { textureResFilePath: "res:/mask.dds" });
 ~~~
 
 SetValues prevalidates declared, writable, non-runtime fields and UI readonly
-metadata. It delegates conversion and native notifications to CjsGraph.set.
+metadata. It delegates conversion and native notifications to the object's SetValues door.
 Equal writes produce no receipt. Mutated vectors keep their original backing
 storage; before/after receipts hold component snapshots. Nested graph patches
 are rejected: edit the actual child target so its identity remains explicit.

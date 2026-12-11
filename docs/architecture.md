@@ -47,9 +47,10 @@ guide. `sof` does not import `trinity`: its output names runtime identities
 that a consumer resolves. `trinity` renders through `trinityal`, which runs
 headless on the stub until a backend such as `trinityal/webgpu` is installed.
 
-The `@carbonenginejs/runtime/graph` subpath exposes the existing graph foundation without importing Blue or
-Trinity. SOF consumers can expand sparse values with `CjsGraph.from` followed by `CjsGraph.get`; consumers
-register the class families they need first. This entry does not install services or load resources.
+The `@carbonenginejs/runtime/graph` subpath exposes the graph root (`ICjsGraphRoot`), its state and the class
+records without importing Blue or Trinity. Value operations are the root's doors over Blue's graph service: SOF
+consumers expand sparse values with `blue.classes.graph.ClassFrom` followed by `GetValues`, after registering the
+class families they need. This entry does not install services or load resources.
 
 ## Contracts and engines
 

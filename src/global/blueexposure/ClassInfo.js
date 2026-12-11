@@ -910,17 +910,6 @@ export class ClassInfo
   static valuesOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.BLUE_IMPOSTER ];
 
   /**
-   * Ours: `allowedOrigins` that take every typed member, exposed or not, for CjsGraph's value operations (get, set,
-   * from, diff), which then read and write typed members with no row as well. A walk takes `ClassInfo.RowMask` bits
-   * instead (`blue.traversal`). Shared and never written.
-   *
-   * Carbon has one origin.
-   *
-   * @type {string[]}
-   */
-  static typedOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.BLUE_IMPOSTER, ClassInfo.Origin.CJS ];
-
-  /**
    * Ours: whether `allowedOrigins` take our exposed rows (BLUE_IMPOSTER) as well as Carbon's.
    *
    * An operation picks its rows by origin; Carbon has one.
@@ -933,21 +922,6 @@ export class ClassInfo
   {
     if (!Array.isArray(allowedOrigins)) throw new TypeError("allowedOrigins must be an array of ClassInfo.Origin.");
     return allowedOrigins.includes(ClassInfo.Origin.BLUE_IMPOSTER);
-  }
-
-  /**
-   * Ours: whether `allowedOrigins` take typed members with no exposure (CJS), as `ClassInfo.typedOrigins` does.
-   *
-   * An operation picks its rows by origin; Carbon has one.
-   *
-   * @param {string[]} allowedOrigins The origins an operation allows, of ClassInfo.Origin.
-   * @returns {boolean} True when they include CJS.
-   * @throws {TypeError} When allowedOrigins is not an array.
-   */
-  static allowsUnexposed(allowedOrigins)
-  {
-    if (!Array.isArray(allowedOrigins)) throw new TypeError("allowedOrigins must be an array of ClassInfo.Origin.");
-    return allowedOrigins.includes(ClassInfo.Origin.CJS);
   }
 
 

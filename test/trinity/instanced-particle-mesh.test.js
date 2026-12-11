@@ -1,6 +1,5 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFile} from "node:fs/promises";
@@ -10,7 +9,6 @@ import {blue} from "../../npm/dist/blue/index.js";
 import {mat4} from "../../npm/dist/global/math/mat4.js";
 import {TriBatchType} from "../../npm/dist/global/consts/graphics/index.js";
 import {TriGeometryRes} from "../../npm/dist/resource/index.js";
-import {CjsBlackFormat} from "../../npm/dist/blue/formats/black/index.js";
 import {Tr2InstancedMesh,Tr2RuntimeInstanceData,Tr2MeshArea,Tr2ParticleSystem,Tr2ParticleElementDeclaration,Tr2EffectStateManager,
   TriDevice, trinity,EveChildParticleSystem,EveChildContainer,EveShip2,EveUpdateContext,ExecuteMainThreadActions,
   Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/index.js";
@@ -121,10 +119,9 @@ test("real green Crisis smoke on two hulls reaches a nonzero instanced stub draw
   for(const file of ["angbc1_t1_crisis_fx.black","angde1_t1_crisis_fx.black"]){
     const bytes=await readFile(join(corpus,file));
     assert.equal(createHash("md5").update(bytes).digest("hex"),file.startsWith("angbc")?"fb022a5d320c37fab634d4e080243f86":"007204e6136609a2969ddb38e7a57a8d");
-    const values=CjsBlackFormat.readPayload(bytes).object;
     let child;
     if(file.startsWith("angbc")){
-      child=CjsGraph.from("EveChildParticleSystem", values.objects[2].objects[0]);child.particleEmitters[0].UpdateSimulation(4);
+      child=readBlack(bytes).objects[2].objects[0];child.particleEmitters[0].UpdateSimulation(4);
     }else{
       const root=readBlack(bytes),ship=new EveShip2();ship.effectChildren.Append(root);
       child=root.objects[1].objects[0];ship.lodLevel=3;ship.isVisible=true;ship.StartControllers();
@@ -432,7 +429,9 @@ test("real Deathless layout runtime instances reach draw submission", {
   visit(root);assert.ok(meshes.length>0);
   let instances=0;
   for(const authored of meshes) {
-    const provider=Tr2RuntimeInstanceData.from(authored.instanceGeometryResource);provider.SetOwnValues(authored.instanceGeometryResource);
+    const {layout,rows,...members}=authored.instanceGeometryResource;const provider=Tr2RuntimeInstanceData.from(members);
+    // The calls the SOF's ApplyInstanceData makes on built instance data.
+    provider.SetElementLayout(layout);provider.SetData(rows);provider.UpdateData();
     const mesh=new Tr2InstancedMesh(),area=new Tr2MeshArea();area.SetMaterial(material);
     // Real authored instance rows and layout; a known triangle isolates the
     // instance-provider contract from external geometry/effect availability.
@@ -452,13 +451,12 @@ test("an unchanged transform stream updates in place: same allocation, same byte
   const provider=new Tr2RuntimeInstanceData(),fresh=new Tr2RuntimeInstanceData();
   const first=mat4.fromTranslation(mat4.create(),[1,2,3]),second=mat4.fromRotationTranslationScale(mat4.create(),[0,0,0,1],[4,5,6],[2,2,2]);
   provider.SetTransformInstances([{transform:first,boneIndex:3},{transform:first}]);
-  const allocation=provider.GetInstanceData().buffer,offset=provider.GetInstanceData().offset,rows=provider.GetRows(),row0=provider.GetRows()[0];
+  const allocation=provider.GetInstanceData().buffer,offset=provider.GetInstanceData().offset;
   const before=uploads.length;
   // Carbon copies into the same stream each update (EveChildInstanceMeshRenderer.cpp:354-380).
   const scale=provider.SetTransformInstances([{transform:second,previousTransform:first,boneIndex:5},{transform:second}]);
   assert.equal(provider.GetInstanceData().buffer,allocation);
   assert.equal(provider.GetInstanceData().offset,offset);
-  assert.equal(provider.GetRows(),rows);assert.equal(provider.GetRows()[0],row0);
   assert.equal(uploads.length,before+1);
   fresh.SetTransformInstances([{transform:second,previousTransform:first,boneIndex:5},{transform:second}]);
   assert.deepEqual(provider.GetData(),fresh.GetData());
@@ -468,6 +466,5 @@ test("an unchanged transform stream updates in place: same allocation, same byte
   // A new count repacks.
   provider.SetTransformInstances([{transform:first}]);
   assert.equal(provider.GetCount(),1);
-  assert.notEqual(provider.GetRows(),rows);
   fresh.ReleaseResources();provider.ReleaseResources();
 });

@@ -508,27 +508,6 @@ test("runtime instance data packs and publishes Carbon SOF records", () =>
   assertEquals(data.dirty, false);
   assertEquals(data.dataRevision, 1);
   assertEquals(Object.hasOwn(data, "gpuBuffer"), false);
-
-  const values = data.GetOwnValues();
-  assert.deepEqual(values.layout, layout);
-  assert.deepEqual(values.rows[0], [
-    [2, 3, 4, 5],
-    [5, 6, 7, 8],
-    [9, 10, 11, 12],
-    [13, 14, 15, 16],
-    [17, 18, 19, 20],
-    [21, 22, 23, 24],
-    0x01020304
-  ]);
-  assert.equal(Object.hasOwn(values, "data"), false);
-
-  const restored = new Tr2RuntimeInstanceData();
-  restored.SetOwnValues(values);
-  assert.equal(restored.GetStride(), 100);
-  assert.equal(restored.GetCount(), 1);
-  assert.deepEqual(restored.GetItem(0), values.rows[0]);
-  assert.equal(restored.GetData().byteLength, 100);
-  assert.equal(Object.hasOwn(restored, "gpuBuffer"), false);
 });
 
 test("runtime instance data builds the standard transform stream", () =>
@@ -546,7 +525,6 @@ test("runtime instance data builds the standard transform stream", () =>
   assert.equal(maxScale, 4);
   assert.equal(data.GetStride(), 100);
   assert.equal(data.GetCount(), 1);
-  assert.deepEqual(data.GetOwnValues().layout, Tr2RuntimeInstanceData.TransformLayout);
   assert.deepEqual(data.GetItem(0), [
     [2, 0, 0, 5],
     [0, 3, 0, 6],
@@ -561,13 +539,6 @@ test("runtime instance data builds the standard transform stream", () =>
   assert.deepEqual(Array.from(data.aabbMax), [5, 6, 7]);
   assert.equal(data.dirty, false);
   assert.equal(Object.hasOwn(data, "gpuBuffer"), false);
-
-  const restored = Tr2RuntimeInstanceData.from(data.GetValues());
-  restored.SetOwnValues(data.GetOwnValues());
-  assert.deepEqual(restored.GetItem(0), data.GetItem(0));
-  assert.deepEqual(Array.from(restored.aabbMin), [5, 6, 7]);
-  assert.deepEqual(Array.from(restored.aabbMax), [5, 6, 7]);
-  assert.equal(restored.GetData().byteLength, 100);
 });
 
 test("runtime instance data preserves explicit bounds and computes position bounds", () =>

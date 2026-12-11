@@ -375,8 +375,7 @@ export class DictReader extends IRoot
   /**
    * Reads each key of the current source into a member of the object, in the bag's order.
    *
-   * @adapted `_id` is skipped with Carbon's `type`; OnModified is queued (`_Finish`); a class that holds values that
-   *   are not members (`ownValues`, Tr2RuntimeInstanceData) takes the bag's other keys through SetOwnValues
+   * @adapted `_id` is skipped with Carbon's `type`; OnModified is queued (`_Finish`)
    * @param {object} instance The object.
    * @carbon
    */
@@ -389,7 +388,6 @@ export class DictReader extends IRoot
     // If IInitialize is provided, don't do individual notifications
     const notify = init === null ? BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
     const queued = notify === null ? null : { OnModified: name => this._completions.push(ON_MODIFIED, notify, name) }; // alloc: one per notified object.
-    const ownValues = instance.constructor.ownValues === true;
 
     const sourceDict = this._currentSource;
     for (const name of Object.keys(sourceDict))
@@ -404,7 +402,7 @@ export class DictReader extends IRoot
       {
         this.ReadMetadata(instance, sourceDict[name]);
       }
-      else if (!ownValues || this._FindEntry(name, definition) !== null)
+      else
       {
         this._currentSource = sourceDict[name];
         this._contextStack.push(name);
@@ -415,7 +413,6 @@ export class DictReader extends IRoot
     }
 
     this._currentSource = sourceDict;
-    if (ownValues) instance.SetOwnValues(sourceDict);
   }
 
   /**

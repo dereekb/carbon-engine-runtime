@@ -49,21 +49,6 @@ export class ClassInfoCompile
   chain = [];
 
   /**
-   * The graph's per-operation member tables, filled on first use (CjsGraph._getMemberTable): they measure about twice
-   * as fast as deriving them.
-   *
-   * @type {Array}
-   */
-  tables = [];
-
-  /**
-   * The graph's values of a pristine instance, captured on first use, or null.
-   *
-   * @type {object|null}
-   */
-  defaults = null;
-
-  /**
    * Every native and declared base, transitively, as constructor identities, native ancestry first: what
    * `BeClasses.DynamicCast` answers.
    *

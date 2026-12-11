@@ -73,9 +73,9 @@ and a failed comparison factory is unchecked. These are not recovery guarantees.
 `WriteObjectToFile` explicitly refuses the still-unported native file-output
 service; a host can supply an `IBlueStream` sink.
 
-The obsolete `DictWriter` is removed. Authored values use `CjsGraph.get`, exported
-from the runtime's `./graph` subpath. Use `full: true` to include defaults and
-`persistOnly: false` to include exposed non-persisted rows. Those options are
+The obsolete `DictWriter` is removed. Authored values use the graph root's
+`GetValues` door (`blue.classes.graph.GetValues`): defaults are included unless
+`skipDefaults` is set, and `mask` chooses the kinds of row. Those options are
 separate from native YAML output.
 
 ## Resource lifetime
