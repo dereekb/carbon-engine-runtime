@@ -406,7 +406,7 @@ export class CjsAvatarController
     {
         const archetype = this._factory.GetArchetypeName(), fresh = this._factory.ReadDefault(this._definition.sex).GetPart(archetype);
         const edits = this._definition.GetPart(archetype).sculpt.map(row => ({ _guid: row.GetGuid(), _delete: true }));
-        if (fresh !== null) for (const row of fresh.sculpt) edits.push({ name: row.name, value: row.value });
+        if (fresh !== null) for (const row of fresh.sculpt) edits.push({ _type: "CjsDataFloat", name: row.name, value: row.value });
         this._SetPartValues(archetype, { sculpt: edits });
     }
 
@@ -861,7 +861,8 @@ export class CjsAvatarController
 
         // The weights clamped and laid over the part's sculpt, as the edits a held list takes by GUID: an entry it holds
         // is deleted, and a changed or new weight added as a new entry, so the part hears its list change (an entry
-        // edited in place would tell only the entry); a weight it already bakes is no edit.
+        // edited in place would tell only the entry); a weight it already bakes is no edit. A new entry names its class:
+        // GraphUpdater asks for `_type` when a registered class extends CjsDataFloat, as a host's may.
         const edits = [];
         for (const name in weights)
         {
@@ -870,7 +871,7 @@ export class CjsAvatarController
             if (weight === this._GetSculptWeight(key, part.sculpt, defaults)) continue;
             const row = part.sculpt.find(entry => entry.name === key);
             if (row !== undefined) edits.push({ _guid: row.GetGuid(), _delete: true });
-            if (weight !== 0 || defaults.has(key)) edits.push({ name: key, value: weight });
+            if (weight !== 0 || defaults.has(key)) edits.push({ _type: "CjsDataFloat", name: key, value: weight });
         }
         if (edits.length === 0) return;
 
