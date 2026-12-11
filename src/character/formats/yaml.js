@@ -5,6 +5,8 @@ import { isPlainObject } from "../../global/utils/is.js";
 import { getClassRegistrations } from "../../blue/exposure/classes/registry.js";
 
 const PYTHON_OBJECT = "tag:yaml.org,2002:python/object:";
+/** Every row origin, ours as well as Carbon's. */
+const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
 /**
  * Binds one Python object handler to registered names, and to the caller's content-only tag names, through YAML's
@@ -187,7 +189,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
 function MemberRows(Constructor)
 {
     const rows = new Map();
-    for (const row of ClassInfo.exposeToBlue(Constructor).compiled.members) if (!rows.has(row.name)) rows.set(row.name, row);
+    for (const row of ClassInfo.exposeToBlue(Constructor).GetEntries(ClassInfo.allEditFlags, ALL_ROWS)) if (!rows.has(row.name)) rows.set(row.name, row);
     return rows;
 }
 

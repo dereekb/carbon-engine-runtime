@@ -3,6 +3,9 @@ import { VarEntry } from "../global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../global/consts/blue.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 
+/** Every row origin, ours as well as Carbon's. */
+const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+
 /**
  * One synchronous receipt point for authored SOF edits, independent of UI and storage.
  * Ours: Carbon's INotify and IListNotify retain their native mutation duties;
@@ -131,7 +134,7 @@ export class CjsSOFEditManager
     {
       for (const row of level.memberTable) if (row.name === name && row.role === "property") { field = row; break; }
     }
-    const members = info.compiled.members;
+    const members = info.GetEntries(ClassInfo.allEditFlags, ALL_ROWS);
     for (let i = 0; i < members.length && field === null; i++) if (members[i].name === name) field = members[i];
     for (let i = 0; i < members.length && field === null; i++) if (members[i].key === name && members[i].index === -1) field = members[i];
     if (field === null) throw new TypeError(`Unknown authored SOF field: ${name}`);
