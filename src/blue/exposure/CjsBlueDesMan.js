@@ -264,33 +264,30 @@ export class CjsBlueDesMan
     }
 
     const teardown = info.compiled.teardown;
-    if (teardown !== null)
+    for (const level of teardown.levels)
     {
-      for (const level of teardown.levels)
-      {
-        // These two native templates store their vector in the JavaScript Array itself, not a field.
-        // BlueList_Impl's body clears it through Remove(-1), which hands each item over without this ending's
-        // context (ReleaseListItem). Capture at this level, after derived bodies, take those back, and release the
-        // items with this ending's context before its bases.
-        const listItems = level.owner.ctor === BlueList ? Array.from(object) : null;
-        if (level.destructor !== null) level.destructor.call(object);
-        for (const row of level.members) this._ReleaseMember(object, row, immediate, boundary);
+      // These two native templates store their vector in the JavaScript Array itself, not a field.
+      // BlueList_Impl's body clears it through Remove(-1), which hands each item over without this ending's
+      // context (ReleaseListItem). Capture at this level, after derived bodies, take those back, and release the
+      // items with this ending's context before its bases.
+      const listItems = level.owner.ctor === BlueList ? Array.from(object) : null;
+      if (level.destructor !== null) level.destructor.call(object);
+      for (const row of level.members) this._ReleaseMember(object, row, immediate, boundary);
 
-        if (listItems !== null)
-          for (let i = listItems.length - 1; i >= 0; i--)
-          {
-            if (listItems[i] === null) continue;
-            this.Claim(listItems[i]);
-            this._ReleaseValue(listItems[i], "ref", immediate, boundary);
-          }
-
-        // BlueStructureList.h:439 owns a vector<T>; its empty body does not remove or notify.
-        // Destroy the by-value records as implicit storage release, before the native base levels.
-        if (level.owner.ctor === BlueStructureList)
+      if (listItems !== null)
+        for (let i = listItems.length - 1; i >= 0; i--)
         {
-          for (let i = object.GetSize() - 1; i >= 0; i--) this._End(object.GetAt(i), null, immediate, boundary);
-          object.length = 0;
+          if (listItems[i] === null) continue;
+          this.Claim(listItems[i]);
+          this._ReleaseValue(listItems[i], "ref", immediate, boundary);
         }
+
+      // BlueStructureList.h:439 owns a vector<T>; its empty body does not remove or notify.
+      // Destroy the by-value records as implicit storage release, before the native base levels.
+      if (level.owner.ctor === BlueStructureList)
+      {
+        for (let i = object.GetSize() - 1; i >= 0; i--) this._End(object.GetAt(i), null, immediate, boundary);
+        object.length = 0;
       }
     }
 
@@ -577,7 +574,7 @@ export class CjsBlueDesMan
     }
     else if (this._endedValues.has(object)) return false;
     const info = ClassInfo.exposeToBlue(object.constructor);
-    if (info.compiled.teardown?.onDestruct && object.OnDestruct(options) === false) return false;
+    if (info.compiled.teardown.onDestruct && object.OnDestruct(options) === false) return false;
     return this._FinalDelete(object, immediate, boundary);
   }
 }
