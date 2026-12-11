@@ -1,9 +1,63 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { beforeEach, afterEach } from "node:test";
 
-import { CjsAudMan } from "../../../npm/dist/audio/index.js";
+import { CjsAudMan, AudioBufferRes } from "../../../npm/dist/audio/index.js";
+import { blue, BluePaths, BlueResMan, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
+import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
+
+// Bank readiness uses the same resource/Paths door as normal startup. Prepared
+// media remains supplied by each test's independent media provider.
+let previousResources;
+beforeEach(() =>
+{
+    previousResources = { paths: blue.paths, resMan: blue.resMan };
+    const bytes = Uint8Array.from([ 66, 75, 72, 68, 4, 0, 0, 0, 150, 0, 0, 0 ]);
+    blue.paths = new BluePaths();
+    blue.paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({
+        paths: { res: "https://banks.invalid/" },
+        fetch: async (url, options) =>
+        {
+            assert.ok(url.endsWith(".bnk"));
+            const [, first, last] = /^bytes=(\d+)-(\d+)$/u.exec(options.headers.Range);
+            const start = Number(first);
+            const end = Math.min(Number(last), bytes.length - 1);
+            return new Response(bytes.slice(start, end + 1), {
+                status: 206,
+                headers: { "Content-Range": `bytes ${start}-${end}/${bytes.length}` },
+            });
+        },
+    }));
+    blue.resMan = new BlueResMan();
+    blue.resMan.RegisterFormat(CjsBnkFormat);
+    blue.resMan.RegisterExtension("bnk", AudioBufferRes, CjsBnkFormat);
+});
+
+afterEach(async () =>
+{
+    try
+    {
+        await blue.resMan.Wait();
+        blue.resMan.Clear();
+    }
+    finally
+    {
+        Object.assign(blue, previousResources);
+    }
+});
+
+/** Settles requested banks before a playback assertion, without changing bank-intent tests. */
+async function SettlePlaybackBanks(man)
+{
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
+    for (const bank of man.GetLoadedSoundBanks())
+    {
+        assert.equal(man.manager.GetSoundBankStatus(bank), "loaded", bank);
+    }
+    assert.equal(man.manager.GetSoundBankStatus("ships.bnk"), "loaded");
+}
 
 function CreateDocument({ direct = null, embedded = null } = {})
 {
@@ -284,6 +338,7 @@ test("CjsAudMan realizes timed silence without media I/O or long PCM", async () 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
     const emitter = man.CreateEmitter();
 
     emitter.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], [ 0, 0, 0 ]);
@@ -1380,6 +1435,7 @@ test("CjsAudMan resolves authored switch and blend nodes before media delivery",
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
 
     const emitter = man.CreateEmitter();
 
@@ -1522,6 +1578,7 @@ test("CjsAudMan acquires each Continuous Sequence child at its boundary", async 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
 
     const emitter = man.CreateEmitter();
 
@@ -1647,6 +1704,7 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
 
     const emitter = man.CreateEmitter();
 
@@ -1763,6 +1821,7 @@ test("CjsAudMan lets the authored Stop program own metadata-related timing", asy
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
 
     const emitter = man.CreateEmitter();
 
@@ -1908,6 +1967,7 @@ test("a selective Stop releases one pending leaf without blocking its sibling", 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
     const emitter = man.CreateEmitter();
 
     emitter.SetPosition(
@@ -2054,6 +2114,7 @@ test("a selective Stop releases one pending leaf in a shared Continuous batch", 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
     const emitter = man.CreateEmitter();
 
     emitter.SetPosition(
@@ -2125,6 +2186,7 @@ test("two events share acquisition until the final playing record stops", async 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
+    await SettlePlaybackBanks(man);
     const firstEmitter = man.CreateEmitter();
     const secondEmitter = man.CreateEmitter();
 
