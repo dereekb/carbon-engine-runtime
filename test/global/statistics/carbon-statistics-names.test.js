@@ -17,7 +17,8 @@ const declared = new Map(carbon.entries.map(entry => [ entry.name, entry ]));
 const DERIVED = new Set([ "Trinity/FrameTime/ActiveMean", "Trinity/FrameTime/ActiveStdDev" ]);
 
 /**
- * Ours, which Carbon does not declare, each with its reset rule (non-carbon-extensions: load readout counters).
+ * Ours, which Carbon does not declare, each with its reset rule (non-carbon-extensions: load readout counters, long
+ * animation frames).
  */
 const OURS = new Map([
     [ "Trinity/AL/bufferBytesWritten", true ],
@@ -31,7 +32,10 @@ const OURS = new Map([
     [ "Blue/resMan/PreparesHandled", true ],
     [ "Blue/resMan/PrepareTime", true ],
     [ "Blue/resMan/PendingWorkers", false ],
-    [ "Blue/resMan/ResourcesHeld", false ]
+    [ "Blue/resMan/ResourcesHeld", false ],
+    // Long animation frames (non-carbon-extensions).
+    [ "Blue/longAnimationFrameCount", true ],
+    [ "Blue/longAnimationFrameBlockingTime", true ]
 ]);
 
 await ImportAllDistModules();

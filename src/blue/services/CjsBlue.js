@@ -11,6 +11,7 @@ import { BluePaths } from "./BluePaths.js";
 import { CjsBlueResOutputs } from "../io/CjsBlueResOutputs.js";
 import { BlueOS } from "./BlueOS.js";
 import { g_statistics } from "./BlueStatistics.js";
+import { CjsLongAnimationFrames } from "./CjsLongAnimationFrames.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { CjsBlueScenes } from "../exposure/CjsBlueScenes.js";
 import { BeClasses } from "../exposure/classes/registry.js";
@@ -73,6 +74,9 @@ export class CjsBlue
   /** Blue's statistics, Carbon's `statistics` module object (`g_statistics`), which every pump updates. */
   statistics = g_statistics;
 
+  /** Ours: the long animation frames the browser reports, counted into two statistics entries, observed once started. */
+  longAnimationFrames = new CjsLongAnimationFrames();
+
   /** Carbon's `BeClasses` (BlueClasses.cpp:28): blueexposure's registry, made by `BlueClasses.initialize()`. */
   classes = BlueClasses.initialize() ? BeClasses : null;
 
@@ -92,6 +96,7 @@ export class CjsBlue
     await this.callbackMan.Initialize(this);
     await this.resMan.Initialize(this);
     await this.desMan.Initialize(this);
+    this.longAnimationFrames.Initialize();
     return this;
   }
 
@@ -118,7 +123,7 @@ export class CjsBlue
    *   JavaScript collections are not Blue objects, so a declared collection's
    *   object items are reported here as children of the owner, with the member
    *   and the item's index or key. Members run in the class's canonical order, derived to base, as
-   *   Carbon walks `mParentClassInfo`; storage is read without running accessors.
+   *   Carbon walks `mParentClassInfo`; an attribute is read through its key, a getter included, and a property row is passed over.
    *   The body is `BlueClasses.EnumerateChildren`, with this method's own callbacks in place of
    *   `BlueClasses.EnumerateChildren__OnChild`'s.
    * @param {object} obj Object whose immediate children are enumerated.
