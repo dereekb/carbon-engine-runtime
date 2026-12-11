@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ICjsAudioGlobalReaders } from "../../../npm/dist/audio/index.js";
-import { CjsAudioBackendGlobalReaders } from "../../../src/audio/internal/CjsAudioBackendGlobalReaders.js";
+import { CjsAudioBackendGlobalReaders } from "../../../npm/dist/audio/internal/CjsAudioBackendGlobalReaders.js";
 
 const METHODS = Object.getOwnPropertyNames(ICjsAudioGlobalReaders.prototype).filter(name => name !== "constructor");
 

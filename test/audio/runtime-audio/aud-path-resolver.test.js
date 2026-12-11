@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AudPathResolver } from "../../../src/audio/trinity/audio/LowLevelIO/AudPathResolver.js";
-import { AudStaticDataRepository } from "../../../src/audio/trinity/audio/AudStaticDataRepository.js";
+import { AudStaticDataRepository } from "../../../npm/dist/audio/trinity/audio/AudStaticDataRepository.js";
 
 function repository(soundBanks = {}, sources = {})
 {

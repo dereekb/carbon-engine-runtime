@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ICjsSfxControls } from "../../../npm/dist/audio/index.js";
-import { CjsAudioBackendSfxControls } from "../../../src/audio/internal/CjsAudioBackendSfxControls.js";
-import { CjsSfxEngineRtpcOverlayControls } from "../../../src/audio/internal/CjsSfxEngineRtpcOverlayControls.js";
+import { CjsAudioBackendSfxControls } from "../../../npm/dist/audio/internal/CjsAudioBackendSfxControls.js";
+import { CjsSfxEngineRtpcOverlayControls } from "../../../npm/dist/audio/internal/CjsSfxEngineRtpcOverlayControls.js";
 import { SfxControlsWith } from "../../support/audioStub.js";
 
 const METHODS = Object.getOwnPropertyNames(ICjsSfxControls.prototype).filter(name => name !== "constructor");
