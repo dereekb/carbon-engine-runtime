@@ -80,7 +80,8 @@ export class CjsLibraryBackendWebgpu
             for (const [key, ceiling] of Object.entries({ maxSampledTexturesPerShaderStage: Infinity,
                 maxStorageTexturesPerShaderStage: 16, maxTextureDimension2D: 16384 }))
                 if (evidence.limits[key] !== undefined) limits[key] = Math.min(ceiling, evidence.limits[key]);
-            for (const feature of ["depth-clip-control", "float32-blendable"])
+            // timestamp-query backs the GPU timers (CjsWebgpuGpuTimerAL), which refuse without it, as Metal's do.
+            for (const feature of ["depth-clip-control", "float32-blendable", "timestamp-query"])
                 if (evidence.enabledFeatures.includes(feature)) features.push(feature);
         }
         for (const [key, value] of Object.entries(demand.limits ?? {})) limits[key] = Math.max(limits[key] ?? 0, value);

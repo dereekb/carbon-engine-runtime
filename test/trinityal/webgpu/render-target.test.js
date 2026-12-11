@@ -49,6 +49,7 @@ function fakeSetup(options = {})
 {
   const created = [];
   const device = {
+    features: new Set(),
     limits: { maxTextureDimension2D: 8192, maxTextureDimension3D: 2048 },
     lost: new Promise(() => {}),
     createShaderModule() {},

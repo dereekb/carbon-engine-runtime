@@ -451,6 +451,60 @@ export class CjsWebgpuWorkQueue
 
     return this._Drain();
   }
+  /**
+   * Samples a GPU timer's timestamp into a query set (MetalWorkQueue.mm:3224-3260). Metal samples inside the open
+   * encoder, or opens a render encoder just to sample when none is open; a pending render pass hint is consumed
+   * first either way.
+   *
+   * @adapted WebGPU writes a timestamp only where a pass begins or ends (`timestampWrites`), so the open encoder is
+   *   released and an empty compute pass writes the timestamp at its beginning. The next draw reopens its render
+   *   pass, loading what was drawn.
+   * @param {GPUQuerySet} querySet The timer's timestamp query set.
+   * @param {number} index The sample's index in it.
+   * @returns {boolean} True, as Metal's answers for a timer counter.
+   */
+  SampleCounter(querySet, index)
+  {
+    if (!this._inFrame) fail("SampleCounter outside a frame");
+
+    if (this._pendingRenderPassHint)
+    {
+      this._GetRenderEncoder(false);
+      this._ReleaseEncoder();
+    }
+    this._ReleaseEncoder();
+    this._events.push({ type: "sample-counter", index });
+
+    if (this._commandEncoder)
+    {
+      this._commandEncoder.beginComputePass({ label: "Tr2GpuTimerAL", timestampWrites: { querySet, beginningOfPassWriteIndex: index } }).end();
+    }
+    return true;
+  }
+
+  /**
+   * Resolves a GPU timer's two timestamps into a buffer and copies them to the buffer the CPU maps, on the command
+   * encoder and so outside any pass. There is no Metal counterpart: Metal reads its counter buffer on the CPU
+   * (`Tr2GpuTimerALMetal.mm:138`).
+   *
+   * @param {GPUQuerySet} querySet The timer's timestamp query set.
+   * @param {GPUBuffer} resolveBuffer The buffer the timestamps resolve into.
+   * @param {GPUBuffer} readBuffer The buffer they are copied to, to be mapped.
+   * @returns {void}
+   */
+  ResolveCounters(querySet, resolveBuffer, readBuffer)
+  {
+    if (!this._inFrame) fail("ResolveCounters outside a frame");
+
+    this._ReleaseEncoder();
+    this._events.push({ type: "resolve-counters" });
+
+    if (this._commandEncoder)
+    {
+      this._commandEncoder.resolveQuerySet(querySet, 0, 2, resolveBuffer, 0);
+      this._commandEncoder.copyBufferToBuffer(resolveBuffer, 0, readBuffer, 0, 16);
+    }
+  }
 
   /**
    * Copies a sampled depth texture into its float shadow

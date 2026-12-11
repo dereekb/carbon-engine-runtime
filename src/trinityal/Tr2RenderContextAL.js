@@ -19,6 +19,10 @@ export const g_ccpStatistics_primitiveCount = new CcpStaticStatisticsEntry("Trin
 export const g_ccpStatistics_vertexCount = new CcpStaticStatisticsEntry("Trinity/AL/vertexCount", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Vertex count in DrawPrimitive calls.");
 export const g_ccpStatistics_sceneDrawcallCount = new CcpStaticStatisticsEntry("Trinity/AL/sceneDrawcallCount", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of DrawPrimitive calls.");
 
+// Tr2PrimaryRenderContextDx11.cpp:32 (and dx12's :33, Metal's MetalWorkQueue.mm:22): the GPU time of a frame, set at
+// Present from the primary context's frame timer.
+export const g_ccpStatistics_gpuFrameTime = new CcpStaticStatisticsEntry("Trinity/AL/GpuFrameTime", false, CcpStatisticsType_t.CST_TIME, "Time spent on GPU processing a frame");
+
 /**
  * The type every abstraction-layer backend context answers as: Carbon's
  * platform `Tr2RenderContextAL`, by name only. It has no body; each backend

@@ -37,6 +37,7 @@ function composed()
   const buffers = [];
   const writes = [];
   const device = {
+    features: new Set(),
     lost: new Promise(() => {}),
     createShaderModule: descriptor => ({ kind: "module", label: descriptor.label }),
     // WebGPU's default per-stage limits (the spec's supported-limits table).

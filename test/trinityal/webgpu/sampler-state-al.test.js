@@ -15,6 +15,7 @@ function composed()
 {
   const samplers = [];
   const device = {
+    features: new Set(),
     createSampler(descriptor)
     {
       const sampler = { kind: "sampler", descriptor };

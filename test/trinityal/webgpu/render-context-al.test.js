@@ -362,7 +362,7 @@ function composed()
     webgpu: {
       IsLost: () => false,
       GetGeneration: () => 1,
-      GetDevice: () => ({ createCommandEncoder: () => commandEncoder }),
+      GetDevice: () => ({ features: new Set(), createCommandEncoder: () => commandEncoder }),
       Submit(buffers)
       {
         log.push(`submit:${buffers.join(",")}`);
@@ -583,7 +583,7 @@ test("the back buffer is the render target, and its format is Carbon's", () =>
   assert.equal(al.GetBackBufferFormat(), 0);
 
   const composedAl = new CjsWebgpuRenderContextAL({
-    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ createCommandEncoder: () => ({}) }) },
+    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ features: new Set(), createCommandEncoder: () => ({}) }) },
     renderTarget: { GetFormat: () => "bgra8unorm", Configure: () => {}, GetWidth: () => 8, GetHeight: () => 8 }
   });
 
@@ -596,7 +596,7 @@ test("present parameters reconfigure the canvas rather than allocating a buffer"
 {
   const sizes = [];
   const al = new CjsWebgpuRenderContextAL({
-    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ createCommandEncoder: () => ({}) }) },
+    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ features: new Set(), createCommandEncoder: () => ({}) }) },
     renderTarget: { GetFormat: () => "bgra8unorm", Configure: options => sizes.push(options) }
   });
 
@@ -616,7 +616,7 @@ test("CopySubBuffer encodes a real copy, and refuses outside a frame", () =>
     finish: () => "command-buffer"
   };
   const al = new CjsWebgpuRenderContextAL({
-    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ createCommandEncoder: () => commandEncoder }), Submit() {} },
+    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ features: new Set(), createCommandEncoder: () => commandEncoder }), Submit() {} },
     renderTarget: { GetFormat: () => "bgra8unorm", Configure: () => {}, GetWidth: () => 8, GetHeight: () => 8 }
   });
   const buffer = deviceBuffer;
@@ -738,7 +738,7 @@ test("BeginScene resets the render targets, as Carbon's does", () =>
 test("SetAsPrimary registers this context, and present parameters read back", () =>
 {
   const al = new CjsWebgpuRenderContextAL({
-    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ createCommandEncoder: () => ({}) }) },
+    webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ features: new Set(), createCommandEncoder: () => ({}) }) },
     renderTarget: { GetFormat: () => "bgra8unorm", Configure: () => {}, GetWidth: () => 8, GetHeight: () => 8 }
   });
 
@@ -825,7 +825,7 @@ function composedWithPasses()
     webgpu: {
       IsLost: () => false,
       GetGeneration: () => 1,
-      GetDevice: () => ({
+      GetDevice: () => ({ features: new Set(),
         createCommandEncoder: () => ({
           beginRenderPass(descriptor)
           {
@@ -967,7 +967,7 @@ test("ClearUav zeroes a buffer with clearBuffer, outside any pass, and refuses w
     webgpu: {
       IsLost: () => false,
       GetGeneration: () => 1,
-      GetDevice: () => ({
+      GetDevice: () => ({ features: new Set(),
         createCommandEncoder: () => ({
           beginRenderPass()
           {
@@ -1117,6 +1117,7 @@ for (const inFlight of [false, true])
       return resource;
     };
     const device = {
+      features: new Set(),
       createTexture: make, createBuffer: make, createSampler: () => ({}),
       createCommandEncoder: () => ({ finish: () => ({}), beginRenderPass: () => ({ end() {} }) })
     };
@@ -1153,6 +1154,7 @@ test("an unfilled slot gets a dummy of its binding's sample type and sampler typ
   const textures = [];
   const samplers = [];
   const device = {
+    features: new Set(),
     createTexture: descriptor => {
       const texture = { descriptor, destroy() {}, createView: view => ({ texture, view }) };
       textures.push(texture);

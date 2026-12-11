@@ -10,6 +10,7 @@ export { CjsWebgpuRenderContextAL } from "./CjsWebgpuRenderContextAL.js";
 export { CjsWebgpuBufferAL } from "./CjsWebgpuBufferAL.js";
 export { CjsWebgpuConstantBufferAL } from "./CjsWebgpuConstantBufferAL.js";
 export { CjsWebgpuFenceAL } from "./CjsWebgpuFenceAL.js";
+export { CjsWebgpuGpuTimerAL } from "./CjsWebgpuGpuTimerAL.js";
 export { CjsWebgpuSamplerStateAL } from "./CjsWebgpuSamplerStateAL.js";
 export { CjsWebgpuTextureAL, DEPTH_SHADOW_VIEWS } from "./CjsWebgpuTextureAL.js";
 export { CjsWebgpuCapsAL, CjsWebgpuPlatformCaps } from "./CjsWebgpuCapsAL.js";

@@ -905,6 +905,8 @@ export class Tr2RenderContextALWebgl2
    *   completed scene to the canvas; this pre-render boundary only puts and
    *   collects frame fences, advances the frame number and restores the target.
    *   Native DX11 also presents its primary swap chain here (:624-632).
+   * @adapted No frame timer (dx11's m_frameTimer, :567-574, :703): WebGL2's one TIME_ELAPSED query cannot nest,
+   *   so a frame-long timer would make every other GPU timer refuse; Trinity/AL/GpuFrameTime stays 0 here.
    * @returns {number} An ALResult; fails on a lost or destroyed context.
    */
   Present()

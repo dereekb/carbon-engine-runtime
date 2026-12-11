@@ -30,6 +30,7 @@ function fakeDevice(name)
   const lost = new Promise(resolve => { lose = resolve; });
   const made = [];
   const device = {
+    features: new Set(),
     name,
     made,
     destroyed: false,

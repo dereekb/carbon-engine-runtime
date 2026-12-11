@@ -242,11 +242,12 @@ test("a pipeline statistics record is read through the backend that made it", ()
 test("a backend without a query or a standalone swap chain refuses Create with E_FAIL", async () =>
 {
   // Metal refuses a counter the device cannot sample with E_FAIL
-  // (Tr2GpuTimerALMetal.mm:48-51); the handle stays on the null implementation.
+  // (Tr2GpuTimerALMetal.mm:48-51); the handle stays on the null implementation. WebGPU's GPU timer
+  // refuses so only without timestamp-query (test/trinityal/webgpu/gpu-timer.test.js).
   const { CjsWebgpuRenderContextAL } = await import("../../npm/dist/trinityal/webgpu/internal.js");
   const webgpu = new CjsWebgpuRenderContextAL();
 
-  for (const Handle of [ Tr2SwapChainAL, Tr2GpuTimerAL, Tr2OcclusionQueryAL, Tr2PipelineStatsQueryAL ])
+  for (const Handle of [ Tr2SwapChainAL, Tr2OcclusionQueryAL, Tr2PipelineStatsQueryAL ])
   {
     const value = new Handle();
     const result = Handle === Tr2SwapChainAL ? value.Create(0, webgpu) : value.Create(webgpu);

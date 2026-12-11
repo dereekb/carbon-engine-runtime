@@ -662,3 +662,68 @@ test("a dispatch reading a written depth copies it before the compute pass opens
   assert.deepEqual(log, [ "pass", "draw", "end", "copy scene", "compute", "dispatch" ]);
   queue.EndFrame();
 });
+
+test("a timestamp sample ends the open pass and writes from an empty compute pass (MetalWorkQueue.mm:3224-3260)", () =>
+{
+  // WebGPU writes timestamps only at a pass boundary, so the render pass ends,
+  // an empty compute pass carries the write, and the next draw reopens.
+  const calls = [];
+  const commandEncoder = {
+    beginRenderPass: () => { calls.push("render"); return { end: () => calls.push("end render") }; },
+    beginComputePass(descriptor)
+    {
+      calls.push({ compute: descriptor.timestampWrites });
+      return { end: () => calls.push("end compute") };
+    }
+  };
+  const queue = new CjsWebgpuWorkQueue();
+  const querySet = { id: "timer" };
+
+  queue.SetCommandEncoder(commandEncoder, () => ({}));
+  queue.BeginFrame();
+  queue.RequireRenderPass();
+
+  assert.equal(queue.SampleCounter(querySet, 1), true);
+  assert.deepEqual(calls, [ "render", "end render", { compute: { querySet, beginningOfPassWriteIndex: 1 } }, "end compute" ]);
+  assert.equal(queue.GetCurrentEncoderType(), EncoderType.NONE, "nothing stays open");
+
+  queue.RequireRenderPass();
+  assert.equal(calls.at(-1), "render", "the next draw reopens its pass");
+});
+
+test("a timestamp sample opens a pending hinted pass first, as Metal's render encoder consumes it", () =>
+{
+  const calls = [];
+  const commandEncoder = {
+    beginRenderPass: () => { calls.push("render"); return { end: () => calls.push("end render") }; },
+    beginComputePass: () => { calls.push("compute"); return { end: () => calls.push("end compute") }; }
+  };
+  const queue = new CjsWebgpuWorkQueue();
+
+  queue.SetCommandEncoder(commandEncoder, () => ({}));
+  queue.BeginFrame();
+  queue.RenderPassHint([ clear() ]);
+  queue.SampleCounter({}, 0);
+
+  assert.deepEqual(calls, [ "render", "end render", "compute", "end compute" ], "the hinted clear happens before the sample");
+  assert.equal(queue.HasPendingRenderPassHint(), false);
+});
+
+test("resolving a timer's timestamps runs on the command encoder, outside any pass", () =>
+{
+  const calls = [];
+  const commandEncoder = {
+    beginRenderPass: () => ({ end: () => calls.push("end render") }),
+    resolveQuerySet: (querySet, first, count, destination, offset) => calls.push([ "resolve", querySet, first, count, destination, offset ]),
+    copyBufferToBuffer: (source, sourceOffset, destination, destinationOffset, size) => calls.push([ "copy", source, sourceOffset, destination, destinationOffset, size ])
+  };
+  const queue = new CjsWebgpuWorkQueue();
+  const querySet = {}, resolve = {}, read = {};
+
+  queue.SetCommandEncoder(commandEncoder, () => ({}));
+  queue.BeginFrame();
+  queue.RequireRenderPass();
+  queue.ResolveCounters(querySet, resolve, read);
+
+  assert.deepEqual(calls, [ "end render", [ "resolve", querySet, 0, 2, resolve, 0 ], [ "copy", resolve, 0, read, 0, 16 ] ]);
+});

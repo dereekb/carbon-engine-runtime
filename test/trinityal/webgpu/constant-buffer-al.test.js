@@ -22,6 +22,7 @@ function fakeDevice()
 {
   const calls = [];
   const device = {
+    features: new Set(),
     calls,
     limits: { minUniformBufferOffsetAlignment: 256 },
     queue: {

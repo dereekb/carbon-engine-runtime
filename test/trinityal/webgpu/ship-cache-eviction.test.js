@@ -28,6 +28,7 @@ function context()
     return object;
   }
   const device = {
+    features: new Set(),
     createTexture: d => create("textures", d), createBuffer: d => create("buffers", d),
     lost: new Promise(() => {}),
     createShaderModule: () => ({}), pushErrorScope() {}, popErrorScope: async () => null,

@@ -85,7 +85,7 @@ import { Tr2PipelineStatsQueryAL } from "../Tr2PipelineStatsQueryAL/index.js";
 //   backend too, so a WebGPU spelling is the faithful thing, not a divergence.
 
 import { meta } from "#schema";
-import { Tr2RenderContextAL } from "../Tr2RenderContextAL.js";
+import { Tr2RenderContextAL, g_ccpStatistics_gpuFrameTime } from "../Tr2RenderContextAL.js";
 import { isTyped } from "#utils/is";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
@@ -97,6 +97,7 @@ import { CjsWebgpuMipGenerator } from "./core/CjsWebgpuMipGenerator.js";
 import { CjsWebgpuBufferAL } from "./CjsWebgpuBufferAL.js";
 import { CjsWebgpuConstantBufferAL, CONSTANT_BUFFER_REGISTERS } from "./CjsWebgpuConstantBufferAL.js";
 import { CjsWebgpuFenceAL } from "./CjsWebgpuFenceAL.js";
+import { CjsWebgpuGpuTimerAL } from "./CjsWebgpuGpuTimerAL.js";
 import { CjsWebgpuDevice, g_ccpStatistics_computePipelinesCreated, g_ccpStatistics_renderPipelinesCreated } from "./CjsWebgpuDevice.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format";
 import { CjsWebgpuSamplerStateAL } from "./CjsWebgpuSamplerStateAL.js";
@@ -293,6 +294,13 @@ export class CjsWebgpuRenderContextAL
    * are only safe because one context advances one cursor.
    */
   _drawUP = new Tr2DrawUPHelper();
+
+  /**
+   * m_frameTimer (Tr2PrimaryRenderContextDx11.h:95): the GPU time of each frame, for `Trinity/AL/GpuFrameTime`.
+   * Metal reads its frame command buffer's GPU times instead (MetalWorkQueue.mm:636-648), which WebGPU does not
+   * report, so this follows dx11's timer.
+   */
+  _frameTimer = new Tr2GpuTimerAL();
 
   /**
    * m_psoDescription. Carbon's setters accumulate into one of these and mark it
@@ -552,10 +560,9 @@ export class CjsWebgpuRenderContextAL
    * `m_gpu_timer->Create( renderContext )` is, `:20-35`). Without
    * `implementationOnly` it returns a created handle for probes and tests.
    *
-   * REFUSED WITH `E_FAIL`, as Metal's `Create` refuses when the device cannot
-   * sample counters (`Tr2GpuTimerALMetal.mm:27-32`, `:48-51`). This backend
-   * has no GPU timer implementation; WebGPU's would sit on the optional
-   * `timestamp-query` feature.
+   * The implementation is `CjsWebgpuGpuTimerAL`, on the optional `timestamp-query`
+   * feature; without it `Create` refuses with `E_FAIL`, as Metal's does when the
+   * device cannot sample counters (`Tr2GpuTimerALMetal.mm:48-51`).
    *
    * @param {boolean} [implementationOnly] Whether the handle is asking.
    * @returns {object|null} `{ result, implementation }`, a handle, or null when Create refused.
@@ -568,7 +575,10 @@ export class CjsWebgpuRenderContextAL
       return Failed(value.Create(this)) ? null : value;
     }
 
-    return { result: ALResult.E_FAIL, implementation: null };
+    const implementation = new CjsWebgpuGpuTimerAL();
+    const result = implementation.Create(this);
+    if (Failed(result)) implementation.Destroy();
+    return { result, implementation };
   }
 
   /**
@@ -895,6 +905,9 @@ export class CjsWebgpuRenderContextAL
       this._samplerGeneration = this._webgpu.GetGeneration();
     }
 
+    // dx11 makes the frame timer with the device (Tr2PrimaryRenderContextDx11.cpp:444).
+    this._frameTimer.Create(this);
+
     return ALResult.S_OK;
   }
 
@@ -945,6 +958,10 @@ export class CjsWebgpuRenderContextAL
     }
 
     this._Record(this._workQueue.BeginFrame());
+
+    // dx11 begins the frame timer after Present (Tr2PrimaryRenderContextDx11.cpp:703), which is the next frame's
+    // start; WebGPU records only between BeginScene and EndScene, so it begins here.
+    this._frameTimer.Begin(this);
 
     // The constant arena starts the frame empty (`MetalContext.mm:469-476`), the
     // previous frame's total going to the statistic first; its regions were
@@ -1084,6 +1101,8 @@ export class CjsWebgpuRenderContextAL
    */
   EndScene()
   {
+    // dx11 ends the frame timer at Present (Tr2PrimaryRenderContextDx11.cpp:567); the frame is submitted here.
+    this._frameTimer.End(this);
     this._Record(this._workQueue.EndFrame());
 
     // UNBINDS WHAT THE FRAME BOUND, AS CARBON DOES
@@ -1602,11 +1621,18 @@ export class CjsWebgpuRenderContextAL
    * The browser presents a configured canvas after the submission that drew
    * into its current texture, so the swap-chain half has nothing to do.
    *
-   * @adapted
+   * The frame timer's last time becomes `Trinity/AL/GpuFrameTime`, as dx11's
+   * Present sets it (`Tr2PrimaryRenderContextDx11.cpp:567-574`).
+   *
+   * @adapted the frame timer brackets BeginScene to EndScene, the frame WebGPU records, where dx11 times Present to
+   *   Present.
    * @returns {number} `S_OK`.
    */
   Present()
   {
+    const frameTime = this._frameTimer.GetTime(this);
+    if (frameTime > 0) g_ccpStatistics_gpuFrameTime.Set__double(frameTime);
+
     this.ResetRenderTargets();
 
     return ALResult.S_OK;
@@ -3123,6 +3149,7 @@ export class CjsWebgpuRenderContextAL
     // destructor runs `Tr2DrawUPHelper::Destroy`), and its scratch buffers are
     // real device buffers that must not outlive the device they came from.
     this._drawUP.Destroy();
+    this._frameTimer.Destroy();
     // Bound state goes too; the description describes nothing bound.
     this._streams = [];
     this._vertexLayout = null;
@@ -3310,6 +3337,9 @@ export class CjsWebgpuRenderContextAL
 
     this._renderTarget.Configure({ width, height });
     this._presentParameters = presentParameters;
+
+    // As dx11's does (Tr2PrimaryRenderContextDx11.cpp:511).
+    this._frameTimer.Create(this);
 
     return ALResult.S_OK;
   }
