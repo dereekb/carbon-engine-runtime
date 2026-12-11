@@ -8,7 +8,7 @@ const METHODS = Object.getOwnPropertyNames(ICjsWwiseSoundEngine.prototype).filte
 test("both backends implement every abstract ICjsWwiseSoundEngine operation themselves", () =>
 {
   // An inherited method would be the interface's throwing default.
-  assert.equal(METHODS.length, 28);
+  assert.equal(METHODS.length, 30);
   for (const Backend of [ CjsWebAudioSoundEngine, CjsWwiseSoundEngineStub ])
   {
     const missing = METHODS.filter(name => !Object.hasOwn(Backend.prototype, name));
@@ -16,10 +16,10 @@ test("both backends implement every abstract ICjsWwiseSoundEngine operation them
   }
 });
 
-test("callback cancellation and authored Stops are required backend contracts", () =>
+test("initialization state, termination, callback cancellation and authored Stops are required backend contracts", () =>
 {
   const backend = new ICjsWwiseSoundEngine();
-  for (const method of [ "CancelEventCallbackGameObject", "HandlesEventStops" ])
+  for (const method of [ "IsInitialized", "Term", "CancelEventCallbackGameObject", "HandlesEventStops" ])
   {
     assert.ok(METHODS.includes(method));
     assert.equal(MarkerTag("ICjsWwiseSoundEngine", method), "abstract");

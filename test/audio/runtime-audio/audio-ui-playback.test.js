@@ -145,7 +145,7 @@ test("AudUIPlayer is the fixed Carbon UI emitter and callbacks survive source re
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });
 
@@ -174,6 +174,6 @@ test("a pending seek is applied when dialogue media resolves", async () =>
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });

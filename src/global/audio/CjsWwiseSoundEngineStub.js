@@ -43,6 +43,30 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         return true;
     }
 
+    /**
+     * Reports the silent engine's initialization state.
+     * @returns {boolean} Whether the silent engine is initialized.
+     */
+    IsInitialized()
+    {
+        return this._initialized;
+    }
+
+    /**
+     * Ends silent engine state without touching host services.
+     * @returns {void}
+     */
+    Term()
+    {
+        for (const playingID of Array.from(this._playing.keys())) this._End(playingID);
+        this._banks.clear();
+        this._gameObjects.clear();
+        this._globalRtpcs.clear();
+        this._globalStates.clear();
+        this._listener = null;
+        this._initialized = false;
+    }
+
     /** Marks the bank loaded and reports success. */
     LoadBank(name, callback)
     {

@@ -1,6 +1,7 @@
 import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 import { ICjsGraphRoot } from "../../../npm/dist/global/graph/ICjsGraphRoot.js";
 import test from "node:test";
+import { blue } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import {
   AudEmitter,
@@ -9,7 +10,6 @@ import {
   AudioCurveSetDriver,
   CjsAudioSystem,
   CjsSfxEngine,
-  CjsAudioUpdateContext,
 } from "../../../npm/dist/audio/index.js";
 import { CjsBusGraphRuntime } from "../../../src/audio/internal/CjsBusGraphRuntime.js";
 import { CjsSharedBusMixer } from "../../../src/audio/internal/CjsSharedBusMixer.js";
@@ -2147,6 +2147,7 @@ test("CjsAudioSystem owns one Bus graph runtime for a library generation", () =>
   catalog.buses["500"].requiresProcessing = [ "state" ];
   const system = new CjsAudioSystem({
     createContext: () => FakeContext([]),
+    audioMetadata: { Events: {}, SoundBanks: {}, WemFileIDs: {} },
     busGraph: catalog,
     busStates,
     createMusicEngine(options)
@@ -2163,7 +2164,8 @@ test("CjsAudioSystem owns one Bus graph runtime for a library generation", () =>
     },
   });
 
-  system.Enable();
+  system.Attach();
+  assert.equal(system.Enable(), true);
   assert.ok(captured);
   assert.ok(capturedMixer);
   assert.equal(captured.ResolveSfxRoute("100").index, 0);
@@ -2195,6 +2197,7 @@ test("CjsAudioSystem forwards explicit Meter and voice-limit policies", () =>
   catalog.buses["500"].requiresProcessing.push("voice-limits");
   const system = new CjsAudioSystem({
     createContext: () => FakeContext([]),
+    audioMetadata: { Events: {}, SoundBanks: {}, WemFileIDs: {} },
     busGraph: catalog,
     wwiseMeterFeedback: "omit-telemetry",
     wwiseVoiceLimits: "ignore",
@@ -2212,103 +2215,11 @@ test("CjsAudioSystem forwards explicit Meter and voice-limit policies", () =>
     },
   });
 
-  system.Enable();
+  system.Attach();
+  assert.equal(system.Enable(), true);
   assert.ok(mixer.GetInput(runtime.ResolveSfxRoute("100"), "sfx"));
   system.Dispose();
 });
-
-test("audio update context normalizes host timing without owning playback time", () =>
-{
-  const context = CjsAudioUpdateContext.createAudioUpdateContext();
-
-  context.Update({
-    GetTime: () => 12,
-    GetRealTime: () => 15,
-    GetDeltaT: () => 0.25,
-    GetFrame: () => 41,
-  });
-
-  assert.equal(context.time, 12);
-  assert.equal(context.currentTime, 12);
-  assert.equal(context.realTime, 15);
-  assert.equal(context.deltaTime, 0.25);
-  assert.equal(context.frame, 41);
-  assert.equal(context.frameCount, 41);
-
-  context.Update({
-    time: 20,
-    currentTime: 99,
-    realTime: 21,
-    deltaTime: 0.5,
-    frame: 42,
-  });
-  assert.equal(context.time, 20);
-});
-
-test("audio update context supplies a standalone monotonic frame context", () =>
-{
-  const ticks = [ 2, 2.125 ];
-  const context = CjsAudioUpdateContext.createAudioUpdateContext({
-    now: () => ticks.shift(),
-  });
-
-  context.Update();
-  assert.deepEqual(
-    {
-      time: context.time,
-      realTime: context.realTime,
-      deltaTime: context.deltaTime,
-      frame: context.frame,
-    },
-    { time: 2, realTime: 2, deltaTime: 0, frame: 1 },
-  );
-
-  context.Update();
-  assert.deepEqual(
-    {
-      time: context.time,
-      realTime: context.realTime,
-      deltaTime: context.deltaTime,
-      frame: context.frame,
-    },
-    { time: 2.125, realTime: 2.125, deltaTime: 0.125, frame: 2 },
-  );
-});
-
-test("CjsAudioSystem retains a caller-provided frame context but Carbon audio ignores its clocks", () =>
-{
-  const renders = [];
-  const supplied = {
-    time: 4,
-    realTime: 5,
-    deltaTime: 0.5,
-    frame: 8,
-  };
-  const system = new CjsAudioSystem({
-    updateContext: supplied,
-    audioMetadata: {
-      Events: {},
-      SoundBanks: {},
-      WemFileIDs: {},
-    },
-  });
-
-  system.manager.Process = (...args) => renders.push(args);
-  const context = system.Process();
-
-  assert.equal(context, system.updateContext);
-  assert.deepEqual(
-    {
-      time: context.time,
-      realTime: context.realTime,
-      deltaTime: context.deltaTime,
-      frame: context.frame,
-    },
-    supplied,
-  );
-  assert.deepEqual(renders, [ [] ]);
-});
-
 
 test("CjsAudioSystem realizes an emitter event end to end on a fake AudioContext", async () =>
 {
@@ -2370,7 +2281,7 @@ test("CjsAudioSystem realizes an emitter event end to end on a fake AudioContext
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });
 
@@ -2784,11 +2695,11 @@ test("graph adoption owns AudioCurveSetDriver monitored watchers", () =>
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });
 
-test("Dispose disables bank state and permits a full later enable", () =>
+test("Dispose ends the manager and a fresh system can initialize the bank", () =>
 {
   const log = [];
   let contexts = 0;
@@ -2812,19 +2723,24 @@ test("Dispose disables bank state and permits a full later enable", () =>
   assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
   system.Dispose();
 
-  assert.equal(system.manager.GetState(), "disabled");
+  assert.equal(system.manager.GetState(), "uninitialized");
+  assert.equal(blue.desMan.FinalDelete(system.manager), false, "Dispose has ended the manager");
   assert.deepEqual(system.manager.GetLoadedSoundBanks(), []);
 
-  system.Attach();
+  const replacement = new CjsAudioSystem({
+    createContext: () => { contexts++; return FakeContext(log); },
+    audioMetadata: { Events: {}, SoundBanks: { "ships.bnk": { EssentialSoundBank: 0 } }, WemFileIDs: {} }
+  });
+  replacement.Attach();
   try
   {
-    assert.equal(system.Enable([ "ships.bnk" ]), true);
-    assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
-    assert.equal(contexts, 2, "re-enable creates and initializes a new backend");
+    assert.equal(replacement.Enable([ "ships.bnk" ]), true);
+    assert.equal(replacement.manager.GetSoundBankStatus("ships.bnk"), "loaded");
+    assert.equal(contexts, 2, "a fresh system creates and initializes its own backend");
   }
   finally
   {
-    system.Dispose();
+    replacement.Dispose();
   }
 });
 
@@ -2949,6 +2865,6 @@ test("CjsAudioSystem without a context is a true null manager; a later backend a
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });

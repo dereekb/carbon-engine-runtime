@@ -52,7 +52,6 @@ test("headless audio adoption/release reaches a declared non-model graph with cy
     finally
     {
         system.Dispose();
-        system.Detach();
     }
 });
 
@@ -75,6 +74,5 @@ test("an audio emitter root does not conceal declared descendant drivers", () =>
     finally
     {
         system.Dispose();
-        system.Detach();
     }
 });

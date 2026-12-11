@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { blue } from "../../../npm/dist/blue/index.js";
 import { CjsAudioSystem } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
@@ -84,7 +85,8 @@ test("custom music engines are created only at gesture-time enable and accept ar
     const playingID = system.PostMusicEvent("play_my_music", id => finished.push(id));
     assert.ok(playingID > 0);
     assert.equal(system.backend.GetPlayingCount(), 1);
-    system.Process(0);
+    blue.os.PumpOS();
+    assert.equal(log.filter(entry => entry[0] === "process").length, 1);
     assert.equal(system.StopMusicEvent(playingID, 250), true);
     assert.deepEqual(finished, [ playingID ]);
     assert.equal(system.backend.GetPlayingCount(), 0);
@@ -130,6 +132,6 @@ test("a failed headless enable never invokes the custom music factory", () =>
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });

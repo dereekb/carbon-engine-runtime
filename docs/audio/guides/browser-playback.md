@@ -12,6 +12,7 @@ return an `AudioBuffer` directly, prepared Ogg/WAV bytes, original WEM bytes, a
 complete BNK, or an exact BNK range.
 
 ```js
+import { blue } from "@carbonenginejs/runtime/blue";
 import {
     CjsAudioMan
 } from "@carbonenginejs/runtime/audio";
@@ -104,7 +105,7 @@ const emitter = audio.CreateEmitter({
 
 emitter.ForceCullingStateChange();
 emitter.SendEvent("ui_click");
-audio.Process(performance.now());
+blue.os.PumpOS(); // The enabled AudManager processes audio through its native tick.
 
 audio.ReleaseEmitter(emitter);
 audio.Dispose();

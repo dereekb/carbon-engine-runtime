@@ -95,6 +95,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 {
     _context = null;
 
+    _initialized = false;
+
+    _limiter = null;
+
     _loadBuffer = null;
 
     _isLoop = null;
@@ -265,32 +269,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             );
         this._busGraphRuntime = busGraphRuntime ?? null;
         this._busMixer = busMixer ?? null;
-        this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
-            () => this._RefreshBusDucking(),
-        ) ?? null;
-
-        if (this._context)
-        {
-            this._masterGain = this._context.createGain();
-            // Safety limiter: many concurrent one-shots (weapon volleys) sum
-            // well past 0 dBFS and hard-clip audibly without it. Wwise
-            // projects carry a master-bus limiter for the same reason.
-            // It is a browser workaround, not an authored Wwise effect, and
-            // sits downstream of any admitted authored dynamics stage.
-            const limiter = this._context.createDynamicsCompressor();
-            limiter.threshold.value = -6;
-            limiter.knee.value = 6;
-            limiter.ratio.value = 12;
-            limiter.attack.value = 0.003;
-            limiter.release.value = 0.25;
-            this._masterGain.connect(limiter);
-            limiter.connect(this._context.destination);
-            // SFX bus: every emitter chain routes through it so effect volume
-            // is controllable independently of music (which feeds the master
-            // gain directly through the music engine's own output gain).
-            this._sfxGain = this._context.createGain();
-            this._sfxGain.connect(this._masterGain);
-        }
         this._musicEngine = musicEngine ?? null;
     }
 
@@ -357,10 +335,52 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._musicEngine = next;
     }
 
-    /** Engine init (Carbon's InitLowLevel/InitSound collapse into context supply). */
+    /**
+     * Initializes WebAudio engine nodes when the native manager starts the engine.
+     * Construction only retains inputs; the host owns the AudioContext.
+     * @returns {boolean} Whether engine nodes are initialized.
+     */
     Init()
     {
-        return !!this._context;
+        if (this._initialized) return true;
+        if (!this._context) return false;
+        this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
+            () => this._RefreshBusDucking(),
+        ) ?? null;
+
+        if (this._context)
+        {
+            this._masterGain = this._context.createGain();
+            // Safety limiter: many concurrent one-shots (weapon volleys) sum
+            // well past 0 dBFS and hard-clip audibly without it. Wwise
+            // projects carry a master-bus limiter for the same reason.
+            // It is a browser workaround, not an authored Wwise effect, and
+            // sits downstream of any admitted authored dynamics stage.
+            const limiter = this._limiter = this._context.createDynamicsCompressor();
+            limiter.threshold.value = -6;
+            limiter.knee.value = 6;
+            limiter.ratio.value = 12;
+            limiter.attack.value = 0.003;
+            limiter.release.value = 0.25;
+            this._masterGain.connect(limiter);
+            limiter.connect(this._context.destination);
+            // SFX bus: every emitter chain routes through it so effect volume
+            // is controllable independently of music (which feeds the master
+            // gain directly through the music engine's own output gain).
+            this._sfxGain = this._context.createGain();
+            this._sfxGain.connect(this._masterGain);
+        }
+        this._initialized = true;
+        return true;
+    }
+
+    /**
+     * Reports whether engine node initialization completed.
+     * @returns {boolean} Whether engine node initialization completed.
+     */
+    IsInitialized()
+    {
+        return this._initialized;
     }
 
     /** Registers the legacy emitter chain and storage for lazy exact-route branches. */
@@ -2057,7 +2077,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Stops owned voices and disconnects WebAudio nodes. The AudioContext is
      * host-owned and is deliberately not closed here.
      */
-    Dispose()
+    Term()
     {
         this.StopAll();
         this.SetMusicEngine(null);
@@ -2081,8 +2101,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._busMixer = null;
         this._sfxGain?.disconnect();
         this._masterGain?.disconnect();
+        this._limiter?.disconnect();
         this._sfxGain = null;
         this._masterGain = null;
+        this._limiter = null;
+        this._initialized = false;
     }
 
     /**

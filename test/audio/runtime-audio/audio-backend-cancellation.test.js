@@ -75,6 +75,7 @@ function Harness(options = {})
     loadBuffer: async () => ({ duration: 5 }),
     ...options,
   });
+  assert.equal(backend.Init(), true);
   backend.RegisterGameObj(71);
   backend.RegisterGameObj(72);
   return { context, backend, emitter, finished };

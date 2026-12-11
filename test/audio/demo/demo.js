@@ -13,6 +13,7 @@
 //   EffectListPanel  the searchable effect list on the left
 //   DemoApp          CjsAudioMan wiring, enablement, and the frame loop
 
+import { blue } from "../../../npm/dist/blue/index.js";
 import {
     CjsAudioMan,
     CjsMusicEngine,
@@ -4527,10 +4528,6 @@ class DemoApp
     /** @type {EffectListPanel} */
     effectList = null;
 
-    frame = 0;
-
-    lastFrameTime = null;
-
     #frameStarted = false;
 
     constructor(library, jukeboxLibrary)
@@ -4711,15 +4708,7 @@ class DemoApp
     #Tick(now)
     {
         this.system.manager.soundPrioritization.SetMaxAwakeGameObjects(Number(document.getElementById("maxAwake").value));
-        this.system.Process({
-            time: now / 1000,
-            realTime: now / 1000,
-            deltaTime: this.lastFrameTime === null
-                ? 0
-                : (now - this.lastFrameTime) / 1000,
-            frame: ++this.frame,
-        });
-        this.lastFrameTime = now;
+        blue.os.PumpOS();
         this.scene.AdvanceSequences(now);
         this.scene.PruneFinished(now);
         this.stage.Draw();

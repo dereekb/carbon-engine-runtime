@@ -25,6 +25,20 @@ export class ICjsWwiseSoundEngine
     Init() {}
 
     /**
+     * Whether the sound engine is initialized (`AK::SoundEngine::IsInitialized`).
+     * @abstract
+     * @returns {boolean} Whether Init completed successfully.
+     */
+    IsInitialized() {}
+
+    /**
+     * Terminates the sound engine (`AK::SoundEngine::Term`), preserving the host AudioContext.
+     * @abstract
+     * @returns {void}
+     */
+    Term() {}
+
+    /**
      * Loads a sound bank (`AK::SoundEngine::LoadBank`).
      *
      * @abstract

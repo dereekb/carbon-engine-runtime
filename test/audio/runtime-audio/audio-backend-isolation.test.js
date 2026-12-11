@@ -301,6 +301,7 @@ function Harness({
     busMixer: resolvedBusMixer,
     distanceScale,
   });
+  assert.equal(backend.Init(), true);
   backend.RegisterGameObj(1);
   return { context, finished, emitter, backend };
 }
@@ -645,7 +646,7 @@ test("opt-in obstruction and occlusion muffles legacy and lazy routed emitters",
     false,
   );
 
-  backend.Dispose();
+  backend.Term();
   assert.ok(context.filters.every(filter => filter.disconnected));
 });
 
@@ -708,13 +709,13 @@ test("graph-backed SFX routes separate exact route and spatial branches", async 
     assert.equal(panner.refDistance, 3);
   }
 
-  backend.Dispose();
+  backend.Term();
   assert.equal(routeA.disconnected, true);
   assert.equal(routeB.disconnected, true);
   assert.equal(routeAFlat.disconnected, true);
   assert.equal(routeA.connectedTo.disconnected, true);
   assert.equal(routeB.connectedTo.disconnected, true);
-  backend.Dispose();
+  backend.Term();
 });
 
 test("timed silence loops one carrier and stops at its logical duration", async () =>
@@ -1009,7 +1010,7 @@ test("strict shared mixer consumes only qualified SFX route branches", async () 
   backend.SetSfxVolume(0.4);
   assert.equal(mixerInput.gain.value, 0.4);
 
-  backend.Dispose();
+  backend.Term();
   assert.equal(mixerInput.disconnected, false, "the system-owned mixer outlives the backend");
   mixer.Dispose();
   assert.equal(mixerInput.disconnected, true);
@@ -1056,7 +1057,7 @@ test("qualified SFX routes realize static EQ once after spatialization", async (
   context.sources[0].onended();
   context.sources[1].onended();
   assert.equal(eq.disconnected, false, "voice lifetime does not own shared Bus effects");
-  backend.Dispose();
+  backend.Term();
   assert.equal(eq.disconnected, false);
   mixer.Dispose();
   assert.equal(eq.disconnected, true);
@@ -1110,7 +1111,7 @@ test("qualified SFX keeps local gain while the shared Bus owns post-effect volum
   assert.ok(Math.abs(sharedFader.gain.value - 10 ** (-6 / 20)) < 1e-12);
   assert.equal(sharedFader.connectedTo.connectedTo, context.destination);
 
-  backend.Dispose();
+  backend.Term();
   assert.equal(sharedFader.disconnected, false);
   mixer.Dispose();
   assert.equal(sharedFader.disconnected, true);
@@ -1179,7 +1180,7 @@ test("qualified SFX Aux splits after spatialization and shares route filters", a
   context.sources[0].onended();
   context.sources[1].onended();
   assert.equal(routeFilter.disconnected, false);
-  backend.Dispose();
+  backend.Term();
   assert.equal(routeFilter.disconnected, false);
   mixer.Dispose();
   assert.equal(routeFilter.disconnected, true);
@@ -1238,7 +1239,7 @@ test("SFX Aux with explicit Voice filters falls back to the complete dry route",
   assert.ok(chain.includes(context.panners[0]), "the legacy dry panner is used");
   assert.equal(context.filters.length, 1, "Voice and Bus LPF stay source-local");
 
-  backend.Dispose();
+  backend.Term();
   mixer.Dispose();
 });
 
@@ -2631,6 +2632,7 @@ test("Crossfade fails closed when no transactional preparation provider exists",
         }))),
     }),
   });
+  assert.equal(backend.Init(), true);
 
   backend.RegisterGameObj(1);
   backend.PostEvent(7, 1, 0, null, "crossfade");
@@ -2877,6 +2879,7 @@ test("a Crossfade successor start failure discards its batch and settles", async
         }))),
     }),
   });
+  assert.equal(backend.Init(), true);
 
   backend.RegisterGameObj(1);
   const playingID = backend.PostEvent(

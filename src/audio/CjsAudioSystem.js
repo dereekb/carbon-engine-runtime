@@ -1,3 +1,4 @@
+import { blue } from "#blue";
 import { BeClasses } from "../global/blueexposure/registry.js";
 // CarbonEngineJS original (no Carbon counterpart). The audio system
 // composition root: owns the AudManager + AudStaticDataRepository + WebAudio
@@ -17,7 +18,6 @@ import { CjsWebAudioSoundEngine } from "./CjsWebAudioSoundEngine.js";
 import { CjsMusicEngine } from "./CjsMusicEngine.js";
 import { ICjsMusicEngine } from "./ICjsMusicEngine.js";
 import { CjsAudioBackendGlobalReaders } from "./internal/CjsAudioBackendGlobalReaders.js";
-import { CjsAudioUpdateContext } from "./CjsAudioUpdateContext.js";
 import { CjsBusDuckingController } from "./internal/CjsBusDuckingController.js";
 import { CjsBusGraphRuntime } from "./internal/CjsBusGraphRuntime.js";
 import { CjsSharedBusMixer } from "./internal/CjsSharedBusMixer.js";
@@ -82,8 +82,6 @@ export class CjsAudioSystem
 
     musicEngine = null;
 
-    updateContext = CjsAudioUpdateContext.createAudioUpdateContext();
-
     _attached = false;
 
     _loadBuffer = null;
@@ -132,8 +130,6 @@ export class CjsAudioSystem
 
     _busMixer = null;
 
-    _providedUpdateContext = null;
-
     _wwiseDynamics = "strict";
 
     _wwiseDistortion = "strict";
@@ -171,7 +167,6 @@ export class CjsAudioSystem
         createMusicEngine,
         applyRTPC,
         releaseGameObj,
-        updateContext,
         busRtpcs,
         busStates,
         busDucking,
@@ -240,16 +235,19 @@ export class CjsAudioSystem
         this._wwiseVoiceLimits = normalizeWwiseVoiceLimitMode(
             wwiseVoiceLimits,
         );
-        this._providedUpdateContext = updateContext ?? null;
         if (audioMetadata)
         {
             this.repository.Initialize(audioMetadata);
         }
     }
 
-    /** Wires the three AudGameObjResource seams to this system. One system at a time. */
+    /** Wires the three AudGameObjResource seams to this system; a different owner must be disposed first. */
     Attach()
     {
+        if (AudGameObjResource.manager && AudGameObjResource.manager !== this.manager)
+        {
+            throw new Error("Another audio system is attached; dispose it before attaching this system");
+        }
         AudGameObjResource.manager = this.manager;
         AudGameObjResource.staticDataRepository = this.repository;
         AudGameObjResource.backend = this.backend ?? new CjsWwiseSoundEngineStub();
@@ -257,27 +255,17 @@ export class CjsAudioSystem
         return this;
     }
 
-    /** Clears the seams (back to headless). */
-    Detach()
-    {
-        if (this._attached)
-        {
-            AudGameObjResource.manager = null;
-            AudGameObjResource.staticDataRepository = null;
-            AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
-            this._attached = false;
-        }
-    }
-
     /**
      * Creates the WebAudio backend (browser-gesture time) and enables the engine.
      * Returns whether the engine actually enabled. Without a context the manager
      * stays a true null manager (Carbon Init-failure semantics): banks are never
      * tracked, posts return 0 and queue emitter-side for replay on a later
-     * successful Enable's wake pass.
+     * successful Enable's wake pass. This system must be attached before enabling;
+     * engine Init belongs to its native manager and runs before JS music/bus composition.
      */
     Enable(soundBanksToLoad = [])
     {
+        if (!this._attached || AudGameObjResource.manager !== this.manager) return false;
         if (!this.backend && this._createContext)
         {
             const context = this._createContext();
@@ -315,29 +303,7 @@ export class CjsAudioSystem
                         this._wwiseObstructionOcclusion,
                     busGraphRuntime: this._busGraphRuntime,
                 });
-                const globalControlReaders =
-                    this._CreateGlobalControlReaders();
 
-                this._busMixer = this._busGraphRuntime
-                    ? new CjsSharedBusMixer({
-                        context,
-                        runtime: this._busGraphRuntime,
-                        destination: this.backend.masterGain,
-                        busRtpcs: this._busRtpcs,
-                        busStates: this._busStates,
-                        busDuckingController: this._busDuckingController,
-                        globalReaders: globalControlReaders,
-                        wwiseDynamics: this._wwiseDynamics,
-                        wwiseMeterFeedback: this._wwiseMeterFeedback,
-                        wwiseVoiceLimits: this._wwiseVoiceLimits,
-                    })
-                    : null;
-                this.backend.SetBusMixer(this._busMixer);
-                if (!this.musicEngine)
-                {
-                    this.musicEngine = this._CreateMusicEngine(context);
-                }
-                this.backend.SetMusicEngine(this.musicEngine);
             }
         }
         if (this._attached)
@@ -351,6 +317,28 @@ export class CjsAudioSystem
             this.manager.Disable();
             return false;
         }
+        if (this.manager.GetState() === "uninitialized" && !this.manager._Init()) return false;
+        if (this._busGraphRuntime && !this._busMixer)
+        {
+            this._busMixer = new CjsSharedBusMixer({
+                context: this.backend._context,
+                runtime: this._busGraphRuntime,
+                destination: this.backend.masterGain,
+                busRtpcs: this._busRtpcs,
+                busStates: this._busStates,
+                busDuckingController: this._busDuckingController,
+                globalReaders: this._CreateGlobalControlReaders(),
+                wwiseDynamics: this._wwiseDynamics,
+                wwiseMeterFeedback: this._wwiseMeterFeedback,
+                wwiseVoiceLimits: this._wwiseVoiceLimits,
+            });
+        }
+        this.backend.SetBusMixer(this._busMixer);
+        if (!this.musicEngine)
+        {
+            this.musicEngine = this._CreateMusicEngine(this.backend._context);
+        }
+        this.backend.SetMusicEngine(this.musicEngine);
         for (const emitter of this._adoptedEmitters)
         {
             this._RecoverInitialEvent(emitter);
@@ -419,18 +407,12 @@ export class CjsAudioSystem
     }
 
     /**
-     * Per-frame drive: captures optional host timing, then culls, renders and
-     * flushes. Carbon audio does not use host real/simulation time for playback.
+     * Explicitly processes audio once. Normal hosts drive Blue's tick instead;
+     * the enabled native manager is its registered recipient.
      */
-    Process(updateContext)
+    Process()
     {
-        const source = updateContext === undefined
-            ? this._providedUpdateContext
-            : updateContext;
-
-        this.updateContext.Update(source);
         this.manager.Process();
-        return this.updateContext;
     }
 
     /**
@@ -654,7 +636,7 @@ export class CjsAudioSystem
         return released;
     }
 
-    /** Stops music, releases its decoded cache, and detaches graph seams. */
+    /** Ends the native manager/engine, releases system-owned music/buses and detaches graph seams. */
     Dispose()
     {
         this.manager.Disable();
@@ -670,7 +652,7 @@ export class CjsAudioSystem
         this.musicEngine?.Dispose();
         this.musicEngine = null;
         this._providedMusicEngine = null;
-        this.backend?.Dispose();
+        blue.desMan.FinalDelete(this.manager);
         this.backend = null;
         this._busMixer?.Dispose();
         this._busMixer = null;
@@ -678,7 +660,13 @@ export class CjsAudioSystem
         this._busGraphRuntime = null;
         this._busDuckingController?.Dispose();
         this._busDuckingController = null;
-        this.Detach();
+        if (AudGameObjResource.manager === this.manager)
+        {
+            AudGameObjResource.manager = null;
+            AudGameObjResource.staticDataRepository = null;
+            AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
+        }
+        this._attached = false;
     }
 }
 

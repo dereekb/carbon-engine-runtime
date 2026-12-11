@@ -8,7 +8,7 @@ import { exposure as be } from "#be";
 // (AudGameObjResource.backend); state, bank tracking, deferred-event flush,
 // monitored-parameter refcounts, and prioritization wiring are pure logic.
 import { IRoot } from "#exposure/IRoot";
-import { BlueWeakRef } from "#blue";
+import { blue, BlueWeakRef } from "#blue";
 import { IBlueEvents } from "#blue/interfaces/IBlueEvents";
 import { meta, type } from "#schema";
 import { AudGameObjResource } from "./AudGameObjResource.js";
@@ -198,12 +198,88 @@ export class AudManager extends IRoot
   }
 
   /**
+   * Initializes the engine and enters Disabled before Enable loads banks and wakes emitters.
+   * Carbon: AudManager::Init (audio/src/AudManager.cpp:151-183).
+   * @adapted The required backend interface owns browser/headless engine initialization; unported SDK services are named below.
+   * @returns {boolean} Whether initialization completed.
+   * @carbon
+   */
+  _Init()
+  {
+    this._spatialAudioGeometryBackends = new WeakSet();
+    const repository = AudGameObjResource.staticDataRepository;
+    if (!repository || !repository.IsInitialized()) return false;
+    // @notImplemented InitLowLevel (cpp:226-294): no Wwise memory manager, stream manager or LowLevelIO port exists;
+    // its device/path/language setup must not be replaced with an audio-private provider here.
+    if (!this._InitSound()) return false;
+    // #ifndef AK_OPTIMIZED
+    // @notImplemented InitCommunication/WwiseLogServerBridgeInit (cpp:173-179): no Wwise development transport is ported.
+    // #endif
+    this._state = "disabled";
+    return true;
+  }
+
+  /**
+   * Starts the installed sound engine once.
+   * Carbon: AudManager::InitSound (audio/src/AudManager.cpp:366-438).
+   * @adapted Browser/headless backend settings replace Wwise SDK platform structures; monitored values retain the existing post-render refresh.
+   * @returns {boolean} Whether the sound engine is initialized.
+   * @carbon
+   */
+  _InitSound()
+  {
+    const backend = AudGameObjResource.backend;
+    if (!backend) return false;
+    if (!backend.IsInitialized() && backend.Init(this.settings) === false) return false;
+    // @notImplemented Wwise output-device selection and device-status callback (cpp:379-418): no equivalent device API is ported.
+    // #ifndef AK_OPTIMIZED
+    // @notImplemented profiler/resource-monitor callbacks and SDK statistics (cpp:372-376,420-435): no Wwise profiling port exists.
+    // #endif
+    return true;
+  }
+
+  /**
+   * Terminates native engine ownership and returns to Uninitialized.
+   * Carbon: AudManager::Terminate (audio/src/AudManager.cpp:186-219).
+   * @adapted Term ends the JavaScript Wwise engine while leaving the host AudioContext alive; absent SDK services are explicit obligations below.
+   * @returns {void}
+   * @carbon
+   */
+  _Terminate()
+  {
+    const backend = AudGameObjResource.backend;
+    // #ifndef AK_OPTIMIZED
+    // @notImplemented resource-monitor unregistration and Comm::Term (cpp:189-195): their Wwise development services are not ported.
+    // #endif
+    if (backend && backend.IsInitialized()) backend.Term();
+    // @notImplemented LowLevelIO::Term (cpp:206): no maintained native low-level I/O counterpart exists.
+    // @notImplemented IAkStreamMgr::Destroy (cpp:207-210): no Wwise stream-manager counterpart exists.
+    // @notImplemented MemoryMgr::Term (cpp:213): no separately owned Wwise memory-manager counterpart exists.
+    // @notImplemented AudRoomManager::ForgetWwiseState (cpp:215): AudRoomManager is not ported.
+    this._spatialAudioGeometryBackends = new WeakSet();
+    this._state = "uninitialized";
+  }
+
+  /**
+   * Ends the manager's engine and explicitly deleted native children.
+   * Carbon: ~AudManager (audio/src/AudManager.cpp:89-103).
+   * @adapted Explicit native deletes use the destruction manager; Term retains the host-owned AudioContext.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    if (this._state === "enabled") this.Disable();
+    if (this._state === "disabled") this._Terminate();
+    blue.desMan.FinalDelete(this.soundPrioritization);
+    blue.desMan.FinalDelete(this._spatialAudioSettings);
+  }
+
+  /**
    * Carbon method Enable (cpp:968-1008): init if needed (cpp:151-180), enable, start spatial audio when geometry or
    * rooms use it and only log a failure (cpp:985-988), load Init.bnk and the requested banks, wake everything.
    *
    * @adapted No Wwise in the browser: Init and EnsureSpatialAudio are backend calls, and AudRoomManager is not ported.
    *   EnsureSpatialAudio (cpp:462-474) is _InitSpatialAudioGeometry, which does not register the listener (cpp:469-472).
-   *   It makes no RegisterForTicks (cpp:1006), so OnTick is never called: CjsAudioSystem.Process calls Process itself.
    */
   Enable(soundBanksToLoad = [])
   {
@@ -212,20 +288,9 @@ export class AudManager extends IRoot
       return;
     }
     const backend = AudGameObjResource.backend;
-    if (this._state === "uninitialized")
+    if (this._state === "uninitialized" && !this._Init())
     {
-      const repository = AudGameObjResource.staticDataRepository;
-      if (!repository || !repository.IsInitialized())
-      {
-        return;
-      }
-      // The backend seam is the sound engine: absent, or an Init that
-      // explicitly fails, means Carbon's Init() failure - stay un-enabled.
-      // A backend without an Init method counts as initialized.
-      if (!backend || backend.Init(this.settings) === false)
-      {
-        return;
-      }
+      return;
     }
     if (!backend)
     {
@@ -251,13 +316,13 @@ export class AudManager extends IRoot
     {
       gameObject.Wake();
     }
+    blue.os.RegisterForTicks(this, "Audio::Tick");
   }
 
   /**
    * Carbon method Disable (cpp:879-906): cull everything, clear banks, drop to disabled (engine stays initialized).
    *
-   * @adapted AudRoomManager is not ported, so RemoveAllFromWwise (cpp:897) is not made. Enable registers for no
-   *   ticks, so there is no UnregisterForTicks (cpp:905).
+   * @adapted AudRoomManager is not ported, so RemoveAllFromWwise (cpp:897) is not made.
    */
   Disable()
   {
@@ -275,6 +340,7 @@ export class AudManager extends IRoot
     // @notImplemented m_roomManager->RemoveAllFromWwise() (cpp:897): AudRoomManager is not ported.
     AudGeometry.ClearAllGeometry();
     this._state = "disabled";
+    blue.os.UnregisterForTicks(this, "Audio::Tick");
   }
 
   /**
@@ -2252,7 +2318,7 @@ export class AudManager extends IRoot
 
 
   /**
-   * Processes audio for this callback tick. Enable does not register it for ticks; see Enable.
+   * Processes audio for the native Audio::Tick registration.
    *
    * Carbon: AudManager::OnTick (audio/src/AudManager.cpp:221-224).
    *

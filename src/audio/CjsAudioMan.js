@@ -1,3 +1,4 @@
+import { buildSfxVoiceDescriptors } from "./internal/sfxVoiceDescriptors.js";
 import { random as carbonRandom } from "#math/random";
 import { meta, SettingCategory } from "#schema";
 
@@ -47,7 +48,7 @@ const ORIGINAL_MEDIA_TYPES = new Set([
  *
  * Lifecycle: construct with a document and provider (or `InstallLibrary()`),
  * call `Enable(soundBanks)` from a browser gesture, create or adopt emitters
- * and drive `Process(updateContext)`, then release emitters/media or
+ * and drive Blue ticks, then release emitters/media or
  * `Dispose()`. Playback is scheduled on the AudioContext clock, not the host
  * update context.
  *
@@ -182,7 +183,6 @@ export class CjsAudioMan
         musicLibrary = null,
         loadMusicTrack = null,
         isMusicTrackAvailable = null,
-        updateContext = null,
         wwiseDynamics = "strict",
         wwiseDistortion = "strict",
         wwiseModulation = "strict",
@@ -225,7 +225,6 @@ export class CjsAudioMan
             musicEngine,
             createMusicEngine,
             applyRTPC,
-            updateContext,
             wwiseDynamics: normalizeWwiseDynamicsMode(wwiseDynamics),
             wwiseDistortion: normalizeWwiseDistortionMode(
                 wwiseDistortion,
@@ -338,11 +337,6 @@ export class CjsAudioMan
         return this._context;
     }
 
-    /** Returns the normalized host frame context owned by the audio system. */
-    get updateContext()
-    {
-        return this._system?.updateContext ?? null;
-    }
 
     /** Returns the protected default bank names in deterministic order. */
     get defaultSoundBanks()
@@ -956,12 +950,6 @@ export class CjsAudioMan
         return this._RequireSystem().Attach();
     }
 
-    /** Detaches this manager from the static Carbon audio graph seams. */
-    Detach()
-    {
-        this._system?.Detach();
-    }
-
     /**
      * Attaches, realizes Web Audio, and enables Carbon audio.
      *
@@ -1017,15 +1005,13 @@ export class CjsAudioMan
     }
 
     /**
-     * Starts the library's audio: initializes the sound engine in audio's slot (the silent stub until
-     * audio is enabled; `AK::SoundEngine::Init`), installs the user-gesture listeners that follow
+     * Starts the library's audio: installs the user-gesture listeners that follow
      * `audioEnabled` (an AudioContext may start inside a gesture handler on every browser) and applies
-     * the setting once. Ours, as the library's audio root.
+     * the setting once. Native AudManager owns sound-engine Init when enabled. Ours, as the library's audio root.
      * @returns {Promise<CjsAudioMan>} This manager.
      */
     async Initialize()
     {
-        AudGameObjResource.backend.Init();
         if (globalThis.addEventListener)
         {
             const handler = () => this.ApplyAudioEnabled(true);
@@ -1250,10 +1236,13 @@ export class CjsAudioMan
         this._jukebox?.Stop();
     }
 
-    /** Drives culling, backend rendering, music, and log flushing. */
-    Process(updateContext)
+    /**
+     * Drives culling, backend rendering, music, and log flushing.
+     * @returns {void}
+     */
+    Process()
     {
-        return this._system?.Process(updateContext) ?? null;
+        this._system?.Process();
     }
 
     /** Creates and adopts one Carbon audio emitter. */
@@ -1577,158 +1566,13 @@ export class CjsAudioMan
             );
 
             return {
-                voices: selections.flatMap((selection, index) =>
-                    buffers[index]
-                        ? [ {
-                            buffer: buffers[index],
-                            ...(selection.silenceDurationMs === undefined
-                                ? {}
-                                : {
-                                    silenceDurationSeconds:
-                                        selection.silenceDurationMs / 1000,
-                                }),
-                            loop: selection.loop,
-                            ...(selection.playCount === undefined
-                                ? {}
-                                : { playCount: selection.playCount }),
-                            playbackRate: selection.playbackRate,
-                            programSlotId: selection.programSlotId
-                                ?? `${selection.actionIndex}:${selection.leafIndex}`,
-                            ...(selection.programBatchId === undefined
-                                ? {}
-                                : {
-                                    programBatchId:
-                                        selection.programBatchId,
-                                }),
-                            actionIndex: selection.actionIndex,
-                            leafIndex: selection.leafIndex,
-                            busRouteNodeId: selection.busRouteNodeId,
-                            matchIds: selection.matchIds,
-                            busPathIds: selection.busPathIds,
-                            busVoiceVolumeActionControlled:
-                                selection.busVoiceVolumeActionControlled,
-                            sourceEffects: selection.sourceEffects,
-                            ...(selection.sourceEffects?.some(effect =>
-                                effect.rtpcCurves?.length
-                                || effect.driveRtpcCurve)
-                                ? {
-                                    getSourceEffectRtpc: (
-                                        curve,
-                                        at = undefined,
-                                        readControl = false,
-                                    ) => engine.EvaluateSourceEffectRTPC(
-                                        curve,
-                                        controls,
-                                        at,
-                                        readControl,
-                                    ),
-                                }
-                                : {}),
-                            authoredBusVolumeDb:
-                                selection.authoredBusVolumeDb,
-                            authoredBusMakeUpGainDb:
-                                selection.authoredBusMakeUpGainDb,
-                            authoredOutputBusVolumeDb:
-                                selection.authoredOutputBusVolumeDb,
-                            voiceLimitReservationId:
-                                selection.voiceLimitReservationId,
-                            getPlaybackRate: (at = undefined) =>
-                                engine.EvaluatePlaybackRate(
-                                    selection,
-                                    controls,
-                                    undefined,
-                                    at,
-                                ),
-                            getPlaybackRateAtVoicePitchCents: (
-                                value,
-                                at = undefined,
-                            ) =>
-                                engine.EvaluatePlaybackRate(
-                                    selection,
-                                    controls,
-                                    value,
-                                    at,
-                                ),
-                            spatial: selection.spatial ?? eventSpatial,
-                            ...(selection.dryVolumeCurve === undefined
-                                ? {}
-                                : {
-                                    dryVolumeCurve:
-                                        selection.dryVolumeCurve,
-                                }),
-                            ...(selection.delayMs === undefined
-                                ? {}
-                                : { delayMs: selection.delayMs }),
-                            ...(selection.fadeInMs === undefined
-                                ? {}
-                                : {
-                                    fadeInMs: selection.fadeInMs,
-                                    fadeCurve: selection.fadeCurve,
-                                }),
-                            ...(selection.switchFadeInMs === undefined
-                                ? {}
-                                : {
-                                    switchFadeInMs:
-                                        selection.switchFadeInMs,
-                                }),
-                            getGain: (at = undefined) => engine.EvaluateGain(
-                                selection,
-                                controls,
-                                undefined,
-                                at,
-                            ),
-                            getGainAtVoiceVolumeDb: (
-                                voiceVolumeDb,
-                                at = undefined,
-                            ) =>
-                                engine.EvaluateGain(
-                                    selection,
-                                    controls,
-                                    voiceVolumeDb,
-                                    at,
-                                ),
-                            ...(selection.lowPass === undefined
-                                ? {}
-                                : {
-                                    getLowPass: (at = undefined) =>
-                                        engine.EvaluateLowPass(
-                                            selection,
-                                            controls,
-                                            at,
-                                        ),
-                                    getLowPassAtAdditionalPercent: (
-                                        additionalPercent = 0,
-                                        at = undefined,
-                                    ) =>
-                                        engine.EvaluateLowPass(
-                                            selection,
-                                            controls,
-                                            at,
-                                            additionalPercent,
-                                        ),
-                                }),
-                            ...(selection.highPass === undefined
-                                ? {}
-                                : {
-                                    getHighPass: (at = undefined) =>
-                                        engine.EvaluateHighPass(
-                                            selection,
-                                            controls,
-                                            at,
-                                        ),
-                                    getHighPassAtAdditionalPercent: (
-                                        additionalPercent = 0,
-                                        at = undefined,
-                                    ) =>
-                                        engine.EvaluateHighPass(
-                                            selection,
-                                            controls,
-                                            at,
-                                            additionalPercent,
-                                        ),
-                                }),
-                        } ]
-                        : []),
+                voices: buildSfxVoiceDescriptors(
+                    selections,
+                    buffers,
+                    engine,
+                    controls,
+                    eventSpatial,
+                ),
             };
         }
 

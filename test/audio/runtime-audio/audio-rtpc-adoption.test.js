@@ -110,7 +110,7 @@ test("AudParameter binds to its owning object and backend RTPC/switch state rema
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });
 
@@ -145,6 +145,6 @@ test("pre-attachment emitters and plain descriptors can be adopted after enable"
   }
   finally
   {
-    system.Detach();
+    system.Dispose();
   }
 });
