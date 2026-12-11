@@ -53,6 +53,7 @@ export * from "./ITr2VisualizationModeRenderer.js";
 export * from "./ITriTargetable.js";
 export * from "./Tr2HostBitmap.js";
 export * from "./Tr2ProfileTimer.js";
+export * from "./Tr2GpuProfiler.js";
 export * from "./Tr2ImpostorManager/index.js";
 
 export * from "./Tr2AtlasTexture.js";

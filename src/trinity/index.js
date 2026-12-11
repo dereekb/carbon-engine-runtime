@@ -46,7 +46,8 @@ import {
   Tr2GpuResourcePool,
   Tr2RenderContext,
   Tr2RenderContext_GetMainThreadRenderContext,
-  Tr2Renderer
+  Tr2Renderer,
+  Tr2GpuProfiler
 } from "./core/index.js";
 import { TriGeometryRes } from "./resources/index.js";
 
@@ -57,5 +58,6 @@ TriDevice.registerClasses({
   TriGeometryRes,
   Tr2RenderContext,
   Tr2RenderContext_GetMainThreadRenderContext,
-  Tr2Renderer
+  Tr2Renderer,
+  Tr2GpuProfiler
 });

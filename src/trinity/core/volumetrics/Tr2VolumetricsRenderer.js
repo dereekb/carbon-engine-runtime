@@ -29,6 +29,7 @@ import { RenderingMode } from "#consts/graphics";
 import { Tr2TextureAL } from "../../../trinityal/Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2SubresourceData } from "../../../trinityal/Tr2HalHelperStructures/Tr2SubresourceData.js";
 import { ShadowQuality, TriVariableContentType } from "../../generated/trinityCore/enums.js";
+import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
 
 
 const FROXEL_FOG_COMPONENT = "FroxelFogSettings";
@@ -552,7 +553,9 @@ export class Tr2VolumetricsRenderer extends IRoot
         esm.SetRenderTarget(1, null);
         this.downsampleDepth.SetParameter__Vector4("DepthSizes", [width, height, originalWidth, originalHeight]);
         this.downsampleDepth.SetParameter__TextureAL("DepthMap", sceneDepth);
+        Tr2GpuProfiler.GetProfiler().Begin(this.downsampleDepth, "Pass #1", renderContext);
         Tr2Renderer.drawScreenQuad(renderContext, this.downsampleDepth);
+        Tr2GpuProfiler.GetProfiler().End(renderContext);
         this.downsampleDepth.SetParameter__TextureAL("DepthMap", null);
       }
       store.RegisterVariable__TextureAL("VolumetricDepthMap", volumetricDepth && volumetricDepth.IsValid() ? volumetricDepth.Get() : sceneDepth);
@@ -578,22 +581,28 @@ export class Tr2VolumetricsRenderer extends IRoot
         for (let slot = 1; slot < 4; slot++) esm.SetRenderTarget(slot, null);
         this.hBlur.SetParameter__TextureAL("EveSceneFogVolumeMap", volumeSlices.Get());
         this.hBlur.SetParameter__Vector4("DepthSizes", [width, height, 1 / width, 0]);
+        Tr2GpuProfiler.GetProfiler().Begin(this.hBlur, "Pass #1", renderContext);
         Tr2Renderer.drawScreenQuad(renderContext, this.hBlur);
+        Tr2GpuProfiler.GetProfiler().End(renderContext);
         this.hBlur.SetParameter__TextureAL("EveSceneFogVolumeMap", null);
         esm.SetRenderTarget(0, volumeSlices.Get(), true, 3);
         this.vBlur.SetParameter__Vector4("DepthSizes", [width, height, 0, 1 / height]);
         this.vBlur.SetParameter__TextureAL("SourceMap", blurScratch.Get());
+        Tr2GpuProfiler.GetProfiler().Begin(this.vBlur, "Pass #1", renderContext);
         Tr2Renderer.drawScreenQuad(renderContext, this.vBlur);
+        Tr2GpuProfiler.GetProfiler().End(renderContext);
         this.vBlur.SetParameter__TextureAL("SourceMap", null);
         gpuResourcePool.Free(blurScratch);
         blurScratch = null;
       }
       while (pushedTargets) esm.PopRenderTarget(--pushedTargets);
       esm.ApplyStandardStates(RenderingMode.RM_ALPHA);
+      Tr2GpuProfiler.GetProfiler().Begin(this.volumeBlit, "Pass #1", renderContext);
       this.volumeBlit.SetParameter__Vector4("DepthSizes", [width, height, originalWidth, originalHeight]);
       this.volumeBlit.SetParameter__TextureAL("EveSceneFogVolumeMap", volumeSlices.Get());
       Tr2Renderer.drawScreenQuad(renderContext, this.volumeBlit);
       this.volumeBlit.SetParameter__TextureAL("EveSceneFogVolumeMap", null);
+      Tr2GpuProfiler.GetProfiler().End(renderContext);
       esm.PopDepthStencilBuffer();
       pushedDepth = false;
       returned = true;

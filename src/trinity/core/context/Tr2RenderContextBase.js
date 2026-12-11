@@ -26,11 +26,15 @@ import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2RingBuffer } from "../device/Tr2RingBuffer/Tr2RingBuffer.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
 
 // Tr2RenderContext.cpp:24-25: the batches drawn per frame. batchIndirectDraws and batchExecuteIndirectCalls (:26-27)
 // count RenderGdprBatches' draws, which is not ported.
 const batchCount = new CcpStaticStatisticsEntry("Trinity/batchCount", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Batches rendered per frame");
 const batchNormalDraws = new CcpStaticStatisticsEntry("Trinity/batchNormalDraws", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Normal batch draw calls per frame");
+
+/** Carbon's s_passNames (Tr2RenderContext.cpp:334-344): the GPU profiler's zone label for each pass of a batch. */
+const PASS_NAMES = [ "Pass #1", "Pass #2", "Pass #3", "Pass #4", "Pass #5", "Pass #6", "Pass #7", "Pass #8", "Pass #..." ];
 
 /** Carbon DEFAULT_TECHNIQUE (Tr2RenderContext.h:37). */
 const DEFAULT_TECHNIQUE = "Main";
@@ -251,7 +255,9 @@ export class Tr2RenderContextBase extends IRoot
       if (batch.shader.GetPassCount(technique) !== 1) throw new Error("Picking requires a single-pass technique.");
       batch.shader.ApplyAllStateForPass(technique, 0, this);
       batch.material.ApplyMaterialDataForPass(technique, 0, this);
+      Tr2GpuProfiler.GetProfiler().Begin(batch.material, "", this);
       this.SubmitGeometry(batch);
+      Tr2GpuProfiler.GetProfiler().End(this);
       batchCount.Inc();
       drawn++;
     }
@@ -301,7 +307,9 @@ export class Tr2RenderContextBase extends IRoot
       if (batch.shader.GetPassCount(technique) !== 1) throw new Error("Picking requires a single-pass technique.");
       batch.shader.ApplyAllStateForPass(technique, 0, this);
       batch.material.ApplyMaterialDataForPass(technique, 0, this);
+      Tr2GpuProfiler.GetProfiler().Begin(batch.material, "", this);
       this.SubmitGeometry(batch);
+      Tr2GpuProfiler.GetProfiler().End(this);
       batchCount.Inc();
       drawn++;
     }
@@ -419,7 +427,9 @@ export class Tr2RenderContextBase extends IRoot
         shader.ApplyAllStateForPass(technique, passIndex, this);
         material.ApplyMaterialDataForPass(technique, passIndex, this);
 
+        Tr2GpuProfiler.GetProfiler().Begin(batch.material, Tr2RenderContextBase._GetPassName(passIndex), this);
         this.SubmitGeometry(batch);
+        Tr2GpuProfiler.GetProfiler().End(this);
 
         // COUNTED PER PASS, INSIDE THE LOOP, which is where Carbon counts
         // (`Tr2RenderContext.cpp:429-430`, batchCount and batchNormalDraws;
@@ -451,6 +461,20 @@ export class Tr2RenderContextBase extends IRoot
   RenderBatchesSortedByEffect(batches, techniqueName = DEFAULT_TECHNIQUE)
   {
     throw new Error("Tr2RenderContextBase.RenderBatchesSortedByEffect is not implemented in CarbonEngineJS.");
+  }
+
+  /**
+   * The GPU profiler's label for a pass of a batch (Tr2RenderContext.cpp:346-349).
+   *
+   * Bug (Tr2RenderContext.cpp:346-349; Carbon known defect CE-322): the index is clamped to the table's length, not
+   * its last index, so a tenth pass or later reads one past the table (undefined here) instead of "Pass #...".
+   *
+   * @param {number} passIndex The pass.
+   * @returns {string} Its label.
+   */
+  static _GetPassName(passIndex)
+  {
+    return PASS_NAMES[Math.min(passIndex, PASS_NAMES.length)];
   }
 
   /**

@@ -359,16 +359,6 @@
   "Tr2GpuBuffer": [
     "GetFormat"
   ],
-  "Tr2GpuProfiler": [
-    "Begin",
-    "BeginFrame",
-    "End",
-    "EndFrame",
-    "GetProfiler",
-    "GetRegionReport",
-    "IsCapturing",
-    "IsDataReady"
-  ],
   "Tr2GpuResourcePool": [
     "Get",
     "GpuResourceHandle",

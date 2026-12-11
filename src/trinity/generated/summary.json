@@ -1,8 +1,8 @@
 {
   "outRoot": "src/trinity/generated",
   "classes": {
-    "written": 8,
-    "skipped": 736
+    "written": 7,
+    "skipped": 740
   },
   "enums": {
     "written": 15,
@@ -1891,6 +1891,11 @@
     },
     {
       "family": "include",
+      "className": "ITr2BoundingBox",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "include",
       "className": "ITr2GpuBuffer",
       "reason": "hand-maintained source exists"
     },
@@ -2317,6 +2322,11 @@
     {
       "family": "raytracing",
       "className": "Tr2RaytracingMeshArea",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "renderJob",
+      "className": "ITr2RenderNode",
       "reason": "hand-maintained source exists"
     },
     {
@@ -2981,6 +2991,11 @@
     },
     {
       "family": "trinityCore",
+      "className": "ITr2RenderNode",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
       "className": "ITr2SecondaryLightSource",
       "reason": "hand-maintained source exists"
     },
@@ -3136,6 +3151,11 @@
     },
     {
       "family": "trinityCore",
+      "className": "Tr2GpuProfiler",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
       "className": "Tr2GpuResourcePool",
       "reason": "hand-maintained source exists"
     },
@@ -3257,6 +3277,11 @@
     {
       "family": "trinityCore",
       "className": "Tr2ProceduralBuffer",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
+      "className": "Tr2ProfileTimer",
       "reason": "hand-maintained source exists"
     },
     {
@@ -3592,11 +3617,6 @@
     {
       "family": "trinityCore",
       "className": "TriSettings",
-      "reason": "hand-maintained source exists"
-    },
-    {
-      "family": "trinityCore",
-      "className": "TriSettingsRegistrar",
       "reason": "hand-maintained source exists"
     },
     {
@@ -6279,11 +6299,6 @@
   },
   "generatedClasses": [
     {
-      "className": "Tr2GpuProfiler",
-      "family": null,
-      "file": "trinity/generated/trinityCore/Tr2GpuProfiler.js"
-    },
-    {
       "className": "Tr2PrimitiveText",
       "family": null,
       "file": "trinity/generated/trinityCore/Tr2PrimitiveText.js"
@@ -8128,6 +8143,11 @@
     {
       "family": "trinityCore",
       "className": "Tr2GpuBuffer",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
+      "className": "Tr2GpuProfiler",
       "reason": "hand-maintained source exists"
     },
     {
