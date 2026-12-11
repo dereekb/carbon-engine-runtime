@@ -7,7 +7,7 @@ both use them.
 | Module | Role |
 | --- | --- |
 | `busGraph.js` | Validates the `busGraph` catalog and checks consumer route projections. |
-| `CjsBusGraphRuntime.js` | Holds stable route handles for one library generation. It creates no nodes. |
+| `CjsBusGraphRuntime.js` | Holds stable route handles for one System-owned generation. It creates no nodes. |
 | `CjsSharedBusMixer.js` | `CjsSharedBusMixer`: qualifies routes and owns the shared Bus nodes. |
 | `busEffects.js` | Decodes effect parameter blocks and builds the Web Audio effect stages. |
 | `busFader.js` | Schedules one physical Bus post-effect fader. |
@@ -18,21 +18,15 @@ both use them.
 
 ## Lifetime
 
-When the library has a `busGraph`, `Enable()` creates one
-`CjsBusGraphRuntime` and one `CjsSharedBusMixer` per AudioContext generation. The SFX backend and the music engine share the same
-route handles. A Sound resolves its handle by exact leaf ID and a music track
-by exact track ID, so topology is never inferred from an equal dry path.
-Disposing the runtime invalidates its handles; disposing the mixer
-disconnects every node it allocated.
+The SFX backend and music engine share the route runtime and mixer composed
+by `CjsAudioSystem`. Handle lifetime and lookup contracts live on
+[`CjsBusGraphRuntime`](CjsBusGraphRuntime.js); category entries, qualification
+results and node cleanup live on [`CjsSharedBusMixer`](CjsSharedBusMixer.js).
 
-`GetInput(handle, "sfx" | "music")` returns one stable gain entry per route
-and category. SFX and music entries stay separate, so a category volume never
-merges unrelated routes before their common Bus. Common Bus ancestors, their
-effect chains and their faders are allocated once and shared by every entry
-that reaches them. Qualification runs before any node is allocated. A blocked
-route returns `null` and allocates nothing. The consumer then keeps its
-existing path: SFX plays to its emitter/SFX destination, music to its legacy
+When shared routing is blocked, legacy prepared consumers keep their existing
+path: SFX plays to its emitter/SFX destination, music to its legacy
 segment/instance/output path, and the blocked Bus stages are omitted.
+Bank-native posts require their authored route to qualify before starting a voice.
 
 Consumers own everything before the entry. The SFX backend uses one lazy
 branch per exact route and spatial mode and feeds the entry after

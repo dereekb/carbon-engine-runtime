@@ -38,6 +38,11 @@ const SILENT_AUX_REASONS = new Set([
  * Accepts strict dry paths, source-proven static Parametric EQ and Delay
  * stages, explicit Wwise Meter telemetry omissions, and exact post-effect
  * faders for the globally shared Bus gain contributions.
+ *
+ * CjsAudioSystem owns this mixer. It borrows the AudioContext, route runtime
+ * and destination nodes, and owns the entries and Bus nodes it allocates.
+ * Common Bus ancestors, effect chains and faders are shared by all entries
+ * that reach them; SFX and music retain separate category entries.
  */
 @meta.define("CjsSharedBusMixer")
 export class CjsSharedBusMixer
@@ -189,8 +194,15 @@ export class CjsSharedBusMixer
     }
 
     /**
-     * Gets a stable category entry for a qualified route, or null when any
-     * authored processing barrier remains on its dry ancestry.
+     * Returns the stable gain entry for one route handle and SFX/music category.
+     * Qualification is cached per handle and precedes node allocation. A blocked
+     * route returns null without allocating nodes; a foreign or disposed handle
+     * also returns null. Consumers own the signal chain before this entry.
+     * @param {object} handle Handle owned by the supplied route runtime.
+     * @param {string} kind SFX or music category: "sfx" or "music".
+     * @param {object} [options] Route admission options.
+     * @param {boolean} [options.allowAudibleAux=true] Whether audible Aux sends are admitted.
+     * @returns {GainNode|null} Shared category entry, or null when unavailable.
      */
     GetInput(handle, kind, { allowAudibleAux = true } = {})
     {
@@ -335,7 +347,12 @@ export class CjsSharedBusMixer
         this.RefreshBusControls();
     }
 
-    /** Disconnects every entry and shared Bus node. Safe to call repeatedly. */
+    /**
+     * Disconnects allocated entries and Bus nodes, then releases borrowed references.
+     * Does not close the AudioContext, dispose the route runtime or disconnect
+     * destination nodes; their owners end them. Safe to call repeatedly.
+     * @returns {void}
+     */
     Dispose()
     {
         if (this._disposed) return;

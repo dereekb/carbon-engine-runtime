@@ -36,22 +36,33 @@ import {
 } from "./internal/obstructionOcclusion.js";
 import { meta } from "#schema";
 
-/** Audio system composition root: repository + manager + backend, attached to the graph seams. */
+/**
+ * Composes the repository, native manager, backend and optional music engine.
+ * Attach permits one System at a time; Enable initializes its backend before
+ * connecting the shared mixer and enabling manager ticks. Normal hosts pump
+ * Blue instead of processing audio a second time each frame.
+ *
+ * This System owns the bus runtime and mixer for its enabled backend generation.
+ * Disable retains that generation for reuse; Dispose ends it. The AudioContext
+ * remains host-owned and is never closed by this System.
+ */
 @meta.define("CjsAudioSystem")
 export class CjsAudioSystem
 {
     /**
      * Validates the small host-owned music-engine contract.
      *
-     * An engine implements `HandlesEvent(name)`, `PostEvent(...)`,
-     * `ExecuteAction(action, playingID, fadeOutDuration)`, `Process()` and
-     * `Dispose()`; switch, state, volume, play-position, seek and media-cache
-     * methods are optional. `PostEvent` must call its completion callback
-     * exactly once. A `createMusicEngine(options)` factory is called
+     * An engine must implement every method declared by ICjsMusicEngine,
+     * including its control, refresh and media methods. PostEvent must call
+     * its completion callback exactly once. A createMusicEngine(options) factory
+     * is called
      * synchronously at `Enable()` with `{ context, destination, graph,
      * loadMedia, ... }` and must return the engine, not a promise. Without a
      * factory or injected engine, a `musicGraph` selects the built-in
      * `CjsMusicEngine`.
+     * @param {ICjsMusicEngine|null|undefined} engine Injected engine, or no engine.
+     * @returns {ICjsMusicEngine|null} The supplied engine, or null.
+     * @throws {TypeError} For an asynchronous factory result or missing methods.
      */
     static ValidateMusicEngine(engine)
     {
@@ -265,6 +276,8 @@ export class CjsAudioSystem
      * tracked, posts return 0 and queue emitter-side for replay on a later
      * successful Enable's wake pass. This system must be attached before enabling;
      * engine Init belongs to its native manager and runs before JS music/bus composition.
+     * @param {string[]} [soundBanksToLoad=[]] Bank names requested on enablement.
+     * @returns {boolean} Whether the attached engine enabled successfully.
      */
     Enable(soundBanksToLoad = [])
     {
@@ -402,7 +415,11 @@ export class CjsAudioSystem
             : null;
     }
 
-    /** Culls, clears banks, drops the engine to disabled. */
+    /**
+     * Culls emitters, clears banks, unregisters manager ticks and stops playback.
+     * Retains the initialized backend and bus generation for a later Enable.
+     * @returns {void}
+     */
     Disable()
     {
         this.manager.Disable();
@@ -639,7 +656,12 @@ export class CjsAudioSystem
         return released;
     }
 
-    /** Ends the native manager/engine, releases system-owned music/buses and detaches graph seams. */
+    /**
+     * Ends the native manager/engine, releases owned music/buses and detaches its seams.
+     * The manager terminates the backend; this System disposes its mixer and route
+     * runtime. The host AudioContext stays open. Use a new System after disposal.
+     * @returns {void}
+     */
     Dispose()
     {
         this.manager.Disable();

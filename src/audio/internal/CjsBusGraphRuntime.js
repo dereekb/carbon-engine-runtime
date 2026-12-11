@@ -3,8 +3,14 @@ import { meta } from "#schema";
 import { assertBusGraphRouteProjection } from "./busGraph.js";
 
 /**
- * Owns stable, generation-scoped handles into one installed Audio Bus graph.
- * This checkpoint resolves topology only; it deliberately creates no audio nodes.
+ * Holds stable handles into one Audio Bus graph owned by CjsAudioSystem.
+ * Creates no audio nodes. A prepared catalog is installed at construction;
+ * bank playback may install the graph once before publishing its first route.
+ *
+ * Prepared Sounds and music tracks resolve by their exact catalog IDs.
+ * Later bank Sounds resolve against an installed route's authored projection.
+ * Handles remain valid until this runtime is disposed, including across bank
+ * unloads; replacing the graph requires a new System generation.
  */
 @meta.define("CjsBusGraphRuntime")
 export class CjsBusGraphRuntime
@@ -103,7 +109,11 @@ export class CjsBusGraphRuntime
         return !this._disposed && this._routes.includes(handle);
     }
 
-    /** Invalidates this library generation. Safe to call more than once. */
+    /**
+     * Invalidates every handle and releases this System generation's catalog.
+     * Safe to call more than once; this runtime owns no audio nodes to disconnect.
+     * @returns {void}
+     */
     Dispose()
     {
         if (this._disposed) return;
