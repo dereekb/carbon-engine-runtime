@@ -247,10 +247,10 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         await ComposeUntilDone(doll, context, jobs);
 
         const { name, palette, original } = FindPaletteEdit(factory, mgr, controller, doll);
-        const slots = new Map(doll._slots), meshes = Array.from(doll.model.GetMeshes()), outputJobs = new Map(doll.jobs);
+        const slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes()), outputJobs = new Map(doll.jobs);
         const effectsOf = output => doll.layers.filter(entry => entry.output === output).map(entry => entry.effect);
         const outputEffects = new Map(Array.from(outputJobs.keys(), output => [ output, effectsOf(output) ]));
-        const before = LayersByOutput(doll), editedLayers = doll.GetSlot(name).layers, textures = Array.from(doll._slots.values()).reduce((sum, slot) => sum + slot.textures.length, 0);
+        const before = LayersByOutput(doll), editedLayers = doll.GetSlot(name).layers, textures = Array.from(doll._slots).reduce((sum, slot) => sum + slot.textures.length, 0);
         const resets = t.mock.method(avatar, "ResetAnimationBindings"), bindings = t.mock.method(doll.model, "ResetBindings");
         const consumers = new Map(Array.from(doll.consumers, ([ group, effects ]) => [ group, Array.from(effects) ]));
 
@@ -261,7 +261,7 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         assert.equal(controller.GetDefinition().IsDirty(), false, "the controller took the flags");
 
         // Every slot is the same object; the edited one holds new layers, its built objects unchanged.
-        assert.deepEqual(Array.from(doll._slots.keys()), Array.from(slots.keys()), sex + ": the same slots");
+        assert.deepEqual(Array.from(doll._slots.map(slot => slot.name)), Array.from(slots.keys()), sex + ": the same slots");
         for (const [ key, slot ] of slots) assert.equal(doll.GetSlot(key), slot, sex + ": " + key + " is the same slot");
         assert.ok(!CjsAvatarCompositor.sameValue(doll.GetSlot(name).layers, editedLayers), name + "'s layers changed");
         assert.ok(doll.model.GetMeshes().length === meshes.length && meshes.every((mesh, i) => doll.model.GetMeshes()[i] === mesh), sex + ": the same meshes");
@@ -324,13 +324,13 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         await ComposeUntilDone(fresh, context, jobs);
         assert.ok(CjsAvatarCompositor.sameValue(Object.fromEntries(LayersByOutput(doll)), Object.fromEntries(LayersByOutput(fresh))), sex + ": the layers equal a fresh build's");
         assert.deepEqual(EffectValues(doll), EffectValues(fresh), sex + ": the composed effects' values equal a fresh build's");
-        for (const [ key, slot ] of doll._slots) assert.ok(CjsAvatarCompositor.sameValue(slot.layers, fresh.GetSlot(key).layers), key + "'s layers equal a fresh build's");
+        for (const [ key, slot ] of doll._slots.map(slot => [ slot.name, slot ])) assert.ok(CjsAvatarCompositor.sameValue(slot.layers, fresh.GetSlot(key).layers), key + "'s layers equal a fresh build's");
 
         // Back to the palette it had: the layers are the original ones, and no texture entry is left over.
         await controller.SetPalette(name, original);
         await ComposeUntilDone(doll, context, jobs);
         assert.ok(CjsAvatarCompositor.sameValue(Object.fromEntries(LayersByOutput(doll)), Object.fromEntries(before)), sex + ": restored");
-        assert.equal(Array.from(doll._slots.values()).reduce((sum, slot) => sum + slot.textures.length, 0), textures, sex + ": the slots hold as many textures");
+        assert.equal(Array.from(doll._slots).reduce((sum, slot) => sum + slot.textures.length, 0), textures, sex + ": the slots hold as many textures");
         assert.equal(resets.mock.callCount(), 0);
         await UntilGood(device, doll);
 
@@ -396,7 +396,7 @@ test("a garment that shows or hides a body carrier builds that carrier again bes
             if (!carrier.shown) assert.ok(slot.built.every(mesh => !mesh.display), sex + ": hidden carrier " + carrier.path + " is not displayed");
         }
 
-        const body = doll.GetSlot("archetype"), slots = new Map(doll._slots), meshes = Array.from(doll.model.GetMeshes());
+        const body = doll.GetSlot("archetype"), slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes());
         const sources = new Map(doll.GetMorphBakePaths().map(path => [ path, doll.GetSlot(path) ]));
         const hiddenSlots = new Set(hidden.map(carrierSlot));
         assert.ok(doll.consumers.get("bodyCarriers").length > 0, sex + ": the doll keeps its consumer groups");

@@ -167,16 +167,19 @@ export class CjsAvatarDoll extends IRoot
      */
     _failed = new Set();
 
-    /** @type {Map<string, CjsAvatarDollSlot>} Each part type's slot, by part type name. */
-    @type.map("CjsAvatarDollSlot")
-    _slots = new Map();
+    /**
+     * @type {CjsAvatarDollSlot[]} The drawn slots, each named (`CjsAvatarDollSlot.name`, `GetSlot`). A plain list, as the
+     *   slot's own are: the slot is ours, which the BlueList ruling does not reach.
+     */
+    @type.list("CjsAvatarDollSlot")
+    _slots = [];
 
     /**
-     * @type {Map<string, CjsAvatarDollSlot>} The slots an update has built and not yet put in (`StartUpdate`,
-     *   `CommitUpdate`), by name: their meshes are not in the model, and the doll keeps them alive (`Update`).
+     * @type {CjsAvatarDollSlot[]} The slots an update has built and not yet put in (`StartUpdate`, `CommitUpdate`),
+     *   each named: their meshes are not in the model, and the doll keeps them alive (`Update`).
      */
-    @type.map("CjsAvatarDollSlot")
-    _pending = new Map();
+    @type.list("CjsAvatarDollSlot")
+    _pending = [];
 
     /** @type {Set<string>} The slots an update takes out when it is put in (`CommitUpdate`). */
     _removing = new Set();
@@ -301,7 +304,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetSlot(partType)
     {
-        return this._slots.get(partType) ?? null;
+        return CjsAvatarDoll._FindSlot(this._slots, partType);
     }
 
     /**
@@ -313,8 +316,8 @@ export class CjsAvatarDoll extends IRoot
      */
     GetUpdateSlot(partType)
     {
-        const pending = this._pending.get(partType);
-        if (pending !== undefined) return pending;
+        const pending = CjsAvatarDoll._FindSlot(this._pending, partType);
+        if (pending !== null) return pending;
         if (this._removing.has(partType)) return null;
         return this.GetSlot(partType);
     }
@@ -327,8 +330,11 @@ export class CjsAvatarDoll extends IRoot
     GetUpdateSlotNames()
     {
         const names = [];
-        for (const name of this._slots.keys()) if (!this._removing.has(name) && !this._pending.has(name)) names.push(name);
-        for (const name of this._pending.keys()) names.push(name);
+        for (const { name } of this._slots)
+        {
+            if (!this._removing.has(name) && CjsAvatarDoll._FindSlot(this._pending, name) === null) names.push(name);
+        }
+        for (const { name } of this._pending) names.push(name);
         return names;
     }
 
@@ -360,13 +366,13 @@ export class CjsAvatarDoll extends IRoot
     {
         // The slot is in before its resources are requested: one already prepared is heard at once
         // (`RebuildCachedData`), which finds it there.
-        const slots = this._updating ? this._pending : this._slots, old = slots.get(partType);
-        slots.set(partType, slot);
+        slot.name = partType;
+        const old = CjsAvatarDoll._PutSlot(this._updating ? this._pending : this._slots, slot);
         if (this._updating) this._removing.delete(partType);
         else this._debugBinds = null;
         for (const entry of slot.textures) this._RequestResource(entry);
         for (const entry of slot.geometry) this._RequestResource(entry);
-        if (old !== undefined && old !== slot) this._DropSlot(old);
+        if (old !== null && old !== slot) this._DropSlot(old);
     }
 
     /**
@@ -381,15 +387,13 @@ export class CjsAvatarDoll extends IRoot
     {
         if (this._updating)
         {
-            const pending = this._pending.get(partType);
-            this._pending.delete(partType);
-            if (pending !== undefined) this._DropSlot(pending);
-            if (this._slots.has(partType)) this._removing.add(partType);
+            const pending = CjsAvatarDoll._TakeSlot(this._pending, partType);
+            if (pending !== null) this._DropSlot(pending);
+            if (CjsAvatarDoll._FindSlot(this._slots, partType) !== null) this._removing.add(partType);
             return;
         }
 
-        const old = this._slots.get(partType);
-        this._slots.delete(partType);
+        const old = CjsAvatarDoll._TakeSlot(this._slots, partType);
         this._morphBakes.delete(partType);
         this._DropSlot(old);
     }
@@ -466,7 +470,7 @@ export class CjsAvatarDoll extends IRoot
      */
     IsUpdatePending()
     {
-        return this._pending.size > 0 || this._removing.size > 0;
+        return this._pending.length > 0 || this._removing.size > 0;
     }
 
     /**
@@ -479,7 +483,8 @@ export class CjsAvatarDoll extends IRoot
     IsUpdateGood()
     {
         let good = true;
-        for (const [ name, slot ] of this._pending) if (!this._IsSlotGood(name, slot)) good = false;
+        const pending = this._pending;
+        for (let i = 0; i < pending.length; i++) if (!this._IsSlotGood(pending[i].name, pending[i])) good = false;
         return good;
     }
 
@@ -500,8 +505,7 @@ export class CjsAvatarDoll extends IRoot
         let changed = false;
         for (const name of this._removing)
         {
-            const old = this._slots.get(name);
-            this._slots.delete(name);
+            const old = CjsAvatarDoll._TakeSlot(this._slots, name);
             this._morphBakes.delete(name);
             if (old.joined && CjsAvatarDoll._HasMeshes(old)) changed = true;
             this._DropSlot(old);
@@ -510,10 +514,9 @@ export class CjsAvatarDoll extends IRoot
 
         // Each pending slot in first, so a resource it shares with the slot it replaces keeps its link.
         const replaced = [];
-        for (const [ name, slot ] of this._pending)
+        for (const slot of this._pending)
         {
-            const old = this._slots.get(name);
-            this._slots.set(name, slot);
+            const old = CjsAvatarDoll._PutSlot(this._slots, slot);
             slot.joined = true;
             for (const item of slot.built)
             {
@@ -522,9 +525,9 @@ export class CjsAvatarDoll extends IRoot
                 this.model.AddMesh(mesh);
                 changed = true;
             }
-            if (old !== undefined && old !== slot) replaced.push(old);
+            if (old !== null && old !== slot) replaced.push(old);
         }
-        this._pending.clear();
+        this._pending.length = 0;
         for (const old of replaced)
         {
             if (old.joined && CjsAvatarDoll._HasMeshes(old)) changed = true;
@@ -559,8 +562,8 @@ export class CjsAvatarDoll extends IRoot
         const model = this.model, meshes = [];
         for (const name of names)
         {
-            const slot = this._slots.get(name);
-            if (slot === undefined || !slot.joined) continue;
+            const slot = CjsAvatarDoll._FindSlot(this._slots, name);
+            if (slot === null || !slot.joined) continue;
             for (const item of slot.built)
             {
                 const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
@@ -589,12 +592,12 @@ export class CjsAvatarDoll extends IRoot
     GetUpdatedMeshes()
     {
         const meshes = [];
-        for (const [ name, slot ] of this._slots)
+        for (const slot of this._slots)
         {
-            if (this._removing.has(name) || this._pending.has(name)) continue;
+            if (this._removing.has(slot.name) || CjsAvatarDoll._FindSlot(this._pending, slot.name) !== null) continue;
             CjsAvatarDoll._AddMeshesOf(slot, meshes);
         }
-        for (const slot of this._pending.values()) CjsAvatarDoll._AddMeshesOf(slot, meshes);
+        for (const slot of this._pending) CjsAvatarDoll._AddMeshesOf(slot, meshes);
         return meshes;
     }
 
@@ -634,8 +637,10 @@ export class CjsAvatarDoll extends IRoot
         if (model === null) return false;
 
         let changed = false, back = null;
-        for (const slot of this._slots.values())
+        const slots = this._slots;
+        for (let i = 0; i < slots.length; i++)
         {
+            const slot = slots[i];
             if (slot.good === slot.joined) continue;
             slot.joined = slot.good;
             if (!CjsAvatarDoll._HasMeshes(slot)) continue;
@@ -659,7 +664,7 @@ export class CjsAvatarDoll extends IRoot
 
         // The names last ordered by, then any slot they do not name, in the slots' own order.
         const names = this._order === null ? [] : this._order.slice();
-        for (const name of this._slots.keys()) if (!names.includes(name)) names.push(name);
+        for (let i = 0; i < slots.length; i++) if (!names.includes(slots[i].name)) names.push(slots[i].name);
         this.OrderMeshes(names);
         if (back === null) return true;
         for (const slot of back)
@@ -682,6 +687,50 @@ export class CjsAvatarDoll extends IRoot
     {
         for (const item of slot.built) if (BeClasses.DynamicCast(item, Tr2Mesh) !== null) return true;
         return false;
+    }
+
+    /**
+     * The slot of a name in a list of slots (`_slots`, `_pending`). Asked each frame (`IsGood`).
+     * @param {CjsAvatarDollSlot[]} slots The list.
+     * @param {string} name The slot's name.
+     * @returns {CjsAvatarDollSlot|null} The slot, or null when the list holds none of that name.
+     */
+    static _FindSlot(slots, name)
+    {
+        for (let i = 0; i < slots.length; i++) if (slots[i].name === name) return slots[i];
+        return null;
+    }
+
+    /**
+     * Puts a slot in a list in place of the one of its name, or at the end when there is none.
+     * @param {CjsAvatarDollSlot[]} slots The list.
+     * @param {CjsAvatarDollSlot} slot The slot, named.
+     * @returns {CjsAvatarDollSlot|null} The slot it replaced, or null.
+     */
+    static _PutSlot(slots, slot)
+    {
+        for (let i = 0; i < slots.length; i++)
+        {
+            if (slots[i].name !== slot.name) continue;
+            const old = slots[i];
+            slots[i] = slot;
+            return old;
+        }
+
+        slots.push(slot);
+        return null;
+    }
+
+    /**
+     * Takes the slot of a name out of a list.
+     * @param {CjsAvatarDollSlot[]} slots The list.
+     * @param {string} name The slot's name.
+     * @returns {CjsAvatarDollSlot|null} The slot taken out, or null when the list held none of that name.
+     */
+    static _TakeSlot(slots, name)
+    {
+        for (let i = 0; i < slots.length; i++) if (slots[i].name === name) return slots.splice(i, 1)[0];
+        return null;
     }
 
     /**
@@ -845,7 +894,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetTexture(partType, path)
     {
-        return this._UseResource(this._slots.get(partType).GetTextureByPath(path));
+        return this._UseResource(CjsAvatarDoll._FindSlot(this._slots, partType).GetTextureByPath(path));
     }
 
     /**
@@ -857,7 +906,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetGeometry(partType, path)
     {
-        return this._UseResource(this._slots.get(partType).GetGeometryByPath(path));
+        return this._UseResource(CjsAvatarDoll._FindSlot(this._slots, partType).GetGeometryByPath(path));
     }
 
     /**
@@ -930,7 +979,7 @@ export class CjsAvatarDoll extends IRoot
     SetMorphCorrection(on)
     {
         this.morphCorrection = on;
-        for (const slot of this._slots.values())
+        for (const slot of this._slots)
         {
             for (const entry of slot.geometry)
             {
@@ -970,10 +1019,10 @@ export class CjsAvatarDoll extends IRoot
 
         for (const slots of [ this._slots, this._pending ])
         {
-            for (const slot of slots.values())
+            for (const slot of slots)
             {
                 const entry = slot.GetTextureByPath(path);
-                if (entry !== undefined && entry.resource !== null && entry.resource.IsGood())
+                if (entry !== null && entry.resource !== null && entry.resource.IsGood())
                 {
                     this._ExpandMaterial(entry.resource, expansion);
                     return;
@@ -1062,20 +1111,20 @@ export class CjsAvatarDoll extends IRoot
     _GetDebugBinds()
     {
         const slots = new Map();
-        for (const [ name, slot ] of this._slots)
+        for (const slot of this._slots)
         {
             for (const item of slot.built)
             {
                 const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-                if (mesh !== null) for (const area of mesh.GetAllAreas()) if (area.effect !== null) slots.set(area.effect, name);
+                if (mesh !== null) for (const area of mesh.GetAllAreas()) if (area.effect !== null) slots.set(area.effect, slot.name);
             }
         }
-        for (const [ name, slot ] of this._slots)
+        for (const slot of this._slots)
         {
             for (const item of slot.built)
             {
                 const area = BeClasses.DynamicCast(item, Tr2MeshArea);
-                if (area !== null && area.effect !== null) slots.set(area.effect, name);
+                if (area !== null && area.effect !== null) slots.set(area.effect, slot.name);
             }
         }
 
@@ -1271,23 +1320,25 @@ export class CjsAvatarDoll extends IRoot
     IsGood()
     {
         let good = this.IsUpdateGood();
-        for (const [ name, slot ] of this._slots) if (!this._IsSlotGood(name, slot)) good = false;
+        const slots = this._slots;
+        for (let i = 0; i < slots.length; i++) if (!this._IsSlotGood(slots[i].name, slots[i])) good = false;
 
         // The meshes after every slot's resources: a resource requested again (a morph source) bakes the geometry a
         // mesh of another slot draws (`RebuildCachedData`), so asking that mesh first would find it not yet good.
-        for (const slot of this._slots.values()) if (!this._AreSlotMeshesGood(slot)) good = false;
+        for (let i = 0; i < slots.length; i++) if (!this._AreSlotMeshesGood(slots[i])) good = false;
 
         // A mesh that draws a morph source draws the geometry baked from it (`RebuildCachedData`), so its slot is not
         // good while the source's slot is not: a part never draws unbaked before its source loads.
-        for (const slot of this._slots.values())
+        for (let i = 0; i < slots.length; i++)
         {
+            const slot = slots[i];
             if (!slot.good) continue;
             for (const item of slot.built)
             {
                 const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                 if (mesh === null || !this._morphBakes.has(mesh.geometryResPath)) continue;
-                const source = this._slots.get(mesh.geometryResPath);
-                if (source === undefined || source.good) continue;
+                const source = CjsAvatarDoll._FindSlot(this._slots, mesh.geometryResPath);
+                if (source === null || source.good) continue;
                 slot.good = false;
                 break;
             }
@@ -1460,25 +1511,28 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Renews each resource some slots hold with `IsGood(this)`, which keeps this doll's link (`KeepAlive`), and notes it.
-     * @param {Map<string, CjsAvatarDollSlot>} slots The slots.
+     * @param {CjsAvatarDollSlot[]} slots The slots.
      * @param {Set<BlueAsyncRes>} owned The resources renewed, added to.
      * @returns {void}
      */
     _RenewSlots(slots, owned)
     {
-        for (const slot of slots.values())
+        for (let i = 0; i < slots.length; i++)
         {
-            for (const entry of slot.textures)
+            const textures = slots[i].textures, geometry = slots[i].geometry;
+            for (let j = 0; j < textures.length; j++)
             {
-                if (!entry.resource) continue;
-                entry.resource.IsGood(this);
-                owned.add(entry.resource);
+                const resource = textures[j].resource;
+                if (!resource) continue;
+                resource.IsGood(this);
+                owned.add(resource);
             }
-            for (const entry of slot.geometry)
+            for (let j = 0; j < geometry.length; j++)
             {
-                if (!entry.resource) continue;
-                entry.resource.IsGood(this);
-                owned.add(entry.resource);
+                const resource = geometry[j].resource;
+                if (!resource) continue;
+                resource.IsGood(this);
+                owned.add(resource);
             }
         }
     }
@@ -1537,7 +1591,7 @@ export class CjsAvatarDoll extends IRoot
      */
     _MorphBake(resource)
     {
-        for (const slot of this._slots.values())
+        for (const slot of this._slots)
         {
             for (const entry of slot.geometry)
             {
@@ -1625,7 +1679,7 @@ export class CjsAvatarDoll extends IRoot
         // A pending slot's meshes were never joined to the model.
         for (const slots of [ this._slots, this._pending ])
         {
-            for (const slot of slots.values())
+            for (const slot of slots)
             {
                 for (const entry of slot.textures) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
                 for (const entry of slot.geometry) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
@@ -1634,8 +1688,8 @@ export class CjsAvatarDoll extends IRoot
         }
         if (this.model !== null) this.model.Destruct();
         this.model = null;
-        this._slots.clear();
-        this._pending.clear();
+        this._slots.length = 0;
+        this._pending.length = 0;
         this._removing.clear();
         this._updateBuild = null;
         this._commit = null;
@@ -1665,7 +1719,7 @@ export class CjsAvatarDoll extends IRoot
 
         for (const slots of [ this._slots, this._pending ])
         {
-            for (const slot of slots.values())
+            for (const slot of slots)
             {
                 for (const entry of slot.textures) if (entry.resource === resource) entry.resource = null;
                 for (const entry of slot.geometry) if (entry.resource === resource) entry.resource = null;
@@ -1695,7 +1749,7 @@ export class CjsAvatarDoll extends IRoot
     {
         for (const slots of [ this._slots, this._pending ])
         {
-            for (const slot of slots.values())
+            for (const slot of slots)
             {
                 for (const item of slot.built)
                 {
@@ -1820,7 +1874,7 @@ export class CjsAvatarDoll extends IRoot
         for (const entry of this._debugTextures.values()) if (entry.resource === resource) return true;
         for (const slots of [ this._slots, this._pending ])
         {
-            for (const slot of slots.values())
+            for (const slot of slots)
             {
                 for (const entry of slot.textures) if (entry.resource === resource) return true;
                 for (const entry of slot.geometry) if (entry.resource === resource) return true;

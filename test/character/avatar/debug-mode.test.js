@@ -200,7 +200,7 @@ async function FeetHidingCarrier(factory, mgr, sex)
 function DrawnEffects(doll)
 {
     const slots = new Map();
-    for (const [ name, slot ] of doll._slots)
+    for (const [ name, slot ] of doll._slots.map(slot => [ slot.name, slot ]))
     {
         for (const item of slot.built)
         {
@@ -208,7 +208,7 @@ function DrawnEffects(doll)
             if (mesh !== null) for (const area of mesh.GetAllAreas()) if (area.effect !== null) slots.set(area.effect, name);
         }
     }
-    for (const [ name, slot ] of doll._slots)
+    for (const [ name, slot ] of doll._slots.map(slot => [ slot.name, slot ]))
     {
         for (const item of slot.built)
         {
@@ -343,8 +343,8 @@ test("the flat debug mode binds each drawn area's own effect to flat maps; an ed
     assert.ok(avatar.debugMode === CjsAvatar.DebugMode.DEBUG_NONE && controller.GetDebugMode() === name(CjsAvatar.DebugMode.DEBUG_NONE), "off by default");
 
     // Before: the slots, the drawn effects and what each texture parameter holds.
-    const slots = new Map(doll._slots), effects = Array.from(DrawnEffects(doll).keys()), before = Bindings(doll);
-    const same = () => doll._slots.size === slots.size && Array.from(slots).every(([ slot, value ]) => doll._slots.get(slot) === value)
+    const slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), effects = Array.from(DrawnEffects(doll).keys()), before = Bindings(doll);
+    const same = () => doll._slots.length === slots.size && Array.from(slots).every(([ slot, value ]) => doll.GetSlot(slot) === value)
         && Array.from(DrawnEffects(doll).keys()).every((effect, i) => effect === effects[i]);
 
     // Flat: each area keeps its own effect, its maps bound flat in its slot's colour, from the next frame.

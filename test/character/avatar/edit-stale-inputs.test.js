@@ -284,7 +284,7 @@ function Parameters(doll)
 function Slotted(doll)
 {
     const slotted = new Set();
-    for (const slot of doll._slots.values())
+    for (const slot of doll._slots)
     {
         for (const entry of slot.textures) if (entry.resource !== null) slotted.add(entry.resource);
         for (const entry of slot.geometry) if (entry.resource !== null) slotted.add(entry.resource);
@@ -364,14 +364,14 @@ test("a hidden avatar lets its inputs go and nothing in the doll keeps one; show
     // The first frame back: each slot whose resources went is held out until it is good, so the model draws only the
     // good slots' meshes.
     await Frame(run.gpu, run.scene, ++run.frame);
-    const slots = Array.from(doll._slots.values()), meshesOf = slot => slot.built.filter(item => drawn.includes(item));
+    const slots = Array.from(doll._slots), meshesOf = slot => slot.built.filter(item => drawn.includes(item));
     assert.ok(slots.every(slot => slot.joined === slot.good), "a slot draws exactly when its answer is good");
     assert.ok(slots.some(slot => !slot.good && meshesOf(slot).length > 0), "a part whose resources went is held out");
     assert.ok(slots.every(slot => meshesOf(slot).every(mesh => doll.model.GetMeshes().includes(mesh) === slot.good)), "the model holds the good slots' meshes only");
 
     await UntilBack(run);
     await Frame(run.gpu, run.scene, ++run.frame);
-    assert.ok(Array.from(doll._slots.values()).every(slot => slot.joined), "good again, every slot draws");
+    assert.ok(Array.from(doll._slots).every(slot => slot.joined), "good again, every slot draws");
     const back = doll.model.GetMeshes();
     assert.ok(back.length === drawn.length && drawn.every((mesh, i) => back[i] === mesh), "each mesh draws where it drew");
     assert.equal(LeftOut(errors).length, 0, "no layer is left out: " + LeftOut(errors).slice(0, 3).join(" | "));
@@ -493,7 +493,7 @@ test("a compose input no slot holds, dropped from resMan's cache while hidden an
     // Another request for its path then gets a new handle, and the held one is never revived
     // (`BlueResMan._KeepResourceAlive`): the layer must request its path again.
     const slotted = new Set();
-    for (const slot of doll._slots.values()) for (const { path } of slot.textures) slotted.add(path);
+    for (const slot of doll._slots) for (const { path } of slot.textures) slotted.add(path);
     let found = null;
     for (const entry of doll.layers)
     {

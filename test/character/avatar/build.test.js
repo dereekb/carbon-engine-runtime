@@ -140,7 +140,7 @@ async function UntilGood(device, doll)
  */
 function Slots(doll)
 {
-    return Array.from(doll._slots);
+    return doll._slots.map(slot => [ slot.name, slot ]);
 }
 
 /**
@@ -178,7 +178,7 @@ function CheckBuilt(doll, avatar, generic)
     {
         const holder = slots.find(([ , slot ]) => slot.built.includes(mesh));
         assert.ok(holder !== undefined, mesh.name + " is held by a slot");
-        assert.ok(holder[1].GetGeometryByPath(mesh.geometryResPath) !== undefined, mesh.name + "'s geometry is held by path");
+        assert.ok(holder[1].GetGeometryByPath(mesh.geometryResPath) !== null, mesh.name + "'s geometry is held by path");
     }
 
     // The compositor composes each output an area samples (a binding row's output for a group the doll holds an effect

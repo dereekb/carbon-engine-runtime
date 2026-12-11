@@ -144,7 +144,7 @@ async function UntilGood(device, doll)
 function Sources(doll)
 {
     const found = [];
-    for (const [ name, slot ] of doll._slots)
+    for (const [ name, slot ] of doll._slots.map(slot => [ slot.name, slot ]))
     {
         for (const entry of slot.geometry) if (doll._IsMorphSource(entry)) found.push({ path: name, slot, entry, morphs: doll._morphBakes.get(entry.path).morphs });
     }

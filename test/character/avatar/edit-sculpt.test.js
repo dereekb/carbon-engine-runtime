@@ -269,7 +269,7 @@ test("a sculpt edit bakes the shown doll's affected morphs again, in place, equa
 
         const before = Baked(doll, written), definition = controller.GetDefinition();
         const archetype = definition.GetPart(factory.GetArchetypeName());
-        const slots = new Map(doll._slots), meshes = Array.from(doll.model.GetMeshes()), geometries = new Map(meshes.map(mesh => [ mesh, mesh.geometry ]));
+        const slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes()), geometries = new Map(meshes.map(mesh => [ mesh, mesh.geometry ]));
         const built = new Map(doll.GetMorphBakePaths().map(path => [ path, doll.GetSlot(path).built[0] ]));
         const defaults = new Map(factory.GetDefaultMorphData(sex).map(entry => [ entry.name.toLowerCase(), entry.value ]));
         const { limit, key, carriers, paths } = PickSculpt(doll, before, controller.GetSculptLimitData());
@@ -282,7 +282,7 @@ test("a sculpt edit bakes the shown doll's affected morphs again, in place, equa
         assert.deepEqual(Object.fromEntries(Sculpt(archetype.sculpt)), { [key]: Math.fround(value) }, sex + ": the part's sculpt, keyed in lower case");
         assert.equal(definition.IsDirty(), false, "the controller took the flags");
         assert.equal(avatar.GetFrontDoll(), doll, sex + ": the same doll");
-        assert.deepEqual(Array.from(doll._slots.keys()), Array.from(slots.keys()), sex + ": the same slots");
+        assert.deepEqual(Array.from(doll._slots.map(slot => slot.name)), Array.from(slots.keys()), sex + ": the same slots");
         for (const [ name, slot ] of slots) assert.equal(doll.GetSlot(name), slot, sex + ": " + name + " is the same slot");
         assert.ok(doll.model.GetMeshes().length === meshes.length && meshes.every((mesh, i) => doll.model.GetMeshes()[i] === mesh), sex + ": the same meshes");
         for (const [ mesh, geometry ] of geometries) assert.equal(mesh.geometry, geometry, sex + ": " + mesh.name + " draws the same geometry");

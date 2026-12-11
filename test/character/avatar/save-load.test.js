@@ -231,7 +231,7 @@ async function AssertLoadsBack(t, device, context, jobs, controller, doll, label
     const loaded = avatar.GetFrontDoll();
     await UntilGood(device, loaded);
     await ComposeUntilDone(loaded, context, jobs);
-    assert.deepEqual(Array.from(loaded._slots.keys()).sort(), Array.from(doll._slots.keys()).sort(), label + ": the same slots");
+    assert.deepEqual(loaded._slots.map(slot => slot.name).sort(), doll._slots.map(slot => slot.name).sort(), label + ": the same slots");
     assert.ok(CjsAvatarCompositor.sameValue(Object.fromEntries(LayersByOutput(loaded)), Object.fromEntries(LayersByOutput(doll))), label + ": the same layers");
     assert.deepEqual(EffectValues(loaded), EffectValues(doll), label + ": the same effect values");
 }

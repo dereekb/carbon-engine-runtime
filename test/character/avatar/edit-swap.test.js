@@ -302,7 +302,7 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         // The part edit: the feet's slot and the carriers it hides are built beside; the drawn doll is untouched.
         const option = await FeetHidingCarrier(factory, mgr, sex);
         assert.equal(controller.GetDefinition().GetPart("feet"), null, sex + ": the default wears no feet part");
-        const model = doll.model, meshes = Array.from(model.GetMeshes()), slots = new Map(doll._slots), jobs = new Map(doll.jobs);
+        const model = doll.model, meshes = Array.from(model.GetMeshes()), slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), jobs = new Map(doll.jobs);
         const targets = new Map(doll.targets), shape = Shape(doll), layers = LayersByOutput(doll), rules = doll.build.rules;
         const records = output => doll.layers.filter(entry => entry.output === output).map(entry => entry.layer);
         const recordsBefore = new Map(Array.from(jobs.keys(), output => [ output, records(output) ]));
@@ -352,10 +352,10 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         assert.ok(flipped.size > 0, sex + ": the feet hide a carrier");
         for (const [ name, slot ] of slots)
         {
-            if (flipped.has(name)) assert.ok(doll._slots.get(name) !== slot, sex + ": the carrier " + name + " is built again");
-            else assert.ok(doll._slots.get(name) === slot, sex + ": " + name + " is the same slot");
+            if (flipped.has(name)) assert.ok(doll.GetSlot(name) !== slot, sex + ": the carrier " + name + " is built again");
+            else assert.ok(doll.GetSlot(name) === slot, sex + ": " + name + " is the same slot");
         }
-        const added = Array.from(doll._slots.keys()).filter(name => !slots.has(name));
+        const added = Array.from(doll._slots.map(slot => slot.name)).filter(name => !slots.has(name));
         assert.ok(added.includes("feet") && added.every(name => name === "feet" || doll.GetMorphBake(name) !== null), sex + ": the new slots are the feet and its sources: " + added.join(", "));
         assert.ok(Array.from(targets).every(([ name, texture ]) => doll.targets.get(name) === texture), sex + ": every composed target is kept");
 
@@ -434,12 +434,12 @@ test("a new character's parts draw as each is good: a slot not good yet is held 
         await Frame(gpu, scene, ++frame, () =>
         {
             const drawn = model.GetMeshes();
-            for (const [ name, slot ] of doll._slots)
+            for (const [ name, slot ] of doll._slots.map(slot => [ slot.name, slot ]))
             {
                 assert.equal(slot.joined, slot.good, name + ": drawn exactly when its answer is good");
                 for (const mesh of Meshes(slot)) assert.equal(drawn.includes(mesh), slot.good, name + ": its mesh " + mesh.name + " is in the model exactly when the slot is good");
             }
-            if (Array.from(doll._slots.values()).some(slot => !slot.good && Meshes(slot).length > 0)) heldFrames++;
+            if (Array.from(doll._slots).some(slot => !slot.good && Meshes(slot).length > 0)) heldFrames++;
             good = doll.good;
         });
     }
@@ -470,14 +470,14 @@ test("a switch on a part that wears no option builds nothing; an option of none 
     for (let i = 0; i < 3; i++) await Frame(gpu, scene, ++frame);
 
     // The male default's hair section offers a choice, so its switch wears no option: nothing is built or composed.
-    const definition = controller.GetDefinition(), slots = new Map(doll._slots), meshes = Array.from(doll.model.GetMeshes()), jobs = new Map(doll.jobs);
+    const definition = controller.GetDefinition(), slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes()), jobs = new Map(doll.jobs);
     const update = t.mock.method(controller._factory, "UpdateSlots");
     await controller.SetEnabled("hair", true);
     assert.equal(update.mock.callCount(), 1, "the switch goes through the one door");
     update.mock.restore();
     assert.equal(definition.GetPart("hair").option, "", "the switch wears no option");
     assert.equal(doll.IsUpdatePending(), false, "nothing is pending");
-    assert.ok(Array.from(doll._slots).every(([ name, slot ]) => slots.get(name) === slot) && doll._slots.size === slots.size, "every slot is the same");
+    assert.ok(doll._slots.map(slot => [ slot.name, slot ]).every(([ name, slot ]) => slots.get(name) === slot) && doll._slots.length === slots.size, "every slot is the same");
     assert.ok(Draws(doll.model, meshes), "the same meshes");
     assert.ok(Array.from(doll.jobs).every(([ name, job ]) => jobs.get(name) === job) && doll.marked.size === 0, "nothing composes again");
 
@@ -515,7 +515,7 @@ test("no slot holds a map the binding table binds over; another archetype builds
     const archetype = factory.GetArchetypeName(), root = mgr.GetGenericData().sexes.find(value => value.name === "male").root;
     const foundation = () => mgr.GetFoundationData("male", root + definition.GetPart(archetype).option);
     const maps = record => Object.values(record.bindings).flatMap(region => Object.values(region));
-    const held = names => Array.from(doll._slots).filter(([ name ]) => names(name)).flatMap(([ , slot ]) => slot.textures.map(entry => entry.path));
+    const held = names => doll._slots.map(slot => [ slot.name, slot ]).filter(([ name ]) => names(name)).flatMap(([ , slot ]) => slot.textures.map(entry => entry.path));
 
     // Built: only the archetype's base layers read the foundation's maps; every area they name is bound over.
     const before = foundation(), old = maps(before);
@@ -601,7 +601,7 @@ test("edits made before the one pending is in: no slot leaks, the weights are th
         });
     }
     assert.ok(committed > 0 && lastQueued > 0 && committed === lastQueued + 1, "the edit went in the frame after its jobs ran (" + lastQueued + ", " + committed + ")");
-    assert.ok(!doll._slots.has(secondSource) && doll.GetMorphBake(secondSource) === null, "no slot or bake is left for the superseded style's source");
+    assert.ok(doll.GetSlot(secondSource) === null && doll.GetMorphBake(secondSource) === null, "no slot or bake is left for the superseded style's source");
     assert.ok(doll.GetMorphBakePaths().every(path => doll.GetSlot(path) !== null), "every bake has its source slot");
 
     // The weights are the last edit's: the definition's, as a fresh build bakes them.
@@ -610,7 +610,7 @@ test("edits made before the one pending is in: no slot leaks, the weights are th
     factory.BuildFromDefinition(controller.GetDefinition(), fresh);
     const weights = d => d.GetMorphBake(d.GetMorphBakePaths()[0]).weights;
     assert.ok(CjsAvatarCompositor.sameValue(Object.fromEntries(weights(doll).named), Object.fromEntries(weights(fresh).named)) && weights(doll).strength === weights(fresh).strength, "the weights equal a fresh build's");
-    assert.deepEqual(Array.from(doll._slots.keys()).sort(), Array.from(fresh._slots.keys()).sort(), "the slots a fresh build holds, no more");
+    assert.deepEqual(Array.from(doll._slots.map(slot => slot.name)).sort(), Array.from(fresh._slots.map(slot => slot.name)).sort(), "the slots a fresh build holds, no more");
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
 

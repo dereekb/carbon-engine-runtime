@@ -18,6 +18,13 @@ import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 export class CjsAvatarDollSlot
 {
 
+    /**
+     * @type {string} The name it was set under in its doll, which the doll gives it (`CjsAvatarDoll.SetSlot`): a part
+     *   type's, a composed output's, or a model's or morph source's res path.
+     */
+    @type.string
+    name = "";
+
     // Plain lists, as `built` is: the slot and its entries are ours, not Carbon classes, so they are not Blue lists
     // (bluelist-conversion-survey: the ruling does not reach a class Carbon lacks).
 
@@ -70,21 +77,25 @@ export class CjsAvatarDollSlot
     /**
      * The texture it holds at a res path.
      * @param {string} path The texture's res path.
-     * @returns {CjsAvatarDollSlotResource|undefined} Its entry, or undefined when it holds none there.
+     * @returns {CjsAvatarDollSlotResource|null} Its entry, or null when it holds none there.
      */
     GetTextureByPath(path)
     {
-        return this.textures.find(entry => entry.path === path);
+        const textures = this.textures;
+        for (let i = 0; i < textures.length; i++) if (textures[i].path === path) return textures[i];
+        return null;
     }
 
     /**
      * The geometry it holds at a res path.
      * @param {string} path The geometry's res path.
-     * @returns {CjsAvatarDollSlotResource|undefined} Its entry, or undefined when it holds none there.
+     * @returns {CjsAvatarDollSlotResource|null} Its entry, or null when it holds none there.
      */
     GetGeometryByPath(path)
     {
-        return this.geometry.find(entry => entry.path === path);
+        const geometry = this.geometry;
+        for (let i = 0; i < geometry.length; i++) if (geometry[i].path === path) return geometry[i];
+        return null;
     }
 
     /**
@@ -95,7 +106,7 @@ export class CjsAvatarDollSlot
      */
     SetTexture(path)
     {
-        if (this.GetTextureByPath(path) !== undefined) return;
+        if (this.GetTextureByPath(path) !== null) return;
 
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;

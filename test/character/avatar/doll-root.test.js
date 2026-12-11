@@ -39,7 +39,7 @@ test("pending doll state remains alive and OnDestruct delegates after existing c
         assert.equal(this, doll);
         assert.equal(received, options);
         assert.equal(doll.model, null);
-        assert.equal(doll._pending.size, 0);
+        assert.equal(doll._pending.length, 0);
         called++;
         return true;
     });

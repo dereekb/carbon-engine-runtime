@@ -204,7 +204,7 @@ function ParameterValue(effect, name)
 function Identities(doll)
 {
     return {
-        slots: new Map(doll._slots), meshes: Array.from(doll.model.GetMeshes()), jobs: new Map(doll.jobs),
+        slots: new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes: Array.from(doll.model.GetMeshes()), jobs: new Map(doll.jobs),
         entries: Array.from(doll.layers), effects: doll.layers.map(entry => entry.effect), layers: LayersByOutput(doll)
     };
 }
@@ -220,7 +220,7 @@ function ChangedOutputs(doll, before)
 /** Asserts a composition holds the same objects it held (`Identities`). */
 function AssertSameObjects(doll, before, label)
 {
-    assert.deepEqual(Array.from(doll._slots.keys()), Array.from(before.slots.keys()), label + ": the same slots");
+    assert.deepEqual(doll._slots.map(slot => slot.name), Array.from(before.slots.keys()), label + ": the same slots");
     for (const [ name, slot ] of before.slots) assert.equal(doll.GetSlot(name), slot, label + ": " + name + " is the same slot");
     const meshes = doll.model.GetMeshes();
     assert.ok(meshes.length === before.meshes.length && before.meshes.every((mesh, i) => meshes[i] === mesh), label + ": the same meshes");
