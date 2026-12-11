@@ -237,22 +237,6 @@ export class GraphReader extends IBlueObjectBuilder
   _allowYield = false;
 
   /**
-   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
-   * BlueVariable method that stores a value read, for the form the values read are in. Graph's are JSON.
-   *
-   * @type {string}
-   */
-  _convertFromName = "ConvertFromJSON";
-
-  /**
-   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
-   * BlueVariable method that gives a member's stored value in that form.
-   *
-   * @type {string}
-   */
-  _convertToName = "ConvertToJSON";
-
-  /**
    * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:73).
    */
   static YR_YIELD_BEHAVIOR = {
@@ -2628,16 +2612,22 @@ export class GraphReader extends IBlueObjectBuilder
    *
    * Carbon: IRootReaderBase::HandlePropertyFloatArray (blue/src/IRootReader.cpp:146-149)
    *
-   * @adapted IRootReaderBase's method with its adaptations, declared here because IRootReaderBase is not the JavaScript parent
+   * @adapted IRootReaderBase's method, reading the member's floats in the JSON form (`ConvertToJSON`), where Graph's
+   *   values are; a non-finite number reads as 0, not in Carbon
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
    * @returns {void}
-   * @delegates IRootReaderBase#_HandlePropertyFloatArray
    */
   _HandlePropertyFloatArray(holder, key, entry)
   {
-    return IRootReaderBase.prototype._HandlePropertyFloatArray.call(this, holder, key, entry);
+    const values = Array.from(entry.variable.ConvertToJSON(entry, holder[key])); // alloc: the member's floats, filled
+    this._ReadFloatArray(values, entry.GetFloatArraySize());
+    for (let i = 0; i < values.length; i++)
+    {
+      values[i] = IRootReaderBase.finiteOrZero(values[i], entry);
+    }
+    this._Store(entry, holder, key, values);
   }
 
   /**
@@ -2794,18 +2784,22 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * Ours, IRootReaderBase's: gives a value read to the member's BlueVariable, which stores it.
+   * Ours, IRootReaderBase's: gives a value read to the member's BlueVariable, which stores it. Graph's values are in the
+   * JSON form (`ConvertFromJSON`).
    *
    * @param {object} entry The member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
-   * @param {*} value The value, in the form `_convertFromName` names.
+   * @param {*} value The value, in the JSON form.
    * @returns {void}
-   * @delegates IRootReaderBase#_Store
+   * @throws {IRootReaderException} When the member's type does not take the value.
    */
   _Store(entry, holder, key, value)
   {
-    return IRootReaderBase.prototype._Store.call(this, entry, holder, key, value);
+    if (!entry.variable.ConvertFromJSON(entry, holder, key, value))
+    {
+      throw new IRootReaderException("Incorrect type for member");
+    }
   }
 
   /**

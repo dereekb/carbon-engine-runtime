@@ -30,27 +30,11 @@ const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
  *
  * @carbon
  * @adapted Carbon's handlers write the member's storage through a `Be::Var*`; ours give the value read to the member's
- *   BlueVariable (the method `_convertFromName` names), which stores it. A handler takes the holder and key
+ *   BlueVariable (`ConvertFromCarbon`; Graph's reader gives its JSON one), which stores it. A handler takes the holder and key
  *   `beMapMemberOffset` gives, where Carbon takes the `Be::Var*`.
  */
 export class IRootReaderBase
 {
-  /**
-   * Ours: the name of the BlueVariable method that stores a value read, for the form the values read are in.
-   * Carbon's readers write storage directly.
-   *
-   * @type {string}
-   */
-  _convertFromName = "ConvertFromCarbon";
-
-  /**
-   * Ours: the name of the BlueVariable method that gives a member's stored value in the form the values read are in,
-   * for a read that fills the member's current value.
-   *
-   * @type {string}
-   */
-  _convertToName = "ConvertToCarbon";
-
   /**
    * `HandleAttribute(attributeName, instance, notify)`: reads one attribute of `instance`, then tells `notify` when
    * the row has NOTIFY.
@@ -398,7 +382,7 @@ export class IRootReaderBase
    */
   _HandlePropertyFloatArray(holder, key, entry)
   {
-    const values = Array.from(entry.variable[this._convertToName](entry, holder[key])); // alloc: the member's floats, filled
+    const values = Array.from(entry.variable.ConvertToCarbon(entry, holder[key])); // alloc: the member's floats, filled
     this._ReadFloatArray(values, entry.GetFloatArraySize());
     for (let i = 0; i < values.length; i++)
     {
@@ -561,13 +545,13 @@ export class IRootReaderBase
    * @param {object} entry The member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
-   * @param {*} value The value, in the form `_convertFromName` names.
+   * @param {*} value The value, in the native form (`ConvertFromCarbon`).
    * @returns {void}
    * @throws {IRootReaderException} When the member's type does not take the value.
    */
   _Store(entry, holder, key, value)
   {
-    if (!entry.variable[this._convertFromName](entry, holder, key, value))
+    if (!entry.variable.ConvertFromCarbon(entry, holder, key, value))
     {
       throw new IRootReaderException("Incorrect type for member");
     }

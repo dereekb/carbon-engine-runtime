@@ -254,22 +254,6 @@ export class YamlReader extends IBlueObjectBuilder
   _allowYield = false;
 
   /**
-   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
-   * BlueVariable method that stores a value read, for the form the values read are in.
-   *
-   * @type {string}
-   */
-  _convertFromName = "ConvertFromCarbon";
-
-  /**
-   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
-   * BlueVariable method that gives a member's stored value in that form.
-   *
-   * @type {string}
-   */
-  _convertToName = "ConvertToCarbon";
-
-  /**
    * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:73).
    */
   static YR_YIELD_BEHAVIOR = {
@@ -2879,7 +2863,7 @@ export class YamlReader extends IBlueObjectBuilder
    * @param {object} entry The member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
-   * @param {*} value The value, in the form `_convertFromName` names.
+   * @param {*} value The value, in the native form (`ConvertFromCarbon`).
    * @returns {void}
    * @delegates IRootReaderBase#_Store
    */

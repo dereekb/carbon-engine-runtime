@@ -80,22 +80,6 @@ export class BlackReader extends IBlueObjectBuilder
   };
 
   /**
-   * IRootReaderBase's (ours): the name of the BlueVariable method that stores a value read, for the form the values
-   * read are in. Declared here, as nothing copies a second base's fields.
-   *
-   * @type {string}
-   */
-  _convertFromName = "ConvertFromCarbon";
-
-  /**
-   * IRootReaderBase's (ours): the name of the BlueVariable method that gives a member's stored value in that form.
-   * Declared here, as nothing copies a second base's fields.
-   *
-   * @type {string}
-   */
-  _convertToName = "ConvertToCarbon";
-
-  /**
    * `m_filename`: the file read, for messages (BlackReader.h:103).
    *
    * @type {string}
@@ -1859,7 +1843,7 @@ export class BlackReader extends IBlueObjectBuilder
    * @param {object} entry The member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
-   * @param {*} value The value, in the form `_convertFromName` names.
+   * @param {*} value The value, in the native form (`ConvertFromCarbon`).
    * @returns {void}
    * @throws {IRootReaderException} When the member's type does not take the value.
    * @delegates IRootReaderBase#_Store
