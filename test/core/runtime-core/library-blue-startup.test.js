@@ -23,10 +23,10 @@ function fixture(t)
     return library;
 }
 
-/** The fixture's configuration, with any further sections. */
-function configuration(sections = {})
+/** The fixture's options: callbackMan's settings, and any library sections. */
+function configuration(library = {})
 {
-    return { callbackMan: { useWorkers: false, threadCount: 3, mainThreadTimeSlice: 0.002 }, ...sections };
+    return { library, callbackManUseWorkers: false, callbackManThreadCount: 3, callbackManMainThreadTimeSlice: 0.002 };
 }
 
 test("Library configures fixed Blue owners before awaiting domain startup", async t =>
@@ -50,7 +50,6 @@ test("Library configures fixed Blue owners before awaiting domain startup", asyn
         {
             events.push("sof");
             assert.deepEqual(events, [ "policy", "sof" ]);
-            assert.equal(blue.resMan.maxConcurrentLoads, 17);
             assert.equal(blue.settings.GetValue("callbackManThreadCount"), 3);
             assert.equal(blue.callbackMan._ticker.mainThreadTimeSlice, 0.002);
             assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
@@ -59,7 +58,7 @@ test("Library configures fixed Blue owners before awaiting domain startup", asyn
             await wait;
             return this;
         });
-    const initialized = library.Initialize(configuration({ resMan: { maxConcurrentLoads: 17 } }));
+    const initialized = library.Initialize(configuration());
     await new Promise(resolve => setImmediate(resolve));
     release();
     assert.equal(await initialized, library);

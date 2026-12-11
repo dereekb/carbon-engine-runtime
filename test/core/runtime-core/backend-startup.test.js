@@ -21,11 +21,11 @@ beforeEach(() =>
 });
 afterEach(() => Object.assign(blue, previousServices));
 
-/** Selects isolated references in test setup, then uses the actual Library startup. */
-async function initialize(library, owners, options = {})
+/** Selects isolated references in test setup, then uses the actual Library startup with these library sections. */
+async function initialize(library, owners, sections = {})
 {
     for (const name of [ "resMan", "paths", "os" ]) blue[name] = owners[name];
-    return library.Initialize(options);
+    return library.Initialize({ library: sections });
 }
 
 function services()
@@ -83,7 +83,7 @@ test("Initialize awaits backend selection before publishing completion", async t
     const configuration = { backends: { decisionHandler: async () => {
         handled++;
         await paused;
-        return { backend: Backend.GPU_FREE, configuration: { resMan: { cacheSize: 8 } } };
+        return { backend: Backend.GPU_FREE, configuration: { resMan: { autoPurgePolicy: { maxIdleMilliseconds: 8 } } } };
     } } };
     t.after(() => library.Shutdown());
     const owners = services();
@@ -97,7 +97,7 @@ test("Initialize awaits backend selection before publishing completion", async t
     assert.equal(await pending, library);
     assert.equal(handled, 1);
     assert.equal(blue.resMan, owners.resMan);
-    assert.ok(register.mock.calls.some(call => call.arguments[0].cacheSize === 8), "the handler's resMan options reach the owner");
+    assert.ok(register.mock.calls.some(call => call.arguments[0].autoPurgePolicy?.maxIdleMilliseconds === 8), "the handler's resMan options reach the owner");
     const report = library.backend.GetDecision(); report.committed = false;
     assert.equal(library.backend.GetDecision().committed, true);
 });
@@ -119,8 +119,12 @@ test("unregistered handler setting is held by the owner after realization", asyn
     const create = t.mock.method(CjsLibraryBackendStub, "create");
     const library = cjs;
     t.after(() => library.Shutdown());
-    await initialize(library, services(), { backends: { decisionHandler: () => ({ backend: Backend.GPU_FREE,
-        configuration: { settings: { nonexistentBackendSetting: true } } }) } });
+    // A handler writes a setting through blue.settings; its configuration patch holds library sections only.
+    await initialize(library, services(), { backends: { decisionHandler: () =>
+    {
+        blue.settings.SetValue("nonexistentBackendSetting", true);
+        return { backend: Backend.GPU_FREE };
+    } } });
     assert.equal(create.mock.callCount(), 1);
     const owner = { value: false };
     registerSetting(owner, "value", { name: "nonexistentBackendSetting", category: SettingCategory.DEBUGGING }, false);
@@ -137,7 +141,7 @@ test("post-acquisition failure retains selected owners and backend until explici
     const library = cjs;
     t.after(() => library.Shutdown());
     await assert.rejects(initialize(library, owners, { backends: { decisionHandler: () => ({ backend: Backend.GPU_FREE,
-        configuration: { resMan: { cacheSize: 8 } } }) } }), actual => actual === error);
+        configuration: { resMan: { autoPurgePolicy: { maxIdleMilliseconds: 8 } } } }) } }), actual => actual === error);
     assert.equal(create.mock.callCount(), 1);
     assert.notEqual(library.backend.al, null, "the realized backend stays until Shutdown");
     assert.equal(blue.resMan, owners.resMan);
@@ -155,7 +159,7 @@ test("AcquireBackend and Initialize share one decision and one realization", asy
         decisionHandler: () => { handled++; return { backend: Backend.GPU_FREE }; } } };
     t.after(() => library.Shutdown());
     const create = t.mock.method(CjsLibraryBackendStub, "create");
-    const acquired = await library.AcquireBackend(configuration);
+    const acquired = await library.AcquireBackend({ library: configuration });
     await initialize(library, services(), configuration);
     assert.equal(library.backend, acquired);
     assert.equal(handled, 1);
@@ -217,8 +221,8 @@ test("Tny delegates canvas startup to Initialize and never acquires independentl
     const canvas = {};
     t.mock.method(CjsLibrary.prototype, "AcquireBackend", () => assert.fail("Tny must not select twice"));
     t.mock.method(CjsLibrary.prototype, "Initialize", async function(options) {
-        assert.equal(options.canvas, canvas);
-        assert.equal(options.alphaMode, "premultiplied");
+        assert.equal(options.library.canvas, canvas);
+        assert.equal(options.library.alphaMode, "premultiplied");
         throw stopped;
     });
     const host = new Tny();
@@ -236,7 +240,7 @@ test("Initialize joins an in-flight acquisition rather than selecting twice", as
         handled++; await wait; return { backend: Backend.GPU_FREE };
     } } };
     t.after(() => library.Shutdown());
-    const acquiring = library.AcquireBackend(configuration);
+    const acquiring = library.AcquireBackend({ library: configuration });
     const initializing = initialize(library, services(), configuration);
     await new Promise(resolve => setImmediate(resolve));
     const joined = library.AcquireBackend();
@@ -276,8 +280,11 @@ test("registered settings negotiate before publication and effects reach their s
     });
     const library = cjs;
     t.after(() => library.Shutdown());
-    await initialize(library, services(), { canvas: {}, backends: { given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
-        configuration: { settings: { webgpuTextureCompressionBC: false }, effects: { shaderModel: "hi" } } }) } });
+    await initialize(library, services(), { canvas: {}, backends: { given: [Backend.WEBGPU], decisionHandler: () =>
+    {
+        blue.settings.SetValue("webgpuTextureCompressionBC", false);
+        return { backend: Backend.WEBGPU, configuration: { effects: { shaderModel: "hi" } } };
+    } } });
     assert.equal(probe.mock.callCount(), 1);
     assert.equal(create.mock.callCount(), 1);
     assert.equal(create.mock.calls[0].arguments[1].entry.configuration.deviceDescriptor.requiredFeatures, undefined);

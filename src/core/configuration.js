@@ -92,14 +92,9 @@ export const DefaultConfiguration = {
   // BlueCallbackMan.RegisterCallbackModule.
   callbackModules: { ...BCN_CALLBACK_MODULES, ...IMAGE_DECODE_CALLBACK_MODULES },
 
-  // How BeCallbackMan starts (Carbon: ResourceLoading.cpp:68-91). Carbon's
-  // default thread count, (logical CPUs - 1) * 8 clamped to 4-24, sizes
-  // blocking threads that resMan loading shares; here only CPU jobs run on it
-  // and each thread is a worker, so the default is ours. workerModule
-  // overrides the default worker entry, for bundled builds.
-  // mainThreadTimeSlice bounds the tick that pumps it without workers, as
-  // BlueResMan's own slice does (BlueResMan.cpp:78, 0.005 s).
-  callbackMan: { useWorkers: true, threadCount: 2, mainThreadTimeSlice: 0.005 },
+  // BeCallbackMan's worker entry: `workerModule` overrides the default one, for bundled builds. How it starts
+  // (workers, thread count, main-thread slice) is its settings (BlueCallbackMan's `callbackMan*`).
+  callbackMan: {},
 
   // Which effect tree shipped containers come from (`source`, e.g. "dx11"),
   // which backend they are prepared for (`target`, e.g. "webgpu"), the
@@ -108,18 +103,12 @@ export const DefaultConfiguration = {
   // once, at startup: Tr2EffectRes.CommitBackend and SetEffectPathDefaults.
   effects: {},
 
-  // Scene-content device resources: `idleRule`, the seconds of Blue frame time
-  // one may go unused before the sweep releases it, and `sweepInterval`, the
-  // seconds between sweeps. Both must be positive here. 0 or less turns a sweep off through the
-  // `resourceIdleRule` and `resourceSweepInterval` settings instead. Applied onto
-  // CjsTriDeviceResources.resourceIdleRule and .resourceSweepInterval, whose fields hold the defaults.
-  deviceResources: {},
-
   fileSources: {},
   paths: {},
   // Where writers write (CjsBlueResOutputs), as `paths` says where reads come from.
   outputs: {},
+  // resMan's providers (`motherLode`, `source`, `mainThreadLoader`, `workerLoader`) and its `autoPurgePolicy`; its
+  // budgets are settings (`resMan*`, registered on blue.resMan).
   resMan: {},
-  settings: {},
   backends: {}
 };

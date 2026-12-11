@@ -17,8 +17,8 @@ test("Library publishes the existing settings owner and late registrations reach
   t.after(() => library.Shutdown());
 
   await library.Initialize({
-    callbackMan: { useWorkers: false },
-    settings: { librarySettingsWiringRegistered: 4 }
+    callbackManUseWorkers: false,
+    librarySettingsWiringRegistered: 4
   });
   assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
   assert.equal("sof" in blue, false);

@@ -84,12 +84,13 @@ test("awaits a handler once and returns its unpublished named-entry patch", asyn
         handlers++;
         assert.equal(report.committed, false);
         assert.equal(report.candidates.length, 2);
-        configuration.resMan.cacheSize = 999;
+        configuration.resMan.autoPurgePolicy.maxIdleMilliseconds = 999;
         report.candidates[1].evidence.limits.maxTextureDimension2D = 0;
         await ready;
-        return { backend: Backend.WEBGL2, configuration: { resMan: { cacheSize: 8 } } };
+        return { backend: Backend.WEBGL2, configuration: { resMan: { autoPurgePolicy: { maxIdleMilliseconds: 8 } } } };
     } });
-    options.configuration.resMan = { cacheSize: 4, useWorkerLoading: false };
+    const source = { Read: () => null };
+    options.configuration.resMan = { autoPurgePolicy: { maxIdleMilliseconds: 4 }, source };
     let completed = false;
     const pending = SelectBackend(options).then(value => { completed = true; return value; });
     await new Promise(resolve => setImmediate(resolve));
@@ -100,8 +101,8 @@ test("awaits a handler once and returns its unpublished named-entry patch", asyn
     assert.equal(calls.length, 2);
     assert.equal(result.report.effective, Backend.WEBGL2);
     assert.equal(result.report.candidates[1].evidence.limits.maxTextureDimension2D, 8192);
-    assert.deepEqual(result.configuration.resMan, { cacheSize: 8, useWorkerLoading: false });
-    assert.equal(options.configuration.resMan.cacheSize, 4);
+    assert.deepEqual(result.configuration.resMan, { autoPurgePolicy: { maxIdleMilliseconds: 8 }, source });
+    assert.equal(options.configuration.resMan.autoPurgePolicy.maxIdleMilliseconds, 4);
 });
 
 test("handler rejection propagates unchanged with no further probes", async () =>
@@ -222,13 +223,13 @@ test("invalid backend vocabulary fails before probing", async () =>
 test("library preparation preserves public configuration and shutdown clears its cache", async () =>
 {
     const library = cjs;
-    const configuration = { backends: { decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { resMan: { cacheSize: 9 } } }) },
+    const configuration = { backends: { decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { resMan: { autoPurgePolicy: { maxIdleMilliseconds: 9 } } } }) },
         resMan: {} };
     let calls = 0;
     const options = { canvas: {}, probe: async () => { calls++; return evidence(); } };
     const select = () => library.backend.Select({ ...options, configuration });
     const prepared = await select();
-    assert.equal(prepared.configuration.resMan.cacheSize, 9);
+    assert.equal(prepared.configuration.resMan.autoPurgePolicy.maxIdleMilliseconds, 9);
     assert.deepEqual(configuration.resMan, {}, "the request is not changed");
     assert.equal(library.backend.al, null);
     await select();
@@ -264,17 +265,19 @@ test("GPU_FREE setting metadata is explicit; unspecified settings still mean eve
     assert.equal(all.backend, null);
 });
 
-test("device overrides and callback settings are resolved without publication or reprobe", async () =>
+test("device overrides are resolved without publication or reprobe, and a settings patch is refused", async () =>
 {
     const { calls, options } = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
-        configuration: { settings: { webgpuTextureCompressionBC: false }, effects: { shaderModel: "hi" },
+        configuration: { effects: { shaderModel: "hi" },
             backends: { webgpu: { device: { requiredFeatures: [], requiredLimits: { maxTextureDimension2D: 8192 } } } } } }) });
     const { report, configuration } = await SelectBackend(options);
     assert.deepEqual(report.candidates[0].configuration.deviceDescriptor, {});
-    assert.equal(configuration.settings.webgpuTextureCompressionBC, false);
     assert.equal(configuration.effects.shaderModel, "hi");
     assert.deepEqual(calls, [Backend.WEBGPU]);
-    assert.equal(options.configuration.settings, undefined);
+    // Settings are not a library section: a handler writes them through blue.settings.
+    const refused = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
+        configuration: { settings: { webgpuTextureCompressionBC: false } } }) });
+    await assert.rejects(SelectBackend(refused.options), /Unsupported configuration section: settings/);
 });
 
 test("WebGL texture budget lowers each stage independently", async () =>

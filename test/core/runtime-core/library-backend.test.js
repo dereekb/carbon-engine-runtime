@@ -63,7 +63,7 @@ test("awaits handler output and returns configuration without retaining or publi
     {
         entered();
         await gate;
-        return { backend: Backend.WEBGPU, configuration: { resMan: { cacheSize: 7 } } };
+        return { backend: Backend.WEBGPU, configuration: { resMan: { autoPurgePolicy: { maxIdleMilliseconds: 7 } } } };
     } });
     const pending = owner.Select(options);
     await started;
@@ -71,10 +71,10 @@ test("awaits handler output and returns configuration without retaining or publi
     assert.equal(Object.hasOwn(options.configuration, "resMan"), false);
     release();
     const result = await pending;
-    assert.equal(result.configuration.resMan.cacheSize, 7);
+    assert.equal(result.configuration.resMan.autoPurgePolicy.maxIdleMilliseconds, 7);
     assert.equal(Object.hasOwn(options.configuration, "resMan"), false);
     assert.equal(Object.values(owner).includes(result.configuration), false);
-    result.configuration.resMan.cacheSize = 99;
+    result.configuration.resMan.autoPurgePolicy.maxIdleMilliseconds = 99;
     assert.equal(Object.hasOwn(owner.GetDecision(), "resMan"), false);
 });
 

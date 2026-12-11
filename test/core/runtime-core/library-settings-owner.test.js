@@ -11,7 +11,7 @@ function register(name, value, applies = SettingApplies.ALWAYS)
     return owner;
 }
 
-async function start(t, configuration = {})
+async function start(t, sections = {}, settings = {})
 {
     const library = cjs;
     const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
@@ -21,14 +21,14 @@ async function start(t, configuration = {})
         await library.Shutdown();
         Object.assign(blue, previous);
     });
-    await library.Initialize({ callbackMan: { useWorkers: false }, ...configuration });
+    await library.Initialize({ library: sections, callbackManUseWorkers: false, ...settings });
     assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
     return library;
 }
 
 test("Library startup passes unregistered settings to the existing owner", async t =>
 {
-    const library = await start(t, { settings: { libraryOwnerStartupHeld: 0 } });
+    const library = await start(t, {}, { libraryOwnerStartupHeld: 0 });
     const settings = blue.settings;
     assert.equal(settings.FindSetting("libraryOwnerStartupHeld"), null);
     const owner = register("libraryOwnerStartupHeld", 9);
@@ -40,10 +40,12 @@ test("Library startup passes unregistered settings to the existing owner", async
 test("backend handler settings reach the same owner before late registration", async t =>
 {
     let handled = 0;
+    // A handler writes a setting through blue.settings; its configuration patch holds library sections only.
     await start(t, { backends: { decisionHandler()
     {
         handled++;
-        return { backend: Backend.GPU_FREE, configuration: { settings: { libraryOwnerHandlerHeld: false } } };
+        blue.settings.SetValue("libraryOwnerHandlerHeld", false);
+        return { backend: Backend.GPU_FREE };
     } } });
     assert.equal(handled, 1);
     const owner = register("libraryOwnerHandlerHeld", true);

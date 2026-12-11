@@ -27,11 +27,11 @@ afterEach(async () =>
     Object.assign(blue, previousServices);
 });
 
-/** Selects isolated references in test setup, then uses the actual Library startup. */
-async function initialize(owners, configuration = {})
+/** Selects isolated references in test setup, then uses the actual Library startup: `library` and the settings. */
+async function initialize(owners, library = {}, settings = {})
 {
     for (const name of [ "resMan", "paths", "os" ]) blue[name] = owners[name];
-    return cjs.Initialize(configuration);
+    return cjs.Initialize({ library, ...settings });
 }
 
 /** Isolated real Blue owners; no host loop, fetch or device is started. */
@@ -43,18 +43,23 @@ function services()
 test("configuration is validated before anything starts", async t =>
 {
   const before = ImageIO._imageHandlers.slice();
-  await assert.rejects(cjs.Initialize({ configuration: {} }), /Unsupported configuration section: configuration/);
-  await assert.rejects(cjs.AcquireBackend({ configuration: {} }), /Unsupported configuration section: configuration/);
+  const held = new Set(Object.keys(blue.settings.GetValues()));
+  await assert.rejects(cjs.Initialize({ library: { configuration: {} }, notWritten: 1 }), /Unsupported configuration section: configuration/);
+  await assert.rejects(cjs.AcquireBackend({ library: { configuration: {} }, notWritten: 1 }), /Unsupported configuration section: configuration/);
+  assert.equal(Object.hasOwn(blue.settings.GetValues(), "notWritten"), held.has("notWritten"), "a rejected library writes no setting");
   const register = t.mock.method(blue.resMan, "Register", () => assert.fail("a rejected configuration registers nothing"));
-  await assert.rejects(cjs.Initialize({ imageHandlers: null }), /reset/);
-  await assert.rejects(cjs.Initialize({ unexpected: {} }), /Unsupported/);
-  await assert.rejects(cjs.Initialize({ effects: { source: "dx 11" } }), /effects\.source/u);
-  await assert.rejects(cjs.Initialize({ effects: { translator: {} } }), /effects\.translator/u);
-  await assert.rejects(cjs.Initialize({ effects: { unknown: 1 } }), /effects\.unknown/u);
+  await assert.rejects(cjs.Initialize({ library: { imageHandlers: null } }), /reset/);
+  await assert.rejects(cjs.Initialize({ library: { unexpected: {} } }), /Unsupported/);
+  await assert.rejects(cjs.Initialize({ library: { settings: {} } }), /Unsupported configuration section: settings/);
+  await assert.rejects(cjs.Initialize({ library: { effects: { source: "dx 11" } } }), /effects\.source/u);
+  await assert.rejects(cjs.Initialize({ library: { effects: { translator: {} } } }), /effects\.translator/u);
+  await assert.rejects(cjs.Initialize({ library: { effects: { unknown: 1 } } }), /effects\.unknown/u);
+  await assert.rejects(cjs.Initialize({ library: { resMan: { maxConcurrentLoads: 3 } } }), /resMan\.maxConcurrentLoads/u);
+  await assert.rejects(cjs.Initialize({ library: { callbackMan: { threadCount: 3 } } }), /callbackMan\.threadCount/u);
   for (const route of [{ extension: ".", Res: TriGeometryRes }, { extension: "gr2", Res: { Register() {} } }])
-    await assert.rejects(cjs.Initialize({ formats: {
+    await assert.rejects(cjs.Initialize({ library: { formats: {
       invalid: { ...DefaultConfiguration.formats.gr2, routes: [route] }
-    } }), TypeError);
+    } } }), TypeError);
   assert.equal(register.mock.callCount(), 0);
   assert.deepEqual(ImageIO._imageHandlers, before);
   assert.equal(cjs.backend.al, null, "nothing was acquired");
@@ -65,10 +70,8 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   const owners = services(), original = blue.resMan;
   const content = new CjsBlueResFileSystemCallback(() => new Uint8Array());
   const oldRegister = t.mock.method(original, "Register", () => assert.fail("wrong resource manager"));
-  await initialize(owners, { resMan: { maxConcurrentLoads: 3 }, paths: { content },
-    backends: { webgpu: { device: { requiredFeatures: [] } } } });
+  await initialize(owners, { paths: { content }, backends: { webgpu: { device: { requiredFeatures: [] } } } });
   assert.equal(oldRegister.mock.callCount(), 0);
-  assert.equal(owners.resMan.maxConcurrentLoads, 3);
   assert.equal(owners.resMan.GetExtensionRoute("dds").loader, TriTextureRes.readImageResource);
   assert.equal(owners.resMan.GetExtensionRoute("gr2").instance, blue.resMan.GetFormat("gr2"));
   assert.equal(owners.resMan.GetExtensionRoute("gr2raw").instance, blue.resMan.GetFormat("gr2", "raw"));
@@ -94,7 +97,7 @@ test("settings write at startup and afterwards through the registry, which holds
     applies: SettingApplies.CREATE
   }, false);
   const registry = blue.settings;
-  await initialize(services(), { settings: { configurationTest: 2 } });
+  await initialize(services(), {}, { configurationTest: 2 });
   assert.equal(owner.value, 2);
   assert.equal(registry.GetSettingInfo("configurationTest").applies, SettingApplies.CREATE);
   cjs.blue.settings.SetValue("configurationTest", 3);
@@ -104,6 +107,49 @@ test("settings write at startup and afterwards through the registry, which holds
   registerSetting(late, "value", { name: "missingConfigurationTest", category: SettingCategory.DEBUGGING }, false);
   assert.equal(late.value, 1);
   assert.equal(registry.GetDefault("missingConfigurationTest"), 0);
+});
+
+test("settings take a category key or a name, and GetValues gives the same shape back", async () =>
+{
+  const owner = { detail: 1, level: 1 };
+  registerSetting(owner, "detail", { name: "configurationCategoryTest", category: SettingCategory.SCENE_DETAIL }, false);
+  registerSetting(owner, "level", { name: "configurationNameTest", category: SettingCategory.SCENE_DETAIL }, false);
+  await initialize(services(), {}, { sceneDetail: { configurationCategoryTest: 2 }, configurationNameTest: 3, configurationHeldTest: 4 });
+  assert.equal(owner.detail, 2);
+  assert.equal(owner.level, 3);
+  const values = blue.settings.GetValues();
+  assert.equal(values.sceneDetail.configurationCategoryTest, 2);
+  assert.equal(values.sceneDetail.configurationNameTest, 3);
+  assert.equal(values.configurationHeldTest, 4, "a value held for a setting not yet registered goes back under its name");
+  owner.detail = 0;
+  blue.settings.SetValues(values);
+  assert.equal(owner.detail, 2, "a saved configuration goes straight back in");
+  assert.throws(() => blue.settings.SetValues({ sceneDetail: 5 }), /must hold/);
+});
+
+test("resMan's budgets are settings on blue.resMan, and its Update applies a change through the setter", () =>
+{
+  const resMan = previousServices.resMan;
+  const before = blue.settings.GetValues().resources;
+  try
+  {
+    blue.settings.SetValues({ resources: { resManMaxConcurrentLoads: 3, resManCacheSize: 1024, resManLoadObjectCacheSize: 2048, resManUseWorkerLoading: false, resManMaxPrepareTime: 0.01 } });
+    assert.equal(resMan.maxConcurrentLoads, 3);
+    assert.equal(resMan.maxPrepareTime, 0.01, "a plain member applies at once");
+    assert.notEqual(resMan.motherLode.GetCacheSize(), 1024, "a setter-applied one waits for Update");
+    resMan.Update({ purge: false });
+    assert.equal(resMan.motherLode.GetCacheSize(), 1024);
+    assert.equal(resMan.loadObjectCache.GetCacheSize(), 2048);
+    assert.equal(resMan.IsWorkerLoading(), false);
+    resMan.SetLoadingThreadCount(5);
+    resMan.Update({ purge: false });
+    assert.equal(resMan.maxConcurrentLoads, 5, "a direct call is not undone by the next Update");
+  }
+  finally
+  {
+    blue.settings.SetValues({ resources: before });
+    resMan.Update({ purge: false });
+  }
 });
 
 test("a startup registration failure propagates without rolling back what was registered", async t =>

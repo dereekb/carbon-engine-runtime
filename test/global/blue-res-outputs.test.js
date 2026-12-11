@@ -75,10 +75,10 @@ test("CjsLibrary's outputs configuration registers on blue.outputs and refuses a
     Object.assign(blue, previous);
   });
 
-  await library.Initialize({ outputs: { files: memory } });
+  await library.Initialize({ library: { outputs: { files: memory } } });
 
   assert.equal(blue.outputs.IsOutputRegistered(memory), true);
   await blue.outputs.Write("res:/written.black", new Uint8Array([ 7 ]));
   assert.deepEqual([ ...memory.Read("res:/written.black") ], [ 7 ]);
-  await assert.rejects(library.AcquireBackend({ outputs: { files: {} } }), /Invalid configuration entry: outputs\.files/);
+  await assert.rejects(library.AcquireBackend({ library: { outputs: { files: {} } } }), /Invalid configuration entry: outputs\.files/);
 });

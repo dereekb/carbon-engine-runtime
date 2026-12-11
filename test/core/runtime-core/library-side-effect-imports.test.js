@@ -26,8 +26,8 @@ test("the library's audio and characters come with it, and its backend decides t
   t.mock.method(library.sof, "Initialize", async () => library.sof);
   Object.assign(blue, { resMan, paths, os });
   await library.Initialize({
-    callbackMan: { useWorkers: false },
-    settings: { characterPublishSrgb: true }
+    callbackManUseWorkers: false,
+    characterPublishSrgb: true
   });
   assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
   assert.equal(blue.resMan, resMan);

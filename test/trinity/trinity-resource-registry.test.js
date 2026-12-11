@@ -132,15 +132,15 @@ test("the library builds the device for its backend's abstraction layer and star
   assert.equal(trinity.device, null, "no device until the library starts");
   const library = cjs;
   const rule = CjsTriDeviceResources.resourceIdleRule, interval = CjsTriDeviceResources.resourceSweepInterval;
-  await assert.rejects(library.Initialize({ deviceResources: { idleRule: -1 } }), /Invalid configuration entry/);
-  await library.Initialize({ deviceResources: { idleRule: 5, sweepInterval: 20 } });
+  await assert.rejects(library.Initialize({ library: { deviceResources: {} } }), /Unsupported configuration section: deviceResources/);
+  await library.Initialize({ resourceIdleRule: 5, resourceSweepInterval: 20 });
   try
   {
     assert.notEqual(trinity.device, null);
     assert.equal(library.backend.al.constructor, Tr2RenderContextALStub);
     assert.ok(trinity.fontManager);
     assert.ok(trinity.variableStore.FindVariable("Time"), "the renderer's globals are registered");
-    assert.deepEqual([ CjsTriDeviceResources.resourceIdleRule, CjsTriDeviceResources.resourceSweepInterval ], [ 5, 20 ], "deviceResources configures the sweep");
+    assert.deepEqual([ CjsTriDeviceResources.resourceIdleRule, CjsTriDeviceResources.resourceSweepInterval ], [ 5, 20 ], "the sweep's settings configure it");
   }
   finally
   {

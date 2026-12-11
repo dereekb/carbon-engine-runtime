@@ -229,13 +229,15 @@ export class Tny
      * @param {object} [options.resources] `CjsBlueResFileSystemFetch` options (`paths`, `pathResolver`) for `res:`.
      * @param {string[]} [options.preference] Backends to try, default `["webgpu", "webgl2"]`.
      * @param {string|null} [options.scene] An EveSpaceScene resource path; omitted, an empty EveSpaceScene.
-     * @param {object} [options.configuration] The library's configuration; its `effects` replace the backend's.
+     * @param {object} [options.configuration] The library section (`cjs.Initialize`'s `library`); its `effects` replace the
+     *   backend's.
+     * @param {object} [options.settings] Settings, as `blue.settings.SetValues` takes them.
      * @param {string} [options.shaderModel="depth"] Shader model: lo, hi or depth.
      * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
      * @param {number} [options.pixelRatio] Device pixels per CSS pixel, default the window's.
      * @returns {Promise<Tny>} This host.
      */
-    async Initialize({ canvas, resources = null, preference, scene = null, configuration = {},
+    async Initialize({ canvas, resources = null, preference, scene = null, configuration = {}, settings = {},
         shaderModel = "depth", alphaMode = "opaque", pixelRatio = globalThis.devicePixelRatio || 1 } = {})
     {
         if (this.library) throw new Error("Tny is already initialized.");
@@ -251,7 +253,7 @@ export class Tny
             const library = this.library = engine.cjs;
             if (resources)
                 configuration = { ...configuration, paths: { ...configuration.paths, tny: new engine.CjsBlueResFileSystemFetch(resources) } };
-            await library.Initialize({ ...configuration, canvas, preference, alphaMode, shaderModel });
+            await library.Initialize({ library: { ...configuration, canvas, preference, alphaMode, shaderModel }, ...settings });
             this.backend = library.backend;
 
             // The effect configuration the library committed, the backend's or the handler's.

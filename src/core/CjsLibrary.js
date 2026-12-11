@@ -7,7 +7,7 @@ import { CjsLibraryBackend } from "./CjsLibraryBackend.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
-import { trinity, TriDevice, CjsTriDeviceResources, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
+import { trinity, TriDevice, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { CjsAudMan } from "../audio/CjsAudMan.js";
@@ -19,10 +19,9 @@ import { Backend } from "../global/blueexposure/meta.js";
 /** The device backends, as a setting's `backend` names them, with their labels. */
 const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });
 
-/** The order Initialize applies the configuration's sections to their owners in. */
-const CONFIGURATION_SECTIONS = [ "settings", "resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
-  "resourceConstructors", "imageHandlers", "paths", "outputs", "callbackModules", "callbackMan", "effects",
-  "deviceResources" ];
+/** The order Initialize applies the library's sections to their owners in. */
+const CONFIGURATION_SECTIONS = [ "resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
+  "resourceConstructors", "imageHandlers", "paths", "outputs", "callbackModules", "callbackMan", "effects" ];
 
 /**
  * The library, `cjs`: the door for users and the orchestrator of configuration, backend setup and probing. It
@@ -84,37 +83,47 @@ export class CjsLibrary
 
   /**
    * Selects and acquires one backend, as Initialize does, and stages its effect policy; Initialize joins this
-   * acquisition. Runs before Initialize, because effects are committed at startup. Ours: Carbon's client builds
-   * its device itself.
+   * acquisition. Runs before Initialize, because effects are committed at startup. It writes the settings first, as
+   * Initialize does, so the device is made under them. Ours: Carbon's client builds its device itself.
    *
    * @adapted Browser backend preparation replaces native client device creation.
-   * @param {object} [options={}] Initialize's flat options; `backends` steers selection.
+   * @param {object} [options={}] Initialize's options; `library.backends` steers selection.
    * @returns {Promise<CjsLibraryBackend>} The backend, `this.backend`.
    */
-  async AcquireBackend({ canvas, alphaMode, shaderModel, preference, ...configuration } = {})
+  async AcquireBackend({ library = {}, ...settings } = {})
   {
-    await this.backend.Acquire({ canvas, alphaMode, shaderModel, preference, configuration: RequestedConfiguration(configuration) });
+    const acquisition = LibraryAcquisition(library);
+    blue.settings.SetValues(settings);
+    await this.backend.Acquire(acquisition);
     return this.backend;
   }
 
   /**
-   * Starts the library: picks and realizes the backend, writes the settings and runs the registrations
+   * Starts the library: writes the settings, picks and realizes the backend and runs the registrations
    * (formats, loaders and builders, resource constructors, image handlers, file systems, outputs, callback
    * modules, the effect and texture-load policies), starts Blue, then Trinity on the backend's device, then
    * the library's SOF, audio and characters. When it resolves, the library is good.
    *
+   * `library` is the startup orchestration, each section over `DefaultConfiguration`'s, and is never read back.
+   * Every other key is a setting, as `blue.settings.SetValues` takes them: a category holding `{ <name>: value }`, or
+   * a name directly (settings plan § 2).
+   *
    * @adapted Browser backend selection and the browser's configuration precede Carbon-shaped Blue startup.
-   * @param {object} [options={}] Flat configuration sections over `DefaultConfiguration`, alongside backend inputs.
-   * @param {object|null} [options.canvas=null] The page canvas; none selects GPU-free.
-   * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
-   * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
-   * @param {string[]} [options.preference] Legacy candidate order, mapped to `backends.given` and `request`.
-   * @param {object} [options.fileSources={}] Protocols mapped to ordered `{ root, indices? }` source arrays.
+   * @param {object} [options={}] The library section and the settings.
+   * @param {object} [options.library={}] Configuration sections over `DefaultConfiguration`, and the backend inputs.
+   * @param {object|null} [options.library.canvas=null] The page canvas; none selects GPU-free.
+   * @param {"opaque"|"premultiplied"} [options.library.alphaMode="opaque"] Canvas compositing.
+   * @param {string} [options.library.shaderModel="depth"] The shader model `/effect/` paths resolve to.
+   * @param {string[]} [options.library.preference] Legacy candidate order, mapped to `backends.given` and `request`.
+   * @param {object} [options.library.fileSources={}] Protocols mapped to ordered `{ root, indices? }` source arrays.
    * @returns {Promise<CjsLibrary>} This library.
    */
-  async Initialize({ canvas, alphaMode, shaderModel, preference, ...configuration } = {})
+  async Initialize({ library = {}, ...settings } = {})
   {
-    const configured = await this.backend.Acquire({ canvas, alphaMode, shaderModel, preference, configuration: RequestedConfiguration(configuration) });
+    // The library is validated before anything is applied; the settings are written before the backend is made.
+    const acquisition = LibraryAcquisition(library);
+    blue.settings.SetValues(settings);
+    const configured = await this.backend.Acquire(acquisition);
     this._ApplyConfiguration(configured);
     await this._RegisterFileSources(configured.fileSources);
     this.backend.ConfigureTextureLoads(blue.resMan);
@@ -171,9 +180,9 @@ export class CjsLibrary
   }
 
   /**
-   * Applies the configuration's sections to their owners, in order: settings, the
-   * resource manager's options and registrations, image handlers, file systems, outputs, callback modules
-   * and the callback manager's settings, the effect policy, then the device-resource sweep.
+   * Applies the library's sections to their owners, in order: the resource manager's providers and registrations,
+   * image handlers, file systems, outputs, callback modules and the callback manager's worker module, then the
+   * effect policy.
    *
    * @adapted The JavaScript application selects its formats and policies before Blue starts loading.
    * @param {object} configuration The configuration, with the selected backend's effects.
@@ -181,7 +190,7 @@ export class CjsLibrary
    */
   _ApplyConfiguration(configuration)
   {
-    const { resMan, paths, outputs, settings, callbackMan } = blue;
+    const { resMan, paths, outputs, callbackMan } = blue;
     for (const section of CONFIGURATION_SECTIONS)
     {
       const entries = configuration[section];
@@ -202,11 +211,7 @@ export class CjsLibrary
       }
       if (section === "callbackMan")
       {
-        const { useWorkers, threadCount, mainThreadTimeSlice, workerModule } = entries;
-        settings.SetValue("callbackManUseWorkers", useWorkers);
-        settings.SetValue("callbackManThreadCount", threadCount);
-        settings.SetValue("callbackManMainThreadTimeSlice", mainThreadTimeSlice);
-        if (workerModule !== undefined) callbackMan.SetWorkerModule(workerModule);
+        if (entries.workerModule !== undefined) callbackMan.SetWorkerModule(entries.workerModule);
         continue;
       }
       for (const [key, value] of Object.entries(entries))
@@ -234,11 +239,7 @@ export class CjsLibrary
         {
           if (!outputs.IsOutputRegistered(value)) outputs.RegisterOutput(value);
         }
-        else if (section === "settings") settings.SetValue(key, value);
         else if (section === "callbackModules") callbackMan.RegisterCallbackModule(key, value);
-        // The device-resource lifecycle reads them on its next tick.
-        else if (section === "deviceResources" && key === "idleRule") CjsTriDeviceResources.resourceIdleRule = value;
-        else if (section === "deviceResources" && key === "sweepInterval") CjsTriDeviceResources.resourceSweepInterval = value;
       }
     }
   }
@@ -382,6 +383,17 @@ function RequestedConfiguration(configuration)
   for (const [section, entries] of Object.entries(CopyConfiguration(configuration)))
     requested[section] = { ...requested[section], ...entries };
   return requested;
+}
+
+/**
+ * The backend's acquisition inputs from Initialize's `library`: the backend inputs, and the rest as the requested
+ * configuration.
+ * @param {object} library Initialize's `library`.
+ * @returns {object} What `CjsLibraryBackend.Acquire` takes.
+ */
+function LibraryAcquisition({ canvas, alphaMode, shaderModel, preference, ...configuration })
+{
+  return { canvas, alphaMode, shaderModel, preference, configuration: RequestedConfiguration(configuration) };
 }
 
 /** The library: the one `CjsLibrary`. */

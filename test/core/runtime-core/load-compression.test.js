@@ -68,13 +68,13 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
     bytes.set(source.data,148);
     const owners = { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() };
     const library = cjs;
-    const configuration = { backends: { given: [backend], webgpu: { device: { requiredFeatures: features } } },
-        settings, callbackMan: { threadCount: 1 }, resMan: { source: { Read: () => bytes } } };
-    // Each start of the library in this test, the restarts included, takes this test's configuration.
+    const sections = { backends: { given: [backend], webgpu: { device: { requiredFeatures: features } } },
+        resMan: { source: { Read: () => bytes } } };
+    // Each start of the library in this test, the restarts included, takes this test's library and settings.
     const start = library.Initialize;
-    t.mock.method(library, "Initialize", function(options = {})
+    t.mock.method(library, "Initialize", function({ library: given = {}, ...more } = {})
     {
-        return start.call(this, { configuration, ...options });
+        return start.call(this, { ...settings, callbackManThreadCount: 1, ...more, library: { ...sections, ...given } });
     });
     const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
     Object.assign(blue, { resMan: owners.resMan, paths: owners.paths, os: owners.os });
@@ -84,7 +84,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
         Object.assign(blue, previous);
     });
     if (initialize) {
-        await library.Initialize({ canvas });
+        await library.Initialize({ library: { canvas } });
         assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
     }
     return { library, owners };
@@ -207,7 +207,7 @@ test("startup failure preserves installed policy until explicit shutdown; later 
         if (name === "CjsLibrarySettings") throw new Error("startup tick failure");
         return register.call(this, object, name);
     });
-    await assert.rejects(library.Initialize({ canvas: {} }), /startup tick failure/);
+    await assert.rejects(library.Initialize({ library: { canvas: {} } }), /startup tick failure/);
     assert.equal(install.mock.callCount(), 1, "policy is installed before Blue and Library ticks");
     assert.notEqual(library.backend.al, null, "startup failure does not roll back backend ownership");
     await library.Shutdown();

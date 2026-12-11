@@ -25,7 +25,7 @@ function fixture(t)
     try { await cjs.Shutdown(); }
     finally { Object.assign(blue, previous); }
   });
-  return {events, options:{callbackMan:{useWorkers:false}}};
+  return {events, options:{callbackManUseWorkers:false}};
 }
 
 test("fileSources validation accepts plain rows and copying detaches their arrays", () =>
@@ -50,8 +50,8 @@ test("malformed fileSources fail before backend acquisition or registration", as
     {res:[{root:"https://bytes.example/", indices:["relative.txt"]}]},
     {"invalid key":[{root:"https://bytes.example/"}]}, {http:[{root:"https://bytes.example/"}]}])
   {
-    await assert.rejects(cjs.Initialize({fileSources}), TypeError);
-    await assert.rejects(cjs.AcquireBackend({fileSources}), TypeError);
+    await assert.rejects(cjs.Initialize({library:{fileSources}}), TypeError);
+    await assert.rejects(cjs.AcquireBackend({library:{fileSources}}), TypeError);
   }
   assert.equal(acquire.mock.callCount(), 0);
   assert.equal(register.mock.callCount(), 0);
@@ -61,7 +61,7 @@ test("AcquireBackend accepts fileSources without loading indices or registering 
 {
   const {events, options} = fixture(t);
   const request = t.mock.method(globalThis, "fetch", () => assert.fail("backend acquisition must not load files"));
-  await cjs.AcquireBackend({...options, fileSources:{res:[{root:"https://bytes.example/", indices:["https://indices.example/a.txt"]}]}});
+  await cjs.AcquireBackend({...options, library:{fileSources:{res:[{root:"https://bytes.example/", indices:["https://indices.example/a.txt"]}]}}});
   assert.equal(blue.paths._resFileSystems.length, 0);
   assert.deepEqual(events, []);
   assert.equal(request.mock.callCount(), 0);
@@ -90,10 +90,10 @@ test("Initialize composes ordered sources and awaits cross-origin indices before
     if (url === "https://bytes.example/root/Shard/New.bin") return new Response(Uint8Array.of(7,8));
     assert.fail(`Unexpected fixture request: ${url}`);
   });
-  await cjs.Initialize({...options, fileSources:{res:[
+  await cjs.Initialize({...options, library:{fileSources:{res:[
     {root:"https://override.example/root/"},
     {root:"https://bytes.example/root/", indices:["https://index-one.example/A.txt", "https://index-two.example/B.txt"]}
-  ]}});
+  ]}}});
   assert.deepEqual(events, ["index-one", "index-two", "blue", "sof", "audio", "character"]);
   const systems = blue.paths._resFileSystems;
   assert.equal(systems.length, 2);
@@ -111,8 +111,8 @@ test("unindexed source order stops at the first success and other protocols stay
   const {options} = fixture(t);
   const calls = [];
   t.mock.method(globalThis, "fetch", async url => { calls.push(url); return new Response(Uint8Array.of(3)); });
-  await cjs.Initialize({...options, fileSources:{res:[{root:"https://first.example/"}, {root:"https://second.example/"}],
-    app:[{root:"https://app.example/"}]}});
+  await cjs.Initialize({...options, library:{fileSources:{res:[{root:"https://first.example/"}, {root:"https://second.example/"}],
+    app:[{root:"https://app.example/"}]}}});
   assert.equal(blue.paths.FileExists("res:/a.bin"), false);
   assert.deepEqual(Array.from((await blue.paths.GetStreamFromPath("res:/a.bin", {accept:["bytes"]})).data), [3]);
   await blue.paths.GetStreamFromPath("app:/b.bin", {accept:["bytes"]});
@@ -124,7 +124,7 @@ test("missing startup index rejects before Blue and domain initialization", asyn
 {
   const {events, options} = fixture(t);
   t.mock.method(globalThis, "fetch", async () => new Response(null, {status:404}));
-  await assert.rejects(cjs.Initialize({...options, fileSources:{res:[{root:"https://bytes.example/", indices:["https://indices.example/missing.txt"]}]}}),
+  await assert.rejects(cjs.Initialize({...options, library:{fileSources:{res:[{root:"https://bytes.example/", indices:["https://indices.example/missing.txt"]}]}}}),
     /^Error: File index does not exist: https:\/\/indices.example\/missing.txt$/u);
   assert.deepEqual(events, []);
   assert.equal(blue.paths._resFileSystems.length, 0);

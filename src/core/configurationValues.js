@@ -30,9 +30,7 @@ function CopyConfigurationData(value)
 export function ValidateConfiguration(configuration)
 {
   const plain = value => value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
-  const options = new Set(["motherLode", "cacheSize", "autoPurgePolicy", "source", "mainThreadLoader",
-    "workerLoader", "useWorkerLoading", "maxConcurrentLoads", "maxPrepareTime", "maxAllowedInPrepareQueue",
-    "urgentResourceLoads"]);
+  const options = new Set(["motherLode", "autoPurgePolicy", "source", "mainThreadLoader", "workerLoader"]);
   if (!plain(configuration)) throw new TypeError("Configuration must contain named sections.");
   for (const [section, entries] of Object.entries(configuration))
   {
@@ -77,8 +75,6 @@ export function ValidateConfiguration(configuration)
             && (source.indices === undefined || (Array.isArray(source.indices) && source.indices.every(isFileSourceUrl))));
       else if (section === "paths") valid = !!BeClasses.DynamicCast(value, IBlueResFileSystem);
       else if (section === "outputs") valid = !!BeClasses.DynamicCast(value, ICjsBlueResOutput);
-      else if (section === "settings") valid = ["string", "boolean", "number"].includes(typeof value)
-        && (typeof value !== "number" || Number.isFinite(value));
       else if (section === "callbackModules") valid = typeof value === "string" && value !== "";
       else if (section === "effects")
       {
@@ -88,23 +84,8 @@ export function ValidateConfiguration(configuration)
         else if (key === "shaderModel") valid = typeof value === "string" && value !== "";
         else valid = false;
       }
-      else if (section === "callbackMan")
-      {
-        if (key === "useWorkers") valid = typeof value === "boolean";
-        else if (key === "threadCount") valid = Number.isInteger(value) && value >= 1 && value <= 32;
-        else if (key === "workerModule") valid = typeof value === "string" || value instanceof URL;
-        else if (key === "mainThreadTimeSlice") valid = typeof value === "number" && Number.isFinite(value) && value > 0;
-        else valid = false;
-      }
-      else if (section === "deviceResources")
-        valid = (key === "idleRule" || key === "sweepInterval") && typeof value === "number" && Number.isFinite(value) && value > 0;
-      else if (section === "resMan")
-      {
-        valid = options.has(key) && value !== undefined;
-        if (["cacheSize", "maxConcurrentLoads", "maxPrepareTime", "maxAllowedInPrepareQueue"].includes(key))
-          valid = typeof value === "number" && Number.isFinite(value) && value >= 0 && (key !== "maxConcurrentLoads" || value > 0);
-        if (["useWorkerLoading", "urgentResourceLoads"].includes(key)) valid = typeof value === "boolean";
-      }
+      else if (section === "callbackMan") valid = key === "workerModule" && (typeof value === "string" || value instanceof URL);
+      else if (section === "resMan") valid = options.has(key) && value !== undefined;
       if (!valid) throw new TypeError(`Invalid configuration entry: ${section}.${key}`);
     }
   }
