@@ -1616,7 +1616,7 @@ export class BlueResMan extends IBlueResMan
   {
     // BLUE_STATS_SCOPED_TIME (BlueResMan.cpp:656): the time in this call. Carbon's call loads; ours starts the load
     // and returns a promise, so the time is the call's, not the load's.
-    const stopwatch = new CcpStatisticsStopwatch(resManLoadObject);
+    const stopwatchStart = CcpStatisticsStopwatch.begin();
     try
     {
       resManLoadObjectCalls.Inc();
@@ -1631,7 +1631,7 @@ export class BlueResMan extends IBlueResMan
     }
     finally
     {
-      stopwatch.End();
+      CcpStatisticsStopwatch.end(resManLoadObject, stopwatchStart);
     }
   }
 

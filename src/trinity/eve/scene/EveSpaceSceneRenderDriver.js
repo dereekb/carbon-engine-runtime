@@ -1432,11 +1432,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       // TRINITY_STATS_SCOPED_TIME (cpp:763).
       const zone = TelemetryZone.begin(TrinityTelemetryCategory(), updateDynamicLightLists.GetName());
-      const stopwatch = new CcpStatisticsStopwatch(updateDynamicLightLists);
+      const stopwatchStart = CcpStatisticsStopwatch.begin();
       renderContext.SetReadOnlyDepth(true);
       lightManager.UpdateLists(offscreen.depth.Get(), renderContext);
       renderContext.SetReadOnlyDepth(false);
-      stopwatch.End();
+      CcpStatisticsStopwatch.end(updateDynamicLightLists, stopwatchStart);
       TelemetryZone.end(zone);
     }
 

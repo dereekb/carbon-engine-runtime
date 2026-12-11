@@ -172,7 +172,7 @@ export class Tr2TimelineController extends ITr2ActionController
     // Tr2TimelineController.cpp:59-60.
     g_ccpStatistics_controllerLinkCount.Inc();
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerLinkTime.GetName());
-    const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerLinkTime);
+    const stopwatchStart = CcpStatisticsStopwatch.begin();
 
     this.Unlink();
     this._owner = owner;
@@ -198,7 +198,7 @@ export class Tr2TimelineController extends ITr2ActionController
       handler.Link(this);
     }
 
-    stopwatch.End();
+    CcpStatisticsStopwatch.end(g_ccpStatistics_controllerLinkTime, stopwatchStart);
     TelemetryZone.end(zone);
   }
 
@@ -318,7 +318,7 @@ export class Tr2TimelineController extends ITr2ActionController
     // Tr2TimelineController.cpp:184-185.
     g_ccpStatistics_controllerUpdateCount.Inc();
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateTime.GetName());
-    const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateTime);
+    const stopwatchStart = CcpStatisticsStopwatch.begin();
 
     const simTime = blue.os.GetCurrentFrameTime();
     const dt = CcpTime.timeAsFloat(simTime - this._lastUpdateTime) * this.timeScale;
@@ -331,7 +331,7 @@ export class Tr2TimelineController extends ITr2ActionController
     {
       // cpp:225.
       const updateablesZone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateablesTime.GetName());
-      const updateablesStopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateablesTime);
+      const updateablesStopwatchStart = CcpStatisticsStopwatch.begin();
 
       const realTime = blue.os.GetActualTime();
       for (const updateable of this._updateables)
@@ -339,11 +339,11 @@ export class Tr2TimelineController extends ITr2ActionController
         updateable.Update(realTime, simTime);
       }
 
-      updateablesStopwatch.End();
+      CcpStatisticsStopwatch.end(g_ccpStatistics_controllerUpdateablesTime, updateablesStopwatchStart);
       TelemetryZone.end(updateablesZone);
     }
 
-    stopwatch.End();
+    CcpStatisticsStopwatch.end(g_ccpStatistics_controllerUpdateTime, stopwatchStart);
     TelemetryZone.end(zone);
   }
 

@@ -338,3 +338,16 @@ test("CanMeasureTimeWithStopwatch", async t =>
     assert.ok(e.GetValue() > 0.05, String(e.GetValue()));
     assert.ok(e.GetValue() < 0.25, String(e.GetValue()));
 });
+
+test("the stopwatch statics time a span without an object, as the instance does", async t =>
+{
+    const e = Entry(t, false, CST_TIME);
+    const start = CcpStatisticsStopwatch.begin();
+    assert.equal(typeof start, "number");
+    await new Promise(resolve => setTimeout(resolve, 100));
+    CcpStatisticsStopwatch.end(e, start);
+
+    e.Capture();
+    assert.ok(e.GetValue() > 0.05, String(e.GetValue()));
+    assert.ok(e.GetValue() < 0.25, String(e.GetValue()));
+});

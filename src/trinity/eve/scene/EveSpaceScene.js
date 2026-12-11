@@ -2030,7 +2030,7 @@ export class EveSpaceScene extends ITr2Scene
 
     // TRINITY_STATS_SCOPED_TIME (cpp:1497).
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), gatherDynamicLights.GetName());
-    const stopwatch = new CcpStatisticsStopwatch(gatherDynamicLights);
+    const stopwatchStart = CcpStatisticsStopwatch.begin();
 
     lightManager.SetShadowQuality(this.shadowQualitySetting, renderContext.GetRecordingFrameNumber());
     lightManager.Clear(renderContext);
@@ -2044,7 +2044,7 @@ export class EveSpaceScene extends ITr2Scene
 
     lightManager.ResolveLightData();
 
-    stopwatch.End();
+    CcpStatisticsStopwatch.end(gatherDynamicLights, stopwatchStart);
     TelemetryZone.end(zone);
   }
 
@@ -2069,7 +2069,7 @@ export class EveSpaceScene extends ITr2Scene
   {
     // TRINITY_STATS_SCOPED_TIME (cpp:1843), over the whole call, a scene without a manager included.
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), shLightingUpdateTime.GetName());
-    const stopwatch = new CcpStatisticsStopwatch(shLightingUpdateTime);
+    const stopwatchStart = CcpStatisticsStopwatch.begin();
     try
     {
       if (!this._shLightingManager) return 0;
@@ -2091,7 +2091,7 @@ export class EveSpaceScene extends ITr2Scene
     }
     finally
     {
-      stopwatch.End();
+      CcpStatisticsStopwatch.end(shLightingUpdateTime, stopwatchStart);
       TelemetryZone.end(zone);
     }
   }

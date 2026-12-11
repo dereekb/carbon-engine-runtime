@@ -298,7 +298,7 @@ export class RemoteFileCache extends IRoot
    */
   async GetStreamFromPath(resPath)
   {
-    const stopwatch = new CcpStatisticsStopwatch(remoteFileCacheGetStream);
+    const stopwatchStart = CcpStatisticsStopwatch.begin();
     try
     {
       remoteFileCacheGetStreamCount.Inc();
@@ -385,7 +385,7 @@ export class RemoteFileCache extends IRoot
     }
     finally
     {
-      stopwatch.End();
+      CcpStatisticsStopwatch.end(remoteFileCacheGetStream, stopwatchStart);
     }
   }
 

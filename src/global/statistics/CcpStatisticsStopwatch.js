@@ -5,12 +5,15 @@
  */
 
 /**
- * Times a span into an entry: made at its start, it adds the seconds since then to the entry at its end.
+ * Times a span into an entry: it adds the seconds from the span's start to its end. A hot path times one with
+ * `CcpStatisticsStopwatch.begin` and `end`, which make no object; the instance form keeps Carbon's shape.
  *
  * Carbon: CcpStatisticsStopwatch (core/include/CcpStatistics.h:171-191)
  *
- * @adapted JavaScript has no destructor at scope end: the span ends with `End()`. Timed by `performance.now()`, in
- *   milliseconds, where Carbon reads `CcpGetTimestamp` over its frequency.
+ * @adapted Carbon's stopwatch is a stack object, free to make and ended at scope end; JavaScript has neither, so a site
+ *   keeps the start as a number from `begin` and ends the span with `end` (or the instance's `End()`), in a
+ *   `finally` where it returns early or throws between the two. Timed by `performance.now()`, in milliseconds, where
+ *   Carbon reads `CcpGetTimestamp` over its frequency.
  */
 export class CcpStatisticsStopwatch
 {
@@ -38,5 +41,25 @@ export class CcpStatisticsStopwatch
     {
         const deltaInSeconds = (performance.now() - this._timestamp) / 1000;
         this._stat.Add__double(deltaInSeconds);
+    }
+
+    /**
+     * Starts a span without an object: its start, for `end` (h:175-178).
+     * @returns {number} The start, in `performance.now()` milliseconds.
+     */
+    static begin()
+    {
+        return performance.now();
+    }
+
+    /**
+     * Ends a span `begin` started: adds its seconds to the entry (h:180-186).
+     * @param {CcpStaticStatisticsEntry} stat The entry the span is added to.
+     * @param {number} start What `begin` returned.
+     * @returns {void}
+     */
+    static end(stat, start)
+    {
+        stat.Add__double((performance.now() - start) / 1000);
     }
 }
