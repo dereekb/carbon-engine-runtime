@@ -148,7 +148,7 @@ function unknownWarnings(operation)
     {
         CcpLog.UnregisterLogEcho(sink);
     }
-    return messages.filter(message => message.includes("unknown key"));
+    return messages.filter(message => message.startsWith("GraphUpdater: unknown "));
 }
 
 const graph = blue.classes.graph;
@@ -351,7 +351,7 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.privateOnly, untouched);
     });
 
-    test(`${target}: structure unknown keys reject before equality, clear or append`, t =>
+    test(`${target}: strict, structure unknown keys reject before equality, clear or append`, t =>
     {
         const owner = new KeyStructure(), row = new KeyRow();
         row.amount = 4;
@@ -360,7 +360,7 @@ for (const target of [ "values", "json" ])
         const clear = t.mock.method(BlueStructureList.prototype, "PyClear");
         const append = t.mock.method(BlueStructureList.prototype, "Append");
         const same = t.mock.method(GraphUpdater, "_SameValues");
-        assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 4, unknownField: 1 }] }, options));
+        assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 4, unknownField: 1 }] }, strict));
         assert.equal(same.mock.callCount(), 0, "record-key validation precedes equality");
         assert.equal(clear.mock.callCount(), 0);
         assert.equal(append.mock.callCount(), 0);
@@ -370,7 +370,23 @@ for (const target of [ "values", "json" ])
     test(`${target}: structure amount is not its layout field name`, () =>
     {
         const owner = new KeyStructure();
-        assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 2, amount: 3 }] }, options), "amount");
+        assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 2, amount: 3 }] }, strict), "amount");
+    });
+
+    test(`${target}: a structure record's unknown key is warned and left out, so an equal record changes nothing`, () =>
+    {
+        const owner = new KeyStructure(), row = new KeyRow();
+        row.amount = 4;
+        owner.rows.Append(row);
+        const held = owner.rows.GetAt(0);
+        assert.deepEqual(unknownWarnings(() =>
+            assert.equal(graph.SetValues(owner, { rows: [{ wireValue: 4, unknownField: 1 }] }, options), false)),
+        [ "GraphUpdater: unknown structure key unknownField" ]);
+        assert.equal(owner.rows.GetAt(0), held);
+        assert.deepEqual(unknownWarnings(() =>
+            assert.equal(graph.SetValues(owner, { rows: [{ wireValue: 6, unknownField: 1 }] }, options), true)),
+        [ "GraphUpdater: unknown structure key unknownField" ]);
+        assert.equal(owner.rows.GetAt(0).amount, 6);
     });
 
     test(`${target}: structure _type names the item class or is refused`, () =>

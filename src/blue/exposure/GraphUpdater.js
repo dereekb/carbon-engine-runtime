@@ -748,10 +748,23 @@ export class GraphUpdater
     for (const key of Object.keys(values))
     {
       if (GRAPH_RESERVED_KEYS.has(key) || rows.some(entry => (entry.index >= 0 ? entry.key : entry.name) === key)) continue;
-      const message = `GraphUpdater: unknown key ${key} for ${info.classId}`;
-      if (this._isStrict) throw new TypeError(message);
-      CcpLog.CCP_LOGWARN("%s", message);
+      this._ReportUnknownKey(`GraphUpdater: unknown key ${key} for ${info.classId}`);
     }
+  }
+
+  /**
+   * Reports an unknown key: logged as a warning, or thrown when `_isStrict`; the caller skips the key.
+   *
+   * Carbon: YamlReader::ReportWarning (blue/src/YamlReader.cpp:383-394).
+   *
+   * @param {string} message The message, naming the key.
+   * @returns {void}
+   * @throws {TypeError} When `_isStrict`.
+   */
+  _ReportUnknownKey(message)
+  {
+    if (this._isStrict) throw new TypeError(message);
+    CcpLog.CCP_LOGWARN("%s", message);
   }
 
   /**
@@ -1305,7 +1318,8 @@ export class GraphUpdater
    * the walk makes keeps the rows its constructor put there and has the records appended after them, its notify off,
    * as DictReader::ReadStructureList reads into a new object (DictReader.cpp:533-654; CE-240).
    * Values retain Carbon's script route (BlueStructureList.h:271-288); JSON uses each declared field's JSON pair.
-   * @adapted Graph rejects unknown structure field names before equality and mutation; converter bodies are unchanged.
+   * @adapted a record's key that names no field is reported (`_ReportUnknownKey`: a warning, or thrown when strict) and
+   *   left out, before equality and mutation; converter bodies are unchanged.
    * @adapted A record may carry `_type`, which must name the list's item class (rule 3); it is taken off before the
    *   comparison and the converters, which read only the definition's members.
    *
@@ -1313,7 +1327,7 @@ export class GraphUpdater
    * @param {object[]} values Its script or JSON records.
    * @param {boolean} [created=false] Whether the list belongs to an object this walk made.
    * @returns {boolean} Whether its records changed.
-   * @throws {TypeError} When a record's `_type` names another class, or it holds a key that is not a field.
+   * @throws {TypeError} When a record's `_type` names another class, or, when strict, it holds a key that is not a field.
    */
   _UpdateStructureList(list, values, created = false)
   {
@@ -1328,8 +1342,9 @@ export class GraphUpdater
       {
         for (const key of Object.keys(record))
         {
-          if (!fields.some(field => field.name === key))
-            throw new TypeError(`GraphUpdater: unknown structure key ${key}`);
+          if (fields.some(field => field.name === key)) continue;
+          this._ReportUnknownKey(`GraphUpdater: unknown structure key ${key}`);
+          delete record[key];
         }
       }
       records.push(record);
