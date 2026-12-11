@@ -33,7 +33,7 @@ import { num } from "#math/num";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { PixelFormat, ShaderType } from "#consts/render-context";
+import { PixelFormat, ShaderType, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2LightFlags } from "#consts/graphics";
 import { ShadowQuality } from "../../generated/trinityCore/enums.js";
 import { LightingQuality, ReflectionQuality } from "./enums.js";
@@ -406,6 +406,22 @@ export class Tr2LightManager extends Tr2DeviceResource
   GetLightingQuality()
   {
     return this._lightingQuality;
+  }
+
+  /**
+   * Carbon GetShadowMapAtlas (cpp:804-807): the point and spot light shadow atlas, a temp depth texture of the pool,
+   * square at the atlas settings' actualTextureSize.
+   *
+   * @implemented
+   * @param {import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").Tr2GpuResourcePool} gpuResourcePool The driver's pool.
+   * @returns {import("../Tr2GpuResourcePool/GpuResourceHandle.js").GpuResourceHandle} The borrowed atlas.
+   * @carbon
+   */
+  GetShadowMapAtlas(gpuResourcePool)
+  {
+    const size = this._shadowMap.atlasSettings.actualTextureSize;
+    return gpuResourcePool.GetTempTexture__WidthHeight("EveSpaceSceneDynamicShadowMap", size, size, PixelFormat.PIXEL_FORMAT_D32_FLOAT,
+      Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE);
   }
 
   /**
