@@ -295,12 +295,16 @@ test("the back buffer reads out as Carbon's Tr2TextureAL does: its description, 
   assert.deepEqual([ desc.GetWidth(), desc.GetHeight(), desc.GetTrueMipCount(), desc.GetFormat() ],
     [ 64, 32, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM ]);
   assert.equal(target.IsValid(), false, "no frame's canvas texture yet");
-  assert.equal(target.CreateReadback(Tr2TextureSubresource.create__MipLevel(0), al), null);
+  const empty = target.CreateReadback(Tr2TextureSubresource.create__MipLevel(0), al);
+  assert.equal(empty.IsValid(), false, "an empty Tr2ReadbackAL, as Tr2TextureAL answers without a texture");
+  empty.Destruct();
 
   const frame = target.AcquireFrame();
   assert.equal(target.IsValid(), true);
   const readback = target.CreateReadback(Tr2TextureSubresource.create__MipLevel(0), al);
-  assert.ok(readback);
+  assert.equal(readback.IsValid(), true);
+  readback.Destruct();
+  assert.equal(readback.IsValid(), false, "its owner ends it, as Tr2HostBitmap does");
   assert.equal(copies.length, 1, "the copy is encoded before anything awaits");
   assert.equal(copies[0].source.texture, frame.texture, "this frame's canvas texture");
   assert.equal(copies[0].destination.bytesPerRow, 256, "64 pixels of four bytes, rows aligned to 256");

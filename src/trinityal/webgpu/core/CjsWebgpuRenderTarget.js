@@ -41,6 +41,7 @@ import { meta } from "#schema";
 import { CjsWebgpuDevice } from "../CjsWebgpuDevice.js";
 import { CreateTextureReadback } from "../CjsWebgpuTextureAL.js";
 import { RenderContextALOf } from "../../renderContextAL.js";
+import { Tr2ReadbackAL } from "../../Tr2ReadbackAL/Tr2ReadbackAL.js";
 import { PixelFormat, TextureType } from "#consts/render-context";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 
@@ -236,20 +237,21 @@ export class CjsWebgpuRenderTarget
   }
 
   /**
-   * Copies this frame's canvas texture into a readback, as `Tr2TextureAL::CreateReadback` does for a texture. The copy
+   * Copies this frame's canvas texture into a readback, as `Tr2TextureAL::CreateReadback` does for a texture: the
+   * backend readback in the `Tr2ReadbackAL` that owns it, empty without a frame or for a region outside it. The copy
    * is encoded before anything awaits, so it reads the frame the canvas texture belongs to.
    *
    * @param {Tr2TextureSubresource} region One subresource of the description.
    * @param {object} renderContext The render context the copy is issued on.
-   * @returns {object|null} The readback, or null without a frame or for a region outside it.
+   * @returns {Tr2ReadbackAL} The readback; its owner ends it with `Destruct`.
    */
   CreateReadback(region, renderContext)
   {
     const al = RenderContextALOf(renderContext);
-    if (!this.IsValid() || !al.IsValid()) return null;
     const desc = this.GetDesc();
-    if (!region.IsValidForBitmap(desc) || !region.IsSingleSubresource()) return null;
-    return CreateTextureReadback(this._frame.texture, desc, region, al, this._webgpu);
+    const copies = this.IsValid() && al.IsValid() && region.IsValidForBitmap(desc) && region.IsSingleSubresource();
+    return new Tr2ReadbackAL({ implementation: copies
+      ? CreateTextureReadback(this._frame.texture, desc, region, al, this._webgpu) : null });
   }
 
   /**
