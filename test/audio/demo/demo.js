@@ -13,15 +13,21 @@
 //   EffectListPanel  the searchable effect list on the left
 //   DemoApp          CjsAudioMan wiring, enablement, and the frame loop
 
-import { blue } from "../../../npm/dist/blue/index.js";
+import { blue, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
 import {
     CjsAudioMan,
+    audioMetadataFromSoundbanksInfo,
+    CjsWebAudioSoundEngine,
     CjsMusicEngine,
 } from "../../../npm/dist/audio/index.js";
 import { CjsAudioMediaProvider } from "./CjsAudioMediaProvider.js";
 import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
 import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
 import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
+
+import { BufferRes } from "../../../npm/dist/blue/resman/BufferRes.js";
+import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
+import { readHircListing } from "../../../npm/dist/resource/formats/bnk/core/helpers.js";
 
 // One acoustic scale everywhere: world units -> panner units.
 const ACOUSTIC_SCALE = 1 / 150;
@@ -4720,6 +4726,118 @@ class DemoApp
 
 
 /**
+ * Supplied-bank metadata proof, selected by ?bank-proof=<host configuration URL>.
+ * The host supplies matching build/name metadata and stored addressed bank URLs.
+ * Missing stored files fail; this branch never substitutes a logical download route.
+ * Requests skip DATA chunks; this proof requires previously verified stored 206
+ * responses. Generic BufferRes can accept a whole-file 200 fallback elsewhere.
+ * No AudioContext, prepared audio library or playback is involved.
+ * @param {string} configurationPath Host JSON: build, eventName, namesPath, common
+ * and media records. Each bank record supplies name, path and byteLength.
+ * @returns {Promise<object>} Displayed event and ordered media IDs.
+ */
+async function RunBankEventProof(configurationPath)
+{
+    const status = document.getElementById("sfxStatus");
+    status.textContent = "Reading supplied stored bank metadata (no playback)...";
+    const rangeResponses = [];
+    blue.paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({ fetch: async (url, init) =>
+    {
+        const response = await globalThis.fetch(url, init);
+        const requestRange = new Headers(init?.headers).get("Range");
+        if (requestRange) rangeResponses.push({ url: String(url), requestRange,
+            status: response.status, contentRange: response.headers.get("Content-Range") });
+        return response; // Observe headers only; the existing filesystem consumes and validates the body.
+    } }));
+    blue.resMan.RegisterExtension("bnkraw", BufferRes, { Format: CjsBnkFormat });
+    await blue.Initialize();
+
+    const configuration = JSON.parse(new TextDecoder().decode(await blue.resMan.ReadResource(configurationPath)));
+    const { eventName } = configuration;
+
+    // The host-only suffix leaves the normal .bnk AudioBufferRes route intact.
+    // Addressed store URLs have no extension, so the existing ext override is explicit.
+    async function read(path, offset, byteLength)
+    {
+        const firstResponse = rangeResponses.length;
+        const requestPath = `${path}?offset=${offset}&byteLength=${byteLength}`;
+        const resource = blue.resMan.GetResource(requestPath, { ext: "bnk", ex: "raw" });
+        if (!resource) throw new Error("No resource factory for " + requestPath);
+        // Ready queues any revival before Wait pumps this one-shot branch's resource work.
+        await Promise.all([blue.resMan.Ready(resource), blue.resMan.Wait()]);
+        const bytes = new Uint8Array(await resource.GetBytes());
+        const records = rangeResponses.slice(firstResponse);
+        if (records.length !== 1) throw new Error("Proof requires one recorded response per bank interval");
+        const record = records[0];
+        const coverage = /^bytes (\d+)-(\d+)\/(\d+)$/u.exec(record.contentRange ?? "");
+        if (record.url !== path || record.requestRange !== `bytes=${offset}-${offset + byteLength - 1}`
+            || record.status !== 206 || !coverage) throw new Error("Proof requires a recorded 206 bank interval");
+        const [start, end, total] = coverage.slice(1).map(Number);
+        if (start !== offset || end !== offset + byteLength - 1 || bytes.byteLength !== end - start + 1)
+            throw new Error("Proof resource bytes do not match the recorded response interval");
+        // CjsBlueResFileSystemFetch validates actual 206 body length before returning these resource bytes.
+        Object.assign(record, { start, end, total, requestedStart: offset,
+            requestedEnd: offset + byteLength - 1, resourceByteLength: bytes.byteLength });
+        return bytes;
+    }
+
+    async function objects(path, size)
+    {
+        let version = null;
+        for (let offset = 0; offset + 8 <= size;)
+        {
+            const header = await read(path, offset, 8);
+            const tag = String.fromCharCode(...header.subarray(0, 4));
+            const length = new DataView(header.buffer, header.byteOffset, 8).getUint32(4, true);
+            if (offset + 8 + length > size) throw new Error("Truncated bank chunk " + tag);
+            if (tag === "BKHD")
+            {
+                const body = await read(path, offset + 8, 4);
+                version = new DataView(body.buffer, body.byteOffset, 4).getUint32(0, true);
+            }
+            if (tag === "HIRC")
+            {
+                if (version === null) throw new Error("HIRC precedes BKHD");
+                const body = await read(path, offset + 8, length);
+                return readHircListing(body, 0, body.byteLength, version);
+            }
+            offset += 8 + length; // Skip DATA, DIDX and other bodies without acquiring them.
+        }
+        throw new Error("Bank has no HIRC listing");
+    }
+
+    const names = JSON.parse(new TextDecoder().decode(await blue.resMan.ReadResource(
+        configuration.namesPath,
+    )));
+    const event = audioMetadataFromSoundbanksInfo(names).Events[eventName];
+    if (!event) throw new Error("Unknown bank event name: " + eventName);
+    const backend = new CjsWebAudioSoundEngine();
+    try
+    {
+        const commonObjects = await objects(configuration.common.path, configuration.common.byteLength);
+        const mediaObjects = await objects(configuration.media.path, configuration.media.byteLength);
+        backend._RegisterBank(configuration.common.name, commonObjects);
+        backend._RegisterBank(configuration.media.name, mediaObjects);
+        const mediaIDs = backend._ResolveBankEvent(event.eventID);
+        backend.UnloadBank(configuration.media.name);
+        let unloadError = null;
+        try { backend._ResolveBankEvent(event.eventID); }
+        catch (error) { unloadError = error.message; }
+        if (!unloadError?.startsWith("Missing loaded bank object ")) throw new Error("Media-bank unload did not remove the target");
+        backend._RegisterBank(configuration.media.name, mediaObjects);
+        if (JSON.stringify(backend._ResolveBankEvent(event.eventID)) !== JSON.stringify(mediaIDs)) throw new Error("Reload changed the ordered media IDs");
+        const result = { build: configuration.build, eventName, eventID: event.eventID, mediaIDs, unloadError, rangeResponses };
+        status.textContent = JSON.stringify(result) + " (supplied HIRC; no playback)";
+        return result;
+    }
+    finally
+    {
+        backend.ClearBanks();
+    }
+}
+
+
+/**
  * Builds the demo against its libraries.
  *
  * EXPORTED RATHER THAN RUN AT IMPORT, as the WebGPU demo is, because `node --test`
@@ -4730,6 +4848,9 @@ class DemoApp
  */
 export async function RunDemo()
 {
+    const bankProof = new URLSearchParams(globalThis.location?.search ?? "").get("bank-proof");
+    if (bankProof) return RunBankEventProof(bankProof);
+
     const [ audioLibrary, jukeboxLibrary ] = await Promise.all([
         AudioLibrary.Load(),
         JukeboxLibrary.Load(),

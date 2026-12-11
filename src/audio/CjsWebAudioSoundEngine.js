@@ -97,6 +97,9 @@ const SPATIAL_POSE_TIME_CONSTANT_SECONDS = 0.005;
 })
 export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 {
+    /** Typed HIRC objects owned by each explicitly registered bank. */
+    _bankObjects = new Map();
+
     _context = null;
 
     _initialized = false;
@@ -1765,15 +1768,73 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         callback?.(true);
     }
 
-    /** Virtual unload. */
+    /** Drops supplied typed objects for a bank; catalog-only unload still completes. */
     UnloadBank(name, callback)
     {
+        this._bankObjects.delete(name.toLowerCase());
         callback?.();
     }
 
-    /** Virtual clear. */
+    /** Drops every registered bank's typed objects. */
     ClearBanks()
     {
+        this._bankObjects.clear();
+    }
+
+    /**
+     * Registers already parsed HIRC objects; this does not acquire bank bytes.
+     * @param {string} name Bank name.
+     * @param {object[]} objects Existing typed HIRC reader entries.
+     * @returns {void}
+     */
+    _RegisterBank(name, objects)
+    {
+        this._bankObjects.set(name.toLowerCase(), new Map(objects.map(object => [ object.id, object ])));
+    }
+
+    /**
+     * Finds one unambiguous object across loaded bank sets.
+     * @param {number} id HIRC object ID.
+     * @returns {object} Typed object.
+     */
+    _FindBankObject(id)
+    {
+        let found = null;
+        for (const bank of this._bankObjects.values())
+        {
+            if (!bank.has(id)) continue;
+            if (found !== null) throw new Error(`Ambiguous loaded bank object ${id}`);
+            found = bank.get(id);
+        }
+        if (found === null) throw new Error(`Missing loaded bank object ${id}`);
+        return found;
+    }
+
+    /**
+     * Resolves only direct Play actions to ordered media IDs, without playback.
+     * @param {number} eventID Existing typed Event ID.
+     * @returns {number[]} Source/media IDs in authored action order.
+     */
+    _ResolveBankEvent(eventID)
+    {
+        const event = this._FindBankObject(eventID);
+        if (event.type !== 4) throw new Error(`Unsupported loaded bank event ${eventID}`);
+        const media = [];
+        for (const id of event.actionIds)
+        {
+            const action = this._FindBankObject(id);
+            if (action.type !== 3 || action.actionType !== 0x0403)
+            {
+                throw new Error(`Unsupported loaded bank action ${id}`);
+            }
+            const sound = this._FindBankObject(action.targetId);
+            if (sound.type !== 2 || (sound.pluginId & 0x0f) !== 1)
+            {
+                throw new Error(`Unsupported loaded bank target ${action.targetId}`);
+            }
+            media.push(sound.sourceId);
+        }
+        return media;
     }
 
     /** WebAudio renders continuously; the tick drives music-engine lookahead scheduling. */
@@ -2084,6 +2145,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     Term()
     {
         this.StopAll();
+        this.ClearBanks();
         this.SetMusicEngine(null);
         for (const gameObjID of [ ...this._emitterNodes.keys() ])
         {

@@ -399,7 +399,7 @@ export function readMediaIndex(bytes, dataOffset, size)
  * @param {number} bankVersion BKHD bank version.
  * @returns {BnkHircEntry[]} The objects read before the listing ends or runs short.
  */
-function readHircListing(bytes, dataOffset, size, bankVersion)
+export function readHircListing(bytes, dataOffset, size, bankVersion)
 {
     const entries = [];
     if (size < 4) return entries;
