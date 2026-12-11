@@ -53,8 +53,11 @@ Owned elsewhere:
 
 ## SFX program playback
 
-`CjsSfxEngine` resolves an installed `sfx` program into selections;
-`CjsWebAudioSoundEngine` schedules its actions and owns the voices. The document
+`CjsSfxEngine` is constructed with defaults, then the installing owner calls
+`Initialize(graph, random)` before resolving an installed `sfx` program. Each
+replacement library receives a fresh interpreter; its history, continuation
+tokens and selection journal stay together. A stateless helper constructs leaf
+records. `CjsWebAudioSoundEngine` schedules the actions and owns the voices. The document
 shape and the per-kind validation rules live in `library/README.md`.
 
 **Scheduling.** Every delayed action (Stop, Pause, Resume, property setters,

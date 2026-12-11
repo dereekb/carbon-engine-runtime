@@ -382,12 +382,13 @@ export class CjsAudioMan
             "Audio library replaced during media acquisition",
         );
         this._library = installed;
-        this._sfxEngine = installed.sfx
-            ? new CjsSfxEngine({
-                graph: installed.sfx,
-                random: this._random,
-            })
-            : null;
+        const sfxEngine = installed.sfx ? new CjsSfxEngine() : null;
+
+        if (sfxEngine)
+        {
+            sfxEngine.Initialize(installed.sfx, this._random);
+        }
+        this._sfxEngine = sfxEngine;
         this._system = new CjsAudioSystem({
             ...this._systemOptions,
             createContext: () =>

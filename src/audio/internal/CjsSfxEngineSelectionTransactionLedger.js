@@ -23,13 +23,15 @@ export class CjsSfxEngineSelectionTransactionLedger
 
     _shufflePools = null;
 
-    /** Creates a ledger over the engine's mutable selection state maps. */
-    constructor({
-        randomHistory,
-        shufflePools,
-        sequencePositions,
-        continuousSequencePositions,
-    })
+    /**
+     * Attaches the fresh journal to its interpreter's existing state maps.
+     * @param {Map} randomHistory Per-container random history.
+     * @param {Map} shufflePools Per-container remaining shuffle children.
+     * @param {Map} sequencePositions Step-sequence cursors.
+     * @param {Map} continuousSequencePositions Persistent continuous cursors.
+     * @returns {void}
+     */
+    Initialize(randomHistory, shufflePools, sequencePositions, continuousSequencePositions)
     {
         this._randomHistory = randomHistory;
         this._shufflePools = shufflePools;

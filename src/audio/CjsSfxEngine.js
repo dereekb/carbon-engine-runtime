@@ -5,6 +5,7 @@ import { meta } from "#schema";
 // for the optional authored SFX program installed with one audio library.
 // It selects media identities only; CjsAudioMan retains ownership of delivery
 // and decode, while CjsWebAudioSoundEngine owns Web Audio voices.
+import { createSfxLeafSelection } from "./internal/sfxLeafSelection.js";
 import { CjsSfxEngineSelectionTransactionLedger } from "./internal/CjsSfxEngineSelectionTransactionLedger.js";
 import { evaluateWwiseInterpolation } from "./internal/wwiseCurve.js";
 import { CjsSfxEngineRtpcOverlayControls } from "./internal/CjsSfxEngineRtpcOverlayControls.js";
@@ -93,9 +94,14 @@ export class CjsSfxEngine
     _busVoiceVolumeTargets = new Set();
 
     /**
-     * Creates an interpreter for an installed, validated SFX graph.
+     * Initializes a fresh interpreter with an installed, validated SFX graph.
+     * Construction sets defaults only; the installing owner calls this before use.
+     * A replacement library receives a new interpreter, not reinitialization.
+     * @param {object} graph Installed SFX graph.
+     * @param {Function} random Selection random source.
+     * @returns {void}
      */
-    constructor({ graph, random = carbonRandom.host } = {})
+    Initialize(graph, random = carbonRandom.host)
     {
         if (!graph || typeof graph !== "object" || Array.isArray(graph))
         {
@@ -108,14 +114,13 @@ export class CjsSfxEngine
 
         this._graph = graph;
         this._random = random;
-        this._selectionLedger =
-            new CjsSfxEngineSelectionTransactionLedger({
-                randomHistory: this._randomHistory,
-                shufflePools: this._shufflePools,
-                sequencePositions: this._sequencePositions,
-                continuousSequencePositions:
-                    this._continuousSequencePositions,
-            });
+        this._selectionLedger = new CjsSfxEngineSelectionTransactionLedger();
+        this._selectionLedger.Initialize(
+            this._randomHistory,
+            this._shufflePools,
+            this._sequencePositions,
+            this._continuousSequencePositions,
+        );
         for (const program of Object.values(graph.programs ?? {}))
         {
             for (const action of program ?? [])
@@ -990,84 +995,18 @@ export class CjsSfxEngine
                 0,
                 terms.initialDelayMs + rtpcInitialDelayMs,
             );
-            const selection = {
-                ...(node.type === "sound"
-                    ? { mediaID: String(node.mediaId) }
-                    : {
-                        silenceDurationMs: Number(node.durationMs),
-                    }),
-                busRouteNodeId: String(edge.nodeId),
+            const selection = createSfxLeafSelection(node, edge.nodeId, terms, {
+                rtpcCurves,
+                stateProperties,
+                dynamicPitch,
                 matchIds,
-                ...(node.outputBusId === undefined
-                    ? {}
-                    : {
-                        busPathIds: node.busPathIds.map(String),
-                        ...(node.busPathIds.some(value =>
-                            this._busVoiceVolumeTargets.has(String(value)))
-                            ? { busVoiceVolumeActionControlled: true }
-                            : {}),
-                        ...(node.authoredBusVolumeDb === undefined
-                            ? {}
-                            : {
-                                authoredBusVolumeDb: Number(
-                                    node.authoredBusVolumeDb,
-                                ),
-                            }),
-                        ...(node.authoredBusMakeUpGainDb === undefined
-                            ? {}
-                            : {
-                                authoredBusMakeUpGainDb: Number(
-                                    node.authoredBusMakeUpGainDb,
-                                ),
-                            }),
-                        ...(node.authoredOutputBusVolumeDb === undefined
-                            ? {}
-                            : {
-                                authoredOutputBusVolumeDb: Number(
-                                    node.authoredOutputBusVolumeDb,
-                                ),
-                            }),
-                    }),
-                loop: node.type === "timed-silence" ? false : node.loop,
-                ...(node.playCount === undefined
-                    ? {}
-                    : { playCount: node.playCount }),
-                ...(node.spatial === undefined
-                    ? {}
-                    : { spatial: node.spatial }),
-                ...(node.dryVolumeCurve === undefined
-                    ? {}
-                    : { dryVolumeCurve: node.dryVolumeCurve }),
-                ...(node.sourceEffects === undefined
-                    ? {}
-                    : { sourceEffects: node.sourceEffects }),
-                ...(node.voiceLimit === undefined
-                    ? {}
-                    : { voiceLimit: node.voiceLimit }),
-                gainDb: terms.gainDb,
-                gainCurves: [ ...terms.gainCurves ],
-                ...(rtpcCurves.length ? { rtpcCurves } : {}),
-                ...(stateProperties.length ? { stateProperties } : {}),
-                ...(dynamicPitch
-                    ? {
-                        authoredPlaybackRate: node.playbackRate ?? 1,
-                        pitchCents: terms.pitchCents,
-                    }
-                    : {}),
-                ...(hasLowPass ? { lowPass: terms.lowPass } : {}),
-                ...(hasHighPass ? { highPass: terms.highPass } : {}),
-                ...(terms.delayMs + initialDelayMs > 0
-                    ? {
-                        delayMs: terms.delayMs + initialDelayMs,
-                    }
-                    : {}),
-                ...(terms.fadeInMs > 0
-                    ? {
-                        fadeInMs: terms.fadeInMs,
-                        fadeCurve: terms.fadeCurve,
-                    }
-                    : {}),
-            };
+                hasLowPass,
+                hasHighPass,
+                initialDelayMs,
+                busVoiceVolumeActionControlled: node.outputBusId !== undefined
+                    && node.busPathIds.some(value =>
+                        this._busVoiceVolumeTargets.has(String(value))),
+            });
 
             AUTHORED_PITCH.set(selection, {
                 playbackRate: node.playbackRate ?? 1,

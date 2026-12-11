@@ -2440,8 +2440,8 @@ test("listener realization retries when a backend arrives after placement", () =
 test("temporary culling preserves authored per-object SFX container state", () =>
 {
   const log = [];
-  const sfx = new CjsSfxEngine({
-    graph: {
+  const sfx = new CjsSfxEngine();
+  sfx.Initialize({
       schemaVersion: 2,
       events: {
         step: [ { nodeId: "1" } ],
@@ -2458,8 +2458,7 @@ test("temporary culling preserves authored per-object SFX container state", () =
         "2": { type: "sound", mediaId: "10" },
         "3": { type: "sound", mediaId: "11" },
       },
-    },
-  });
+    });
   const system = new CjsAudioSystem({
     createContext: () => FakeContext(log),
     releaseGameObj: gameObjID => sfx.ReleaseGameObj(gameObjID),

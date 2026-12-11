@@ -1378,9 +1378,8 @@ function ProgramVoiceResult(program, duration = 1)
 
 function ContinuousSwitchHarness({ loadBuffer, continueProgram } = {})
 {
-  const engine = new CjsSfxEngine({
-    graph: ContinuousSwitchGraph(),
-  });
+  const engine = new CjsSfxEngine();
+  engine.Initialize(ContinuousSwitchGraph());
   return {
     engine,
     ...Harness({
@@ -1616,7 +1615,8 @@ test("Continuous Switch replaces a pending reservation for the same capped Sound
     maxInstances: 1,
     behavior: "reject-newest",
   };
-  const engine = new CjsSfxEngine({ graph });
+  const engine = new CjsSfxEngine();
+  engine.Initialize(graph);
   const { backend, context, emitter } = Harness({
     resolveSfxProgram: (_eventID, eventName, controls) =>
       engine.ResolveProgram(eventName, controls),
@@ -1892,7 +1892,8 @@ test("rapid Continuous Switch changes discard stale route loads", async () =>
 
 test("malformed Continuous Switch continuation settles a dormant session", async () =>
 {
-  const engine = new CjsSfxEngine({ graph: ContinuousSwitchGraph() });
+  const engine = new CjsSfxEngine();
+  engine.Initialize(ContinuousSwitchGraph());
   const { backend, context, emitter, finished } = Harness({
     resolveSfxProgram: (_eventID, eventName, controls) =>
       engine.ResolveProgram(eventName, controls),
@@ -1928,8 +1929,8 @@ test("malformed Continuous Switch continuation settles a dormant session", async
 
 test("Continuous Switch sessions crossfade, remain dormant, and stop by container", async () =>
 {
-  const engine = new CjsSfxEngine({
-    graph: {
+  const engine = new CjsSfxEngine();
+  engine.Initialize({
       schemaVersion: 2,
       events: {
         start_switch: [ { nodeId: "1" } ],
@@ -1974,8 +1975,7 @@ test("Continuous Switch sessions crossfade, remain dormant, and stop by containe
         "3": { type: "sound", mediaId: "200", loop: false },
         "4": { type: "silence" },
       },
-    },
-  });
+    });
   const loadBuffer = async (
     _eventID,
     _eventName,
@@ -2077,8 +2077,8 @@ test("Continuous Switch sessions recover from missing and stale route loads", as
 {
   const pendingB = Deferred();
   let pendingBResult = null;
-  const engine = new CjsSfxEngine({
-    graph: {
+  const engine = new CjsSfxEngine();
+  engine.Initialize({
       schemaVersion: 2,
       events: {
         live_switch: [ { nodeId: "1" } ],
@@ -2109,8 +2109,7 @@ test("Continuous Switch sessions recover from missing and stale route loads", as
         "4": { type: "sound", mediaId: "200" },
         "5": { type: "sound", mediaId: "300" },
       },
-    },
-  });
+    });
   const voiceResult = program => ({
     voices: program.flatMap(operation =>
       operation.kind === "play"
@@ -6417,7 +6416,8 @@ test("authored State timing rebases interrupted gain, pitch, and filter blends",
       ],
     } ],
   };
-  const engine = new CjsSfxEngine({ graph });
+  const engine = new CjsSfxEngine();
+  engine.Initialize(graph);
   let controls;
   const { context, emitter, backend } = Harness({
     stateTransitions: graph.stateTransitions,
@@ -6628,7 +6628,8 @@ test("a shorter State transition preserves concurrent longer automation", async 
       } ],
     },
   ];
-  const engine = new CjsSfxEngine({ graph });
+  const engine = new CjsSfxEngine();
+  engine.Initialize(graph);
   let controls;
   const { context, emitter, backend } = Harness({
     stateTransitions: transitions,
@@ -6880,8 +6881,8 @@ test("a state changed during acquisition is applied before the source starts", a
 
 test("setter-only authored events update controls and complete without a voice", async () =>
 {
-  const engine = new CjsSfxEngine({
-    graph: {
+  const engine = new CjsSfxEngine();
+  engine.Initialize({
       schemaVersion: 2,
       events: {},
       programs: {
@@ -6890,8 +6891,7 @@ test("setter-only authored events update controls and complete without a voice",
         ],
       },
       nodes: {},
-    },
-  });
+    });
   const { backend, emitter, finished, context } = Harness({
     loadBuffer: async (_eventID, eventName, controls) =>
     {
