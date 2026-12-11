@@ -78,35 +78,61 @@ export class BlueVariable
   /**
    * Ours: `ConvertFromValues` for the native form, shared by Black and Red, whose readers decode to it: a number
    * (non-finite included), an integer already decoded by its width and sign (a bigint for 64 bits), a string or null,
-   * a float list. The values one unless the type gives its own.
+   * a float list. It is this variable's values one; a type that decodes otherwise gives its own (`_define`).
    *
-   * @type {function(object, object, (string|number), *, *=): boolean}
+   * @param {object} entry The member's row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {*} value The value, in the native form.
+   * @param {*} [argument] What the values one takes after the value.
+   * @returns {boolean} Whether the member took the value.
    */
-  ConvertFromCarbon = BlueVariable.convertFromValues;
+  ConvertFromCarbon(entry, holder, key, value, argument)
+  {
+    return this.ConvertFromValues(entry, holder, key, value, argument);
+  }
 
   /**
-   * Ours: `ConvertToValues` for the native form, shared by Black and Red, whose writers encode it. The values one
-   * unless the type gives its own.
+   * Ours: `ConvertToValues` for the native form, shared by Black and Red, whose writers encode it. It is this variable's
+   * values one; a type that encodes otherwise gives its own (`_define`).
    *
-   * @type {function(object, *): *}
+   * @param {object} entry The member's row.
+   * @param {*} value The stored value.
+   * @returns {*} The value, in the native form.
    */
-  ConvertToCarbon = BlueVariable.convertToValues;
+  ConvertToCarbon(entry, value)
+  {
+    return this.ConvertToValues(entry, value);
+  }
 
   /**
    * Ours: `ConvertFromValues` for the form Graph files carry: values, except that a float member's non-finite number is
-   * text ("NaN", "Infinity", "-Infinity", what `String` gives and `Number` reads). Only the float types give their own;
-   * every other type's is its values one.
+   * text ("NaN", "Infinity", "-Infinity", what `String` gives and `Number` reads). Only the float types give their own
+   * (`_define`); every other type's is its values one.
    *
-   * @type {function(object, object, (string|number), *, *=): boolean}
+   * @param {object} entry The member's row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {*} value The value, in the JSON form.
+   * @param {*} [argument] What the values one takes after the value.
+   * @returns {boolean} Whether the member took the value.
    */
-  ConvertFromJSON = BlueVariable.convertFromValues;
+  ConvertFromJSON(entry, holder, key, value, argument)
+  {
+    return this.ConvertFromValues(entry, holder, key, value, argument);
+  }
 
   /**
    * Ours: `ConvertToValues` for the form Graph files carry, as `ConvertFromJSON`.
    *
-   * @type {function(object, *): *}
+   * @param {object} entry The member's row.
+   * @param {*} value The stored value.
+   * @returns {*} The value, in the JSON form.
    */
-  ConvertToJSON = BlueVariable.convertToValues;
+  ConvertToJSON(entry, value)
+  {
+    return this.ConvertToValues(entry, value);
+  }
 
   // ---- The default templates (BlueVariable.cpp:111-133).
 
@@ -1394,24 +1420,25 @@ export class BlueVariable
    * @param {Function} convertFromValues ConvertFromPython.
    * @param {Function} convertToValues ConvertToPython.
    * @param {Function} copy Copy.
-   * @param {Function} [convertFromCarbon] ConvertFromCarbon.
-   * @param {Function} [convertToCarbon] ConvertToCarbon.
-   * @param {Function} [convertFromJSON] ConvertFromJSON.
-   * @param {Function} [convertToJSON] ConvertToJSON.
+   * @param {?Function} [convertFromCarbon] ConvertFromCarbon, when the type's differs from its values one.
+   * @param {?Function} [convertToCarbon] ConvertToCarbon, likewise.
+   * @param {?Function} [convertFromJSON] ConvertFromJSON, likewise.
+   * @param {?Function} [convertToJSON] ConvertToJSON, likewise.
    * @returns {BlueVariable} The variable.
    */
-  static _define(areEqual, convertFromValues, convertToValues, copy, convertFromCarbon = convertFromValues, convertToCarbon = convertToValues,
-    convertFromJSON = convertFromValues, convertToJSON = convertToValues)
+  static _define(areEqual, convertFromValues, convertToValues, copy, convertFromCarbon = null, convertToCarbon = null,
+    convertFromJSON = null, convertToJSON = null)
   {
     const variable = new BlueVariable();
     variable.AreEqual = areEqual;
     variable.ConvertFromValues = convertFromValues;
     variable.ConvertToValues = convertToValues;
     variable.Copy = copy;
-    variable.ConvertFromCarbon = convertFromCarbon;
-    variable.ConvertToCarbon = convertToCarbon;
-    variable.ConvertFromJSON = convertFromJSON;
-    variable.ConvertToJSON = convertToJSON;
+    // A type's own native or JSON conversion is an own field over the method, which otherwise calls its values one.
+    if (convertFromCarbon !== null) variable.ConvertFromCarbon = convertFromCarbon;
+    if (convertToCarbon !== null) variable.ConvertToCarbon = convertToCarbon;
+    if (convertFromJSON !== null) variable.ConvertFromJSON = convertFromJSON;
+    if (convertToJSON !== null) variable.ConvertToJSON = convertToJSON;
     return variable;
   }
 
@@ -1425,7 +1452,7 @@ export class BlueVariable
   static initializeBlueVariables()
   {
     const B = BlueVariable, table = new Map();
-    const value = (convertFromValues, areEqual = B.areEqual__value, convertFromCarbon = convertFromValues) =>
+    const value = (convertFromValues, areEqual = B.areEqual__value, convertFromCarbon = null) =>
       B._define(areEqual, convertFromValues, B.convertToValues__value, B.copy__value, convertFromCarbon);
     // Native form: a decoded string is stored as read, null included, and written as stored (each writer reads its
     // char* up to the first NUL); values take only a string, and give "" for null.

@@ -112,7 +112,8 @@ test("a wrapped variable copies the eight operations, and floats and value conta
   for (const type of types)
   {
     const variable = BlueVariable.getBlueVariableFromVarType(type), shared = !jsonTypes.has(type);
-    assert.equal(variable.ConvertFromJSON === variable.ConvertFromValues, shared, `ConvertFromJSON of VARTYPE ${type}`);
-    assert.equal(variable.ConvertToJSON === variable.ConvertToValues, shared, `ConvertToJSON of VARTYPE ${type}`);
+    // A shared one is the method, which calls the values one; a type's own is a field over it.
+    assert.equal(Object.hasOwn(variable, "ConvertFromJSON"), !shared, `ConvertFromJSON of VARTYPE ${type}`);
+    assert.equal(Object.hasOwn(variable, "ConvertToJSON"), !shared, `ConvertToJSON of VARTYPE ${type}`);
   }
 });
