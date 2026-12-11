@@ -229,8 +229,9 @@ export function unusedMethodDecorator()
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Ours: the part of the engine a setting belongs to, one per setting. A settings menu groups by it; the values are
- * the menu's labels. Carbon records none (TriSettings.h:21-26). Not registered, as the two below (meta.setting says why).
+ * Ours: the part of the engine a setting belongs to, one per setting. The values are keys: they group the
+ * configuration's JSON (`CjsSettings.SetValues`, `GetValues`) and stand in for a menu's grouping until the UI's is
+ * worked out. Carbon records none (TriSettings.h:21-26). Not registered, as the two below (meta.setting says why).
  */
 export const SettingCategory = Object.freeze({
     AUDIO: "audio",
@@ -241,9 +242,9 @@ export const SettingCategory = Object.freeze({
     LIGHTING: "lighting",
     PARTICLES: "particles",
     PICKING: "picking",
-    POST_PROCESSING: "post-processing",
+    POST_PROCESSING: "postProcessing",
     RESOURCES: "resources",
-    SCENE_DETAIL: "scene detail",
+    SCENE_DETAIL: "sceneDetail",
     TEXTURES: "textures",
     TRAILS: "trails",
     UI: "ui",

@@ -1,3 +1,8 @@
+import { SettingCategory } from "../../global/blueexposure/meta.js";
+
+/** The category keys `SetValues` reads a group of settings under. */
+const CATEGORIES = new Set(Object.values(SettingCategory));
+
 /**
  * Our record of a setting, as `GetSettingInfo` returns it: the global record without its owner.
  *
@@ -130,6 +135,52 @@ export class CjsSettings
     }
     setting.owner[setting.key] = value;
     this._heldValues.delete(name);
+  }
+
+  /**
+   * Writes settings in the shape `GetValues` gives: a category key holding `{ <name>: value }`, or a setting name
+   * directly, since names are unique and a category only makes the JSON easier to read. Each value goes through
+   * `SetValue`, so one for a setting not yet registered is held.
+   *
+   * @param {Object<string, *>} values Values by category or by name.
+   * @returns {void}
+   * @throws {TypeError} When a category key holds anything but an object of values, or a value is not of its
+   *   setting's type.
+   */
+  SetValues(values)
+  {
+    for (const [ key, value ] of Object.entries(values))
+    {
+      if (!CATEGORIES.has(key))
+      {
+        this.SetValue(key, value);
+        continue;
+      }
+      if (value === null || typeof value !== "object" || Array.isArray(value))
+      {
+        throw new TypeError(`Settings category '${key}' must hold { <name>: value }`);
+      }
+      for (const [ name, item ] of Object.entries(value)) this.SetValue(name, item);
+    }
+  }
+
+  /**
+   * Every setting's value, `{ <category>: { <name>: value } }` in name order, and each value held for a setting not
+   * yet registered under its name, so a saved configuration goes straight back into `SetValues`. It gives what should
+   * be set, not what an owner has applied.
+   *
+   * @returns {Object<string, *>} The values.
+   */
+  GetValues()
+  {
+    const values = {};
+    for (const name of this.GetNames())
+    {
+      const { owner, key } = this._settings.get(name);
+      (values[this._infos.get(name).category] ??= {})[name] = owner[key];
+    }
+    for (const [ name, value ] of this._heldValues) values[name] = value;
+    return values;
   }
 
   /**
