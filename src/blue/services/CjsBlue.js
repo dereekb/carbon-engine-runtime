@@ -10,6 +10,7 @@
 import { BluePaths } from "./BluePaths.js";
 import { CjsBlueResOutputs } from "../io/CjsBlueResOutputs.js";
 import { BlueOS } from "./BlueOS.js";
+import { g_statistics } from "./BlueStatistics.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { CjsBlueScenes } from "../exposure/CjsBlueScenes.js";
 import { BeClasses } from "../exposure/classes/registry.js";
@@ -68,6 +69,9 @@ export class CjsBlue
 
   /** Host-pumped clock; construction does not register any tick recipient. */
   os = new BlueOS();
+
+  /** Blue's statistics, Carbon's `statistics` module object (`g_statistics`), which every pump updates. */
+  statistics = g_statistics;
 
   /** Carbon's `BeClasses` (BlueClasses.cpp:28): blueexposure's registry, made by `BlueClasses.initialize()`. */
   classes = BlueClasses.initialize() ? BeClasses : null;

@@ -162,6 +162,20 @@ export function GetLogCounter(type)
 }
 
 /**
+ * Writes a severity's message count: the write Carbon makes through the reference GetLogCounter returns, as
+ * BlueOS::CaptureLogCountsToStats does when it takes the counts each frame (BlueOS.cpp:2211-2214).
+ * Adapted: JavaScript has no reference to a number, so the write is its own function.
+ * @param {number} type LogType severity.
+ * @param {number} value The count.
+ * @returns {void}
+ */
+export function SetLogCounter(type, value)
+{
+    checkType(type);
+    counters[type] = value;
+}
+
+/**
  * Establishes the logging thread in Carbon; each JS realm already owns its state.
  * Adapted: workers must register their own echoes; no OS thread API is used.
  * @returns {void}

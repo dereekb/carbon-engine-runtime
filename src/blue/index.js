@@ -45,6 +45,8 @@ export * from "./interfaces/ICatchupTicks.js";
 export * from "./interfaces/ISimTimeRebaseNotify.js";
 export * from "./interfaces/IBlueOS.js";
 export * from "./services/BlueOS.js";
+export { BlueStatistics, g_statistics } from "./services/BlueStatistics.js";
+export { CcpStatisticsEntry } from "./services/CcpStatisticsEntry.js";
 export * from "./CcpDateTime.js";
 export * from "./CcpTime.js";
 export * from "./interfaces/IBlueResMan.js";

@@ -7,6 +7,16 @@ import { BeInfo } from "./BeInfo.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IBlueOS } from "../interfaces/IBlueOS.js";
 import { CcpTime } from "../CcpTime.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+import { GetLogCounter, SetLogCounter, LogType } from "../../global/logging/ccpLog.js";
+import { g_statistics } from "./BlueStatistics.js";
+
+// BlueOS.cpp:61-64: the log counts, which CaptureLogCountsToStats adds every frame.
+const logInfo = new CcpStaticStatisticsEntry("Blue/logInfo", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of info logs");
+const logNotice = new CcpStaticStatisticsEntry("Blue/logNotice", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of notice logs");
+const logWarn = new CcpStaticStatisticsEntry("Blue/logWarn", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of warning logs");
+const logErr = new CcpStaticStatisticsEntry("Blue/logErr", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of error logs");
 
 /** 100ns ticks in a millisecond. */
 const TICKS_PER_MILLISECOND = 10000;
@@ -152,8 +162,12 @@ export class BlueOS extends IBlueOS
    *
    * The optional fourth OnTick argument is our accumulated active-frame time in Blue ticks. Its per-realm origin survives OS replacement; only pumping advances it, with deltas clamped to 0–100 ms. Real/sim clocks and the registration cookie keep their existing meaning.
    *
-   * @adapted Carbon also drives scheduler, IO, recycling and statistics work,
-   *   and can dilate or rebase simulation time; none of that is ported. Carbon's
+   * At its end, as Carbon's (BlueOS.cpp:767-772), it adds the frame's log counts to their statistics and updates
+   * Blue's statistics (`g_statistics.Update`), before a callback's failure is rethrown.
+   *
+   * @adapted Carbon also drives scheduler, IO and recycling work, and the desMan's deletes, which our library tick
+   *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). Carbon
+   *   can also dilate or rebase simulation time; none of that is ported. Carbon's
    *   clamp of a negative smoothed delta (:537-543) is not ported because only
    *   the statistics and sim-time dilation read that delta; the real time takes
    *   the unclamped sample (:552) here as there. It increments the pump count before callbacks rather
@@ -203,12 +217,35 @@ export class BlueOS extends IBlueOS
       }
     }
 
+    this.CaptureLogCountsToStats();
+    g_statistics.Update();
+
     if (failure)
     {
       throw failure;
     }
 
     return this;
+  }
+
+
+  /**
+   * Adds each severity's log count since the last frame to its statistic, then sets the count to 0
+   * (BlueOS.cpp:2204-2215).
+   * @returns {void}
+   * @carbon
+   */
+  CaptureLogCountsToStats()
+  {
+    logInfo.Add(GetLogCounter(LogType.LOGTYPE_INFO));
+    logNotice.Add(GetLogCounter(LogType.LOGTYPE_NOTICE));
+    logWarn.Add(GetLogCounter(LogType.LOGTYPE_WARN));
+    logErr.Add(GetLogCounter(LogType.LOGTYPE_ERR));
+
+    SetLogCounter(LogType.LOGTYPE_INFO, 0);
+    SetLogCounter(LogType.LOGTYPE_NOTICE, 0);
+    SetLogCounter(LogType.LOGTYPE_WARN, 0);
+    SetLogCounter(LogType.LOGTYPE_ERR, 0);
   }
 
 
