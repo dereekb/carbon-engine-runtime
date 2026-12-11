@@ -51,6 +51,24 @@ Owned elsewhere:
 - `runtime/core` composes an audio-manager service without taking on audio
   semantics.
 
+## Supplied-bank direct playback
+
+A host can supply typed HIRC records and indexed `AudioBufferRes` banks to the
+backend's internal registration. Direct Play events resolve across those records;
+DIDX selects the media-owning bank. `PostEvent` reads the member through resMan,
+decodes it with the existing format path and realizes normal emitter voices.
+This route needs no prepared library. Plain SoundbanksInfo metadata supplies
+names and bank gates; existing optional enrichment supplies supplementary flags
+and radii with their current defaults.
+
+The bounded route supports scalar local gain, pitch, filters, loops and delays.
+Containers, dynamic authored controls and inherited parent properties are refused.
+The demo's explicitly labelled dry preview does not realize authored bus
+processing. Bank unload/replacement invalidates pending posts. `LoadBank` itself
+still reports virtual completion: native default acquisition and language-hook
+integration remain missing. Existing document-driven music/container paths below
+remain until separately migrated.
+
 ## SFX program playback
 
 `CjsSfxEngine` is constructed with defaults, then the installing owner calls

@@ -150,3 +150,194 @@ test("loaded-bank addition preserves the existing optional virtual catalog ackno
   backend.UnloadBank("catalog.bnk", () => callbacks.push("unloaded"));
   assert.deepEqual(callbacks, [ true, "unloaded" ]);
 });
+
+import { blue, BluePaths, BlueResMan, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
+import { AudioBufferRes } from "../../../npm/dist/audio/resources/index.js";
+import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
+import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
+import "../../support/frameLoop.js";
+
+const BankU32 = value => [ value & 255, value >>> 8 & 255, value >>> 16 & 255, value >>> 24 & 255 ];
+const BankText = value => Array.from(new TextEncoder().encode(value));
+const BankChunk = (tag, body) => [ ...BankText(tag), ...BankU32(body.length), ...body ];
+
+function BankSound(properties = [])
+{
+  const values = properties.flatMap(property =>
+  {
+    if (property.id === 0x54) return BankU32(property.value);
+    const bytes = new Uint8Array(4);
+    new DataView(bytes.buffer).setFloat32(0, property.value, true);
+    return Array.from(bytes);
+  });
+  // Synthetic v150 source + NodeBase: no FX, metadata, parent, bus, state or RTPC.
+  const payload = Uint8Array.from([
+    ...BankU32(0x40001), 0, ...BankU32(200), ...BankU32(8), 0,
+    0, 0, 0, 0, ...BankU32(0), ...BankU32(0), 0,
+    properties.length, ...properties.map(p => p.id), ...values, 0, 0,
+    0, ...BankU32(0), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  ]);
+  return { type:2, id:20, pluginId:0x40001, sourceId:200, streamType:0, inMemoryMediaSize:8, payload };
+}
+
+function BankContext()
+{
+  const param = value => ({ value, setValueAtTime(next) { this.value=next; }, cancelScheduledValues() {}, linearRampToValueAtTime() {} });
+  const node = () => ({ gain:param(1), connect() {}, disconnect() {} });
+  const context = {
+    currentTime:0, sampleRate:48000, destination:{}, sources:[], decoded:[],
+    createGain:node, createDynamicsCompressor:FakeDynamicsCompressor, createAnalyser:FakeAnalyser,
+    createPanner:() => ({ ...node(), positionX:param(0), positionY:param(0), positionZ:param(0) }),
+    createBufferSource()
+    {
+      const source = { ...node(), playbackRate:param(1), start(time,offset) { this.started={time,offset}; }, stop() { this.onended?.(); } };
+      context.sources.push(source); return source;
+    },
+    async decodeAudioData(bytes)
+    {
+      context.decoded.push(Array.from(new Uint8Array(bytes)));
+      return {duration:0.1, sampleRate:48000, numberOfChannels:1};
+    },
+  };
+  return context;
+}
+
+function BankDeferred()
+{
+  let resolve;
+  const promise = new Promise(done => { resolve=done; });
+  return {promise,resolve};
+}
+
+async function BankFixture(t, {properties=[], beforeMedia=null} = {})
+{
+  const previous = {paths:blue.paths,manager:blue.resMan};
+  const media = [ ...BankText("OggS"), 1, 2, 3, 4 ];
+  const bytes = Uint8Array.from([ ...BankChunk("BKHD",BankU32(150)), ...BankChunk("DIDX",[...BankU32(200),...BankU32(0),...BankU32(media.length)]), ...BankChunk("DATA",media) ]);
+  const payloadStart = bytes.length-media.length;
+  const calls=[];
+  const paths=new BluePaths();
+  paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({paths:{res:"https://bank.invalid/"},fetch:async (_url,options)=>
+  {
+    const [,a,b]=/^bytes=(\d+)-(\d+)$/u.exec(options.headers.Range);
+    const start=Number(a),end=Number(b); calls.push({start,end,signal:options.signal});
+    if(start===payloadStart && beforeMedia) await beforeMedia();
+    return new Response(bytes.slice(start,end+1),{status:206,headers:{"Content-Range":`bytes ${start}-${end}/${bytes.length}`}});
+  }}));
+  blue.paths=paths;blue.resMan=new BlueResMan();
+  blue.resMan.RegisterFormat(CjsBnkFormat);
+  blue.resMan.RegisterExtension("bnk",AudioBufferRes,CjsBnkFormat);
+  const resource=await blue.resMan.FetchResource("res:/direct-test.bnk");
+  const context=BankContext();const backend=new CjsWebAudioSoundEngine({context});
+  backend.Init();backend.RegisterGameObj(7);
+  const action={type:3,id:11,actionType:0x0403,targetId:20,action:{properties:[],ranges:[],fadeCurve:4}};
+  const common=[{type:4,id:10,actionIds:[11]},action];
+  const objects=[BankSound(properties)];
+  backend._RegisterBank("common",common,null,150);
+  backend._RegisterBank("media",objects,resource,150);
+  t.after(()=>{try {backend.Term();blue.resMan.Clear();} finally {blue.paths=previous.paths;blue.resMan=previous.manager;}});
+  return {backend,context,resource,common,objects,action,calls,payloadStart,media};
+}
+
+async function BankSettled(backend, id)
+{
+  for(let i=0;i<100;i++)
+  {
+    const record=backend._playing.get(id);
+    if(!record || record.loaded) return;
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  assert.fail("direct bank playback did not settle");
+}
+
+test("bank playback posts through actual resources without a library or loadBuffer", async t=>
+{
+  const {backend,context,media,calls,payloadStart}=await BankFixture(t);
+  const finished=[];
+  const id=backend.PostEvent(10,7,0,{EventFinishedCallback:value=>finished.push(value)},"direct");
+  assert.ok(id>0);
+  await BankSettled(backend,id);
+  assert.deepEqual(context.decoded,[media]);
+  assert.equal(context.sources.length,1);
+  assert.ok(context.sources[0].started);
+  assert.equal(calls.filter(call=>call.start===payloadStart).length,1);
+  context.sources[0].onended();
+  assert.deepEqual(finished,[id]);
+  assert.equal(backend._playing.has(id),false);
+});
+
+test("bank playback retains authored gain pitch finite loops and action plus initial delay", async t=>
+{
+  const {backend,action}=await BankFixture(t,{properties:[{id:0,value:-6},{id:1,value:1200},{id:34,value:0.25},{id:0x54,value:2}]});
+  action.action.properties=[{id:0x39,value:100}];action.action.delayTimeMs=100;
+  const result=await backend._LoadBankEvent(10,new AbortController().signal);
+  const voice=result.voices[0];
+  assert.equal(voice.gain,10**(-6/20));assert.equal(voice.playbackRate,2);
+  assert.equal(voice.playCount,2);assert.equal(voice.loop,false);assert.equal(voice.delayMs,350);
+});
+
+test("stopping one pending bank voice does not cancel the shared resource read",async t=>
+{
+  const entered=BankDeferred(),gate=BankDeferred();t.after(()=>gate.resolve());
+  const {backend,context,calls,payloadStart}=await BankFixture(t,{beforeMedia:async()=>{entered.resolve();await gate.promise;}});
+  const a=backend.PostEvent(10,7,0,{EventFinishedCallback(){}},"direct");
+  const b=backend.PostEvent(10,7,0,{EventFinishedCallback(){}},"direct");
+  assert.ok(a>0 && b>0);await entered.promise;
+  backend.ExecuteActionOnPlayingID("stop",a);
+  assert.equal(calls.find(call=>call.start===payloadStart).signal.aborted,false);
+  gate.resolve();await BankSettled(backend,b);
+  assert.equal(context.sources.length,1);assert.ok(context.sources[0].started);
+  assert.equal(backend._playing.has(a),false);
+  assert.equal(calls.filter(call=>call.start===payloadStart).length,1);
+});
+
+test("unload and same-name replacement reject an old bank decode without starting a voice",async t=>
+{
+  const {backend,context,resource,objects}=await BankFixture(t);
+  const entered=BankDeferred(),gate=BankDeferred();t.after(()=>gate.resolve());
+  context.decodeAudioData=async()=>{entered.resolve();await gate.promise;return {duration:0.1,numberOfChannels:1,sampleRate:48000};};
+  const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){}},"direct");
+  assert.ok(id>0);await entered.promise;
+  backend.UnloadBank("media");backend._RegisterBank("media",objects,resource,150);
+  gate.resolve();await BankSettled(backend,id);
+  assert.equal(context.sources.length,0);assert.equal(backend._playing.has(id),false);
+  const next=backend.PostEvent(10,7,0,{EventFinishedCallback(){}},"direct");
+  await BankSettled(backend,next);assert.equal(context.sources.length,1);
+});
+
+test("bank playback refuses missing ambiguous and unsupported media paths",async t=>
+{
+  const {backend,resource,action}=await BankFixture(t);
+  backend._RegisterBank("duplicate-media",[],resource,150);
+  await assert.rejects(backend._LoadBankEvent(10,new AbortController().signal),/Ambiguous.*media.*200/u);
+  backend.UnloadBank("duplicate-media");
+  action.action.ranges=[{id:0x39,min:0,max:2}];
+  await assert.rejects(backend._LoadBankEvent(10,new AbortController().signal),/Unsupported.*action/u);
+  action.action.ranges=[];
+  resource.GetMediaIndex().delete(200);
+  await assert.rejects(backend._LoadBankEvent(10,new AbortController().signal),/Missing.*media.*200/u);
+});
+
+test("bank decode refusal finishes through existing playback cleanup",async t=>
+{
+  const {backend,context}=await BankFixture(t);const finished=[];
+  context.decodeAudioData=async()=>{throw new Error("decoder refused");};
+  const id=backend.PostEvent(10,7,0,{EventFinishedCallback:value=>finished.push(value)},"direct");
+  assert.ok(id>0);await BankSettled(backend,id);
+  assert.deepEqual(finished,[id]);assert.equal(context.sources.length,0);
+});
+
+test("bank playback realizes an authored infinite loop through PostEvent", async t =>
+{
+  const {backend,context}=await BankFixture(t,{properties:[{id:0x54,value:0}]});
+  const finished=[];
+  const id=backend.PostEvent(10,7,0,{EventFinishedCallback:value=>finished.push(value)},"direct");
+  assert.ok(id>0);
+  await BankSettled(backend,id);
+  assert.equal(context.sources.length,1);
+  assert.equal(context.sources[0].loop,true);
+  assert.ok(context.sources[0].started);
+  assert.deepEqual(finished,[]);
+  backend.ExecuteActionOnPlayingID("stop",id);
+  assert.deepEqual(finished,[id]);
+});

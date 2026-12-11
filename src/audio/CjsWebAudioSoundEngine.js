@@ -7,7 +7,7 @@
 // the source gain so
 // stop-fades and replays cannot bleed across concurrent events on one emitter.
 //
-// Injectables keep this node-testable and decode-agnostic:
+// Typed banks use resources and shared decoding; unmigrated catalog inputs remain:
 // - context: an AudioContext (or compatible fake); never created here.
 // - resolveSfxProgram(eventID, eventName, controls) -> program|null
 //   - runs synchronously so authored controls and Stops exist before rendering.
@@ -15,6 +15,10 @@
 //   -> Promise<AudioBuffer|voice set>
 //   - the app wires the resource layer's wem->ogg->decode chain behind this.
 // - isLoop(eventName) - loop flag source (usually the static data repository).
+import { blue } from "../blue/blue.js";
+import { CjsBnkFormat } from "../resource/formats/bnk/CjsBnkFormat.js";
+import { throwIfAborted } from "#utils/errors";
+import { decodeAudioBuffer } from "./internal/decodeAudioBuffer.js";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "../global/audio/ICjsWwiseSoundEngine.js";
@@ -624,6 +628,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Starts an event: allocates the playing id synchronously, starts when the media resolves.
+     * @adapted Registered typed banks use the direct-Play resource path; catalog programs retain their existing route.
      *
      * An event owned by both the music engine and the SFX program starts both
      * sides under one playing ID and completes after both have ended.
@@ -632,10 +637,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         this._CommitHeardCrossfadeTransactions();
         this._ProcessScheduledSfxActions();
-        const music = this._musicEngine?.HandlesEvent(eventName) === true;
-        const sfx = this._hasSfxEvent
+        const bankEvent = [ ...this._bankObjects.values() ].some(bank => bank.objects.has(eventID));
+        const music = !bankEvent && this._musicEngine?.HandlesEvent(eventName) === true;
+        const sfx = bankEvent || (this._hasSfxEvent
             ? this._hasSfxEvent(String(eventName)) === true
-            : true;
+            : true);
 
         if (music && !sfx)
         {
@@ -646,7 +652,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return 0;
         }
         const nodes = this._emitterNodes.get(gameObjID);
-        if (!this._context || !this._loadBuffer || !nodes)
+        if (!this._context || (!bankEvent && !this._loadBuffer) || !nodes)
         {
             return 0;
         }
@@ -696,10 +702,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         record.sfxControls = controls;
 
         let resolvedProgram = null;
+        let bankPlan = null;
 
         try
         {
-            if (this._resolveSfxProgram)
+            if (bankEvent)
+            {
+                bankPlan = this._ResolveBankVoices(eventID);
+            }
+            else if (this._resolveSfxProgram)
             {
                 resolvedProgram = this._resolveSfxProgram(
                     eventID,
@@ -738,6 +749,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
 
             record.loading = true;
+            if (bankPlan) return this._LoadBankEvent(eventID, controls.signal, bankPlan);
             return this._loadBuffer(
                 eventID,
                 eventName,
@@ -1785,11 +1797,19 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Registers already parsed HIRC objects; this does not acquire bank bytes.
      * @param {string} name Bank name.
      * @param {object[]} objects Existing typed HIRC reader entries.
+     * @param {import("./resources/AudioBufferRes.js").AudioBufferRes|null} [resource=null] Indexed bank, or null for metadata-only banks.
+     * @param {number|null} [bankVersion=null] Actual BKHD version; null retains ID-only registration.
      * @returns {void}
      */
-    _RegisterBank(name, objects)
+    _RegisterBank(name, objects, resource = null, bankVersion = null)
     {
-        this._bankObjects.set(name.toLowerCase(), new Map(objects.map(object => [ object.id, object ])));
+        this._bankObjects.set(name.toLowerCase(), {
+            objects: new Map(objects.map(object => [ object.id, object ])),
+            resource,
+            nodeBases: bankVersion === null ? null : CjsBnkFormat.wwise.sfxNodesFromBanks([
+                { source: name, bankVersion, hirc: objects },
+            ]).nodeBases,
+        });
     }
 
     /**
@@ -1799,12 +1819,22 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     _FindBankObject(id)
     {
+        return this._FindBankRecord(id).objects.get(id);
+    }
+
+    /**
+     * Finds the one existing registration that owns a typed object.
+     * @param {number} id HIRC ID.
+     * @returns {object} Existing bank record.
+     */
+    _FindBankRecord(id)
+    {
         let found = null;
         for (const bank of this._bankObjects.values())
         {
-            if (!bank.has(id)) continue;
+            if (!bank.objects.has(id)) continue;
             if (found !== null) throw new Error(`Ambiguous loaded bank object ${id}`);
-            found = bank.get(id);
+            found = bank;
         }
         if (found === null) throw new Error(`Missing loaded bank object ${id}`);
         return found;
@@ -1835,6 +1865,113 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             media.push(sound.sourceId);
         }
         return media;
+    }
+
+    /**
+     * Captures a direct-Play plan against the existing bank records and DIDX indexes.
+     * @adapted This bounded typed-bank route supports scalar local voice terms, not containers, dynamic controls or authored bus processing.
+     * @param {number} eventID Typed event ID.
+     * @returns {object} Voice selections and the exact bank registrations they depend on.
+     */
+    _ResolveBankVoices(eventID)
+    {
+        this._ResolveBankEvent(eventID);
+        const banks = new Map();
+        const object = id =>
+        {
+            const bank = this._FindBankRecord(id);
+            const name = [ ...this._bankObjects ].find(([, value]) => value === bank)[0];
+            banks.set(name, bank);
+            return { bank, entry: bank.objects.get(id) };
+        };
+        const event = object(eventID).entry;
+        const selections = event.actionIds.map(id =>
+        {
+            const actionEntry = object(id).entry;
+            const action = actionEntry.action;
+            const target = object(actionEntry.targetId);
+            const sound = target.entry;
+            const base = target.bank.nodeBases?.get(sound.id);
+            if (!base || base.directParentId || base.ranges.length || base.rtpcs.length
+                || base.state.groups.length || base.fx.slots.length || base.aux.hasAux
+                || base.attenuationId !== null || base.positioning.automation)
+            {
+                throw new Error(`Unsupported loaded bank sound properties ${sound.id}`);
+            }
+            if (action.ranges.length || action.properties.some(property => property.id !== 0x39 && property.id !== 0x3a))
+            {
+                throw new Error(`Unsupported loaded bank action properties ${id}`);
+            }
+            const descriptor = {
+                delayMs: action.delayTimeMs ?? 0,
+                fadeInMs: action.transitionTimeMs ?? 0,
+                fadeCurve: action.fadeCurve,
+                spatial: base.positioning.listenerRelative,
+            };
+            if (base.loopCount !== null)
+            {
+                descriptor.loop = base.loopCount === 0;
+                if (base.loopCount > 0) descriptor.playCount = base.loopCount;
+            }
+            for (const property of base.properties)
+            {
+                const value = property.floatValue;
+                // Existing v150 NodeBase/property and descriptor units.
+                if (property.id === 0) descriptor.gain = 10 ** (value / 20);
+                else if (property.id === 1) descriptor.playbackRate = 2 ** (value / 1200);
+                else if (property.id === 2) descriptor.lowPass = value;
+                else if (property.id === 3) descriptor.highPass = value;
+                else if (property.id === 34) descriptor.delayMs += value * 1000;
+                else if (property.id !== 0x54) throw new Error(`Unsupported loaded bank sound property ${property.id}`);
+            }
+            let mediaBank = null;
+            for (const [name, bank] of this._bankObjects)
+            {
+                if (bank.resource === null || !bank.resource.GetMediaIndex().has(sound.sourceId)) continue;
+                if (mediaBank !== null) throw new Error(`Ambiguous loaded bank media ${sound.sourceId}`);
+                mediaBank = bank;
+                banks.set(name, bank);
+            }
+            if (mediaBank === null) throw new Error(`Missing loaded bank media ${sound.sourceId}`);
+            // The bus identity stays in the typed NodeBase. This route is explicitly dry.
+            return { resource: mediaBank.resource, mediaID: sound.sourceId, descriptor };
+        });
+        return { selections, banks };
+    }
+
+    /**
+     * Acquires selected member resources and decodes them for the existing voice realization.
+     * @adapted Asynchronous resources replace native engine bank reads; cancelling one post never cancels a shared load.
+     * @param {number} eventID Typed event ID.
+     * @param {AbortSignal} signal This playing record's stop signal.
+     * @param {object} [plan] Plan captured synchronously when the event was posted.
+     * @returns {Promise<object>} Decoded voice descriptors in authored order.
+     */
+    async _LoadBankEvent(eventID, signal, plan = this._ResolveBankVoices(eventID))
+    {
+        const current = () =>
+        {
+            throwIfAborted(signal, "Stopped bank event");
+            for (const [name, bank] of plan.banks)
+            {
+                if (this._bankObjects.get(name) !== bank) throw new Error(`Loaded bank registration changed: ${name}`);
+            }
+        };
+        current();
+        const voices = await Promise.all(plan.selections.map(async selection =>
+        {
+            const path = selection.resource.GetFilePath() + `?mediaid=${selection.mediaID}`;
+            const member = blue.resMan.GetResource(path, { ex: selection.resource.GetExt() });
+            await blue.resMan.Ready(member);
+            current();
+            const bytes = await member.GetByteView();
+            current();
+            const buffer = await decodeAudioBuffer(this._context, bytes, member.GetAudioInfo().type);
+            current();
+            return { ...selection.descriptor, buffer };
+        }));
+        current();
+        return { voices };
     }
 
     /** WebAudio renders continuously; the tick drives music-engine lookahead scheduling. */
