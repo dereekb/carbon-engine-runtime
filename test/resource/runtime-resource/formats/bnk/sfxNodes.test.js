@@ -104,7 +104,7 @@ test("decodes exact-end v150 Step Random/Sequence payloads", () =>
 
 test("decodes v150 Switch assignments, empty cases, and parameters", () =>
 {
-    const bytes = Prefix()
+    const bytes = NodeBase()
         .u8(1)
         .u32(500)
         .u32(601)
@@ -119,7 +119,6 @@ test("decodes v150 Switch assignments, empty cases, and parameters", () =>
         .bytes();
     const node = CjsBnkFormat.wwise.parseSfxSwitch(
         bytes,
-        KNOWN,
         { bankVersion: 150 },
     );
 
@@ -862,3 +861,43 @@ function StepTail(writer, children, playlistID = null)
     else writer.u16(1).u32(playlistID).s32(1);
     return writer;
 }
+
+function SwitchTail(prefix, children = [ SOUND_A ], assignments = [[600, [SOUND_B]]])
+{
+    prefix.u8(0).u32(500).u32(600).u8(0).children(...children).u32(assignments.length);
+    for (const [value, ids] of assignments) {
+        prefix.u32(value).u32(ids.length);
+        for (const id of ids) prefix.u32(id);
+    }
+    return prefix.u32(0).bytes();
+}
+
+test("type6 structural children and assignment-only IDs do not require loaded banks", () =>
+{
+    const payload = SwitchTail(NodeBase());
+    const result = CjsBnkFormat.wwise.sfxNodesFromBanks({source:"parent.bnk",bankVersion:150,
+        hirc:[{type:6,id:700,payload}]});
+    assert.deepEqual(result.nodes.get(700)?.children, [SOUND_A]);
+    assert.deepEqual(result.nodes.get(700)?.assignments, [{valueId:600,childIds:[SOUND_B]}]);
+    assert.equal(result.nodeBases.get(700)?.directParentId,0);
+    assert.deepEqual(result.diagnostics.failed,[]);
+    assert.deepEqual(result.diagnostics.ambiguous,[]);
+});
+
+test("type6 rejects a sole exact tail with malformed NodeBase", () =>
+{
+    const result = CjsBnkFormat.wwise.sfxNodesFromBanks({source:"bad.bnk",bankVersion:150,
+        hirc:[{type:6,id:700,payload:SwitchTail(Prefix(),[],[])}]});
+    assert.equal(result.nodes.has(700),false);
+    assert.equal(result.diagnostics.failed.length,1);
+});
+
+test("type6 empty exact NodeBase disambiguates zero-rich tail and rejects trailing data", () =>
+{
+    const payload=SwitchTail(NodeBase(),[],[]);
+    const read = data => CjsBnkFormat.wwise.sfxNodesFromBanks({source:"empty.bnk",bankVersion:150,
+        hirc:[{type:6,id:700,payload:data}]});
+    assert.equal(read(payload).nodes.get(700)?.type,"switch");
+    assert.equal(read(Concat(payload,Uint8Array.of(255))).nodes.has(700),false);
+    assert.equal(read(payload.slice(0,-1)).nodes.has(700),false);
+});

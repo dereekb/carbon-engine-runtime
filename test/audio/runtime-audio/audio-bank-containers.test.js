@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {blue, BlueResMan, BluePaths, CjsBlueResFileSystemFetch} from "../../../npm/dist/blue/index.js";
-import {CjsAudioSystem, CjsWebAudioSoundEngine, AudStaticDataRepository, AudSettings} from "../../../npm/dist/audio/index.js";
+import {CjsAudioSystem, CjsWebAudioSoundEngine, AudStaticDataRepository, AudSettings, wwiseIdFromName} from "../../../npm/dist/audio/index.js";
 import {AudioBufferRes} from "../../../npm/dist/audio/resources/index.js";
 import {CjsBnkFormat} from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
 import {FakeDynamicsCompressor, FakeAnalyser} from "../../support/webAudioNodes.js";
@@ -357,4 +357,177 @@ test("fully unparented child inherits traversal terms while a standalone direct 
     const {plan}=await fixture(t,{bodies});
     assert.ok(Math.abs(plan().selections[0].descriptor.gain-10**(-6/20))<1e-10);
     assert.equal("gain" in plan(14).selections[0].descriptor,false);
+});
+
+// One-shot Switch fixtures use real NodeBase/tail bytes and the normal bank route.
+const controlId = wwiseIdFromName;
+const switchNode = ({children=[20,21],assignments=[[controlId("a"),[20]],[controlId("b"),[21]]],
+    group=controlId("mode"),groupType=0,defaultValue=controlId("a"),continuous=false,parameters=[],props=[],parent=0}={}) => [
+    ...base({props,parent}),groupType,...u32(group),...u32(defaultValue),Number(continuous),
+    ...u32(children.length),...children.flatMap(u32),...u32(assignments.length),
+    ...assignments.flatMap(([value,ids])=>[...u32(value),...u32(ids.length),...ids.flatMap(u32)]),
+    ...u32(parameters.length),...parameters.flatMap(p=>[...u32(p.id),p.flags??0,p.mode??0,...u32(p.out??0),...u32(p.into??0)])];
+function switchFiles(options={})
+{
+    const bodies=files();bodies["/audio/container.bnk"]=bank([entry(6,30,switchNode(options))]);return bodies;
+}
+
+test("bank Switch accepts named and ID controls without changing another object",async t=>
+{
+    const {backend,plan}=await fixture(t,{bodies:switchFiles()});
+    backend.SetSwitch("mode","b",7);
+    assert.equal(plan().selections[0].mediaID,201);
+    assert.equal(plan(10,8).selections[0].mediaID,200);
+    backend.SetSwitch(String(controlId("mode")),controlId("a"),7);
+    assert.equal(plan().selections[0].mediaID,200);
+    assert.equal(backend._objectSwitchValues.get(7).size,1);
+    assert.equal(backend.GetSwitchValue(controlId("mode"),7),String(controlId("a")));
+});
+
+test("bank State Switch matches named values and retains public labels",async t=>
+{
+    const {backend,plan}=await fixture(t,{bodies:switchFiles({groupType:1})});
+    backend.SetGlobalState("mode","b");
+    assert.equal(plan().selections[0].mediaID,201);
+    assert.equal(backend.GetGlobalState(controlId("mode")),"b");
+    backend.SetGlobalState(controlId("mode"),controlId("a"));
+    assert.equal(plan().selections[0].mediaID,200);
+});
+
+test("bank Switch parallel and empty assignments use transient disjoint graph keys",async t=>
+{
+    const {backend,plan}=await fixture(t,{bodies:switchFiles({assignments:[[controlId("a"),[20,21]],[controlId("b"),[]]]})});
+    const p=plan();assert.deepEqual(p.selections.map(x=>x.mediaID),[200,201]);
+    for (const [i,x] of p.selections.entries()) {
+        assert.ok(x.descriptor.matchIds.includes("30"));assert.ok(x.descriptor.matchIds.includes(String(20+i)));
+        assert.ok(x.descriptor.matchIds.some(id=>id.startsWith("switch:30:")));
+    }
+    assert.equal(backend._bankObjects.size,3);
+    backend.SetSwitch("mode","b",7);assert.deepEqual(plan().selections,[]);
+    backend.SetSwitch("mode","unknown",7);assert.equal(plan().selections.length,2);
+});
+
+test("bank Switch missing default is silence and stale parameter-only ID is not a dependency",async t=>
+{
+    const {plan}=await fixture(t,{bodies:switchFiles({defaultValue:123,parameters:[{id:999}]})});
+    assert.deepEqual(plan().selections,[]);
+});
+
+test("bank zero-group empty Switch is silence",async t=>
+{
+    const {plan}=await fixture(t,{bodies:switchFiles({children:[],assignments:[],group:0,defaultValue:0})});
+    assert.deepEqual(plan().selections,[]);
+});
+
+test("bank assignment-only late children are qualified without parent reparse",async t=>
+{
+    const {plan,backend,load,calls}=await fixture(t,{bodies:switchFiles({children:[]}),loadMedia:false});
+    assert.throws(()=>plan(),/Missing loaded bank object/u);
+    const old=backend._bankObjects.get("container.bnk"),count=calls.filter(x=>x.path==="/audio/container.bnk").length;
+    await load("Media.bnk");assert.equal(plan().selections[0].mediaID,200);
+    assert.equal(backend._bankObjects.get("container.bnk"),old);
+    assert.equal(calls.filter(x=>x.path==="/audio/container.bnk").length,count);
+});
+
+test("bank Switch validates unselected alternatives before selection and route publication",async t=>
+{
+    const bodies=switchFiles({children:[20],assignments:[[controlId("a"),[20]],[controlId("b"),[999]]]});
+    const {plan,backend}=await fixture(t,{bodies});
+    assert.throws(()=>plan(),/Missing loaded bank object 999/u);
+    assert.deepEqual(backend._bankSfxGraph.nodes,{});
+});
+
+test("bank step Switch refuses continuous validation and transition parameters",async t=>
+{
+    const {plan,backend}=await fixture(t,{bodies:switchFiles({continuous:true})});
+    assert.throws(()=>plan(),/Unsupported loaded bank.*switch/u);
+    const node=backend._bankObjects.get("container.bnk").sfxNodes.get(30);
+    node.continuousValidation=false;node.parameters=[{firstOnly:false,continuePlayback:false,fadeInMs:1,fadeOutMs:0}];
+    assert.throws(()=>plan(),/Unsupported loaded bank.*switch/u);
+});
+
+test("bank Switch nested inheritance is applied once, and parent0 remains valid",async t=>
+{
+    const bodies=switchFiles({props:[[0,-3]],children:[31],assignments:[[controlId("a"),[31]]]});
+    bodies["/audio/container.bnk"]=bank([entry(6,30,switchNode({props:[[0,-3]],children:[31],assignments:[[controlId("a"),[31]]]})),
+        entry(5,31,step({parent:30,children:[20],props:[[0,-2]]}))]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:0,props:[[0,-1]]}))],[200]);
+    const {plan}=await fixture(t,{bodies});
+    assert.ok(Math.abs(plan().selections[0].descriptor.gain-10**(-6/20))<1e-10);
+});
+
+test("bank Switch assignment ancestry conflicts refuse before graph publication",async t=>
+{
+    const bodies=switchFiles({children:[]});
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:21})),entry(2,21,sound(201))],[200,201]);
+    const {plan,backend}=await fixture(t,{bodies});
+    assert.throws(()=>plan(),/Unsupported loaded bank playable ancestry/u);
+    assert.deepEqual(backend._bankSfxGraph.nodes,{});
+});
+
+test("bank Switch captures choice before pending decode and invalidates replacement",async t=>
+{
+    const {plan,backend,ctx,load}=await fixture(t,{bodies:switchFiles()});
+    let release,started;const entered=new Promise(r=>started=r);ctx.decodeAudioData=()=>{started();return new Promise(r=>release=r);};
+    const selected=plan();const pending=backend._LoadBankEvent(10,new AbortController().signal,selected);
+    await blue.resMan.Wait();await entered;
+    backend.SetSwitch("mode","b",7);release({duration:1});
+    assert.equal((await pending).voices[0].matchIds.includes("20"),true);
+    const stale=plan();await load("Container.bnk");
+    await assert.rejects(backend._LoadBankEvent(10,new AbortController().signal,stale),/registration changed/u);
+});
+
+test("mixed direct and Switch actions preserve order, raw direct values and omissions",async t=>
+{
+    const bodies=switchFiles({children:[24],assignments:[[controlId("a"),[24]]]});
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[3,...u32(11),...u32(13),...u32(15)]),
+        entry(3,11,[3,4,...u32(20),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,13,[3,4,...u32(30),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,15,[3,4,...u32(21),0,0,0,4,...u32(0),...u32(0)])]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{props:[[1,3600],[2,150],[3,-10]]})),
+        entry(2,21,sound(201)),entry(2,24,sound(204,{parent:30}))],[200,201,204]);
+    const {plan}=await fixture(t,{bodies});const result=plan().selections;
+    assert.deepEqual(result.map(x=>x.mediaID),[200,204,201]);
+    assert.deepEqual(result[0].descriptor,{delayMs:0,fadeInMs:0,fadeCurve:4,spatial:false,playbackRate:8,lowPass:150,highPass:-10});
+    assert.equal(result[1].descriptor.actionIndex,1);
+    assert.deepEqual(result[2].descriptor,{delayMs:0,fadeInMs:0,fadeCurve:4,spatial:false});
+});
+
+test("unselected Switch cycle refuses without consuming a sibling Sequence choice",async t=>
+{
+    const bodies=switchFiles({children:[20],assignments:[[controlId("a"),[20]],[controlId("b"),[30]]]});
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[2,...u32(11),...u32(15)]),
+        entry(3,11,[3,4,...u32(31),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,15,[3,4,...u32(30),0,0,0,4,...u32(0),...u32(0)]),...event(12,31)]);
+    const {plan,load,backend}=await fixture(t,{bodies});await load("Other.bnk");
+    assert.throws(()=>plan(),/container cycle/u);
+    assert.deepEqual(backend._bankSfxGraph.nodes,{});
+    assert.equal(plan(12).selections[0].mediaID,202);
+});
+
+for (const form of ["empty case","missing default","empty switch"])
+test(`normal Switch PostEvent completes ${form} once without a voice`,async t=>
+{
+    const options=form==="empty case" ? {assignments:[[controlId("a"),[]]]}
+        : form==="missing default" ? {defaultValue:123}
+        : {children:[],assignments:[],group:0,defaultValue:0};
+    const {backend,ctx}=await fixture(t,{bodies:switchFiles(options)});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"silence");assert.ok(id>0);
+    for(let n=0;n<40&&backend._playing.has(id);n++){
+        await blue.resMan.Wait();await new Promise(r=>setImmediate(r));
+    }
+    assert.equal(backend._playing.has(id),false);assert.equal(ctx.sources.length,0);assert.equal(finished,1);
+    backend.RenderAudio();await new Promise(r=>setImmediate(r));assert.equal(finished,1);
+});
+
+test("normal multi-child Switch PostEvent finishes after both realized sources",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:switchFiles({assignments:[[controlId("a"),[20,21]]]})});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"parallel");
+    for(let n=0;n<40&&!backend._playing.get(id)?.loaded;n++){
+        await blue.resMan.Wait();await new Promise(r=>setImmediate(r));
+    }
+    assert.equal(ctx.sources.length,2);assert.ok(ctx.sources.every(source=>source.started));
+    assert.equal(finished,0);ctx.sources[0].onended();assert.equal(finished,0);assert.equal(backend._playing.has(id),true);
+    ctx.sources[1].onended();assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
 });

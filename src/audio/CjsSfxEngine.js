@@ -12,6 +12,7 @@ import { CjsSfxEngineRtpcOverlayControls } from "./internal/CjsSfxEngineRtpcOver
 import {
     evaluateWwiseRtpcCurve,
     wwiseDbRtpcValueToDb,
+    wwiseControlId,
 } from "./internal/wwiseRtpc.js";
 
 const MIN_AUDIBLE_GAIN_DB = -96;
@@ -2593,6 +2594,7 @@ function EvaluateCurveField(points, value, field)
     return evaluateWwiseRtpcCurve(points, value, field);
 }
 
+/** Preserves exact/name spelling precedence before matching a Wwise ID alias. */
 function FindCase(cases, value)
 {
     const direct = cases[String(value)];
@@ -2606,7 +2608,10 @@ function FindCase(cases, value)
     const key = Object.keys(cases).find(name =>
         name.toLowerCase() === normalized);
 
-    return key === undefined ? undefined : cases[key];
+    if (key !== undefined) return cases[key];
+    const id = wwiseControlId(value);
+    const equivalent = Object.keys(cases).find(name => wwiseControlId(name) === id);
+    return equivalent === undefined ? undefined : cases[equivalent];
 }
 
 function ResolveSwitchCase(node, value)

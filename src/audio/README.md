@@ -65,7 +65,10 @@ names and bank gates; existing optional enrichment supplies supplementary flags
 and radii with their current defaults.
 
 The bounded route supports scalar gain, pitch, filters, Sound loops and delays,
-plus non-continuous Random/Sequence selection through `CjsSfxEngine`. The backend
+plus non-continuous Random/Sequence and one-shot Switch (including State-group)
+selection through `CjsSfxEngine`. Switch assignments may select parallel children
+or authored silence. Names and IDs share the existing object Switch store;
+choices remain fixed while their media is pending. The backend
 qualifies all reachable children, ancestry, media and routes before consuming a
 choice. Step history survives unrelated bank loads; replacing or unloading a
 container clears only its own history. Hierarchy terms are applied once. Fully
@@ -82,7 +85,7 @@ Prepared State query labels remain unchanged.
 
 The System owns one bus generation until disposal. Later Sounds can reuse its
 routes; changed topology or control definitions require a new System. Continuous,
-Switch/Layer execution, conflicting playable ancestry, dynamic voice processing,
+Layer execution, conflicting playable ancestry, dynamic voice processing,
 bus effects and other bus processing fail without
 a dry fallback. Bank unload/replacement invalidates pending loads and posts without
 cancelling another resource consumer's work. The System supplies default

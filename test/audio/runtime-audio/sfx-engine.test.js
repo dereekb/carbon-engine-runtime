@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsSfxEngine } from "../../../npm/dist/audio/index.js";
+import { CjsSfxEngine, wwiseIdFromName } from "../../../npm/dist/audio/index.js";
 import {
     evaluateWwiseInterpolation,
 } from "../../../npm/dist/audio/internal/wwiseCurve.js";
@@ -3336,3 +3336,27 @@ for (const type of ["sequence", "shuffle", "random"])
         assert.equal(pick("a"), "102", "unknown release is a no-op");
     });
 }
+
+test("Switch case lookup preserves exact and case-insensitive priority before ID identity",()=>
+{
+    const id=String(wwiseIdFromName("ModeB"));
+    const engine=new CjsSfxEngine();engine.Initialize(Graph({fire:[{nodeId:"1"}]},{
+        "1":{type:"switch",scope:"switch",group:"mode",cases:{ModeB:{nodeId:"2"},[id]:{nodeId:"3"}}},
+        "2":{type:"sound",mediaId:"200"},"3":{type:"sound",mediaId:"201"}}));
+    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>"ModeB"}))[0].mediaID,"200");
+    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>"modeb"}))[0].mediaID,"200");
+    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>id}))[0].mediaID,"201");
+    delete engine._graph.nodes["1"].cases[id];
+    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>Number(id)}))[0]?.mediaID,"200");
+});
+
+test("prepared State-property weight labels survive numeric case matching",()=>
+{
+    const id=String(wwiseIdFromName("danger"));const weights=[{state:"danger",weight:1}];
+    const controls=SfxControlsWith({getStatePropertyWeights:()=>weights});
+    const engine=new CjsSfxEngine();engine.Initialize(Graph({fire:[{nodeId:"1"}]},{
+        "1":{type:"sound",mediaId:"200",stateProperties:[{group:"combat",cases:{[id]:{lowPass:25}}}]}}));
+    const selected=engine.ResolveEvent("fire",controls)[0];
+    assert.equal(engine.EvaluateLowPass(selected,controls),25);
+    assert.deepEqual(weights,[{state:"danger",weight:1}]);
+});

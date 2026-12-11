@@ -1531,7 +1531,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Per-object switch store. Only the fixed music object steers the built-in
-     * global music tree; ordinary scene emitters remain isolated.
+     * global music tree; ordinary scene emitters remain isolated. Names and IDs
+     * share the existing group entry; forwarding retains the caller's spelling.
      */
     SetSwitch(switchGroup, switchState, gameObjID)
     {
@@ -1543,9 +1544,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             values = new Map();
             this._objectSwitchValues.set(gameObjID, values);
         }
-        const changed = values.get(group) !== state;
+        const key = FindControlKey(values, group);
+        const previous = values.get(key);
+        const changed = previous === undefined
+            || (previous !== state && wwiseControlId(previous) !== wwiseControlId(state));
 
-        values.set(group, state);
+        values.set(key, state);
         if (changed)
         {
             this._AdvanceContinuousSwitchSlots(
@@ -1563,7 +1567,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Per-object switch query for adapters, diagnostics, and tests. */
     GetSwitchValue(switchGroup, gameObjID)
     {
-        return this._objectSwitchValues.get(gameObjID)?.get(String(switchGroup));
+        const values = this._objectSwitchValues.get(gameObjID);
+        return values?.get(FindControlKey(values, switchGroup));
     }
 
     /**
@@ -1973,7 +1978,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Captures a complete Play closure before resolving step containers through the existing selector.
-     * @adapted This bounded typed-bank route supports static Sound and step Random/Sequence nodes with qualified root buses; other processing is refused.
+     * @adapted This bounded typed-bank route supports static Sound and step Random/Sequence/Switch nodes with qualified root buses; other processing is refused.
      * @param {number} eventID Typed event ID.
      * @param {object} [controls] Existing posting-object controls.
      * @returns {object} Voice selections and the exact bank registrations they depend on.
@@ -2000,7 +2005,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             if (!entries.has(id))
             {
                 const {bank,entry} = object(id);
-                if (![2,5,7].includes(entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
+                if (![2,5,6,7].includes(entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
                 entries.set(id,{entry,base:bank.nodeBases?.get(id),node:bank.sfxNodes?.get(id)});
             }
             return entries.get(id);
@@ -2011,7 +2016,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             if (playable.has(id)) return;
             active.add(id);
             const value = fact(id);
-            if (value.entry.type !== 2 && value.entry.type !== 5) throw new Error(`Unsupported loaded bank target ${id}`);
+            if (![2,5,6].includes(value.entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
             const ancestry = new Set();
             let current = id;
             while (current)
@@ -2022,10 +2027,17 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 if (!ancestor.base) throw new Error(`Missing loaded bank NodeBase ${current}`);
                 current = ancestor.base.directParentId;
             }
-            if (value.entry.type === 5)
+            if (value.entry.type === 5 || value.entry.type === 6)
             {
                 if (!value.node) throw new Error(`Invalid loaded bank container ${id}`);
                 for (const child of value.node.children) visit(child);
+                if (value.entry.type === 6)
+                {
+                    for (const assignment of value.node.assignments)
+                    {
+                        for (const child of assignment.childIds) visit(child);
+                    }
+                }
             }
             active.delete(id);
             playable.add(id);
@@ -4113,7 +4125,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     || slot.broken
                     || !slot.switchGroups.some(value =>
                         value.scope === normalizedScope
-                        && value.group === normalizedGroup))
+                        && (value.group === normalizedGroup
+                            || wwiseControlId(value.group) === wwiseControlId(normalizedGroup))))
                 {
                     continue;
                 }

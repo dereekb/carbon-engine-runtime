@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AudSettings, AudStaticDataRepository, CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/index.js";
+import { wwiseIdFromName, AudSettings, AudStaticDataRepository, CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/index.js";
 import { CjsBusDuckingController } from "../../../src/audio/internal/CjsBusDuckingController.js";
 import { CjsBusGraphRuntime } from "../../../src/audio/internal/CjsBusGraphRuntime.js";
 import { CjsSharedBusMixer } from "../../../src/audio/internal/CjsSharedBusMixer.js";
@@ -12391,4 +12391,42 @@ test("spatial-audio geometry is declared not implemented and reports failure", a
   assert.equal(backend.RemoveGeometryInstance(2), undefined);
   assert.equal(backend.RemoveGeometry(1), undefined);
   assert.equal(warnings.filter(message => message.includes("spatial-audio geometry is not ported")).length, 1);
+});
+
+for (const idFirst of [false,true]) test(`prepared Continuous Switch aliases wake once (${idFirst?"ID first":"name first"})`,async()=>
+{
+    let wakes=0;
+    const h=ContinuousSwitchHarness({continueProgram:(token,controls)=>{wakes++;return h.engine.ContinueProgram(token,controls);}});
+    const {backend,context,emitter}=h;
+    const group=wwiseIdFromName("mode"),a=wwiseIdFromName("a"),b=wwiseIdFromName("b");
+    backend.SetSwitch(idFirst?group:"mode",idFirst?a:"a",1);
+    backend.PostEvent(7,1,0,emitter,"continuous_switch");await tick();
+    assert.equal(context.sources.length,1);
+    backend.SetSwitch(idFirst?"mode":group,idFirst?"b":b,1);await tick();
+    assert.equal(wakes,1);assert.equal(context.sources.length,2);
+    assert.equal(backend._objectSwitchValues.get(1).size,1);
+    assert.equal(backend.GetSwitchValue(group,1),idFirst?"b":String(b));
+    backend.SetSwitch("mode",String(b),1);await tick();assert.equal(wakes,1);
+    backend.SetSwitch("unrelated","a",1);backend.SetSwitch("mode","a",2);await tick();assert.equal(wakes,1);
+    backend.Term();
+});
+
+test("Switch aliases preserve original incoming spelling forwarded to music object",()=>
+{
+    const {backend}=Harness();const calls=[];
+    backend.SetMusicEngine(MusicEngineWith({SetSwitch:(...args)=>calls.push(args)}));
+    const id=wwiseIdFromName("mode");backend.SetSwitch(id,"a",3);backend.SetSwitch("mode","b",3);
+    assert.deepEqual(calls,[[String(id),"a",3],["mode","b",3]]);
+    assert.equal(backend._objectSwitchValues.get(3).size,1);backend.Term();
+});
+
+test("prepared Continuous Switch first write wakes an initially unset group",async()=>
+{
+    let wakes=0;
+    const h=ContinuousSwitchHarness({continueProgram:(token,controls)=>{wakes++;return h.engine.ContinueProgram(token,controls);}});
+    h.backend.PostEvent(7,1,0,h.emitter,"continuous_switch");await tick();
+    assert.equal(h.backend.GetSwitchValue("mode",1),undefined);
+    h.backend.SetSwitch("mode","a",1);await tick();assert.equal(wakes,1);
+    h.backend.SetSwitch(wwiseIdFromName("mode"),wwiseIdFromName("a"),1);await tick();assert.equal(wakes,1);
+    assert.equal(h.context.sources.length,1);h.backend.Term();
 });

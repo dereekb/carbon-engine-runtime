@@ -46,26 +46,19 @@ export function parseSfxRandomSequence(
 }
 
 /**
- * Decodes one v150 HIRC 6 Switch payload.
- *
- * @param {Uint8Array} payload Entry payload view from `inspect()`.
- * @param {Map<number, object|number>|Iterable<number|{id: number, type: number}>} knownObjects Objects of the related banks, by id, used to validate child identities.
+ * Decodes one v150 HIRC 6 payload with an exact NodeBase and unique tail.
+ * Child and assignment IDs remain structural facts until loaded-bank qualification.
+ * @param {Uint8Array} payload Entry payload.
  * @param {object} [options] Decode options.
- * @param {number} [options.bankVersion=150] Wwise bank generator version.
- * @returns {object|null} Typed node, or null when no unique exact-end anchor
- * validates.
+ * @param {number} [options.bankVersion=150] Bank generator version.
+ * @returns {object|null} Typed node, or null for an invalid or ambiguous payload.
  */
 export function parseSfxSwitch(
     payload,
-    knownObjects,
     { bankVersion = SUPPORTED_VERSION } = {},
 )
 {
-    return FindSwitch(
-        payload,
-        NormalizeKnownObjects(knownObjects),
-        bankVersion,
-    ).node;
+    return FindSwitch(payload, bankVersion).node;
 }
 
 /**
@@ -247,11 +240,7 @@ export function sfxNodesFromBanks(inspections)
             }
             else if (entry.type === 6)
             {
-                result = FindSwitch(
-                    entry.payload,
-                    knownObjects,
-                    version,
-                );
+                result = FindSwitch(entry.payload, version);
             }
             else if (entry.type === 7)
             {
@@ -682,13 +671,12 @@ function FindRandomSequence(payload, bankVersion)
  * Finds the unique exact Switch tail anchor and parses it.
  *
  * @param {Uint8Array} payload Entry payload.
- * @param {Map<number, object|number>} knownObjects Known objects by id.
  * @param {number} bankVersion Wwise bank generator version.
  * @returns {import("./helpers.js").BnkParseResult} The parse result.
  */
-function FindSwitch(payload, knownObjects, bankVersion)
+function FindSwitch(payload, bankVersion)
 {
-    return FindUnique(payload, bankVersion, (cursor) =>
+    const result = FindUnique(payload, bankVersion, (cursor) =>
     {
         const groupType = cursor.u8();
         const groupId = cursor.u32();
@@ -700,7 +688,7 @@ function FindSwitch(payload, knownObjects, bankVersion)
             throw new RangeError("invalid Switch enum");
         }
 
-        const children = ReadChildren(cursor, knownObjects);
+        const children = ReadChildIds(cursor);
         const assignmentCount = BoundedCount(
             cursor.u32(),
             cursor.remaining,
@@ -774,6 +762,11 @@ function FindSwitch(payload, knownObjects, bankVersion)
             parameters,
         };
     });
+    if (result.node && !parseNodeBaseRange(payload, 0, result.anchor, { bankVersion }))
+    {
+        return { node: null, reason: "no exact NodeBase prefix" };
+    }
+    return result;
 }
 
 /**

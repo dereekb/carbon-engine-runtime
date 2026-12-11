@@ -12045,6 +12045,7 @@ function randomSequencePayload({
 }
 
 function switchPayload({
+    nodeBase = nodeBasePayload(),
     groupType = 0,
     groupId = 500,
     defaultValueId = 501,
@@ -12055,7 +12056,7 @@ function switchPayload({
 })
 {
     const writer = new TestWriter()
-        .u8(0xaa).u8(0x55).u8(0x33)
+        .append(nodeBase)
         .u8(groupType)
         .u32(groupId)
         .u32(defaultValueId)

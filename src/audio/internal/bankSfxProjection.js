@@ -87,6 +87,10 @@ export function createBankSfxNodes(entries, playable, roots)
             const bus = trace.find(value=>value.nodeBase.overrideBusId)?.nodeBase.overrideBusId;
             if (bus) Object.assign(node,{outputBusId:String(bus),busPathIds:[String(bus)]});
         }
+        else if (entry.type === 6)
+        {
+            node = createBankSwitchNode(id, source, nodes);
+        }
         else
         {
             if (!source || source.continuous || source.restartBackward
@@ -112,8 +116,12 @@ export function createBankSfxNodes(entries, playable, roots)
     for (const id of playable)
     {
         const source = entries.get(id).node;
-        if (entries.get(id).entry.type !== 5) continue;
-        for (const child of source.children)
+        const type = entries.get(id).entry.type;
+        if (type !== 5 && type !== 6) continue;
+        const children = type === 6
+            ? [...source.children, ...source.assignments.flatMap(value => value.childIds)]
+            : source.children;
+        for (const child of children)
         {
             if (nearestParents.get(child) !== id && entries.get(child).base.directParentId !== 0)
                 throw new Error(`Unsupported loaded bank playable ancestry ${child}`);
@@ -176,4 +184,53 @@ export function createDirectBankSoundDescriptor(base, action)
         else if (property.id !== 0x54) throw new Error(`Unsupported loaded bank sound property ${property.id}`);
     }
     return descriptor;
+}
+
+/**
+ * Projects one step Switch into existing switch/parallel/silence node shapes.
+ * Aggregate keys exist only in this post's nodes table and own no history.
+ * @param {number} id Authored Switch identity.
+ * @param {object} source Parsed Switch facts.
+ * @param {object} nodes This projection's working nodes.
+ * @returns {object} Normalized Switch or authored empty silence.
+ */
+function createBankSwitchNode(id, source, nodes)
+{
+    if (!source) throw new Error(`Invalid loaded bank switch ${id}`);
+    if (source.groupType === 0 && source.groupId === 0 && source.defaultValueId === 0
+        && !source.continuousValidation && !source.children.length && !source.assignments.length)
+    {
+        return { type: "silence" };
+    }
+    if (source.continuousValidation || source.parameters.some(parameter =>
+        parameter.firstOnly || parameter.continuePlayback
+        || parameter.fadeInMs !== 0 || parameter.fadeOutMs !== 0))
+    {
+        throw new Error(`Unsupported loaded bank step switch ${id}`);
+    }
+    if (!source.assignments.length) throw new Error(`Empty loaded bank switch ${id}`);
+
+    const aggregate = (children, key) =>
+    {
+        if (children.length === 1) return { nodeId: String(children[0]) };
+        nodes[key] = children.length
+            ? { type: "parallel", children: children.map(child => ({ nodeId: String(child) })) }
+            : { type: "silence" };
+        return { nodeId: key };
+    };
+    const cases = {};
+    let defaultChild;
+    for (const [index, assignment] of source.assignments.entries())
+    {
+        const edge = aggregate(assignment.childIds, `switch:${id}:case:${index}`);
+        cases[String(assignment.valueId)] = edge;
+        if (assignment.valueId === source.defaultValueId) defaultChild = edge;
+    }
+    return {
+        type: "switch",
+        scope: source.groupType === 1 ? "state" : "switch",
+        group: String(source.groupId),
+        cases,
+        default: defaultChild ?? aggregate([], `switch:${id}:default`),
+    };
 }
