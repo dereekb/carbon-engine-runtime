@@ -1,14 +1,52 @@
 // Source: blue/include/BlueStatistics.h:107-206
-// Source: blue/src/BlueStatistics.cpp:14-17, :193-204, :354-447
-// Source: blue/src/BlueStatistics_Blue.cpp:474-651, :768-883, :1030-1405
+// Source: blue/src/BlueStatistics.cpp:14-80, :193-352, :354-491
+// Source: blue/src/BlueStatistics_Blue.cpp:474-1030, :1030-1405
 import { exposure as be } from "#be";
+import { type } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { CcpStatistics } from "../../global/statistics/CcpStatistics.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpTelemetry } from "../../global/statistics/CcpTelemetry.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { CcpTelemetryConfig } from "../../global/statistics/CcpTelemetryConfig.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
+import { CcpColor } from "../../global/consts/ccpColor.js";
 import { CcpStatisticsEntry } from "./CcpStatisticsEntry.js";
+import { BlueTelemetryCategory } from "./BlueTelemetryCategory.js";
+import { TelemetryCategoryError } from "./TelemetryCategoryError.js";
 
 /** Carbon's names for the entry types, by `CcpStatisticsType_t` (_Blue.cpp:478). */
 const TYPE_NAMES = [ "counterHigh", "counterLow", "memory", "time" ];
+
+/** s_isTelemetryCppCaptureEnabled, s_isTelemetryTaskletCaptureEnabled, s_isTelemetryPythonCaptureEnabled (cpp:19-21). */
+const s_captureEnabled = { cpp: true, tasklet: true, python: false };
+
+/** @type {Map<*, TelemetryZone[]>} s_pythonZones (cpp:29): the zones scripts entered and have not left, by key. */
+const s_pythonZones = new Map();
+
+/** s_timespanId (_Blue.cpp:719-721): the last time span's id. */
+let s_timespanId = 0xf00000000;
+
+/** @type {Map<number, number>} Each open time span's beginning, by id, in `performance.now()` milliseconds. */
+const s_timespans = new Map();
+
+/**
+ * TelemetryEventHandler (cpp:214-239): when a capture stops, the zones scripts left open end, and the handler takes
+ * itself out; the next start registers it again.
+ *
+ * @adapted Python's profiler, which a start installs while `isPythonCaptureEnabled`, has no counterpart.
+ * @param {number} event A `CcpTelemetry.CcpTelemetryEvent` value.
+ * @returns {void}
+ */
+function TelemetryEventHandler(event)
+{
+  if (event !== CcpTelemetry.CcpTelemetryEvent.CCP_TELEMETRY_STOPPED) return;
+
+  for (const zones of s_pythonZones.values()) for (const zone of zones) zone.End();
+  s_pythonZones.clear();
+
+  CcpTelemetry.ccpUnregisterTelemetryEventHandler(TelemetryEventHandler, null);
+}
 
 /**
  * @typedef {object} BlueStatisticsAccumulatorEntry
@@ -24,14 +62,14 @@ const TYPE_NAMES = [ "counterHigh", "counterLow", "memory", "time" ];
  *
  * Carbon: BlueStatistics (blue/include/BlueStatistics.h:107-206)
  *
- * @adapted Carbon's telemetry members (_Blue.cpp:1151-1387) are User Timing here, not yet built
- *   (projects/blue-statistics.md § 4, step 7); their rows come with them.
+ * @adapted telemetry is the browser's User Timing, through `CcpTelemetry`, where Carbon's is Tracy
+ *   (projects/blue-statistics.md § 4, cppctamber's yes, 2026-12-12).
  */
 @be.define({
   name: "BlueStatistics",
   // BlueStatistics.h:107: the C++ base list.
   inherit: [ IRoot ],
-  // BlueStatistics_Blue.cpp:1032-1150 and :1389-1402, in Carbon's order; the telemetry rows come with step 7.
+  // BlueStatistics_Blue.cpp:1032-1404, in Carbon's order.
   members: [
     [ be.METHOD, "Register" ],
     [ be.METHOD, "Unregister" ],
@@ -46,6 +84,32 @@ const TYPE_NAMES = [ "counterHigh", "counterLow", "memory", "time" ];
     [ be.METHOD, "GetSingleStat" ],
     [ be.METHOD, "SetAccumulator", be.WRAP ],
     [ be.METHOD, "GetAccumulator", be.WRAP ],
+    [ be.METHOD, "RegisterTelemetryCategory" ],
+    [ be.METHOD, "GetRegisteredTelemetryCategories" ],
+    [ be.METHOD, "SetActiveTelemetryCategories" ],
+    [ be.METHOD, "GetActiveTelemetryCategories" ],
+    [ be.METHOD, "StartTelemetry", be.WRAP ],
+    [ be.METHOD, "StartTelemetryFromConfig", be.WRAP ],
+    [ be.METHOD, "StartTimedTelemetry", be.WRAP ],
+    [ be.METHOD, "StartTelemetryDump", be.WRAP ],
+    [ be.METHOD, "PauseTelemetry", be.WRAP ],
+    [ be.METHOD, "ResumeTelemetry", be.WRAP ],
+    [ be.METHOD, "StopTelemetry", be.WRAP ],
+    [ be.PROP_RO, "isTelemetryConnectionRequested" ],
+    [ be.PROP_RO, "telemetrySamplingTimeLeft" ],
+    [ be.PROP_RO, "isTelemetryConnected" ],
+    [ be.PROP_RO, "isTelemetryPaused" ],
+    [ be.PROP_RO, "isTelemetryStarted" ],
+    [ be.PROP, "isCppCaptureEnabled" ],
+    [ be.PROP, "isTaskletCaptureEnabled" ],
+    [ be.PROP, "isPythonCaptureEnabled" ],
+    [ be.ATTR, "telemetryMaxThreadCount", be.READWRITE ],
+    [ be.METHOD, "SetTimelineSectionName", be.WRAP ],
+    [ be.METHOD, "EnterZone" ],
+    [ be.METHOD, "LeaveZone" ],
+    [ be.METHOD, "AppendToZone" ],
+    [ be.METHOD, "BeginTimeSpan" ],
+    [ be.METHOD, "EndTimeSpan" ],
     [ be.METHOD, "BeginCapture", be.WRAP ],
     [ be.METHOD, "EndCapture", be.WRAP ]
   ]
@@ -60,6 +124,12 @@ export class BlueStatistics extends IRoot
 
   /** @type {boolean} m_isCapturing (h:201). */
   _isCapturing = false;
+
+  /**
+   * m_telemetryMaxThreadCount (h:202): the threads a capture is sized for; nothing reads it in the browser.
+   */
+  @type.uint32
+  telemetryMaxThreadCount = 512;
 
   /**
    * Makes a Core entry, which registers it (cpp:201-204).
@@ -102,12 +172,521 @@ export class BlueStatistics extends IRoot
   }
 
   /**
-   * Carbon ticks Tracy here (cpp:310-316).
-   * @adapted User Timing, which stands in for Tracy (projects/blue-statistics.md § 4), needs no tick.
+   * Moves telemetry on, once a frame (cpp:310-316).
    * @returns {void}
+   * @carbon
    */
   UpdateTelemetry()
   {
+    CcpTelemetry.ccpTelemetryTick();
+  }
+
+  /**
+   * The category of the zones scripts enter: "blue", registered on first use (cpp:34-40).
+   * @returns {import("../../global/statistics/CcpTelemetry.js").CcpTelemetryCategory} The category.
+   * @carbon
+   */
+  static blueTelemetryZoneCategory()
+  {
+    return BlueStatistics._blueCategory ??= CcpTelemetry.ccpTelemetryCategoryRegister("blue", CcpColor.DodgerBlue)[0];
+  }
+
+  /** @type {?import("../../global/statistics/CcpTelemetry.js").CcpTelemetryCategory} The "blue" category, once registered. */
+  static _blueCategory = null;
+
+  /**
+   * Enters a zone for a key, while a capture runs (cpp:42-50).
+   * @param {*} key Whose zones these are.
+   * @param {string} name The zone's name.
+   * @param {string} filename The source file.
+   * @param {number} lineno The source line.
+   * @returns {void}
+   * @carbon
+   */
+  static blueTelemetryEnterZone(key, name, filename, lineno)
+  {
+    if (!CcpTelemetry.ccpTelemetryIsStarted()) return;
+
+    let zones = s_pythonZones.get(key);
+    if (zones === undefined) s_pythonZones.set(key, zones = []);
+    zones.push(new TelemetryZone(BlueStatistics.blueTelemetryZoneCategory(), name, filename, lineno));
+  }
+
+  /**
+   * Leaves a key's innermost zone (cpp:54-68).
+   * @param {*} key Whose zone.
+   * @returns {void}
+   * @carbon
+   */
+  static blueTelemetryLeaveZone(key)
+  {
+    const zones = s_pythonZones.get(key);
+    if (zones === undefined) return;
+
+    zones.pop().End();
+    if (zones.length === 0) s_pythonZones.delete(key);
+  }
+
+  /**
+   * Attaches text to a key's innermost zone (cpp:70-79).
+   * @param {*} key Whose zone.
+   * @param {string} text The text.
+   * @returns {void}
+   * @carbon
+   */
+  static blueTelemetryZoneAddText(key, text)
+  {
+    const zones = s_pythonZones.get(key);
+    if (zones !== undefined) zones[zones.length - 1].text(text);
+  }
+
+  /**
+   * Registers a telemetry category, or answers the one of that name (_Blue.cpp:953-989).
+   * @param {string} name The name.
+   * @param {?import("./BlueTelemetryColor.js").BlueTelemetryColor} [color=null] Its colour; steel blue when none.
+   * @returns {BlueTelemetryCategory} The category.
+   * @throws {TelemetryCategoryError} When it cannot be registered.
+   * @carbon
+   */
+  RegisterTelemetryCategory(name, color = null)
+  {
+    const [ category, ok ] = CcpTelemetry.ccpTelemetryCategoryRegister(name, color === null ? CcpColor.SteelBlue : color.GetColor());
+    if (!ok) throw new TelemetryCategoryError(`Could not register the Telemetry category '${name}'`);
+
+    return BlueStatistics._wrapTelemetryCategory(category);
+  }
+
+  /**
+   * Every registered category (_Blue.cpp:991-994).
+   * @returns {BlueTelemetryCategory[]} The categories.
+   * @carbon
+   */
+  GetRegisteredTelemetryCategories()
+  {
+    return CcpTelemetry.ccpTelemetryGetRegisteredCategories().map(BlueStatistics._wrapTelemetryCategory);
+  }
+
+  /**
+   * Replaces the categories captured (_Blue.cpp:996-1019).
+   * @param {BlueTelemetryCategory[]} categories The categories.
+   * @returns {void}
+   * @throws {TypeError} When one is not an attached BlueTelemetryCategory.
+   * @throws {TelemetryCategoryError} When they cannot be set.
+   * @carbon
+   */
+  SetActiveTelemetryCategories(categories)
+  {
+    const unwrapped = categories.map(category =>
+    {
+      // UnwrapTelemetryCategories (_Blue.cpp:920-951).
+      const wrapper = BeClasses.DynamicCast(category, BlueTelemetryCategory);
+      const attached = wrapper === null ? null : wrapper.GetCategory();
+      if (attached === null) throw new TypeError("expected a sequence of BlueTelemetryCategory");
+      return attached;
+    });
+    if (!CcpTelemetry.ccpTelemetrySetActiveCategories(unwrapped)) throw new TelemetryCategoryError("Could not set the active Telemetry categories");
+  }
+
+  /**
+   * The categories captured (_Blue.cpp:1021-1024).
+   * @returns {BlueTelemetryCategory[]} The categories.
+   * @carbon
+   */
+  GetActiveTelemetryCategories()
+  {
+    return CcpTelemetry.ccpTelemetryGetActiveCategories().map(BlueStatistics._wrapTelemetryCategory);
+  }
+
+  /**
+   * WrapTelemetryCategory (_Blue.cpp:885-891): a new wrapper attached to a category.
+   * @param {import("../../global/statistics/CcpTelemetry.js").CcpTelemetryCategory} category The category.
+   * @returns {BlueTelemetryCategory} The wrapper.
+   */
+  static _wrapTelemetryCategory(category)
+  {
+    const wrapper = new BlueTelemetryCategory();
+    wrapper.AttachCategory(category);
+    return wrapper;
+  }
+
+  /**
+   * Requests a capture until stopped (cpp:209-212).
+   * @param {string} server The name of the application profiled.
+   * @returns {void}
+   * @carbon
+   */
+  StartTelemetry(server)
+  {
+    this.StartTimedTelemetry(server, 0);
+  }
+
+  /**
+   * Requests a capture as a config sets it; nothing without a config (cpp:241-256).
+   * @param {?import("./BlueStatisticsTelemetryConfig.js").BlueStatisticsTelemetryConfig} config The config.
+   * @returns {void}
+   * @carbon
+   */
+  StartTelemetryFromConfig(config)
+  {
+    if (config === null) return;
+
+    // Map BlueStatisticsTelemetryConfig to carbon-core CcpTelemetryConfig (cpp:245-251).
+    const coreTelemetryConfig = new CcpTelemetryConfig();
+    coreTelemetryConfig.applicationName = config.applicationName;
+    coreTelemetryConfig.captureDuration = Math.trunc(config.captureDurationSec * 1000);
+    coreTelemetryConfig.trackMemoryAllocations = config.trackMemoryAllocations;
+    coreTelemetryConfig.trackLocks = config.trackLocks;
+    CcpTelemetry.ccpStartTelemetry(coreTelemetryConfig);
+    CcpTelemetry.ccpRegisterTelemetryEventHandler(TelemetryEventHandler, null);
+  }
+
+  /**
+   * Requests a capture for a period, or until stopped for 0 (cpp:258-263).
+   * @param {string} server The name of the application profiled.
+   * @param {number} samplePeriod Seconds.
+   * @returns {void}
+   * @carbon
+   */
+  StartTimedTelemetry(server, samplePeriod)
+  {
+    const config = new CcpTelemetryConfig();
+    config.applicationName = server;
+    config.captureDuration = Math.trunc(Math.fround(samplePeriod) * 1000);
+    CcpTelemetry.ccpStartTelemetry(config);
+    CcpTelemetry.ccpRegisterTelemetryEventHandler(TelemetryEventHandler, null);
+  }
+
+  /**
+   * Deprecated in Carbon, and does nothing (cpp:265-268).
+   * @param {string} _dumpFolder Unread.
+   * @param {number} _samplePeriod Unread.
+   * @returns {void}
+   * @carbon
+   */
+  StartTelemetryDump(_dumpFolder, _samplePeriod)
+  {
+  }
+
+  /**
+   * Deprecated in Carbon, and does nothing (cpp:270-273).
+   * @returns {void}
+   * @carbon
+   */
+  PauseTelemetry()
+  {
+  }
+
+  /**
+   * Deprecated in Carbon, and does nothing (cpp:275-278).
+   * @returns {void}
+   * @carbon
+   */
+  ResumeTelemetry()
+  {
+  }
+
+  /**
+   * Requests the capture stop (cpp:280-283).
+   * @returns {void}
+   * @carbon
+   */
+  StopTelemetry()
+  {
+    CcpTelemetry.ccpStopTelemetry();
+  }
+
+  /**
+   * Carbon: BlueStatistics::IsTelemetryConnected (cpp:285-288)
+   * @returns {boolean} Whether a capture is connected.
+   * @carbon
+   */
+  IsTelemetryConnected()
+  {
+    return CcpTelemetry.ccpTelemetryIsConnected();
+  }
+
+  /**
+   * Carbon: BlueStatistics::IsTelemetryConnectionRequested (cpp:290-293)
+   * @returns {boolean} Whether a start is pending.
+   * @carbon
+   */
+  IsTelemetryConnectionRequested()
+  {
+    return CcpTelemetry.ccpTelemetryIsConnectionRequested();
+  }
+
+  /**
+   * What is left of a timed capture (cpp:295-298).
+   * @returns {number} Seconds.
+   * @carbon
+   */
+  TelemetrySamplingTimeLeft()
+  {
+    return Math.fround(Math.trunc(CcpTelemetry.ccpTelemetryRemainingCaptureDuration()) / 1000);
+  }
+
+  /**
+   * Deprecated in Carbon: always false (cpp:300-303).
+   * @returns {boolean} False.
+   * @carbon
+   */
+  IsTelemetryPaused()
+  {
+    return false;
+  }
+
+  /**
+   * Carbon: BlueStatistics::IsTelemetryStarted (cpp:305-308)
+   * @returns {boolean} Whether a capture runs.
+   * @carbon
+   */
+  IsTelemetryStarted()
+  {
+    return CcpTelemetry.ccpTelemetryIsStarted();
+  }
+
+  /**
+   * Carbon's body is empty (cpp:449-451).
+   * @param {string} _name Unread.
+   * @returns {void}
+   * @carbon
+   */
+  SetTimelineSectionName(_name)
+  {
+  }
+
+  /**
+   * Carbon: BlueStatistics::SetCppCaptureEnabled (cpp:453-456)
+   * @param {boolean} b Whether C++ zones are captured.
+   * @returns {void}
+   * @carbon
+   */
+  SetCppCaptureEnabled(b)
+  {
+    s_captureEnabled.cpp = b;
+  }
+
+  /**
+   * Carbon: BlueStatistics::IsCppCaptureEnabled (cpp:458-461)
+   * @returns {boolean} The flag.
+   * @carbon
+   */
+  IsCppCaptureEnabled()
+  {
+    return s_captureEnabled.cpp;
+  }
+
+  /**
+   * Carbon: BlueStatistics::SetTaskletCaptureEnabled (cpp:463-466)
+   * @adapted kept, but there are no tasklets to capture.
+   * @param {boolean} b The flag.
+   * @returns {void}
+   */
+  SetTaskletCaptureEnabled(b)
+  {
+    s_captureEnabled.tasklet = b;
+  }
+
+  /**
+   * Carbon: BlueStatistics::IsTaskletCaptureEnabled (cpp:468-471)
+   * @returns {boolean} The flag.
+   * @carbon
+   */
+  IsTaskletCaptureEnabled()
+  {
+    return s_captureEnabled.tasklet;
+  }
+
+  /**
+   * Carbon: BlueStatistics::SetPythonCaptureEnabled (cpp:473-476)
+   * @adapted kept, but nothing profiles script calls (TelemetryEventHandler).
+   * @param {boolean} b The flag.
+   * @returns {void}
+   */
+  SetPythonCaptureEnabled(b)
+  {
+    s_captureEnabled.python = b;
+  }
+
+  /**
+   * Carbon: BlueStatistics::IsPythonCaptureEnabled (cpp:478-481)
+   * @returns {boolean} The flag.
+   * @carbon
+   */
+  IsPythonCaptureEnabled()
+  {
+    return s_captureEnabled.python;
+  }
+
+  /**
+   * Enters a zone named by a script (_Blue.cpp:658-688).
+   * @adapted Carbon keys a script's zones by its Python frame and records the frame's file and line; JavaScript
+   *   has no frames, so one stack holds them, keyed by this door, with no file or line.
+   * @param {string} zone The zone's name.
+   * @returns {void}
+   */
+  EnterZone(zone)
+  {
+    BlueStatistics.blueTelemetryEnterZone(this, zone, "", 0);
+  }
+
+  /**
+   * Leaves the innermost zone a script entered (_Blue.cpp:690-696).
+   * @adapted keyed by this door, as `EnterZone`.
+   * @returns {void}
+   */
+  LeaveZone()
+  {
+    BlueStatistics.blueTelemetryLeaveZone(this);
+  }
+
+  /**
+   * Attaches text to the innermost zone a script entered (_Blue.cpp:698-717).
+   * @adapted keyed by this door, as `EnterZone`.
+   * @param {string} appendText The text.
+   * @returns {void}
+   */
+  AppendToZone(appendText)
+  {
+    BlueStatistics.blueTelemetryZoneAddText(this, appendText);
+  }
+
+  /**
+   * Begins a time span and answers its id (_Blue.cpp:723-745).
+   * @adapted a span is a measure between its calls, which Carbon's are not, as Tracy has no spans (_Blue.cpp:719-766);
+   *   User Timing has measures (projects/blue-statistics.md § 4, cppctamber's yes, 2026-12-12).
+   * @param {string} _label The span's label, given again to `EndTimeSpan`.
+   * @returns {number} The id.
+   */
+  BeginTimeSpan(_label)
+  {
+    ++s_timespanId;
+    if (CcpTelemetry.ccpTelemetryIsStarted()) s_timespans.set(s_timespanId, performance.now());
+    return s_timespanId;
+  }
+
+  /**
+   * Ends a time span: a measure from its beginning, under its label (_Blue.cpp:747-766).
+   * @adapted as `BeginTimeSpan`: Carbon's does nothing.
+   * @param {number} id The span's id.
+   * @param {string} label Its label.
+   * @returns {void}
+   */
+  EndTimeSpan(id, label)
+  {
+    const start = s_timespans.get(id);
+    if (start === undefined) return;
+
+    s_timespans.delete(id);
+    performance.measure(label, { start });
+  }
+
+  /**
+   * isTelemetryConnectionRequested (MAP_PROPERTY_READONLY, _Blue.cpp:1262-1267): over IsTelemetryConnectionRequested.
+   *
+   * @implemented
+   */
+  @type.boolean
+  get isTelemetryConnectionRequested()
+  {
+    return this.IsTelemetryConnectionRequested();
+  }
+
+  /**
+   * telemetrySamplingTimeLeft (MAP_PROPERTY_READONLY, _Blue.cpp:1269-1274): over TelemetrySamplingTimeLeft.
+   *
+   * @implemented
+   */
+  @type.float32
+  get telemetrySamplingTimeLeft()
+  {
+    return this.TelemetrySamplingTimeLeft();
+  }
+
+  /**
+   * isTelemetryConnected (MAP_PROPERTY_READONLY, _Blue.cpp:1276-1281): over IsTelemetryConnected.
+   *
+   * @implemented
+   */
+  @type.boolean
+  get isTelemetryConnected()
+  {
+    return this.IsTelemetryConnected();
+  }
+
+  /**
+   * isTelemetryPaused (MAP_PROPERTY_READONLY, _Blue.cpp:1283-1288): over IsTelemetryPaused.
+   *
+   * @implemented
+   */
+  @type.boolean
+  get isTelemetryPaused()
+  {
+    return this.IsTelemetryPaused();
+  }
+
+  /**
+   * isTelemetryStarted (MAP_PROPERTY_READONLY, _Blue.cpp:1290-1295): over IsTelemetryStarted.
+   *
+   * @implemented
+   */
+  @type.boolean
+  get isTelemetryStarted()
+  {
+    return this.IsTelemetryStarted();
+  }
+
+  /**
+   * isCppCaptureEnabled (MAP_PROPERTY, _Blue.cpp:1297-1305): over IsCppCaptureEnabled and SetCppCaptureEnabled.
+   *
+   * @implemented
+   */
+  @type.boolean
+  get isCppCaptureEnabled()
+  {
+    return this.IsCppCaptureEnabled();
+  }
+
+  /** @implemented */
+  set isCppCaptureEnabled(value)
+  {
+    this.SetCppCaptureEnabled(value);
+  }
+
+  /**
+   * isTaskletCaptureEnabled (MAP_PROPERTY, _Blue.cpp:1307-1311): over IsTaskletCaptureEnabled and
+   * SetTaskletCaptureEnabled.
+   *
+   * @implemented
+   */
+  @type.boolean
+  get isTaskletCaptureEnabled()
+  {
+    return this.IsTaskletCaptureEnabled();
+  }
+
+  /** @implemented */
+  set isTaskletCaptureEnabled(value)
+  {
+    this.SetTaskletCaptureEnabled(value);
+  }
+
+  /**
+   * isPythonCaptureEnabled (MAP_PROPERTY, _Blue.cpp:1313-1317): over IsPythonCaptureEnabled and
+   * SetPythonCaptureEnabled.
+   *
+   * @implemented
+   */
+  @type.boolean
+  get isPythonCaptureEnabled()
+  {
+    return this.IsPythonCaptureEnabled();
+  }
+
+  /** @implemented */
+  set isPythonCaptureEnabled(value)
+  {
+    this.SetPythonCaptureEnabled(value);
   }
 
   /**

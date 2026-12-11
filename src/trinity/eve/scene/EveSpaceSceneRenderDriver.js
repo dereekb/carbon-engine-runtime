@@ -64,6 +64,14 @@ import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import "../../postProcess/effect/Tr2PPEffect.js";
 import "#consts/renderContext/formats";
 import { trinity } from "../../CjsTrinity.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+
+// EveSpaceSceneRenderDriver.cpp:19.
+const updateDynamicLightLists = new CcpStaticStatisticsEntry("Trinity/EveSpaceScene/updateDynamicLights", true, CcpStatisticsType_t.CST_TIME, "Time took to gather dynamic lights for EveSpaceScene");
 import { ITr2Scene } from "../../core/ITr2Scene.js";
 
 /** @typedef {import("../../core/Tr2ProfileTimer.js").Tr2ProfileTimer} Tr2ProfileTimer */
@@ -1422,9 +1430,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // The light lists, against this frame's depth read-only (cpp:539-546).
     if (offscreen && lightManager)
     {
+      // TRINITY_STATS_SCOPED_TIME (cpp:763).
+      const zone = new TelemetryZone(TrinityTelemetryCategory(), updateDynamicLightLists.GetName());
+      const stopwatch = new CcpStatisticsStopwatch(updateDynamicLightLists);
       renderContext.SetReadOnlyDepth(true);
       lightManager.UpdateLists(offscreen.depth.Get(), renderContext);
       renderContext.SetReadOnlyDepth(false);
+      stopwatch.End();
+      zone.End();
     }
 
     if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size);

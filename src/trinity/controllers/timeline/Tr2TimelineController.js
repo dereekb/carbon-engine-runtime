@@ -12,6 +12,16 @@ import { ITr2ControllerAction } from "../action/ITr2ControllerAction.js";
 import { Tr2ControllerEventHandler } from "../Tr2ControllerEventHandler.js";
 import { Tr2ControllerFloatVariable } from "../expression/Tr2ControllerFloatVariable.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import {
+  g_ccpStatistics_controllerLinkCount,
+  g_ccpStatistics_controllerLinkTime,
+  g_ccpStatistics_controllerUpdateCount,
+  g_ccpStatistics_controllerUpdateTime,
+  g_ccpStatistics_controllerUpdateablesTime
+} from "../Tr2Controller.js";
 
 
 /**
@@ -159,6 +169,11 @@ export class Tr2TimelineController extends ITr2ActionController
 
   Link(owner)
   {
+    // Tr2TimelineController.cpp:59-60.
+    g_ccpStatistics_controllerLinkCount.Inc();
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerLinkTime.GetName());
+    const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerLinkTime);
+
     this.Unlink();
     this._owner = owner;
     this._variableView = [];
@@ -182,6 +197,9 @@ export class Tr2TimelineController extends ITr2ActionController
     {
       handler.Link(this);
     }
+
+    stopwatch.End();
+    zone.End();
   }
 
   /**
@@ -297,6 +315,11 @@ export class Tr2TimelineController extends ITr2ActionController
     {
       return;
     }
+    // Tr2TimelineController.cpp:184-185.
+    g_ccpStatistics_controllerUpdateCount.Inc();
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateTime.GetName());
+    const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateTime);
+
     const simTime = blue.os.GetCurrentFrameTime();
     const dt = CcpTime.timeAsFloat(simTime - this._lastUpdateTime) * this.timeScale;
     this._lastUpdateTime = simTime;
@@ -306,12 +329,22 @@ export class Tr2TimelineController extends ITr2ActionController
     }
     if (this._updateables.size)
     {
+      // cpp:225.
+      const updateablesZone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateablesTime.GetName());
+      const updateablesStopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateablesTime);
+
       const realTime = blue.os.GetActualTime();
       for (const updateable of this._updateables)
       {
         updateable.Update(realTime, simTime);
       }
+
+      updateablesStopwatch.End();
+      updateablesZone.End();
     }
+
+    stopwatch.End();
+    zone.End();
   }
 
   /**

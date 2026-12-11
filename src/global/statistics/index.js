@@ -6,3 +6,7 @@ export { CcpDerivedStatisticsEntry } from "./CcpDerivedStatisticsEntry.js";
 export { CcpMeanStatisticsEntry } from "./CcpMeanStatisticsEntry.js";
 export { CcpStdDevStatisticsEntry } from "./CcpStdDevStatisticsEntry.js";
 export { CcpStatisticsStopwatch } from "./CcpStatisticsStopwatch.js";
+// Core's telemetry (core/include/CcpTelemetry.h), as the browser's User Timing.
+export { CcpTelemetry } from "./CcpTelemetry.js";
+export { CcpTelemetryConfig } from "./CcpTelemetryConfig.js";
+export { TelemetryZone } from "./TelemetryZone.js";

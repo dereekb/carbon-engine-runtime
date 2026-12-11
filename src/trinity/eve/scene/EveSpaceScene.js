@@ -73,6 +73,15 @@ import "./EveSpaceSceneRenderDriver.js";
 import { EveSpaceScenePerThreadAccumulator } from "./EveSpaceScenePerThreadAccumulator.js";
 import { Tr2Effect } from "../../shader/Tr2Effect.js";
 import { trinity } from "../../CjsTrinity.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+
+// EveSpaceScene.cpp:63-64.
+const shLightingUpdateTime = new CcpStaticStatisticsEntry("Trinity/EveSpaceScene/shLightingUpdateTime", true, CcpStatisticsType_t.CST_TIME, "Time took to update SH lighting for EveSpaceScene");
+const gatherDynamicLights = new CcpStaticStatisticsEntry("Trinity/EveSpaceScene/gatherDynamicLights", true, CcpStatisticsType_t.CST_TIME, "Time took to gather dynamic lights for EveSpaceScene");
 import { EveDistanceField } from "../EveDistanceField.js";
 import { EveLensflare } from "../effect/lensflare/EveLensflare.js";
 import { EveSceneStaticParticles } from "../particles/static/EveSceneStaticParticles.js";
@@ -2019,6 +2028,10 @@ export class EveSpaceScene extends ITr2Scene
       return;
     }
 
+    // TRINITY_STATS_SCOPED_TIME (cpp:1497).
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), gatherDynamicLights.GetName());
+    const stopwatch = new CcpStatisticsStopwatch(gatherDynamicLights);
+
     lightManager.SetShadowQuality(this.shadowQualitySetting, renderContext.GetRecordingFrameNumber());
     lightManager.Clear(renderContext);
     lightManager.SetFrustum(this.updateContext.GetFrustum());
@@ -2030,6 +2043,9 @@ export class EveSpaceScene extends ITr2Scene
     }
 
     lightManager.ResolveLightData();
+
+    stopwatch.End();
+    zone.End();
   }
 
   /**
@@ -2051,8 +2067,14 @@ export class EveSpaceScene extends ITr2Scene
    */
   UpdateShLighting(objects = [])
   {
+    // TRINITY_STATS_SCOPED_TIME (cpp:1843), over the whole call, a scene without a manager included.
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), shLightingUpdateTime.GetName());
+    const stopwatch = new CcpStatisticsStopwatch(shLightingUpdateTime);
+
     if (!this._shLightingManager)
     {
+      stopwatch.End();
+      zone.End();
       return 0;
     }
 
@@ -2069,6 +2091,8 @@ export class EveSpaceScene extends ITr2Scene
       updated++;
     }
 
+    stopwatch.End();
+    zone.End();
     return updated;
   }
 

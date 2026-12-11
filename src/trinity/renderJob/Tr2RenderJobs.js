@@ -8,6 +8,8 @@ import { TriRenderJob } from "./TriRenderJob.js";
 import { BlueList } from "#blue";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
 // Tr2RenderJobs.cpp:9-12: the render jobs' statistics, named for the device for compatibility.
@@ -61,6 +63,8 @@ export class Tr2RenderJobs extends IRoot
 
   Run(realTime, simTime, executor = null)
   {
+    // TRINITY_STATS_SCOPED_TIME (cpp:25).
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), deviceRenderJobs.GetName());
     const stopwatch = new CcpStatisticsStopwatch(deviceRenderJobs);
     deviceChainedRenderJobsCount.Set(this.chained.length);
     deviceOnceRenderJobsCount.Set(this.once.length);
@@ -99,6 +103,7 @@ export class Tr2RenderJobs extends IRoot
     {
       context.EndBatch(this);
       stopwatch.End();
+      zone.End();
     }
   }
 

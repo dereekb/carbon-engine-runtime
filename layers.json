@@ -125,10 +125,12 @@
     },
     "global/statistics": {
       "mayImport": [
-        "global/consts"
+        "global/consts",
+        "global/logging"
       ],
       "why": [
-        "Carbon core CcpStatistics: the registry and its entries, below Blue as Core is, so any layer can declare an entry."
+        "Carbon core CcpStatistics: the registry and its entries, below Blue as Core is, so any layer can declare an entry.",
+        "global/logging: core's CcpTelemetry logs on its own channel (CcpTelemetry.cpp:16), as core's logging is beside it."
       ]
     },
     "global/utils": {

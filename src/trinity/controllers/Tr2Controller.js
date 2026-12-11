@@ -19,6 +19,19 @@ import { ITr2ActionController, ITr2Controller } from "./ITr2Controller/index.js"
 import { Tr2StateMachine } from "./state/Tr2StateMachine.js";
 import { Tr2ControllerFloatVariable } from "./expression/Tr2ControllerFloatVariable.js";
 import { Tr2ControllerEventHandler } from "./Tr2ControllerEventHandler.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+
+// Tr2Controller.cpp:12-16: the controllers' statistics, which Tr2TimelineController counts too
+// (Tr2TimelineController.cpp:12-16).
+export const g_ccpStatistics_controllerUpdateTime = new CcpStaticStatisticsEntry("Trinity/Controllers/UpdateTime", true, CcpStatisticsType_t.CST_TIME, "Cumulative per-frame time for controller update");
+export const g_ccpStatistics_controllerUpdateablesTime = new CcpStaticStatisticsEntry("Trinity/Controllers/UpdateablesTime", true, CcpStatisticsType_t.CST_TIME, "Cumulative per-frame time for controller updates tick");
+export const g_ccpStatistics_controllerUpdateCount = new CcpStaticStatisticsEntry("Trinity/Controllers/UpdateCount", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of contoller Update calls per frame");
+export const g_ccpStatistics_controllerLinkTime = new CcpStaticStatisticsEntry("Trinity/Controllers/LinkTime", false, CcpStatisticsType_t.CST_TIME, "Cumulative time spent in contorller Link calls");
+export const g_ccpStatistics_controllerLinkCount = new CcpStaticStatisticsEntry("Trinity/Controllers/LinkCount", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of contoller Link calls");
 
 
 /**
@@ -213,6 +226,11 @@ export class Tr2Controller extends ITr2ActionController
 
   Link(owner)
   {
+    // Tr2Controller.cpp:116-117.
+    g_ccpStatistics_controllerLinkCount.Inc();
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerLinkTime.GetName());
+    const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerLinkTime);
+
     this.Unlink();
     this._variableView = [];
     this._variableData = new Float32Array(this.variables.length);
@@ -243,6 +261,9 @@ export class Tr2Controller extends ITr2ActionController
     {
       handler.Link(this);
     }
+
+    stopwatch.End();
+    zone.End();
   }
 
   /**
@@ -371,6 +392,12 @@ export class Tr2Controller extends ITr2ActionController
       return;
     }
     const currentTime = blue.os.GetActualTime();
+
+    // Tr2Controller.cpp:247-248.
+    g_ccpStatistics_controllerUpdateCount.Inc();
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateTime.GetName());
+    const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateTime);
+
     const dirtyVariables = this._dirtyVariables.value;
     this._dirtyVariables.value = 0n;
     for (const stateMachine of this.stateMachines)
@@ -379,6 +406,10 @@ export class Tr2Controller extends ITr2ActionController
     }
     if (this._updateables.size)
     {
+      // cpp:259.
+      const updateablesZone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateablesTime.GetName());
+      const updateablesStopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateablesTime);
+
       const simTime = blue.os.GetCurrentFrameTime();
       for (const updateable of this._updateables)
       {
@@ -387,7 +418,13 @@ export class Tr2Controller extends ITr2ActionController
           updateable.Update(currentTime, simTime);
         });
       }
+
+      updateablesStopwatch.End();
+      updateablesZone.End();
     }
+
+    stopwatch.End();
+    zone.End();
   }
 
   /**

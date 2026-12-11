@@ -27,9 +27,11 @@ import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 import { Tr2UpscalingTechniqueInfo } from "./Tr2UpscalingTechniqueInfo.js";
-import { BeTimer } from "../../../global/blueexposure/blueUtil.js";
+import { BeTimer } from "../../../global/blueexposure/BeTimer.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 
 // TriDevice.cpp:110-127: the device's statistics. GeneratedFrames (:126) is declared with Tr2UpscalingAL, which no
@@ -618,6 +620,8 @@ export class TriDevice extends ITriDevice
    */
   OnTick(realTime = 0, simTime = 0, _cookie = null, activeTime = undefined)
   {
+    // TRINITY_STATS_SCOPED_TIME (cpp:699): a zone and a stopwatch over the tick.
+    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_deviceOnTick.GetName());
     const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_deviceOnTick);
 
     // cpp:701-725: the frame time since the last tick, against the present and throttle times last captured.
@@ -735,6 +739,7 @@ export class TriDevice extends ITriDevice
     Tr2GpuResourcePool.ClearAllUnusedResources();
 
     stopwatch.End();
+    zone.End();
     return this;
   }
 
@@ -1448,9 +1453,11 @@ export class TriDevice extends ITriDevice
     }
 
     // TriDevice12.cpp:358-362.
+    const presentZone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_presentTime.GetName());
     const presentStopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_presentTime);
     Tr2RenderContext_GetMainThreadRenderContext().Present();
     presentStopwatch.End();
+    presentZone.End();
 
     this.Render();
     return this;
