@@ -9,7 +9,6 @@ import { GenerateBoosterLightPhase } from "#utils/boosterLightPhase";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF_Blue.cpp
 import { type, SettingCategory, SettingApplies } from "#schema";
-import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -25,14 +24,14 @@ import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
-import { blue, BeObjectMetadata } from "#blue";
+import { blue } from "#blue";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { CjsSofLibraryBuilder } from "./CjsSofLibraryBuilder.js";
 import { planSofLayouts } from "./SofLayoutRandom.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
-import { IsModelValuesRoot } from "./sofValues.js";
+import { ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, TakeInstanceData, WithoutChildPartTags } from "./sofValues.js";
 
 
 const BUILD_CLASS_TYPES = Object.freeze({
@@ -189,55 +188,6 @@ function descriptorClaimsInterface(descriptor, interfaceName)
 {
   return Array.isArray(descriptor.implements) && descriptor.implements.includes(interfaceName);
 }
-// EveChildInheritProperties field order (src/trinity is the authority for
-// these names); dna.GetColorSet() is index-aligned with this Carbon color-slot
-// order, so the authored color set projects onto named, persisted fields.
-const INHERIT_COLOR_PROPERTIES = Object.freeze([
-  "Primary",
-  "Secondary",
-  "Tertiary",
-  "Black",
-  "White",
-  "Yellow",
-  "Orange",
-  "Red",
-  "Blue",
-  "Green",
-  "Cyan",
-  "Fire",
-  "Hull",
-  "Glass",
-  "Reactor",
-  "Darkhull",
-  "Booster",
-  "Killmark",
-  "PrimaryLight",
-  "SecondaryLight",
-  "TertiaryLight",
-  "WhiteLight",
-  "PrimaryHologram",
-  "SecondaryHologram",
-  "TertiaryHologram",
-  "State0",
-  "State1",
-  "State2",
-  "State3",
-  "StateVulnerable",
-  "StateInvulnerable",
-  "PrimaryForcefield",
-  "SecondaryForcefield",
-  "PrimaryBanner",
-  "PrimaryFx",
-  "SecondaryFx",
-  "PrimarySpotlight",
-  "SecondarySpotlight",
-  "TertiarySpotlight",
-  "PrimaryBillboard",
-  "PrimaryWarpFx",
-  "PrimaryAttackFx",
-  "PrimarySiegeFx",
-  "PrimaryDockedFx"
-]);
 
 const SWARM_BEHAVIOR_FIELD_NAMES = Object.freeze([
   "mass",
@@ -246,7 +196,6 @@ const SWARM_BEHAVIOR_FIELD_NAMES = Object.freeze([
   "maxDistance0",
   "maxDistance1",
   "maxTime",
-  "timeMultiplier",
   "agility",
   "speed0",
   "speed1",
@@ -999,18 +948,18 @@ export class EveSOF extends IRoot
    *
    * @adapted Carbon mutates a live EveSpaceObject2 and accepts an armor-damage
    *   effect cache. This method composes model values without importing Trinity.
-   *   A registered owner is exported and repopulated through SetValues; an object
-   *   values root has its enumerable fields replaced. The owner object is retained,
-   *   but existing nested identities are not guaranteed. Invalid DNA returns false
-   *   before applying the composed graph. Errors during hydration or replacement
-   *   can leave the owner partially updated.
+   *   A registered owner is read with GetValues and written back with SetValues; an
+   *   object values root has its enumerable fields replaced. The owner object is
+   *   retained; its list items keep their identity through their `_guid`. Invalid DNA
+   *   returns false before applying the composed graph. Errors during the write or
+   *   replacement can leave the owner partially updated.
    * @param {object} owner Supported self-describing space-object root.
    * @param {string} dnaString Modular hull DNA.
    * @param {number} partTag Value coerced and validated as a uint32 part tag.
    * @param {ArrayLike<number>} [transform] Placement matrix; defaults to identity.
-   * @param {object} [options={}] Layout/projection options; hydration and registry options are forwarded to the graph's set.
+   * @param {object} [options={}] Layout and values-projection options.
    * @returns {Promise<boolean>} Whether the composed values were applied.
-   * @throws {TypeError|RangeError} If the owner, part tag or transform is invalid; downstream build and hydration errors also propagate.
+   * @throws {TypeError|RangeError} If the owner, part tag or transform is invalid; downstream build and SetValues errors also propagate.
    * @carbon
    */
 
@@ -1036,19 +985,23 @@ export class EveSOF extends IRoot
   {
     // A live object has its class's record; a values graph is a plain object, which has none.
     const isModel = owner != null && ClassInfo.getData(owner.constructor) !== null;
-    const source = isModel
-      ? CjsGraph.get(owner, { full: true, persistOnly: false, refs: true, forceTypeTags: true })
-      : owner;
+    const source = isModel ? owner.GetValues() : owner;
     const values = this._BuildChildValues(source, dnaString, partTag, transform, options);
     if (!values) return false;
     if (collectOnly) return true;
 
     if (isModel)
     {
-      const hydrationOptions = options?.hydration ?? {};
-      CjsGraph.set(owner, values, Object.hasOwn(options ?? {}, "registry")
-        ? { ...hydrationOptions, registry: options.registry }
-        : hydrationOptions);
+      // Interim until the values plan's forceWrite, as in BuildObjectFromValues.
+      const overlay = owner.impactOverlay;
+      const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
+      owner.SetValues(built);
+      ApplyChildPartTags(values, owner);
+      ApplyInstanceData(owner, taken);
+      if (overlay === null && owner.impactOverlay !== null)
+      {
+        setImpactOverlayShape(owner.impactOverlay, this._CreateDna(dnaString));
+      }
     }
     else
     {
@@ -1130,7 +1083,7 @@ export class EveSOF extends IRoot
    * The factory never fetches, never parses index or file formats, and never
    * touches the network.
    *
-   * (`Create`, not `from` - CjsGraph.from is the graph's construction door.)
+   * (`Create`, not `from`: `from` is the graph root's construction door.)
    */
   static async Create({ data, resFileIndex } = {})
   {
@@ -1297,8 +1250,8 @@ export class EveSOF extends IRoot
 
   /**
    * One document a build inlines, as model values: the object resMan builds from the file, as Carbon's EveSOF
-   * loads it with BeResMan->LoadObject (EveSOF.cpp:2006, 2169), written with its class tags and the members
-   * it holds, as the file authored them. Null for a file resMan cannot load.
+   * loads it with BeResMan->LoadObject (EveSOF.cpp:2006, 2169), written with `GetValues`: `_type` on every object
+   * and the members that differ from their class defaults, without session guids. Null for a file resMan cannot load.
    *
    * @adapted the build assembles model values, so the object is built uninitialized and written as values; Carbon's initializes and attaches it.
    * @param {string} path The document's res path.
@@ -1307,7 +1260,7 @@ export class EveSOF extends IRoot
   async _LoadDocument(path)
   {
     const object = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
-    return object === null ? null : CjsGraph.get(object, { refs: true, forceTypeTags: true, persistOnly: true });
+    return object === null ? null : object.GetValues({ skipDefaults: true, skipGUIDs: true });
   }
 
   /**
@@ -1327,8 +1280,8 @@ export class EveSOF extends IRoot
    * or under an `options.layout` object. `BuildValuesFromDNA` gives the values.
    *
    * The object build needs the whole of Blue: every class the values name registered, and resMan, as
-   * CjsLibrary composes them. A standalone SOF gives values only; an unregistered class throws
-   * "Unknown graph class" here, and a caller that wants values calls `BuildValuesFromDNA`.
+   * CjsLibrary composes them. A standalone SOF gives values only; an unregistered class throws here, and a
+   * caller that wants values calls `BuildValuesFromDNA`.
    *
    * @adapted Carbon reads its catalog synchronously; JavaScript loads it lazily, fetches remote resources and hydrates the resulting values.
    * @param {string} dnaString The DNA.
@@ -1338,7 +1291,40 @@ export class EveSOF extends IRoot
   async BuildFromDNA(dnaString, options = {})
   {
     const values = await this.BuildValuesFromDNA(dnaString, options);
-    return values === null ? null : CjsGraph.from(null, values);
+    return values === null ? null : this.BuildObjectFromValues(values, options);
+  }
+
+  /**
+   * The one door from SOF values to an object, until the SOF builds its graph again: builds the root from the
+   * values, then makes the calls Carbon's SOF makes on what it builds, with inputs from the SOF data for the values'
+   * DNA: the children's part tags, the instance data's layout and rows, the inherited colours, a swarm's behaviour,
+   * the impact overlay's shield shape and each audio emitter's `Initialize(name, prefix, position)`.
+   *
+   * @adapted Carbon's SOF makes these calls as it builds (EveSOF.cpp:240, :266, :303, :370, :396, :2306-2310,
+   *   :2334-2339, :2781);
+   *   ours builds from values first, so they come after, and a built emitter is initialized twice.
+   * @param {object} values SOF values, as `BuildValuesFromDNA` gives them.
+   * @param {object} [options] Catalog readiness options.
+   * @returns {Promise<?object>} The space object, or null when the values' DNA is invalid.
+   */
+  async BuildObjectFromValues(values, options = {})
+  {
+    const dna = await this.CreateDna(values.dna, options);
+    if (!dna) return null;
+
+    // Interim until the values plan's forceWrite (graph-methods-review, 2026-12-11 and 2026-12-12): the children's
+    // part tags and the instance data's layout and rows leave the values, which no reader takes them from, and are
+    // set by Carbon's calls once the object exists.
+    const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
+    const object = blue.classes.GetClassRegistration(values._type).type.from(built);
+    ApplyChildPartTags(values, object);
+    ApplyInstanceData(object, taken);
+
+    object.SetInheritProperties(dna.GetColorSet());
+    if (BUILD_CLASS_TYPES[dna.GetBuildClass()] === "EveSwarm") object.SetBehavior(dna.GetGenericSwarmProperties());
+    if (object.impactOverlay !== null) setImpactOverlayShape(object.impactOverlay, dna);
+    initializeSofEmitters(object);
+    return object;
   }
 
   /**
@@ -1399,18 +1385,12 @@ export class EveSOF extends IRoot
     if (isExtension)
     {
       if (!this.SetupExtensionBuild(document, rootFields, dna, options?.layout ?? options ?? {})) return null;
-      rootFields.inheritProperties = createInheritProperties(document, dna);
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       return document.ToValues(options);
     }
     this.SetupCustomMask(document, rootFields, dna);
-    // Editor provenance is currently bounded to ordinary single-hull roots.
-    // Variant snapshots deliberately clear decals; layouts and modular children
-    // need their own placement identity proof before joining this scope.
-    const decalOrigins = this.editorMode && dna.GetMultiHullCount() === 1
-      && dna.customHullData.length === 0 && this.dataMgr.EnsureHullDecalOrigins(hull);
-    this.SetupDecalSets(document, rootFields, dna, decalOrigins);
+    this.SetupDecalSets(document, rootFields, dna);
     this.SetupLocators(document, rootFields, dna);
     this.SetupLocatorSets(document, rootFields, dna, [identityMatrix()]);
     this.SetupAttachments(document, rootFields, dna);
@@ -1422,7 +1402,6 @@ export class EveSOF extends IRoot
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
     this.SetupLayout(document, rootFields, dna, options?.layout ?? options ?? {});
     if (hasShipInterface) this.SetupBoosters(document, rootFields, dna);
-    rootFields.inheritProperties = createInheritProperties(document, dna);
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);
     return document.ToValues(options);
@@ -1896,7 +1875,7 @@ export class EveSOF extends IRoot
    * @carbon
    */
 
-  SetupDecalSets(document, rootFields, dna, stampOrigins = false)
+  SetupDecalSets(document, rootFields, dna)
   {
     const hullOffset = [0, 0, 0];
     const combinedGeometryPath = dna.GetHullGeometryResPath().toLowerCase();
@@ -1991,16 +1970,6 @@ export class EveSOF extends IRoot
             decalEffect: effect,
             staticIndexBuffers: indexBuffers
           };
-          if (this.editorMode && stampOrigins)
-          {
-            // Native SOF uses these origin key spellings only in editor mode.
-            // Per-decal source identity is our extension, not a Carbon member.
-            decalFields.__bluemetadata__ = {
-              SofDna: dna.GetDnaString(),
-              SofParentHullName: dna.GetHullNames()[hullIndex],
-              sof_source_id: BeObjectMetadata.Get(item, "sof_source_id")
-            };
-          }
           rootFields.decals.push(document.AddNode("EveSpaceObjectDecal", decalFields));
         }
       }
@@ -2082,10 +2051,8 @@ export class EveSOF extends IRoot
       offset: 1,
       scale: 0
     });
-    const shieldIsEllipsoid = impactType === EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_ELLIPSOID;
     rootFields.impactOverlay = document.AddNode("EveImpactOverlay", {
       mesh: shieldMesh,
-      shieldIsEllipsoid,
       armorDamageShader,
       armorImpactEmitter,
       hullDamageFlickerCurve: flickerCurve,
@@ -2411,7 +2378,6 @@ export class EveSOF extends IRoot
         observer: document.AddNode("AudEmitter", {
           name: String(emitter.name ?? ""),
           eventPrefix: String(emitter.prefix ?? ""),
-          position: Array.from(position),
           scalingFactor: Number(emitter.attenuationScalingFactor ?? 1)
         })
       }));
@@ -4836,17 +4802,6 @@ function composeChildPlacement(source, offset)
   };
 }
 
-function createInheritProperties(document, dna)
-{
-  const colorSet = dna.GetColorSet();
-  const fields = {};
-  for (let index = 0; index < INHERIT_COLOR_PROPERTIES.length; index++)
-  {
-    fields[INHERIT_COLOR_PROPERTIES[index]] = arrayValue(colorSet?.[index], [0, 0, 0, 0]);
-  }
-  return document.AddNode("EveChildInheritProperties", fields);
-}
-
 /** Appends a node's Tr2DynamicEmitter refs to result, once each. */
 function addDynamicEmitterRefs(document, node, seen, result)
 {
@@ -5159,7 +5114,6 @@ function addBannerSet(document, rootFields, dna, usage, banners, lights, usageCo
     banners,
     effect,
     isPickable: false,
-    display: true,
     key: usage,
     lights,
     primaryTextureParameter: imageMap
@@ -5430,6 +5384,50 @@ function stampDocumentChildPartTag(document, ref, partTag, visited = new Set())
       stampDocumentChildPartTag(document, child, partTag, visited);
     }
   }
+}
+
+/**
+ * Carbon's SOF initializes each hull audio emitter it builds with its name, prefix and placed position, then sets its
+ * attenuation scaling (EveSOF.cpp:2306-2310). Ours runs it on the built emitters, found in the observers of the
+ * root and of its placement containers; the name, prefix and scaling came from the values, the position from the
+ * emitter's TriObserverLocal, which the SOF placed at the same point. The emitter's own Initialize already ran when
+ * the values were built; registration is once only, and SOF emitters post no event.
+ */
+function initializeSofEmitters(holder)
+{
+  const container = blue.classes.GetClassRegistration("EveChildContainer").type;
+  for (const observer of holder.observers)
+  {
+    // Asked only here: an emitter exists only where audio's classes are registered.
+    const emitter = blue.classes.DynamicCast(observer.observer, blue.classes.GetClassRegistration("ITr2AudEmitter").type);
+    if (emitter === null) continue;
+    emitter.Initialize__WithParameters(emitter.name, emitter.eventPrefix, observer.position);
+    emitter.SetAttenuationScalingFactor(emitter.scalingFactor);
+  }
+  for (const key of [ "effectChildren", "objects" ])
+  {
+    if (holder[key] === undefined) continue;
+    for (const child of holder[key])
+    {
+      if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child);
+    }
+  }
+}
+
+/**
+ * Carbon's `impactOverlay->Set(...)` (EveSOF.cpp:2781) on a built overlay: its members came from the values, and
+ * the shield shape, which Carbon persists nowhere, comes from the DNA's impact effect type.
+ */
+function setImpactOverlayShape(overlay, dna)
+{
+  overlay.Set(
+    overlay.hullDamageFlickerCurve,
+    overlay.armorImpactEmitter,
+    overlay.hullImpactEmitter,
+    overlay.armorDamageShader,
+    overlay.mesh,
+    dna.GetImpactEffectType() === EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_ELLIPSOID
+  );
 }
 
 function layoutContainerIsEmpty(fields)

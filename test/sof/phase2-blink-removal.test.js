@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -13,6 +13,12 @@ import { EveSOFDataBlinkType } from "../../npm/dist/sof/shared/EveSOFDataBlinkTy
 import { EveSOFDataHull } from "../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { EveSOFDataHullPlaneSet } from "../../npm/dist/sof/hull/EveSOFDataHullPlaneSet.js";
 import { EveSOFDataHullPlaneSetItem } from "../../npm/dist/sof/hull/EveSOFDataHullPlaneSetItem.js";
+/** An object's persisted members as Graph's writer writes them by default, leaving out members equal to their default. */
+function Written(object)
+{
+  return JSON.parse(new GraphWriter().WriteObjectToString(object));
+}
+
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 for (const Type of [EveSOFDataBlink, EveSOFDataBlinkType])
@@ -71,7 +77,7 @@ test("actual BlinkType parent hydrates and copies shared Blink children through 
   assert.equal(copy.blinkType[BLINK], copy.blinkType[FADE_IN]);
   assert.equal(copy.blinkType[FADE_OUT], null);
   assert.notEqual(copy.blinkType[CYCLE], copy.blinkType[BLINK]);
-  const bag = CjsGraph.get(parent, { full: true, persistOnly: true, refs: true });
+  const bag = Written(parent);
   // Exported keys are the slot names; the empty FadeOut slot is not written.
   assert.deepEqual(Object.keys(bag).filter(key => !key.startsWith("_")), [ "Blink", "FadeIn", "Cycle" ]);
   const restored = new DictReader().CreateObject({ _type: "EveSOFDataBlinkType", ...bag });

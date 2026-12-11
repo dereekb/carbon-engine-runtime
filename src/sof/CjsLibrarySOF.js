@@ -174,8 +174,8 @@ export class CjsLibrarySOF
    * @param {string} newDna The DNA to update it to.
    * @param {object} [options={}] The original build options.
    * @param {Function} [isCurrent] The caller's check that the object still wants the update.
-   * @returns {Promise<Array<object>|false|null>} As `CjsSOFUpdater.UpdateFromDNA`: the changes, false for none,
-   *   null when the caller must rebuild.
+   * @returns {Promise<boolean|null>} As `CjsSOFUpdater.UpdateFromDNA`: true when a member changed, false for no
+   *   changes or superseded work, null when the caller must rebuild.
    */
   async UpdateFromDNA(object, newDna, options = {}, isCurrent = () => true)
   {

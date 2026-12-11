@@ -18,7 +18,7 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeo
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { EveMissile, EveMissileWarhead, EveShip2, EveSpaceObject2, EveTransform, EveRootTransform, EveUpdateContext,
+import { EveMissile, EveMissileWarhead, EveSpaceObject2, EveTransform, EveRootTransform, EveUpdateContext,
   ITr2GenericEmitter, TriFrustum, Tr2QuadRenderer, Tr2GpuSharedEmitter,
   Tr2RotationAdapter, Tr2TranslationAdapter, Tr2GpuParticleSystem, TriCurveSet, Tr2Renderer,
   ITriTargetable, EveEffectRoot2, Tr2DataTextureManager, Tr2ScalarFader } from "../../npm/dist/trinity/index.js";
@@ -491,7 +491,7 @@ async function realSvipulTarget(t)
     lazyData: { source: async path => { assert.ok(files.has(path), path); return files.get(path); } },
     resources: { exists: async path => files.has(path) }
   });
-  const ship = EveShip2.from(await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar"));
+  const ship = await sof.BuildObjectFromValues(await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar"));
   ship.mesh.SetGeometryRes(geometry);
   ship.Initialize();
   t.after(() => ship.UnRegister(ship.GetComponentRegistry()));

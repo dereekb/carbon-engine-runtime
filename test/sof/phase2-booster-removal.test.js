@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -12,6 +12,14 @@ import { EveSOFDataBooster } from "../../npm/dist/sof/shared/EveSOFDataBooster.j
 import { EveSOFDataBoosterShape } from "../../npm/dist/sof/shared/EveSOFDataBoosterShape.js";
 import { EveSOFDataRace } from "../../npm/dist/sof/race/EveSOFDataRace.js";
 import { EveSOFDataMgr } from "../../npm/dist/sof/EveSOFDataMgr.js";
+/** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
+function Written(object)
+{
+  const writer = new GraphWriter();
+  writer._skipDefaults = false;
+  return JSON.parse(writer.WriteObjectToString(object));
+}
+
 const { memberRows } = classRows(ClassInfo);
 
 for (const Type of [EveSOFDataBooster, EveSOFDataBoosterShape])
@@ -79,7 +87,7 @@ test("Race owner hydration and copying preserve shared shapes and manager projec
   assert.equal(projected.gradient0ResPath, "res:/test/gradient.dds");
   assert.deepEqual(Array.from(projected.warpShape0.color), [0, 0, 0, 0]);
   assert.notEqual(projected.shape0.noiseAmplitureStart, copy.booster.shape0.noiseAmplitureStart);
-  const bag = CjsGraph.get(copy, { full: true, persistOnly: true, refs: true });
+  const bag = Written(copy);
   const restored = new DictReader().CreateObject({ _type: "EveSOFDataRace", ...bag });
   assert.equal(restored.booster.shape0, restored.booster.shape1);
   assert.equal(restored.booster.warpShape0, null);
@@ -96,7 +104,7 @@ test("correctly spelled shape accessors copy in place while persistence keeps na
   assert.equal(shape.noiseAmplitudeStart, start);
   assert.equal(shape.noiseAmplitudeEnd, end);
   assert.deepEqual(Array.from(start), [5, 6, 7, 8]);
-  const bag = CjsGraph.get(value, { full: true, persistOnly: true });
+  const bag = Written(value);
   assert.deepEqual(bag.warpHalpColor, [1, 2, 3, 4]);
   assert.equal(Object.hasOwn(bag, "warpHaloColor"), false);
   assert.equal(Object.hasOwn(bag.shape0, "noiseAmplitudeStart"), false);

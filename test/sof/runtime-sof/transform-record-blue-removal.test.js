@@ -1,6 +1,7 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
+import { GraphReader } from "../../../npm/dist/blue/formats/graph/GraphReader.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfoUI } from "../../../npm/dist/global/graph/index.js";
+import { ClassInfoUI } from "../../../npm/dist/global/blueexposure/ClassInfoUI.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -19,6 +20,18 @@ import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EDITFLAGS, BlueStructureDataType as T } from "../../../npm/dist/global/consts/blue.js";
+
+/** An object's values through the values door, without guids, which are per object. */
+const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
+
+/** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
+function Written(object)
+{
+  const writer = new GraphWriter();
+  writer._skipDefaults = false;
+  return JSON.parse(writer.WriteObjectToString(object));
+}
+
 const { memberRows, methodRow } = classRows(ClassInfo);
 
 const rotation = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
@@ -33,14 +46,14 @@ function near(actual, expected)
 function records()
 {
   const transform = new Transform();
-  CjsGraph.set(transform, {position, rotation, scaling, boneIndex: -1});
+  BeClasses.graph.SetValues(transform, {position, rotation, scaling, boneIndex: -1});
   return {transform};
 }
 
 function catalog()
 {
   const data = new EveSOFData();
-  CjsGraph.set(data, {
+  BeClasses.graph.SetValues(data, {
     hull: [{
       _type: "EveSOFDataHull", name: "fixtureHull",
       locatorSets: [{_type: "EveSOFDataHullLocatorSet", name: "hardpoints", locators: [
@@ -123,7 +136,6 @@ test("the values door populates the registered records through their owning hull
   near(transform.rotation, rotation); near(instance.rotation, rotation);
   assert.deepEqual(Array.from(transform.position), position); assert.deepEqual(Array.from(instance.translation), position);
   assert.equal(transform.boneIndex, -1); assert.equal(instance.boneIndex, 6);
-  assert.equal("Copy" in transform, false); assert.equal("Copy" in instance, false);
 });
 
 test("Blue copy and persisted dictionary roundtrip detach every transform and struct component", () =>
@@ -138,7 +150,7 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
   };
 
   const {transform} = records();
-  const values = CjsGraph.get(transform, { full: true, persistOnly: true, forceTypeTags: true });
+  const values = Written(transform);
   for (const field of memberRows(Transform)) assert.ok(Object.hasOwn(values, field.name), field.name);
   for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(transform)])
     assertDetached(copy, transform, "position");
@@ -147,22 +159,22 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
   const mesh = new EveSOFDataInstancedMesh(), instance = new Instance();
   instance.rotation.set(rotation); instance.scaling.set(scaling); instance.translation.set(position); instance.boneIndex = 6;
   mesh.instances.push(instance);
-  const meshValues = CjsGraph.get(mesh, { full: true, persistOnly: true, forceTypeTags: true });
-  assert.deepEqual(Object.keys(meshValues.instances[0]), ["rotation", "scaling", "translation", "boneIndex"]);
-  for (const copy of [new DictReader().CreateObject(meshValues), new Copier().CloneTo(mesh)])
+  const meshValues = Written(mesh);
+  assert.deepEqual(meshValues.instances.structure.map(([name]) => name), ["rotation", "scaling", "translation", "boneIndex"]);
+  for (const copy of [new GraphReader().CreateObjectFromString(JSON.stringify(meshValues)), new Copier().CloneTo(mesh)])
     assertDetached(copy.instances[0], instance, "translation");
 });
 
 test("actual catalog schema copy and export retain concrete locator and instance records", () =>
 {
-  const data = catalog(), copy = new EveSOFData(); CjsGraph.set(copy, CjsGraph.get(data, { full: true, persistOnly: false, typeTags: true }));
+  const data = catalog(), copy = new EveSOFData(); BeClasses.graph.SetValues(copy, Values(data));
   const source = children(data), copied = children(copy);
   for (const name of ["transform", "instance"])
   {
     assert.equal(copied[name].constructor, source[name].constructor); assert.notEqual(copied[name], source[name]);
     assert.notEqual(copied[name].rotation, source[name].rotation); near(copied[name].rotation, rotation);
   }
-  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+  const values = Values(copy);
   assert.deepEqual(values.hull[0].locatorSets[0].locators[0].position, position);
   assert.deepEqual(values.hull[0].instancedMeshes[0].instances[0].translation, position);
   assert.equal(values.hull[0].locatorSets[0].locators[0].boneIndex, -1);

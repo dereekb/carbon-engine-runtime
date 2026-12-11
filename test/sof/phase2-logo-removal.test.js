@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -12,6 +12,12 @@ import { EveSOFDataLogo } from "../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataLogoSet } from "../../npm/dist/sof/shared/EveSOFDataLogoSet.js";
 import { EveSOFDataTexture } from "../../npm/dist/sof/shared/EveSOFDataTexture.js";
 import { EveSOFDataFaction } from "../../npm/dist/sof/faction/EveSOFDataFaction.js";
+/** An object's persisted members as Graph's writer writes them by default, leaving out members equal to their default. */
+function Written(object)
+{
+  return JSON.parse(new GraphWriter().WriteObjectToString(object));
+}
+
 const { memberRows } = classRows(ClassInfo);
 
 for (const Type of [EveSOFDataLogo, EveSOFDataLogoSet])
@@ -77,7 +83,7 @@ test("actual Faction parent hydrates shared logo children and copies their named
   assert.equal(copy.logoSet.logos[0], copy.logoSet.logos[1]);
   assert.equal(copy.logoSet.logos[2], null);
   assert.deepEqual(copy.logoSet.logos[0].AssignTextures({}), { LogoMap: "res:/test/logo.dds" });
-  const bag = CjsGraph.get(faction, { full: true, persistOnly: true, refs: true });
+  const bag = Written(faction);
   // Exported keys are the slot names; empty slots are not written.
   assert.deepEqual(Object.keys(bag.logoSet).filter(key => !key.startsWith("_")), [ "Primary", "Secondary" ]);
   const restored = new DictReader().CreateObject({ _type: "EveSOFDataFaction", ...bag });

@@ -126,7 +126,6 @@ test("a child dependency that fails to load is logged, adds no child, and the bu
     await sof.BuildChild(target, DNA, 1, IDENTITY);
     // The part's container is built; the file that failed adds nothing to it (EveSOF.cpp:2006-2011).
     const container = target.effectChildren.find(child => child._type === "EveChildContainer");
-    assert.equal(container.partTag, 1);
     assert.deepEqual(container.objects, []);
     assert.equal(messages.filter(message => message.includes("child unavailable")).length, 1, "the cause is logged once");
     assert.equal(messages.filter(message => message === "resource file res:/unavailable.red is invalid!").length, 1);

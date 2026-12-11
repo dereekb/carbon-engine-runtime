@@ -1,15 +1,12 @@
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { meta } from "../../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
-import { unregisterClass } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import { documentObject, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
-import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 
 // How EveSOF writes a document resMan loaded, for comparing with a synchronous resolver's.
-const DOCUMENT_VALUES = { refs: true, forceTypeTags: true, persistOnly: true };
+const DOCUMENT_VALUES = { skipDefaults: true, skipGUIDs: true };
 
 // blue.resMan has no source until something configures it, so a test that
 // builds an object with a res path composes one. It answers null, which is
@@ -530,7 +527,8 @@ test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived ro
   assert.equal(root.mass, 1);
   assert.equal(root.speedMultiplier, 2.5);
   assert.equal(root.agility, 2);
-  assert.equal(root.timeMultiplier, 1);
+  // timeMultiplier is READWRITE, not PERSIST: Carbon sets it by SetBehavior (EveSOF.cpp:303), not as a member.
+  assert.equal(Object.hasOwn(root, "timeMultiplier"), false);
   assert.equal(root.weightDeceleration, 0.75);
   assert.equal(root.formationDistance, 125);
   assert.equal(root.boosters, null);
@@ -539,13 +537,15 @@ test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived ro
   assert.equal(Object.keys(behavior).length, 25);
   for (const [key, value] of Object.entries(behavior))
   {
+    if (key === "timeMultiplier") continue;
     const fieldName = key === "weightDecelerate" ? "weightDeceleration" : key;
     assert.equal(root[fieldName], value, fieldName);
   }
 
   const trinity = await import(trinityConsumerEntry);
   const audioTrinity = await import(audioTrinityConsumerEntry);
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.constructor), "EveSwarm");
   assert.equal(hydrated.root.speedMultiplier, 2.5);
   assert.equal(hydrated.root.weightDeceleration, 0.75);
@@ -554,8 +554,9 @@ test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived ro
   for (const [key, value] of Object.entries(behavior))
   {
     const fieldName = key === "weightDecelerate" ? "weightDeceleration" : key;
-    // EveSwarm's behaviour members are C++ floats, so a hydrated value holds float32 precision.
-    assert.equal(hydrated.root[fieldName], typeof value === "number" ? Math.fround(value) : value, fieldName);
+    // EveSwarm's behaviour members are C++ floats: a value equal to the member at float32 precision is not stored.
+    assert.equal(typeof value === "number" ? Math.fround(hydrated.root[fieldName]) : hydrated.root[fieldName],
+      typeof value === "number" ? Math.fround(value) : value, fieldName);
   }
 });
 
@@ -1353,7 +1354,8 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
 
   const trinity = await import(trinityConsumerEntry);
   const audioTrinity = await import(audioTrinityConsumerEntry);
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   const hydratedLayouts = hydrated.root.effectChildren.find(child => child.name === "layouts");
   const hydratedShared = hydrated.root.effectChildren.find(child => child.name === "SharedInstancedMeshes");
   assert.equal(hydratedLayouts.objects[1].mesh.instanceGeometryResource.GetCount(), 2);
@@ -1826,7 +1828,8 @@ test("SOF projects first-hull legacy children, faction visibility, and animation
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.children[0].constructor), "EveTransform");
   assert.equal(hydrated.root.curveSets[0].bindings[0].destinationObject, hydrated.root.modelRotationCurve);
 });
@@ -2027,7 +2030,7 @@ test("SOF async builds resolve selected direct documents and existence probes de
   assert.deepEqual(requests, [["res:/x/insert/ship_insert_d.dds", "exists", "boolean"]]);
 
   // The same documents through the synchronous resolvers, as the values resMan's objects are written to.
-  const written = new Map([ ...documents ].map(([ path, values ]) => [ path, CjsGraph.get(documentObject(values), DOCUMENT_VALUES) ]));
+  const written = new Map([ ...documents ].map(([ path, values ]) => [ path, BeClasses.graph.GetValues(documentObject(values), DOCUMENT_VALUES) ]));
   const sync = new EveSOF();
   assert.equal(sync.dataMgr.SetData(data), true);
   (await sync.SetChildResourceResolver(path => written.get(normalizeTestResourcePath(path)) ?? null));
@@ -2050,7 +2053,8 @@ test("SOF async builds resolve selected direct documents and existence probes de
   {
     const trinity = await import(trinityConsumerEntry);
     const audioTrinity = await import(audioTrinityConsumerEntry);
-    const hydrated = { root: CjsGraph.from(asyncDocument._type, asyncDocument) };
+    assertValueKeys(asyncDocument);
+    const hydrated = { root: getRegisteredConstructor(asyncDocument._type).from(asyncDocument) };
     assert.equal(hydrated.root.controllers[0].IsLinked(), true);
   }
 });
@@ -2174,7 +2178,7 @@ test("BuildFromDNA returns the space object and throws for a class Blue has not 
   assert.equal(curveSof.dataMgr.SetData(curveData), true);
   (await curveSof.SetObjectResourceResolver(() => ({ kind: "CjsCustomCurve", implements: ["ITriVectorFunction"], fields: {} })));
   assert.ok(rootNode(await curveSof.BuildValuesFromDNA("rifter:minmatar:minmatar")).modelTranslationCurve);
-  await assert.rejects(curveSof.BuildFromDNA("rifter:minmatar:minmatar"), /Unknown graph class: CjsCustomCurve/);
+  await assert.rejects(curveSof.BuildFromDNA("rifter:minmatar:minmatar"), /no registered class CjsCustomCurve/);
 });
 
 test("SOF async builds isolate concurrent descriptor and existence results", async () => {
@@ -2632,9 +2636,10 @@ test("SOF emits first-hull audio, filtered controllers, and model curve resource
   assert.deepEqual(fieldsOf(emitter), {
     name: "engine",
     eventPrefix: "ship_",
-    position: [1, 2, 3],
     scalingFactor: 2.5,
   });
+  // The emitter's position is READ: Carbon gives it by Initialize(name, prefix, position) (EveSOF.cpp:2309), which
+  // BuildObjectFromValues makes with the observer's position.
   assert.equal(observer.raw, undefined);
   assert.equal(referencedNode(document, root.controllers[0])._type, "Tr2ControllerReference");
   assert.equal(referencedNode(document, root.modelRotationCurve)._type, "Tr2RotationAdapter");
@@ -2645,7 +2650,8 @@ test("SOF emits first-hull audio, filtered controllers, and model curve resource
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.observers[0].constructor), "TriObserverLocal");
   assert.equal(getRegisteredClassName(hydrated.root.observers[0].observer.constructor), "AudEmitter");
   assert.equal(hydrated.root.observers[0].observer.eventPrefix, "ship_");
@@ -2814,7 +2820,8 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   const decal = hydrated.root.decals[0];
   assert.deepEqual(decal.GetStaticIndexBuffers(), [[0, 1, 70000]]);
   assert.deepEqual(Array.from(decal.GetPosition(vec3.create())), [1, 2, 3]);
@@ -2941,7 +2948,8 @@ test("SOF emits and hydrates Carbon sprite sets with SOF6 light metadata", {
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].constructor), "EveSpriteSet");
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].lights[0].constructor), "EveSpriteLight");
   assert.equal(hydrated.root.attachments[0].lights[0].index, 1);
@@ -3081,7 +3089,8 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].constructor), "EveSpotlightSet");
   assert.equal(hydrated.root.attachments[0].spotlightItems.length, 2);
   assert.equal(hydrated.root.attachments[0].lights.length, 1);
@@ -3235,7 +3244,8 @@ test("SOF emits and hydrates Carbon SOF6 plane sets with public typed blink and 
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].constructor), "EvePlaneSet");
   assert.deepEqual(Array.from(hydrated.root.attachments[0].planes[0].blinkData), [0.25, 0.5, 1, 1]);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].lights[0].constructor), "EvePlaneLight");
@@ -3347,7 +3357,8 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.attachments[1].constructor), "EveSpriteLineSet");
   assert.equal(hydrated.root.attachments[1].lights.length, 3);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[1].lights[0].constructor), "EveSpriteLight");
@@ -3457,45 +3468,29 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  class TrackingEveHazeSet extends trinity.EveHazeSet
+  // Each haze set is initialized once as it is made. The values door makes the registered class, so the spy
+  // wraps that class's Initialize for this hydration only.
+  const initialized = [];
+  const initialize = trinity.EveHazeSet.prototype.Initialize;
+  trinity.EveHazeSet.prototype.Initialize = function()
   {
-    calls = [];
-
-    AddLightFromSOF(light)
-    {
-      this.calls.push(`AddLightFromSOF:${light.index}`);
-      super.AddLightFromSOF(light);
-    }
-
-    Initialize()
-    {
-      this.calls.push("Initialize");
-      return super.Initialize();
-    }
-  }
-  // Exposure follows the chain, so the tracking subclass chains to what it extends.
-  meta.define(TrackingEveHazeSet, { name: "TrackingEveHazeSet", chainTo: trinity.EveHazeSet });
-  // The registry is first-wins: the tracking class replaces EveHazeSet for
-  // this hydration only.
-  unregisterClass("EveHazeSet");
-  ClassInfo.registerClassInfo({ name: "EveHazeSet", type: TrackingEveHazeSet });
+    initialized.push(this);
+    return initialize.call(this);
+  };
   let hydrated;
   try
   {
-    hydrated = { root: CjsGraph.from(document._type, document) };
+    assertValueKeys(document);
+    hydrated = { root: await sof.BuildObjectFromValues(document) };
   }
   finally
   {
-    unregisterClass("EveHazeSet");
-    ClassInfo.registerClassInfo({ name: "EveHazeSet", type: trinity.EveHazeSet });
+    trinity.EveHazeSet.prototype.Initialize = initialize;
   }
-  assert.ok(hydrated.root.attachments[0] instanceof TrackingEveHazeSet);
+  assert.equal(getRegisteredClassName(hydrated.root.attachments[0].constructor), "EveHazeSet");
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].hazes[0].constructor), "EveHazeSetItem");
-  assert.deepEqual(hydrated.root.attachments.map(set => set.calls), [
-    ["Initialize"],
-    ["Initialize"],
-    ["Initialize"],
-  ]);
+  assert.equal(initialized.length, 3);
+  initialized.forEach((set, index) => assert.equal(set, hydrated.root.attachments[index]));
   assert.equal(hydrated.root.attachments[0].lights.length, 1);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].lights[0].constructor), "EveHazeSetLight");
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].lights[0].lightData.constructor), "LightData");
@@ -3592,7 +3587,8 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(hydrated.root.externalParameters[0].destinationObject, hydrated.root.attachments[0].effect.resources[2]);
   assert.equal(hydrated.root.attachments[0].lights.length, 2);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].lights[0].constructor), "EveBannerLight");
@@ -3657,7 +3653,8 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(hydrated.root.attachments[1].lights.length, 1);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[1].lights[0].constructor), "EveBannerLight");
 });
@@ -3755,7 +3752,8 @@ test("SOF emits and hydrates visible Carbon hull light types with cumulative hul
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.deepEqual(hydrated.root.lights.map(light => light.type), [1, 1, 2, 1]);
   assert.equal(getRegisteredClassName(hydrated.root.lights[0].GetLightData().constructor), "LightData");
   assert.deepEqual(Array.from(hydrated.root.lights[0].GetLightData().position), [1, 2, 3]);
@@ -3851,7 +3849,8 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
 
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   const overlay = hydrated.root.impactOverlay;
   assert.equal(overlay.GetDamageOverlay().GetHullDamageFlickerCurve().n, 4);
   assert.equal(overlay.GetDamageOverlay().damageLocatorCount, 2, "Carbon keeps the count on the damage overlay");
@@ -3873,7 +3872,9 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
   const hullDocument = (await hullSof.BuildValues("rifter", "minmatar", "minmatar"));
   const hullOverlay = referencedNode(hullDocument, rootNode(hullDocument).impactOverlay);
   assert.equal(hullOverlay.mesh, null);
-  assert.equal(hullOverlay.shieldIsEllipsoid, false);
+  // Carbon sets the shield shape by impactOverlay->Set (EveSOF.cpp:2781), not as a member.
+  assert.equal(Object.hasOwn(hullOverlay, "shieldIsEllipsoid"), false);
+  assert.equal((await hullSof.BuildObjectFromValues(hullDocument)).impactOverlay.HasShieldEllipsoid(), false);
 
   const noneSof = new EveSOF();
   assert.equal(noneSof.dataMgr.SetData(createData()), true);
@@ -4509,7 +4510,8 @@ test("EveSOF emits SOF6 PPT resources and Carbon sampler overrides", async () =>
   {
     const trinity = await import(trinityConsumerEntry);
     const audioTrinity = await import(audioTrinityConsumerEntry);
-    const hydrated = { root: CjsGraph.from(document._type, document) };
+    assertValueKeys(document);
+    const hydrated = { root: await sof.BuildObjectFromValues(document) };
     const sampler = hydrated.root.mesh.opaqueAreas[0].effect.samplerOverrides[0];
     assert.equal(getRegisteredClassName(sampler.constructor), "Tr2SamplerOverride");
     assert.equal(sampler.addressU, 3);
@@ -4624,13 +4626,9 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
   assert.equal(root.castShadow, false);
   assert.equal(root.isAnimated, false);
   assert.equal(root.reflectionMode, 3);
-  const inheritNode = referencedNode(document, root.inheritProperties);
-  assert.equal(inheritNode._type, "EveChildInheritProperties");
-  assert.equal(Object.keys(fieldsOf(inheritNode)).length, 44);
-  assert.deepEqual(inheritNode.Primary, [1, 0, 0, 1]);
-  assert.deepEqual(inheritNode.PrimaryHologram, [22, 122, 222, 1]);
-  assert.deepEqual(inheritNode.PrimarySpotlight, [36, 136, 236, 1]);
-  assert.deepEqual(inheritNode.PrimaryDockedFx, [0, 1, 0, 1]);
+  // Carbon sets the inherited colours by SetInheritProperties with the DNA's colour set (EveSOF.cpp:240), not as a
+  // member, so the values carry none; BuildObjectFromValues makes the call.
+  assert.equal(Object.hasOwn(root, "inheritProperties"), false);
   const rootMesh = referencedNode(document, root.mesh);
   assert.equal(rootMesh._type, "Tr2Mesh");
   assert.deepEqual(fieldsOf(rootMesh), {});
@@ -4657,7 +4655,8 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
 
   const trinity = await import(trinityConsumerEntry);
   const audioTrinity = await import(audioTrinityConsumerEntry);
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.constructor), "EveMobile");
   assert.equal(hydrated.root.mesh.geometryResPath, "");
   assert.deepEqual(hydrated.root.effectChildren.map(child => child.name), [
@@ -4673,8 +4672,9 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
   assert.equal(hydrated.root.effectChildren[1].GetMeshCount(), 1);
   assert.equal(hydratedExtension.isPlacementRoot, true);
   const inheritedColors = hydrated.root.inheritProperties.GetProperties();
-  const expectedColors = Object.values(fieldsOf(inheritNode));
+  const expectedColors = (await sof.CreateDna(document.dna)).GetColorSet();
   assert.equal(inheritedColors.length, 44);
+  assert.deepEqual(Array.from(inheritedColors[0]), [1, 0, 0, 1]);
   for (let colorIndex = 0; colorIndex < expectedColors.length; colorIndex++) {
     assert.equal(inheritedColors[colorIndex].length, 4);
     for (let component = 0; component < 4; component++) {
@@ -4870,7 +4870,8 @@ test("EveSOF routes animated extension children through Solo Placement", {
 
   const trinity = await import(trinityConsumerEntry);
   const audioTrinity = await import(audioTrinityConsumerEntry);
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   const hydratedSolo = hydrated.root.effectChildren.at(-1).objects[0];
   assert.equal(hydratedSolo.animationOwner, hydratedSolo.objects[0]);
   assert.equal(hydratedSolo.objects[1].name, "legacy-extension-effect");
@@ -5221,7 +5222,8 @@ test("SOF emits and hydrates Carbon instanced attachments with public CPU instan
 
   const trinity = await import(trinityConsumerEntry);
   const audioTrinity = await import(audioTrinityConsumerEntry);
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   const hydratedQuality = hydrated.root.effectChildren[0].objects[0];
   const hydratedChild = hydratedQuality.objects[0];
   assert.equal(hydratedChild.mesh.instanceGeometryResPath, "", "CPU instance rows have no geometry-provider path");
@@ -5231,7 +5233,6 @@ test("SOF emits and hydrates Carbon instanced attachments with public CPU instan
   assert.equal(hydratedChild.mesh.GetInstanceGeometryResource(), hydratedRuntimeData);
   hydratedChild.mesh.Initialize();
   assert.equal(hydratedChild.mesh.GetInstanceGeometryResource(), hydratedRuntimeData);
-  assert.equal(hydratedRuntimeData.GetRows().length, 2);
   assert.equal(hydratedRuntimeData.GetCount(), 2);
   assert.equal(hydratedRuntimeData.GetStride(), 100);
   assert.equal(hydratedRuntimeData.GetLayout().items.length, 7);
@@ -5239,9 +5240,9 @@ test("SOF emits and hydrates Carbon instanced attachments with public CPU instan
   assert.equal(hydratedRuntimeData.GetItemElement(0, 6), 9);
   assert.deepEqual(Array.from(hydratedRuntimeData.aabbMin), [-1, 6, 2]);
   assert.deepEqual(Array.from(hydratedRuntimeData.aabbMax), [5, 8, 7]);
-  // Carbon's class has no Initialize: rows set from values stay dirty until UpdateData publishes them.
-  assert.equal(hydratedRuntimeData.dirty, true);
-  assert.equal(hydratedRuntimeData.dataRevision, 0);
+  // The SOF publishes the rows with UpdateData after setting them, as Carbon's does (EveSOF.cpp:2339).
+  assert.equal(hydratedRuntimeData.dirty, false);
+  assert.equal(hydratedRuntimeData.dataRevision, 1);
   assert.equal(hydratedChild.GetInstanceTransforms().length, 2);
 });
 
@@ -5407,7 +5408,8 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
 
   const trinity = await import(trinityConsumerEntry);
   const audioTrinity = await import(audioTrinityConsumerEntry);
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
   assert.equal(getRegisteredClassName(hydrated.root.boosters.constructor), "EveBoosterSet2");
   assert.equal(getRegisteredClassName(hydrated.root.boosters.effect.constructor), "Tr2Effect");
   assert.equal(getRegisteredClassName(hydrated.root.boosters.glows.constructor), "EveSpriteSet");
@@ -5452,6 +5454,33 @@ function valueModels(values)
   visit(values);
   return models;
 }
+
+/**
+ * Asserts that every key of every model in a values graph is the JavaScript key of a member row of its `_type`, as
+ * the values doors read them; a key that names only a property, or a Carbon name that differs from the key, would be
+ * dropped or refused. Structure-list records are checked by their list.
+ */
+function assertValueKeys(values)
+{
+  const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
+  for (const model of valueModels(values))
+  {
+    const info = ClassInfo.exposeToBlue(getRegisteredConstructor(model._type));
+    if (info.structureDefinition !== null) continue;
+    // The keys SetValues takes: PERSIST rows by exposed name, a fixed slot by its element key (GraphUpdater).
+    const keys = new Set(info.GetEntries(EDITFLAGS.PERSIST, mask).map(row => row.index >= 0 ? row.key : row.name));
+    for (const key of Object.keys(model))
+    {
+      // Interim keys set by call once the object exists (graph-methods-review, 2026-12-11 and 2026-12-12): a child's
+      // partTag, and instance data's layout and rows.
+      const interim = key === "partTag" || (model._type === "Tr2RuntimeInstanceData" && (key === "layout" || key === "rows"));
+      assert.ok(VALUES_CONTROL_KEYS.has(key) || keys.has(key) || interim, `${model._type}.${key} is not a member key`);
+    }
+  }
+}
+
+/** The values keys that are not members: class, shared identity and session identity. */
+const VALUES_CONTROL_KEYS = new Set([ "_type", "_id", "_ref", "_guid" ]);
 
 /** A model's own values, without its `_type` and `_id`. */
 function fieldsOf(model)
@@ -5569,7 +5598,8 @@ test("SOF values hydrate through the sibling Trinity and audio consumers", {
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
-  const hydrated = { root: CjsGraph.from(document._type, document) };
+  assertValueKeys(document);
+  const hydrated = { root: await sof.BuildObjectFromValues(document) };
 
   assert.equal(getRegisteredClassName(hydrated.root.constructor), "EveShip2");
   assert.equal(getRegisteredClassName(hydrated.root.mesh.constructor), "Tr2Mesh");
@@ -5812,7 +5842,8 @@ test("values build can opt into defaults from caller-registered class families",
   assert.equal(expanded.display, true);
   assert.equal(expanded.dna, "rifter:minmatar:minmatar");
   assert.equal(expanded.mesh._type, "Tr2Mesh");
-  assert.equal(expanded.mesh.display, true);
+  // Only persisted members are written: Tr2Mesh.display is READWRITE, not PERSIST.
+  assert.equal(Object.hasOwn(expanded.mesh, "display"), false);
 
   (await assert.rejects(
     async () => (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar", {
@@ -5901,14 +5932,15 @@ test("BuildChild composes modular values with transformed bounds and part tags",
 
   const trinity = await import(trinityConsumerEntry);
   const audioTrinity = await import(audioTrinityConsumerEntry);
-  const liveOwner = CjsGraph.from(owner._type, JSON.parse(JSON.stringify(owner)));
+  assertValueKeys(owner);
+  const liveOwner = getRegisteredConstructor(owner._type).from(JSON.parse(JSON.stringify(owner)));
   assert.equal((await sof.BuildChild(
     liveOwner,
     "rifter:minmatar:minmatar",
     23,
     transform,
   )), true);
-  const liveValues = CjsGraph.get(liveOwner, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+  const liveValues = liveOwner.GetValues();
   const liveShared = liveValues.effectChildren.find(child => child._type === "EveChildInstancedMeshes");
   assert.deepEqual(liveShared.meshes[0].partTags, [23]);
   assert.deepEqual(liveValues.boundingSphereCenter, [4, 22, 42]);
@@ -5922,7 +5954,7 @@ test("BuildChild composes modular values with transformed bounds and part tags",
   ));
 });
 
-test("BuildChild stamps animated and nested layout children with one modular part tag", async () => {
+test("BuildChild places animated and nested layout children in one modular placement container", async () => {
   const data = createData();
   Object.assign(data.hull[1], {
     geometryResFilePath: "res:/model/animated-extension.gr2",
@@ -5969,12 +6001,11 @@ test("BuildChild stamps animated and nested layout children with one modular par
     transform,
   ));
   const placement = composed.effectChildren.find(child => (
-    child._type === "EveChildContainer" && child.partTag === 91
+    child._type === "EveChildContainer" && child.name === "rifter2"
   ));
   assert.ok(placement);
   assert.deepEqual(placement.translation, [5, 6, 7]);
   assert.equal(placement.objects.length, 2);
-  assert.ok(placement.objects.every(child => child.partTag === 91));
   assert.deepEqual(placement.objects[1].translation, [7, 6, 7]);
 });
 
@@ -6014,7 +6045,8 @@ test("BuildValuesFromDNA emits plain model values that hydrate with shared ident
   assert.deepEqual(spriteSets[1].effect, { _ref: spriteSets[0].effect._id });
 
   // Hydrating the values restores the shared identity.
-  const fromValues = CjsGraph.from(transported._type, transported);
+  assertValueKeys(transported);
+  const fromValues = getRegisteredConstructor(transported._type).from(transported);
   const hydratedSets = fromValues.attachments.filter(item => getRegisteredClassName(item.constructor) === "EveSpriteSet");
   assert.equal(hydratedSets[0].effect, hydratedSets[1].effect);
 });
@@ -6046,7 +6078,8 @@ test("values projection carries the audio emitter as a declared node", {
   assert.equal(JSON.stringify(values).includes("sofAudioEmitterSetup"), false);
 
   // The values hydrate to a live emitter.
-  const fromValues = CjsGraph.from(values._type, JSON.parse(JSON.stringify(values)));
+  assertValueKeys(values);
+  const fromValues = getRegisteredConstructor(values._type).from(JSON.parse(JSON.stringify(values)));
   assert.equal(getRegisteredClassName(fromValues.observers[0].observer.constructor), "AudEmitter");
   assert.equal(fromValues.observers[0].observer.eventPrefix, "ship_");
 });

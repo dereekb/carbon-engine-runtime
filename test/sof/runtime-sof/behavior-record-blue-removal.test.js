@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -17,6 +17,18 @@ import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGener
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+
+/** An object's values through the values door, without guids, which are per object. */
+const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
+
+/** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
+function Written(object)
+{
+  const writer = new GraphWriter();
+  writer._skipDefaults = false;
+  return JSON.parse(writer.WriteObjectToString(object));
+}
+
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 // Native exposed behavior order and defaults, including the authored alias
@@ -46,9 +58,9 @@ const damageValues = {
 function records()
 {
   const swarm = new Swarm(), variant = new Variant(), damage = new Damage();
-  CjsGraph.set(swarm, swarmValues);
-  CjsGraph.set(variant, {name: "damaged", isTransparent: true, hullArea: {_type: "EveSOFDataHullArea", name: "overlay", shader: "overlay.fx", index: 7, count: 2}});
-  CjsGraph.set(damage, damageValues);
+  BeClasses.graph.SetValues(swarm, swarmValues);
+  BeClasses.graph.SetValues(variant, {name: "damaged", isTransparent: true, hullArea: {_type: "EveSOFDataHullArea", name: "overlay", shader: "overlay.fx", index: 7, count: 2}});
+  BeClasses.graph.SetValues(damage, damageValues);
   return {swarm, variant, damage};
 }
 
@@ -116,7 +128,7 @@ test("Blue persisted roundtrip and copier preserve nested area and independent v
 {
   for (const record of Object.values(records()))
   {
-    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
+    const values = Written(record);
     const roundtrip = new DictReader().CreateObject(values);
     const clone = new Copier().CloneTo(record);
     for (const copy of [roundtrip, clone])
@@ -146,12 +158,12 @@ test("existing Generic schema copy and export preserve nested model-free swarm, 
 {
   const {swarm, variant, damage} = records(), owner = new EveSOFDataGeneric();
   owner.swarm = swarm; owner.variants.push(variant); owner.damage = damage;
-  const copy = new EveSOFDataGeneric(); CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
+  const copy = new EveSOFDataGeneric(); BeClasses.graph.SetValues(copy, Values(owner));
   assert.equal(copy.swarm.constructor, Swarm); assert.notEqual(copy.swarm, swarm);
   assert.equal(copy.variants[0].constructor, Variant); assert.notEqual(copy.variants[0], variant);
   assert.notEqual(copy.variants[0].hullArea, variant.hullArea);
   assert.equal(copy.damage.constructor, Damage); assert.notEqual(copy.damage.armorParticleColor0, damage.armorParticleColor0);
-  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+  const values = Values(copy);
   for (const [name, value] of Object.entries(swarmValues)) assert.equal(values.swarm[name], value);
   for (const [name, value] of Object.entries(damageValues)) assert.deepEqual(values.damage[name], value);
   assert.equal(values.variants[0].name, "damaged"); assert.equal(values.variants[0].isTransparent, true);

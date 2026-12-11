@@ -30,3 +30,144 @@ export function IsModelValuesReference(value)
     && !Array.isArray(value)
     && Object.hasOwn(value, "_ref");
 }
+
+/** The SOF lists that hold space-object children: `EveSpaceObject2.effectChildren` and `EveChildContainer.objects`. */
+const CHILD_LIST_KEYS = Object.freeze([ "effectChildren", "objects" ]);
+
+/**
+ * A copy of SOF values without the children's `partTag`, which no reader takes (Carbon's row is READONLY);
+ * `ApplyChildPartTags` sets it by call once the object exists. Interim until the values plan's forceWrite.
+ */
+export function WithoutChildPartTags(values)
+{
+  const copy = { ...values };
+  delete copy.partTag;
+  for (const key of CHILD_LIST_KEYS)
+  {
+    if (Array.isArray(copy[key])) copy[key] = copy[key].map(WithoutChildPartTags);
+  }
+  return copy;
+}
+
+/**
+ * Sets each built child's part tag from its values with Carbon's SetPartTag, as Carbon's SOF does
+ * (EveSOF.cpp:370, :396, :4006). The object's child lists hold the values' children in the same order.
+ */
+export function ApplyChildPartTags(values, object)
+{
+  for (const key of CHILD_LIST_KEYS)
+  {
+    const items = values[key];
+    if (!Array.isArray(items)) continue;
+    for (let i = 0; i < items.length; i++)
+    {
+      const child = object[key].GetAt(i);
+      if (Object.hasOwn(items[i], "partTag")) child.SetPartTag(items[i].partTag);
+      ApplyChildPartTags(items[i], child);
+    }
+  }
+}
+
+/**
+ * Copies each child's `partTag` from SOF values onto the same child in other values of the same graph, such as
+ * `GetValues` output, which leaves the READONLY row out.
+ */
+export function CopyChildPartTags(source, target)
+{
+  for (const key of CHILD_LIST_KEYS)
+  {
+    const items = source[key];
+    if (!Array.isArray(items)) continue;
+    for (let i = 0; i < items.length; i++)
+    {
+      if (Object.hasOwn(items[i], "partTag")) target[key][i].partTag = items[i].partTag;
+      CopyChildPartTags(items[i], target[key][i]);
+    }
+  }
+}
+
+/**
+ * A copy of SOF values without the `layout` and `rows` the SOF stores on each `Tr2RuntimeInstanceData`, and where
+ * each came from. Carbon fills instance data by call (EveSOF.cpp:2334-2339: SetLayout, GetData, UpdateData) and has
+ * no member for either, so the values hold them for now (interim, cppctamber, 2026-12-12) and the object build
+ * makes the calls (`ApplyInstanceData`). The copy shares every node it does not change.
+ * @param {object} values SOF values.
+ * @returns {{ values: object, taken: Array<{ path: Array<string|number>, layout: object[], rows: Array }> }}
+ */
+export function TakeInstanceData(values)
+{
+  const taken = [];
+  return { values: takeInstanceData(values, [], taken), taken };
+}
+
+function takeInstanceData(value, path, taken)
+{
+  if (Array.isArray(value))
+  {
+    let copy = null;
+    for (let index = 0; index < value.length; index++)
+    {
+      const next = takeInstanceData(value[index], [ ...path, index ], taken);
+      if (next === value[index]) continue;
+      copy ??= value.slice();
+      copy[index] = next;
+    }
+    return copy ?? value;
+  }
+  if (value === null || typeof value !== "object") return value;
+
+  let copy = null;
+  if (value._type === "Tr2RuntimeInstanceData" && Object.hasOwn(value, "rows"))
+  {
+    const { layout, rows, ...rest } = value;
+    taken.push({ path, layout, rows });
+    copy = rest;
+  }
+  const source = copy ?? value;
+  for (const key of Object.keys(source))
+  {
+    const child = source[key];
+    if (child === null || typeof child !== "object") continue;
+    const next = takeInstanceData(child, [ ...path, key ], taken);
+    if (next === child) continue;
+    copy ??= { ...value };
+    copy[key] = next;
+  }
+  return copy ?? value;
+}
+
+/**
+ * Fills each built `Tr2RuntimeInstanceData` from what `TakeInstanceData` took, with Carbon's exposed calls in
+ * Carbon's order: the layout, the rows, then UpdateData (EveSOF.cpp:2334-2339; SetElementLayout and SetData are the
+ * Python forms of SetLayout and the GetData copy, Tr2RuntimeInstanceData_Blue.cpp:424-480). A path's names are the
+ * values' exposed names; a number is a list index.
+ * @param {object} object The object built from the values.
+ * @param {Array<{ path: Array<string|number>, layout: object[], rows: Array }>} taken What TakeInstanceData took.
+ */
+export function ApplyInstanceData(object, taken)
+{
+  for (const { path, layout, rows } of taken)
+  {
+    let target = object;
+    for (const step of path) target = typeof step === "number" ? target.GetAt(step) : target[step];
+    target.SetElementLayout(layout);
+    target.SetData(rows);
+    target.UpdateData();
+  }
+}
+
+/**
+ * Puts what `TakeInstanceData` took back into other values of the same graph, such as `GetValues` output.
+ * @param {object} values The values.
+ * @param {Array<{ path: Array<string|number>, layout: object[], rows: Array }>} taken What TakeInstanceData took.
+ */
+export function PutInstanceData(values, taken)
+{
+  for (const { path, layout, rows } of taken)
+  {
+    let target = values;
+    for (const step of path) target = target[step];
+    target.layout = layout;
+    target.rows = rows;
+  }
+}

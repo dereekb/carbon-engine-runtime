@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -14,6 +14,14 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { classRows } from "../support/classRows.js";
+/** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
+function Written(object)
+{
+  const writer = new GraphWriter();
+  writer._skipDefaults = false;
+  return JSON.parse(writer.WriteObjectToString(object));
+}
+
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
 const members = [ "name", "prefix", "position", "rotation", "attenuationScalingFactor" ];
@@ -90,7 +98,7 @@ function assertPlainEmitter(emitter)
 {
   // Its stored members are what the persistent writer writes. Own keys are not the measure: an IRoot also
   // holds the graph's runtime state field, which is no member.
-  assert.deepEqual(Object.keys(CjsGraph.get(emitter, { full: true, persistOnly: true })), members);
+  assert.deepEqual(Object.keys(Written(emitter)).filter(key => key !== "_type"), members);
   // And no stray own field: apart from the graph's, the object holds its members and nothing else.
   assert.deepEqual(Object.keys(emitter).filter(key => key !== "__cjs"), members);
   assert.equal(Object.getPrototypeOf(EveSOFDataHullSoundEmitter.prototype), ExposureRoot.prototype);

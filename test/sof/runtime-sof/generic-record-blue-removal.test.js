@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -17,6 +17,18 @@ import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGener
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+
+/** An object's values through the values door, without guids, which are per object. */
+const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
+
+/** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
+function Written(object)
+{
+  const writer = new GraphWriter();
+  writer._skipDefaults = false;
+  return JSON.parse(writer.WriteObjectToString(object));
+}
+
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 const damageValues = {
@@ -33,9 +45,9 @@ const damageValues = {
 function records()
 {
   const visibility = new Visibility(), category = new Category(), damage = new Damage();
-  CjsGraph.set(visibility, {name: "engine", description: "Engine geometry"});
-  CjsGraph.set(category, {name: "frigate", reflectionMode: ReflectionMode.REFLECT_HIGH});
-  CjsGraph.set(damage, damageValues);
+  BeClasses.graph.SetValues(visibility, {name: "engine", description: "Engine geometry"});
+  BeClasses.graph.SetValues(category, {name: "frigate", reflectionMode: ReflectionMode.REFLECT_HIGH});
+  BeClasses.graph.SetValues(damage, damageValues);
   return {visibility, category, damage};
 }
 
@@ -106,7 +118,7 @@ test("Blue writer, reader and copier roundtrip persisted records and independent
 {
   for (const record of Object.values(records()))
   {
-    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
+    const values = Written(record);
     const roundtrip = new DictReader().CreateObject(values);
     const clone = new Copier().CloneTo(record);
     assert.equal(roundtrip.constructor, record.constructor);
@@ -130,14 +142,14 @@ test("existing Generic owner schema copy and export handle nested model-free rec
   const {visibility, category, damage} = records();
   const owner = new EveSOFDataGeneric();
   owner.visibilityGroups.push(visibility); owner.hullCategoriesData.push(category); owner.hullDamage = damage;
-  const copy = new EveSOFDataGeneric(); CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
+  const copy = new EveSOFDataGeneric(); BeClasses.graph.SetValues(copy, Values(owner));
   assert.equal(copy.visibilityGroups[0].constructor, Visibility);
   assert.equal(copy.hullCategoriesData[0].constructor, Category);
   assert.equal(copy.hullDamage.constructor, Damage);
   assert.notEqual(copy.visibilityGroups[0], visibility);
   assert.notEqual(copy.hullCategoriesData[0], category);
   assert.notEqual(copy.hullDamage.hullParticleColor0, damage.hullParticleColor0);
-  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+  const values = Values(copy);
   assert.equal(values.visibilityGroups[0].name, "engine");
   assert.equal(values.visibilityGroups[0].description, "Engine geometry");
   assert.equal(values.hullCategoriesData[0].name, "frigate");

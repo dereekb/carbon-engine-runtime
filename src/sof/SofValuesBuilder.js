@@ -2,8 +2,8 @@
 //
 // Split out of EveSOF.js, where it was a second module-private class.
 import { meta } from "#schema";
-import { CjsGraph } from "../global/graph/CjsGraph.js";
-import { IsModelValuesReference, IsModelValuesRoot, VALUES_LITERAL_DOLLAR_REF } from "./sofValues.js";
+import { blue } from "#blue";
+import { ApplyInstanceData, CopyChildPartTags, IsModelValuesReference, IsModelValuesRoot, PutInstanceData, TakeInstanceData, VALUES_LITERAL_DOLLAR_REF, WithoutChildPartTags } from "./sofValues.js";
 
 
 /**
@@ -177,9 +177,9 @@ export class SofValuesBuilder
    * once gets an `_id` on its first emission and is a `{ _ref }` afterwards.
    * Ids are allocated in emission order. The output is sparse unless
    * `options.populateDefaults` is true: the values are then built into objects
-   * of the class families the caller has registered, without Initialize, and
-   * written back in full (`CjsGraph.from`, `CjsGraph.get`), every member a
-   * class exposes with its value, each object with its `_type`.
+   * of the classes the caller has registered, without Initialize (`Class.from`),
+   * and written back in full (`GetValues`): every persisted member with its
+   * value, each object with its `_type`, without session guids.
    *
    * @param {object} [options] Output options.
    * @param {boolean} [options.populateDefaults] Overlay registered class defaults.
@@ -206,7 +206,15 @@ export class SofValuesBuilder
       throw new TypeError("EveSOF populateDefaults option must be a boolean.");
     }
     if (!populateDefaults) return values;
-    return CjsGraph.get(CjsGraph.from(null, values, { initialize: false }), { full: true, persistOnly: false, forceTypeTags: true });
+    // Interim until the values plan's forceWrite: the children's part tags and the instance data's layout and rows,
+    // which no reader takes, are built without, set or copied back.
+    const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
+    const object = blue.classes.GetClassRegistration(values._type).type.from(built, { skipInitialize: true });
+    ApplyInstanceData(object, taken);
+    const populated = object.GetValues({ skipGUIDs: true });
+    CopyChildPartTags(values, populated);
+    PutInstanceData(populated, taken);
+    return populated;
   }
 
   /** Counts how many times each node is reached from `value`. */

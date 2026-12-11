@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { CjsSOFUpdater } from "../../src/sof/CjsSOFUpdater.js";
 import { CjsCharacterAnimationOffsets } from "../../src/character/model/source/CjsCharacterAnimationOffsets.js";
 import { CjsCharacterAnimationOffset } from "../../src/character/model/source/CjsCharacterAnimationOffset.js";
 import { CjsCharacterPoseTransform } from "../../src/character/model/source/CjsCharacterPoseTransform.js";
-import { EveSOFDataParameterInt } from "../../src/sof/shared/EveSOFDataParameterInt.js";
 import { EveSOFDataHullSoundEmitter } from "../../src/sof/hull/EveSOFDataHullSoundEmitter.js";
 import { EveSOFDataParameterFloat } from "../../src/sof/shared/EveSOFDataParameterFloat.js";
 
@@ -37,15 +35,6 @@ test("retained DictReader builds declared real character list records without ty
     assert.equal(target.value[0].constructor, CjsCharacterAnimationOffset);
     assert.equal(target.value[0].name, "Jaw");
     assert.deepEqual(Array.from(target.value[0].value), [0.1, 0.2, 0.3]);
-});
-
-test("retained SOF leaf caller writes real native parameter storage", () =>
-{
-    const target = new EveSOFDataParameterInt();
-    CjsSOFUpdater.readLeaves(target, { name: "Tint", value: -7 });
-    assert.equal(target.name, "Tint");
-    assert.equal(target.value, -7);
-    assert.deepEqual(Array.from(target.GetValue()), [-7, -7, -7, -7]);
 });
 
 test("retained dictionary float conversion refuses JSON non-finite text", () =>

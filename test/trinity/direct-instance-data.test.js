@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import assert from "node:assert/strict";
@@ -6,7 +5,7 @@ import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2DirectInstanceData, Tr2InstancedMesh, Tr2EffectStateManager, Tr2VertexDefinition,
-  Tr2RenderContext_GetMainThreadRenderContext, TriDevice, trinity, EveShip2, ITr2InstanceData } from "../../npm/dist/trinity/index.js";
+  Tr2RenderContext_GetMainThreadRenderContext, TriDevice, trinity, ITr2InstanceData } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
 import { StubResMan } from "../support/stubResMan.js";
@@ -188,7 +187,7 @@ test("real gc3_t1 SOF ship prepares direct instance providers without an abstrac
   }));
   await sof.Initialize(blue);
   const values = await sof.BuildValuesFromDNA("gc3_t1:gallentebase:gallente");
-  const ship = CjsGraph.from("EveShip2", values);
+  const ship = await sof.BuildObjectFromValues(values);
   assert.ok(ship);
   // Registration follows use and nothing has drawn the ship, so its meshes are found by walking it.
   const found = new Set(), stack = [ ship ];

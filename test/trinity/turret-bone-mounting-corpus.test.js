@@ -1,6 +1,5 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { clientResources } from "../support/clientResources.js";
@@ -10,7 +9,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { EveShip2, EveTurretSet, EveUpdateContext, EveComponentRegistry, Tr2Controller, TriDevice, trinity, EveChildMesh, Tr2Mesh, Tr2MeshArea } from "../../npm/dist/trinity/index.js";
+import { EveTurretSet, EveUpdateContext, EveComponentRegistry, Tr2Controller, TriDevice, trinity, EveChildMesh, Tr2Mesh, Tr2MeshArea } from "../../npm/dist/trinity/index.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import "../../npm/dist/audio/index.js";
@@ -67,7 +66,7 @@ async function assets(t, slots = [1, 2, 8])
     lazyData: { source: async path => { assert.ok(files.has(path), path); return files.get(path); } },
     resources: { exists: async path => files.has(path) }
   }));
-  const ship = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar"));
+  const ship = await sof.BuildObjectFromValues(await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar"));
   ship.mesh.SetGeometryRes(hullGeometry);
   ship.PrepareForAnimation();
   const sets = slots.map(slot =>

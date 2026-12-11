@@ -8,10 +8,9 @@ import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { num } from "../../npm/dist/global/math/num.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { EveShip2, EveUpdateContext } from "../../npm/dist/trinity/index.js";
+import { EveUpdateContext } from "../../npm/dist/trinity/index.js";
 import { Tr2Lod } from "../../npm/dist/global/consts/trinity.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
@@ -52,7 +51,7 @@ test("real Apocalypse skin-change bindings fade ship constants and authored spri
   const ships=[];
   for(const dna of ["ab1_t1:amarrbase:amarr","ab1_t1:angelbase:amarr"])
   {
-    const ship=CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(dna));
+    const ship=await sof.BuildObjectFromValues(await sof.BuildValuesFromDNA(dna));
     ship.lodLevel=Tr2Lod.TR2_LOD_HIGH;ship.isVisible=true;
     ships.push(ship);
   }
@@ -113,7 +112,7 @@ test("real Abaddon sprite and Archon spotlight light records follow root async a
   const sof=await builder(t);
   for(const [dna,type,count] of [["ab3_t1:amarrbase:amarr","EveSpriteSet",6],["aca1_t1:amarrbase:amarr","EveSpotlightSet",7]])
   {
-    const ship=CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(dna));
+    const ship=await sof.BuildObjectFromValues(await sof.BuildValuesFromDNA(dna));
     const attachment=ship.attachments.find(a=>getRegisteredClassName(a.constructor)===type && a.lights.length>0);
     assert.ok(attachment,`${dna} must have real authored ${type} light records`);
     assert.equal(attachment.lights.length,count);

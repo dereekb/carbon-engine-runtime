@@ -1,32 +1,24 @@
-import { CjsGraph } from "../global/graph/CjsGraph.js";
-import { DictReader } from "../blue/formats/graph/DictReader.js";
 import { meta } from "#schema";
 import { getRegisteredClassName } from "../global/blueexposure/className.js";
-import { VarEntry } from "../global/blueexposure/VarEntry.js";
 import { BeClasses, getRegisteredConstructor } from "../global/blueexposure/registry.js";
-import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
+import { BlueClasses } from "../blue/exposure/BlueClasses.js";
+import { BlueStructureList } from "../blue/exposure/BlueStructureList.js";
+import { IBlueStructureList } from "../blue/exposure/IBlueStructureList.js";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { TriBatchType } from "#consts/graphics";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataHullDecalSetItem } from "./hull/EveSOFDataHullDecalSetItem.js";
-import { BeObjectMetadata, BlueClasses, IInitialize, INotify } from "#blue";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
-
-/**
- * How the updater reads leaves onto a live object: no Initialize, and Carbon's DictReader with
- * `persistedAttributesOnly` off (DictReader.cpp:705-708), as the SOF writes members a file does not persist.
- */
-const LEAF_READING = { skipInitialize: true, skipPersistedAttributesOnly: true };
-
-/** A reader with `LEAF_READING`, asked only for rows (`FindEntry`). */
-const LEAF_READER = DictReader.convertOptionsToCarbon(LEAF_READING);
 
 /**
  * Updates mesh materials, inserts and compatible SOF6 faction appearance.
  * Ordinary pattern changes calculate only masks and affected mesh bindings.
- * Complex layouts retain full-values comparison.
+ * Complex layouts retain full-values matching.
+ * The updater finds the live objects a DNA edit reaches and gives each its
+ * values through the values doors (`blue.classes.graph.SetValues`), which
+ * compare, store what differs and tell each object of its changed members.
  * Live objects and unrelated state are retained; incompatible targets rebuild.
  */
 @meta.define("CjsSOFUpdater")
@@ -50,16 +42,17 @@ export class CjsSOFUpdater
 
   /**
    * Applies a supported DNA edit after validating its affected targets.
-   * No list is passed to the values service. Notifications are left to that
-   * service, once per changed member. Build errors reject without applying edits.
+   * Each target is given its values through `SetValues`, which tells it of
+   * its changed members once. Build errors reject without applying edits.
    * Superseded requests return false. Application errors propagate; arbitrary
    * consumer notification side effects cannot be rolled back transactionally.
+   * A caller that wants the changes compares the root's values before and after.
    * @param {object} object A live, schema-registered SOF root with its original DNA.
    * @param {string} newDna Requested DNA.
    * @param {object} [options] The original build options, including layout seed/time.
    * @param {Function} [isCurrent] Host selection/lifetime guard, checked before writes.
-   * @returns {Promise<Array<object>|false|null>} Changed values per object, false
-   * for no changes or superseded work, null when the caller must rebuild.
+   * @returns {Promise<boolean|null>} True when a member changed, false for no
+   * changes or superseded work, null when the caller must rebuild.
    */
   async UpdateFromDNA(object, newDna, options = {}, isCurrent = () => true)
   {
@@ -87,12 +80,12 @@ export class CjsSOFUpdater
       const plan = this._PlanPreparedMesh(object, update, prepared);
       if (!plan || !this._PlanFactionAppearance(object, update, plan)
         || !this._PlanFactionDecals(object, update, plan)) return null;
-      return this._ApplyPlan(object, oldSelection, update, plan, current);
+      return this._ApplyPlan(object, update, plan, current);
     }
     if (update.race)
     {
       const plan = this._PlanRace(object, oldSelection, update);
-      return plan ? this._ApplyPlan(object, oldSelection, update, plan, current) : null;
+      return plan ? this._ApplyPlan(object, update, plan, current) : null;
     }
 
     const patterns = this._CanUpdatePatterns(oldSelection, newSelection);
@@ -104,7 +97,7 @@ export class CjsSOFUpdater
       // Do not await between final target validation and application. Another
       // editor operation may replace a mesh without changing the root DNA.
       const plan = this._PlanPreparedMesh(object, update, prepared);
-      return plan ? this._ApplyPlan(object, oldSelection, update, plan, current) : null;
+      return plan ? this._ApplyPlan(object, update, plan, current) : null;
     }
 
     const values = await this._sof.BuildValuesFromDNA(newDna, options);
@@ -112,33 +105,28 @@ export class CjsSOFUpdater
     if (!values) return null;
     const anchors = new Map();
     if (!this._IndexValues(values, anchors, new WeakSet())) return null;
-    let changes = [];
-    const visited = new WeakMap();
-    const owners = new WeakMap();
+    const changes = [];
     const patternTargets = this._PatternTargets(object, oldSelection, newSelection);
-    if (!this._CollectChanges(object, values, anchors, visited, owners, changes, false, patternTargets)) return null;
+    if (!this._CollectChanges(object, values, anchors, new WeakMap(), new WeakMap(), changes, false, patternTargets)) return null;
 
     // SOF creates banner ImageMap slots empty and exposes them through external
-    // parameters. Their paths belong to the host; do not clear and reload them.
+    // parameters. Their paths belong to the host; do not remove or reload them.
     const externalTextures = new Set((object.externalParameters ?? [])
       .filter(parameter => getRegisteredClassName(parameter.constructor) === "Tr2ExternalParameter"
         && parameter.destinationAttribute === "resourcePath")
       .map(parameter => parameter.destinationObject));
-    changes = changes.filter(change => change.type !== "TriTextureParameter" || !externalTextures.has(change.object));
     for (const change of changes)
     {
-      if (change.values.textures && change.object.resources.some(texture => externalTextures.has(texture)
-        && Object.hasOwn(change.values.textures, texture.name))) return null;
+      const resources = change.values.resources;
+      if (resources && resources.some(value => value._delete && change.object.resources.some(texture =>
+        externalTextures.has(texture) && texture.GetGuid() === value._guid))) return null;
     }
 
-    // Masks have no resource lifecycle. Hydrate only new slots, after the entire
-    // graph passes preflight and before mutating any existing object.
-    for (const change of changes)
-      if (change.masks) change.masks.added = change.masks.added.map(value => CjsGraph.from("EveCustomMask", value));
-
     // Children are visited before their owner; publish the root DNA last.
-    for (const change of changes) this._ApplyChange(change);
-    return changes.length ? changes.map(change => ({ _type: change.type, ...change.values })) : false;
+    let changed = false;
+    for (const change of changes)
+      if (!externalTextures.has(change.object) && CjsSOFUpdater._SetValues(change)) changed = true;
+    return changed;
   }
 
   /**
@@ -272,33 +260,23 @@ export class CjsSOFUpdater
     const color = (live, key, value) =>
     {
       if (!live || !value || value.length !== 4 || live[key]?.length !== 4 || !Array.from(value).every(Number.isFinite)) return false;
-      const field = FindEntry(live.constructor, key);
-      if (!field) return false;
-      const next = CjsSOFUpdater.convertLeafValue(field, value);
-      let fields = targets.get(live);
-      if (!fields) { fields = new Map(); targets.set(live, fields); }
-      if (fields.has(key) && !field.variable.AreEqual(field, fields.get(key), next)) return false;
-      fields.set(key, next);
+      let values = targets.get(live);
+      if (!values) { values = {}; targets.set(live, values); }
+      if (Object.hasOwn(values, key) && !areEquivalent(Array.from(values[key]), Array.from(value))) return false;
+      values[key] = value;
       return true;
     };
     const placementKeys = ["position", "position1", "position2", "rotation", "scaling", "transform", "boneIndex", "index"];
+    // Placement is compared as stored: float32, element by element.
+    const stored = value => typeof value === "number" ? Math.fround(value)
+      : ArrayBuffer.isView(value) || Array.isArray(value) ? Array.from(value, stored) : value;
     const signature = (value, live) => JSON.stringify([value._type,
-      ...placementKeys.map(key =>
-      {
-        if (!Object.hasOwn(value, key) || !live) return null;
-        const field = FindEntry(live.constructor, key);
-        const normalized = field ? CjsSOFUpdater.convertLeafValue(field, value[key]) : value[key];
-        return ArrayBuffer.isView(normalized) ? Array.from(normalized) : normalized;
-      })]);
+      ...placementKeys.map(key => !Object.hasOwn(value, key) || !live ? null : stored(value[key]))]);
     const matches = (live, value) =>
     {
       if (!value || !BeClasses.DynamicCast(live, getRegisteredConstructor(value._type))) return false;
       for (const key of placementKeys)
-      {
-        if (!Object.hasOwn(value, key)) continue;
-        const field = FindEntry(live.constructor, key);
-        if (!field || !field.variable.AreEqual(field, live[key], CjsSOFUpdater.convertLeafValue(field, value[key]))) return false;
-      }
+        if (Object.hasOwn(value, key) && !areEquivalent(stored(live[key]), stored(value[key]))) return false;
       return true;
     };
     if (object.attachments.length !== desired.attachments.length || object.lights.length !== desired.lights.length) return false;
@@ -350,24 +328,12 @@ export class CjsSOFUpdater
       const live = object.lights[index], value = resolve(desired.lights[index]);
       if (!matches(live, value) || !color(live, "color", value.color)) return false;
     }
-    plan.rebuild = new Set();
-    for (const [target, fields] of targets)
-    {
-      const values = {};
-      for (const [key, value] of fields)
-      {
-        const field = FindEntry(target.constructor, key);
-        if (!field.variable.AreEqual(field, target[key], value)) values[key] = value;
-      }
-      if (!Object.keys(values).length) continue;
-      plan.changes.push({ object: target, type: getRegisteredClassName(target.constructor), values });
-      if (owners.has(target)) plan.rebuild.add(owners.get(target));
-    }
+    // A set is rebuilt once after its items change (Rebuild, EveSpriteSet_Blue.cpp:49).
+    for (const [target, values] of targets) plan.changes.push({ object: target, values, owner: owners.get(target) ?? null });
     if (!BeClasses.DynamicCast(object.inheritProperties, getRegisteredConstructor("EveChildInheritProperties"))) return false;
     const current = object.inheritProperties.GetProperties();
     const colors = current.map((value, index) => Float32Array.from(update.dna.GetColorSet()[index] ?? [0, 0, 0, 0]));
-    if (!areEquivalent(current, colors))
-      plan.changes.push({ object, type: getRegisteredClassName(object.constructor), values: { inheritProperties: colors }, inheritColors: true });
+    if (!areEquivalent(current, colors)) plan.inheritColors = colors;
     return true;
   }
 
@@ -398,12 +364,8 @@ export class CjsSOFUpdater
         {
           const kind = Number(item.usage), shaderName = shaders[kind];
           if (!shaderName || (kind === usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType))) continue;
+          // Decal membership is unchanged (_CanUpdateHullFaction), so the live decals are in Carbon's build order.
           const decal = object.decals[index++], effect = decal?.decalEffect;
-          // Decals can overlap at exactly the same placement with different
-          // roles. Require their existing editor source association here.
-          const sourceId = BeObjectMetadata.Get(item, "sof_source_id");
-          if (sourceId === null || BeObjectMetadata.Get(decal, "sof_source_id") !== sourceId
-            || BeObjectMetadata.Get(decal, "SofParentHullName") !== dna.GetHullNames()[hull]) return false;
           if (!BeClasses.DynamicCast(effect, getRegisteredConstructor("Tr2Effect")) || effects.has(effect)) return false;
           effects.add(effect);
           if (kind !== usage.USAGE_STANDARD && kind !== usage.USAGE_LOGO)
@@ -411,8 +373,8 @@ export class CjsSOFUpdater
             const glow = dna.GetColorSet()[item.glowColorType] ?? item.parameters.get("DecalGlowColor") ?? null;
             const desired = glow ? [{ name: "DecalGlowColor", value: Array.from(glow) }] : [];
             const values = {};
-            if (!this._CollectConstants(effect.constParameters.filter(value => value.name === "DecalGlowColor"), desired, values)) return false;
-            if (Object.keys(values).length) plan.changes.push({ object: effect, type: "Tr2Effect", values });
+            if (!this._CollectConstants(effect.constParameters, effect.constParameters.filter(value => value.name === "DecalGlowColor"), desired, values)) return false;
+            if (Object.keys(values).length) plan.changes.push({ object: effect, values });
           }
           const shader = dna.GetGenericDecalShaderData(shaderName), wanted = new Map(), logoNames = new Set();
           for (const [name, value] of item.textures) wanted.set(name, value.resFilePath);
@@ -439,7 +401,7 @@ export class CjsSOFUpdater
             if (external.has(texture)) return false;
             const existing = plan.changes.find(change => change.object === texture);
             if (existing && existing.values.resourcePath !== path) return false;
-            if (!existing) plan.changes.push({ object: texture, type: "TriTextureParameter", values: { resourcePath: path } });
+            if (!existing) plan.changes.push({ object: texture, values: { resourcePath: path } });
           }
         }
       }
@@ -496,16 +458,11 @@ export class CjsSOFUpdater
       const values = {};
       for (const name of ["glowScale", "glowColor", "warpGlowColor", "symHaloScale", "haloScaleX", "haloScaleY",
         "haloColor", "warpHaloColor", "lightFlickerAmplitude", "lightFlickerFrequency", "lightRadius", "lightColor",
-        "lightWarpRadius", "lightWarpColor"])
-      {
-        const field = FindEntry(live.constructor, name);
-        const next = CjsSOFUpdater.convertLeafValue(field, boosters[name]);
-        if (!field.variable.AreEqual(field, live[name], next)) values[name] = next;
-      }
+        "lightWarpRadius", "lightWarpColor"]) values[name] = boosters[name];
       if (!collect(live.effect, boosters.effect) || !collect(live.effectFar, boosters.effectFar)) return null;
       if (Boolean(live.trails) !== Boolean(boosters.trails)) return null;
       if (boosters.trails && !collect(live.trails.effect, boosters.trails.effect)) return null;
-      if (Object.keys(values).length) plan.changes.push({ object: live, type: "EveBoosterSet2", values });
+      plan.changes.push({ object: live, values });
     }
     const impact = desired.impactOverlay, liveImpact = object.impactOverlay;
     if (Boolean(impact) !== Boolean(liveImpact)) return null;
@@ -649,8 +606,7 @@ export class CjsSOFUpdater
         if (target.object !== earlier.object || target.path !== earlier.path) return null;
         const existing = plan.changes.find(change => change.object === target.object);
         if (existing && existing.values.resourcePath !== paths[index]) return null;
-        if (!existing && target.object.resourcePath !== paths[index])
-          plan.changes.push({ object: target.object, type: "TriTextureParameter", values: { resourcePath: paths[index] } });
+        if (!existing) plan.changes.push({ object: target.object, values: { resourcePath: paths[index] } });
       }
     }
     plan.resolvedTextures = resolvedTextures;
@@ -659,36 +615,34 @@ export class CjsSOFUpdater
 
   /**
    * Applies a fully validated targeted plan and publishes its DNA last.
-   * Reusable stages collect changes first; none owns root provenance or mask
-   * hydration. Host cancellation is checked before any live changes.
+   * Reusable stages collect changes first; none owns root provenance.
+   * Host cancellation is checked before any live changes. A set whose items
+   * changed is rebuilt once, after every write.
    * @param {object} object Live root.
-   * @param {EveSOFDNA} before Previous prepared selection.
    * @param {object} update Complete target DNA and component change flags.
    * @param {object} plan Validated changes from the requested stages.
    * @param {Function} isCurrent Host and request lifetime guard.
-   * @returns {Array<object>|false} Applied changes or no changes/cancellation.
+   * @returns {boolean} Whether a member changed; false for cancellation.
    */
-  _ApplyPlan(object, before, update, plan, isCurrent)
+  _ApplyPlan(object, update, plan, isCurrent)
   {
     if (!isCurrent()) return false;
+    let changed = false;
+    const rebuild = new Set();
     for (const change of plan.changes)
-      if (change.masks) change.masks.added = change.masks.added.map(value => CjsGraph.from("EveCustomMask", value));
-    const dna = update.dna.GetDnaString();
-    for (const decal of object.decals ?? [])
     {
-      const sofDna = BeObjectMetadata.Get(decal, "SofDna");
-      if (sofDna === before.GetDnaString() && sofDna !== dna)
-        plan.changes.push({ object: decal, type: getRegisteredClassName(decal.constructor), values: { __bluemetadata__: { SofDna: dna } } });
+      if (!CjsSOFUpdater._SetValues(change)) continue;
+      changed = true;
+      if (change.owner) rebuild.add(change.owner);
     }
-    for (const change of plan.changes) this._ApplyChange(change);
-    for (const owner of plan.rebuild ?? []) owner.Rebuild();
-    if (object.dna !== dna)
+    for (const owner of rebuild) owner.Rebuild();
+    if (plan.inheritColors)
     {
-      const change = { object, type: getRegisteredClassName(object.constructor), values: { dna } };
-      this._ApplyChange(change);
-      plan.changes.push(change);
+      object.SetInheritProperties(plan.inheritColors);
+      changed = true;
     }
-    return plan.changes.length ? plan.changes.map(change => ({ _type: change.type, ...change.values })) : false;
+    if (object.SetValues({ dna: update.dna.GetDnaString() })) changed = true;
+    return changed;
   }
 
   /**
@@ -757,8 +711,8 @@ export class CjsSOFUpdater
         {
           effects.set(effect, signature);
           const values = {};
-          if (!this._CollectConstants(raceOnly ? effect.constParameters.filter(value => includes(value.name)) : effect.constParameters, desired, values)) return false;
-          if (Object.keys(values).length) plan.changes.push({ object: effect, type: "Tr2Effect", values });
+          if (!this._CollectConstants(effect.constParameters, raceOnly ? effect.constParameters.filter(value => includes(value.name)) : effect.constParameters, desired, values)) return false;
+          if (Object.keys(values).length) plan.changes.push({ object: effect, values });
         }
       }
       if (textures)
@@ -893,8 +847,8 @@ export class CjsSOFUpdater
     const patch = existing ? existing.values : {};
     if (!this._CollectPatternBindings(effect, "resources", resources, context.anchors, context.visited, context.owners, changes, patch, context)
       || !this._CollectPatternBindings(effect, "samplerOverrides", samplers, context.anchors, context.visited, context.owners, changes, patch, context)) return false;
-    if (option[0].value !== ppt) patch.options = { SPACE_OBJECT_PPT_ENABLED: { value: ppt } };
-    if (!existing && Object.keys(patch).length) changes.push({ object: effect, type: "Tr2Effect", values: patch });
+    patch.options = CjsSOFUpdater._ListValues(effect.options, new Map([["SPACE_OBJECT_PPT_ENABLED", { value: ppt }]]));
+    if (!existing) changes.push({ object: effect, values: patch });
     return true;
   }
 
@@ -923,11 +877,6 @@ export class CjsSOFUpdater
           const decal = object.decals?.[index++], effect = decal?.decalEffect;
           if (!BeClasses.DynamicCast(decal, getRegisteredConstructor("EveSpaceObjectDecal")) || !BeClasses.DynamicCast(effect, getRegisteredConstructor("Tr2Effect"))
             || effect.effectFilePath !== `${dna.GetDecalShaderLocationResPath()}/${dna.GetShaderPrefix(false)}${name}`) return false;
-          const sourceId = BeObjectMetadata.Get(item, "sof_source_id");
-          const decalSourceId = BeObjectMetadata.Get(decal, "sof_source_id");
-          if (decalSourceId !== null && decalSourceId !== sourceId) return false;
-          const parentHullName = BeObjectMetadata.Get(decal, "SofParentHullName");
-          if (parentHullName !== null && parentHullName !== dna.GetHullNames()[hull]) return false;
           const shader = dna.GetGenericDecalShaderData(name);
           if (!shader || item.meshIndex === -1) continue;
           for (const textureName of shader.parentTextures)
@@ -1037,29 +986,27 @@ export class CjsSOFUpdater
       }
       if (type === "EveCustomMask")
       {
-        const field = FindEntry(live.constructor, key);
-        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(VarEntry.typeNameOf(field))) return false;
-        const next = CjsSOFUpdater.convertLeafValue(field, value);
-        if (!field.variable.AreEqual(field, live[key], next)) patch[key] = next;
+        patch[key] = value;
         continue;
       }
       if (type === "Tr2Effect" && (key === "options" || key === "samplerOverrides"))
       {
         const named = this._CollectPackedFields(live[key], value,
-          key === "options" ? "Tr2ShaderOption" : "Tr2SamplerOverride", live[key].GetItemLayout().fields);
+          key === "options" ? "Tr2ShaderOption" : "Tr2SamplerOverride");
         if (named === null) return false;
-        if (Object.keys(named).length) patch[key] = named;
+        patch[key] = CjsSOFUpdater._ListValues(live[key], named);
         continue;
       }
       if (type === "Tr2Effect" && key === "constParameters")
       {
-        if (!this._CollectConstants(live.constParameters, value, patch)) return false;
+        if (!this._CollectConstants(live.constParameters, live.constParameters, value, patch)) return false;
         continue;
       }
-      const field = type ? FindEntry(live.constructor, key) : null;
-      if (field !== null && VarEntry.typeNameOf(field) === "structList")
+      if (type && live[key] !== null && typeof live[key] === "object"
+        && BeClasses.QueryThisInterface(live[key], IBlueStructureList, live[key].constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
       {
-        if (!this._CollectStructureList(live, field, value, changes)) return false;
+        if (!Array.isArray(value) || live[key].length !== value.length) return false;
+        patch[key] = value;
         continue;
       }
       // Both booster classes clear and generate their glow sprites during
@@ -1067,47 +1014,48 @@ export class CjsSOFUpdater
       // This exception is owner-specific; ordinary sprite lists still match.
       if (boosterGlows && type === "EveSpriteSet" && key === "sprites"
         && Array.isArray(value) && value.length === 0 && Array.isArray(live.sprites)) continue;
-      // The layout and rows are the document's, not members of the live object.
-      if (type === "Tr2RuntimeInstanceData" && key === "layout")
-      {
-        if (!this._CollectChanges(live.GetOwnValues().layout, value, anchors, visited, owners, changes)) return false;
-        continue;
-      }
+      // The layout and rows the SOF stores on instance data for the build's calls (sofValues.js TakeInstanceData) are
+      // not members, so the values door cannot write them: the SOF's one instance layout needs no check, and rows
+      // that differ ask for a rebuild. The live rows are read with Carbon's exposed GetItem
+      // (Tr2RuntimeInstanceData_Blue.cpp:424-480), in layout order.
+      if (type === "Tr2RuntimeInstanceData" && key === "layout") continue;
       if (type === "Tr2RuntimeInstanceData" && key === "rows")
       {
-        // Tr2RuntimeInstanceData's values factory accepts named rows and stores
-        // them in layout order (#normalizeRow). Compare that existing shape
-        // without constructing/repacking an instance stream or touching its GPU data.
-        if (!Array.isArray(value) || !Array.isArray(desired.layout)) return false;
-        const rows = value.map(row => Array.isArray(row) ? row
-          : desired.layout.map(element => row[element.name]));
-        if (!this._CollectChanges(live.GetRows(), rows, anchors, visited, owners, changes)) return false;
-        continue;
-      }
-      if (key === "__bluemetadata__")
-      {
-        // Preserve source identity. Only DNA provenance follows this edit.
-        if (value.sof_source_id !== undefined && value.sof_source_id !== BeObjectMetadata.Get(live, "sof_source_id")) return false;
-        if (typeof value.SofDna === "string" && value.SofDna !== BeObjectMetadata.Get(live, "SofDna"))
-          patch.__bluemetadata__ = { SofDna: value.SofDna };
+        const rows = value.map(row => desired.layout.map(element => row[element.name]));
+        // The rows keep each component as SetData took it (`Number`, an integer for a byte element).
+        if (live.GetCount() !== rows.length) return false;
+        for (let index = 0; index < rows.length; index++)
+        {
+          const item = live.GetItem(index);
+          for (let element = 0; element < item.length; element++)
+          {
+            const stored = item[element], wanted = rows[index][element];
+            for (let component = 0; component < stored.length; component++)
+            {
+              if (stored[component] !== Number(wanted[component])) return false;
+            }
+          }
+        }
         continue;
       }
       if ((type === "TriTextureParameter" && key === "resourcePath")
         || (desired._type && (key === "dna" || key === "sofDna")))
       {
         if (typeof value !== "string" || typeof live[key] !== "string") return false;
-        if (value !== live[key]) patch[key] = value;
+        patch[key] = value;
       }
       else if (!this._CollectChanges(live[key], value, anchors, visited, owners, changes,
         key === "glows" && (type === "EveBoosterSet2" || type === "EveChildBoosterSet"), patterns)) return false;
     }
-    if (Object.keys(patch).length) changes.push({ object: live, type, values: patch });
+    if (Object.keys(patch).length) changes.push({ object: live, values: patch });
     return true;
   }
 
   /**
    * Reuses compacted mask output slots and plans only appended/removed slots.
    * Mask index is an output slot, not a stable SOF source-layer identity.
+   * A kept slot's fields go to it as its own change; an added slot is made by
+   * `SetValues` from its values, and a removed one is named by its `_guid` with `_delete`.
    * @param {object} root Ordinary SOF root.
    * @param {Array<object>} desired Requested masks.
    * @param {Map} anchors Values references.
@@ -1122,20 +1070,12 @@ export class CjsSOFUpdater
     if (!Array.isArray(live) || !Array.isArray(desired)
       || live.length > Mask.CUSTOM_MASK_COUNT || desired.length > Mask.CUSTOM_MASK_COUNT
       || new Set(live).size !== live.length || live.some(mask => !BeClasses.DynamicCast(mask, Mask))) return false;
-    const added = [];
+    const masks = [];
     for (let index = 0; index < desired.length; index++)
     {
       let value = desired[index];
       if (value && Object.hasOwn(value, "_ref")) value = anchors.get(value._ref);
       if (!value || value._type !== "EveCustomMask") return false;
-      const fields = {};
-      for (const [key, incoming] of Object.entries(value))
-      {
-        if (key === "_type" || key === "_id") continue;
-        const field = FindEntry(Mask, key);
-        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(VarEntry.typeNameOf(field))) return false;
-        fields[key] = CjsSOFUpdater.convertLeafValue(field, incoming);
-      }
       if (index < live.length)
       {
         if (!this._CollectChanges(live[index], value, anchors, visited, owners, changes)) return false;
@@ -1144,20 +1084,21 @@ export class CjsSOFUpdater
       {
         if (visited.has(value)) return false;
         visited.set(value, null);
-        added.push(fields);
+        const { _id, ...fields } = value;
+        masks.push(fields);
       }
     }
-    if (live.length !== desired.length)
-      changes.push({ object: root, type: getRegisteredClassName(root.constructor),
-        values: { customMasks: desired }, masks: { length: desired.length, added } });
+    for (let index = desired.length; index < live.length; index++) masks.push({ _guid: live[index].GetGuid(), _delete: true });
+    if (masks.length) changes.push({ object: root, values: { customMasks: masks } });
     return true;
   }
 
   /**
    * Matches effect bindings by name, permitting only pattern-owned additions/removals.
    * Desired paths already include hull/pattern/default precedence from the builder.
-   * Existing texture objects use their normal notifications; list mutations use
-   * effect setters so attachment/detachment and cache refresh remain owner-managed.
+   * A kept texture's path goes to it as its own change; an added one is made by
+   * `SetValues` from its values and follows the kept ones, and a removed one is
+   * named by its `_guid` with `_delete`.
    * @param {object} effect Live effect.
    * @param {string} key Resource or sampler collection.
    * @param {Array<object>} desired Requested bindings.
@@ -1172,9 +1113,8 @@ export class CjsSOFUpdater
   _CollectPatternBindings(effect, key, desired, anchors, visited, owners, changes, patch, patterns)
   {
     const texture = key === "resources", className = texture ? "TriTextureParameter" : "Tr2SamplerOverride";
-    const allowed = texture ? patterns.textures : patterns.samplers, current = new Map(), incoming = new Map(), edits = Object.create(null);
+    const allowed = texture ? patterns.textures : patterns.samplers, current = new Map(), incoming = new Map(), edits = new Map();
     if (!Array.isArray(effect[key]) || !Array.isArray(desired)) return false;
-    const fields = texture ? null : effect[key].GetItemLayout().fields;
     for (const record of effect[key])
     {
       if (!BeClasses.DynamicCast(record, getRegisteredConstructor(className)) || typeof record.name !== "string" || current.has(record.name)) return false;
@@ -1201,86 +1141,45 @@ export class CjsSOFUpdater
           // Leave that topology to replacement rather than silently split identity.
           if (visited.has(value)) return false;
           visited.set(value, null);
-          edits[value.name] = value.resourcePath;
+          edits.set(value.name, { _type: className, name: value.name, resourcePath: value.resourcePath });
         }
-      }
-      else if (record)
-      {
-        const named = this._CollectPackedFields([record], [value], className, fields);
-        if (named === null) return false;
-        if (named[value.name]) edits[value.name] = named[value.name];
       }
       else
       {
-        const scalars = {};
-        for (const [name, scalar] of Object.entries(value))
-        {
-          if (name === "_type" || name === "name") continue;
-          if (!["addressU", "addressV", "addressW", "filter", "mipFilter", "lodBias", "maxMipLevel", "maxAnisotropy"].includes(name)
-            || typeof scalar !== "number" || !Number.isFinite(scalar)) return false;
-          scalars[name] = CjsSOFUpdater.convertLeafValue(fields.find(field => field.name === name), scalar);
-        }
-        edits[value.name] = scalars;
+        const { _type, _id, ...fields } = value;
+        edits.set(value.name, fields);
       }
     }
     for (const name of current.keys())
     {
       if (incoming.has(name)) continue;
       if (!allowed.has(name)) return false;
-      edits[name] = null;
+      edits.set(name, null);
     }
-    if (Object.keys(edits).length) patch[texture ? "textures" : "samplerOverrides"] = edits;
-    return true;
-  }
-
-  /**
-   * Matches a structure list record by record by the list's layout, as the graph's structure-list handler reads one:
-   * the same count, each record a bag of the layout's field names. A list whose fields differ is set on its owner,
-   * which writes the fields given in place on the live records (CjsGraphTypeStructureList.Set).
-   * @param {object} owner The list's owner.
-   * @param {import("../global/blueexposure/VarEntry.js").VarEntry} field The owner's row of the list.
-   * @param {Array<object>} desired Incoming records.
-   * @param {Array<object>} changes Pending changes.
-   * @returns {boolean} Whether every record fits the layout.
-   */
-  _CollectStructureList(owner, field, desired, changes)
-  {
-    const live = owner[field.key];
-    if (!Array.isArray(desired) || live.length !== desired.length) return false;
-
-    const { fields } = live.GetItemLayout();
-    let changed = false;
-    for (let index = 0; index < desired.length; index++)
+    if (!edits.size) return true;
+    if (!texture)
     {
-      for (const [name, value] of Object.entries(desired[index]))
-      {
-        if (name === "_type") continue;
-        const member = fields.find(entry => entry.name === name);
-        if (member === undefined) return false;
-        const holder = member.index < 0 ? live[index] : live[index][member.key];
-        const current = holder[member.index < 0 ? member.key : member.index];
-        if (!member.variable.AreEqual(member, current, CjsSOFUpdater.convertLeafValue(member, value))) changed = true;
-      }
+      patch.samplerOverrides = CjsSOFUpdater._ListValues(effect.samplerOverrides, edits);
+      return true;
     }
-
-    if (changed) changes.push({ object: owner, type: getRegisteredClassName(owner.constructor), values: { [field.name]: desired }, structureList: true });
+    patch.resources = Array.from(edits, ([name, value]) => value ?? { _guid: current.get(name).GetGuid(), _delete: true });
     return true;
   }
 
   /**
-   * Collects changed packed constants into the effect's existing named setter.
-   * Records have no notification hook; SetConstParameters refreshes their owner
-   * and retains each existing record and vec4. Float32 comparison matches storage.
+   * Collects packed constants by name as the whole list `SetValues` takes: each
+   * named record's value replaced, float32 as stored, and the others kept.
    * Topology changes are left to the caller's rebuild path.
-   * @param {Array<object>} live Existing constant records.
+   * @param {BlueStructureList} list The effect's constant list.
+   * @param {Array<object>} live The constant records the desired ones name.
    * @param {Array<object>} desired Requested constant records.
    * @param {object} patch Pending effect values.
    * @returns {boolean} Whether constants have compatible names and shapes.
    */
-  _CollectConstants(live, desired, patch)
+  _CollectConstants(list, live, desired, patch)
   {
     if (!Array.isArray(live) || !Array.isArray(desired) || live.length !== desired.length) return false;
-    const names = new Set(), constants = Object.create(null), currentByName = new Map();
+    const edits = new Map(), currentByName = new Map();
     for (const current of live)
     {
       if (!BeClasses.DynamicCast(current, getRegisteredConstructor("Tr2ConstantEffectParameter"))
@@ -1293,165 +1192,88 @@ export class CjsSOFUpdater
       const current = value && currentByName.get(value.name);
       if (!value || !current
         || (value._type && value._type !== "Tr2ConstantEffectParameter")
-        || typeof value.name !== "string" || value.name !== current.name || names.has(value.name)
+        || typeof value.name !== "string" || value.name !== current.name || edits.has(value.name)
         || !Array.isArray(value.value) || value.value.length !== 4 || current.value.length !== 4
         || !value.value.every(Number.isFinite)) return false;
-      names.add(value.name);
-      const vector = value.value.map(Math.fround);
-      if (vector.some((component, axis) => !Object.is(current.value[axis], component))) constants[value.name] = vector;
+      edits.set(value.name, { value: value.value.map(Math.fround) });
     }
-    if (Object.keys(constants).length) patch.constParameters = constants;
+    patch.constParameters = CjsSOFUpdater._ListValues(list, edits);
     return true;
   }
 
   /**
-   * Collects scalar differences in same-shape option/sampler records by name.
-   * These records require effect-owner methods rather than record notifications.
+   * Matches same-shape option/sampler records by position and name.
    * @param {Array<object>} live Existing packed records.
    * @param {Array<object>} desired Incoming packed records.
    * @param {string} className Required registered type.
-   * @param {object[]} layout The list's layout fields (`BlueStructureList.GetItemLayout`).
-   * @returns {object|null} Changed fields by name, or null for incompatible input.
+   * @returns {Map<string, object>|null} Incoming fields by name, or null for incompatible input.
    */
-  _CollectPackedFields(live, desired, className, layout)
+  _CollectPackedFields(live, desired, className)
   {
     if (!Array.isArray(live) || !Array.isArray(desired) || live.length !== desired.length) return null;
-    const counts = new Map(), result = Object.create(null);
-    for (const record of live) counts.set(record?.name, (counts.get(record?.name) ?? 0) + 1);
+    const result = new Map();
     for (let index = 0; index < desired.length; index++)
     {
       const value = desired[index];
       const current = live[index];
       if (!value || !BeClasses.DynamicCast(current, getRegisteredConstructor(className))
         || (value._type && value._type !== className) || typeof value.name !== "string"
-        || value.name !== current.name) return null;
-      const fields = {};
-      for (const [key, incoming] of Object.entries(value))
-      {
-        if (key === "_type" || key === "name") continue;
-        const field = layout.find(entry => entry.name === key);
-        if (field === undefined || (incoming !== null && typeof incoming === "object")) return null;
-        const next = CjsSOFUpdater.convertLeafValue(field, incoming);
-        if (!Object.is(current[field.key], next)) fields[key] = next;
-      }
-      if (Object.keys(fields).length)
-      {
-        if (counts.get(value.name) !== 1) return null;
-        result[value.name] = fields;
-      }
+        || value.name !== current.name || result.has(value.name)) return null;
+      const { _type, ...fields } = value;
+      result.set(value.name, fields);
     }
     return result;
   }
 
   /**
-   * Converts a planned leaf through the same row handler as DictReader, without writing the live object.
-   * @param {import("../global/blueexposure/VarEntry.js").VarEntry} field The destination row.
-   * @param {*} value The authored input.
-   * @returns {*} The converted value held by the pending plan.
-   * @throws {TypeError} When the row refuses the input.
+   * Gives one planned target its values through the values door. Carbon's effect lists do not notify
+   * (Tr2Effect_Blue.cpp:141-168), so an effect whose packed records changed is rebuilt after, as Carbon's
+   * RebuildCachedData asks of whoever edits them (Tr2Effect_Blue.cpp:184). An effect whose bindings are added or
+   * removed takes them inside StartUpdate and EndUpdate, which hold its list events back and rebuild once
+   * (Tr2Effect_Blue.cpp:186-187); a batch its caller opened is left to the caller.
+   * @param {{object: object, values: object}} change The target and its values.
+   * @returns {boolean} Whether a member changed.
    */
-  static convertLeafValue(field, value)
+  static _SetValues(change)
   {
-    const holder = { value: undefined };
-    if (!field.variable.ConvertFromValues(field, holder, "value", value, { extractArgument: true }))
-      throw new TypeError(`Invalid SOF value for ${field.name}`);
-    return holder.value;
-  }
-
-  /**
-   * Reads changed leaves without initialization. DictReader tells a mapped INotify when the object has no
-   * IInitialize (DictReader.cpp:157-169); when it has both, this live update tells INotify after the read.
-   * Unmapped OnModified methods are not an INotify contract.
-   * @param {object} object The owner.
-   * @param {object} values Changed fields by exposed name.
-   * @returns {void}
-   */
-  static readLeaves(object, values)
-  {
-    DictReader.convertOptionsToCarbon(LEAF_READING).ReadIRoot(object, values);
-    const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
-    const notify = BeClasses.QueryThisInterface(object, INotify, object.constructor, silent);
-    if (notify === null || BeClasses.QueryThisInterface(object, IInitialize, object.constructor, silent) === null) return;
-    for (const name of Object.keys(values))
-    {
-      // Metadata has no member row.
-      const field = FindEntry(object.constructor, name);
-      if (field !== null && field.notify) notify.OnModified(field.key);
-    }
-  }
-
-  /**
-   * Applies preflighted leaves and pattern-list edits through owner mutation routes.
-   * Effect options use SetOption; the texture, sampler-override and constant
-   * name maps go to the effect's own named setters (SetTextures,
-   * SetSamplerOverrides, SetConstParameters), a structure list through
-   * CjsGraph.set on its owner, and every other field through
-   * `readLeaves`. Multiple owner changes share one existing update batch,
-   * without closing a caller-owned batch. This class never replaces the
-   * effect's packed lists.
-   * @param {object} change Collected target, type and changed fields.
-   * @returns {void}
-   */
-  _ApplyChange(change)
-  {
-    const { object, type, values } = change;
-    if (change.inheritColors)
-    {
-      object.SetInheritProperties(values.inheritProperties);
-      return;
-    }
-    if (change.structureList)
-    {
-      CjsGraph.set(object, values);
-      return;
-    }
-    if (change.masks)
-    {
-      while (object.customMasks.length > change.masks.length)
-        object.customMasks.Remove(object.customMasks.length - 1);
-      for (const mask of change.masks.added) object.customMasks.Append(mask);
-      return;
-    }
-    if (type !== "Tr2Effect")
-    {
-      CjsSOFUpdater.readLeaves(object, values);
-      return;
-    }
-    const { options, textures, samplerOverrides, constParameters, ...rest } = values;
-    const optionNames = Object.keys(options ?? {});
-    const maps = [ textures, samplerOverrides, constParameters ].filter(map => map !== undefined).length;
-    const operations = optionNames.length + maps + Object.keys(rest).length;
-    const ownBatch = operations > 1 && !object.insideStartUpdate;
-    if (ownBatch) object.StartUpdate();
+    const { object, values } = change;
+    const batch = values.resources !== undefined && !object.insideStartUpdate;
+    if (batch) object.StartUpdate();
+    let changed;
     try
     {
-      for (const name of optionNames) object.SetOption(name, options[name].value);
-
-      if (textures !== undefined) object.SetTextures(textures);
-      if (samplerOverrides !== undefined) object.SetSamplerOverrides(samplerOverrides);
-      if (constParameters !== undefined) object.SetConstParameters(constParameters);
-
-      if (Object.keys(rest).length) CjsSOFUpdater.readLeaves(object, rest);
+      // A target may be a plain IRoot record with no values door of its own, such as EveSpriteSetItem.
+      changed = BeClasses.graph.SetValues(object, values);
     }
     finally
     {
-      if (ownBatch) object.EndUpdate();
+      if (batch) object.EndUpdate();
     }
+    if (changed && !batch && (values.constParameters || values.options || values.samplerOverrides)) object.RebuildCachedDataInternal();
+    return changed;
   }
-}
 
-/**
- * The row the leaf reader finds for a name (`DictReader._FindEntry`, DictReader.cpp:687-717, with `LEAF_READING`): a
- * PERSIST row, or a WRITE row with no getter, Carbon's or ours, along the class's exposure chain. The patch is written
- * through that reader, so a name it would refuse has no row here. Conversion and comparison use the row's BlueVariable.
- *
- * @param {Function} Constructor The live object's class.
- * @param {string} name The member's name.
- * @returns {import("../global/blueexposure/VarEntry.js").VarEntry|null} The row, or null.
- */
-function FindEntry(Constructor, name)
-{
-  return LEAF_READER._FindEntry(name, ClassInfo.exposeToBlue(Constructor));
+  /**
+   * A structure list's records as the whole list `SetValues` takes for it: each record by Carbon's script conversion
+   * (`blueStructureList_StructurePyObject`), the fields its edit names replaced, a record whose edit is null left out,
+   * and an edit naming no record appended.
+   * @param {BlueStructureList} list The list.
+   * @param {Map<string, ?object>} edits Fields by record name; null removes the record.
+   * @returns {Array<object>} The records.
+   */
+  static _ListValues(list, edits)
+  {
+    const values = [], names = new Set();
+    for (let i = 0; i < list.GetSize(); i++)
+    {
+      const record = BlueStructureList.blueStructureList_StructurePyObject(list, list.GetAt(i));
+      names.add(record.name);
+      const edit = edits.get(record.name);
+      if (edit !== null) values.push({ ...record, ...edit });
+    }
+    for (const [name, edit] of edits) if (edit !== null && !names.has(name)) values.push({ name, ...edit });
+    return values;
+  }
 }
 
 /**

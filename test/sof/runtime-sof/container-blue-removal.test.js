@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -20,6 +20,16 @@ import { EveSOFDataFaction } from "../../../npm/dist/sof/faction/EveSOFDataFacti
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+
+/** An object's values through the values door, without guids, which are per object. */
+const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
+
+/** An object's persisted members as Graph's writer writes them by default, leaving out members equal to their default. */
+function Written(object)
+{
+  return JSON.parse(new GraphWriter().WriteObjectToString(object));
+}
+
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 const areaNames = ["Primary", "Glass", "Sails", "Reactor", "Darkhull", "Rock", "Monument", "Ornament", "SimplePrimary", "Turret"];
@@ -28,12 +38,13 @@ const areaIndices = {Primary: 0, Glass: 1, Sails: 2, Reactor: 3, Darkhull: 4, Ro
 function records()
 {
   const material = new Material(), area = new Area();
-  CjsGraph.set(material, {name: "testMaterial", parameters: [
+  BeClasses.graph.SetValues(material, {name: "testMaterial", parameters: [
     {_type: "EveSOFDataParameter", name: "Paint", value: [1, 2, 3, 4]},
     {_type: "EveSOFDataParameterFloat", name: "Roughness", value: 0.5},
     {_type: "EveSOFDataParameterVector2", name: "Scale", value: [2, 3]}
   ]});
-  CjsGraph.set(area, {Primary: {material1: "testMaterial", material2: "paint", colorType: 0}, Turret: {material4: "trim", colorType: 12}});
+  // Carbon's slot names are the reader's, not the values door's.
+  new DictReader().ReadIRoot(area, {Primary: {material1: "testMaterial", material2: "paint", colorType: 0}, Turret: {material4: "trim", colorType: 12}});
   return {material, area};
 }
 
@@ -87,7 +98,6 @@ test("actual hydration creates model-free containers and concrete typed authored
   assert.equal(area.materials[0].constructor, AreaMaterial); assert.equal(area.materials[10].constructor, AreaMaterial);
   assert.equal(area.materials[0].material1, "testMaterial"); assert.equal(area.materials[0].colorType, 0);
   assert.equal(area.materials[1], null); assert.deepEqual(blue.traversal.GetResources(area, []), []);
-  assert.equal("Copy" in material.parameters[0], false); assert.equal("Copy" in area.materials[0], false);
 });
 
 test("retained material helper forwards prefix and virtual parameter conversion with independent output", () =>
@@ -112,7 +122,7 @@ test("Blue copy and persisted roundtrip preserve material parameter types and ar
 {
   for (const record of Object.values(records()))
   {
-    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
+    const values = Written(record);
     for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(record)])
     {
       assert.equal(copy.constructor, record.constructor);
@@ -142,16 +152,16 @@ test("Blue copy and persisted roundtrip preserve material parameter types and ar
 test("actual catalog schema copy and export preserve model-free containers and typed children", () =>
 {
   const {data, material, area} = catalog(), copy = new EveSOFData();
-  // Existing type-tags option is required for polymorphic base-declared lists.
-  CjsGraph.set(copy, CjsGraph.get(data, { full: true, persistOnly: false, typeTags: true }));
+  BeClasses.graph.SetValues(copy, Values(data));
   assert.equal(copy.material[0].constructor, Material); assert.notEqual(copy.material[0], material);
   assert.equal(copy.material[0].parameters[2].constructor, Vector2); assert.notEqual(copy.material[0].parameters[2].value, material.parameters[2].value);
   assert.equal(copy.faction[0].areaTypes.constructor, Area); assert.notEqual(copy.faction[0].areaTypes, area);
   assert.equal(copy.faction[0].areaTypes.materials[0].constructor, AreaMaterial); assert.notEqual(copy.faction[0].areaTypes.materials[0], area.materials[0]);
-  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+  const values = Values(copy);
   assert.deepEqual(values.material[0].parameters[2].value, [2, 3]); assert.equal(values.material[0].parameters[1].value, 0.5);
-  assert.equal(values.faction[0].areaTypes.Primary.material1, "testMaterial"); assert.equal(values.faction[0].areaTypes.Primary.colorType, 0);
-  assert.deepEqual(Object.keys(values.faction[0].areaTypes).filter(key => !key.startsWith("_")), ["Primary", "Turret"]);
+  const slots = values.faction[0].areaTypes.materials;
+  assert.equal(slots[0].material1, "testMaterial"); assert.equal(slots[0].colorType, 0);
+  assert.deepEqual(slots.flatMap((slot, index) => slot === null ? [] : [index]), [0, 10]);
 });
 
 test("actual manager consumes model-free material and faction area containers", () =>

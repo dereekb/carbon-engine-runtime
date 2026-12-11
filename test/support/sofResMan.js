@@ -1,6 +1,6 @@
 import { afterEach } from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { EveSOFData } from "../../npm/dist/sof/index.js";
 
 // TEST HELPER, not a runtime API.
@@ -49,7 +49,7 @@ export function installSofResMan(load)
  */
 export function documentObject(values)
 {
-  return values === null || values === undefined ? null : CjsGraph.from(values._type, values);
+  return values === null || values === undefined ? null : getRegisteredConstructor(values._type).from(values);
 }
 
 /**

@@ -5,10 +5,9 @@ import { ccpHashFnv1 } from "#utils";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr_Blue.cpp
-import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { BeClasses } from "../global/blueexposure/registry.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
-import { blue, BeObjectMetadata } from "#blue";
+import { blue } from "#blue";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { EveSOFData } from "./EveSOFData.js";
 import { mat4 } from "#math/mat4";
@@ -466,40 +465,6 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Prepares provenance for an explicitly requested editor hull's decals.
-   * Ours: Carbon has editor origin metadata but no stable authored-decal ID.
-   * The existing projection retains authored decalSets; stamp those records,
-   * then refresh only their prepared collection when IDs were missing. This
-   * supports late editor opt-in without index joins or a source reflection map.
-   * Requires Web Crypto randomUUID when an authored item first needs an ID.
-   * @internal Only supported for a resolved, ordinary single-hull root.
-   * @param {object} hull Prepared hull retaining its authored decalSets.
-   * @returns {boolean} Whether an authored collection is available.
-   */
-  EnsureHullDecalOrigins(hull)
-  {
-    if (!Array.isArray(hull.decalSets)) return false;
-    let refresh = false;
-    for (const set of hull.decalSets)
-    {
-      if (!set) continue;
-      for (const item of set.items ?? [])
-      {
-        if (!item || BeObjectMetadata.Get(item, "sof_source_id", "")) continue;
-        BeObjectMetadata.Set(item, "sof_source_id", globalThis.crypto.randomUUID());
-        refresh = true;
-      }
-    }
-    if (!refresh)
-    {
-      refresh = (hull.hullDecalSets ?? []).some(set =>
-        set.items.some(item => !BeObjectMetadata.Get(item, "sof_source_id", "")));
-    }
-    if (refresh) hull.hullDecalSets = projectHullDecalSets(hull.decalSets);
-    return true;
-  }
-
-  /**
    * Normalizes a supplied faction graph and stores its projection under the
    * requested key.
    *
@@ -746,7 +711,7 @@ function projectJsonValue(value, stack = new Set())
     if (ClassInfo.getData(value.constructor) !== null)
     {
       return projectJsonValue(
-        CjsGraph.get(value, { full: true, persistOnly: false, refs: true, typeTags: true }),
+        value.GetValues({ skipGUIDs: true }),
         stack
       );
     }
@@ -1337,7 +1302,7 @@ function projectHullDecalSets(values)
 
 function projectHullDecalSetItem(value)
 {
-  const result = {
+  return {
     usage: Number(value.usage ?? 0),
     position: copyArray(value.position, [0, 0, 0]),
     rotation: copyArray(value.rotation, [0, 0, 0, 1]),
@@ -1356,11 +1321,6 @@ function projectHullDecalSetItem(value)
         indexBuffers: projectDecalIndexBuffers(item.indexBuffers)
       }))
   };
-  // Metadata is nonenumerable, so the projection must carry this designated
-  // source key explicitly. Never allocate IDs during ordinary data loading.
-  const sourceId = BeObjectMetadata.Get(value, "sof_source_id", "");
-  if (sourceId) BeObjectMetadata.Set(result, "sof_source_id", sourceId);
-  return result;
 }
 
 function projectDecalIndexBuffers(values)

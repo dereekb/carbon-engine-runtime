@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -18,18 +18,30 @@ import { EveSOFDataParameter } from "../../../npm/dist/sof/shared/EveSOFDataPara
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+
+/** An object's values through the values door, without guids, which are per object. */
+const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
+
+/** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
+function Written(object)
+{
+  const writer = new GraphWriter();
+  writer._skipDefaults = false;
+  return JSON.parse(writer.WriteObjectToString(object));
+}
+
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
 function records()
 {
   const shader = new Shader(), decal = new Decal();
-  CjsGraph.set(shader, {
+  BeClasses.graph.SetValues(shader, {
     shader: "area.fx", transparencyTextureName: "AlphaMap", doGenerateDepthArea: false,
     parameters: [{str: "Paint"}, {str: "Fallback"}],
     defaultParameters: [{name: "Default", value: [1, 2, 3, 4]}],
     defaultTextures: [{name: "PatternMask1Map", resFilePath: "res:/mask.dds"}, {name: "AlbedoMap", resFilePath: "res:/albedo.dds"}]
   });
-  CjsGraph.set(decal, {
+  BeClasses.graph.SetValues(decal, {
     shader: "decal.fx", additive: true, parameters: [{str: "DecalPaint"}, {str: "Fallback"}],
     defaultTextures: [{name: "AlbedoMap", resFilePath: "res:/decal.dds"}],
     parentTextures: [{str: "NormalMap"}, {str: "MissingMap"}]
@@ -123,14 +135,14 @@ test("actual Generic schema copy and export preserve banner struct and shader li
   const {shader, decal} = records(), owner = new EveSOFDataGeneric();
   owner.areaShaders.push(shader); owner.decalShaders.push(decal);
   new Copier().CopyTo(shader, owner.bannerShader);
-  const copy = new EveSOFDataGeneric(), banner = copy.bannerShader; CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
+  const copy = new EveSOFDataGeneric(), banner = copy.bannerShader; BeClasses.graph.SetValues(copy, Values(owner));
   assert.equal(copy.bannerShader, banner); assert.equal(copy.bannerShader.constructor, Shader);
   assert.notEqual(copy.bannerShader, owner.bannerShader);
   assert.equal(copy.areaShaders[0].constructor, Shader); assert.notEqual(copy.areaShaders[0], shader);
   assert.equal(copy.decalShaders[0].constructor, Decal); assert.notEqual(copy.decalShaders[0], decal);
   assert.notEqual(copy.areaShaders[0].defaultParameters[0].value, shader.defaultParameters[0].value);
   assert.notEqual(copy.decalShaders[0].parentTextures[0], decal.parentTextures[0]);
-  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+  const values = Values(copy);
   assert.equal(values.bannerShader.shader, "area.fx"); assert.equal(values.bannerShader.doGenerateDepthArea, false);
   assert.deepEqual(values.areaShaders[0].defaultParameters[0].value, [1, 2, 3, 4]);
   assert.equal(values.areaShaders[0].defaultTextures[0].resFilePath, "res:/mask.dds");
@@ -156,7 +168,7 @@ test("Blue roundtrip and clone retain shader helper behavior and detached declar
 {
   for (const record of Object.values(records()))
   {
-    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
+    const values = Written(record);
     const roundtrip = new DictReader().CreateObject(values);
     const clone = new Copier().CloneTo(record);
     for (const copy of [roundtrip, clone])

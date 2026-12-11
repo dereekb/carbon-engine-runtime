@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -19,6 +19,18 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
+
+/** An object's values through the values door, without guids, which are per object. */
+const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
+
+/** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
+function Written(object)
+{
+  const writer = new GraphWriter();
+  writer._skipDefaults = false;
+  return JSON.parse(writer.WriteObjectToString(object));
+}
+
 const { memberRows } = classRows(ClassInfo);
 
 test("SOF records construct without model APIs and expose only their native query tables", () =>
@@ -53,15 +65,13 @@ test("native stored member order and flags retain existing typed index transport
 test("the values door reads all three model-free record declarations", () =>
 {
   const string=new StringRecord(),texture=new Texture(),indices=new Indices();
-  CjsGraph.set(string, {str:"Material1"});
-  CjsGraph.set(texture, {name:"AlbedoMap",resFilePath:"res:/hull.dds"});
-  // indexBuffer is a binary block: DictReader refuses one (DictReader.cpp:718-721).
-  assert.throws(()=>CjsGraph.set(indices, {indexBuffer:[0,1,70000,4294967295]}),/DictReader does not support binary blocks/);
+  BeClasses.graph.SetValues(string, {str:"Material1"});
+  BeClasses.graph.SetValues(texture, {name:"AlbedoMap",resFilePath:"res:/hull.dds"});
   for(const index of [0,1,70000,4294967295])indices.AddIndex(index);
   assert.equal(string.str,"Material1");assert.deepEqual(texture.Assign(),{AlbedoMap:"res:/hull.dds"});
   assert.ok(indices.indexBuffer instanceof Uint32Array);assert.deepEqual(indices.GetIndices(),[0,1,70000,4294967295]);
-  const values=CjsGraph.get(indices, { full: true, persistOnly:true });
-  assert.equal(Object.hasOwn(values,"indexBuffer"),false,"a values bag carries no binary block");
+  const values=Written(indices);
+  assert.equal(Object.hasOwn(values,"indexBuffer"),true,"Graph's writer writes the binary block, as YamlWriter does (YamlWriter.cpp:154-183)");
 });
 
 test("declared reader refuses the index binary block, and the Blue Copier never copies it", () =>
@@ -88,21 +98,22 @@ test("Blue shader copy and values preserve model-free string and texture childre
   const copy=new EveSOFDataGenericShader();new Copier().CopyTo(shader,copy);
   assert.equal(copy.parameters[0].constructor,StringRecord);assert.notEqual(copy.parameters[0],string);
   assert.equal(copy.defaultTextures[0].constructor,Texture);assert.notEqual(copy.defaultTextures[0],texture);
-  const values=CjsGraph.get(copy, { full: true, persistOnly: false, refs:true,forceTypeTags:true });
+  const values=Values(copy);
   assert.equal(values.parameters[0].str,"Paint");assert.equal(values.defaultTextures[0].resFilePath,"res:/a.dds");
 });
 
-test("existing decal owner schema copy and export keep model-free index records, without their binary blocks", () =>
+test("decal owner values copy and export keep model-free index records and their binary blocks", () =>
 {
   const buffer=new Indices();buffer.AddIndex(70000);buffer.AddIndex(1);
   const owner=new EveSOFDataHullDecalSetItem();owner.indexBuffers.push(buffer);
-  const copy=new EveSOFDataHullDecalSetItem();CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
+  const copy=new EveSOFDataHullDecalSetItem();BeClasses.graph.SetValues(copy, Values(owner));
   assert.equal(copy.indexBuffers[0].constructor,Indices);
   assert.notEqual(copy.indexBuffers[0],buffer);
-  assert.deepEqual(copy.indexBuffers[0].GetIndices(),[],"the Copier never copies a binary block");
-  const values=CjsGraph.get(owner, { full: true, persistOnly: false, refs:true, forceTypeTags:true });
+  // The values door copies a binary block through ICustomPersist (CE-298), where Carbon's Copier skips it.
+  assert.deepEqual(copy.indexBuffers[0].GetIndices(),[70000,1]);
+  const values=Values(owner);
   assert.equal(values.indexBuffers[0]._type,"EveSOFDataDecalIndexBuffer");
-  assert.equal(Object.hasOwn(values.indexBuffers[0],"indexBuffer"),false);
+  assert.equal(Object.hasOwn(values.indexBuffers[0],"indexBuffer"),true);
 });
 
 test("SOF texture composition reuses records and catalog projection accepts model-free strings", () =>

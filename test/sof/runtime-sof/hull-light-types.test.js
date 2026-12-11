@@ -6,7 +6,7 @@ import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/index.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2PointLight, Tr2TexturedPointLight, Tr2SpotLight } from "../../../npm/dist/trinity/index.js";
-import { SofValuesBuilder } from "../../../src/sof/SofValuesBuilder.js";
+import { SofValuesBuilder } from "../../../npm/dist/sof/SofValuesBuilder.js";
 import { clientResources } from "../../support/clientResources.js";
 
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.

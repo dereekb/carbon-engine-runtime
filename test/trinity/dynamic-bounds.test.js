@@ -5,7 +5,7 @@ import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {mat4, vec3, vec4} from "../../npm/dist/global/math/index.js";
-import {Tr2GrannyAnimation, EveShip2} from "../../npm/dist/trinity/index.js";
+import {Tr2GrannyAnimation} from "../../npm/dist/trinity/index.js";
 import {TriGeometryRes} from "../../npm/dist/resource/index.js";
 import {CjsGr2Format} from "../../npm/dist/resource/formats/gr2/index.js";
 import {CjsCmfFormat} from "../../npm/dist/resource/formats/cmf/index.js";
@@ -92,7 +92,7 @@ test("real Svipul dynamic bounds survive stance animation and GR2/CMF rebinding"
   const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
   const sof=(await new EveSOF().Register({lazyData:{source:async path=>{assert.ok(files.has(path),path);return files.get(path);}},resources:{exists:async path=>files.has(path)}}));
   const values=await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar");
-  const ship=EveShip2.from(values);assert.equal(ship.dynamicBoundingSphereEnabled,true);
+  const ship=await sof.BuildObjectFromValues(values);assert.equal(ship.dynamicBoundingSphereEnabled,true);
   const geometry=new TriGeometryRes();geometry.ReadGrannyFile(bytes);prepareResourceFixture(geometry);
   ship.mesh.SetGeometryRes(geometry);ship.PrepareForAnimation();
   assert.equal(ship.animationUpdater.GetMeshBoneCount(),30);
