@@ -1,19 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import * as CcpLog from "../../src/global/logging/ccpLog.js";
-import { CjsResManWorkerLoader } from "../../src/blue/worker/CjsResManWorkerLoader.js";
-import { CjsResManMainThreadLoader } from "../../src/blue/worker/CjsResManMainThreadLoader.js";
-import { CjsResManWorker } from "../../src/blue/worker/CjsResManWorker.js";
-import { BlueCallbackMan } from "../../src/blue/services/BlueCallbackMan.js";
-import { BlueCallbackManWorker } from "../../src/blue/worker/BlueCallbackManWorker.js";
-import { CjsDdsFormat } from "../../src/resource/formats/dds/index.js";
-import { CjsPngFormat } from "../../src/resource/formats/png/index.js";
+// Blue's composition (the desMan that ends a thread status), as the library has it.
+import "../../npm/dist/blue/index.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
+import { CjsResManWorkerLoader } from "../../npm/dist/blue/worker/CjsResManWorkerLoader.js";
+import { CjsResManMainThreadLoader } from "../../npm/dist/blue/worker/CjsResManMainThreadLoader.js";
+import { CjsResManWorker } from "../../npm/dist/blue/worker/CjsResManWorker.js";
+import { BlueCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
+import { BlueCallbackManWorker } from "../../npm/dist/blue/worker/BlueCallbackManWorker.js";
+import { CjsDdsFormat } from "../../npm/dist/resource/formats/dds/index.js";
+import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
 import {
   DECODE_BITMAP_CALLBACK,
   DecodeBitmap,
   IMAGE_DECODE_CALLBACK_MODULES
-} from "../../src/resource/imageio/imageDecodeCallbacks.js";
+} from "../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
 
 // Not everyone can run workers, and a worker that fails must not fail the
 // load: the job runs on the main thread instead (cppctamber, 2026-11-16). These
