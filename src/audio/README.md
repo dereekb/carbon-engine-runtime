@@ -64,6 +64,21 @@ This route needs no prepared library. Plain SoundbanksInfo metadata supplies
 names and bank gates; existing optional enrichment supplies supplementary flags
 and radii with their current defaults.
 
+`CjsAudMan.Initialize()` exposes its headless System, repository and manager
+without a prepared document. Supply plain metadata through `system.repository`
+and settings through `manager.UpdateSettings()` before gesture enable.
+
+Bank music supports one ordinary Play action targeting a Music Segment with
+normal audio Tracks defined in that same bank. Media may belong to another loaded
+bank. The existing music scheduler retains authored clip positions/trims and
+captures definitions, resource bindings and qualified bus handles per instance.
+Unloading a dependency cancels unsourced clips and future traversal; sources
+already created, including future-start sources, finish under their existing owner.
+Prepared/custom music remains a separate supported input. Music playlists,
+Switch Tracks, clip automation, stingers, mixed music/SFX actions and unsupported
+NodeBase processing are refused before playback. These limits do not imply full
+interactive-music parity.
+
 The bounded route supports scalar gain, pitch, filters, Sound loops and delays,
 plus non-continuous Random/Sequence and one-shot Switch (including State-group)
 selection through `CjsSfxEngine`. Switch assignments may select parallel children

@@ -24,7 +24,8 @@ import { blue } from "../blue/blue.js";
 import { CjsBnkFormat } from "../resource/formats/bnk/CjsBnkFormat.js";
 import { throwIfAborted } from "#utils/errors";
 import { LowLevelIOHook } from "./trinity/audio/LowLevelIO/LowLevelIOHook.js";
-import { decodeAudioBuffer } from "./internal/decodeAudioBuffer.js";
+import { acquireBankMedia } from "./internal/bankMedia.js";
+import { createBankMusicProjection } from "./internal/bankMusicProjection.js";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "../global/audio/ICjsWwiseSoundEngine.js";
@@ -223,6 +224,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     // Optional interactive-music engine (CjsMusicEngine); owns events found
     // in its graph and plays through its own gain into the master gain.
     _musicEngine = null;
+    /** Whether System supplied its built-in engine with bank-plan support. */
+    _bankMusicPlayback = false;
 
     /** Creates the Web Audio realization over an optional context and loaders. */
     constructor({
@@ -353,9 +356,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Replaces the music engine without leaving voices owned by the previous
      * engine in backend bookkeeping. Disposal remains the composition root's
      * responsibility so an injected engine can choose its own lifecycle.
+     * @adapted System explicitly grants bank-plan support only to its built-in music owner.
+     * @param {object|null} engine Existing music engine.
+     * @param {object} [options={}] Internal System composition inputs.
+     * @param {boolean} [options.bankPlayback=false] Whether the built-in engine accepts captured bank plans.
+     * @returns {void}
      */
-    SetMusicEngine(engine)
+    SetMusicEngine(engine, { bankPlayback = false } = {})
     {
+        this._bankMusicPlayback = bankPlayback;
         const next = engine ?? null;
         if (next === this._musicEngine)
         {
@@ -662,7 +671,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Starts an event: allocates the playing id synchronously, starts when the media resolves.
-     * @adapted Registered typed banks use the direct-Play resource path; catalog programs retain their existing route.
+     * @adapted Registered banks use qualified SFX or ordinary Segment plans; prepared and custom music keep their existing route.
      *
      * An event owned by both the music engine and the SFX program starts both
      * sides under one playing ID and completes after both have ended.
@@ -672,6 +681,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._CommitHeardCrossfadeTransactions();
         this._ProcessScheduledSfxActions();
         const bankEvent = [ ...this._bankObjects.values() ].some(bank => bank.objects.has(eventID));
+        if (bankEvent && this._IsBankMusicEvent(eventID))
+        {
+            if (!this._bankMusicPlayback || !this._context || !this._emitterNodes.has(gameObjID)) return 0;
+            let bankPlan;
+            try { bankPlan = this._ResolveBankMusicPlan(eventID, String(eventName)); }
+            catch { return 0; }
+            return this._PostMusicEvent(eventName, { gameObjID, emitter, bankPlan });
+        }
         const music = !bankEvent && this._musicEngine?.HandlesEvent(eventName) === true;
         const sfx = bankEvent || (this._hasSfxEvent
             ? this._hasSfxEvent(String(eventName)) === true
@@ -1963,6 +1980,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         ]);
         const busResult = bankVersion === null ? {buses:new Map(),diagnostics:{failed:[],duplicates:[],unsupportedVersions:[]}}
             : CjsBnkFormat.wwise.busNodesFromBanks([{source:name,bankVersion,hirc:objects}]);
+        const musicResult = bankVersion === null ? { nodes: new Map(), diagnostics: { failed: [] } }
+            : CjsBnkFormat.wwise.musicNodesFromBanks([{ source: name, bankVersion, hirc: objects }]);
         const transitions = new Map(this._stateTransitionCatalog);
         if (globalSettings !== null)
         {
@@ -1990,6 +2009,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             nodeBases: parsed?.nodeBases ?? null,
             sfxNodes: parsed?.nodes ?? null,
             sfxDiagnostics: parsed?.diagnostics ?? null,
+            musicNodes: musicResult.nodes,
+            musicDiagnostics: musicResult.diagnostics,
             buses:busResult.buses,
             busDiagnostics:busResult.diagnostics,
             globalSettings,
@@ -2026,6 +2047,134 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         if (found === null) throw new Error(`Missing loaded bank object ${id}`);
         return found;
+    }
+
+    /**
+     * Recognizes music targets without changing admission of ordinary bank SFX.
+     * @param {number} eventID Typed Event ID.
+     * @returns {boolean} Whether any referenced action targets a music object.
+     */
+    _IsBankMusicEvent(eventID)
+    {
+        for (const bank of this._bankObjects.values())
+        {
+            const event = bank.objects.get(eventID);
+            if (!event || event.type !== 4) continue;
+            for (const actionID of event.actionIds)
+            {
+                for (const actionBank of this._bankObjects.values())
+                {
+                    const action = actionBank.objects.get(actionID);
+                    if (!action || action.type !== 3) continue;
+                    for (const targetBank of this._bankObjects.values())
+                    {
+                        const target = targetBank.objects.get(action.targetId);
+                        if (target && [10,11,12,13].includes(target.type)) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Qualifies one ordinary Segment and its complete bank/media/bus dependencies.
+     * @adapted Browser music captures plain definitions and existing registration identities before scheduling.
+     * @param {number} eventID Typed Event ID.
+     * @param {string} eventName Existing event name.
+     * @returns {object} Immutable-by-ownership playback inputs for the existing music instance.
+     */
+    _ResolveBankMusicPlan(eventID, eventName)
+    {
+        const banks = new Map();
+        const object = id =>
+        {
+            const bank = this._FindBankRecord(id);
+            if (bank.sfxDiagnostics?.duplicates.some(value => value.id === id))
+                throw new Error(`Ambiguous loaded bank object ${id}`);
+            const name = [...this._bankObjects].find(([, value]) => value === bank)[0];
+            banks.set(name, bank);
+            return { bank, entry: bank.objects.get(id) };
+        };
+        const event = object(eventID).entry;
+        if (event.type !== 4 || event.actionIds.length !== 1) throw new Error("Unsupported loaded bank music event");
+        const action = object(event.actionIds[0]).entry;
+        if (action.type !== 3 || action.actionType !== 0x0403 || !action.action
+            || action.action.properties.length || action.action.ranges.length)
+            throw new Error("Unsupported loaded bank music action");
+        const { bank, entry } = object(action.targetId);
+        if (entry.type !== 10) throw new Error("Unsupported loaded bank music target");
+        const segment = bank.musicNodes.get(entry.id);
+        if (!segment) throw new Error("Invalid loaded bank music segment");
+        const tracks = new Map();
+        for (const id of segment.children)
+        {
+            const child = object(id);
+            if (child.bank !== bank || child.entry.type !== 11) throw new Error("Unsupported loaded bank music track bank");
+            tracks.set(id, bank.musicNodes.get(id));
+        }
+        const projected = createBankMusicProjection(eventName, segment, tracks);
+        const sources = new Map();
+        for (const mediaID of projected.mediaIDs)
+        {
+            let resource = null;
+            for (const [name, owner] of this._bankObjects)
+            {
+                if (owner.resource === null || !owner.resource.GetMediaIndex().has(mediaID)) continue;
+                if (resource !== null) throw new Error(`Ambiguous loaded bank media ${mediaID}`);
+                resource = owner.resource;
+                banks.set(name, owner);
+            }
+            if (resource === null) throw new Error(`Missing loaded bank media ${mediaID}`);
+            sources.set(mediaID, { resource, mediaID });
+        }
+        const buses = new Map();
+        const settings = { rtpcParameters: [], stateGroups: [] };
+        for (const [, busID] of projected.trackRoutes)
+        {
+            if (buses.has(Number(busID))) continue;
+            const owner = object(Number(busID)).bank;
+            const bus = owner.buses.get(Number(busID));
+            if (!bus || owner.busDiagnostics.failed.length || owner.busDiagnostics.duplicates.length
+                || owner.busDiagnostics.unsupportedVersions.length) throw new Error(`Invalid loaded bank bus ${busID}`);
+            buses.set(Number(busID), bus);
+            for (const [field, ids] of [["rtpcParameters", bus.rtpcs.map(curve => curve.controlId)],
+                ["stateGroups", bus.state.groups.map(group => group.groupId)]])
+            {
+                for (const id of ids)
+                {
+                    let found = null;
+                    for (const [name, supplier] of this._bankObjects)
+                    {
+                        for (const row of supplier.globalSettings?.[field] ?? [])
+                        {
+                            if (row.id !== id) continue;
+                            if (found !== null) throw new Error(`Ambiguous loaded bank settings ${id}`);
+                            found = row;
+                            banks.set(name, supplier);
+                        }
+                    }
+                    if (found === null) throw new Error(`Missing loaded bank settings ${id}`);
+                    if (!settings[field].includes(found)) settings[field].push(found);
+                }
+            }
+        }
+        const routes = new Map();
+        if (buses.size)
+        {
+            const projection = createBankBusProjection(buses, settings, [], projected.trackRoutes);
+            this._busMixer.InstallBankGraph(projection);
+            for (const [id, curves] of indexBusRtpcCatalog(projection.rtpcs)) this._busRtpcCatalog.set(id, curves);
+            for (const [id, groups] of indexBusStateCatalog(projection.states)) this._busStateCatalog.set(id, groups);
+            for (const [trackID, busID] of projected.trackRoutes)
+            {
+                const route = projection.graph.routes.find(value => value.outputBusId === busID);
+                const handle = this._busGraphRuntime.ResolveBankRoute(route);
+                if (this._busMixer.GetInput(handle, "music") === null) throw new Error(`Unsupported loaded bank music bus ${busID}`);
+                routes.set(trackID, handle);
+            }
+        }
+        return { graph: projected.graph, banks, registry: this._bankObjects, sources, routes, signal: null };
     }
 
     /**
@@ -2333,14 +2482,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         const selections = program === null ? plan.selections : this._DescribeBankSelections(plan,program);
         const voices = await Promise.all(selections.map(async selection =>
         {
-            const path = selection.resource.GetFilePath() + `?mediaid=${selection.mediaID}`;
-            const member = blue.resMan.GetResource(path, { ex: selection.resource.GetExt() });
-            await blue.resMan.Ready(member);
-            current();
-            const bytes = await member.GetByteView();
-            current();
-            const buffer = await decodeAudioBuffer(this._context, bytes, member.GetAudioInfo().type);
-            current();
+            const buffer = await acquireBankMedia(this._context, selection,
+                { banks: plan.banks, registry: this._bankObjects, signal });
             if (selection.leaf)
             {
                 const [descriptor] = buildSfxVoiceDescriptors([selection.leaf], [buffer],
@@ -2783,14 +2926,22 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Allocates and posts one event owned by the active music engine. */
-    _PostMusicEvent(eventName, { gameObjID = 3, emitter = null, onFinished = null } = {})
+    /**
+     * Allocates and posts one event owned by the active music engine.
+     * @adapted Bank music retains its own post signal and captured registrations on the existing playing record.
+     * @param {string} eventName Event name.
+     * @param {object} [options={}] Existing emitter/completion inputs and optional captured bank plan.
+     * @returns {number} Playing ID, or zero when the engine does not handle the event.
+     */
+    _PostMusicEvent(eventName, { gameObjID = 3, emitter = null, onFinished = null, bankPlan = null } = {})
     {
         const musicEngine = this._musicEngine;
-        if (!musicEngine?.HandlesEvent(eventName))
+        if (!(bankPlan ? musicEngine.HandlesEvent(eventName, bankPlan) : musicEngine?.HandlesEvent(eventName)))
         {
             return 0;
         }
+        const controller = bankPlan === null ? null : new AbortController();
+        if (bankPlan !== null) bankPlan.signal = controller.signal;
         const playingID = this._nextPlayingID++;
         const record = {
             gameObjID,
@@ -2804,7 +2955,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             music: true,
             musicFinished: false,
             musicEngine,
-            onFinished
+            onFinished,
+            bankPlan,
+            controller,
         };
         this._playing.set(playingID, record);
         this._StartMusicComponent(playingID, record);
@@ -2814,6 +2967,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Starts one music side of an authored event and defers a synchronous
      * custom-engine completion until the posting caller can retain its id.
+     * @adapted Captured bank inputs are supplied only for built-in bank posts; custom-engine options stay unchanged.
      */
     _StartMusicComponent(playingID, record)
     {
@@ -2839,6 +2993,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     busVolumeStates: record.emitterNodes?.busVolumes
                         ?? this._globalBusVolumes,
                     gameObjID: record.gameObjID,
+                    ...(record.bankPlan ? { bankPlan: record.bankPlan } : {}),
                 },
             );
         }

@@ -2,13 +2,18 @@ import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 
-/** One posted music event's selection, scheduling, and transport state. */
+/**
+ * One posted music event's selection, scheduling, and transport state.
+ * Captures its admitted graph; bank instances also retain their existing registration dependencies.
+ */
 @meta.define("MusicInstance")
 export class MusicInstance
 {
     /** Creates the scheduling state for one posted music event. */
-    constructor({ playingID, gameObjID, rootId, group, busVolumeStates })
+    constructor({ playingID, gameObjID, rootId, group, busVolumeStates, graph, bankPlan = null })
     {
+        this.graph = graph;
+        this.bankPlan = bankPlan;
         this.playingID = playingID;
         this.gameObjID = gameObjID;
         this.rootId = rootId;

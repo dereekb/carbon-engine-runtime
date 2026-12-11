@@ -1,6 +1,6 @@
 import { random as carbonRandom } from "#math/random";
 // CarbonEngineJS original (no Carbon counterpart). Interactive-music engine:
-// interprets the authored music graph produced by runtime/audio/library-builder.
+// interprets authored music from prepared documents or qualified loaded-bank plans.
 // Carbon's C++ contributes no musical intelligence (InitMusic is dead code);
 // the game only posts events and sets switches/states, so this engine's fidelity
 // target is the bank data, not Carbon code.
@@ -25,6 +25,7 @@ import {
 } from "./internal/busState.js";
 import { wwiseFilterPercentToHz } from "./internal/wwiseFilter.js";
 import { meta } from "#schema";
+import { acquireBankMedia, isBankPlanCurrent } from "./internal/bankMedia.js";
 import { ICjsMusicEngine } from "./ICjsMusicEngine.js";
 import {
     createBusEffectChain,
@@ -1014,14 +1015,20 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return -1;
     }
 
-    /** True when this engine owns the event or one retained music program. */
-    HandlesEvent(eventName)
+    /** True when this engine owns the event or one retained music program.
+     * @adapted Admitted bank events use their captured graph without replacing the prepared graph.
+     * @param {string} eventName Posted event name.
+     * @param {object|null} bankPlan Captured bank graph, media bindings and registration dependencies.
+     * @returns {boolean} Whether the event belongs to the selected graph.
+     */
+    HandlesEvent(eventName, bankPlan = null)
     {
-        if (!this._graph) return false;
-        return !!(this._graph.eventTargets?.[eventName]
-            || this._graph.eventStops?.[eventName]
-            || this._graph.switchSetters?.[eventName]
-            || this._graph.programs?.[eventName]);
+        const graph = bankPlan?.graph ?? this._graph;
+        if (!graph) return false;
+        return !!(graph.eventTargets?.[eventName]
+            || graph.eventStops?.[eventName]
+            || graph.switchSetters?.[eventName]
+            || graph.programs?.[eventName]);
     }
 
     /**
@@ -1029,22 +1036,24 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Immediate setter events apply their values during the post. Fixed-delay
      * setters stay live on the AudioContext clock; play events start graph
      * playback. Returns true when the id stays live.
+     * @adapted Bank instances retain their admitted graph and registration dependencies through scheduling.
      */
     PostEvent(
         eventName,
         playingID,
         onFinished,
-        { busVolumeStates = null, gameObjID = 3 } = {},
+        { busVolumeStates = null, gameObjID = 3, bankPlan = null } = {},
     )
     {
+        const graph = bankPlan?.graph ?? this._graph;
         this._FinalizeDueAuthoredPauses(
             Number(this._context?.currentTime) || 0,
         );
         this._ApplyMusicProgram(
-            this._graph.programs?.[eventName],
+            graph.programs?.[eventName],
             gameObjID,
         );
-        const setters = this._graph.switchSetters?.[eventName];
+        const setters = graph.switchSetters?.[eventName];
         const delayedSetters = [];
         if (setters)
         {
@@ -1063,7 +1072,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 this._ApplySetterBatch(immediate);
             }
         }
-        const stops = this._graph.eventStops?.[eventName];
+        const stops = graph.eventStops?.[eventName];
         if (stops)
         {
             // Authored stop actions target the same root nodes play started.
@@ -1075,7 +1084,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 }
             }
         }
-        const targets = this._graph.eventTargets?.[eventName];
+        const targets = graph.eventTargets?.[eventName];
         if (((!targets || !targets.length) && !delayedSetters.length)
             || !this._context)
         {
@@ -1115,6 +1124,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 rootId,
                 group,
                 busVolumeStates,
+                graph,
+                bankPlan,
             });
 
             instance.gain = this._context.createGain();
@@ -1223,13 +1234,17 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Extends one pausing playlist through its exact audible lookahead. */
+    /** Extends one pausing playlist through its exact audible lookahead.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @returns {void}
+     */
     _QueueThroughAuthoredPause(instance)
     {
         const pause = instance.authoredPause;
 
         if (pause?.phase !== "pausing") return;
-        const targetNode = this._graph.nodes[instance.resolvedTargetId];
+        const targetNode = instance.graph.nodes[instance.resolvedTargetId];
         const scheduleHorizon = targetNode?.type === "music-playlist-container"
             ? PlaylistScheduleHorizon(targetNode)
             : SCHEDULE_HORIZON_SECONDS;
@@ -1639,6 +1654,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /**
      * Scheduling tick: keeps every instance scheduled through the lookahead
      * horizon. Driven by the backend's RenderAudio (per-frame Process).
+     * @adapted Retired bank instances cancel pending clips but let already-published sources finish.
      */
     Process()
     {
@@ -1654,6 +1670,25 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 {
                     this._FinalizeInstance(instance);
                 }
+                continue;
+            }
+            if (instance.bankPlan && !isBankPlanCurrent(instance.bankPlan))
+            {
+                instance.pendingGeneration++;
+                instance.transportGeneration++;
+                instance.authoredPrepared = null;
+                instance.nextSegmentPlan = null;
+                instance.iterator = null;
+                instance.exhausted = true;
+                instance.boundary = Math.min(instance.boundary, now);
+                for (const scheduled of instance.active)
+                {
+                    for (const entry of scheduled.sources)
+                    {
+                        if (!entry.source) entry.Dispose();
+                    }
+                }
+                this._FinishExhaustedInstance(instance, now);
                 continue;
             }
             if (instance.authoredPause?.phase === "paused")
@@ -1676,7 +1711,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 this._FinishExhaustedInstance(instance, now);
                 continue;
             }
-            const targetNode = this._graph.nodes[instance.resolvedTargetId];
+            const targetNode = instance.graph.nodes[instance.resolvedTargetId];
             const scheduleHorizon = targetNode?.type
                 === "music-playlist-container"
                 ? PlaylistScheduleHorizon(targetNode)
@@ -2026,14 +2061,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Switch roots remain alive when their initial branch is silent or
      * unavailable because a later setter can recover them. Direct targets
      * have no alternate branch and finish when their media cannot sound.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
      */
     _BeginInitialTarget(instance)
     {
-        const resolution = this._ResolveTarget(instance.rootId);
+        const resolution = this._ResolveTarget(instance.rootId, undefined, instance.graph);
         const target = resolution.targetId;
         const route = resolution.route;
         const targetMeter = resolution.meter;
-        const root = this._graph.nodes[instance.rootId];
+        const root = instance.graph.nodes[instance.rootId];
         const ruleTarget = root?.type === "music-switch-container"
             ? RouteSelection(route, instance.rootId)
             : target;
@@ -2046,7 +2082,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance.iterator = null;
         instance.unavailableTargetId = null;
 
-        if (!this._graph.nodes[target])
+        if (!instance.graph.nodes[target])
         {
             instance.resolvedRoute = route;
             if (!recoverable)
@@ -2149,8 +2185,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Resolves through nested switch containers and retains the exact path.
      * A null target means authored silence, an unmatched path, or content
      * absent from the installed graph.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {number|string} rootId Authored root node ID.
+     * @param {Function} getValue Current switch/state lookup.
+     * @param {object} graph Captured normalized music graph.
+     * @returns {object} Resolved target, route and inherited meter.
      */
-    _ResolveTarget(rootId, getValue = groupId => this._GetValue(groupId))
+    _ResolveTarget(rootId, getValue = groupId => this._GetValue(groupId), graph = this._graph)
     {
         let currentId = rootId;
         const route = [];
@@ -2162,7 +2203,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             {
                 return { targetId: null, route, meter };
             }
-            const node = this._graph.nodes[currentId];
+            const node = graph.nodes[currentId];
             if (!node)
             {
                 return { targetId: null, route, meter };
@@ -2213,6 +2254,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Fading the outgoing music before the incoming buffers exist would leave
      * a silence gap exactly as long as the fetch/decode - so the musical
      * transition is computed only once the destination can actually sound.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
      */
     _ReevaluateInstance(instance)
     {
@@ -2220,7 +2262,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         // transport choice that is still waiting on media.
         instance.transportGeneration++;
         instance.transportPendingChoice = null;
-        const resolution = this._ResolveTarget(instance.rootId);
+        const resolution = this._ResolveTarget(instance.rootId, undefined, instance.graph);
         const target = resolution.targetId;
         const route = resolution.route;
         const targetMeter = resolution.meter;
@@ -2260,11 +2302,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             return;
         }
-        const rootNode = this._graph.nodes[instance.rootId];
+        const rootNode = instance.graph.nodes[instance.rootId];
         const ruleOwnerId = sameTarget
             ? restartOwnerId
             : transitionOwnerId;
-        const ruleNode = this._graph.nodes[ruleOwnerId] ?? rootNode;
+        const ruleNode = instance.graph.nodes[ruleOwnerId] ?? rootNode;
         const ruleFromId = ruleNode?.type === "music-switch-container"
             ? RouteSelection(instance.resolvedRoute, ruleOwnerId ?? instance.rootId)
             : instance.resolvedTargetId;
@@ -2398,6 +2440,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Builds, preloads, and validates one exact selection transaction.
      * Cursor or switch-track drift during loading causes a fresh plan under
      * the same event generation; stale target/graph work returns null.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
      */
     _PrepareSelection(
         instance,
@@ -2412,6 +2455,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const attempt = () =>
         {
             if (instance.stopped
+                || (instance.bankPlan && !isBankPlanCurrent(instance.bankPlan))
                 || instance.pendingGeneration !== generation
                 || this._epoch !== epoch)
             {
@@ -2429,14 +2473,18 @@ export class CjsMusicEngine extends ICjsMusicEngine
                     transaction,
                     EffectiveMeter(
                         ruleMeter,
-                        this._graph.nodes[transitionSegmentId],
+                        instance.graph.nodes[transitionSegmentId],
                     ),
+                    instance.graph,
+                    instance.bankPlan,
                 )
                 : null;
             const destinationPlan = this._CreatePlaybackPlan(
                 targetId,
                 transaction,
                 targetMeter,
+                instance.graph,
+                instance.bankPlan,
             );
             const plans = [
                 destinationPlan,
@@ -2448,6 +2496,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             ).then(results =>
             {
                 if (instance.stopped
+                    || (instance.bankPlan && !isBankPlanCurrent(instance.bankPlan))
                     || instance.pendingGeneration !== generation
                     || this._epoch !== epoch)
                 {
@@ -2642,10 +2691,17 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /**
      * Creates one target iterator and consumes its first exact segment,
      * pinning every selected random/sequence/switch subtrack for scheduling.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {number|string} targetId Resolved target node ID.
+     * @param {object} transaction Existing draft selection transaction.
+     * @param {object|null} effectiveMeter Inherited musical meter.
+     * @param {object} graph Captured normalized music graph.
+     * @param {object|null} bankPlan Captured bank graph, media bindings and registration dependencies.
+     * @returns {object|null} Captured iterator and initial segment preparation.
      */
-    _CreatePlaybackPlan(targetId, transaction, effectiveMeter = null)
+    _CreatePlaybackPlan(targetId, transaction, effectiveMeter = null, graph = this._graph, bankPlan = null)
     {
-        const node = this._graph.nodes[targetId];
+        const node = graph.nodes[targetId];
         if (!node)
         {
             return null;
@@ -2666,7 +2722,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
 
         const segmentId = iterator();
-        const segment = this._graph.nodes[segmentId];
+        const segment = graph.nodes[segmentId];
         const targetMeter = effectiveMeter
             ?? EffectiveMeter(null, node);
         const segmentMeter = node.type === "music-playlist-container"
@@ -2678,7 +2734,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             for (const trackId of segment.children)
             {
-                const track = this._graph.nodes[trackId];
+                const track = graph.nodes[trackId];
 
                 if (!track
                     || track.type !== "music-track"
@@ -2700,6 +2756,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
 
         return {
+            graph,
+            bankPlan,
             targetId,
             iterator,
             segmentId,
@@ -2710,7 +2768,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         };
     }
 
-    /** Preloads only the media selected by one pinned first-segment plan. */
+    /** Preloads only the media selected by one pinned first-segment plan.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {object} plan Captured playback or transport plan.
+     * @returns {Promise<boolean>} Whether the selected segment has usable media or authored timing.
+     */
     _PreparePlaybackPlan(plan)
     {
         if (!plan)
@@ -2718,7 +2780,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             return Promise.resolve(false);
         }
 
-        const segment = this._graph.nodes[plan.segmentId];
+        const segment = plan.graph.nodes[plan.segmentId];
         if (plan.segmentId === null || plan.segmentId === undefined)
         {
             return Promise.resolve(true);
@@ -2732,7 +2794,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         for (const trackId of segment.children)
         {
-            const track = this._graph.nodes[trackId];
+            const track = plan.graph.nodes[trackId];
             const subTrack = plan.subTracks.get(trackId);
 
             if (!track || track.type !== "music-track")
@@ -2759,7 +2821,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         return Promise.all(
             ids.map(sourceId =>
-                this._LoadBuffer(sourceId, null)),
+                plan.bankPlan
+                    ? acquireBankMedia(this._context, plan.bankPlan.sources.get(sourceId), plan.bankPlan)
+                    : this._LoadBuffer(sourceId, null)),
         ).then(buffers =>
         {
             plan.preparedBuffers = new Map(
@@ -2772,13 +2836,18 @@ export class CjsMusicEngine extends ICjsMusicEngine
         });
     }
 
-    /** Enumerates authored segment and random/sequence subtrack choices. */
+    /** Enumerates authored segment and random/sequence subtrack choices.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @returns {Array} Available authored transport choices.
+     */
     _GetTransportChoices(instance)
     {
-        const cached = this._transportChoices.get(instance.resolvedTargetId);
+        const cached = instance.bankPlan ? null
+            : this._transportChoices.get(instance.resolvedTargetId);
 
         if (cached) return cached;
-        const target = this._graph?.nodes?.[instance.resolvedTargetId];
+        const target = instance.graph?.nodes?.[instance.resolvedTargetId];
         const segmentIds = target?.type === "music-segment"
             ? [ instance.resolvedTargetId ]
             : target?.type === "music-playlist-container"
@@ -2789,14 +2858,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         for (const segmentId of segmentIds)
         {
-            const segment = this._graph.nodes[segmentId];
+            const segment = instance.graph.nodes[segmentId];
 
             if (segment?.type !== "music-segment") continue;
             const selectableTracks = [];
 
             for (const trackId of segment.children ?? [])
             {
-                const track = this._graph.nodes[trackId];
+                const track = instance.graph.nodes[trackId];
                 const count = Math.max(1, track?.subTrackCount || 1);
 
                 if (track?.type !== "music-track"
@@ -2832,7 +2901,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 choices.push(choice);
             }
         }
-        this._transportChoices.set(instance.resolvedTargetId, choices);
+        if (!instance.bankPlan) this._transportChoices.set(instance.resolvedTargetId, choices);
         return choices;
     }
 
@@ -2846,7 +2915,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         ].join("|");
     }
 
-    /** Locates the audible/current scheduled item in the enumerated choices. */
+    /** Locates the audible/current scheduled item in the enumerated choices.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @returns {object} Current instance, choices and selected item.
+     */
     _GetTransportState(instance)
     {
         const choices = this._GetTransportChoices(instance);
@@ -2880,7 +2953,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 const subTracks = new Map(
                     [ ...scheduled.subTracks ].filter(([ trackId ]) =>
                     {
-                        const track = this._graph.nodes[trackId];
+                        const track = instance.graph.nodes[trackId];
 
                         return track?.type === "music-track"
                             && [ 1, 2 ].includes(track.trackType)
@@ -2981,12 +3054,17 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }).catch(clearPending);
     }
 
-    /** Creates the pinned segment/subtrack plan for a transport selection. */
+    /** Creates the pinned segment/subtrack plan for a transport selection.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @param {object} choice Selected segment and subtracks.
+     * @returns {object|null} Pinned transport playback inputs.
+     */
     _CreateTransportPlan(instance, choice)
     {
         const targetId = instance.resolvedTargetId;
-        const target = this._graph?.nodes?.[targetId];
-        const segment = this._graph?.nodes?.[choice.segmentId];
+        const target = instance.graph?.nodes?.[targetId];
+        const segment = instance.graph?.nodes?.[choice.segmentId];
 
         if (!target || segment?.type !== "music-segment") return null;
         const targetMeter = EffectiveMeter(null, target);
@@ -2994,7 +3072,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         for (const trackId of segment.children ?? [])
         {
-            const track = this._graph.nodes[trackId];
+            const track = instance.graph.nodes[trackId];
 
             if (track?.type !== "music-track" || subTracks.has(trackId))
             {
@@ -3013,6 +3091,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
 
         return {
+            graph: instance.graph,
+            bankPlan: instance.bankPlan,
             targetId,
             segmentId: choice.segmentId,
             targetMeter,
@@ -3022,7 +3102,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
         };
     }
 
-    /** Restarts one live instance at an explicitly selected authored item. */
+    /** Restarts one live instance at an explicitly selected authored item.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @param {object} choice Selected segment and subtracks.
+     * @param {object} plan Captured playback or transport plan.
+     * @param {number} now Scheduling time in context seconds.
+     * @param {boolean} runProcess Whether to advance scheduling immediately.
+     * @returns {boolean} Whether the choice was scheduled.
+     */
     _RestartTransportChoice(
         instance,
         choice,
@@ -3032,7 +3120,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
     )
     {
         const targetId = instance.resolvedTargetId;
-        const target = this._graph?.nodes?.[targetId];
+        const target = instance.graph?.nodes?.[targetId];
 
         if (!target || !plan) return false;
         instance.pendingGeneration++;
@@ -3054,7 +3142,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
         for (const [ trackId, subTrack ] of choice.subTracks)
         {
-            const track = this._graph.nodes[trackId];
+            const track = instance.graph.nodes[trackId];
 
             if (track?.type === "music-track" && track.trackType === 2)
             {
@@ -3162,7 +3250,16 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return null;
     }
 
-    /** Applies one authored rule and schedules its bridge and destination. */
+    /** Applies one authored rule and schedules its bridge and destination.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @param {object|null} rule Authored transition rule.
+     * @param {number|string} target Destination node ID.
+     * @param {Array} route Resolved switch-container route.
+     * @param {number} when Transition time in context seconds.
+     * @param {object|null} preparation Prepared media and selection transaction.
+     * @returns {void}
+     */
     _TransitionInstance(
         instance,
         rule,
@@ -3199,7 +3296,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         let destinationTime = when;
         const transition = rule?.transitionSegment;
         const transitionSegment = transition
-            ? this._graph.nodes[transition.segmentId]
+            ? instance.graph.nodes[transition.segmentId]
             : null;
 
         if (transitionSegment?.type === "music-segment")
@@ -3254,10 +3351,17 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this.Process();
     }
 
-    /** Re-primes an instance iterator at a resolved graph target and time. */
+    /** Re-primes an instance iterator at a resolved graph target and time.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @param {number|string} targetId Resolved target node ID.
+     * @param {number} startTime Initial context time.
+     * @param {object} plan Captured playback or transport plan.
+     * @returns {void}
+     */
     _ResolveInstanceTo(instance, targetId, startTime, plan = null)
     {
-        const node = this._graph.nodes[targetId];
+        const node = instance.graph.nodes[targetId];
         if (!node)
         {
             // Nothing to play for this target: go silent, stay alive.
@@ -3290,7 +3394,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance.playlistPreviousScheduled = null;
     }
 
-    /** Schedules one more segment at the instance boundary. False = done/starved. */
+    /** Schedules one more segment at the instance boundary. False = done/starved.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @returns {boolean} Whether another segment was scheduled.
+     */
     _ScheduleNextSegment(instance)
     {
         let segmentId;
@@ -3320,12 +3428,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
             instance.exhausted = true;
             return false;
         }
-        const segment = this._graph.nodes[segmentId];
+        const segment = instance.graph.nodes[segmentId];
         if (!segment || segment.type !== "music-segment")
         {
             return false;
         }
-        const playlist = this._graph.nodes[instance.resolvedTargetId];
+        const playlist = instance.graph.nodes[instance.resolvedTargetId];
         const playlistRule = playlist?.type === "music-playlist-container"
             && instance.playlistPreviousSegmentId !== null
             ? this._FindRule(
@@ -3389,7 +3497,17 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return true;
     }
 
-    /** Creates one scheduled segment gain and queues all selected track clips. */
+    /** Creates one scheduled segment gain and queues all selected track clips.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @param {object} segment Captured normalized segment.
+     * @param {number|string} segmentId Segment node ID.
+     * @param {number} boundary Segment entry time in context seconds.
+     * @param {number} entryCueMs Authored entry position in milliseconds.
+     * @param {number} exitCueMs Authored exit position in milliseconds.
+     * @param {object} options Selected meter, tracks, prepared buffers and pre/post-entry scheduling options.
+     * @returns {CjsMusicEngineScheduledSegment} Retained segment source and envelope owner.
+     */
     _ScheduleSegmentClips(
         instance,
         segment,
@@ -3431,7 +3549,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance.active.push(scheduled);
         for (const trackId of segment.children)
         {
-            const track = this._graph.nodes[trackId];
+            const track = instance.graph.nodes[trackId];
             if (!track || track.type !== "music-track" || !track.clips.length) continue;
             const subTrack = subTracks?.get(trackId)
                 ?? this._SelectSubTrack(
@@ -3513,7 +3631,22 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return 0;
     }
 
-    /** Loads and schedules one clip within its allowed pre/post-entry window. */
+    /** Loads and schedules one clip within its allowed pre/post-entry window.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
+     * @param {MusicInstance} instance Existing posted music instance.
+     * @param {CjsMusicEngineScheduledSegment} scheduled Existing segment source and envelope owner.
+     * @param {number|string} trackId Track node ID.
+     * @param {object} track Captured normalized track.
+     * @param {object} clip Authored clip offsets and duration.
+     * @param {number} boundary Segment entry time in context seconds.
+     * @param {number} entryCueMs Authored entry position in milliseconds.
+     * @param {number} exitCueMs Authored exit position in milliseconds.
+     * @param {boolean} playPreEntry Whether the clip may sound before the entry cue.
+     * @param {boolean} playPostExit Whether the clip may sound after the exit cue.
+     * @param {Map|null} preparedBuffers Buffers already prepared by the same playback plan.
+     * @param {number|null} scheduleFloor Earliest context time allowed by the prepared transition.
+     * @returns {void}
+     */
     _ScheduleClip(
         instance,
         scheduled,
@@ -3574,13 +3707,20 @@ export class CjsMusicEngine extends ICjsMusicEngine
             acquireBuffer: () =>
             {
                 const epoch = this._epoch;
+                if (instance.bankPlan && !isBankPlanCurrent(instance.bankPlan))
+                {
+                    throw new DOMException("Music bank registration changed", "AbortError");
+                }
                 const prepared = isPrepared
                     ? preparedBuffers.get(clip.sourceId)
-                    : this._LoadBuffer(clip.sourceId, track);
+                    : instance.bankPlan
+                        ? acquireBankMedia(this._context, instance.bankPlan.sources.get(clip.sourceId), instance.bankPlan)
+                        : this._LoadBuffer(clip.sourceId, track);
 
                 return {
                     prepared,
-                    isLive: () => !instance.stopped && epoch === this._epoch,
+                    isLive: () => !instance.stopped && epoch === this._epoch
+                        && (!instance.bankPlan || isBankPlanCurrent(instance.bankPlan)),
                 };
             },
             scheduleDuck: (startCtx, endCtx) =>
@@ -3599,14 +3739,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * track ID, that feeds the bus route (or the segment gain when the track
      * has no bus path). Different tracks on one output route therefore keep
      * independent RTPC gains. This is a track-local stage, not a Bus Volume.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
      */
     _GetRouteGain(instance, scheduled, trackId, track)
     {
         const trackRtpcCurves = Array.isArray(track.rtpcCurves)
             ? track.rtpcCurves
             : [];
-        const hasBusPath = Array.isArray(track.busPathIds)
-            && track.busPathIds.length;
+        const hasBusPath = instance.bankPlan !== null
+            || (Array.isArray(track.busPathIds) && track.busPathIds.length);
 
         if (!hasBusPath && !trackRtpcCurves.length)
         {
@@ -3686,6 +3827,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * property. They follow the State timeline (see ScheduleMusicBusFilter).
      * Audio Bus Pitch is not read. The route exists before media loads, so
      * late buffers enter behind every scheduled fade.
+     * @adapted Uses the posted instance or plan graph and qualified bank bindings without replacing prepared state.
      */
     _GetBusRouteGain(instance, scheduled, trackId, track)
     {
@@ -3700,7 +3842,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const authoredOutputBusVolumeDb = Number(
             track.authoredOutputBusVolumeDb ?? 0,
         );
-        const busGraphRoute = this._busGraphRuntime?.ResolveMusicRoute(
+        const busGraphRoute = instance.bankPlan
+            ? instance.bankPlan.routes.get(String(trackId))
+            : this._busGraphRuntime?.ResolveMusicRoute(
             trackId,
             {
                 outputBusId: busPathIds[0],
@@ -3737,9 +3881,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
             busPathIds,
             "highPass",
         ) ? this._context.createBiquadFilter() : null;
-        const mixerInput = busGraphRoute
-            ? this._busMixer?.GetInput(busGraphRoute, "music") ?? null
-            : null;
+        const mixerInput = instance.bankPlan
+            ? this._busMixer.GetInput(busGraphRoute, "music")
+            : busGraphRoute
+                ? this._busMixer?.GetInput(busGraphRoute, "music") ?? null
+                : null;
         const busEffectChain = mixerInput
             ? null
             : createBusEffectChain(

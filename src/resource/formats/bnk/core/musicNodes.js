@@ -201,7 +201,7 @@ export function parseMusicSegment(bytes, knownIds, options = {})
             }
             if (cursor.at !== bytes.byteLength) continue;
             if (markers.some(marker => !Number.isFinite(marker.position) || marker.position < 0)) continue;
-            return { nodeBase, ...node, duration, markers };
+            return { flags: bytes[0], nodeBase, ...node, duration, markers };
         }
         catch
         {
@@ -222,7 +222,7 @@ export function parseMusicSegment(bytes, knownIds, options = {})
 export function parseMusicTrack(bytes, options = {})
 {
     const cursor = new WwiseCursor(bytes, 0);
-    cursor.u8(); // uFlags (midi/override bits)
+    const flags = cursor.u8(); // uFlags (midi/override bits)
     const sourceCount = cursor.u32();
     if (sourceCount > 512) return null;
     const sources = [];
@@ -305,7 +305,7 @@ export function parseMusicTrack(bytes, options = {})
             const lookAheadTime = tail.s32();
             if (tail.at !== end) continue;
             return {
-                sources, clips, subTrackCount,
+                flags, sources, clips, subTrackCount, automationCount: autoCount,
                 nodeBase,
                 trackType: 3,
                 lookAheadTime,
@@ -332,7 +332,7 @@ export function parseMusicTrack(bytes, options = {})
 
             if (!nodeBase) return null;
             return {
-                sources, clips, subTrackCount,
+                flags, sources, clips, subTrackCount, automationCount: autoCount,
                 nodeBase,
                 trackType: type,
                 lookAheadTime: view.getInt32(end - 4, true),

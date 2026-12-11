@@ -276,6 +276,7 @@ export class CjsAudioSystem
      * tracked, posts return 0 and queue emitter-side for replay on a later
      * successful Enable's wake pass. This system must be attached before enabling;
      * engine Init belongs to its native manager and runs before JS music/bus composition.
+     * @adapted System grants captured-bank playback only to its built-in music engine; injected engines retain their existing contract.
      * @param {string[]} [soundBanksToLoad=[]] Bank names requested on enablement.
      * @returns {boolean} Whether the attached engine enabled successfully.
      */
@@ -354,7 +355,9 @@ export class CjsAudioSystem
         {
             this.musicEngine = this._CreateMusicEngine(this.backend._context);
         }
-        this.backend.SetMusicEngine(this.musicEngine);
+        this.backend.SetMusicEngine(this.musicEngine, {
+            bankPlayback: this._providedMusicEngine === null && this._createMusicEngine === null,
+        });
         for (const emitter of this._adoptedEmitters)
         {
             this._RecoverInitialEvent(emitter);
@@ -380,7 +383,12 @@ export class CjsAudioSystem
         return new CjsAudioBackendGlobalReaders(this.backend);
     }
 
-    /** Creates or validates the configured music engine for one backend. */
+    /**
+     * Creates or validates the configured music engine for one backend.
+     * @adapted The built-in owner accepts captured bank graphs without requiring a prepared graph at construction.
+     * @param {AudioContext} context Borrowed playback context.
+     * @returns {object} Existing built-in or explicitly supplied music engine.
+     */
     _CreateMusicEngine(context)
     {
         if (this._providedMusicEngine)
@@ -410,9 +418,7 @@ export class CjsAudioSystem
                 this._createMusicEngine(options),
             );
         }
-        return this._musicGraph
-            ? new CjsMusicEngine(options)
-            : null;
+        return new CjsMusicEngine(options);
     }
 
     /**

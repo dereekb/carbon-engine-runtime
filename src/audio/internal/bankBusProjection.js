@@ -487,9 +487,10 @@ export function CreateAuthoredAuxRouting(value, label)
  * @param {Map<number,object>} buses Referenced parsed root buses.
  * @param {object} settings Required plain STMG control definitions.
  * @param {Array<[string,string]>} soundRoutes Initial Sound IDs and output bus IDs.
+ * @param {Array<[string,string]>} [musicRoutes] Initial Track IDs and output bus IDs.
  * @returns {object} Validated topology and global-control catalogs.
  */
-export function createBankBusProjection(buses, settings, soundRoutes)
+export function createBankBusProjection(buses, settings, soundRoutes, musicRoutes = [])
 {
     const names = {
         parameters: new Map(),
@@ -562,9 +563,13 @@ export function createBankBusProjection(buses, settings, soundRoutes)
     {
         graph.sfxRoutes[soundID] = graph.routes.findIndex(route => route.outputBusId === busID);
     }
+    for (const [ trackID, busID ] of musicRoutes)
+    {
+        graph.musicRoutes[trackID] = graph.routes.findIndex(route => route.outputBusId === busID);
+    }
     const normalized = normalizeBusGraphCatalog(graph);
     const rtpcs = CreateBusRtpcCatalog(buses, names);
-    const states = CreateBusStateCatalog(buses, names, new Set());
+    const states = CreateBusStateCatalog(buses, names, new Set(musicRoutes.map(([, busID]) => String(busID))));
     for (const [ id, bus ] of Object.entries(normalized.buses))
     {
         if ((bus.requiresProcessing.includes("rtpc") && !rtpcs.buses[id])
