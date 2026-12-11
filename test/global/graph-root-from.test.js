@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot, IInitialize, ClassInfo } from "../../src/blue/index.js";
-import { meta, be, type } from "../../src/global/blueexposure/index.js";
+import { blue, IRoot, IInitialize, ClassInfo } from "../../npm/dist/blue/index.js";
+import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
 
 class FromRoot extends IRoot
 {

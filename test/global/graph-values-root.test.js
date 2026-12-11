@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { blue, IRoot } from "../../src/blue/index.js";
-import { meta, be, type } from "../../src/global/blueexposure/index.js";
+import { blue, IRoot } from "../../npm/dist/blue/index.js";
+import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
 
 let constructed = 0;
 

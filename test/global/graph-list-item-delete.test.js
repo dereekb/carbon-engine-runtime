@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, INotify, BlueList } from "../../src/blue/index.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
+import { blue, INotify, BlueList } from "../../npm/dist/blue/index.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 
 class DeleteLeaf extends INotify
 {

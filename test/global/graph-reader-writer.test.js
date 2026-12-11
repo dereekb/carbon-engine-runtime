@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 
 import test from "node:test";
 
-import "../../src/blue/index.js";
+import "../../npm/dist/blue/index.js";
 
-import { type, meta, be } from "../../src/global/blueexposure/index.js";
+import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
 
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
-import { INotify } from "../../src/blue/exposure/INotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
-import { GRAPH_RESERVED_KEYS } from "../../src/global/blueexposure/graphTraits.js";
+import { GRAPH_RESERVED_KEYS } from "../../npm/dist/global/blueexposure/graphTraits.js";
 
 const events = [];
 

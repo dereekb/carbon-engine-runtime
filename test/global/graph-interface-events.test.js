@@ -1,13 +1,13 @@
-import { blue, IRoot } from "../../src/blue/index.js";
-import { Copier } from "../../src/blue/exposure/Copier.js";
+import { blue, IRoot } from "../../npm/dist/blue/index.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { type, meta, be } from "../../src/global/blueexposure/index.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 
 const NOTIFIED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY;
 const PERSISTED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;

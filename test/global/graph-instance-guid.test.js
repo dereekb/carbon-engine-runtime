@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot } from "../../src/blue/index.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { meta, be, type } from "../../src/global/blueexposure/index.js";
+import { blue, IRoot } from "../../npm/dist/blue/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
 
 class GuidNode extends IRoot
 {

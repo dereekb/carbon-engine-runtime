@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot } from "../../src/blue/index.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { blue, IRoot } from "../../npm/dist/blue/index.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 class NativeRoot extends IRoot
 {

@@ -1,9 +1,9 @@
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
-import { meta, be, type } from "../../src/global/blueexposure/index.js";
+import { IRoot, BlueClasses, ClassInfo } from "../../npm/dist/blue/index.js";
+import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
 
 import { classRows } from "../support/classRows.js";
 const { fieldRow } = classRows(ClassInfo);

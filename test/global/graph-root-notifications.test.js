@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { IRoot } from "../../src/blue/index.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { IRoot } from "../../npm/dist/blue/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 for (const [ Base, suffix ] of [[ IRoot, "Native" ], [ ICjsGraphRoot, "Plain" ]])
 {

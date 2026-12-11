@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot } from "../../src/blue/index.js";
-import { meta } from "../../src/global/blueexposure/index.js";
-import { BlueList } from "../../src/blue/exposure/BlueList.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
+import { blue, IRoot } from "../../npm/dist/blue/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
 class Record
 {
