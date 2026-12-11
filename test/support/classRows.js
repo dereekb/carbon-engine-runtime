@@ -43,14 +43,18 @@ export function classRows(ClassInfo)
     }
 
     /**
-     * The rows the graph reads and writes for a class (`compiled.members`) that are not property rows.
+     * A class's rows along its exposure chain, each name's from the nearest class that has it, that are not property
+     * rows.
      *
      * @param {Function} Constructor The class.
      * @returns {object[]} The rows.
      */
     function memberRows(Constructor)
     {
-        return ClassInfo.exposeToBlue(Constructor).compiled.members.filter(row => row.role !== "property");
+        const rows = ClassInfo.exposeToBlue(Constructor).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS);
+        const owners = new Map();
+        for (const row of rows) if (!owners.has(row.name)) owners.set(row.name, row.owner);
+        return rows.filter(row => owners.get(row.name) === row.owner && row.role !== "property");
     }
 
     /**

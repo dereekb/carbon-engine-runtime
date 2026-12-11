@@ -8,9 +8,8 @@ behind the root's doors (`BeClasses.graph`).
 The graph's classes are those a `be.define({ ... })` or `meta.define({ ... })` bag defines (`ClassInfo.define`), with
 their `ClassInfo` records: the interface table, `parentClassInfo` (the class its exposure continues into) and
 `baseList` (its C++ bases beside its JavaScript parent). `compiled` (`ClassInfoCompile`) holds the class's own rows
-(`ownMembers`: its member table as declared, every row, then a CJS row for each typed field no row maps) and the
-rows the chain flattens to (`members`), built when first asked. Member lookup walks `parentClassInfo`, as Carbon's
-does; the prototype chain is the bases. Default values are not cloned or instantiated, and must not later be assigned
+(`ownMembers`: its member table as declared, every row, then a CJS row for each typed field no row maps), built when
+first asked. Member lookup walks `parentClassInfo`, as Carbon's does (`ClassInfo.GetEntries`, `GetEntry`); the prototype chain is the bases. Default values are not cloned or instantiated, and must not later be assigned
 as shared mutable instance storage.
 
 A member is a `VarEntry` row, listed in every table and never copied, filled once by `VarEntry.create__Member` from

@@ -101,7 +101,7 @@ function probeBag(bag, declared, embedRef)
   const ctor = typeof bag._type === "string" ? getRegisteredConstructor(bag._type) : declared;
   const info = ctor ? ClassInfo.getData(ctor) ?? (() => { try { return ClassInfo.exposeToBlue(ctor); } catch { return null; } })() : null;
   const name = info?.classId ?? "?";
-  const members = info?.compiled?.members ?? [];
+  const members = info === null ? [] : info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS);
   for (const key of Object.keys(bag))
   {
     if (key === "_type" || key === "_id" || key === "_ref" || key === "__bluemetadata__") continue;

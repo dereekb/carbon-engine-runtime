@@ -85,7 +85,7 @@ for (const info of records)
       // The names a reader finds (GetEntry(name, PERSIST)), Carbon's rows and with ours, as the old entries maps keyed.
       entries: [ ...new Set(info.GetEntries(EDITFLAGS.PERSIST).map(row => row.name)) ],
       entriesWithOurs: [ ...new Set(info.GetEntries(EDITFLAGS.PERSIST, OURS).map(row => row.name)) ],
-      compiled: info.compiled.members.map(row => [ row.owner?.classId ?? null, row.name, row.origin ])
+      compiled: info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS).map(row => [ row.owner?.classId ?? null, row.name, row.origin ])
     }, replace);
   });
 }

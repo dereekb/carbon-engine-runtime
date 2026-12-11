@@ -98,7 +98,7 @@ test("a member keeps the class it declares, though that class is defined after i
     ]
   })(GraphPolicyHolder);
 
-  assert.deepEqual(ClassInfo.exposeToBlue(GraphPolicyHolder).compiled.members.find(row => row.name === "held").edgeType, [ "GraphPolicyLate" ]);
+  assert.deepEqual(ClassInfo.exposeToBlue(GraphPolicyHolder).GetEntry("held").edgeType, [ "GraphPolicyLate" ]);
 
   // A class nothing defines is not answered by "any object": the member refuses what it is given. Values do not check
   // a held object's class; the walk does, and fails reading the undefined class's record.

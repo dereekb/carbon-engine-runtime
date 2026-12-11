@@ -4772,9 +4772,7 @@ function DeclaredPlacement(kind, fields, placement)
  */
 function HasRowNamed(info, name)
 {
-  // A record with no definition has compiled no rows.
-  for (const row of ClassInfo.ready(info).compiled?.members ?? []) if (row.name === name) return true;
-  return false;
+  return info.GetEntry(name, ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS) !== null;
 }
 
 /** The placement members `EveChildTransform::Setup` writes only under `m_useSRT`. */

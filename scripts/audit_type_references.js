@@ -100,7 +100,7 @@ for (const entry of classes.sort((a, b) =>
     continue;
   }
 
-  for (const row of info.compiled.members)
+  for (const row of info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS))
   {
     const named = new Set();
     for (const [ key, identities ] of ReferencedClasses(row))

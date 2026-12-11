@@ -50,7 +50,7 @@ meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", notOwned: [ "uncounted
   ] });
 
 const declared = name => memberRows(ObjectArrayOwner).find(member => member.name === name);
-const graphRow = name => ClassInfo.exposeToBlue(ObjectArrayOwner).compiled.members.find(member => member.name === name);
+const graphRow = name => ClassInfo.exposeToBlue(ObjectArrayOwner).GetEntry(name, ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS);
 
 test("an object type's array declares an array whose item is that object type", () =>
 {

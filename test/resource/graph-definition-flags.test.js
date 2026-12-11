@@ -36,7 +36,7 @@ meta.define(Thing, { name: "GraphFlagsThing", inherit: [ Face ], chainTo: Chaine
 
 // Nothing here defines a class to the graph: each define above did, the bases before the class that names them.
 const info = ClassInfo.exposeToBlue(Thing);
-const flagsOf = name => info.compiled.members.find(member => member.name === name).editFlags;
+const flagsOf = name => info.GetEntry(name, ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS).editFlags;
 
 test("a member's flags are Carbon's EDITFLAGS, its one flag word", () =>
 {

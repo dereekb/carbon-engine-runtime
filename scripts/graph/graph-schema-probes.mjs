@@ -5,7 +5,7 @@
 //   storage          rows whose role disagrees with the storage a new instance has (a member row over an accessor,
 //                    a property row over a data field, an element row over no array), per class
 //   lookups          per class, the row each name finds three ways: FindEntry (GetEntry(name, PERSIST)), every row
-//                    (compiled.members, first row per name) and PERSIST rows in chain order, as owner.name lists
+//                    (GetEntries of every row, first row per name) and PERSIST rows in chain order, as owner.name lists
 //   storageRead      per class, for each row: what BeMapMemberOffset's holder holds at the row's slot on a new instance, by type
 //                    (number, string, boolean, null, undefined, object class, array length), for A1's slot change
 //   iterator         per class, the PERSIST rows in Carbon's iterator order (memberTable, then parentClassInfo), for A5;
@@ -79,7 +79,7 @@ for (const { name, type } of [ ...getClassRegistrations() ].sort((x, y) => (x.na
   const id = info.classId;
   const label = row => `${row.owner?.classId ?? "?"}.${row.name}`;
 
-  const members = info.compiled.members;
+  const members = info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS);
   if (!info.compiled.interfaces.has("INotify") && members.some(row => (row.editFlags & EDITFLAGS.NOTIFY) !== 0)) report.notifyNoINotify.push(id);
 
   const owners = new Map();

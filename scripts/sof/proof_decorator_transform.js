@@ -52,7 +52,7 @@ function rowRecord(row) {
 }
 
 function fieldRecord(Constructor, instance, fieldName) {
-  const row = ClassInfo.exposeToBlue(Constructor).compiled.members.find(member => member.key === fieldName) ?? null;
+  const row = ClassInfo.exposeToBlue(Constructor).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS).find(member => member.key === fieldName) ?? null;
   return {
     name: fieldName,
     row: row === null ? null : rowRecord(row),
@@ -65,7 +65,7 @@ export function capture() {
   const mgr = new EveSOFDataMgr();
   const lightSetItem = new EveSOFDataHullLightSetItem();
   return {
-    transformClass: ClassInfo.exposeToBlue(EveSOFDataTransform).compiled.members.map(rowRecord),
+    transformClass: ClassInfo.exposeToBlue(EveSOFDataTransform).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS).map(rowRecord),
     mgrClass: {
       className: ClassInfo.exposeToBlue(EveSOFDataMgr).classId,
     },

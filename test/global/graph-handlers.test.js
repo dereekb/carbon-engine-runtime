@@ -191,11 +191,11 @@ test("a derived row replaces the base's row of its name", () =>
     ]
   })(Derived);
 
-  const info = ClassInfo.exposeToBlue(Derived), { compiled } = info;
-  assert.deepEqual(compiled.members.filter(member => member.name === "shared").map(member => member.key), [ "derived" ]);
-  assert.equal(compiled.members.find(member => member.name === "quiet").editFlags, EDITFLAGS.READWRITE);
-  assert.equal(compiled.members.find(member => member.name === "skipped").editFlags, EDITFLAGS.NONE);
-  assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "interfaces", "members", "ownMembers", "teardown" ], "the rows, their exposure chain, the cast closures and the teardown");
+  const info = ClassInfo.exposeToBlue(Derived), { compiled } = info, ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+  assert.equal(info.GetEntry("shared", ClassInfo.allEditFlags, ALL).key, "derived");
+  assert.equal(info.GetEntry("quiet", ClassInfo.allEditFlags, ALL).editFlags, EDITFLAGS.READWRITE);
+  assert.equal(info.GetEntry("skipped", ClassInfo.allEditFlags, ALL).editFlags, EDITFLAGS.NONE);
+  assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "interfaces", "ownMembers", "teardown" ], "the rows, their exposure chain, the cast closures and the teardown");
 });
 
 test("floating-point members take NaN and Infinity as numbers, and no string (BlueExtractFloat)", () =>

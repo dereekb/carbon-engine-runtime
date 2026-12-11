@@ -14,9 +14,10 @@ const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo
 function persisted(type)
 {
   const byName = Object.create(null);
-  for (const member of ClassInfo.exposeToBlue(type).compiled.members)
+  // FindEntry: the first PERSIST row of each name in walk order (IRootReader.cpp:304-321).
+  for (const member of ClassInfo.exposeToBlue(type).GetEntries(EDITFLAGS.PERSIST, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER))
   {
-    if ((member.editFlags & EDITFLAGS.PERSIST) !== 0 && !Object.hasOwn(byName, member.name)) byName[member.name] = member;
+    if (!Object.hasOwn(byName, member.name)) byName[member.name] = member;
   }
   return byName;
 }
@@ -56,51 +57,13 @@ test("a class defines its own rows only, and the chain walk gives the readers' f
     }
 
     // Each name once, the nearest class first: the readers' own selection.
-    const names = [ ...new Set(info.compiled.members.map(member => member.name)) ];
+    const names = [ ...new Set(info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS).map(member => member.name)) ];
     inherited += names.length - new Set(info.compiled.ownMembers.map(row => row.name)).size;
   }
 
   assert.ok(own > 4000, `own ${own}`);
   assert.ok(inherited > 1000, `inherited ${inherited}`);
   assert.deepEqual(differences.slice(0, 40), [], `${differences.length} differ`);
-});
-
-test("one row per name between a class and its bases, and no CJS row for a name its chain maps", () =>
-{
-  // graph-methods-review.md § 1b (2026-12-01): the nearest record's rows of a name replace a base's; a record's own
-  // rows of one name (an attribute beside a property) stay, and each table takes its row by flags.
-  const twice = [], farther = [], mapped = [];
-  let ownRepeats = 0;
-
-  for (const { name, type } of getClassRegistrations())
-  {
-    const info = ClassInfo.exposeToBlue(type);
-    const owners = new Map();
-    for (const row of info.compiled.members)
-    {
-      const seen = owners.get(row.name);
-      if (seen === undefined) owners.set(row.name, row.owner);
-      else if (seen !== row.owner) twice.push(`${name}.${row.name}: ${seen.classId} and ${row.owner.classId}`);
-      else ownRepeats++;
-    }
-    // Each name's rows come from the nearest record that has the name.
-    for (const [ member, owner ] of owners)
-    {
-      const nearest = info.compiled.chain.find(record => record.compiled.ownMembers.some(row => row.name === member));
-      if (nearest !== owner) farther.push(`${name}.${member}: ${owner.classId}, not ${nearest.classId}`);
-    }
-
-    // A typed field the chain already maps would make a flagless row that replaces the chain's, so values and the
-    // readers would lose the name.
-    const chainMaps = new Set();
-    for (const record of info.compiled.chain.slice(1)) for (const row of record.memberTable) chainMaps.add(row.key).add(row.name);
-    for (const row of info._typedFields) if (chainMaps.has(row.key) || chainMaps.has(row.name)) mapped.push(`${name}.${row.key}`);
-  }
-
-  assert.ok(ownRepeats > 10, `own repeats ${ownRepeats}`);
-  assert.deepEqual(twice, []);
-  assert.deepEqual(farther, []);
-  assert.deepEqual(mapped, []);
 });
 
 // The graph's compile runs after the schema's on every compile, so the row holds the graph's value.

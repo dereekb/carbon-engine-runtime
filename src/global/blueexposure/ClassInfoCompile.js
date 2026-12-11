@@ -29,18 +29,6 @@ export class ClassInfoCompile
   ownMembers = [];
 
   /**
-   * Ours: every row along the exposure chain, each record's `ownMembers`, derived class first, each name's rows from
-   * the nearest record that has it: a record's rows of a name leave out every farther record's, and a record's own
-   * rows stay as declared. Each table holds the original row objects.
-   *
-   * Carbon's walks keep every row of every level (blueexposure/BlueMemberIterator.cpp:59-118); `ClassInfo.GetEntries`
-   * does too, and a lookup by name should use it.
-   *
-   * @type {import("./VarEntry.js").VarEntry[]}
-   */
-  members = [];
-
-  /**
    * The exposure chain's records, the class first, which a walk reads per object to admit a subclass in a slot typed as
    * its chain parent.
    *
@@ -90,14 +78,6 @@ export class ClassInfoCompile
     const compiled = new ClassInfoCompile();
     compiled.chain = ClassInfoCompile.getExposureChain(info);
     compiled.ownMembers = ClassInfoCompile._compileOwnMembers(info);
-    // The chain's parents are built first (ClassInfo._build); a nearer record's names leave out a farther record's.
-    const names = new Set();
-    for (const owner of compiled.chain)
-    {
-      const own = (owner === info ? compiled : owner.compiled).ownMembers;
-      for (const member of own) if (!names.has(member.name)) compiled.members.push(member);
-      for (const member of own) names.add(member.name);
-    }
     compiled.bases = ClassInfoCompile._compileBases(info);
     compiled.interfaces = ClassInfoCompile._compileInterfaces(info);
     compiled.teardown = info.lifetime ? ClassInfoCompile.compileTeardown(info) : null;

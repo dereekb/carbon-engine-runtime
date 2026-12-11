@@ -31,7 +31,7 @@ export function capture() {
     const value = new Class();
     entries.push([name, {
       className: info.classId,
-      fields: info.compiled.members.map(row => ({
+      fields: info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS).map(row => ({
         name: row.name,
         type: row.type,
         editFlags: row.editFlags,

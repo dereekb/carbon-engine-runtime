@@ -13,7 +13,7 @@ import { blue } from "../../src/blue/index.js";
 const ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
 
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
-const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];
+const namesOf = info => [ ...new Set(info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS).map(member => member.name)) ];
 
 test("graph cast compiles secondary bases on use", () =>
 {
@@ -75,7 +75,7 @@ test("type closures are independent of values and lifetime, and distinguish base
   assert.deepEqual([ ...info.compiled.interfaces ], [ "IRoot", "GraphTypeDerived", "GraphMapped" ]);
   assert.equal(info.compiled.bases.includes(Mapped), false);
   assert.equal(info.lifetime, null);
-  assert.deepEqual(info.compiled.members, []);
+  assert.deepEqual(info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS), []);
 });
 
 test("transitive secondary bases and native intermediates compile without lifetime work", () =>
@@ -128,7 +128,7 @@ test("a class's define and its compiled members share one stable class record", 
   assert.equal(info.constructor, ClassInfo);
   ClassInfo.rebuild();
   const built = info.compiled;
-  assert.deepEqual(built.members.map(member => member.name), [ "value" ]);
+  assert.deepEqual(namesOf(info), [ "value" ]);
 
   const resolved = ClassInfo.exposeToBlue(getRegisteredConstructor("GraphInfoExample"));
   assert.equal(resolved, info);
@@ -166,8 +166,7 @@ test("compilation preserves derived precedence and authored member order", () =>
   })(Derived);
   const info = ClassInfo.getData(Derived);
   ClassInfo.rebuild();
-  const compiled = ClassInfo.exposeToBlue(Derived).compiled;
-  assert.deepEqual(compiled.members.map(member => member.name), ["own", "shared", "baseOnly"]);
+  assert.deepEqual(namesOf(info), ["own", "shared", "baseOnly"]);
   assert.equal(info.GetEntry("shared", EDITFLAGS.PERSIST, ROWS).key, "derivedValue");
   assert.equal(info.GetEntry("shared", EDITFLAGS.PERSIST, ROWS).owner, info);
   assert.equal(info.GetEntry("baseOnly", EDITFLAGS.PERSIST, ROWS).owner, ClassInfo.exposeToBlue(Base));
@@ -204,7 +203,7 @@ test("untyped members refuse every write", () =>
     [ meta.ATTR, "second", meta.READWRITE | meta.PERSIST ]
   ] })(Untyped);
   ClassInfo.rebuild();
-  const members = ClassInfo.exposeToBlue(Untyped).compiled.members;
+  const members = ClassInfo.exposeToBlue(Untyped).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS);
   assert.equal(members[0].type, VARTYPE.INVALID);
   assert.equal(members[0].variable, members[1].variable);
   assert.throws(() => blue.classes.graph.SetValues(new Untyped(), { first: 1 }), /refuses/);
@@ -235,29 +234,4 @@ test("Blue and graph use the single Carbon VARTYPE enum", () =>
   assert.equal(VARTYPE.FLOATARRAY, 15);
   assert.equal(VARTYPE.VARTYPE_FORCELONG, 0xffffffff);
   assert.equal(Object.isFrozen(VARTYPE), true);
-});
-
-test("a hidden derived row replaces the visible base row of its name", () =>
-{
-  class Visible {}
-  class Hidden extends Visible {}
-  meta.decorateField(Visible, "base", type.float32);
-  meta.define({
-    name: "GraphVisibleBase",
-    members: [
-      [ meta.ATTR, "x", meta.READWRITE | meta.PERSIST, "base" ]
-    ]
-  })(Visible);
-  meta.decorateField(Hidden, "derived", type.float32);
-  meta.define({
-    name: "GraphHiddenDerived",
-    chainTo: Visible,
-    members: [
-      [ meta.ATTR, "x", meta.HIDDEN, "derived" ]
-    ]
-  })(Hidden);
-  ClassInfo.rebuild();
-  const candidates = ClassInfo.exposeToBlue(Hidden).compiled.members.filter(member => member.name === "x");
-  assert.deepEqual(candidates.map(member => member.key), ["derived"]);
-  assert.equal(candidates.find(member => (member.editFlags & EDITFLAGS.HIDDEN) === 0), undefined);
 });

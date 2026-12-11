@@ -35,8 +35,8 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
   assert.equal(parent.pyMethodTable[0].method, method);
   // Explicit rows are complete class data, even without Graph's values declaration.
   ClassInfo.rebuild();
-  assert.deepEqual(parent.compiled.members, [ row ]);
-  assert.deepEqual(child.compiled.members, [ row ]);
+  assert.deepEqual(parent.GetEntries(), [ row ]);
+  assert.deepEqual(child.GetEntries(), [ row ]);
   assert.deepEqual(child.compiled.bases, [ Parent ]);
   assert.deepEqual([ ...child.compiled.interfaces ], [ "IParent" ]);
   ClassInfo.setData(Child, { interfaceTable: [ "IChild" ] });
@@ -60,7 +60,7 @@ test("ClassInfo can populate and compile with imports of the define and Graph fo
     const info = new ClassInfo(Example, { name: 'IndependentExample' });
     ClassInfo.setData(Example, { memberTable: [{ name: 'value', key: 'value' }], pyMethodTable: [{ method }] });
     ClassInfo.rebuild();
-    if (ClassInfo.getData(Example) !== info || info.compiled.members[0].name !== 'value' || info.pyMethodTable[0].method !== method) throw new Error('record changed');`;
+    if (ClassInfo.getData(Example) !== info || info.compiled.ownMembers[0].name !== 'value' || info.pyMethodTable[0].method !== method) throw new Error('record changed');`;
   const result = spawnSync(process.execPath, [ "--import", "data:text/javascript," + encodeURIComponent(bootstrap), "--input-type=module", "--eval", source ], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 });
