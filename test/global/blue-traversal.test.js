@@ -161,27 +161,41 @@ test("Blue walks Carbon's chained table: an exposure that does not chain to its 
     assert.deepEqual(all, ["root", "derived"], "our walk reads every kind of row along the same chain");
 });
 
-test("stored aliases and indexed slots select backing data without accessor execution", () =>
+test("a property row is passed over and indexed slots select their elements", () =>
 {
+    // A MAP_PROPERTY row has no size, so Carbon's walk never reads it (Find.h:78).
     class Slots
     {
         get visible() { throw new Error("property getter"); }
-        get accessorStorage() { throw new Error("incorrect stored getter"); }
     }
     // An indexed row takes its array's item type.
     meta.decorateField(Slots, "slots", type.object.ref.array(Graph));
-    meta.decorateField(Slots, "accessorStorage", type.rootRef(Graph));
     meta.decorateField(Slots, "visible", type.rootRef(Graph));
     meta.define(Slots, { name: "BlueTraversalSlots", members: [
         [ be.PROP_RO, "visible" ],
         [ be.ATTR_INDEX, "visible", 3, 0, "slots" ],
-        [ be.ATTR_INDEX, "other", 3, 1, "slots" ],
-        [ be.ATTR, "ignored", 3, "accessorStorage" ]
+        [ be.ATTR_INDEX, "other", 3, 1, "slots" ]
     ] });
     const root = new Slots();
     root.name = "root";
     root.slots = [new Graph("first"), new Graph("second")];
     assert.deepEqual(names(root), ["root", "first", "second"]);
+});
+
+test("an attribute over a throwing getter fails the walk", () =>
+{
+    // An attribute row is read at its member (Find.h:80); here that is its key, whose getter throws.
+    class Accessed
+    {
+        get accessorStorage() { throw new Error("stored getter"); }
+    }
+    meta.decorateField(Accessed, "accessorStorage", type.rootRef(Graph));
+    meta.define(Accessed, { name: "BlueTraversalAccessed", members: [
+        [ be.ATTR, "stored", 3, "accessorStorage" ]
+    ] });
+    const root = new Accessed();
+    root.name = "root";
+    assert.throws(() => names(root), /stored getter/);
 });
 
 test("Carbon's stack walk handles a deep graph without recursion", () =>

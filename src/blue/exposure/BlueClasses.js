@@ -43,6 +43,7 @@ import { Copier } from "./Copier.js";
 import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
+import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
@@ -918,10 +919,11 @@ export class BlueClasses extends IBlueClasses
   /**
    * One row of `EnumerateChildren`: the objects it holds (Find.h:78-92).
    *
-   * @adapted Carbon takes a row with a size (`mSize`, which a property lacks) whose type is IROOT or IROOTPTR; here
-   *   that is a row with an embed or ref edge. A raw struct and a structure list hold records, not objects, and an
-   *   embedded member of no declared class is opaque storage: none is entered. An unset member or slot is skipped like
-   *   a null one: a C++ member always exists, a JavaScript field may not.
+   * @adapted Carbon takes a row with a size (`mSize`, which a property row lacks) whose type is IROOT or IROOTPTR; here
+   *   that is a row without accessors and with an embed or ref edge. A raw struct and a structure list hold records,
+   *   not objects, and an embedded member of no declared class is opaque storage: none is entered. An attribute is read
+   *   through its key, a JavaScript getter included, which may throw. An unset member or slot is skipped like a null
+   *   one: a C++ member always exists, a JavaScript field may not.
    * @param {object} obj The object holding the member.
    * @param {ClassInfo} type The class whose table holds the row.
    * @param {object} row The member's row.
@@ -934,12 +936,12 @@ export class BlueClasses extends IBlueClasses
   static _enumerateRow(obj, type, row, onAttribute, onListItem, onDictItem, filter)
   {
     const edge = row.edgeKind;
-    if (row.role === "property" || edge === null || edge === "weak" || row.type === VARTYPE.RAWSTRUCT
+    if (row.isProperty || edge === null || edge === "weak" || row.type === VARTYPE.RAWSTRUCT
       || row.iid === "IBlueStructureList" || (edge === "embed" && row.edgeType.length === 0)) return;
     if (!filter(row)) return;
 
-    let value = BlueClasses._readStorage(obj, row.key);
-    if (row.index >= 0) value = BlueClasses._readStorage(value, row.index);
+    // BLUEMAPMEMBEROFFSET (Find.h:80).
+    const value = beMapMemberOffset(obj, row)[row.slot];
     if (value === null || typeof value !== "object") return;
     switch (row.collection)
     {
@@ -959,24 +961,6 @@ export class BlueClasses extends IBlueClasses
         return;
       }
     }
-  }
-
-  /**
-   * Reads a member's storage as Carbon reads a member at its offset (`BLUEMAPMEMBEROFFSET`, Find.h:80): a data value,
-   * never a JavaScript accessor, own or inherited.
-   *
-   * @param {*} value The owner.
-   * @param {string|number} key Storage key or index.
-   * @returns {*} The stored value, or undefined.
-   */
-  static _readStorage(value, key)
-  {
-    for (let current = value; current !== null && typeof current === "object"; current = Object.getPrototypeOf(current))
-    {
-      const descriptor = Object.getOwnPropertyDescriptor(current, key);
-      if (descriptor) return descriptor.value;
-    }
-    return undefined;
   }
 
   /**
