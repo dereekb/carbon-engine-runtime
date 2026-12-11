@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as Base64 from "../../src/blue/format/Base64.js";
-import { ICustomPersist, YamlReader, GraphReader } from "../../src/blue/index.js";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
+import * as Base64 from "../../npm/dist/blue/format/Base64.js";
+import { ICustomPersist, YamlReader, GraphReader } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 
 class WriterFamilyBinary extends ICustomPersist
 {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BlueResMan } from "../../src/blue/resman/BlueResMan.js";
-import { BlueOS } from "../../src/blue/services/BlueOS.js";
+import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
+import { BlueOS } from "../../npm/dist/blue/services/BlueOS.js";
 
 test("resMan owns its explicit startup tick without replacing its queues", async t =>
 {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { GraphReader, GraphWriter, IRoot } from "../../src/blue/index.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
+import { GraphReader, GraphWriter, IRoot } from "../../npm/dist/blue/index.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 
 class WriterClosureRecord
 {

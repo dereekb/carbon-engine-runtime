@@ -1,13 +1,13 @@
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 // blue/blue is raw source (no decorators), so its own tests import src.
-import { blue, BlueObjectProxy, CcpTime, IBlueObjectBuilder, IBlueObjectProxy, IUnloadable } from "../../src/blue/index.js";
-import { meta } from "../../src/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { blue, BlueObjectProxy, CcpTime, IBlueObjectBuilder, IBlueObjectProxy, IUnloadable } from "../../npm/dist/blue/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
@@ -243,8 +243,8 @@ test("CcpTime.timeFromDouble scales whole and fractional seconds separately (Ccp
 
 test("BlackReader maps IBlueObjectBuilder, as Carbon's BlackReader does (BlackReader.h:16-19)", async () =>
 {
-  const { BlackReader } = await import("../../src/blue/formats/black/BlackReader.js");
-  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
+  const { BlackReader } = await import("../../npm/dist/blue/formats/black/BlackReader.js");
+  const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
   // Its MAP_INTERFACE table; BlackReader does not inherit the interface's bodies yet (type-system.md, Black and Red port).
   assert.ok(ClassInfo.exposeToBlue(BlackReader).interfaceTable.includes("IBlueObjectBuilder"));
   assert.equal(typeof new BlackReader().GetErrorMessage(), "string");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as Blue from "../../src/blue/index.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+import * as Blue from "../../npm/dist/blue/index.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 
 /** A stand-in scene that answers IsDestructed, as every graph root does. */
 function scene(name = "")

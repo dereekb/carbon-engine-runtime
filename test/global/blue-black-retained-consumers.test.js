@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import "../../src/blue/index.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { CjsBlackFormat } from "../../src/blue/formats/black/CjsBlackFormat.js";
-import { CjsBlackRecordReader } from "../../src/blue/formats/black/CjsBlackRecordReader.js";
-import "../../src/character/trinity/trinityCore/TriMatrix.js";
-import * as CcpLog from "../../src/global/logging/ccpLog.js";
-import { EveSOFDataDecalIndexBuffer } from "../../src/sof/shared/EveSOFDataDecalIndexBuffer.js";
+import "../../npm/dist/blue/index.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/CjsBlackFormat.js";
+import { CjsBlackRecordReader } from "../../npm/dist/blue/formats/black/CjsBlackRecordReader.js";
+import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
+import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 import { Fixture, concat, i32, u32, f32 } from "../support/blackFixture.js";
 
 let constructed = 0;

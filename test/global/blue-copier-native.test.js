@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Copier, ICopier, IRoot, INotify, IInitialize, blue } from "../../src/blue/index.js";
-import { exposure as be } from "../../src/global/blueexposure/be.js";
-import { type } from "../../src/global/blueexposure/type.js";
-import { meta } from "../../src/global/blueexposure/meta.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
+import { Copier, ICopier, IRoot, INotify, IInitialize, blue } from "../../npm/dist/blue/index.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { type } from "../../npm/dist/global/blueexposure/type.js";
+import { meta } from "../../npm/dist/global/blueexposure/meta.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 
 test("Copier compares stored float bytes instead of AreEqual's tolerance", () =>
 {

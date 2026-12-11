@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueOS, IBlueEvents } from "../../src/blue/index.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+import { blue, BlueOS, IBlueEvents } from "../../npm/dist/blue/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 
 // blue.Tick: the scheduler's frame start, the OS pump, then the desMan's claims pass and pending deletes, as
 // Carbon's PumpOSInternal calls BeClasses->ProcessPendingDeletes() after TickTickers (blue/src/BlueOS.cpp:731, :763).
@@ -182,7 +182,7 @@ test("a tick before desMan.Initialize with nothing pending does not throw", t =>
 
 test("the library's Tick is Blue's", async t =>
 {
-  const { cjs } = await import("../../src/core/CjsLibrary.js");
+  const { cjs } = await import("../../npm/dist/core/CjsLibrary.js");
   const tick = t.mock.method(blue, "Tick", () => {});
   cjs.Tick();
   assert.equal(tick.mock.callCount(), 1);

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueDict, MemStream, IBlueDict, IRoot, IRootWriter, BlueClasses } from "../../src/blue/index.js";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
-import { GraphWriter } from "../../src/blue/formats/graph/GraphWriter.js";
-import { GraphReader } from "../../src/blue/formats/graph/GraphReader.js";
-import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
-import { BlackWriter } from "../../src/blue/formats/black/BlackWriter.js";
-import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
+import { blue, BlueDict, MemStream, IBlueDict, IRoot, IRootWriter, BlueClasses } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
+import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
+import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
+import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 
 class WriterDictionary extends IBlueDict
 {

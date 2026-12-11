@@ -1,17 +1,17 @@
 // The fresh Blue readers and writers, step 2: BlueDict (blueexposure/include/BlueDict.h), Carbon's dictionary of
 // objects by name, registered as Dict. EveTransform stands for the objects it holds.
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as BlueExports from "../../src/blue/index.js";
+import * as BlueExports from "../../npm/dist/blue/index.js";
 const { BlueDict } = BlueExports;
-import { IBlueDict } from "../../src/blue/exposure/IBlueDict.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
-import { ICopierCustomAssignment } from "../../src/blue/exposure/ICopierCustomAssignment.js";
-import "../../src/blue/exposure/Copier.js";
-import "../../src/trinity/eve/spaceObject/EveTransform.js";
+import { IBlueDict } from "../../npm/dist/blue/exposure/IBlueDict.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCustomAssignment.js";
+import "../../npm/dist/blue/exposure/Copier.js";
+import "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 

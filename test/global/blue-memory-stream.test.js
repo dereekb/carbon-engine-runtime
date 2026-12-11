@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as Blue from "../../src/blue/index.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { ICacheable } from "../../src/blue/interfaces/ICacheable.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+import * as Blue from "../../npm/dist/blue/index.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ICacheable } from "../../npm/dist/blue/interfaces/ICacheable.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 
 function stream()
 {

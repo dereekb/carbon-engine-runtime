@@ -1,22 +1,22 @@
 // Bounded synthetic selections from next/test/blue-yaml-reader.test.js; case bodies unchanged.
 import assert from "node:assert/strict";
 import test from "node:test";
-import "../../src/blue/index.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
-import { IRootReader } from "../../src/blue/format/IRootReader.js";
-import { IBlueObjectBuilder } from "../../src/blue/interfaces/IBlueObjectBuilder.js";
-import { ICacheable } from "../../src/blue/interfaces/ICacheable.js";
-import { BeObjectMetadata } from "../../src/blue/services/BlueObjectMetadata.js";
-import { EveTransform } from "../../src/trinity/eve/spaceObject/EveTransform.js";
-import "../../src/trinity/core/mesh/Tr2Mesh.js";
-import "../../src/trinity/curves/curve/Tr2CurveScalar.js";
-import "../../src/trinity/curves/curve/TriVectorSequencer.js";
-import "../../src/trinity/eve/locator/EveLocatorSets.js";
-import "../../src/sof/shared/EveSOFDataDecalIndexBuffer.js";
-import "../../src/blue/services/BlueObjectProxy.js";
-import * as CcpLog from "../../src/global/logging/ccpLog.js";
+import "../../npm/dist/blue/index.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { IRootReader } from "../../npm/dist/blue/format/IRootReader.js";
+import { IBlueObjectBuilder } from "../../npm/dist/blue/interfaces/IBlueObjectBuilder.js";
+import { ICacheable } from "../../npm/dist/blue/interfaces/ICacheable.js";
+import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
+import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
+import "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
+import "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
+import "../../npm/dist/trinity/curves/curve/TriVectorSequencer.js";
+import "../../npm/dist/trinity/eve/locator/EveLocatorSets.js";
+import "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
+import "../../npm/dist/blue/services/BlueObjectProxy.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 const utf8 = new TextEncoder();
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 function warningsOf(run)
 {
   const warnings = [];

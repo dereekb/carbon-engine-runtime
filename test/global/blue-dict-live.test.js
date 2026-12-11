@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as Blue from "../../src/blue/index.js";
+import * as Blue from "../../npm/dist/blue/index.js";
 
 test("live Blue exports the native dictionary with its original Dict factory identity", () =>
 {

@@ -1,10 +1,10 @@
 // AllReferences (blue/src/AllReferences.cpp): the time-sliced index of everything reachable from one root.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { AllReferences, BlueOS } from "../../src/blue/index.js";
-import { exposure as be } from "../../src/global/blueexposure/be.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { AllReferences, BlueOS } from "../../npm/dist/blue/index.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 class Marked {}
 be.define({ name: "AllReferencesTestMarked" })(Marked);
