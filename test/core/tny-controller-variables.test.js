@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import "../../src/blue/index.js";
-import { TnyShip } from "../../src/wrap/objects/TnyShip.js";
-import { EveShip2 } from "../../src/trinity/eve/spaceObject/EveShip2.js";
-import { Tr2Controller } from "../../src/trinity/controllers/Tr2Controller.js";
-import { Tr2ControllerFloatVariable } from "../../src/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
-import { Type } from "../../src/trinity/controllers/enums.js";
+import "../../npm/dist/blue/index.js";
+import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
+import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
+import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
+import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
+import { Type } from "../../npm/dist/trinity/controllers/enums.js";
 
 /**
  * A declared controller variable holding its default.

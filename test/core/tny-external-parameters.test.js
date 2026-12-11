@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import "../../src/blue/index.js";
-import { TnyShip } from "../../src/wrap/objects/TnyShip.js";
-import { EveShip2 } from "../../src/trinity/eve/spaceObject/EveShip2.js";
-import { Tr2ExternalParameter } from "../../src/trinity/core/binding/Tr2ExternalParameter.js";
-import { TriTextureParameter } from "../../src/trinity/shader/parameter/TriTextureParameter.js";
-import { Tr2FloatParameter } from "../../src/trinity/shader/parameter/Tr2FloatParameter.js";
+import "../../npm/dist/blue/index.js";
+import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
+import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
+import { Tr2ExternalParameter } from "../../npm/dist/trinity/core/binding/Tr2ExternalParameter.js";
+import { TriTextureParameter } from "../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
+import { Tr2FloatParameter } from "../../npm/dist/trinity/shader/parameter/Tr2FloatParameter.js";
 
 /**
  * A ship as the SOF builds its banners: one ImageMap per banner, each aimed at by an external parameter named by

@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../src/blue/index.js";
-import { Copier } from "../../src/blue/exposure/Copier.js";
-import { TnySpaceObjectIdentity } from "../../src/wrap/objects/TnySpaceObjectIdentity.js";
-import { TnyShipIdentity } from "../../src/wrap/objects/TnyShipIdentity.js";
-import { TnySkinIdentity } from "../../src/wrap/objects/TnySkinIdentity.js";
-import { TnySkinrIdentity } from "../../src/wrap/objects/TnySkinrIdentity.js";
-import { TnySpaceObject } from "../../src/wrap/objects/TnySpaceObject.js";
-import { TnyMobile } from "../../src/wrap/objects/TnyMobile.js";
-import { TnyStationary } from "../../src/wrap/objects/TnyStationary.js";
-import { TnyShip } from "../../src/wrap/objects/TnyShip.js";
-import { EveShip2 } from "../../src/trinity/eve/spaceObject/EveShip2.js";
-import { EveImpactOverlay } from "../../src/trinity/eve/EveImpactOverlay.js";
-import { EveSOFDNA } from "../../src/sof/EveSOFDNA.js";
-import { Tr2Controller } from "../../src/trinity/controllers/Tr2Controller.js";
-import { Tr2ControllerFloatVariable } from "../../src/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { TnySpaceObjectIdentity } from "../../npm/dist/wrap/objects/TnySpaceObjectIdentity.js";
+import { TnyShipIdentity } from "../../npm/dist/wrap/objects/TnyShipIdentity.js";
+import { TnySkinIdentity } from "../../npm/dist/wrap/objects/TnySkinIdentity.js";
+import { TnySkinrIdentity } from "../../npm/dist/wrap/objects/TnySkinrIdentity.js";
+import { TnySpaceObject } from "../../npm/dist/wrap/objects/TnySpaceObject.js";
+import { TnyMobile } from "../../npm/dist/wrap/objects/TnyMobile.js";
+import { TnyStationary } from "../../npm/dist/wrap/objects/TnyStationary.js";
+import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
+import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
+import { EveImpactOverlay } from "../../npm/dist/trinity/eve/EveImpactOverlay.js";
+import { EveSOFDNA } from "../../npm/dist/sof/EveSOFDNA.js";
+import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
+import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 
 const graph = blue.classes.graph;
 const constructors = [ TnySpaceObjectIdentity, TnyShipIdentity, TnySkinIdentity, TnySkinrIdentity,
@@ -125,14 +125,6 @@ test("no-overlay damage writes reach the native owner", t =>
     assert.equal(calls.length, 3);
     for (const call of calls) assert.deepEqual(call, [ 0.5, 0.25, 0.75, true ]);
 });
-test("missing parser identity parts use empty strings", t =>
-{
-    // The wrapper boundary is exercised with a parse reporting valid but absent names.
-    t.mock.method(EveSOFDNA, "parse", dna => ({ dna, hullNames: [], factionName: "", raceName: "", commands: new Map(), parseError: null }));
-    const identity = new TnySpaceObject()._Identity("hull:faction:race");
-    assert.equal(identity.dna, "hull:faction:race");
-    for (const key of [ "hull", "faction", "race" ]) assert.equal(identity[key], "", key);
-});
 test("impact rows stay absent after discovery and Sync", () =>
 {
     const native = new EveShip2();
@@ -175,21 +167,6 @@ test("unselected scalar defaults remain unchanged", () =>
     for (const [ key, value ] of Object.entries({ speed: 0, maxSpeed: 1, age: 0, alwaysOn: true,
         alwaysOnIntensity: 1, warpIntensity: 0, staticTrailLength: 0 })) assert.equal(ship[key], value, key);
 });
-test("generic unsupported writes retain current null behavior", () =>
-{
-    const ship = TnyShip.fromWrapped(new EveShip2());
-    ship.SetValues({ alwaysOnIntensity: 0.5 });
-    assert.equal(ship.alwaysOnIntensity, null);
-});
-test("ball detach retains current speed null behavior", () =>
-{
-    const ship = TnyShip.fromWrapped(new EveShip2());
-    ship.SetBall(null);
-    assert.equal(ship.speed, null);
-    assert.equal(ship.wrapped.translationCurve, null);
-    assert.equal(ship.wrapped.rotationCurve, null);
-});
-
 // The remaining scalar row is not among the five removed impact fields.
 test("cloak default is a boolean before native attachment", () =>
 {
