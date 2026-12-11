@@ -43,6 +43,9 @@ const BUILD_CLASS_TYPES = Object.freeze({
   [EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION]: "EveMobile"
 });
 
+/** Carbon: EveSpaceObjectChild::NO_PART_TAG (EveSpaceObjectChild.h:76), the part tag of what belongs to no part. */
+const NO_PART_TAG = 0;
+
 const SPACE_OBJECT_ROOT_KINDS = new Set([
   "EveSpaceObject2",
   "EveShip2",
@@ -2822,7 +2825,7 @@ export class EveSOF extends IRoot
           rootFields,
           extensionDna,
           transforms,
-          hasPartTag ? fixedPartTag : null
+          hasPartTag ? fixedPartTag : NO_PART_TAG
         );
       }
     }
@@ -2988,7 +2991,8 @@ export class EveSOF extends IRoot
           position: Array.from(position),
           direction: Array.from(rotation),
           scale: [0, 0, 0],
-          boneIndex: -1
+          boneIndex: -1,
+          partTag: NO_PART_TAG
         }));
         const scale = boosterScale(transform);
         singleBoosters.push(document.AddNode("EveBoosterSet2::SingleBoosterData", {
@@ -4396,7 +4400,8 @@ export class EveSOF extends IRoot
             ],
             direction: arrayValue(locator.rotation, [0, 0, 0, 1]),
             scale: arrayValue(locator.scaling, [1, 1, 1]),
-            boneIndex: Number(locator.boneIndex ?? -1)
+            boneIndex: Number(locator.boneIndex ?? -1),
+            partTag: NO_PART_TAG
           }));
         }
       }
@@ -4410,12 +4415,13 @@ export class EveSOF extends IRoot
    *
    * @adapted Emits and merges document locator nodes. Omitted, empty or non-array
    *   offsets use one identity placement; Carbon does not populate locators in its explicit
-   *   empty-offset branch. Optional part tags are normalized to uint32 here.
+   *   empty-offset branch. Every locator carries its part tag, Carbon's NO_PART_TAG unless one is given
+   *   (EveSOF.cpp:3388, EveSOF.h:118), normalized to uint32 here.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
 
-  SetupLocatorSets(document, rootFields, dna, offsets = [identityMatrix()], partTag = null)
+  SetupLocatorSets(document, rootFields, dna, offsets = [identityMatrix()], partTag = NO_PART_TAG)
   {
     const transforms = Array.isArray(offsets) && offsets.length !== 0
       ? offsets
@@ -4455,7 +4461,7 @@ export class EveSOF extends IRoot
               direction: Array.from(rotation),
               scale: arrayValue(locator.scaling, [1, 1, 1]),
               boneIndex: Number(locator.boneIndex ?? -1),
-              ...(partTag === null ? {} : { partTag: normalizePartTag(partTag) })
+              partTag: normalizePartTag(partTag)
             }));
           }
         }
