@@ -1,12 +1,12 @@
-import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ICjsGraphRoot } from "../../src/global/graph/index.js";
-import { BlueWeakHelper } from "../../src/global/blueexposure/BlueWeakHelper.js";
-import { BlueWeakRef } from "../../src/blue/exposure/BlueWeakRef.js";
-import { meta } from "../../src/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/index.js";
+import { BlueWeakHelper } from "../../npm/dist/global/blueexposure/BlueWeakHelper.js";
+import { BlueWeakRef } from "../../npm/dist/blue/exposure/BlueWeakRef.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
 // Ending goes through the composed Blue's desMan.
-import "../../src/blue/index.js";
+import "../../npm/dist/blue/index.js";
 
 class Target extends ICjsGraphRoot {}
 meta.define({ name: "BlueWeakRefTestTarget" })(Target);

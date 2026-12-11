@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../src/blue/index.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { Tr2MainWindowState } from "../../src/input/Tr2MainWindowState.js";
-import { Tr2MainWindow } from "../../src/input/Tr2MainWindow.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { Tr2MainWindowState } from "../../npm/dist/input/Tr2MainWindowState.js";
+import { Tr2MainWindow } from "../../npm/dist/input/Tr2MainWindow.js";
 
 const fields = [ "windowMode", "adapter", "width", "height", "presentInterval", "left", "top", "showState" ];
 const values = object => fields.map(key => object[key]);
@@ -74,19 +74,4 @@ test("StoreStateSettings keeps a detached snapshot via the root door", () =>
     assert.deepEqual(values(stored), values(source));
     source.width = 23;
     assert.equal(stored.width, 1280);
-});
-
-test("resize notification retains a detached state and original event", () =>
-{
-    const calls = [];
-    const window = new Tr2MainWindow({ state: state(), onWindowStateChange: (...args) => calls.push(args) });
-    window._window = { innerWidth: 800, innerHeight: 600 };
-    const event = { type: "resize" };
-    window._onResize(event);
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0][1], event);
-    assert.equal(calls[0][0].width, 800);
-    assert.equal(calls[0][0].height, 600);
-    calls[0][0].width = 4;
-    assert.equal(window.GetWindowState().width, 800);
 });

@@ -3,15 +3,15 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { classRows, rowTypeFacts } from "../support/classRows.js";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
-import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
-import { blue } from "../../src/blue/index.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
@@ -21,8 +21,8 @@ blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { 
 // decorator-upgrade.md § 000a: be.define(bag) declares a class's whole exposure block once, in Carbon's order: its rows, its
 // MAP_INTERFACE list, its C++ bases and its EXPOSURE_CHAINTO.
 
-const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
+const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
+const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
 async function load(source)
 {
     const header = `import { exposure as be } from ${JSON.stringify(beUrl)}; import { meta, type } from ${JSON.stringify(schemaUrl)};\n`;
@@ -571,7 +571,7 @@ test("an index row on a float vector member reads as its float component", async
     const radius = Class => memberRows(Class).find(member => member.name === "radius");
     assert.deepEqual(comparable(radius(BagProbeSphere)), PER_MEMBER_SPHERE_RADIUS, "as the per-member decorator registered it");
     assert.deepEqual([ radius(BagProbeSphere).key, radius(BagProbeSphere).index, VarEntry.typeNameOf(radius(BagProbeSphere)) ], [ "sphere", 3, "float32" ]);
-    const { beMapMemberOffset } = await import("../../src/global/blueexposure/blueUtil.js");
+    const { beMapMemberOffset } = await import("../../npm/dist/global/blueexposure/blueUtil.js");
     assert.equal(beMapMemberOffset(new BagProbeSphere(), radius(BagProbeSphere))[radius(BagProbeSphere).slot], 4);
 });
 

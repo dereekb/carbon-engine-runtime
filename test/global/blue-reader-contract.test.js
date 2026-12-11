@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../src/blue/index.js";
-import { IBlueObjectBuilder } from "../../src/blue/interfaces/IBlueObjectBuilder.js";
-import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
-import { GraphReader } from "../../src/blue/formats/graph/GraphReader.js";
-import { IRootReaderException } from "../../src/blue/format/IRootReaderException.js";
-import { InvalidAttributeException } from "../../src/blue/format/InvalidAttributeException.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { IBlueObjectBuilder } from "../../npm/dist/blue/interfaces/IBlueObjectBuilder.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
+import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
+import { IRootReaderException } from "../../npm/dist/blue/format/IRootReaderException.js";
+import { InvalidAttributeException } from "../../npm/dist/blue/format/InvalidAttributeException.js";
 
 for (const Constructor of [BlackReader, YamlReader, GraphReader])
 {

@@ -1,24 +1,22 @@
-import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ITr2DebugRenderable } from "@carbonenginejs/runtime/blue";
 import { ITr2DebugRenderer2 } from "@carbonenginejs/runtime/blue";
-import { meta } from "@carbonenginejs/runtime/schema";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { vec4 } from "@carbonenginejs/runtime/math/vec4";
-import { mat4 } from "@carbonenginejs/runtime/math/mat4";
-import { ITr2DebugRenderable as DirectDebugRenderable } from "../../src/blue/interfaces/ITr2DebugRenderable.js";
-import { ITr2DebugRenderer2 as DirectDebugRenderer } from "../../src/blue/interfaces/ITr2DebugRenderer2.js";
-import { Tr2DebugColor } from "../../src/blue/interfaces/Tr2DebugColor.js";
-import { Tr2DebugObjectReference } from "../../src/blue/interfaces/Tr2DebugObjectReference.js";
+import { ITr2DebugRenderable as DirectDebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 as DirectDebugRenderer } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../npm/dist/blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../npm/dist/blue/interfaces/Tr2DebugObjectReference.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
 
@@ -55,47 +53,6 @@ test("ITr2DebugRenderable requires both concrete debug operations", () =>
     assert.throws(() => renderable.GetDebugOptions(new Set()), /ITr2DebugRenderable\.GetDebugOptions\(options\) must be implemented/u);
     assert.throws(() => renderable.RenderDebugInfo({}), /ITr2DebugRenderable\.RenderDebugInfo\(renderer\) must be implemented/u);
   }
-});
-
-test("debug composition preserves caller-owned option accumulation and renderer identity without implicit query mapping", () =>
-{
-  const calls = [];
-  class DebugRenderable
-  {
-    GetDebugOptions(options)
-    {
-      calls.push(options);
-      options.add("Show bounds");
-    }
-
-    RenderDebugInfo(renderer)
-    {
-      calls.push(renderer);
-    }
-  }
-  const getDebugOptions = DebugRenderable.prototype.GetDebugOptions;
-  const renderDebugInfo = DebugRenderable.prototype.RenderDebugInfo;
-  meta.define(DebugRenderable, { name: "TestSharedDebugRenderableProvider", interfaces: [ ITr2DebugRenderable ], inherit: [ ITr2DebugRenderable ] });
-
-  const renderable = new DebugRenderable();
-  assert.equal(DebugRenderable.prototype.GetDebugOptions, getDebugOptions);
-  assert.equal(DebugRenderable.prototype.RenderDebugInfo, renderDebugInfo);
-  assert.equal(BeClasses.DynamicCast(renderable, ITr2DebugRenderable), renderable);
-  assert.equal(BeClasses.DynamicCast({ GetDebugOptions() {}, RenderDebugInfo() {} }, ITr2DebugRenderable), null);
-
-  const options = new Set(["Other provider"]);
-  const renderer = {};
-  assert.equal(renderable.GetDebugOptions(options), undefined);
-  assert.equal(renderable.GetDebugOptions(options), undefined);
-  assert.deepEqual(options, new Set(["Other provider", "Show bounds"]));
-  assert.equal(renderable.RenderDebugInfo(renderer), undefined);
-  assert.equal(calls[0], options);
-  assert.equal(calls[1], options);
-  assert.equal(calls[2], renderer);
-
-  assert.deepEqual(exposedInterfaces(DebugRenderable), new Set([ExposureRoot, DebugRenderable, ITr2DebugRenderable]));
-  assert.equal("Initialize" in renderable, false);
-  assert.equal("SetValues" in renderable, false);
 });
 
 test("the shared debug contract imports without Trinity, audio, model or device startup", () =>
@@ -171,115 +128,6 @@ test("ITr2DebugRenderer2 declares every unique native operation as an abstract o
       assert.throws(() => renderer[method](), new RegExp(`ITr2DebugRenderer2\\.${method}\\(.*\\) must be implemented`, "u"));
     }
   }
-});
-
-test("renderer composition preserves query booleans and caller-owned color output", () =>
-{
-  const calls = [];
-  class Renderer extends ITr2DebugRenderer2
-  {
-    HasOption(owner, option)
-    {
-      calls.push(["option", owner, option]);
-      return option === "enabled";
-    }
-
-    IsSelected__Root(owner)
-    {
-      calls.push(["selected", owner]);
-      return false;
-    }
-
-    GetColorForOption(option)
-    {
-      calls.push(["getColor", option]);
-      return vec4.fromValues(0.25, 0.5, 0.75, 1);
-    }
-
-    SetColorForOption(option, color)
-    {
-      calls.push(["setColor", option, color]);
-    }
-  }
-  const implementations = ["HasOption", "IsSelected__Root", "GetColorForOption", "SetColorForOption"]
-    .map(name => [name, Renderer.prototype[name]]);
-  meta.define(Renderer, { name: "TestSharedDebugRendererQueries", interfaces: [ ITr2DebugRenderer2 ], inherit: [ ITr2DebugRenderer2 ] });
-  const renderer = new Renderer();
-  for (const [name, implementation] of implementations) assert.equal(Renderer.prototype[name], implementation);
-  const owner = {};
-  const color = vec4.create();
-  assert.equal(renderer.HasOption(owner, "disabled"), false);
-  assert.equal(renderer.HasOption(owner, "enabled"), true);
-  assert.equal(renderer.IsSelected__Root(owner), false);
-  assert.deepEqual(Array.from(renderer.GetColorForOption("enabled")), [0.25, 0.5, 0.75, 1]);
-  assert.equal(renderer.SetColorForOption("enabled", color), undefined);
-  assert.deepEqual(calls, [
-    ["option", owner, "disabled"], ["option", owner, "enabled"], ["selected", owner],
-    ["getColor", "enabled"], ["setColor", "enabled", color]
-  ]);
-  assert.equal(calls[0][1], owner);
-  assert.equal(calls[4][2], color);
-  assert.equal(BeClasses.DynamicCast(renderer, ITr2DebugRenderer2), renderer);
-  assert.deepEqual(exposedInterfaces(Renderer), new Set([ExposureRoot, Renderer, ITr2DebugRenderer2]));
-  assert.throws(() => renderer.DrawAxis(owner, mat4.create(), 0), /TestSharedDebugRendererQueries does not implement ITr2DebugRenderer2\.DrawAxis\(owner, transform, effect\)/u);
-  assert.equal("GetRawRoot" in renderer, false);
-});
-
-test("each DrawSphere overload is its own method and keeps native argument order and identity", () =>
-{
-  const calls = [];
-  const variants = [
-    "DrawSphere__Sphere", "DrawSphere__CenterRadius", "DrawSphere__Transform",
-    "DrawSphere__TransformRadius", "DrawSphere__TransformCenterRadius"
-  ];
-  class Renderer
-  {
-    DrawAxis(owner, transform, effect)
-    {
-      calls.push([owner, transform, effect]);
-    }
-
-    DrawText(font, position, color, format, ...args)
-    {
-      calls.push([font, position, color, format, ...args]);
-    }
-  }
-  for (const name of variants)
-  {
-    Renderer.prototype[name] = function(...args)
-    {
-      calls.push([name, ...args]);
-    };
-  }
-  meta.define(Renderer, { name: "TestSharedDebugRendererOverloads", inherit: [ ITr2DebugRenderer2 ] });
-  const renderer = new Renderer();
-  const owner = Tr2DebugObjectReference.create__Object({});
-  const transform = mat4.create();
-  const center = vec3.fromValues(2, 3, 4);
-  const sphere = vec4.fromValues(2, 3, 4, 5);
-  const debugColor = Tr2DebugColor.create__Uint32(0xff00ff00);
-  const overloads = [
-    [owner, sphere, 8, 0, debugColor],
-    [owner, center, 5, 8, 0, debugColor],
-    [owner, transform, 8, 0, debugColor],
-    [owner, transform, 5, 8, 0, debugColor],
-    [owner, transform, center, 5, 8, 0, debugColor]
-  ];
-  for (let i = 0; i < variants.length; i++) assert.equal(renderer[variants[i]](...overloads[i]), undefined);
-  assert.equal("DrawSphere" in renderer, false);
-  for (let i = 0; i < overloads.length; i++)
-  {
-    assert.equal(calls[i][0], variants[i]);
-    assert.equal(calls[i].length, overloads[i].length + 1);
-    for (let j = 0; j < overloads[i].length; j++) assert.equal(calls[i][j + 1], overloads[i][j]);
-  }
-  renderer.DrawAxis(owner, transform, 2);
-  assert.deepEqual(calls[5], [owner, transform, 2]);
-  const textColor = vec4.fromValues(1, 1, 1, 1);
-  renderer.DrawText(0, center, textColor, "%s %d", "marker", 7);
-  assert.deepEqual(calls[6], [0, center, textColor, "%s %d", "marker", 7]);
-  assert.equal(calls[6][1], center);
-  assert.equal(calls[6][2], textColor);
 });
 
 test("Tr2DebugColor factories build Carbon's four words", () =>

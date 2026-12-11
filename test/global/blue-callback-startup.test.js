@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BlueCallbackMan, BeCallbackMan } from "../../src/blue/services/BlueCallbackMan.js";
-import { BlueOS } from "../../src/blue/services/BlueOS.js";
-import { getSettings } from "../../src/global/blueexposure/meta.js";
-import { CjsSettings } from "../../src/blue/services/CjsSettings.js";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
+// Blue's composition (the desMan that ends a thread status), as the library has it.
+import "../../npm/dist/blue/index.js";
+import { BlueCallbackMan, BeCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
+import { BlueOS } from "../../npm/dist/blue/services/BlueOS.js";
+import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
+import { CjsSettings } from "../../npm/dist/blue/services/CjsSettings.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 BlueClasses.initialize();
 function configure(t, values)
 {
@@ -94,7 +96,7 @@ test("constructing a manager does not start the process callback singleton", asy
   new BlueCallbackMan();
   assert.equal(start.mock.callCount(), 0);
   assert.equal(register.mock.callCount(), 0);
-  const again = await import("../../src/blue/services/BlueCallbackMan.js");
+  const again = await import("../../npm/dist/blue/services/BlueCallbackMan.js");
   assert.equal(again.BeCallbackMan, BeCallbackMan);
   assert.equal(BeCallbackMan.GetSize(), 0);
   assert.equal(BeCallbackMan.IsRunningOwnThreads(), false);

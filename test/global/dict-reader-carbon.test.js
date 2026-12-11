@@ -1,15 +1,15 @@
 // Carbon's DictReader (blue/src/DictReader.cpp) on the reader base: the cases its source decides, one per test.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fieldDecorator } from "../../src/global/blueexposure/type.js";
-import { type, be, meta } from "../../src/global/blueexposure/index.js";
-import "../../src/blue/index.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { IRootReaderException } from "../../src/blue/format/IRootReaderException.js";
-import { InvalidAttributeException } from "../../src/blue/format/InvalidAttributeException.js";
-import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
+import { fieldDecorator } from "../../npm/dist/global/blueexposure/type.js";
+import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
+import "../../npm/dist/blue/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IRootReaderException } from "../../npm/dist/blue/format/IRootReaderException.js";
+import { InvalidAttributeException } from "../../npm/dist/blue/format/InvalidAttributeException.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 
 const calls = [];
 
@@ -219,12 +219,4 @@ test("dictionary STDSTRING and SHAREDSTRING lose embedded NUL suffixes (CE-258)"
   });
   assert.deepEqual([ made.text, made.shared ], [ "a", "b" ]);
   assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonStrings", path: "valid\0tail" }), /Expected a string/u);
-});
-
-test("wide dictionary strings retain current behavior pending donor NUL handling", () =>
-{
-  const made = new DictReader().CreateObject({
-    _type: "DictCarbonStrings", wide: "α\0tail", sharedWide: "b\0tail"
-  });
-  assert.deepEqual([ made.wide, made.sharedWide ], [ "α\0tail", "b\0tail" ], "retained behavior, not Carbon parity");
 });

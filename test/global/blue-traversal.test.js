@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 
-import { blue } from "../../src/blue/index.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 class Graph
 {

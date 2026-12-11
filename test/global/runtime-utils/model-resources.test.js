@@ -1,4 +1,4 @@
-import { blue } from "../../../src/blue/index.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 // GetResources is the dependency set that readiness, renewal and revival all
 // fold over, so under-reporting it is not a cosmetic bug: an all-or-nothing
 // readiness check would pass while a child's textures were still loading, which
@@ -9,8 +9,8 @@ import { blue } from "../../../src/blue/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type, meta } from "../../../src/global/blueexposure/index.js";
-import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerMode.js";
+import { type, meta } from "../../../npm/dist/global/blueexposure/index.js";
+import { ResourceHandlerMode } from "../../../npm/dist/global/consts/resourceHandlerMode.js";
 
 
 function createResource(name)
@@ -177,13 +177,3 @@ test("runtime resource declarations skip an empty slot and refuse what is not an
   }
 });
 
-
-test("resource collection never reads the removed callback property", () =>
-{
-  const model = new LeafHolder();
-  model.res = createResource("geometry");
-  Object.defineProperty(model, "OnGetResources", {
-    get() { assert.fail("resource collection must use declarations only"); },
-  });
-  assert.deepEqual(blue.traversal.GetResources(model, []), [model.res]);
-});

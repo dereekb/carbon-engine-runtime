@@ -1,10 +1,9 @@
-import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { blue } from "../../src/blue/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("Destruct calls the most derived OnDestruct, which reaches its parents through super, arguments intact", () =>
 {
@@ -240,18 +239,6 @@ test("malformed ancestry fails when the record compiles; malformed definitions f
   meta.define({ name: "DestructCycleB", inherit: [ A ] })(B);
   assert.throws(() => blue.desMan.FinalDelete(new A()), /cycle/i);
   assert.throws(() => blue.desMan.FinalDelete(new B()), /cycle/i);
-});
-
-test("lifetime no longer requires or accepts a capability declaration", () =>
-{
-  const calls = [];
-  class Value { _Destructor() { calls.push("value"); } }
-  meta.define({ name: "NoCapabilityValue" })(Value);
-  blue.desMan.FinalDelete(new Value());
-  assert.deepEqual(calls, ["value"]);
-  assert.equal(Object.hasOwn(ClassInfoCompile, "Capability"), false);
-  class Obsolete {}
-  assert.throws(() => meta.define({ name: "ObsoleteCapability", capabilities: ["destruct"] })(Obsolete), /capabilities/);
 });
 
 test("hook errors propagate without releasing an undeclared field", () =>

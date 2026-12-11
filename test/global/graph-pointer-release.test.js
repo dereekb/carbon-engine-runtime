@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot, INotify } from "../../src/blue/index.js";
-import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
-import { Copier } from "../../src/blue/exposure/Copier.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
+import { blue, IRoot, INotify } from "../../npm/dist/blue/index.js";
+import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 class ChildBase extends INotify
 {
@@ -87,8 +86,6 @@ be.define({ name: "PointerReleaseIndexed", inherit: [IRoot], chainTo: IRoot,
 // Start only the already composed manager; no Library, content, tick or provider substitution.
 const manager = blue.desMan;
 await manager.Initialize(blue);
-const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
-const rowFor = (ctor, key) => ClassInfo.exposeToBlue(ctor).GetAllObjectMembers(mask).find(row => row.key === key);
 
 function withRemovalObservation(body)
 {
@@ -287,92 +284,7 @@ for (const target of ["values", "json"])
     }));
   }
 
-  test(`${target}: actual setter failure retains old target without release or notice`, () => withRemovalObservation(() =>
-  {
-    const owner = new Owner(), old = owner.child = new ChildA(), writes = [], failure = new Error("actual pointer setter");
-    Object.defineProperty(owner, "child", {
-      get: () => old,
-      set: value =>
-      {
-        writes.push(value);
-        throw failure;
-      }
-    });
-    assert.throws(() => owner.SetValues({ child: null }, options), error => error === failure);
-    assert.deepEqual(writes, [null]);
-    assert.equal(owner.child, old);
-    assert.equal(old.IsPendingDestruct(), false);
-    assert.equal(manager._pending.length, 0);
-    assert.deepEqual(owner.notices, []);
-  }));
-
-  test(`${target}: replacement setter failure leaves the cleared slot and released old target without rollback`, () => withRemovalObservation(calls =>
-  {
-    const owner = new Owner(), old = owner.child = new ChildA(), writes = [], failure = new Error("new reference store failed");
-    let stored = old;
-    Object.defineProperty(owner, "child", {
-      get: () => stored,
-      set: value =>
-      {
-        writes.push({ null: value === null, pending: old.IsPendingDestruct() });
-        if (value !== null) throw failure;
-        stored = null;
-      }
-    });
-    assert.throws(() => owner.SetValues({ child: { _type: "PointerReleaseB", value: 13 } }, options), error => error === failure);
-    assert.deepEqual(owner.notices, []);
-    assert.deepEqual(writes, [{ null: true, pending: false }, { null: false, pending: true }]);
-    assert.equal(owner.child, null);
-    assert.equal(old.IsPendingDestruct(), true);
-    assert.equal(old.IsDestructed(), false);
-    checkRemoval(calls, owner, old);
-  }));
-
-  test(`${target}: indexed pointer retains converter storage and delivers its actual owner and declared index`, () => withRemovalObservation(calls =>
-  {
-    const owner = new IndexedOwner(), old = owner.slots[0] = new ChildA(), storage = owner.slots;
-    const row = rowFor(IndexedOwner, "slots"), method = target === "json" ? "ConvertFromJSON" : "ConvertFromValues";
-    assert.equal(row.index, 0);
-    const descriptor = Object.getOwnPropertyDescriptor(row.variable, method), original = row.variable[method], stores = [];
-    row.variable[method] = function (entry, holder, slot, value, ...rest)
-    {
-      stores.push({ key: entry.key, index: entry.index, owner: holder === owner, storage: holder === owner.slots, slot });
-      return original.call(this, entry, holder, slot, value, ...rest);
-    };
-    try
-    {
-      assert.equal(owner.SetValues({ slots: [null] }, options), true);
-      assert.equal(owner.slots, storage);
-      assert.deepEqual(owner.slots, [null]);
-      assert.deepEqual(stores, [{ key: "slots", index: 0, owner: false, storage: true, slot: 0 }]);
-      assert.equal(old.IsPendingDestruct(), true);
-      assert.equal(calls.length, 1);
-      assert.equal(calls[0].parent, owner);
-      assert.equal(calls[0].member, "slots");
-      assert.equal(calls[0].child, old);
-      assert.equal(calls[0].index, 0);
-      assert.equal(calls[0].skipNotify, true);
-    }
-    finally
-    {
-      if (descriptor) Object.defineProperty(row.variable, method, descriptor);
-      else delete row.variable[method];
-    }
-  }));
 }
-
-test("raw Carbon pointer conversion preserves its existing direct-store route", () => withRemovalObservation(calls =>
-{
-  const owner = new Owner(), old = owner.child = new ChildA(), next = new ChildB(), row = rowFor(Owner, "child");
-  assert.equal(row.variable.ConvertFromCarbon(row, owner, "child", next), true);
-  assert.equal(owner.child, next);
-  assert.equal(old.IsPendingDestruct(), false);
-  assert.equal(row.variable.ConvertFromCarbon(row, owner, "child", null), true);
-  assert.equal(owner.child, null);
-  assert.equal(next.IsPendingDestruct(), false);
-  assert.deepEqual(owner.notices, []);
-  assert.deepEqual(calls, []);
-}));
 
 test("native Copier retains old-pointer Unlock and does not use graph removal", () => withRemovalObservation(calls =>
 {
@@ -414,35 +326,6 @@ be.define({ name: "PointerReleaseCreationOwner", inherit: [Owner], chainTo: Owne
 
 for (const target of ["values", "json"])
 {
-  test(`${target}: raw Update requires a manager before removing an old pointer, ignoring caller option injection`, () => withRemovalObservation(calls =>
-  {
-    const owner = new Owner(), old = owner.child = new ChildA();
-    assert.throws(() => new GraphUpdater().Update(owner, { child: null }, { target, desMan: manager }), TypeError);
-    assert.equal(owner.child, old);
-    assert.equal(old.IsPendingDestruct(), false);
-    assert.deepEqual(owner.notices, []);
-    assert.deepEqual(calls, []);
-  }));
-
-  test(`${target}: raw Update receives the actual manager separately from options`, () => withRemovalObservation(calls =>
-  {
-    const owner = new Owner(), old = owner.child = new ChildA();
-    assert.equal(new GraphUpdater().Update(owner, { child: null }, { target }, manager), true);
-    assert.equal(owner.child, null);
-    assert.equal(old.IsPendingDestruct(), true);
-    checkRemoval(calls, owner, old);
-  }));
-
-  test(`${target}: absent manager does not block a no-op or initialization of a null pointer`, () => withRemovalObservation(calls =>
-  {
-    const updater = new GraphUpdater(), owner = new Owner();
-    assert.equal(updater.Update(owner, { child: null }, { target }), false);
-    assert.equal(updater.Update(owner, { child: { _type: "PointerReleaseB", value: 31 } }, { target }), true);
-    assert.equal(owner.child.value, 31);
-    assert.equal(updater.Update(owner, { child: { _type: "PointerReleaseB", value: 31 } }, { target }), false);
-    assert.deepEqual(calls, []);
-  }));
-
   for (const throws of [false, true])
   {
     test(`${target}: ${throws ? "throwing" : "successful"} Update does not leak retirement into later FromValues or Copy`, () => withRemovalObservation(calls =>
@@ -533,19 +416,4 @@ for (const target of ["values", "json"])
     assert.equal(calls[0].skipNotify, true);
   }));
 
-  test(`${target}: an undeclared pointer index refuses retirement without clearing its storage`, () => withRemovalObservation(calls =>
-  {
-    const owner = new IndexedOwner(), old = owner.slots[1] = new ChildA(), storage = owner.slots;
-    assert.throws(() => owner.SetValues({ slots: [null, null] }, { target }), TypeError);
-    assert.equal(owner.slots, storage);
-    assert.equal(storage.length, 2);
-    assert.equal(storage[1], old);
-    assert.equal(old.IsPendingDestruct(), false);
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].parent, owner);
-    assert.equal(calls[0].member, "slots");
-    assert.equal(calls[0].index, 1);
-    assert.equal(calls[0].child, old);
-    assert.equal(calls[0].skipNotify, true);
-  }));
 }

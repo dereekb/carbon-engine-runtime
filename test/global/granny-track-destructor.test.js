@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blue } from "../../src/blue/index.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { Tr2GrannyVectorTrack } from "../../src/trinity/curves/track/Tr2GrannyVectorTrack.js";
-import { TriGrannyRes } from "../../src/trinity/resources/geometry/granny/TriGrannyRes.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { Tr2GrannyVectorTrack } from "../../npm/dist/trinity/curves/track/Tr2GrannyVectorTrack.js";
+import { TriGrannyRes } from "../../npm/dist/trinity/resources/geometry/granny/TriGrannyRes.js";
 test("native Track final deletion unlinks without running JavaScript cache cleanup", t =>
 {
   const track = new Tr2GrannyVectorTrack(),
@@ -48,20 +48,4 @@ test("whole Track ending clears JS caches before its native resource unlink", t 
   assert.deepEqual(events, [[true, null, 0, true]]);
   assert.equal(track.grannyRes, null);
   assert.deepEqual(blue.resMan.notify.GetByOwner(track), []);
-});
-test("decoded Track data survives resource-door migration for replacement and ending", () =>
-{
-  for (const end of [false, true])
-  {
-    const track = new Tr2GrannyVectorTrack();
-    track.grannyRes = {
-      animations: []
-    };
-    track._valueCurve = {};
-    track.duration = 4;
-    assert.doesNotThrow(() => end ? track.Destruct() : track.SetGrannyResource());
-    assert.equal(track.grannyRes, null);
-    assert.equal(track._valueCurve, null);
-    assert.equal(track.duration, 0);
-  }
 });

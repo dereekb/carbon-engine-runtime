@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot } from "../../src/blue/index.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { registerClass, unregisterClass, getClassRegistration } from "../../src/global/blueexposure/registry.js";
+import { blue, IRoot } from "../../npm/dist/blue/index.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { registerClass, unregisterClass, getClassRegistration } from "../../npm/dist/global/blueexposure/registry.js";
 
 class InferenceLeaf extends IRoot
 {

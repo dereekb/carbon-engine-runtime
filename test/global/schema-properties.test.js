@@ -4,15 +4,15 @@
 // macro: READWRITE, READ, READWRITE | PERSIST. Decision 2026-10-18.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { blue } from "../../src/blue/index.js";
-import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 
-import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 
 /** A file's root through BlackReader; throws its message when the read fails. */
 function readBlack(bytes)
@@ -22,8 +22,8 @@ function readBlack(bytes)
   if (root === null) throw new Error(reader.GetErrorMessage());
   return root;
 }
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 const { propertyRows } = classRows(ClassInfo);
 
 /** Carbon exposure rows (#be). */

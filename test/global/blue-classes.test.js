@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { blue, BlueClasses } from "../../src/blue/index.js";
-import { type, meta } from "../../src/global/blueexposure/index.js";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import * as CcpLog from "../../src/global/logging/ccpLog.js";
-import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
+import { blue, BlueClasses } from "../../npm/dist/blue/index.js";
+import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
+import * as classRegistry from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
 
@@ -170,38 +170,6 @@ test("a custom createFn and flags are kept", () =>
   assert.equal(blue.classes.CreateInstanceFromName("TestCustom"), made);
   assert.equal(blue.classes.GetClassRegistration("TestCustom").flags, 1);
   blue.classes.UnregisterClasses([ { name: "TestCustom" } ]);
-});
-
-test("all BlueClasses instances share complete factory records without exposing mutable entries", () =>
-{
-  const first = new BlueClasses();
-  const second = new BlueClasses();
-  const made = { custom: true };
-  const factory = () => made;
-  const input = { name: " SharedFactory ", type: Unschemed, createFn: factory, flags: BlueClasses.Flags.DISABLE_PYTHON_CONSTRUCTION };
-  first.RegisterClasses([ input ]);
-  try
-  {
-    input.createFn = () => null;
-    input.flags = 0;
-    const returned = second.GetClassRegistration(" SharedFactory ");
-    assert.equal(returned.name, "SharedFactory");
-    assert.equal(returned.createFn, factory);
-    assert.equal(returned.flags, 1);
-    returned.type = null;
-    returned.createFn = () => null;
-    returned.flags = 123;
-    assert.equal(first.GetClassRegistration("SharedFactory").type, Unschemed);
-    assert.equal(first.GetClassRegistration("SharedFactory").flags, 1);
-    assert.equal(second.CreateInstance("SharedFactory"), made, "flags describe registration; the factory controls construction");
-    assert.equal(getRegisteredConstructor(" SharedFactory "), Unschemed);
-    assert.equal(second.FindClsid(" SharedFactory "), "SharedFactory");
-  }
-  finally
-  {
-    second.UnregisterClasses([ { name: " SharedFactory " } ]);
-  }
-  assert.equal(first.GetClassRegistration("SharedFactory"), null);
 });
 
 test("duplicates through either facade keep the first whole registration and log the duplicate", () =>

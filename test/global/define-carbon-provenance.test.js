@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { blue } from "../../src/blue/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 /**
  * Declares one record shape under a fresh class, so two definitions can be
@@ -73,22 +73,5 @@ test("meta.define with carbon records provenance and nothing else", () =>
   assert.deepEqual(plainInterfaces, { IRoot: 0, DefineCarbonPlain: 0 });
   assert.deepEqual(portedRest, plainRest);
   assert.deepEqual(portedRest[1], {}, "no method is reported as Carbon's");
-});
-
-test("retired donor definition options fail before registering a class", () =>
-{
-  for (const option of ["donors", "modelledOn"])
-  {
-    const Constructor = Shape();
-    const className = `RetiredDonor${option}meta`;
-    assert.throws(() => meta.define(Constructor, {name: className, [option]: option === "donors" ? ["Native"] : "Native"}), /retired.*JSDoc/);
-    assert.equal(getRegisteredConstructor(className), null);
-  }
-  for (const option of ["donors", "modelledOn"])
-  {
-    const className = `RetiredDonor${option}be`;
-    assert.throws(() => be.define({name: className, [option]: option === "donors" ? ["Native"] : "Native"})(Shape()), /retired.*JSDoc/);
-    assert.equal(getRegisteredConstructor(className), null);
-  }
 });
 

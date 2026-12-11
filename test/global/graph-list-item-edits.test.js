@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot, INotify, IListNotify, BlueList } from "../../src/blue/index.js";
-import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
+import { blue, IRoot, INotify, IListNotify, BlueList } from "../../npm/dist/blue/index.js";
+import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 
 let leafConstructions = 0;
 class EditLeaf extends INotify

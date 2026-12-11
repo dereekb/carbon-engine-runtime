@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BeCallbackMan, BlueCallbackMan } from "../../src/blue/index.js";
+import { blue, BeCallbackMan, BlueCallbackMan } from "../../npm/dist/blue/index.js";
 
 /** Blue's own children, put back after each test that stands in for them. */
 const real = Object.fromEntries([ "callbackMan", "resMan", "desMan" ]

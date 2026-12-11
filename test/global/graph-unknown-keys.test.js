@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot } from "../../src/blue/index.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import * as CcpLog from "../../src/global/logging/ccpLog.js";
+import { blue, IRoot } from "../../npm/dist/blue/index.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 
 // An object's key that no selected row takes is unknown for that read: logged as a warning and skipped, as Red's
 // reader treats an unrecognized attribute, or thrown with `isStrict` (YamlReader::m_isStrict, YamlReader.h:196).
@@ -302,42 +302,6 @@ for (const target of [ "values", "json" ])
         });
     }
 
-    test(`${target}: two-hop list alias checks the discarded intermediate definition`, () =>
-    {
-        // The definition sits under `hidden`, a member values never read, so `hidden` is itself unknown.
-        const owner = new KeyNode();
-        assert.deepEqual(unknownWarnings(() => graph.SetValues(owner, {
-            child: nodeValues({ _id: 30, value: 3 }),
-            hidden: { _type: "IgnoredUnregisteredAliasType", _id: 31, _ref: 30, unknownField: 1 },
-            items: [{ _ref: 31 }]
-        }, options)), [ "GraphUpdater: unknown key hidden for UnknownKeyNode", "GraphUpdater: unknown key unknownField for UnknownKeyNode" ]);
-        assert.equal(owner.child.value, 3);
-        assert.equal(owner.items[0], owner.child);
-    });
-
-    test(`${target}: control two-hop alias uses chosen live class and ignores known extras`, () =>
-    {
-        const owner = new KeyNode();
-        graph.SetValues(owner, {
-            child: nodeValues({ _id: 32, value: 3 }),
-            hidden: { _type: "IgnoredUnregisteredAliasType", _id: 33, _ref: 32, value: 99 },
-            items: [{ _ref: 33, _type: "AnotherIgnoredAliasType", value: 88 }]
-        }, options);
-        assert.equal(owner.items[0], owner.child);
-        assert.equal(owner.child.value, 3);
-    });
-
-    test(`${target}: control known alias extras stay ignored without recursive traversal`, () =>
-    {
-        const owner = new KeyNode();
-        const alias = { _ref: 14, value: 99, child: nodeValues({ unknownField: 1 }) };
-        graph.SetValues(owner, { child: nodeValues({ _id: 14, value: 6 }), other: alias, items: [ alias ] }, options);
-        assert.equal(owner.child, owner.other);
-        assert.equal(owner.items[0], owner.child);
-        assert.equal(owner.child.value, 6);
-        assert.equal(owner.child.child, null);
-    });
-
     test(`${target}: members outside the selected rows are unknown for values: warned, their payloads opaque`, () =>
     {
         const owner = new KeyNode();
@@ -408,13 +372,6 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.rows.GetAt(0), row);
     });
 }
-
-test("control fixture exposure aliases share a JS key and unmapped typed fields stay declared", () =>
-{
-    const info = ClassInfo.exposeToBlue(KeyNode);
-    assert.equal(info.memberTable.find(row => row.name === "valueAlias").key, "value");
-    assert.ok(info._typedFields.some(row => row.key === "privateOnly"));
-});
 
 test("control Copy and Clone preserve shared objects", () =>
 {

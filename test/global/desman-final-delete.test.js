@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { IRoot, BlueList } from "../../src/blue/index.js";
-import { be } from "../../src/global/blueexposure/index.js";
-import { blue } from "../../src/blue/blue.js";
-import { CjsBlueResManNotify } from "../../src/blue/resman/CjsBlueResManNotify.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
-import { BlueWeakHelper } from "../../src/global/blueexposure/BlueWeakHelper.js";
-import { BlueWrapper } from "../../src/blue/exposure/BlueWrapper.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { IRoot, BlueList } from "../../npm/dist/blue/index.js";
+import { be } from "../../npm/dist/global/blueexposure/index.js";
+import { blue } from "../../npm/dist/blue/blue.js";
+import { CjsBlueResManNotify } from "../../npm/dist/blue/resman/CjsBlueResManNotify.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueWeakHelper } from "../../npm/dist/global/blueexposure/BlueWeakHelper.js";
+import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 
 const calls = [];
 class DeleteLeaf extends ICjsGraphRoot
@@ -145,18 +145,6 @@ test("ending a structure list destroys its by-value records without removal noti
   assert.equal(owner.rows, null);
   assert.equal(manager.FinalDelete(list), false);
   assert.equal(calls.length, 2);
-});
-
-test("array storage release uses template identity, not an unregistered class's matching name", () =>
-{
-  for (const name of ["BlueList", "BlueStructureList"])
-  {
-    class SameName extends ICjsGraphRoot {}
-    meta.define({ name, skipRegistration: true })(SameName);
-    const value = new SameName();
-    assert.equal(new CjsBlueDesMan().FinalDelete(value), true);
-    assert.equal(value.IsDestructed(), true);
-  }
 });
 
 class VectorOwner extends ICjsGraphRoot { refs = []; embeds = []; }

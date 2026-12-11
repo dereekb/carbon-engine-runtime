@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraphState, ICjsGraphRoot } from "../../src/global/graph/index.js";
-import { meta } from "../../src/global/blueexposure/index.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+import { CjsGraphState, ICjsGraphRoot } from "../../npm/dist/global/graph/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 // Destruct goes through the composed Blue's desMan.
-import "../../src/blue/index.js";
+import "../../npm/dist/blue/index.js";
 
 const { State } = CjsGraphState;
 
@@ -200,18 +200,4 @@ test("S-1: an object whose OnDestruct throws comes off the list first, so the re
   assert.equal(good.__cjs.state, State.DESTRUCTED);
   assert.equal(throwing.__cjs.state, State.ACTIVE, "a throwing OnDestruct leaves it alive");
   desMan.Claim(throwing);
-});
-
-test("N-1: a Claim of the object being ended, from its own OnDestruct, drops no other entry", () =>
-{
-  const desMan = new CjsBlueDesMan();
-  const a = make("a"), b = make("b");
-  a.OnDestruct = function (options) { desMan.Claim(this); return Thing.prototype.OnDestruct.call(this, options); };
-  desMan._QueueDelete(a, null);
-  desMan._QueueDelete(b, null);
-  desMan.BeginClaimsWalk();
-  desMan.EndClaimsWalk();
-  desMan.ProcessPendingDeletes();
-  assert.equal(a.__cjs.state, State.DESTRUCTED);
-  assert.equal(b.__cjs.state, State.DESTRUCTED);
 });

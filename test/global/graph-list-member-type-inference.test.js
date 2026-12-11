@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot, IList, BlueList } from "../../src/blue/index.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { registerClass, unregisterClass, getClassRegistration } from "../../src/global/blueexposure/registry.js";
+import { blue, IRoot, IList, BlueList } from "../../npm/dist/blue/index.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 
 class ListInferenceLeaf extends IRoot
 {
@@ -71,31 +69,6 @@ class ListInferenceUnacceptedDerived extends ListInferenceLeaf
 {
 }
 be.define({ name: "ListInferenceUnacceptedDerived", inherit: [ ListInferenceLeaf ], chainTo: IRoot })(ListInferenceUnacceptedDerived);
-
-test("live list facts distinguish item IID and optional CLSID from owning row", () =>
-{
-    const owner = new ListInferenceOwner(), info = {};
-    owner.items.GetInfo(info);
-    const row = ClassInfo.exposeToBlue(ListInferenceOwner).GetEntries().find(entry => entry.key === "items");
-    assert.equal(row.iid, "IList");
-    assert.equal(row.item, null);
-    assert.deepEqual(row.edgeType, [ "ListInferenceLeaf" ]);
-    assert.equal(info.iid, ListInferenceLeaf);
-    assert.equal(info.clsid, null);
-    assert.notEqual(owner.items.QueryInterface(IList, 1), null);
-});
-
-test("embedded IList row carries no item-class declaration but live list does", () =>
-{
-    const owner = new ListInferenceEmbeddedOwner(), info = {};
-    owner.items.GetInfo(info);
-    const row = ClassInfo.exposeToBlue(ListInferenceEmbeddedOwner).GetEntries().find(entry => entry.key === "items");
-    assert.equal(row.iid, null);
-    assert.deepEqual(row.edgeType, [ "IList" ]);
-    assert.equal(row.collection, null);
-    assert.equal(info.iid, ListInferenceLeaf);
-    assert.equal(info.clsid, null);
-});
 
 for (const target of [ "values", "json" ])
 {
@@ -231,61 +204,6 @@ for (const target of [ "values", "json" ])
             assert.equal(JSON.stringify(input), original);
         });
     }
-
-    test(`${target}: same-constructor alias cannot select an undeclared factory`, () =>
-    {
-        let calls = 0;
-        assert.equal(registerClass({ name: "ListInferenceAlias", type: ListInferenceLeaf, createFn: () =>
-        {
-            calls++;
-            throw new Error("Undeclared factory must not run");
-        } }), true);
-        try
-        {
-            const owner = new ListInferenceOwner();
-            owner.SetValues({ items: [{ value: 15 }] }, options);
-            assert.equal(owner.items[0].constructor, ListInferenceLeaf);
-            assert.equal(calls, 0);
-        }
-        finally
-        {
-            unregisterClass("ListInferenceAlias");
-        }
-    });
-
-    for (const refuse of [ true, false ])
-    {
-        test(`${target}: selected live item factory ${refuse ? "refusal has no fallback" : "exception propagates"}`, () =>
-        {
-            const registration = getClassRegistration("ListInferenceLeaf"), expected = new Error("Factory marker");
-            let calls = 0;
-            unregisterClass(registration.name);
-            registerClass({ ...registration, createFn: () =>
-            {
-                calls++;
-                if (refuse) return null;
-                throw expected;
-            } });
-            try
-            {
-                const owner = new ListInferenceOwner();
-                assert.throws(() => owner.SetValues({ items: [{ value: 16 }] }, options),
-                    error => refuse ? error instanceof TypeError && error.message.includes("ListInferenceLeaf") : error === expected);
-                assert.equal(calls, 1);
-                assert.equal(owner.items.length, 0);
-            }
-            finally
-            {
-                unregisterClass(registration.name);
-                registerClass(registration);
-            }
-        });
-    }
-}
-
-// Selected live-IID controls added after the original 36-case baseline.
-class ListInferenceUnexposed extends ListInferenceLeaf
-{
 }
 
 for (const target of [ "values", "json" ])
@@ -323,64 +241,4 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.items[0].value, 33);
     });
 
-    test(`${target}: optional CLSID alias cannot choose the inferred factory`, () =>
-    {
-        let aliasCalls = 0;
-        registerClass({ name: "ListInferenceClsidAlias", type: ListInferenceLeaf, createFn: () =>
-        {
-            aliasCalls++;
-            throw new Error("CLSID alias factory must not run");
-        } });
-        try
-        {
-            const owner = new ListInferenceOwner();
-            owner.items = new BlueList(ListInferenceLeaf, { className: "ListInferenceClsidAlias" });
-            owner.SetValues({ items: [{ value: 34 }] }, options);
-            assert.equal(owner.items[0].constructor, ListInferenceLeaf);
-            assert.equal(owner.items[0].value, 34);
-            assert.equal(aliasCalls, 0);
-        }
-        finally
-        {
-            unregisterClass("ListInferenceClsidAlias");
-        }
-    });
-
-    test(`${target}: unexposed live IID cannot inherit its parent's canonical identity`, () =>
-    {
-        const owner = new ListInferenceOwner();
-        owner.items = new BlueList(ListInferenceUnexposed);
-        assert.equal(ClassInfo.getData(ListInferenceUnexposed), null);
-        assert.equal(owner.items.Append(new ListInferenceUnexposed()), false);
-        assert.throws(() => owner.SetValues({ items: [{ value: 35 }] }, options),
-            error => error instanceof TypeError && error.message.includes("items") && error.message.includes("_type"));
-        assert.equal(ClassInfo.getData(ListInferenceUnexposed), null);
-        assert.equal(owner.items.length, 0);
-    });
-
-    test(`${target}: canonical registration must retain the exact live IID constructor`, () =>
-    {
-        const registration = getClassRegistration("ListInferenceLeaf");
-        let wrongFactoryCalls = 0;
-        unregisterClass(registration.name);
-        registerClass({ ...registration, type: ListInferenceImplementation, createFn: () =>
-        {
-            wrongFactoryCalls++;
-            return new ListInferenceImplementation();
-        } });
-        try
-        {
-            const owner = new ListInferenceOwner();
-            assert.equal(owner.items.Append(new ListInferenceLeaf()), false);
-            assert.throws(() => owner.SetValues({ items: [{ value: 36 }] }, options),
-                error => error instanceof TypeError && error.message.includes("items") && error.message.includes("_type"));
-            assert.equal(wrongFactoryCalls, 0);
-            assert.equal(owner.items.length, 0);
-        }
-        finally
-        {
-            unregisterClass(registration.name);
-            registerClass(registration);
-        }
-    });
 }

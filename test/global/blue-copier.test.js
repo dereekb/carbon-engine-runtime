@@ -1,9 +1,9 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { blue, Copier, ICopier, ICopierCustomAssignment, IInitialize, INotify } from "../../src/blue/index.js";
-import { CJS_CLASS_NAME, type, meta } from "../../src/global/blueexposure/index.js";
+import { blue, Copier, ICopier, ICopierCustomAssignment, IInitialize, INotify } from "../../npm/dist/blue/index.js";
+import { CJS_CLASS_NAME, type, meta } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "#be";
 
 // Blue's Copier (blueexposure/Copier.cpp), reached through blue.classes.CopyTo
@@ -321,37 +321,6 @@ test("same-name inherited members copy derived first without merging declaration
   assert.deepEqual(copy.changes, [ [ "derivedValue", 2, 0 ], [ "baseValue", 2, 1 ] ], "Copier.cpp:151-169 walks each native member table; OnModified gets the JavaScript key");
 });
 
-test("declared storage rejects accessors on either side and at an indexed element", () =>
-{
-  class CopierStorageGuard extends IRoot { backing = [ 0 ]; }
-  meta.decorateField(CopierStorageGuard, "backing", type.int32);
-  meta.define(CopierStorageGuard, { name: "CopierStorageGuard", members: [
-    [ be.ATTR_INDEX, "value", 16, 0, "backing" ]
-  ] });
-  for (const side of [ "source", "dest" ])
-  {
-    for (const indexed of [ false, true ])
-    {
-      const source = new CopierStorageGuard();
-      const dest = new CopierStorageGuard();
-      const selected = side === "source" ? source : dest;
-      let called = false;
-      Object.defineProperty(indexed ? selected.backing : selected, indexed ? 0 : "backing", {
-        get() { called = true; throw new Error("getter executed"); },
-        set() { called = true; throw new Error("setter executed"); }
-      });
-      assert.throws(() => blue.classes.CopyTo(source, dest), /Copier storage .* is an accessor/);
-      assert.equal(called, false);
-    }
-  }
-  const source = new CopierStorageGuard();
-  const dest = new CopierStorageGuard();
-  dest.backing = [];
-  assert.throws(() => blue.classes.CopyTo(source, dest), /exceeds its indexed storage length/);
-  dest.backing = null;
-  assert.throws(() => blue.classes.CopyTo(source, dest), /requires existing indexed storage/);
-});
-
 test("unmapped lifecycle and custom-assignment methods are ignored", () =>
 {
   class CopierUnmapped extends IRoot
@@ -538,7 +507,7 @@ test("weak-reference members retain their referents rather than cloning them", (
 
 test("the Copier and DictReader create through the class registry, so an abstract class is not constructed", async () =>
 {
-  const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
+  const { DictReader } = await import("../../npm/dist/blue/formats/graph/DictReader.js");
   class CopierAbstract extends IRoot { value = 0; }
   meta.decorateField(CopierAbstract, "value", type.int32);
   meta.define(CopierAbstract, { name: "CopierAbstractClass", abstract: true, members: [

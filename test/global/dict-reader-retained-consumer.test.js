@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import "../../src/blue/index.js";
-import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { CjsCharacterAnimationOffsets } from "../../src/character/model/source/CjsCharacterAnimationOffsets.js";
-import { CjsCharacterAnimationOffset } from "../../src/character/model/source/CjsCharacterAnimationOffset.js";
-import { CjsCharacterPoseTransform } from "../../src/character/model/source/CjsCharacterPoseTransform.js";
-import { EveSOFDataHullSoundEmitter } from "../../src/sof/hull/EveSOFDataHullSoundEmitter.js";
-import { EveSOFDataParameterFloat } from "../../src/sof/shared/EveSOFDataParameterFloat.js";
+import "../../npm/dist/blue/index.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
+import { CjsCharacterAnimationOffsets } from "../../npm/dist/character/model/source/CjsCharacterAnimationOffsets.js";
+import { CjsCharacterAnimationOffset } from "../../npm/dist/character/model/source/CjsCharacterAnimationOffset.js";
+import { CjsCharacterPoseTransform } from "../../npm/dist/character/model/source/CjsCharacterPoseTransform.js";
+import { EveSOFDataHullSoundEmitter } from "../../npm/dist/sof/hull/EveSOFDataHullSoundEmitter.js";
+import { EveSOFDataParameterFloat } from "../../npm/dist/sof/shared/EveSOFDataParameterFloat.js";
 
 test("retained DictReader fills real character plain-record double storage", () =>
 {

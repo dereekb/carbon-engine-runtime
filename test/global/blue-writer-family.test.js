@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as Blue from "../../src/blue/index.js";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import * as Blue from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { Fixture, i32, concat, u16, floats } from "../support/blackFixture.js";
 import { parse } from "yaml";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 
 class WriterFamilyWire extends Blue.IRoot
 {

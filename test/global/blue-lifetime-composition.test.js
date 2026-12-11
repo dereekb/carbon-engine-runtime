@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, CjsBlue } from "../../src/blue/index.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
+import { blue, CjsBlue } from "../../npm/dist/blue/index.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 
 test("Blue composition supplies destruction services without starting the frame pump", () =>
 {

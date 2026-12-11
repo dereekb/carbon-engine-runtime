@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../src/blue/blue.js";
-import { cjs } from "../../src/core/CjsLibrary.js";
+import { blue } from "../../npm/dist/blue/blue.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 
 // The library's Fetch routes: DNA to its SOF door (cjs.sof), anything else to Blue's resource manager, and
 // awaitResources waits through resMan.Watch. Blue itself has no Fetch, as Carbon's has none.

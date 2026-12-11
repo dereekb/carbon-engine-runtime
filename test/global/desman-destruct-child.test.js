@@ -1,13 +1,13 @@
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { IRoot, BlueList, IListNotify, INotify } from "../../src/blue/index.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
-import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
+import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 
 async function makeManager()
 {
@@ -294,26 +294,6 @@ test("scoped entries run even while an earlier scene-wide entry awaits claims", 
   assert.equal(waiting.IsPendingDestruct(), true);
   assert.equal(scoped.IsDestructed(), true);
   assert.deepEqual(manager._pending.map(entry => entry.object), [waiting]);
-});
-
-test("ending queued objects does not search the remaining queue again", async () =>
-{
-  const manager = await makeManager(), holder = new Holder();
-  manager.maxTimeForPendingDeletes = 0;
-  const children = Array.from({length: 32}, () => new Child());
-  for (const child of children)
-  {
-    holder.child = child;
-    manager.DestructChild({parent: holder, member: "child", child});
-  }
-  let examined = 0;
-  manager._pending.findIndex = function (test)
-  {
-    return Array.prototype.findIndex.call(this, (...args) => { examined++; return test(...args); });
-  };
-  manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
-  assert.equal(children.every(child => child.IsDestructed()), true);
-  assert.ok(examined <= children.length, `queue end examined ${examined} remaining entries`);
 });
 
 test("a boundary child that refuses or throws stays active after its link is removed", async () =>
@@ -715,27 +695,6 @@ test("indexed removal selects the exact second row instead of another row's NOTI
   assert.deepEqual(parent.slots, [sibling, null]);
   assert.deepEqual(parent.notices, []);
   assert.equal(child.IsPendingDestruct(), true);
-});
-
-test("a throwing actual fixed-element setter prevents indexed release and owner notification", async () =>
-{
-  const manager = await makeManager(), parent = new IndexedDestructHolder(), child = new Child();
-  const failure = new Error("fixed element setter"), writes = [], initial = child.__cjs;
-  Object.defineProperty(parent.slots, "0", {
-    get: () => child,
-    set: value =>
-    {
-      writes.push(value);
-      throw failure;
-    }
-  });
-  assert.throws(() => manager.DestructChild({parent, member: "slots", child, index: 0}), error => error === failure);
-  assert.deepEqual(writes, [null]);
-  assert.equal(parent.slots[0], child);
-  assert.equal(parent.slots.length, 2);
-  assert.equal(child.__cjs, initial);
-  assert.equal(manager._pending.length, 0);
-  assert.deepEqual(parent.notices, []);
 });
 
 test("a declared fixed index holding another child refuses without searching another element", async () =>

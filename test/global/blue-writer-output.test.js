@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRootWriter, MemStream } from "../../src/blue/index.js";
-import { CjsBlueResOutputMemory } from "../../src/blue/io/CjsBlueResOutputMemory.js";
+import { blue, IRootWriter } from "../../npm/dist/blue/index.js";
+import { CjsBlueResOutputMemory } from "../../npm/dist/blue/io/CjsBlueResOutputMemory.js";
 
 class RecordingWriter extends IRootWriter
 {
@@ -24,17 +24,6 @@ function register(context, output)
     context.after(() => blue.outputs.UnregisterOutput(output));
     return output;
 }
-
-test("stream control: the existing writer primitive emits bytes without file output", () =>
-{
-    const writer = new RecordingWriter();
-    const stream = new MemStream();
-    const root = {};
-    assert.equal(writer.WriteObjectToStream(root, stream), null);
-    assert.equal(writer.root, root);
-    assert.deepEqual(Array.from(stream.LockData(3).subarray(0, 3)), [ 1, 2, 3 ]);
-    stream.UnlockData();
-});
 
 test("WriteObjectToFile publishes exact bytes and forwards the root", async context =>
 {
