@@ -63,12 +63,13 @@ test("an explicit null canvas never contacts either GPU API", async () =>
 
 test("WebGPU claims use the AL catalog and distinguish advertised from enabled features", async () =>
 {
-    const { adapter, device, calls } = gpuAdapter([ "timestamp-query", "texture-compression-bc", "float32-filterable" ]);
+    const { adapter, device, calls } = gpuAdapter([ "shader-f16", "timestamp-query", "texture-compression-bc", "float32-filterable" ]);
     const report = await Tr2PlatformInfo.Detect({ adapter, webgl: false });
     assert.deepEqual(Object.keys(report.adapter.formatClaims), Array.from(TEXTURE_FORMATS.keys()));
-    assert.deepEqual(calls, [ { requiredFeatures: [ "float32-filterable", "texture-compression-bc" ] }, "destroy" ]);
-    assert.equal(report.adapter.features.includes("timestamp-query"), true);
-    assert.equal(report.adapter.enabledFeatures.includes("timestamp-query"), false);
+    assert.deepEqual(calls, [ { requiredFeatures: [ "float32-filterable", "texture-compression-bc", "timestamp-query" ] }, "destroy" ]);
+    assert.equal(report.adapter.features.includes("shader-f16"), true);
+    assert.equal(report.adapter.enabledFeatures.includes("shader-f16"), false, "advertised, not enabled");
+    assert.equal(report.adapter.enabledFeatures.includes("timestamp-query"), true, "enabled for the GPU timers");
     assert.equal(report.adapter.limits.maxTextureDimension2D, 16384);
     assert.equal(report.adapter.deviceLimits.maxTextureDimension2D, 8192);
     assert.deepEqual(report.adapter.formatClaims["bc7-rgba-unorm"], { sample: true, filter: true, render: false, texture3D: false });
@@ -76,7 +77,7 @@ test("WebGPU claims use the AL catalog and distinguish advertised from enabled f
     adapter.features.clear();
     device.limits.maxTextureDimension2D = 1;
     assert.equal(report.adapter.deviceLimits.maxTextureDimension2D, 8192);
-    assert.equal(report.adapter.features.length, 3);
+    assert.equal(report.adapter.features.length, 4);
 });
 
 test("missing BC and float32 filtering claims do not erase core format support", async () =>

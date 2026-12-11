@@ -190,8 +190,9 @@ export class Tr2VideoAdapter extends IRoot
         {
             if (layout.feature && result.features.includes(layout.feature)) requested.add(layout.feature);
         }
+        // timestamp-query is enabled here so the library can request it: the GPU timers refuse without it.
         for (const name of [ "float32-filterable", "texture-compression-bc-sliced-3d", "float32-blendable",
-            "depth-clip-control", "texture-formats-tier2", "texture-compression-unaligned" ])
+            "depth-clip-control", "texture-formats-tier2", "texture-compression-unaligned", "timestamp-query" ])
         {
             if (result.features.includes(name)) requested.add(name);
         }
