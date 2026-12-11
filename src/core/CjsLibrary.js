@@ -10,7 +10,6 @@ import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, CjsTriDeviceResources, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
-import { FORCED_SETTINGS } from "./data/forcedSettings.js";
 import { CjsAudioMan } from "../audio/CjsAudioMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
 // The SOF's index registers its data classes, which its door's reads through resMan create.
@@ -70,7 +69,7 @@ export class CjsLibrary
    */
   sof = new CjsLibrarySOF();
 
-  /** Runs the forced-settings policy and the audio setting on each Blue tick, registered at Initialize. */
+  /** Runs the audio setting on each Blue tick, registered at Initialize. */
   _settingsTicker = new CjsLibrarySettingsTicker(this);
 
   /**
@@ -122,9 +121,8 @@ export class CjsLibrary
     await blue.Initialize();
 
     // WebGL2 has no texture views to sample a composed target as sRGB through, as Carbon and WebGPU do,
-    // so the avatar publishes sRGB copies there. Forced settings hold before the renderer reads them.
+    // so the avatar publishes sRGB copies there.
     blue.settings.SetValue("characterPublishSrgb", this.backend.name === Backend.WEBGL2);
-    this._ApplyForcedSettings();
     Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(this.backend.al);
     trinity.Initialize();
     trinity.SetDevice(new TriDevice());
@@ -173,7 +171,7 @@ export class CjsLibrary
   }
 
   /**
-   * Applies the configuration's sections to their owners, in order: settings (forced values held), the
+   * Applies the configuration's sections to their owners, in order: settings, the
    * resource manager's options and registrations, image handlers, file systems, outputs, callback modules
    * and the callback manager's settings, the effect policy, then the device-resource sweep.
    *
@@ -236,7 +234,7 @@ export class CjsLibrary
         {
           if (!outputs.IsOutputRegistered(value)) outputs.RegisterOutput(value);
         }
-        else if (section === "settings") settings.SetValue(key, FORCED_SETTINGS.has(key) ? FORCED_SETTINGS.get(key).value : value);
+        else if (section === "settings") settings.SetValue(key, value);
         else if (section === "callbackModules") callbackMan.RegisterCallbackModule(key, value);
         // The device-resource lifecycle reads them on its next tick.
         else if (section === "deviceResources" && key === "idleRule") CjsTriDeviceResources.resourceIdleRule = value;
@@ -249,8 +247,7 @@ export class CjsLibrary
    * Whether a registered setting is available, and why not. The UI asks this
    * when it draws a setting: an unavailable one shows disabled with its reason.
    * Ours, with no Carbon counterpart. A value written while a setting is
-   * unavailable is still stored; it only has no effect (or, for a forced
-   * setting, the fixed value is what the engine receives).
+   * unavailable is still stored; it only has no effect.
    *
    * @param {string} name The setting's name.
    * @returns {{available: boolean, reason: string|null}} The availability.
@@ -259,8 +256,6 @@ export class CjsLibrary
   GetSettingAvailability(name)
   {
     const unavailable = reason => ({ available: false, reason });
-    const forced = FORCED_SETTINGS.get(name);
-    if (forced) return unavailable(forced.reason);
     if (name === "audioEnabled") return this.audio.GetEnableAvailability();
     const { backend } = blue.settings.GetSettingInfo(name);
     if (this.backend.name !== null && backend !== null && backend !== this.backend.name) return unavailable(`${BACKEND_CATEGORIES[backend]} only`);
@@ -268,18 +263,7 @@ export class CjsLibrary
   }
 
   /**
-   * Holds forced settings at their fixed values. Ours.
-   * @returns {void}
-   */
-  _ApplyForcedSettings()
-  {
-    const settings = blue.settings;
-    for (const [ name, { value } ] of FORCED_SETTINGS)
-      if (settings.FindSetting(name) && settings.GetValue(name) !== value) settings.SetValue(name, value);
-  }
-
-  /**
-   * Holds forced settings at their fixed values, and has the library's audio follow `audioEnabled`.
+   * Has the library's audio follow `audioEnabled`.
    * Runs on each Blue tick (the settings ticker).
    *
    * @param {boolean} gesture Whether this runs inside a user gesture handler.
@@ -287,7 +271,6 @@ export class CjsLibrary
    */
   _ApplySettingsPolicy(gesture)
   {
-    this._ApplyForcedSettings();
     this.audio.ApplyAudioEnabled(gesture);
   }
 

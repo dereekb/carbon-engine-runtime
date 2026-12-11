@@ -39,8 +39,7 @@ test("the ported settings are registered under Carbon's names", () =>
     "eveSpaceSceneGammaBrightness",
     "eveSpaceSceneDynamicLighting",
     "enablePostProcessDebugging",
-    "eveReflectionSetting",
-    "newBloom"
+    "eveReflectionSetting"
   ])
   {
     assert.notEqual(settings.FindSetting(name), null, name);
@@ -87,24 +86,16 @@ test("the scene stamps its thresholds from the settings, over the upscaling amou
   }
 });
 
-test("a new post-process renderer takes the newBloom setting (cpp:525)", () =>
+test("newBloom is not a setting, and a new post-process renderer takes the old bloom (cpp:525)", () =>
 {
-  settings.SetValue("newBloom", false);
-  try
-  {
-    assert.equal(new Tr2PostProcessRenderer().useNewBloom, false);
-  }
-  finally
-  {
-    settings.SetValue("newBloom", true);
-  }
-  assert.equal(new Tr2PostProcessRenderer().useNewBloom, true);
+  // EVE's shaders support only the old bloom, so it cannot be turned on (cppctamber, 2026-12-12).
+  assert.equal(settings.FindSetting("newBloom"), null);
+  assert.equal(new Tr2PostProcessRenderer().useNewBloom, false);
 });
 
 test("the registry records when a change applies, and a setting's enum", () =>
 {
   assert.equal(settings.GetSettingInfo("eveSpaceSceneDynamicLighting").applies, SettingApplies.ALWAYS);
-  assert.equal(settings.GetSettingInfo("newBloom").applies, SettingApplies.CREATE, "copied at construction (cpp:525)");
   assert.equal(settings.GetSettingInfo("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, blue.settings.eveReflectionSetting);
 });
 
@@ -123,7 +114,6 @@ test("only approved extension names are exempt from Carbon setting-name checks",
   assert.equal(webgpu.backend, SettingBackend.WEBGPU);
   assert.equal(settings.GetValue("webgl2LightAveraging"), webgl2.enum.APPROXIMATION);
   assert.equal(settings.GetValue("webgpuLightAveraging"), webgpu.enum.COMPUTE);
-  assert.equal(settings.GetSettingInfo("newBloom").category, SettingCategory.POST_PROCESSING);
   assert.equal(settings.FindSetting("characterTextureQuality").owner, CjsCharacterTextureRoles);
   assert.equal(settings.GetSettingInfo("characterTextureQuality").applies, SettingApplies.CREATE);
   assert.equal(settings.GetValue("characterTextureQuality"), "4k");

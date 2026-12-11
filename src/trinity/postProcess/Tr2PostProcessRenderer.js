@@ -12,7 +12,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // only when the scene's Tr2PostProcess2 enables that effect, so a scene
 // without them runs the chain end to end: copy, sharpening, tonemapping.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { type, SettingCategory, SettingApplies } from "#schema";
+import { type } from "#schema";
 import { BloomDebugMode, Quality } from "../generated/postProcess/enums.js";
 import { blue } from "#blue";
 import { num } from "#math/num";
@@ -1706,13 +1706,13 @@ export class Tr2PostProcessRenderer extends IRoot
   }
 
 
-  /** g_newBloom ("newBloom", cpp:23-24): the bloom a new renderer starts with. */
-  @be.setting({
-    name: "newBloom",
-    category: SettingCategory.POST_PROCESSING,
-    applies: SettingApplies.CREATE
-  })
-  static newBloom = true;
+  /**
+   * g_newBloom (cpp:23-24): the bloom a new renderer starts with.
+   *
+   * @adapted Carbon's is the setting "newBloom", default true; ours is fixed false and not a setting, because EVE's
+   *   shaders support only the old bloom (cppctamber, 2026-12-06; the setting removed 2026-12-12).
+   */
+  static newBloom = false;
 
   // CARBON'S ANONYMOUS-NAMESPACE HELPERS (cpp:31-150, 301-509).
 

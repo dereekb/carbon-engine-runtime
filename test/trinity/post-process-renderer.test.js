@@ -284,6 +284,8 @@ test("new bloom downsamples through six steps, upsamples back, and leaves nothin
 
   const { postProcess, held, heldAfter, context, destination } = runWith({ bloom }, renderer =>
   {
+    // The new bloom is Carbon's, ported, though our renderers start without it (Tr2PostProcessRenderer.newBloom).
+    renderer.useNewBloom = true;
     const original = Tr2PostProcessRenderer.drawInto;
     Tr2PostProcessRenderer.drawInto = (dest, loadAction, effect, ...rest) =>
     {

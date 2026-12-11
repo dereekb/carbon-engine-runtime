@@ -2,8 +2,8 @@ import { meta } from "#schema";
 import { IBlueEvents } from "../blue/interfaces/IBlueEvents.js";
 
 /**
- * Ours: runs CjsLibrary's settings policy on each Blue tick (forced settings,
- * and starting or stopping attached audio to follow `audioEnabled`). Carbon
+ * Ours: runs CjsLibrary's settings policy on each Blue tick (starting or stopping
+ * attached audio to follow `audioEnabled`). Carbon
  * has no counterpart; its settings are plain globals read where used.
  */
 export class CjsLibrarySettingsTicker extends IBlueEvents

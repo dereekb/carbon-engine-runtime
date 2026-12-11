@@ -6,7 +6,7 @@ import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendS
 import { CjsAudioMan } from "../../../npm/dist/audio/CjsAudioMan.js";
 import { AudGameObjResource } from "../../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
-import { Tr2Renderer } from "../../../npm/dist/trinity/index.js";
+import { Tr2PostProcessRenderer, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 // Registers the backend-categorised settings (webgpuMaxBufferSize, webgl2LightAveraging).
@@ -65,17 +65,13 @@ function RealizeAs(t, name)
   });
 }
 
-test("newBloom is unavailable and held off, whatever is requested or written", async t =>
+test("newBloom is not a setting: the new bloom is off, as EVE's shaders support only the old one", async t =>
 {
   const library = cjs;
   t.after(() => library.Shutdown());
-  await library.Initialize({ settings: { newBloom: true } });
-  const settings = Tr2Renderer.getSettings();
-  assert.deepEqual(library.GetSettingAvailability("newBloom"), { available: false, reason: "EVE's shaders support only the old bloom" });
-  assert.equal(settings.GetValue("newBloom"), false);
-  settings.SetValue("newBloom", true);
-  library._settingsTicker.OnTick(0, 0, null);
-  assert.equal(settings.GetValue("newBloom"), false);
+  await library.Initialize();
+  assert.equal(library.settings.FindSetting("newBloom"), null);
+  assert.equal(Tr2PostProcessRenderer.newBloom, false);
 });
 
 test("audioEnabled is off by default and available with Web Audio; the library's audio always exists", async t =>
