@@ -17,7 +17,7 @@ import {
     parseGraphStaticWwiseCompressor,
     parseGraphStaticParametricEq,
     parseGraphStaticWwiseDelay,
-    parseGraphStaticWwiseFlanger,
+    parseStaticWwiseFlangerBytes,
     parseGraphStaticWwiseGuitarDistortion,
     parseGraphStaticWwiseMatrixReverb,
     parseGraphStaticWwiseRoomVerb,
@@ -30,7 +30,7 @@ import {
     parseStaticWwiseMatrixReverbBytes,
     parseStaticWwiseRoomVerbBytes,
     parseStaticWwiseTremoloBytes,
-} from "../../../src/audio/internal/busEffects.js";
+} from "../../../npm/dist/audio/internal/busEffects.js";
 
 function Effect(overrides = {})
 {
@@ -411,14 +411,6 @@ function FlangerBytes({
     view.setUint8(57, processCenter);
     view.setUint8(58, processLfe);
     return bytes;
-}
-
-function GraphFlanger(bytes = FlangerBytes())
-{
-    const effect = GraphEffect(bytes);
-
-    effect.pluginId = 0x007d0003;
-    return effect;
 }
 
 function TremoloBytes({
@@ -1010,10 +1002,9 @@ test("normalizes source Peak Limiters and reuses the opt-in dynamics stage", () 
 
 test("decodes and realizes only the opted-in static Wwise Flanger subset", () =>
 {
-    const decoded = parseGraphStaticWwiseFlanger(
-        GraphFlanger(),
-        "2906410516",
-        0,
+    const decoded = parseStaticWwiseFlangerBytes(
+        FlangerBytes(),
+        { effectId: "2906410516", slotIndex: 0 },
     );
     const normalized = normalizeStaticSourceEffectChain(
         [ decoded ],
@@ -1097,16 +1088,15 @@ test("validates Flanger policy, exact shape, and fixed-delay LFO omission", () =
         { processLfe: 2 },
     ])
     {
-        assert.throws(() => parseGraphStaticWwiseFlanger(
-            GraphFlanger(FlangerBytes(parameters)),
-            "900",
-            0,
+        assert.throws(() => parseStaticWwiseFlangerBytes(
+            FlangerBytes(parameters),
+            { effectId: "900", slotIndex: 0 },
         ));
     }
 
-    const fixed = parseGraphStaticWwiseFlanger(GraphFlanger(FlangerBytes({
+    const fixed = parseStaticWwiseFlangerBytes(FlangerBytes({
         lfoEnabled: 0,
-    })), "290827855", 0);
+    }), { effectId: "290827855", slotIndex: 0 });
     const context = Context();
 
     delete context.createOscillator;
@@ -1118,10 +1108,9 @@ test("validates Flanger policy, exact shape, and fixed-delay LFO omission", () =
 
 test("realizes built-in-distance Flanger wet and dry mix live", () =>
 {
-    const decoded = parseGraphStaticWwiseFlanger(
-        GraphFlanger(FlangerBytes({ wetDryMixPercent: 25 })),
-        "2280646043",
-        0,
+    const decoded = parseStaticWwiseFlangerBytes(
+        FlangerBytes({ wetDryMixPercent: 25 }),
+        { effectId: "2280646043", slotIndex: 0 },
     );
     const dynamic = normalizeStaticSourceEffectChain([ {
         ...decoded,
