@@ -29,7 +29,6 @@ import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { IsSolidColorTexturePath, RasterizeSolidColor } from "../procedural/solidColorTexture.js";
 import { Tr2Event } from "#trinity/core/Tr2Event";
 import { ITriTextureRes } from "./ITriTextureRes.js";
-import { TriSettingsRegistrar } from "../../core/TriSettingsRegistrar.js";
 import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
 import {
   resourceBoundaryError,
@@ -267,9 +266,14 @@ export class TriTextureRes extends BlueAsyncRes
 
 
   /**
-   * Optional DDS worker encoding for subsequent immutable sampled texture loads: the
-   * "compressUncompressedTextures" setting, registered after the class (a resource class carries no decorators).
+   * Ours: optional DDS worker encoding for subsequent immutable sampled texture loads: the
+   * "compressUncompressedTextures" setting, which Carbon does not have.
    */
+  @meta.setting({
+    name: "compressUncompressedTextures",
+    category: SettingCategory.TEXTURES,
+    applies: SettingApplies.LOAD
+  })
   static compressUncompressedTextures = true;
 
   /** Diagnostic for the currently published bitmap's optional load compression. */
@@ -1342,10 +1346,3 @@ be.define({
 // Its interface map in Carbon's order (TriTextureRes_Blue.cpp:138-142; the class's own line is the define above).
 // Carbon: TriTextureRes::ExposeToBlue (trinity/trinity/Resources/TriTextureRes_Blue.cpp:318).
 // Carbon maps these in TriTextureRes_Blue.cpp:227-229 although BlueAsyncRes (BlueAsyncRes) declares them.
-
-// A resource class carries no decorators, so its setting registers here.
-new TriSettingsRegistrar(TriTextureRes, "compressUncompressedTextures", {
-  name: "compressUncompressedTextures",
-  category: SettingCategory.TEXTURES,
-  applies: SettingApplies.LOAD
-});
