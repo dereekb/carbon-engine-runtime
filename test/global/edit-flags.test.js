@@ -4,7 +4,7 @@ import { type, meta, be } from "#schema";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { blue } from "../../src/blue/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo);
 
@@ -61,7 +61,8 @@ test("access and persistence flags retain independent meanings", () =>
   meta.decorateField(Record, "hidden", type.int32);
   meta.decorateField(Record, "computed", type.int32);
   meta.decorateField(Record, "writable", type.int32);
-  meta.define(Record, { name: `EditPersistenceProbe${serial++}`, members: [
+  const name = `EditPersistenceProbe${serial++}`;
+  meta.define(Record, { name, members: [
     [ be.ATTR, "stored", be.PERSIST ],
     [ be.ATTR, "legacy", be.READ | be.RPERSIST ],
     [ be.ATTR, "combined", be.PERSIST | be.RPERSIST ],
@@ -70,16 +71,15 @@ test("access and persistence flags retain independent meanings", () =>
     [ be.ATTR, "writable", be.WRITE ]
   ] });
   const object = new Record();
-  CjsGraph.set(object, { stored: 1, legacy: 2, combined: 3, hidden: 4, computed: 99, writable: 5 });
-  assert.equal(object.legacy, 2);
+  // Values write PERSIST rows only: the READ|RPERSIST and WRITE members are left as they were.
+  blue.classes.graph.SetValues(object, { stored: 1, legacy: 2, combined: 3, hidden: 4, computed: 99, writable: 5 });
+  assert.equal(object.legacy, 0);
   assert.equal(object.computed, 7);
-  assert.equal(object.writable, 5);
-  const saved = CjsGraph.get(object, { full: true, persistOnly: true });
-  assert.deepEqual(saved, { stored: 1, combined: 3, hidden: 4 });
-  // The existing unfiltered values view is not BluePyWrap property access.
-  assert.equal(CjsGraph.get(object, { full: true, persistOnly: false }).legacy, 2);
+  assert.equal(object.writable, 0);
+  const saved = blue.classes.graph.GetValues(object);
+  assert.deepEqual(saved, { _type: name, stored: 1, combined: 3, hidden: 4 });
   const copy = new Record();
-  CjsGraph.set(copy, saved);
+  blue.classes.graph.SetValues(copy, saved);
   assert.equal(copy.legacy, 0);
   assert.equal(copy.stored, 1);
 });

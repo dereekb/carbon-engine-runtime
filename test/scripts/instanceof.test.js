@@ -9,9 +9,6 @@ test("only DynamicCast's native check is exempt, not other methods or files", ()
     assert.deepEqual(findOwnedInstanceof(source, file), [ "Contract" ]);
     assert.deepEqual(findOwnedInstanceof(source, "/runtime/src/blue/exposure/Other.js"), [ "Contract", "Contract" ]);
     assert.deepEqual(findOwnedInstanceof(source.replace("class BlueClasses", "class Other"), file), [ "Contract", "Contract" ]);
-    const graph = "class CjsGraph { static cast(value, Contract) { return value instanceof Contract; } cast(value, Contract) { return value instanceof Contract; } }";
-    assert.deepEqual(findOwnedInstanceof(graph, "/runtime/src/global/graph/CjsGraph.js"), [ "Contract" ], "the deprecated static cast only");
-    assert.deepEqual(findOwnedInstanceof(source, "/runtime/src/global/graph/CjsGraph.js"), [ "Contract", "Contract" ]);
 });
 
 for (const [source, expected] of [

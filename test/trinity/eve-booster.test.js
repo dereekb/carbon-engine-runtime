@@ -9,7 +9,6 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import {
   EveBoosterSet2,
@@ -128,7 +127,9 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   boosters.SetValues({ glowScale: 2.5 });
   assert.equal(glows.sprites.length, 6);
 
-  CjsGraph.set(boosters, { flareLodEnabled: false });
+  // flareLodEnabled is READWRITE | NOTIFY without PERSIST: values never carry it, so it is set and told directly.
+  boosters.flareLodEnabled = false;
+  boosters.OnModified("flareLodEnabled");
   assert.equal(glows.sprites.length, 6);
 
   const dataSnapshot = boosters.GetBoosterData();
@@ -150,7 +151,8 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   boosters._boosterBoundingSphere.set(savedSphere);
 
   // Values carry the booster and trail records; a set built from them derives
-  // the same flares, bounds and max size as the set Add built.
+  // the same flares, bounds and max size as the set Add built. trailData is ours with PERSISTONLY
+  // (non-carbon-extensions.md): the values carry it, and a trail set built from them reads it back.
   const values = boosters.GetValues();
   assert.equal(values._singleBoosters.length, 2);
   assert.equal(values.trails.trailData.length, 1);
@@ -159,11 +161,6 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   assert.equal(restored.glows.sprites.length, 6);
   assert.deepEqual(restored.trails.GetTrailData(), trails.GetTrailData());
   assert.equal(restored.maxSize, boosters.maxSize);
-  // trailData is ours with PERSISTONLY (non-carbon-extensions.md): the default values carry it too, and a trail set built
-  // from them reads it back.
-  const defaultValues = CjsGraph.get(boosters, { full: true, persistOnly: false });
-  assert.equal(defaultValues.trails.trailData.length, 1, "default values carry trailData");
-  assert.deepEqual(CjsGraph.from("EveBoosterSet2", defaultValues).trails.GetTrailData(), trails.GetTrailData());
   assertVecNear(restored._boosterBoundingSphere.subarray(0, 3), boosters._boosterBoundingSphere.subarray(0, 3));
   assert.equal(restored._boosterBoundingSphere[3], boosters._boosterBoundingSphere[3]);
   // m_trailsStaticOffsets is one array; each element persists under its own name (EveBoosterSet2_Blue.cpp:136-140), and
@@ -208,7 +205,7 @@ test("EveBoosterSet2Renderable follows Carbon intensity damping and owner update
   boosters.Update(1, 0, mat4.create(), 0, [0, 0, 0], [0, 0, 0, 1], 1);
   assert.equal(boosters.GetBoosterIntensity__Index(1), 1.25);
   assert.equal(boosters.Initialize(), true);
-  assert.doesNotThrow(() => JSON.stringify(CjsGraph.get(boosters, { full: true, persistOnly: false })));
+  assert.doesNotThrow(() => JSON.stringify(boosters.GetValues({ target: "json" })));
 });
 
 test("EveBoosterSet2Renderable maintains Carbon trail spline CPU data", () =>

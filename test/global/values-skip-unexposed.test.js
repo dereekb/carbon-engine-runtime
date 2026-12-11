@@ -1,7 +1,6 @@
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2PointLight } from "../../npm/dist/trinity/index.js";
 
 
@@ -21,6 +20,5 @@ test("a wrong-typed member fails the read with Carbon's DictReader message", () 
 
 test("graph construction rejects unknown or wrong-typed values", () =>
 {
-  assert.throws(() => CjsGraph.from("Tr2PointLight", olderLight), /Unknown graph member: Tr2PointLight.startTime/);
   assert.throws(() => Tr2PointLight.from({ radius: "far" }), /radius refuses far/);
 });

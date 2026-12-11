@@ -11,9 +11,10 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../src/global/graph/index.js";
+import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
 import { exposure as be } from "#be";
 const { memberRows, rowsOf } = classRows(ClassInfo);
+const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
 // notOwned is a row ownership fact; the native type remains IROOTPTR.
 // Reading, writing, copying and Carbon Find retain the same ref behavior.
@@ -144,8 +145,8 @@ test("our recursive walks skip notOwned even when ref edges are explicitly selec
 
   const matchClass = info => info.ctor === RefWeakLeaf;
   const reachable = [ "embed", "ref" ];
-  const owned = CjsGraph.compileSelection({ matchClass });
-  const all = CjsGraph.compileSelection({ matchClass, edges: reachable });
+  const owned = { mask: ALL, match: matchClass };
+  const all = { mask: ALL, edges: reachable, match: matchClass };
   const walk = root =>
   {
     const visited = [];
@@ -165,10 +166,10 @@ test("our recursive walks skip notOwned even when ref edges are explicitly selec
   assert.deepEqual(Select(unownedHolder, all), []);
 });
 
-/** The objects a plan matches, through select. */
-function Select(root, selection)
+/** The objects a plan matches, through a plan walk. */
+function Select(root, plan)
 {
   const found = [];
-  CjsGraph.select(root, selection, object => { found.push(object); });
+  blue.traversal.Walk(root, new CjsBlueTraversalPlan({ ...plan, visit: object => { found.push(object); } }));
   return found;
 }

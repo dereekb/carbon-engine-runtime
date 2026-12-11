@@ -50,7 +50,7 @@ test("ClassInfo can populate and compile with imports of the define and Graph fo
   const moduleURL = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
   const loader = `export async function resolve(specifier, context, next) {
     const resolved = await next(specifier, context);
-    if (/CjsGraph|blueexposure[/]define[.]js|compileClassInfo/.test(resolved.url)) throw new Error('forbidden dependency: ' + resolved.url);
+    if (/blueexposure[/]define[.]js|compileClassInfo/.test(resolved.url)) throw new Error('forbidden dependency: ' + resolved.url);
     return resolved;
   }`;
   const bootstrap = `import { register } from 'node:module'; register(${JSON.stringify("data:text/javascript," + encodeURIComponent(loader))});`;

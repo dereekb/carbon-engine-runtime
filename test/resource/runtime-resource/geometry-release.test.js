@@ -8,7 +8,13 @@ import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/ind
 import { CjsCmfFormat } from "../../../npm/dist/resource/formats/cmf/CjsCmfFormat.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+
+/** Runs each level's _Destructor, most derived first, as C++ destruction does (RootRefLock::FinalDelete). Nothing else. */
+function RunDestructors(object)
+{
+  for (const destructor of ClassInfo.exposeToBlue(object.constructor).compiled.teardown.destructors) destructor.call(object);
+}
 
 // One triangle is enough: the raycaster only has to build, not hit anything.
 function loadedGeometry()
@@ -141,7 +147,7 @@ test("destruction frees the payload and raycaster twice over without announcing 
   const announce = t.mock.method(res, "_NotifyReleaseCachedData");
   for (let repeat = 0; repeat < 2; repeat++)
   {
-    CjsGraph.finalDelete(res);
+    RunDestructors(res);
     assert.equal(res.GetCMFData(), null);
     assert.equal(res.IsRayCasterReady(), false);
     assert.equal(res.IsGood(), false);

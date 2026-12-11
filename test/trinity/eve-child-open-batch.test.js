@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 // Covers the open-batch ports: the Tr2DeviceResource base on the booster,
 // haze and turret sets; the ITr2VolumetricRenderable and ITr2PostProcessOwner
@@ -253,7 +252,8 @@ test("BehaviorGroupBooster.OnModified registers a newly set flare effect (cpp:14
 {
   const booster = new BehaviorGroupBooster();
   const halo = hashedEffect(910011);
-  CjsGraph.set(booster, { haloFlareEffect: halo });
+  booster.haloFlareEffect = halo;
+  booster.OnModified("haloFlareEffect");
   assert.equal(booster._haloFlareHash, 910011);
   assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(910011).effect, halo);
 });

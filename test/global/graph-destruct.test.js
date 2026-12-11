@@ -1,11 +1,8 @@
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
 import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
-import { getGraphClassInfo } from "../../src/global/graph/graphClassInfo.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { blue } from "../../src/blue/index.js";
 
@@ -137,11 +134,12 @@ test("a root has no state until the graph is asked, and IsDestructed reads it wi
   assert.equal(object.IsDestructed(), false);
   assert.equal(object.__cjs, null);
 
-  const state = CjsGraph.getState(object);
+  const state = object.__cjs ??= new CjsGraphState();
   assert.equal(state.constructor, CjsGraphState);
   assert.equal(object.__cjs, state);
-  assert.equal(CjsGraph.getState(object), state, "one state per object");
   assert.deepEqual({ ...state }, { state: CjsGraphState.State.ACTIVE, prepared: false, guid: 0, weak: null, wrapper: null, walkCost: 0 });
+  object.GetGuid();
+  assert.equal(object.__cjs, state, "one state per object");
   assert.deepEqual(CjsGraphState.State, { INDESTRUCTIBLE: -1, ACTIVE: 0, PENDING: 1, DESTRUCTED: 2 });
   assert.equal(object.IsDestructed(), false);
 
@@ -169,14 +167,13 @@ test("the runner calls each level's destructor once, derived first, and no OnDes
   meta.define({ name: "RunnerD", inherit: [ B, C ] })(D);
 
   const object = new D();
-  CjsGraph.finalDelete(object);
+  blue.desMan.FinalDelete(object);
   assert.deepEqual(calls, [ "~D", "~C", [ "~A", D, 0 ] ]);
-  assert.equal(object.__cjs, null, "the runner creates and sets no state");
-  assert.equal(object.IsDestructed(), false);
+  assert.equal(object.__cjs.state, CjsGraphState.State.DESTRUCTED);
+  assert.equal(object.IsDestructed(), true);
 
-  CjsGraph.finalDelete(object);
-  assert.equal(calls.length, 6, "the runner keeps no record of having run");
-  assert.doesNotThrow(() => CjsGraph.finalDelete({}), "an object whose class has no record has no destructor to run");
+  assert.equal(blue.desMan.FinalDelete(object), false);
+  assert.equal(calls.length, 3, "the runner runs once");
 });
 
 test("Destruct runs OnDestruct once with the arguments, then every level's destructor with none", () =>
@@ -198,35 +195,8 @@ test("Destruct runs OnDestruct once with the arguments, then every level's destr
   Plain.prototype._Destructor = function () { calls.push("~Plain"); };
   meta.define({ name: "ChainPlain" })(Plain);
   calls.length = 0;
-  CjsGraph.destruct(new Plain(), 7);
+  blue.desMan._End(new Plain(), 7);
   assert.deepEqual(calls, [ "~Plain" ]);
-});
-
-test("a destructor is a function or null, and a lifetime record keeps it", () =>
-{
-  const calls = [];
-  class Owner {} class Late {}
-  assert.throws(() => CjsGraph.defineLifetime(Owner, { name: "DestructorOwner", destructor: true }), /destructor must be a function or null/);
-
-  const destructor = function() { calls.push("~Owner"); };
-  const info = CjsGraph.defineLifetime(Owner, { name: "DestructorOwner", destructor });
-  assert.equal(CjsGraph.defineLifetime(Owner, { name: "DestructorOwner", destructor }), info);
-  CjsGraph.finalDelete(new Owner());
-
-  // A destructor that arrives later replaces the cached levels.
-  CjsGraph.defineLifetime(Late, { name: "DestructorLate" });
-  const late = new Late();
-  CjsGraph.finalDelete(late);
-  CjsGraph.defineLifetime(Late, { name: "DestructorLate", bases: [ Owner ], destructor() { calls.push("~Late"); } });
-  CjsGraph.finalDelete(late);
-  assert.deepEqual(calls, [ "~Owner", "~Late", "~Owner" ]);
-});
-
-test("an object with no __cjs field is not destructed, and asking adds nothing to it", () =>
-{
-  const plain = Object.seal({ value: 1 });
-  assert.equal(CjsGraph.isDestructed(plain), false);
-  assert.equal(Object.hasOwn(plain, "__cjs"), false);
 });
 
 test("diamond and repeated base declarations put every derived hook before shared ancestors", () =>
@@ -270,8 +240,6 @@ test("malformed ancestry fails when the record compiles; malformed definitions f
   meta.define({ name: "DestructCycleB", inherit: [ A ] })(B);
   assert.throws(() => blue.desMan.FinalDelete(new A()), /cycle/i);
   assert.throws(() => blue.desMan.FinalDelete(new B()), /cycle/i);
-
-  assert.throws(() => CjsGraph.defineLifetime(B, { onDestruct: null }), /not a definition key/);
 });
 
 test("lifetime no longer requires or accepts a capability declaration", () =>
@@ -294,17 +262,6 @@ test("hook errors propagate without releasing an undeclared field", () =>
   const object = new Broken();
   assert.throws(() => blue.desMan.FinalDelete(object), /hook failure/);
   assert.deepEqual(object.held, { value: 1 });
-});
-
-test("a lifetime-only record is no class the graph walks", () =>
-{
-  const calls = [];
-  class Owner { value = 3; }
-  CjsGraph.defineLifetime(Owner, { name: "LifetimeOnly", destructor() { calls.push(this.value); } });
-  assert.equal(ClassInfo.getData(Owner).exposed, false);
-  assert.throws(() => getGraphClassInfo(Owner), /Unknown graph class/);
-  CjsGraph.finalDelete(new Owner());
-  assert.deepEqual(calls, [ 3 ]);
 });
 
 test("Destruct leaves an INDESTRUCTIBLE object alone and ends a PENDING one", () =>

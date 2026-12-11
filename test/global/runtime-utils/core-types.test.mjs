@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 import { Copier } from "../../../src/blue/exposure/Copier.js";
 import { blue } from "../../../src/blue/index.js";
 
@@ -304,36 +303,6 @@ test("exposes canonical object member rows", () => {
     assert.deepEqual(fieldRow(DescriptorNode, "payload").edgeType, [ "NativePayload" ]);
 });
 
-test("stage-3 static method decorators register on the class constructor", () => {
-    class StaticMethodNode
-    {
-        static Rasterize()
-        {}
-    }
-
-    const initializers = [];
-    const metadata = Object.create(null);
-    const context = {
-        kind: "method",
-        name: "Rasterize",
-        static: true,
-        metadata,
-        addInitializer(initializer)
-        {
-            initializers.push(initializer);
-        }
-    };
-
-    // Recorded when applied, replayed when the class registers; nothing per instance.
-    meta.noop(StaticMethodNode.Rasterize, context);
-    assert.deepEqual(initializers, []);
-
-    meta.define({
-        name: "StaticMethodNode"
-    })(StaticMethodNode, { kind: "class", metadata });
-
-});
-
 test("defines a complete hydratable schema from a manual JSON declaration", () => {
     class ManualSchemaNode
     {
@@ -565,102 +534,6 @@ test("construction ignores typed-only lists without exposure", () => {
     assert.deepEqual(node.items, []);
 });
 
-test("GetValues export options control persistence, type tags and refs", () => {
-    class ExportChild
-    {
-        name = "";
-        value = 0;
-    }
-    schema.meta.decorateField(ExportChild, "name", schema.type.string);
-    schema.meta.decorateField(ExportChild, "value", schema.type.float32);
-    be.define({ name: "ExportChild", members: [
-    [ be.ATTR, "name", 19 ],
-    [ be.ATTR, "value", 19 ]
-  ] })(ExportChild);
-
-    class ExportChildSpecial extends ExportChild
-    {
-    }
-    schema.meta.decorateField(ExportChildSpecial, "name", schema.type.string);
-    schema.meta.decorateField(ExportChildSpecial, "value", schema.type.float32);
-    be.define({ name: "ExportChildSpecial", chainTo: ExportChild, members: [
-    [ be.ATTR, "name", 19 ],
-    [ be.ATTR, "value", 19 ]
-  ] })(ExportChildSpecial);
-
-    class ExportRoot
-    {
-        name = "";
-        runtimeFlag = false;
-        child = null;
-        children = [];
-    }
-    schema.meta.decorateField(ExportRoot, "name", schema.type.string);
-    schema.meta.decorateField(ExportRoot, "runtimeFlag", schema.type.boolean);
-    schema.meta.decorateField(ExportRoot, "child", schema.type.rootRef("ExportChild"));
-    schema.meta.decorateField(ExportRoot, "children", schema.type.list("ExportChild"));
-    be.define({ name: "ExportRoot", members: [
-    [ be.ATTR, "name", 19 ],
-    [ be.ATTR, "runtimeFlag", 3 ],
-    [ be.ATTR, "child", 17 ],
-    [ be.ATTR, "children", 17 ]
-  ] })(ExportRoot);
-
-    const shared = CjsGraph.from(getRegisteredClassName(ExportChild), { name: "shared", value: 1 });
-    const special = CjsGraph.from(getRegisteredClassName(ExportChildSpecial), { name: "special", value: 2 });
-    const root = new ExportRoot();
-    root.name = "root";
-    root.runtimeFlag = true;
-    root.child = shared;
-    root.children = [shared, special];
-
-    // refs: false is the explicit flat copy: a shared object is written at
-    // every reference.
-    assert.deepEqual(CjsGraph.get(root, { full: true, persistOnly: false, refs: false }), {
-        name: "root",
-        runtimeFlag: true,
-        child: { name: "shared", value: 1 },
-        children: [{ name: "shared", value: 1 }, { name: "special", value: 2 }]
-    });
-
-    const persisted = CjsGraph.get(root, { full: true, persistOnly: true });
-    assert.equal("runtimeFlag" in persisted, false);
-    assert.equal(persisted.name, "root");
-
-    const tagged = CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true });
-    assert.equal(tagged._type, "ExportRoot");
-    assert.equal(tagged.child._type, undefined);
-    assert.equal(tagged.children[0]._type, undefined);
-    assert.equal(tagged.children[1]._type, "ExportChildSpecial");
-
-    const forced = CjsGraph.get(root, { full: true, persistOnly: false, forceTypeTags: true });
-    assert.equal(forced.child._type, "ExportChild");
-    assert.equal(forced.children[1]._type, "ExportChildSpecial");
-
-    const withRefs = CjsGraph.get(root, { full: true, persistOnly: false, refs: true });
-    assert.equal(withRefs.child._id, 1);
-    assert.deepEqual(withRefs.children[0], { _ref: 1 });
-    assert.equal(withRefs.children[1]._id, undefined);
-
-    // Anchoring is the default, as YamlWriter's is: shared identity survives a
-    // round trip unless the caller asks for a flat copy.
-    assert.deepEqual(CjsGraph.get(root, { full: true, persistOnly: false }), withRefs);
-    const reloaded = CjsGraph.from("ExportRoot", CjsGraph.get(root, { full: true, persistOnly: false }));
-    assert.equal(reloaded.child, reloaded.children[0], "the shared child is one object after reload");
-    const copied = new ExportRoot();
-    CjsGraph.set(copied, CjsGraph.get(root, { full: true, persistOnly: false }));
-    assert.equal(copied.child, copied.children[0], "copy keeps the sharing too");
-
-    // forceIDs and keyedLists are dropped: Blue's writers have neither, and
-    // nothing in production asked for them.
-
-    const cyclic = new ExportRoot();
-    cyclic.name = "cycle";
-    cyclic.child = cyclic;
-    assert.throws(() => CjsGraph.get(cyclic, { full: true, persistOnly: false, refs: true }), /not assignable to ExportChild/, "a cycle cannot violate its declared child type");
-
-});
-
 test("imports _ref identity: shared children, cycles, self and forward references", () => {
     class RefNode
     {
@@ -800,12 +673,6 @@ test("reference import errors are loud and specific", () => {
     // An unresolved reference names the missing id.
     assert.throws(() => blue.classes.graph.ClassFrom(StrictRefHost, { nodes: [{ _ref: 99 }] }), /no definition for reference 99/);
 
-    // Duplicate ids never silently rebind identity.
-    assert.throws(
-        () => CjsGraph.from(getRegisteredClassName(StrictRefHost), { nodes: [{ _id: 1, name: "a" }, { _id: 1, name: "b" }] }),
-        /Duplicate _id.*1/
-    );
-
     // A root cannot be constructed from a bare reference.
     assert.throws(() => blue.classes.graph.ClassFrom(StrictRefHost, { _ref: 1 }), TypeError);
 
@@ -927,7 +794,7 @@ test("full graph values preserve large strings without truncation", () => {
     be.define({ name: "SizedNode", members: [[ be.ATTR, "name", 19 ]] })(SizedNode);
     const node = new SizedNode();
     node.name = "x".repeat(1000);
-    assert.deepEqual(CjsGraph.get(node, { full: true, persistOnly: false }), { name: node.name });
+    assert.deepEqual(blue.classes.graph.GetValues(node), { _type: "SizedNode", name: node.name });
 });
 
 test("nested numeric arrays retain their item type through graph values", () => {

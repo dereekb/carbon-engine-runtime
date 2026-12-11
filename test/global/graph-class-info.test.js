@@ -1,11 +1,10 @@
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { GraphOperation, VARTYPE } from "../../src/global/blueexposure/graphTraits.js";
+import { VARTYPE } from "../../src/global/blueexposure/graphTraits.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { blue } from "../../src/blue/index.js";
@@ -77,7 +76,6 @@ test("type closures are independent of values and lifetime, and distinguish base
   assert.equal(info.compiled.bases.includes(Mapped), false);
   assert.equal(info.lifetime, null);
   assert.deepEqual(info.compiled.members, []);
-  assert.equal(CjsGraph.hasLifetime(Derived), false);
 });
 
 test("transitive secondary bases and native intermediates compile without lifetime work", () =>
@@ -98,23 +96,6 @@ test("transitive secondary bases and native intermediates compile without lifeti
   ClassInfo.rebuild();
   assert.deepEqual(child.compiled.bases, [ Intermediate, Parent, First ]);
   assert.deepEqual(secondary.compiled.bases, [ Intermediate, Parent, First ]);
-});
-
-test("diamonds flatten once while direct lifetime base order stays intact", () =>
-{
-  class Shared {}
-  class Left extends Shared {}
-  class Right extends Shared {}
-  class Diamond {}
-  new ClassInfo(Shared, { name: "GraphDiamondShared" });
-  new ClassInfo(Left, { name: "GraphDiamondLeft" });
-  new ClassInfo(Right, { name: "GraphDiamondRight" });
-  new ClassInfo(Diamond, { name: "GraphDiamond" });
-  CjsGraph.defineLifetime(Diamond, { bases: [ Left, Right ] });
-  ClassInfo.rebuild();
-  const info = ClassInfo.getData(Diamond);
-  assert.deepEqual(info.compiled.bases, [ Left, Shared, Right ]);
-  assert.deepEqual(info.lifetime.bases, [ Left, Right ]);
 });
 
 // QueryThisInterface walks the class's own table and its EXPOSURE_CHAINTO parents, never a C++ base
@@ -246,9 +227,6 @@ test("a member lookup accepts object-prototype names without collision", () =>
   assert.equal(info.GetEntry("__proto__", EDITFLAGS.PERSIST, ROWS).name, "__proto__");
   assert.equal(info.GetEntry("constructor", EDITFLAGS.PERSIST, ROWS).name, "constructor");
   assert.equal(info.GetEntry("toString", EDITFLAGS.PERSIST, ROWS), null);
-  // The per-operation tables are keyed by name with no prototype behind them.
-  assert.equal(CjsGraph._getMemberTable(info, GraphOperation.SET, {}).byName.toString, undefined);
-  assert.equal(CjsGraph._getMemberTable(info, GraphOperation.SET, {}).byName.constructor.name, "constructor");
 });
 
 test("Blue and graph use the single Carbon VARTYPE enum", () =>

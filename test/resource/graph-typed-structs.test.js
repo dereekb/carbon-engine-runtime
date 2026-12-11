@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../npm/dist/global/graph/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
 import { Tr2ShaderOption } from "../../npm/dist/trinity/shader/reflection/Tr2ShaderOption.js";
@@ -24,7 +24,7 @@ const records = [
 
 for (const [ name, Record ] of records)
 {
-  test(`${name} admits its exact declared record without a self IID in full and pruned walks`, () =>
+  test(`${name} admits its exact declared record without a self IID in a walk`, () =>
   {
     const info = ClassInfo.exposeToBlue(Record), value = new Record();
     assert.equal(info.classId, name);
@@ -37,34 +37,13 @@ for (const [ name, Record ] of records)
       meta.define({ name: `ExactStructRoot${name}${index}`, members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(Root);
       const root = new Root();
       root.child = value;
-      const selection = CjsGraph.compileSelection({ matchClass: candidate => candidate === info });
       const visited = [];
-      assert.equal(CjsGraph.traverse(root, object => { visited.push(object); }), 2);
+      assert.equal(blue.traversal.Traverse(root, object => { visited.push(object); }), 2);
       assert.deepEqual(visited, [ root, value ]);
-      assert.deepEqual(Select(root, selection), [ value ]);
-      assert.deepEqual(Full(root, selection), [ value ]);
       root.child = new (records.find(([, Other]) => Other !== Record)[1])();
-      assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
-      assert.throws(() => Select(root, selection), /not assignable/);
-      assert.throws(() => Full(root, selection), /not assignable/);
+      assert.throws(() => blue.traversal.Traverse(root, () => {}), /not assignable/);
       root.child = value;
     }
     assert.equal(info.compiled.interfaces.has(name), false, "admission does not invent a query interface");
   });
-}
-
-/** The objects a plan matches, through select. */
-function Select(root, selection)
-{
-  const found = [];
-  CjsGraph.select(root, selection, object => { found.push(object); });
-  return found;
-}
-
-/** The objects a plan matches, by a full traverse over the plan's edges and members: what select must equal. */
-function Full(root, selection)
-{
-  const found = [];
-  CjsGraph.traverse(root, (object, info) => { if (selection.matchClass(info)) found.push(object); }, selection);
-  return found;
 }

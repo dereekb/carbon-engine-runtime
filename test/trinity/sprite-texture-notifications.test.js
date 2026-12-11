@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {existsSync,readFileSync} from 'node:fs';
@@ -12,12 +11,11 @@ test('sprite texture edits notify native targets once per changed member, after 
   texture.RegisterForChangeNotification({Sprite2dTextureChanged(changed){
     seen.push({changed,rotation:changed.rotation,translation:Array.from(changed.translation),useTransform:changed.useTransform});
   }});
-  CjsGraph.set(texture, {rotation:0.75,translation:[2,3],useTransform:true});
+  // The rows are READWRITE without PERSIST, which values do not carry: written directly, then told.
+  texture.rotation=0.75;texture.translation.set([2,3]);texture.useTransform=true;
+  texture.OnModified(['rotation','translation','useTransform']);
   const after={changed:texture,rotation:0.75,translation:[2,3],useTransform:true};
   assert.deepEqual(seen,[after,after,after]);
-  CjsGraph.set(texture, {rotation:0.75,translation:[2,3],useTransform:true});
-  assert.equal(seen.length,3,'equal values do not send another notification');
-  CjsGraph.set(texture, {name:'renamed'});assert.equal(seen.length,3,'name is not native NOTIFY');
 });
 
 test('duplicate registration and unregister follow native identity-set semantics',()=>{

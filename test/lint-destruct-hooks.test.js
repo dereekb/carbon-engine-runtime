@@ -107,7 +107,7 @@ test("with a Carbon tree, a cite must hold the destructor or the member it names
   assert.deepEqual(checkSource(destructor("", "/**\n * Carbon: ~Owner (trinity/Owner.cpp:1-3).\n */\n")), [], "without a Carbon tree only the form is checked");
 });
 
-test("only the destruction manager and remaining legacy graph runner call hooks", () =>
+test("only the destruction manager calls hooks", () =>
 {
   for (const [ code, hint ] of [
     [ "class Owner { Release() { this.input._Destructor(); } }", /use blue\.desMan\.FinalDelete/ ],
@@ -120,7 +120,6 @@ test("only the destruction manager and remaining legacy graph runner call hooks"
     assert.equal(errors.length, 1, code);
     assert.match(errors[0], hint);
   }
-  assert.deepEqual(checkSource("class CjsGraph { static destruct(target) { target.OnDestruct(); } }", "src/global/graph/CjsGraph.js"), []);
   assert.deepEqual(checkSource("class CjsBlueDesMan { _End(target) { target.OnDestruct(); } }", "src/blue/exposure/CjsBlueDesMan.js"), []);
   assert.deepEqual(checkSource("const own = Object.getOwnPropertyDescriptor(Constructor.prototype, \"_Destructor\");"), [], "reading the name is not a call");
 });

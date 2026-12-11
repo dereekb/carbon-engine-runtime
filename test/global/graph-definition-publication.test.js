@@ -4,7 +4,6 @@ import { execFileSync } from "node:child_process";
 import { be, type, meta } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 
 test("a raw schema definition publishes shared graph rows immediately", () =>
@@ -56,8 +55,9 @@ test("a chain parent that is not defined yet refuses the define", () =>
 test("a lifetime-only record is not defined", () =>
 {
     class LifetimeOnly {}
-    CjsGraph.defineLifetime(LifetimeOnly, { name: "GraphPublishedLifetimeOnly" });
-    assert.equal(CjsGraph.hasLifetime(LifetimeOnly), true);
+    const info = new ClassInfo(LifetimeOnly, { name: "GraphPublishedLifetimeOnly" });
+    info.lifetime = { name: "GraphPublishedLifetimeOnly", bases: [], destructor: null };
+    assert.notEqual(ClassInfo.getData(LifetimeOnly).lifetime, null);
     assert.equal(ClassInfo.getData(LifetimeOnly).exposed, false);
 });
 

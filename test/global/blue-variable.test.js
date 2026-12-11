@@ -6,7 +6,7 @@ import { VARTYPE } from "../../src/global/graph/index.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
 
-// Each row holds its type's BlueVariable, which the graph's value operations use for every leaf value (CjsGraph.value*).
+// Each row holds its type's BlueVariable, which the values path uses for every leaf value (ConvertFromValues, ConvertToValues).
 // A3 took Carbon's extraction where the deleted leaf handlers differed: BOOL takes any int (BlueExtractArgument.cpp:54-66),
 // BYTE and SHORT cast with no range check (BlueVariable.cpp:945-953, 974-982), and a script object compares by identity.
 // Shared-string NUL preservation is retained current behavior; Carbon's pool truncation is not implemented.

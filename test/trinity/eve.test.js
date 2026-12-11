@@ -16,7 +16,6 @@ import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 const { fieldRow } = classRows(ClassInfo);
@@ -1746,7 +1745,9 @@ test("EveDistanceField follows Carbon static and dynamic CPU coverage", () =>
   assertEquals(dynamic.distance, 10);
   dynamic.Update(DistanceContext(3e7, 2e7, [1, 0, 0]));
   assertVec3(dynamic.midpoint, [1, 0, 0]);
-  CjsGraph.set(dynamic, { minDistance: 7, maxDistance: 80 });
+  dynamic.minDistance = 7;
+  dynamic.maxDistance = 80;
+  dynamic.OnModified([ "minDistance", "maxDistance" ]);
   dynamic.Update(DistanceContext(3e7, 3e7));
   const dynamicKeys = dynamic.curveSet.curves[0].GetKeys();
   assertEquals(dynamicKeys[0].time, 7);

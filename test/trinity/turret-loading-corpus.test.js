@@ -7,7 +7,6 @@ import test from "node:test";
 import { blue, BlueResMan, DictReader } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { EveChildTurret, EveTurretSet, EveTurretFiringFX, EveStretch3, EveLocalPositionCurve, EveUpdateContext, EveComponentRegistry, EveComponentType, TriFrustum, Tr2ControllerEventHandler, Tr2ActionSetValue, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js"; // The published FX owns AudEventCurve/AudEmitter objects.
 import { StubResMan } from "../support/stubResMan.js";
@@ -214,11 +213,11 @@ test("real pulse FX registers lights on firing transitions and live list edits",
   assert.equal((effect.stretch.indexOf(added) !== -1 && effect.stretch.Remove(effect.stretch.indexOf(added))),true);
   assert.ok(added.GetComponentRegistry()===null,"expected component registry membership");
   assert.equal((effect.stretch.indexOf(added) !== -1 && effect.stretch.Remove(effect.stretch.indexOf(added))),false);
-  CjsGraph.set(effect, {display:false});
+  effect.display=false;effect.OnModified("display");
   assert.ok(original.GetComponentRegistry()===null,"expected component registry membership");
   effect.stretch.Append(added);
   assert.ok(added.GetComponentRegistry()===null,"hidden insertion stays unregistered");
-  CjsGraph.set(effect, {display:true});
+  effect.display=true;effect.OnModified("display");
   assert.ok(added.GetComponentRegistry()===registry,"expected component registry membership");
   effect.StopFiring();
   assert.ok(original.GetComponentRegistry()===null,"expected component registry membership");
@@ -438,9 +437,9 @@ test("controlled destination changes on real Breacher maintain its native stretc
 {
   const stretch=(await realBreacher(t)).stretch[0], destination=new EveLocalPositionCurve();
   // This curve is an explicit augmentation; the Breacher asset authors no endpoint curves.
-  CjsGraph.set(stretch, {dest:destination});
+  stretch.dest=destination;stretch.OnModified("dest");
   assert.equal(stretch._stretchModifier.dest,destination);
-  CjsGraph.set(stretch, {dest:null});
+  stretch.dest=null;stretch.OnModified("dest");
   assert.equal(stretch._stretchModifier,null);
   stretch.stretchObject=stretch.sourceObject;
   assert.equal(getRegisteredClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");

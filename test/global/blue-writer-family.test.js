@@ -3,7 +3,6 @@ import test from "node:test";
 import * as Blue from "../../src/blue/index.js";
 import { be, meta, type } from "../../src/global/blueexposure/index.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { Fixture, i32, concat, u16, floats } from "../support/blackFixture.js";
 import { parse } from "yaml";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
@@ -89,12 +88,6 @@ test("Graph text writer has no obsolete values-bag WriteObject API", () =>
     source.stored = 12;
     assert.deepEqual(JSON.parse(writer.WriteObjectToString(source)), { _type: "WriterFamilyWire", wireValue: 12 });
     assert.equal("WriteObject" in writer, false);
-});
-
-test("the obsolete Graph values convenience doors are removed", () =>
-{
-    assert.equal(Object.hasOwn(CjsGraph, "getValues"), false);
-    assert.equal(Object.hasOwn(CjsGraph, "fromValues"), false);
 });
 
 function blackBytes(writer, source)

@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -39,9 +38,6 @@ test("Range exposes native readonly property order without persisting runtime ca
   value.SetMaxRangePoint(15);
   value.SetIsUniform(true);
   assert.deepEqual([value.centerPoint, value.minRangePoint, value.maxRangePoint], [10, 5, 13]);
-  const bag = CjsGraph.get(value, { full: true, persistOnly: false });
-  // The two range points are properties over Carbon's getters, which a values bag does not carry.
-  assert.deepEqual([bag.centerPoint, bag.minRangePoint, bag.maxRangePoint, bag.isUniform], [10, undefined, undefined, true]);
   const copy = new Copier().CloneTo(value);
   assert.deepEqual([copy.centerPoint, copy.minRangePoint, copy.maxRangePoint, copy.isUniform], [0, 0, 0, true]);
   const persisted = value.GetValues();

@@ -1,11 +1,13 @@
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { blue } from "../../src/blue/index.js";
+import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
+
+const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
 for (const late of [ false ])
 {
@@ -25,7 +27,7 @@ for (const late of [ false ])
       ]
     })(Root);
     const childInfo = ClassInfo.exposeToBlue(Child);
-    const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });
+    const match = info => info === childInfo;
     const baseInfo = ClassInfo.exposeToBlue(Base);
     assert.equal(ClassInfo.exposeToBlue(Child), childInfo);
     assert.deepEqual([...baseInfo.compiled.interfaces], []);
@@ -33,9 +35,9 @@ for (const late of [ false ])
     assert.equal(childInfo.parentClassInfo, baseInfo);
     const root = new Root();
     root.items.push(new Child());
-    assert.equal(CjsGraph.traverse(root, () => {}), 2);
-    assert.deepEqual(Select(root, selection), root.items);
-    assert.deepEqual(Full(root, selection), root.items);
+    assert.equal(blue.traversal.Traverse(root, () => {}), 2);
+    assert.deepEqual(Select(root, match), root.items);
+    assert.deepEqual(Full(root, match), root.items);
     const read = blue.classes.graph.ClassFrom(Root, { items: [ { _type: childName } ] });
     assert.equal(Object.getPrototypeOf(read.items[0]), Child.prototype);
     assert.equal(new BlueClasses().QueryThisInterface(root.items[0], Base, Child, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
@@ -60,24 +62,25 @@ test("native ancestry alone remains inadmissible even when the declared record h
   const root = new Root();
   root.child = new Native();
   assert.equal(BeClasses.DynamicCast(root.child, Base), root.child);
-  assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
-  const selection = CjsGraph.compileSelection({ matchClass: info => info.ctor === Native });
-  assert.deepEqual(Select(root, selection), []);
-  assert.throws(() => Full(root, selection), /not assignable/);
+  assert.throws(() => blue.traversal.Traverse(root, () => {}), /not assignable/);
+  const match = info => info.ctor === Native;
+  // The plan walk prunes no branch, so it meets the member that refuses its object as the full walk does.
+  assert.throws(() => Select(root, match), /not assignable/);
+  assert.throws(() => Full(root, match), /not assignable/);
 });
 
-/** The objects a plan matches, through select. */
-function Select(root, selection)
+/** The objects a plan matches, through a plan walk. */
+function Select(root, match)
 {
   const found = [];
-  CjsGraph.select(root, selection, object => { found.push(object); });
+  blue.traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match, visit: object => { found.push(object); } }));
   return found;
 }
 
-/** The objects a plan matches, by a full traverse over the plan's edges and members: what select must equal. */
-function Full(root, selection)
+/** The objects a plan matches, by a full traverse over every row: what the plan walk must equal. */
+function Full(root, match)
 {
   const found = [];
-  CjsGraph.traverse(root, (object, info) => { if (selection.matchClass(info)) found.push(object); }, selection);
+  blue.traversal.Traverse(root, object => { if (match(ClassInfo.exposeToBlue(object.constructor))) found.push(object); });
   return found;
 }

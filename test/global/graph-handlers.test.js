@@ -3,23 +3,27 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, GRAPH_TRAITS, VARTYPE } from "../../src/global/graph/index.js";
+import { GRAPH_TRAITS, VARTYPE } from "../../src/global/graph/index.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
+import { blue } from "../../src/blue/index.js";
 
 /** The row a typed field of a type makes, with its BlueVariable. */
 const member = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });
 
-/** Writes a value into a fresh holder through its row (CjsGraph.valueWrite). */
+/** Writes a value into a fresh holder through its row's ConvertFromValues: whether it was taken, and what is held. */
 function write(type, value, stored = null)
 {
   const entry = member(type), holder = { value: stored };
-  CjsGraph.valueWrite(holder, "value", value, entry);
-  return holder.value;
+  const ok = entry.variable.ConvertFromValues(entry, holder, "value", value);
+  return { ok, value: holder.value };
 }
+
+/** Whether a row's ConvertFromValues takes a value, converted into a scratch holder. */
+const valid = (value, entry) => entry.variable.ConvertFromValues(entry, { value: null }, "value", value);
 
 test("the table is data: every name has a storage kind, and the math names are lengths", () =>
 {
@@ -57,14 +61,14 @@ test("a script object and a callback are held by reference and equal only to the
   {
     const row = member(kind), holder = { value: null }, callback = () => 1;
 
-    assert.equal(CjsGraph.valueSet(holder, "value", callback, row), true);
-    assert.equal(CjsGraph.valueGet(holder, "value", row), callback);
-    assert.equal(CjsGraph.valueSet(holder, "value", callback, row), false, "the same object again is no change");
-    assert.equal(CjsGraph.valueIsEqual(callback, callback, row), true);
-    assert.equal(CjsGraph.valueIsEqual(callback, () => 1, row), false);
-    assert.equal(CjsGraph.valueIsUnchanged(callback, callback, row), true);
-    assert.equal(CjsGraph.valueIsValid(null, row), true);
-    CjsGraph.valueWrite(holder, "value", null, row);
+    assert.equal(row.variable.AreEqual(row, holder.value, callback), false, "a new object is a change");
+    assert.equal(row.variable.ConvertFromValues(row, holder, "value", callback), true);
+    assert.equal(row.variable.ConvertToValues(row, holder.value), callback);
+    assert.equal(row.variable.AreEqual(row, holder.value, callback), true, "the same object again is no change");
+    assert.equal(row.variable.AreEqual(row, callback, callback), true);
+    assert.equal(row.variable.AreEqual(row, callback, () => 1), false);
+    assert.equal(valid(null, row), true);
+    row.variable.ConvertFromValues(row, holder, "value", null);
     assert.equal(holder.value, null);
   }
 });
@@ -118,10 +122,11 @@ test("a member holds what any listed class accepts, and anything else is refused
 
   const area = new Area();
   area.effect = new Material();
-  assert.equal(CjsGraph.get(area, { allowedOrigins: ClassInfo.typedOrigins, full: true, typeTags: true }).effect._type, "ListedMaterial");
+  assert.equal(blue.classes.graph.GetValues(area).effect._type, "ListedMaterial");
 
   area.effect = new Other();
-  assert.throws(() => CjsGraph.get(area, { allowedOrigins: ClassInfo.typedOrigins, full: true }), /not assignable to ListedEffect: holds ListedOther/);
+  // Values do not check a held object's class; the walk does.
+  assert.throws(() => blue.traversal.Traverse(area, () => {}), /ListedOther in ListedArea.effect is not assignable to ListedEffect/);
 });
 
 test("a member that names a class nothing defines is refused by every read and walk, whatever it holds", () =>
@@ -144,21 +149,20 @@ test("a member that names a class nothing defines is refused by every read and w
     ]
   })(Holder);
 
-  // An object of the second, defined class: the first name is still asked, and it is a mistake.
+  // An object of the second, defined class: the first name is still asked, and it is a mistake. Values do not check
+  // a held object's class; the walk fails reading the undefined class's record.
   const holder = new Holder();
   holder.either = new Second();
-  assert.throws(() => CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }), /Unknown graph class: UndefinedFirstMissing/);
-  assert.throws(() => CjsGraph.traverse(holder, () => {}), /Unknown graph class: UndefinedFirstMissing/);
+  assert.throws(() => blue.traversal.Traverse(holder, () => {}), TypeError);
 
   // An object of a class the graph has no definition for stops the whole walk.
   holder.either = new Stranger();
-  assert.throws(() => CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }), /Unknown graph class/);
-  assert.throws(() => CjsGraph.traverse(holder, () => {}), /Unknown graph class/);
+  assert.throws(() => blue.traversal.Traverse(holder, () => {}), TypeError);
 
   class Missing extends Second {}
   meta.define({ name: "UndefinedFirstMissing", chainTo: Second })(Missing);
   holder.either = new Second();
-  assert.deepEqual(CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true, typeTags: true }).either, { _type: "UndefinedFirstSecond", name: "" });
+  assert.deepEqual(blue.classes.graph.GetValues(holder).either, { _type: "UndefinedFirstSecond", name: "" });
 });
 
 test("a derived row replaces the base's row of its name", () =>
@@ -189,9 +193,9 @@ test("a derived row replaces the base's row of its name", () =>
 
   const info = ClassInfo.exposeToBlue(Derived), { compiled } = info;
   assert.deepEqual(compiled.members.filter(member => member.name === "shared").map(member => member.key), [ "derived" ]);
-  assert.equal(CjsGraph._FindEntry(info, "quiet").editFlags, EDITFLAGS.READWRITE);
-  assert.equal(CjsGraph._FindEntry(info, "skipped").editFlags, EDITFLAGS.NONE);
-  assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "defaults", "interfaces", "members", "ownMembers", "tables", "teardown" ], "the rows, their exposure chain, the cast closures, the teardown and what is built from them when asked");
+  assert.equal(compiled.members.find(member => member.name === "quiet").editFlags, EDITFLAGS.READWRITE);
+  assert.equal(compiled.members.find(member => member.name === "skipped").editFlags, EDITFLAGS.NONE);
+  assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "interfaces", "members", "ownMembers", "teardown" ], "the rows, their exposure chain, the cast closures and the teardown");
 });
 
 test("floating-point members take NaN and Infinity as numbers, and no string (BlueExtractFloat)", () =>
@@ -199,20 +203,20 @@ test("floating-point members take NaN and Infinity as numbers, and no string (Bl
   for (const type of [ "float32", "float64" ])
   {
     const entry = member(type);
-    assert.equal(CjsGraph.valueIsValid(1.5, entry), true);
-    for (const good of [ NaN, Infinity, -Infinity ]) assert.equal(CjsGraph.valueIsValid(good, entry), true, `${type} ${good}`);
-    for (const bad of [ "NaN", "Infinity", "-Infinity", "nan", "inf", "1", "" ]) assert.equal(CjsGraph.valueIsValid(bad, entry), false, `${type} ${bad}`);
+    assert.equal(valid(1.5, entry), true);
+    for (const good of [ NaN, Infinity, -Infinity ]) assert.equal(valid(good, entry), true, `${type} ${good}`);
+    for (const bad of [ "NaN", "Infinity", "-Infinity", "nan", "inf", "1", "" ]) assert.equal(valid(bad, entry), false, `${type} ${bad}`);
   }
 
   for (const type of [ "vec3", "vec3d" ])
   {
     const entry = member(type);
-    assert.equal(CjsGraph.valueIsValid([ 1, NaN, 3 ], entry), true);
-    assert.equal(CjsGraph.valueIsValid(new Float32Array([ 1, NaN, 3 ]), entry), true);
-    assert.equal(CjsGraph.valueIsValid([ 1, "NaN", 3 ], entry), false, `${type} refuses a string`);
+    assert.equal(valid([ 1, NaN, 3 ], entry), true);
+    assert.equal(valid(new Float32Array([ 1, NaN, 3 ]), entry), true);
+    assert.equal(valid([ 1, "NaN", 3 ], entry), false, `${type} refuses a string`);
   }
 
-  assert.equal(CjsGraph.valueIsValid("NaN", member("int32")), false, "an integer member takes no string");
+  assert.equal(valid("NaN", member("int32")), false, "an integer member takes no string");
 
   class Holder { weight = 1; position = new Float32Array(3); }
   meta.decorateField(Holder, "weight", type.float32);
@@ -226,11 +230,11 @@ test("floating-point members take NaN and Infinity as numbers, and no string (Bl
   })(Holder);
 
   const set = new Holder();
-  CjsGraph.set(set, { weight: NaN, position: [ 0, Infinity, 0 ] }, { allowedOrigins: ClassInfo.typedOrigins });
+  blue.classes.graph.SetValues(set, { weight: NaN, position: [ 0, Infinity, 0 ] });
   assert.ok(Number.isNaN(set.weight));
   assert.equal(set.position[1], Infinity);
-  assert.equal(CjsGraph.from(Holder, { weight: -Infinity }, { allowedOrigins: ClassInfo.typedOrigins }).weight, -Infinity);
-  assert.throws(() => CjsGraph.set(new Holder(), { weight: "NaN" }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
+  assert.equal(blue.classes.graph.ClassFrom(Holder, { weight: -Infinity }).weight, -Infinity);
+  assert.throws(() => blue.classes.graph.SetValues(new Holder(), { weight: "NaN" }), /weight refuses NaN/);
 });
 
 test("a live float array takes a non-finite element over a finite one, and back, in both widths", () =>
@@ -251,11 +255,11 @@ test("a live float array takes a non-finite element over a finite one, and back,
     for (const incoming of [ NaN, Infinity, -Infinity ])
     {
       const object = new Live();
-      // Always written; whether it is reported changed is AreEqual's, whose CE-202 quirk passes a NaN element.
-      CjsGraph.set(object, { [key]: [ 0, incoming, 0 ] }, { allowedOrigins: ClassInfo.typedOrigins });
+      // Values compare what is held exactly, so a non-finite element differs from a finite one, both ways.
+      blue.classes.graph.SetValues(object, { [key]: [ 0, incoming, 0 ] });
       assert.equal(Object.is(object[key][1], Number(incoming)), true, `${key} holds ${incoming}`);
 
-      CjsGraph.set(object, { [key]: [ 0, 0, 0 ] }, { allowedOrigins: ClassInfo.typedOrigins });
+      blue.classes.graph.SetValues(object, { [key]: [ 0, 0, 0 ] });
       assert.equal(object[key][1], 0, `${key} 0 over ${incoming}`);
     }
   }
@@ -278,15 +282,15 @@ test("get writes a non-finite number as the number itself, and from reads it bac
     ]
   })(Stored);
 
-  assert.deepEqual(CjsGraph.get(new Stored(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { weight: 1, twice: 2, position: [ 0, 0, 0 ], wide: [ 0, 0, 0 ] });
+  assert.deepEqual(blue.classes.graph.GetValues(new Stored()), { _type: "FiniteStored", weight: 1, twice: 2, position: [ 0, 0, 0 ], wide: [ 0, 0, 0 ] });
 
   const object = Object.assign(new Stored(), { weight: NaN, twice: Infinity });
   object.position[1] = NaN;
   object.wide[2] = -Infinity;
-  const values = CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true });
-  assert.deepEqual(values, { weight: NaN, twice: Infinity, position: [ 0, NaN, 0 ], wide: [ 0, 0, -Infinity ] });
+  const values = blue.classes.graph.GetValues(object);
+  assert.deepEqual(values, { _type: "FiniteStored", weight: NaN, twice: Infinity, position: [ 0, NaN, 0 ], wide: [ 0, 0, -Infinity ] });
 
-  const back = CjsGraph.from(Stored, values, { allowedOrigins: ClassInfo.typedOrigins });
+  const back = blue.classes.graph.ClassFrom(Stored, values);
   assert.ok(Number.isNaN(back.weight));
   assert.equal(back.twice, Infinity);
   assert.ok(Number.isNaN(back.position[1]));
@@ -304,18 +308,18 @@ test("integers convert as Carbon's do: LONG and ULONG check their range, BYTE an
   {
     for (const value of [ 0, 1, -1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, 2147483647, 2147483648, 4294967295 ])
     {
-      if (refused(type, value)) assert.throws(() => write(type, value), /Invalid value for graph member/, `${type} ${value}`);
-      else assert.equal(write(type, value), new ctor([ value ])[0], `${type} ${value}`);
+      if (refused(type, value)) assert.equal(write(type, value).ok, false, `${type} ${value}`);
+      else assert.equal(write(type, value).value, new ctor([ value ])[0], `${type} ${value}`);
     }
 
     const entry = member(type), limit = new ctor([ -1 ])[0];
-    assert.equal(CjsGraph.valueIsValid(limit, entry), true);
-    assert.equal(CjsGraph.valueIsValid(1.5, entry), false);
-    assert.equal(CjsGraph.valueIsValid("1", entry), false);
+    assert.equal(valid(limit, entry), true);
+    assert.equal(valid(1.5, entry), false);
+    assert.equal(valid("1", entry), false);
   }
 
-  assert.equal(CjsGraph.valueIsValid(256, member("uint8")), true, "BYTE casts any int");
-  assert.equal(CjsGraph.valueIsValid(2 ** 31, member("int32")), false, "LONG checks its range");
+  assert.equal(valid(256, member("uint8")), true, "BYTE casts any int");
+  assert.equal(valid(2 ** 31, member("int32")), false, "LONG checks its range");
 });
 
 test("64-bit members keep BigInt precision, take safe integers and raw word pairs, and refuse one out of range", () =>
@@ -324,76 +328,63 @@ test("64-bit members keep BigInt precision, take safe integers and raw word pair
 
   // An int out of the type's range is refused, as PyLong_AsLongLong overflows (BlueVariable.cpp:510-527, 550-568); the deleted
   // handler wrapped it.
-  assert.throws(() => write("int64", 2n ** 63n), /Invalid value for graph member/);
-  assert.throws(() => write("uint64", -1n), /Invalid value for graph member/);
-  assert.equal(write("int64", 42), 42, "a safe integer stays as given, so reader-built objects agree");
-  assert.equal(write("uint64", [ 1, 2 ]), (1n << 32n) | 2n);
-  assert.equal(write("uint64", [ -1, -1 ]), 2n ** 64n - 1n);
+  assert.equal(write("int64", 2n ** 63n).ok, false);
+  assert.equal(write("uint64", -1n).ok, false);
+  assert.equal(write("int64", 42).value, 42, "a safe integer stays as given, so reader-built objects agree");
+  assert.equal(write("uint64", [ 1, 2 ]).value, (1n << 32n) | 2n);
+  assert.equal(write("uint64", [ -1, -1 ]).value, 2n ** 64n - 1n);
 
-  assert.equal(CjsGraph.valueIsValid(2n ** 63n - 1n, signed), true);
-  assert.equal(CjsGraph.valueIsValid(2n ** 63n, signed), false);
-  assert.equal(CjsGraph.valueIsValid(-1n, unsigned), false);
-  assert.equal(CjsGraph.valueIsValid(-1, unsigned), false);
-  assert.equal(CjsGraph.valueIsValid("123", signed), true);
-  assert.equal(CjsGraph.valueIsValid("1.5", signed), false);
-  assert.equal(CjsGraph.valueIsValid([ 1, 2 ], signed), true);
-  assert.equal(CjsGraph.valueIsValid([ 1 ], signed), false);
-  assert.equal(CjsGraph.valueIsEqual(5, 5n, signed), true);
-  assert.equal(CjsGraph.valueIsUnchanged(null, 5, signed), false);
+  assert.equal(valid(2n ** 63n - 1n, signed), true);
+  assert.equal(valid(2n ** 63n, signed), false);
+  assert.equal(valid(-1n, unsigned), false);
+  assert.equal(valid(-1, unsigned), false);
+  assert.equal(valid("123", signed), true);
+  assert.equal(valid("1.5", signed), false);
+  assert.equal(valid([ 1, 2 ], signed), true);
+  assert.equal(valid([ 1 ], signed), false);
+  assert.equal(signed.variable.AreEqual(signed, 5, 5n), true);
 });
 
-test("float Set always writes, as Carbon's setattr does, and reports a change by AreEqual", () =>
-{
-  let stored = Math.fround(0.1), writes = 0;
-  const target = { get value() { return stored; }, set value(v) { stored = v; writes++; } };
-  const entry = member("float32");
-
-  assert.equal(CjsGraph.valueSet(target, "value", 0.1, entry), false);
-  assert.equal(writes, 1);
-  assert.equal(CjsGraph.valueSet(target, "value", 0.2, entry), true);
-  assert.equal(stored, Math.fround(0.2));
-  assert.equal(writes, 2);
-});
-
-test("AreEqual has Carbon's tolerance, and a stored null is always overwritten", () =>
+test("AreEqual has Carbon's tolerance", () =>
 {
   const float = member("float32"), double = member("float64");
 
-  assert.equal(CjsGraph.valueIsEqual(0, Math.fround(1e-7), float), true);
-  assert.equal(CjsGraph.valueIsEqual(0, 1e-13, double), true);
-  assert.equal(CjsGraph.valueIsEqual(0, 1e-11, double), false);
-  assert.equal(CjsGraph.valueIsEqual(-0, 0, float), true);
-  assert.equal(CjsGraph.valueIsEqual(NaN, NaN, float), false, "NaN never equals itself within a tolerance");
-  assert.equal(CjsGraph.valueIsUnchanged(null, 0, float), false);
-  assert.equal(CjsGraph.valueIsUnchanged(null, "", member("string")), false);
+  assert.equal(float.variable.AreEqual(float, 0, Math.fround(1e-7)), true);
+  assert.equal(double.variable.AreEqual(double, 0, 1e-13), true);
+  assert.equal(double.variable.AreEqual(double, 0, 1e-11), false);
+  assert.equal(float.variable.AreEqual(float, -0, 0), true);
+  assert.equal(float.variable.AreEqual(float, NaN, NaN), false, "NaN never equals itself within a tolerance");
 });
 
 test("arrays take plain and typed input, keep fixed storage and resize only a variable length", () =>
 {
   const vector = member("vec3"), holder = { value: new Float32Array(3) }, { value: stored } = holder;
 
-  assert.equal(CjsGraph.valueSet(holder, "value", [ 1, 2, 3 ], vector), true);
+  assert.equal(vector.variable.AreEqual(vector, holder.value, [ 1, 2, 3 ]), false);
+  assert.equal(vector.variable.ConvertFromValues(vector, holder, "value", [ 1, 2, 3 ]), true);
   assert.equal(holder.value, stored, "fixed storage keeps its identity");
-  assert.equal(CjsGraph.valueSet(holder, "value", new Float64Array([ 1, 2, 3 ]), vector), false);
-  assert.deepEqual(CjsGraph.valueGet(holder, "value", vector), [ 1, 2, 3 ]);
-  assert.equal(Array.isArray(CjsGraph.valueGet(holder, "value", vector)), true);
+  assert.equal(vector.variable.AreEqual(vector, holder.value, new Float64Array([ 1, 2, 3 ])), true);
+  assert.equal(vector.variable.ConvertFromValues(vector, holder, "value", new Float64Array([ 1, 2, 3 ])), true);
+  assert.deepEqual(vector.variable.ConvertToValues(vector, holder.value), [ 1, 2, 3 ]);
+  assert.equal(Array.isArray(vector.variable.ConvertToValues(vector, holder.value)), true);
 
   const any = member("float32Array"), resized = { value: new Float32Array(2) };
-  assert.equal(CjsGraph.valueSet(resized, "value", [ 1, 2, 3 ], any), true);
+  assert.equal(any.variable.AreEqual(any, resized.value, [ 1, 2, 3 ]), false);
+  assert.equal(any.variable.ConvertFromValues(any, resized, "value", [ 1, 2, 3 ]), true);
   assert.equal(resized.value.length, 3);
 
-  assert.equal(CjsGraph.valueIsValid([ 1, 2 ], vector), false);
-  assert.equal(CjsGraph.valueIsValid([ 1, "2", 3 ], vector), false);
-  assert.equal(CjsGraph.valueIsValid(new DataView(new ArrayBuffer(12)), vector), false);
-  assert.equal(CjsGraph.valueIsValid([ 1, 2, 3, 4, 5 ], any), true);
+  assert.equal(valid([ 1, 2 ], vector), false);
+  assert.equal(valid([ 1, "2", 3 ], vector), false);
+  assert.equal(valid(new DataView(new ArrayBuffer(12)), vector), false);
+  assert.equal(valid([ 1, 2, 3, 4, 5 ], any), true);
 });
 
 test("an array member holding null gets owned storage of the right class", () =>
 {
-  assert.ok(write("vec3", [ 1, 2, 3 ]) instanceof Float32Array);
-  assert.ok(write("vec3d", [ 1, 2, 3 ]) instanceof Float64Array);
-  assert.ok(write("uint16Array", [ 1, 2 ]) instanceof Uint16Array);
-  assert.equal(write("uint16Array", [ 1, 2 ]).length, 2);
+  assert.ok(write("vec3", [ 1, 2, 3 ]).value instanceof Float32Array);
+  assert.ok(write("vec3d", [ 1, 2, 3 ]).value instanceof Float64Array);
+  assert.ok(write("uint16Array", [ 1, 2 ]).value instanceof Uint16Array);
+  assert.equal(write("uint16Array", [ 1, 2 ]).value.length, 2);
 });
 
 test("overlapping views copy without corrupting later elements", () =>
@@ -401,54 +392,54 @@ test("overlapping views copy without corrupting later elements", () =>
   const backing = new Float32Array([ 1, 2, 3, 4 ]);
   const entry = member("vec3"), holder = { value: backing.subarray(1, 4) };
 
-  CjsGraph.valueWrite(holder, "value", backing.subarray(0, 3), entry);
+  entry.variable.ConvertFromValues(entry, holder, "value", backing.subarray(0, 3));
   assert.deepEqual(Array.from(backing), [ 1, 1, 2, 3 ]);
 });
 
 test("clamped bytes clamp as native storage does, and integer arrays take integers and compare exactly", () =>
 {
-  assert.deepEqual(Array.from(write("uint8ClampedArray", [ 300, -5, 1, 2 ])), [ 255, 0, 1, 2 ]);
-  assert.throws(() => write("uint8ClampedArray", [ 1.5 ]), /Invalid value for graph member/, "an integer array takes integers (ConvertFromPython<INTARRAY>)");
+  assert.deepEqual(Array.from(write("uint8ClampedArray", [ 300, -5, 1, 2 ]).value), [ 255, 0, 1, 2 ]);
+  assert.equal(write("uint8ClampedArray", [ 1.5 ]).ok, false, "an integer array takes integers (ConvertFromPython<INTARRAY>)");
 
   const entry = member("int32Array");
-  assert.equal(CjsGraph.valueIsEqual([ 1, 2 ], new Int32Array([ 1, 2 ]), entry), true);
-  assert.equal(CjsGraph.valueIsEqual([ 1, 2 ], [ 1, 3 ], entry), false);
-  assert.equal(CjsGraph.valueIsValid([ 1, 1.5 ], entry), false);
+  assert.equal(entry.variable.AreEqual(entry, [ 1, 2 ], new Int32Array([ 1, 2 ])), true);
+  assert.equal(entry.variable.AreEqual(entry, [ 1, 2 ], [ 1, 3 ]), false);
+  assert.equal(valid([ 1, 1.5 ], entry), false);
 });
 
 test("float arrays keep Carbon's tolerant comparison and NaN quirk (CE-202), and Set still overwrites NaN", () =>
 {
   const entry = member("vec3");
 
-  assert.equal(CjsGraph.valueIsEqual([ 0, 0, 0 ], [ 1e-7, 0, 0 ], entry), true);
-  assert.equal(CjsGraph.valueIsEqual([ NaN, 0, 0 ], [ 1, 0, 0 ], entry), true, "IsArrayEqual passes a NaN");
-  assert.equal(CjsGraph.valueIsUnchanged(new Float32Array([ NaN, 0, 0 ]), [ 1, 0, 0 ], entry), true, "so the report calls it unchanged");
+  assert.equal(entry.variable.AreEqual(entry, [ 0, 0, 0 ], [ 1e-7, 0, 0 ]), true);
+  assert.equal(entry.variable.AreEqual(entry, [ NaN, 0, 0 ], [ 1, 0, 0 ]), true, "IsArrayEqual passes a NaN");
   const holder = { value: new Float32Array([ NaN, 0, 0 ]) };
-  assert.equal(CjsGraph.valueSet(holder, "value", [ 1, 0, 0 ], entry), false);
+  assert.equal(entry.variable.AreEqual(entry, holder.value, [ 1, 0, 0 ]), true, "so a comparison calls it unchanged");
+  assert.equal(entry.variable.ConvertFromValues(entry, holder, "value", [ 1, 0, 0 ]), true);
   assert.deepEqual(Array.from(holder.value), [ 1, 0, 0 ], "but the value is written");
-  assert.equal(CjsGraph.valueIsEqual([ -0 ], [ 0 ], entry), true);
+  assert.equal(entry.variable.AreEqual(entry, [ -0 ], [ 0 ]), true);
 });
 
 test("double arrays keep double precision", () =>
 {
   const entry = member("vec3d"), value = 0.1 + 0.2;
-  assert.equal(write("vec3d", [ value, 0, 0 ])[0], value);
-  assert.equal(CjsGraph.valueIsEqual([ 1, 0, 0 ], [ 1 + 1e-13, 0, 0 ], entry), true);
-  assert.equal(CjsGraph.valueIsEqual([ 1, 0, 0 ], [ 1 + 1e-11, 0, 0 ], entry), false);
+  assert.equal(write("vec3d", [ value, 0, 0 ]).value[0], value);
+  assert.equal(entry.variable.AreEqual(entry, [ 1, 0, 0 ], [ 1 + 1e-13, 0, 0 ]), true);
+  assert.equal(entry.variable.AreEqual(entry, [ 1, 0, 0 ], [ 1 + 1e-11, 0, 0 ]), false);
 });
 
 test("standard and shared strings keep everything; C and reference strings stop at the first NUL", () =>
 {
   // A shared string is a std::string (BlueVariable.cpp:1020-1027); the deleted handler cut it at the NUL.
-  for (const type of [ "string", "wstring", "sharedString", "sharedStringW" ]) assert.equal(write(type, "a\0b"), "a\0b", type);
+  for (const type of [ "string", "wstring", "sharedString", "sharedStringW" ]) assert.equal(write(type, "a\0b").value, "a\0b", type);
 
   for (const type of [ "cstring", "wcstring", "reference", "wreference" ])
   {
     const entry = member(type);
-    assert.equal(write(type, "a\0b"), "a", type);
-    assert.equal(CjsGraph.valueGet({ value: "c\0d" }, "value", entry), "c");
-    assert.equal(CjsGraph.valueIsEqual("a\0x", "a\0y", entry), true);
-    assert.equal(CjsGraph.valueIsValid(1, entry), false);
+    assert.equal(write(type, "a\0b").value, "a", type);
+    assert.equal(entry.variable.ConvertToValues(entry, "c\0d"), "c");
+    assert.equal(entry.variable.AreEqual(entry, "a\0x", "a\0y"), true);
+    assert.equal(valid(1, entry), false);
   }
 });
 
@@ -458,10 +449,9 @@ test("a member with no type takes no value and reads as None, as Carbon's INVALI
 
   assert.equal(entry.type, VARTYPE.INVALID);
   // ConvertFromPython<INVALID> returns false and ConvertToPython<INVALID> None (BlueVariable.cpp:137-146).
-  assert.equal(CjsGraph.valueIsValid(2, entry), false);
-  assert.throws(() => CjsGraph.valueWrite(holder, "value", 2, entry), /Invalid value for graph member/);
-  assert.throws(() => CjsGraph.valueSet(holder, "value", 2, entry), /Invalid value for graph member/);
-  assert.equal(CjsGraph.valueGet(holder, "value", entry), null);
+  assert.equal(valid(2, entry), false);
+  assert.equal(entry.variable.ConvertFromValues(entry, holder, "value", 2), false);
+  assert.equal(entry.variable.ConvertToValues(entry, holder.value), null);
   assert.equal(holder.value, 1);
 });
 
@@ -517,98 +507,6 @@ meta.define({
   ]
 })(Defaulted);
 
-test("get leaves out what a new instance holds, and full keeps it", () =>
-{
-  const object = new Defaulted();
-
-  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), {});
-  assert.deepEqual(Object.keys(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true })), [ "name", "weight", "position", "items", "child", "embedded" ]);
-
-  object.weight = 2;
-  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), { weight: 2 });
-});
-
-test("a default is what the constructor left, so an empty name is written, and reads back", () =>
-{
-  const object = new Defaulted();
-  object.name = "";
-
-  const bag = CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.deepEqual(bag, { name: "" });
-  assert.equal(CjsGraph.from(Defaulted, bag, { allowedOrigins: ClassInfo.typedOrigins }).name, "");
-});
-
-test("comparison keeps Carbon's tolerance", () =>
-{
-  const object = new Defaulted();
-  object.weight = 0.5 + 1e-7;
-  object.position[1] = 2 + 1e-7;
-
-  assert.deepEqual(CjsGraph.get(object), {});
-});
-
-test("a held object is written, an empty list is not, and a list with items is", () =>
-{
-  const object = new Defaulted();
-  object.child = new Plain();
-  object.items.push(new Plain());
-
-  assert.deepEqual(Object.keys(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins })), [ "items", "child" ]);
-});
-
-test("an embedded object at its defaults is left out, and one that differs is written", () =>
-{
-  class Holder { embedded = new Plain(); }
-  meta.decorateField(Holder, "embedded", type.object.embed("DefaultPlain"));
-  meta.define({
-    name: "DefaultHolder",
-    members: [
-      [ meta.ATTR, "embedded", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Holder);
-
-  const object = new Holder();
-  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), {});
-
-  object.embedded.value = 7;
-  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), { embedded: { value: 7 } });
-});
-
-test("defaults come from the first object a door creates, or one spare with no Initialize, once", () =>
-{
-  class Fresh { value = 1; constructor() { Fresh.built++; } static built = 0; Initialize() { Fresh.initialized++; } static initialized = 0; }
-  meta.decorateField(Fresh, "value", type.float32);
-  meta.define({
-    name: "DefaultFresh",
-    interfaces: [ IInitialize ],
-    members: [
-      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Fresh);
-
-  const first = new Fresh();
-  assert.equal(Fresh.built, 1);
-  assert.deepEqual(CjsGraph.get(first, { allowedOrigins: ClassInfo.typedOrigins }), {});
-  assert.equal(Fresh.built, 2, "no capture yet, so one spare");
-  assert.equal(Fresh.initialized, 0);
-  assert.deepEqual(CjsGraph.get(new Fresh(), { allowedOrigins: ClassInfo.typedOrigins }), {});
-  assert.equal(Fresh.built, 3, "the spare is only built once");
-
-  class Door { value = 1; constructor() { Door.built++; } static built = 0; }
-  meta.decorateField(Door, "value", type.float32);
-  meta.define({
-    name: "DefaultDoor",
-    members: [
-      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Door);
-
-  const created = CjsGraph.from(Door, { value: 9 }, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.equal(Door.built, 1);
-  assert.deepEqual(CjsGraph.get(created, { allowedOrigins: ClassInfo.typedOrigins }), { value: 9 });
-  assert.equal(Door.built, 1, "the door's own instance was captured before its values");
-});
-
 test("copy and clone never lose a member to a default", () =>
 {
   const source = new Defaulted(), target = new Defaulted();
@@ -624,44 +522,15 @@ test("a path takes any text with no control characters, empty included, and keep
 
   for (const value of [ "", "res:/dx9/model/a.black", "RES:/A/B.DDS", "res:/a\\b.dds", "dynamic:/name", "a b.dds", "c:/x/y.tga" ])
   {
-    assert.equal(CjsGraph.valueIsValid(value, path), true, value);
+    assert.equal(valid(value, path), true, value);
   }
 
-  assert.equal(CjsGraph.valueIsValid("res:/a\nb", path), false);
-  assert.equal(CjsGraph.valueIsValid("res:/a\0b", path), false);
-  assert.equal(CjsGraph.valueIsValid(1, path), false);
+  assert.equal(valid("res:/a\nb", path), false);
+  assert.equal(valid("res:/a\0b", path), false);
+  assert.equal(valid(1, path), false);
   assert.deepEqual(path.options.accepts, [ "TriTextureRes" ]);
   assert.equal(member("wpath").type, VARTYPE.STDWSTRING);
-  assert.equal(CjsGraph.valueIsValid("a\nb", member("expression")), true, "an expression is not a path");
-});
-
-test("a held object a constructor built is written against what the constructor put there", () =>
-{
-  class Curve { scale = 1; offset = 0; }
-  class Owner { curve = new Curve(); constructor() { this.curve.scale = 5; } }
-  meta.decorateField(Curve, "scale", type.float32);
-  meta.decorateField(Curve, "offset", type.float32);
-  meta.define({
-    name: "DefaultCurve",
-    members: [
-      [ meta.ATTR, "scale", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "offset", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Curve);
-  meta.decorateField(Owner, "curve", type.object.ref("DefaultCurve"));
-  meta.define({
-    name: "DefaultOwner",
-    members: [
-      [ meta.ATTR, "curve", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Owner);
-
-  const object = new Owner();
-  object.curve.scale = 1;
-  const bag = CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins });
-
-  assert.deepEqual(bag, { curve: { scale: 1 } }, "1 is the class's default, not this member's");
-  assert.equal(CjsGraph.from(Owner, bag, { allowedOrigins: ClassInfo.typedOrigins }).curve.scale, 1);
+  assert.equal(valid("a\nb", member("expression")), true, "an expression is not a path");
 });
 
 test("a structure list load appends to a constructor's rows, as Carbon's DictReader does", () =>
@@ -681,84 +550,12 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
 
   const object = new Rows();
   object.rows[0].value = 0;
-  const bag = CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins });
+  const bag = blue.classes.graph.GetValues(object);
 
-  // A record is written in full: every field of the list's structure definition.
-  assert.deepEqual(bag, { rows: [ { value: 0 } ] });
+  // A record is written in full: every field of the list's structure definition, and its item class.
+  assert.deepEqual(bag, { _type: "DefaultRows", rows: [ { _type: "DefaultRow", value: 0 } ] });
   // Quirk, reproduced (CE-240, cppctamber 2026-11-16): DictReader.cpp:533-654 appends, so the constructor's row stays
   // first and a bag of such a class does not round-trip. No class in the runtime fills a structure list this way.
-  assert.deepEqual(CjsGraph.from(Rows, bag, { allowedOrigins: ClassInfo.typedOrigins }).rows.map(row => row.value), [ 9, 0 ]);
+  assert.deepEqual(blue.classes.graph.ClassFrom(Rows, bag).rows.map(row => row.value), [ 9, 0 ]);
 });
 
-test("metadata travels with a get and a set through the store it is given, and copy leaves it", () =>
-{
-  const table = new WeakMap();
-  const store = {
-    GetMetadata: object => table.get(object) ?? null,
-    Set(object, key, value) { const row = table.get(object) ?? {}; row[key] = value; table.set(object, row); }
-  };
-  class Tagged { value = 1; }
-  meta.decorateField(Tagged, "value", type.float32);
-  meta.define({
-    name: "MetadataTagged",
-    members: [
-      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Tagged);
-
-  CjsGraph.setMetadataStore(store);
-  try
-  {
-    const object = new Tagged();
-    store.Set(object, "sof_source_id", "7");
-
-    const bag = CjsGraph.get(object);
-    assert.deepEqual(bag, { __bluemetadata__: { sof_source_id: "7" } });
-
-    const built = CjsGraph.from(Tagged, bag);
-    assert.deepEqual(store.GetMetadata(built), { sof_source_id: "7" });
-    assert.equal(CjsGraph.set(built, bag), false, "metadata is not a member, so it is no change");
-
-    const target = new Tagged();
-    new Copier().CopyTo(object, target);
-    assert.equal(store.GetMetadata(target), null, "Copier copies members only");
-  }
-  finally { CjsGraph.setMetadataStore(null); }
-});
-
-test("diff says what set would change and writes nothing", () =>
-{
-  class Part { value = 1; label = ""; }
-  class Whole { part = new Part(); name = ""; items = []; }
-  meta.decorateField(Part, "value", type.float32);
-  meta.decorateField(Part, "label", type.string);
-  meta.define({
-    name: "DiffPart",
-    members: [
-      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "label", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Part);
-  meta.decorateField(Whole, "part", type.object.ref("DiffPart"));
-  meta.decorateField(Whole, "name", type.string);
-  meta.decorateField(Whole, "items", type.list("DiffPart"));
-  meta.define({
-    name: "DiffWhole",
-    members: [
-      [ meta.ATTR, "part", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Whole);
-
-  const object = new Whole();
-  assert.equal(CjsGraph.diff(object, { name: "", part: { value: 1 } }, { allowedOrigins: ClassInfo.typedOrigins }), false);
-  assert.equal(CjsGraph.diff(object, { part: { value: 1 + 1e-7 } }, { allowedOrigins: ClassInfo.typedOrigins }), false, "inside the tolerance");
-
-  const values = { name: "a", part: { value: 2, label: "" }, items: [ { value: 3 } ] };
-  assert.deepEqual(CjsGraph.diff(object, values, { allowedOrigins: ClassInfo.typedOrigins }), { name: "a", part: { value: 2 }, items: [ { value: 3 } ] });
-  assert.equal(object.name, "");
-  assert.equal(object.part.value, 1);
-  assert.equal(object.items.length, 0);
-  assert.throws(() => CjsGraph.diff(object, { nothing: 1 }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph member/);
-});

@@ -16,7 +16,6 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import {
@@ -578,7 +577,7 @@ test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", () =>
   assert.equal(meshLod.key, "mesh");
   assert.equal(((meshLod.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(new EveSpaceObject2().mesh, null);
-  CjsGraph.set(object, { meshLod: null });
+  object.SetValues({ mesh: null });
   assert.equal(object.mesh, null);
 
   assert.deepEqual(object.GetControllerVariables(), {

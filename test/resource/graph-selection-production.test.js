@@ -1,9 +1,8 @@
 // The graph's compiled selection on production declarations and real content. Every root is a real file or a SOF
 // ship built through the library, on the classes as the runtime registers them: no adapter, no re-declaration. For
-// each root, `GetResources` must equal the resources a full traversal reaches over the same edges, in the same order
-// and with no duplicates, and two other selections (effects and curves) must equal the full traversal's matches.
-// The selection skips branches whose classes cannot reach a match; the full traversal reads every one, so an equal
-// answer shows the skipping loses nothing on real graphs.
+// each root, `GetResources` must equal the resources a full traversal reaches, in the same order and with no
+// duplicates. The selection skips branches whose classes cannot reach a match; the full traversal reads every one, so
+// an equal answer shows the skipping loses nothing on real graphs.
 //
 // Game files are never committed. The content comes through tools-core's service, and the tests skip when it is not
 // running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Counts change per build, so none are pinned. A
@@ -12,7 +11,6 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { AllReferences, BlueResMan, MotherLode, blue } from "../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot } from "../../npm/dist/character/index.js";
@@ -21,10 +19,6 @@ import { clientResources } from "../support/clientResources.js";
 
 const resources = await clientResources();
 const skip = resources.skip ?? false;
-
-/** The edges GetResources follows, and its member rule: a structure list holds records, not objects. */
-const EDGES = [ "embed", "ref" ];
-const acceptMember = member => member.iid !== "IBlueStructureList";
 
 /** Six SOF ships, one per race and size the earlier gate used. */
 const SHIPS = [
@@ -54,33 +48,15 @@ const FILES = [
 const roots = new Map();
 let library = null, manager = null, previous = null;
 
-/** A selection by class, with GetResources's edges and member rule. */
-function Plan(matchClass)
-{
-  return { matchClass, edges: EDGES, acceptMember };
-}
-
-/** What GetResources selects: a class whose instances are resources. */
-const isResource = info => info.ctor.resourceHandlerMode === ResourceHandlerMode.RESOURCE;
-
-/** Two more selections: effects and curves, matched by registered name. */
-const PLANS = {
-  resources: Plan(isResource),
-  effects: Plan(info => info.classId === "Tr2Effect"),
-  curves: Plan(info => info.classId.endsWith("Curve"))
-};
-const compiled = Object.fromEntries(Object.entries(PLANS).map(([ name, plan ]) => [ name, CjsGraph.compileSelection(plan) ]));
-
 /**
- * Every object a full traversal reaches over the plan's edges whose class the plan matches, in visit order.
+ * Every resource a full traversal reaches, in visit order.
  * @param {object} root The root.
- * @param {{ matchClass: function(object): boolean }} plan The plan.
- * @returns {object[]} The matches.
+ * @returns {object[]} The resources.
  */
-function FullMatches(root, plan)
+function FullMatches(root)
 {
   const found = [];
-  CjsGraph.traverse(root, (object, info) => { if (plan.matchClass(info)) found.push(object); }, plan);
+  blue.traversal.Traverse(root, object => { if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) found.push(object); });
   return found;
 }
 
@@ -157,7 +133,7 @@ test("GetResources equals the resources a full traversal reaches, in order, once
 {
   for (const [ label, root ] of roots)
   {
-    const expected = FullMatches(root, PLANS.resources);
+    const expected = FullMatches(root);
     const actual = blue.traversal.GetResources(root, []);
     assert.equal(new Set(actual).size, actual.length, `${label}: no duplicates`);
     assert.deepEqual(actual, expected, `${label}: the selection's resources are the full traversal's`);
@@ -165,24 +141,6 @@ test("GetResources equals the resources a full traversal reaches, in order, once
   }
   for (const label of [ ...SHIPS.map(dna => `sof ${dna}`), "a01_cube with the six ships", "doll: body and head slots" ])
     assert.ok(blue.traversal.GetResources(roots.get(label), []).length > 0, `${label} holds resources`);
-});
-
-test("effect and curve selections equal the full traversal's matches", { skip }, t =>
-{
-  for (const name of [ "effects", "curves" ])
-  {
-    let total = 0;
-    for (const [ label, root ] of roots)
-    {
-      const expected = FullMatches(root, PLANS[name]);
-      const actual = [];
-      CjsGraph.select(root, compiled[name], object => { actual.push(object); });
-      assert.deepEqual(actual, expected, `${label}: ${name}`);
-      total += actual.length;
-    }
-    assert.ok(total > 0, `the roots hold ${name}`);
-    t.diagnostic(`${name}: ${total} over all roots`);
-  }
 });
 
 test("AllReferences indexes every resource GetResources reaches through Carbon's exposed members", { skip }, t =>
@@ -196,7 +154,7 @@ test("AllReferences indexes every resource GetResources reaches through Carbon's
   // AllReferences walks Carbon's member tables (Find.h:70-91), as BlueClasses.EnumerateChildren does; a
   // resource held only through a member Carbon does not expose is not Carbon's to index.
   const exposed = new Set();
-  CjsGraph.traverse(root, object => { exposed.add(object); }, { edges: EDGES, acceptMember: member => acceptMember(member) && member.origin === ClassInfo.Origin.BLUE });
+  blue.traversal.Traverse(root, object => { exposed.add(object); }, { mask: ClassInfo.RowMask.BLUE });
 
   const resources = blue.traversal.GetResources(root, []);
   assert.ok(resources.length > 0, "the scene holds resources");

@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -242,7 +241,7 @@ test("DictReader reads existing child identities into subscribed lists without c
 
 test("schema construction and editing populate configured lists and initialize authored variables", t =>
 {
-  const controller = CjsGraph.from("Tr2Controller", {
+  const controller = Tr2Controller.from({
     variables: [{ _type: "Tr2ControllerFloatVariable", _id: "shared", name: "x", defaultValue: 4 }, { _ref: "shared" }],
     stateMachines: [{ _type: "Tr2StateMachine", name: "machine" }],
     eventHandlers: [{ _type: "Tr2ControllerEventHandler", name: "event" }]
@@ -252,14 +251,17 @@ test("schema construction and editing populate configured lists and initialize a
   assert.equal(list[0].GetValue(), 4);
   for (const [field] of fields) assert.equal(Info(controller[field]).notify, controller);
   const events = Observe(controller);
-  CjsGraph.set(controller, { variables: [{ _type: "Tr2ControllerFloatVariable", name: "replacement", defaultValue: 8 }] });
+  // Values items without a _guid are appended to the held list.
+  controller.SetValues({ variables: [{ _type: "Tr2ControllerFloatVariable", name: "replacement", defaultValue: 8 }] });
   assert.equal(controller.variables, list);
   assert.equal(Info(list).notify, controller);
-  assert.deepEqual(events.map(entry => entry.event), [BELIST_UNLOADSTART, BELIST_INSERTED]);
-  assert.equal(list[0].GetValue(), 8);
+  assert.deepEqual(events.map(entry => entry.event), [BELIST_INSERTED]);
+  assert.equal(list.length, 3);
+  assert.equal(list[0].GetValue(), 4);
+  assert.equal(list[2].GetValue(), 8);
   controller.Link({});
   t.after(() => controller.Unlink());
-  assert.deepEqual(Array.from(controller.GetVariableBuffer()), [8]);
+  assert.deepEqual(Array.from(controller.GetVariableBuffer()), [4, 4, 8]);
 });
 
 test("canonical Black loading retains constructor-owned lists and initializes real children", t =>

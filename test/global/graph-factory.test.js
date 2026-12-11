@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { meta } from "../../src/global/blueexposure/index.js";
-import { createInstance, unregisterClass } from "../../src/blue/exposure/classes/registry.js";
+import { createInstance, getRegisteredConstructor, unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 import { blue } from "../../src/blue/index.js";
 
 test("a defined class registers its ordinary constructor as its factory", () =>
@@ -106,7 +105,7 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
   {
     assert.equal(Object.getPrototypeOf(blue.classes.graph.ClassFrom(Record, {})), Record.prototype);
     assert.equal(createInstance(alias), special);
-    assert.equal(CjsGraph.isType(special, alias), true);
+    assert.equal(getRegisteredConstructor(alias).prototype.isPrototypeOf(special), true);
 
     aliasFactory = () => null;
     assert.equal(createInstance(alias), null);
@@ -116,7 +115,7 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
 
     assert.equal(unregisterClass(alias), true);
     assert.equal(createInstance(alias), null);
-    assert.throws(() => CjsGraph.isType(special, alias), /Unknown graph class: FactoryExactAlias/);
+    assert.equal(getRegisteredConstructor(alias), null);
     assert.equal(Object.getPrototypeOf(blue.classes.graph.ClassFrom(Record, {})), Record.prototype);
   }
   finally
@@ -126,23 +125,3 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
   }
 });
 
-test("Blue's metadata store keeps graph values' metadata", async () =>
-{
-  const { BeObjectMetadata } = await import("../../src/blue/services/BlueObjectMetadata.js");
-  const previous = CjsGraph._metadata;
-  class Record {}
-  meta.define({ name: "FactoryGraphMetadata" })(Record);
-  const metadata = { note: "kept through the Blue side table" };
-
-  try
-  {
-    CjsGraph.setMetadataStore(BeObjectMetadata);
-    const record = CjsGraph.from(Record, { __bluemetadata__: metadata });
-    assert.equal(BeObjectMetadata.GetMetadata(record)?.note, metadata.note);
-    assert.deepEqual(CjsGraph.get(record, { metadata: true, full: true }), { __bluemetadata__: metadata });
-  }
-  finally
-  {
-    CjsGraph.setMetadataStore(previous);
-  }
-});

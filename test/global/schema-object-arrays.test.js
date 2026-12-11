@@ -9,7 +9,6 @@ import { type, meta } from "../../src/global/blueexposure/index.js";
 
 import { classRows } from "../support/classRows.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../src/global/graph/index.js";
 import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { BlueVariable } from "../../src/global/blueexposure/BlueVariable.js";
@@ -219,28 +218,6 @@ test("a vector of values writes each element into the storage it holds", () =>
   blue.classes.graph.SetValues(owner, { colors: [ [ 0.5, 0.5, 0.5, 1 ], [ 5, 6, 7, 8 ] ] });
   assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "no new typed array per write");
   assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
-});
-
-test("a vector element waiting on a _ref fills its own slot of the change record", () =>
-{
-  class ForwardRefOwner { refs = []; embeds = []; other = null; }
-  meta.decorateField(ForwardRefOwner, "refs", type.object.ref.array("ObjectArrayItem"));
-  meta.decorateField(ForwardRefOwner, "embeds", type.object.embed.array("ObjectArrayItem"));
-  meta.decorateField(ForwardRefOwner, "other", type.object.ref("ObjectArrayItem"));
-  meta.define(ForwardRefOwner, { name: "ObjectArrayForwardRefOwner", members: [
-    [ meta.ATTR, "refs", be.PERSIST ],
-    [ meta.ATTR, "embeds", be.PERSIST ],
-    [ meta.ATTR, "other", be.PERSIST ]
-  ] });
-  const owner = new ForwardRefOwner();
-  const changes = CjsGraph.set(owner, { refs: [ { value: 2 }, { _ref: 9 } ], embeds: [ { value: 4 }, { _ref: 9 } ], other: { _id: 9, value: 3 } });
-
-  assert.equal(owner.refs[1], owner.other);
-  assert.equal(owner.embeds[1].value, 3);
-  assert.ok(Array.isArray(changes.refs) && Array.isArray(changes.embeds), "a vector's record is an array");
-  assert.deepEqual([ changes.refs[0], changes.refs[1] ], [ owner.refs[0], owner.other ]);
-  assert.deepEqual([ changes.embeds[0], changes.embeds[1] ], [ owner.embeds[0], owner.embeds[1] ]);
-  assert.doesNotThrow(() => CjsGraph.set(new ForwardRefOwner(), changes), "the record replays through set");
 });
 
 test("DictReader and the Copier write a vector of values into the element storage it holds", () =>

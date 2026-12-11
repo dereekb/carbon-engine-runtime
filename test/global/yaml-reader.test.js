@@ -5,7 +5,6 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -100,8 +99,6 @@ test("reads all metadata into the side table; values export preserves the metada
   assert.equal(BeObjectMetadata.Get(object, "unknown"), "keep this");
   assert.equal(Object.hasOwn(object, "__bluemetadata__"), false);
   assert.equal(blue.classes.graph.GetValues(object).value, 4);
-  const values = CjsGraph.get(object, { full: true, persistOnly: false, typeTags: true });
-  assert.equal(values.__bluemetadata__.unknown, "keep this");
   const text = new YamlWriter().WriteObjectToString(object);
   assert.doesNotMatch(text, /unknown/);
   assert.match(text, /nodePosition/);

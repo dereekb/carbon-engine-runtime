@@ -9,7 +9,6 @@ test("importing Blue does not publish graph values for manual class registration
         import assert from "node:assert/strict";
         import { meta } from ${url("global/blueexposure/index.js")};
         import { ClassInfo } from ${url("global/blueexposure/ClassInfo.js")};
-        import { CjsGraph } from ${url("global/graph/CjsGraph.js")};
         import { BeClasses, createInstance } from ${url("global/blueexposure/registry.js")};
 
         class Early {}
@@ -24,9 +23,6 @@ test("importing Blue does not publish graph values for manual class registration
             assert.equal(ClassInfo.getData(Early).exposed, false);
         };
         assert.equal(BeClasses, null);
-        const standalone = new Standalone();
-        assert.equal(CjsGraph.cast(standalone, Standalone), standalone, "the deprecated cast answers without Blue");
-        assert.deepEqual(CjsGraph.get(CjsGraph.from(Standalone, { __bluemetadata__: { note: "no store yet" } }), { full: true }), {});
         checkEarly();
 
         await import(${url("blue/index.js")});
@@ -36,10 +32,6 @@ test("importing Blue does not publish graph values for manual class registration
         assert.equal(createInstance("ManualBridgeLate").constructor, Late);
         assert.equal(ClassInfo.getData(Late).exposed, false);
         assert.equal(ClassInfo.exposeToBlue(Standalone), info);
-
-        const metadata = { note: "importing Blue installs its store" };
-        const make = () => CjsGraph.from(Standalone, { __bluemetadata__: metadata });
-        assert.deepEqual(CjsGraph.get(make(), { metadata: true, full: true }), { __bluemetadata__: metadata });
     `;
     const result = spawnSync(process.execPath, [ "--input-type=module", "--eval", source ], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr || result.error?.message);

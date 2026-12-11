@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -177,7 +176,7 @@ test("unrestricted values carry the stored declarations but not the unpersisted 
   transition.name = "values";
   transition.condition = "1";
   assert.equal(transition._program, null);
-  const values = CjsGraph.get(transition, { full: true, persistOnly: false });
+  const values = transition.GetValues();
   // Only a persisted property is written (decision 2026-10-18; BlueMemberIterator.cpp:150-177).
   assert.equal(Object.hasOwn(values, "isConditionValid"), false);
   assert.equal(values.name, "values");
@@ -188,7 +187,7 @@ test("unrestricted values carry the stored declarations but not the unpersisted 
   assert.equal(transition.isConditionValid, false);
 });
 
-test("persistOnly and roundTrip values omit the computed property before reading its getter", () =>
+test("values omit the computed property before reading its getter", () =>
 {
   const transition = new Type();
   transition.name = "persisted";
@@ -197,13 +196,10 @@ test("persistOnly and roundTrip values omit the computed property before reading
   Object.defineProperty(transition, "isConditionValid", {
     get() { reads++; throw new Error("filtered property getter must not run"); }
   });
-  for (const options of [{ persistOnly: true }, { roundTrip: true }])
-  {
-    const values = CjsGraph.get(transition, { full: true, persistOnly: false, ...options });
-    assert.equal(values.name, "persisted");
-    assert.equal(values.condition, "1");
-    assert.equal(Object.hasOwn(values, "isConditionValid"), false);
-  }
+  const values = transition.GetValues();
+  assert.equal(values.name, "persisted");
+  assert.equal(values.condition, "1");
+  assert.equal(Object.hasOwn(values, "isConditionValid"), false);
   assert.equal(reads, 0);
   assert.equal(transition._program, null);
 });

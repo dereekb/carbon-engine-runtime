@@ -8,7 +8,6 @@ import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import {
@@ -249,13 +248,14 @@ test("instance-mesh and smart-light promotions expose maintained exact schemas",
 
   // Neither table chains, so the Values are each class's own Carbon rows
   // (EveChildInstanceMeshRenderer_Blue.cpp, EveSmartLightMesh_Blue.cpp:12-45): nothing of EveChildMesh's.
-  assert.deepEqual(Object.keys(CjsGraph.get(new EveChildInstanceMeshRenderer(), { full: true, persistOnly: false })).sort(), [
-    "name", "partTag", "display", "mesh", "minScreenSize",
+  // Values carry the persisted rows, so not partTag (PROP_RO) or currentScreenSize (READ).
+  assert.deepEqual(Object.keys(new EveChildInstanceMeshRenderer().GetValues()).sort(), [
+    "_type", "name", "display", "mesh", "minScreenSize",
     "rotationConstraint", "staticOffsetRotation", "staticOffsetTranslation",
     "distribution", "staticOffsetScale"
   ].sort());
-  assert.deepEqual(Object.keys(CjsGraph.get(new EveSmartLightMesh(), { full: true, persistOnly: false })).sort(), [
-    "name", "display", "mesh", "minScreenSize", "currentScreenSize",
+  assert.deepEqual(Object.keys(new EveSmartLightMesh().GetValues()).sort(), [
+    "_type", "name", "display", "mesh", "minScreenSize",
     "rotationConstraint", "staticOffsetRotation", "staticOffsetTranslation",
     "staticOffsetScale", "shaderParamColorName", "factionColor",
     "useFactionColor", "attributeModifiers", "customColor", "castShadows"

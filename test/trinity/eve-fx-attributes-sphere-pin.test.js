@@ -4,7 +4,6 @@ import { test } from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
@@ -200,9 +199,13 @@ test("EveSpaceObjectFxAttributes preserves one-shot, stale-value, and scaled-rot
   assert.equal(attributes.activeTurretCount, 4);
   assert.equal(attributes.killCount, 9);
 
-  const snapshot = CjsGraph.get(attributes, { full: true, persistOnly: false });
+  // Every row but name is READ, which values do not carry: the snapshot reads the rows' keys directly.
+  const snap = () => Object.fromEntries([ "name", "activationStrength", "boundingSphereRadius", "generatedShapeEllipsoidCenter",
+    "generatedShapeEllipsoidRadius", "activeTurretCount", "parentWorldTranslation", "parentWorldRotation", "ship", "childParent",
+    "killCount" ].map(key => [ key, ArrayBuffer.isView(attributes[key]) ? Array.from(attributes[key]) : attributes[key] ]));
+  const snapshot = snap();
   attributes.UpdateAsyncronous(null, {});
-  assert.deepEqual(CjsGraph.get(attributes, { full: true, persistOnly: false }), snapshot);
+  assert.deepEqual(snap(), snapshot);
 });
 
 
@@ -252,18 +255,11 @@ test("EveSpaceObject2 exposes Carbon's model-center and shape-ellipsoid queries"
 });
 
 
+
 test("EveChildSpherePin aliases its Blue colors and fills the Carbon per-object record", () =>
 {
   const pin = new EveChildSpherePin();
   assert.equal(pin.GetID(17), pin);
-  // "color" is m_pinColor's second Blue name, reached through the schema.
-  CjsGraph.set(pin, { color: [0.1, 0.2, 0.3, 0.4] });
-  closeArray(pin.pinColor, [0.1, 0.2, 0.3, 0.4]);
-  CjsGraph.set(pin, { pinColor: [0.5, 0.6, 0.7, 0.8] });
-  closeArray(CjsGraph.get(pin, { full: true, persistOnly: false }).color, [0.5, 0.6, 0.7, 0.8]);
-  CjsGraph.set(pin, { color: [0.1, 0.2, 0.3, 0.4] });
-  const values = CjsGraph.get(pin, { full: true, persistOnly: false });
-  assert.deepEqual(values.color, values.pinColor);
   assert.equal(memberRows(EveChildSpherePin).find(member => member.name === "color").key, "pinColor");
   assert.equal(VarEntry.typeNameOf(fieldRow(EveChildSpherePin, "pinColor")), "color");
   const defaults = new EveChildSpherePin();
@@ -290,6 +286,7 @@ test("EveChildSpherePin aliases its Blue colors and fills the Carbon per-object 
   pin.pinRadius = 0.25;
   pin.pinRotation = 0.75;
   pin.pinAlphaThreshold = 0.5;
+  pin.pinColor.set([0.1, 0.2, 0.3, 0.4]);
 
   // Transient RawData payload (cpp:40-62), dual-bound (cpp:68-75).
   const store = makePerObjectStore();

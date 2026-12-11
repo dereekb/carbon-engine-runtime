@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import {
   EveBannerSet,
@@ -40,7 +39,6 @@ test("Tr2DeviceResource registers on first use and gates preparation on resource
     ReleaseResources() {}
   }
 
-  CjsGraph.defineLifetime(Resource, { name: "TestDeviceResource", bases: [ Tr2DeviceResource ] });
   const resource = new Resource();
   // Use-driven residency: Carbon's constructor registers (cpp:10-13); ours registers on first KeepAlive.
   assert.equal(TriDevice.GetResourcesRegistered().includes(resource), false, "construction does not register");

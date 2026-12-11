@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 test("Blue declares own destructors with the class's definition, without copying a second base's", () =>
@@ -17,18 +17,18 @@ test("Blue declares own destructors with the class's definition, without copying
   // The define declared the class to the graph, lifetime and members together.
   assert.equal(ClassInfo.getData(Owner).exposed, true);
   const object = new Owner();
-  CjsGraph.destruct(object, argument);
+  blue.desMan._End(object, argument);
   assert.deepEqual(calls, [ [ "owner", 0 ], [ "secondary", 0 ], [ "primary", 0 ] ], "a destructor takes no arguments");
   calls.length = 0;
-  assert.equal(CjsGraph.destruct(object, argument), false, "once only");
-  CjsGraph.destruct(new Owner(), argument);
+  assert.equal(blue.desMan._End(object, argument), false, "once only");
+  blue.desMan._End(new Owner(), argument);
   assert.deepEqual(calls.map(row => row[0]), [ "owner", "secondary", "primary" ]);
 
   class Composed {}
   meta.define({ name: "LifetimeBridgeComposed", inherit: [ Secondary ] })(Composed);
   assert.equal(Object.hasOwn(Composed.prototype, "_Destructor"), false);
   calls.length = 0;
-  CjsGraph.destruct(new Composed(), argument);
+  blue.desMan._End(new Composed(), argument);
   assert.deepEqual(calls, [ [ "secondary", 0 ] ]);
 });
 

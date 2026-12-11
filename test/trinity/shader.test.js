@@ -26,7 +26,6 @@ import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import * as ResourceShader from "../../npm/dist/resource/shader/index.js";
 import { CjsCarbonEffectReader } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
@@ -893,7 +892,7 @@ test("effect SetParameters accepts a unique-name map with class-claimed inferenc
 
   // canonical array input flows through the values service
   const kept = effect.parameters.slice();
-  CjsGraph.set(effect, { parameters: kept });
+  effect.SetValues({ parameters: kept.map(parameter => ({ _type: ClassInfo.exposeToBlue(parameter.constructor).classId, _guid: parameter.GetGuid() })) });
   assertEquals(effect.parameters.length, kept.length);
   assert(effect.parameters[0] === kept[0]);
 });

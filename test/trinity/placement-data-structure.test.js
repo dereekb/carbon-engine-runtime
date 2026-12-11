@@ -8,7 +8,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { type, meta } from "../../src/global/blueexposure/index.js";
 import "../../src/blue/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import { BlueStructureDataType } from "../../src/global/consts/blue.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 
@@ -33,7 +33,7 @@ const PlacementDataWithIdentifier = await loadPlacementData();
 
 /**
  * An owner of placementData as EveBaseDistributionMethod declares it (`@type.structList`); the real owner needs the
- * trinity build. Its row is READ, which a set refuses as Carbon's setattr does, so a READWRITE twin takes the set.
+ * trinity build. Values carry only PERSIST rows, so its row persists.
  *
  * @param {number} flags The row's flags.
  * @returns {Function} The owner class.
@@ -46,8 +46,7 @@ function definePlacementDataOwner(flags)
   return PlacementDataOwner;
 }
 
-const ReadOwner = definePlacementDataOwner(meta.READ);
-const WriteOwner = definePlacementDataOwner(meta.READWRITE);
+const Owner = definePlacementDataOwner(meta.READWRITE | meta.PERSIST);
 
 test("PlacementDataWithIdentifier's layout has the definition's names at the struct's offsets, size 108", () =>
 {
@@ -68,9 +67,9 @@ test("PlacementDataWithIdentifier's layout has the definition's names at the str
   ]);
 });
 
-test("placementData round-trips through CjsGraph get and set by the definition's names", () =>
+test("placementData round-trips through the graph's values by the definition's names", () =>
 {
-  const owner = new ReadOwner();
+  const owner = new Owner();
   const placement = new PlacementDataWithIdentifier();
   placement.initialTranslation.set([ 1, 2, 3 ]);
   placement.initialRotation.set([ 0, 0, 1, 0 ]);
@@ -80,15 +79,15 @@ test("placementData round-trips through CjsGraph get and set by the definition's
   placement.uniqueID = 9;
   owner.placementData.push(placement);
 
-  const values = CjsGraph.get(owner, { persistOnly: false });
+  const values = BeClasses.graph.GetValues(owner);
   const [ record ] = values.placementData;
-  assert.deepEqual(Object.keys(record), [ "position", "direction", "scale", "additionalTranslation", "additionalRotation",
+  assert.deepEqual(Object.keys(record), [ "_type", "position", "direction", "scale", "additionalTranslation", "additionalRotation",
     "additionalScale", "boneIndex", "lifeTime", "uniqueID", "initialPlacementID" ]);
   assert.deepEqual(Array.from(record.position), [ 1, 2, 3 ]);
   assert.equal(record.initialPlacementID, -1);
 
-  const copy = new WriteOwner();
-  assert.notEqual(CjsGraph.set(copy, values), false);
+  const copy = new Owner();
+  assert.equal(BeClasses.graph.SetValues(copy, values), true);
   const [ read ] = copy.placementData;
   assert.ok(read instanceof PlacementDataWithIdentifier);
   assert.deepEqual(Array.from(read.initialTranslation), [ 1, 2, 3 ]);
@@ -97,5 +96,5 @@ test("placementData round-trips through CjsGraph get and set by the definition's
   assert.deepEqual(Array.from(read.translationFrameDelta), [ 0, 0, 0 ], "translationFrameDelta is not in the layout");
   assert.equal(read.boneIndex, 7);
   assert.equal(read.uniqueID, 9);
-  assert.deepEqual(CjsGraph.get(copy, { persistOnly: false }), values);
+  assert.deepEqual(BeClasses.graph.GetValues(copy), values);
 });

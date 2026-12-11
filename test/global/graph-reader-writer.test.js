@@ -10,8 +10,6 @@ import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-
 import { GRAPH_RESERVED_KEYS } from "../../npm/dist/global/blueexposure/graphTraits.js";
 
 const events = [];
@@ -46,8 +44,6 @@ be.define({ name: "ValuesReaderTest", interfaces: [ INotify ], members: [
 
 test("explicit Values doors use the root service and retired Graph conveniences are absent", () =>
 {
-  assert.equal(Object.hasOwn(CjsGraph, "getValues"), false);
-  assert.equal(Object.hasOwn(CjsGraph, "fromValues"), false);
   const result = Value.from({ second: 22, first: 17 });
   assert.equal(result.constructor, Value);
   assert.equal(result.IsDestructed(), false);

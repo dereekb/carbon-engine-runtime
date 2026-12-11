@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -63,7 +62,7 @@ test("dynamic declarations keep weak members and live validity properties in nat
   assert.equal(binding.isSourceValid, false, "property recomputes lifetime instead of exposing stale cached validity");
   assert.throws(() => { binding.isSourceValid = true; }, TypeError);
   // Exporting a binding reads its stored members; the endpoints were instance accessors and made it throw.
-  assert.doesNotThrow(() => CjsGraph.get(new Tr2DynamicBinding(), { full: true, persistOnly: false }));
+  assert.doesNotThrow(() => new Tr2DynamicBinding().GetValues());
 });
 
 test("declared value-binding graph copies shared endpoint identity and rebuilds its plan", () =>
