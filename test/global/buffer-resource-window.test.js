@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {blue, BlueAsyncRes, BlueResMan, BluePaths, BufferRes, CjsBlueResFileSystemFetch} from "../../src/blue/index.js";
-import {exposure as be} from "#be";
+import {blue, BlueAsyncRes, BlueResMan, BluePaths, BufferRes, CjsBlueResFileSystemFetch} from "../../npm/dist/blue/index.js";
+import {exposure as be} from "../../npm/dist/global/blueexposure/be.js";
 import "../support/frameLoop.js";
 
 function setup(t, whole = false, onRequest = null)
@@ -89,13 +89,13 @@ function deferred()
   return {promise,resolve};
 }
 
-@be.define({name:"BufferWindowOrdinaryDecodedResource",chainTo:BlueAsyncRes})
 class OrdinaryDecodedResource extends BlueAsyncRes
 {
   data = null;
   _DoLoad() { this.data=this._dataStream.data;return BlueAsyncRes.LoadingResult.LR_SUCCESS; }
   _DoPrepare() { return this.data!==null; }
 }
+be.define({name:"BufferWindowOrdinaryDecodedResource",chainTo:BlueAsyncRes})(OrdinaryDecodedResource);
 
 test("ordinary non-buffer decode queries still share one pending complete read",{timeout:10000},async t=>
 {
