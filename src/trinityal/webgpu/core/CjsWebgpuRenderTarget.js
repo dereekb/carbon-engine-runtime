@@ -39,6 +39,24 @@ import { meta } from "#schema";
 // rather than a missing port.
 
 import { CjsWebgpuDevice } from "../CjsWebgpuDevice.js";
+import { CreateTextureReadback } from "../CjsWebgpuTextureAL.js";
+import { RenderContextALOf } from "../../renderContextAL.js";
+import { PixelFormat, TextureType } from "#consts/render-context";
+import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
+
+/**
+ * The Carbon pixel format behind each format a canvas can be configured with.
+ *
+ * SHORT ON PURPOSE. `GPUCanvasContext.configure` accepts only `bgra8unorm`,
+ * `rgba8unorm` and their sRGB view formats, so this is the whole domain rather
+ * than a partial table someone should extend later.
+ */
+export const CANVAS_PIXEL_FORMAT = Object.freeze({
+  "bgra8unorm": PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM,
+  "bgra8unorm-srgb": PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM_SRGB,
+  "rgba8unorm": PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM,
+  "rgba8unorm-srgb": PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB
+});
 
 function fail(message)
 {
@@ -183,6 +201,57 @@ export class CjsWebgpuRenderTarget
     return this._height;
   }
 
+  // THE READ SIDE OF `Tr2TextureAL`, because Carbon's back buffer is one
+  // (`Tr2RenderContextDx11.h:307`): a copy of the frame, such as
+  // `Tr2HostBitmap.CopyFromRenderTarget`, reads it as it reads any texture. What
+  // it reads is this frame's canvas texture, which the canvas is configured to
+  // copy from (`COPY_SRC`).
+
+  /**
+   * The back buffer's description: a 2D, single-mip `Tr2BitmapDimensions` of the canvas size and format.
+   *
+   * @returns {Tr2BitmapDimensions} The description.
+   */
+  GetDesc()
+  {
+    return Tr2BitmapDimensions.create__WidthHeightMipCountFormat(this._width, this._height, 1, CANVAS_PIXEL_FORMAT[this._format]);
+  }
+
+  /** Whether a frame's canvas texture is held, as `Tr2TextureAL::IsValid` answers. @returns {boolean} */
+  IsValid()
+  {
+    return this._frame !== null && this._frame.valid;
+  }
+
+  /** `TEX_TYPE_2D`, as `Tr2TextureAL::GetType` answers. @returns {number} */
+  GetType()
+  {
+    return TextureType.TEX_TYPE_2D;
+  }
+
+  /** One mip, as `Tr2TextureAL::GetTrueMipCount` answers. @returns {number} */
+  GetTrueMipCount()
+  {
+    return 1;
+  }
+
+  /**
+   * Copies this frame's canvas texture into a readback, as `Tr2TextureAL::CreateReadback` does for a texture. The copy
+   * is encoded before anything awaits, so it reads the frame the canvas texture belongs to.
+   *
+   * @param {Tr2TextureSubresource} region One subresource of the description.
+   * @param {object} renderContext The render context the copy is issued on.
+   * @returns {object|null} The readback, or null without a frame or for a region outside it.
+   */
+  CreateReadback(region, renderContext)
+  {
+    const al = RenderContextALOf(renderContext);
+    if (!this.IsValid() || !al.IsValid()) return null;
+    const desc = this.GetDesc();
+    if (!region.IsValidForBitmap(desc) || !region.IsSingleSubresource()) return null;
+    return CreateTextureReadback(this._frame.texture, desc, region, al, this._webgpu);
+  }
+
   /**
    * The canvas target is bound as a depth stencil too (its own depth), so it
    * answers the depth-shadow copy the context requests on unbind
@@ -307,6 +376,8 @@ export class CjsWebgpuRenderTarget
     this._frame = {
       valid: true,
       generation: this._generation,
+      // The canvas texture itself, which a readback copies (CreateReadback).
+      texture,
       // With multisampling the pass renders into the multisample attachment and
       // resolves into the canvas; without it the canvas is the render target.
       colorView: this._multisample ? this._multisample.view : view,

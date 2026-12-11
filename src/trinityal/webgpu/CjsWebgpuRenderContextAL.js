@@ -101,6 +101,7 @@ import { CjsWebgpuDevice } from "./CjsWebgpuDevice.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format";
 import { CjsWebgpuSamplerStateAL } from "./CjsWebgpuSamplerStateAL.js";
 import { CjsWebgpuTextureAL, DEPTH_SHADOW_VIEWS } from "./CjsWebgpuTextureAL.js";
+import { CANVAS_PIXEL_FORMAT } from "./core/CjsWebgpuRenderTarget.js";
 import { CjsWebgpuConstantArena } from "./core/CjsWebgpuConstantArena.js";
 import { CjsWebgpuUtils } from "./core/CjsWebgpuUtils.js";
 import { TOPOLOGIES } from "./core/topology.js";
@@ -214,19 +215,6 @@ const DUMMY_VERTEX_FORMAT = Object.freeze({
   UINT: "uint8x4"
 });
 
-/**
- * The Carbon pixel format behind each format a canvas can be configured with.
- *
- * SHORT ON PURPOSE. `GPUCanvasContext.configure` accepts only `bgra8unorm`,
- * `rgba8unorm` and their sRGB view formats, so this is the whole domain rather
- * than a partial table someone should extend later.
- */
-const CANVAS_PIXEL_FORMAT = Object.freeze({
-  "bgra8unorm": PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM,
-  "bgra8unorm-srgb": PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM_SRGB,
-  "rgba8unorm": PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM,
-  "rgba8unorm-srgb": PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB
-});
 
 /**
  * The primary render context, Carbon's process-wide one.
@@ -3264,11 +3252,12 @@ export class CjsWebgpuRenderContextAL
   /**
    * The back buffer this context presents into.
    *
-   * The render target IS this backend's back buffer: it answers `GetWidth` and
-   * `GetHeight` exactly as a `Tr2TextureAL` does, which is why it can be bound
-   * at slot zero without an adapter.
+   * Carbon: Tr2RenderContextDx11::GetDefaultBackBuffer (trinity/trinityal/dx11/Tr2RenderContextDx11.h:307), a
+   * `Tr2TextureAL&`.
    *
-   * @adapted
+   * @adapted the back buffer is the render target that owns the canvas, not a texture: it answers `Tr2TextureAL`'s
+   *   size and read side (`GetWidth`, `GetHeight`, `GetDesc`, `IsValid`, `CreateReadback`) for this frame's canvas
+   *   texture, so it binds at slot zero and copies out like one.
    * @returns {object|null} The render target, or null before composition.
    */
   GetDefaultBackBuffer()

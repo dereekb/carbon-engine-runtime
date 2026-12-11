@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ALResult, Tr2BitmapDimensions, Tr2RegisterMapAL } from "../../../npm/dist/trinityal/index.js";
+import { ALResult, Tr2BitmapDimensions, Tr2RegisterMapAL, Tr2TextureSubresource } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
@@ -10,6 +10,7 @@ import { CjsWebgpuRenderContextAL, CjsWebgpuRenderTarget } from "../../../npm/di
 import "../../../npm/dist/blue/index.js";
 
 const TEXTURE_USAGE = Object.freeze({ RENDER_ATTACHMENT: 16, TEXTURE_BINDING: 4, COPY_DST: 8 });
+const BUFFER_USAGE = Object.freeze({ MAP_READ: 1, COPY_DST: 8 });
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });
 
 
@@ -17,7 +18,7 @@ class TestWebgpuDevice extends CjsWebgpuDevice
 {
   constructor(device)
   {
-    super({ device, shaderStage: SHADER_STAGE, textureUsage: TEXTURE_USAGE });
+    super({ device, shaderStage: SHADER_STAGE, textureUsage: TEXTURE_USAGE, bufferUsage: BUFFER_USAGE });
     this.testGeneration = 1;
   }
 
@@ -272,6 +273,40 @@ test("CjsWebgpuRenderTarget releases what it created and leaves the canvas alone
   assert.deepEqual(created.map(texture => texture.destroyed), [ 1, 1 ]);
   assert.equal(context.unconfigured, 1);
   assert.equal(canvas.width, 64, "the canvas belongs to the caller and is left as it was");
+});
+
+test("the back buffer reads out as Carbon's Tr2TextureAL does: its description, validity and a copy of the frame", () =>
+{
+  const { device, target } = fakeSetup();
+  target.Configure({ width: 64, height: 32 });
+  const copies = [];
+  device.createBuffer = descriptor => ({ descriptor, destroy() {} });
+  device.createCommandEncoder = () => ({
+    copyTextureToBuffer: (source, destination, size) => copies.push({ source, destination, size }),
+    beginRenderPass: () => ({ end() {} }),
+    finish: () => "command-buffer"
+  });
+  device.queue = { submit() {} };
+  const al = new CjsWebgpuRenderContextAL({ webgpu: target._webgpu, renderTarget: target });
+  al.CreateDevice();
+  assert.equal(al.GetDefaultBackBuffer(), target);
+
+  const desc = target.GetDesc();
+  assert.deepEqual([ desc.GetWidth(), desc.GetHeight(), desc.GetTrueMipCount(), desc.GetFormat() ],
+    [ 64, 32, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM ]);
+  assert.equal(target.IsValid(), false, "no frame's canvas texture yet");
+  assert.equal(target.CreateReadback(Tr2TextureSubresource.create__MipLevel(0), al), null);
+
+  const frame = target.AcquireFrame();
+  assert.equal(target.IsValid(), true);
+  const readback = target.CreateReadback(Tr2TextureSubresource.create__MipLevel(0), al);
+  assert.ok(readback);
+  assert.equal(copies.length, 1, "the copy is encoded before anything awaits");
+  assert.equal(copies[0].source.texture, frame.texture, "this frame's canvas texture");
+  assert.equal(copies[0].destination.bytesPerRow, 256, "64 pixels of four bytes, rows aligned to 256");
+  assert.deepEqual(copies[0].size, { width: 64, height: 32, depthOrArrayLayers: 1 });
+  al.Destroy();
+  target.Destruct();
 });
 
 test("the canvas pass supplies depth and restores it after an offscreen depth binding", () =>
