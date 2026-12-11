@@ -3838,11 +3838,10 @@ export class EveSpaceScene extends ITr2Scene
    * atlas.
    *
    * @adapted the renderer is passed in for the resolve's blitter, as
-   *   `Tr2ShadowMap.DrawToShadowMapResult` takes it. Two branches wait on
-   *   subsystems that are not ported, each marked at its site: the raytraced
-   *   branch (no Tr2RaytracingManager), and the light atlas pass, which needs
-   *   the light manager's GetShadowMapAtlas. The atlas pass's per-light work,
-   *   RenderShadowMapForLight and its helpers, is ported.
+   *   `Tr2ShadowMap.DrawToShadowMapResult` takes it. The raytraced branch
+   *   waits on Tr2RaytracingManager, which is not ported, marked at its site.
+   *   The atlas pass reads the light manager's shadow-casting lights and light
+   *   data, as Carbon's view.lightView does since trinity 8122108a.
    * @param {object} depthMap The scene depth.
    * @param {object|null} normalMap The depth pass's normal map (the raytraced branch reads it).
    * @param {object} gpuResourcePool The driver's pool.
@@ -3878,12 +3877,20 @@ export class EveSpaceScene extends ITr2Scene
       && this.shadowQualitySetting !== ShadowQuality.SHADOW_DISABLED
       && this.shadowQualitySetting !== ShadowQuality.SHADOW_RAYTRACED)
     {
-      // Waiting: Tr2LightManager.GetShadowMapAtlas (Tr2LightManager.cpp:703,
-      // called at EveSpaceScene.cpp:2678). With a valid atlas Carbon runs
-      // PrepareShadowMapForLights, then RenderShadowMapForLight for each
-      // index in GetShadowCastingLights against the registry's shadow
-      // casters, then FinishRenderingShadowMapForLights, and returns the
-      // atlas as pointLightShadowDepth (cpp:2679-2690).
+      // PointLight/SpotLight shadow maps (cpp:2608-2626). The atlas creation may fail, so it is checked.
+      const shadowMap = lightManager.GetShadowMapAtlas(gpuResourcePool);
+      if (shadowMap.IsValid())
+      {
+        this.PrepareShadowMapForLights(renderContext, shadowMap.Get());
+        const shadowCasters = this.componentRegistry.GetComponents(EveComponentType.ShadowCaster);
+        const lightData = lightManager.GetLightData();
+        for (const lightIndex of lightManager.GetShadowCastingLights())
+        {
+          this.RenderShadowMapForLight(renderContext, shadowCasters, lightData[lightIndex], shadowMap.Get());
+        }
+        this.FinishRenderingShadowMapForLights(renderContext);
+        result.pointLightShadowDepth = shadowMap;
+      }
     }
 
     return result;

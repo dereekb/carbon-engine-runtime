@@ -585,3 +585,38 @@ test("PrepareShadowMapForLights and FinishRenderingShadowMapForLights bracket th
   assert.deepEqual(readOnly, [ false, true ]);
   assert.equal(applied, 1);
 });
+
+test("RenderShadows draws each shadow-casting light into the atlas and returns it (cpp:2608-2626)", () =>
+{
+  const { context, pool, scene } = shadowScene();
+  const manager = Tr2LightManager.getOrCreateInstance("");
+  const light = { innerAngle: 0.5 };
+  const calls = [];
+
+  scene.cascadedShadowMap = null;
+  scene.shadowQualitySetting = 2; // SHADOW_HIGH: the atlas branch skips DISABLED and RAYTRACED, the default
+  manager._shadowMap.atlasSettings.actualTextureSize = 64;
+  manager._records = [ { innerAngle: 0 }, light ];
+  manager._shadowCastingLights = [ 1 ];
+  scene.PrepareShadowMapForLights = (renderContext, shadowMap) => calls.push([ "prepare", shadowMap.GetWidth() ]);
+  scene.RenderShadowMapForLight = (renderContext, shadowCasters, lightData, shadowMap) => calls.push([ "light", lightData, shadowMap.GetWidth() ]);
+  scene.FinishRenderingShadowMapForLights = () => calls.push([ "finish" ]);
+  try
+  {
+    const result = scene.RenderShadows(null, null, pool, context, null);
+
+    assert.deepEqual(calls, [ [ "prepare", 64 ], [ "light", light, 64 ], [ "finish" ] ]);
+    assert.ok(result.pointLightShadowDepth.IsValid(), "the atlas is the result's pointLightShadowDepth");
+    assert.equal(result.pointLightShadowDepth.Get().GetWidth(), 64, "GetShadowMapAtlas sizes it at actualTextureSize");
+
+    // No shadow-casting light: no atlas is borrowed.
+    calls.length = 0;
+    manager._shadowCastingLights = [];
+    assert.equal(scene.RenderShadows(null, null, pool, context, null).pointLightShadowDepth.IsValid(), false);
+    assert.deepEqual(calls, []);
+  }
+  finally
+  {
+    Tr2LightManager.deleteInstance();
+  }
+});
