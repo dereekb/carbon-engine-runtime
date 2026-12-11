@@ -27,6 +27,40 @@ import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 import { Tr2UpscalingTechniqueInfo } from "./Tr2UpscalingTechniqueInfo.js";
+import { BeTimer } from "../../../global/blueexposure/blueUtil.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+
+// TriDevice.cpp:110-127: the device's statistics. GeneratedFrames (:126) is declared with Tr2UpscalingAL, which no
+// backend here has.
+const g_ccpStatistics_deviceOnTick = new CcpStaticStatisticsEntry("Trinity/device/OnTick", true, CcpStatisticsType_t.CST_TIME, "Time spent in TriDevice::OnTick");
+const g_ccpStatistics_fpsRaw = new CcpStaticStatisticsEntry("FPSRaw", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Raw frames per second");
+const g_ccpStatistics_fps = new CcpStaticStatisticsEntry("FPS", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Frames per second");
+const g_ccpStatistics_smoothedFrameTime = new CcpStaticStatisticsEntry("Trinity/SmoothedFrameTime", false, CcpStatisticsType_t.CST_TIME, "Frame time smoothed over a number of frames");
+export const g_ccpStatistics_frameTime = new CcpStaticStatisticsEntry("Trinity/FrameTime", false, CcpStatisticsType_t.CST_TIME, "Frame time");
+const g_ccpStatistics_frameTimeMin = new CcpStaticStatisticsEntry("Trinity/FrameTime/Min", false, CcpStatisticsType_t.CST_TIME, "Frame time (min)");
+const g_ccpStatistics_frameTimeMax = new CcpStaticStatisticsEntry("Trinity/FrameTime/Max", false, CcpStatisticsType_t.CST_TIME, "Frame time (max)");
+const g_ccpStatistics_frameTimeAbove100ms = new CcpStaticStatisticsEntry("Trinity/FrameTimeAbove100ms", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of frames where the frame time was above 100ms (but below 200)");
+const g_ccpStatistics_frameTimeAbove200ms = new CcpStaticStatisticsEntry("Trinity/FrameTimeAbove200ms", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of frames where the frame time was above 200ms (but below 300)");
+const g_ccpStatistics_frameTimeAbove300ms = new CcpStaticStatisticsEntry("Trinity/FrameTimeAbove300ms", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of frames where the frame time was above 300ms (but below 400)");
+const g_ccpStatistics_frameTimeAbove400ms = new CcpStaticStatisticsEntry("Trinity/FrameTimeAbove400ms", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of frames where the frame time was above 400ms (but below 500)");
+const g_ccpStatistics_frameTimeAbove500ms = new CcpStaticStatisticsEntry("Trinity/FrameTimeAbove500ms", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of frames where the frame time was above 500ms");
+const g_ccpStatistics_presentTime = new CcpStaticStatisticsEntry("Trinity/PresentTime", true, CcpStatisticsType_t.CST_TIME, "Time spent in Present call");
+const g_ccpStatistics_activeFrameTime = new CcpStaticStatisticsEntry("Trinity/ActiveFrameTime", true, CcpStatisticsType_t.CST_TIME, "Frame time not counting persent or throttle time");
+const g_ccpStatistics_throttleTime = new CcpStaticStatisticsEntry("Trinity/ThrottleTime", true, CcpStatisticsType_t.CST_TIME, "Time spent throttling");
+const g_ccpStatistics_smoothedGeneratedFrames = new CcpStaticStatisticsEntry("Trinity/smoothedGeneratedFrames", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Smoothed fps (+ generated) over a number of frames");
+
+// TriDevice.cpp:702-709: OnTick's function statics. The timer starts on the first tick, as a function static is
+// constructed on the first call.
+/** @type {BeTimer|null} */
+let s_frameTimer = null;
+const s_fpsValuesCount = 64;
+const s_frameTimeValues = new Float64Array(s_fpsValuesCount);
+const s_generatedFrames = new Float64Array(s_fpsValuesCount);
+let s_frameTimeSum = 0.0;
+let s_currentFpsValue = 0;
+let s_generatedFpsSum = 0;
 
 // Carbon's TriDevice.cpp includes the classes (:6, :7, :15; Tr2RenderContext.h through StdAfx.h). Each module leads
 // back to a Tr2DeviceResource, whose module imports this one, so the Trinity index hands them in
@@ -567,7 +601,8 @@ export class TriDevice extends ITriDevice
    * The fourth tick argument drives only our resource-lifetime adaptation.
    *
    * @adapted Carbon's OnTick also sets a crash key and schedules the next event; those two
-   *   operations are not ported. The clock, Update, HandleRenderTick, main-thread action drain
+   *   operations are not ported, nor the frame-generation half of its frame statistics, as no backend
+   *   generates frames. The frame statistics, clock, Update, HandleRenderTick, main-thread action drain
    *   and resource-pool sweep are. The cookie is accepted so the signature matches
    *   IBlueEvents, and ignored because Carbon's body ignores it too - it exists for
    *   registrants that register more than once.
@@ -580,6 +615,83 @@ export class TriDevice extends ITriDevice
    */
   OnTick(realTime = 0, simTime = 0, _cookie = null, activeTime = undefined)
   {
+    const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_deviceOnTick);
+
+    // cpp:701-725: the frame time since the last tick, against the present and throttle times last captured.
+    if (s_frameTimer === null) s_frameTimer = new BeTimer();
+    const frameTime = s_frameTimer.GetSeconds();
+    g_ccpStatistics_activeFrameTime.Set__double(frameTime - g_ccpStatistics_presentTime.GetValue() - g_ccpStatistics_throttleTime.GetValue());
+    g_ccpStatistics_frameTime.Set__double(frameTime);
+    if (g_ccpStatistics_frameTimeMin.GetValue() > 0)
+    {
+      g_ccpStatistics_frameTimeMin.Set__double(Math.min(frameTime, g_ccpStatistics_frameTimeMin.GetValue()));
+    }
+    else
+    {
+      g_ccpStatistics_frameTimeMin.Set__double(frameTime);
+    }
+    g_ccpStatistics_frameTimeMax.Set__double(Math.max(frameTime, g_ccpStatistics_frameTimeMax.GetValue()));
+
+    // cpp:727-746: Carbon compares against float literals.
+    if (frameTime > 0.5)
+    {
+      g_ccpStatistics_frameTimeAbove500ms.Inc();
+    }
+    else if (frameTime > Math.fround(0.4))
+    {
+      g_ccpStatistics_frameTimeAbove400ms.Inc();
+    }
+    else if (frameTime > Math.fround(0.3))
+    {
+      g_ccpStatistics_frameTimeAbove300ms.Inc();
+    }
+    else if (frameTime > Math.fround(0.2))
+    {
+      g_ccpStatistics_frameTimeAbove200ms.Inc();
+    }
+    else if (frameTime > Math.fround(0.1))
+    {
+      g_ccpStatistics_frameTimeAbove100ms.Inc();
+    }
+
+    let fps = 0.0;
+    if (frameTime > 0.0)
+    {
+      fps = 1.0 / frameTime;
+    }
+    g_ccpStatistics_fpsRaw.Set(Math.trunc(fps));
+
+    if (frameTime > 0.5)
+    {
+      // cpp:756-765: a stall fills the window, to show it on frame-rate graphs.
+      s_frameTimeSum = frameTime * s_fpsValuesCount;
+      s_frameTimeValues.fill(frameTime);
+    }
+
+    // cpp:766-779: without frame generation the generated frames are zero.
+    s_generatedFrames[s_currentFpsValue] = 0;
+    s_generatedFpsSum = 0;
+
+    s_frameTimeSum -= s_frameTimeValues[s_currentFpsValue];
+    s_frameTimeValues[s_currentFpsValue] = frameTime;
+    s_frameTimeSum += frameTime;
+    ++s_currentFpsValue;
+    s_currentFpsValue %= s_fpsValuesCount;
+
+    let avgFps = 0.0;
+    let avgFrametime = 0.0;
+    if (frameTime > 0.0)
+    {
+      avgFrametime = s_frameTimeSum / s_fpsValuesCount;
+      avgFps = 1.0 / avgFrametime;
+    }
+
+    g_ccpStatistics_fps.Set(Math.trunc(100.0 * avgFps));
+    g_ccpStatistics_smoothedFrameTime.Set__double(avgFrametime);
+    g_ccpStatistics_smoothedGeneratedFrames.Set(Math.trunc(100.0 * (s_generatedFpsSum / s_fpsValuesCount) * avgFps));
+
+    s_frameTimer.Reset();
+
     if (activeTime !== undefined)
     {
       TriDevice.activeTime = activeTime;
@@ -619,7 +731,7 @@ export class TriDevice extends ITriDevice
     ExecuteMainThreadActions();
     Tr2GpuResourcePool.ClearAllUnusedResources();
 
-
+    stopwatch.End();
     return this;
   }
 
@@ -1332,7 +1444,10 @@ export class TriDevice extends ITriDevice
       callback(context);
     }
 
+    // TriDevice12.cpp:358-362.
+    const presentStopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_presentTime);
     Tr2RenderContext_GetMainThreadRenderContext().Present();
+    presentStopwatch.End();
 
     this.Render();
     return this;

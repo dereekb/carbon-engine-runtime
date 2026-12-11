@@ -9,7 +9,7 @@ import { IBlueOS } from "../interfaces/IBlueOS.js";
 import { CcpTime } from "../CcpTime.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
-import { GetLogCounter, SetLogCounter, LogType } from "../../global/logging/ccpLog.js";
+import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR } from "../../global/logging/ccpLog.js";
 import { g_statistics } from "./BlueStatistics.js";
 
 // BlueOS.cpp:61-64: the log counts, which CaptureLogCountsToStats adds every frame.
@@ -18,8 +18,17 @@ const logNotice = new CcpStaticStatisticsEntry("Blue/logNotice", false, CcpStati
 const logWarn = new CcpStaticStatisticsEntry("Blue/logWarn", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of warning logs");
 const logErr = new CcpStaticStatisticsEntry("Blue/logErr", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of error logs");
 
+// BlueOS.cpp:401-406: the frame's deltas in milliseconds, which ComputeTimeValues sets. Counters, not times, as Carbon
+// explains at :397-399.
+const STAT_actualDeltaT = new CcpStaticStatisticsEntry("Blue/actualDeltaT", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Actual Delta-Time value");
+const STAT_smoothedDeltaT = new CcpStaticStatisticsEntry("Blue/smoothedDeltaT", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Smoothed Delta-Time value");
+const STAT_usedDeltaT = new CcpStaticStatisticsEntry("Blue/usedDeltaT", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Used Delta-Time value");
+
 /** 100ns ticks in a millisecond. */
 const TICKS_PER_MILLISECOND = 10000;
+
+/** `ONE_SECOND_F` (BlueOS.cpp:415): 100ns ticks in a second. */
+const ONE_SECOND_F = TICKS_PER_MILLISECOND * 1000;
 
 /**
  * Carbon's `BeOS`, as much of it as is honest: the clock and the pump.
@@ -55,6 +64,30 @@ export class BlueOS extends IBlueOS
 
   /** `mSimTime`: the frame's simulation time, set at construction and by each pump. */
   _simTime = 0;
+
+
+  /** `sPrevActualTime` (BlueOS.cpp:489): the actual time ComputeTimeValues last read; null before its first call. */
+  _prevActualTime = null;
+
+
+  /** `sPrevSmoothedTime` (BlueOS.cpp:510): the smoothed time ComputeTimeValues last read; null before its first call. */
+  _prevSmoothedTime = null;
+
+
+  /** `mNominalDeltaTSec` (BlueOS.cpp:421): the delta used when the nominal one is chosen, in seconds. */
+  _nominalDeltaTSec = 0.033;
+
+
+  /** `mUseNominalDeltaT` (BlueOS.cpp:423-434): false, as InitVariableTicking sets it. */
+  _useNominalDeltaT = false;
+
+
+  /** `mUseSmoothedDeltaT` (BlueOS.cpp:437): false, as InitVariableTicking sets it. */
+  _useSmoothedDeltaT = false;
+
+
+  /** `mTimeScaler` (BlueOS.cpp:439): scales the delta used, 1 as InitVariableTicking sets it. */
+  _timeScaler = 1;
 
 
   /** Registrants of `RegisterForTicks`, each with the cookie it supplied. */
@@ -167,10 +200,8 @@ export class BlueOS extends IBlueOS
    *
    * @adapted Carbon also drives scheduler, IO and recycling work, and the desMan's deletes, which our library tick
    *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). Carbon
-   *   can also dilate or rebase simulation time; none of that is ported. Carbon's
-   *   clamp of a negative smoothed delta (:537-543) is not ported because only
-   *   the statistics and sim-time dilation read that delta; the real time takes
-   *   the unclamped sample (:552) here as there. It increments the pump count before callbacks rather
+   *   can also dilate or rebase simulation time; none of that is ported. The frame's times are ComputeTimeValues's
+   *   (:700-708), as Carbon's with time advancing in the pump. It increments the pump count before callbacks rather
    *   than after them, permits nested pumping, and still calls snapshot entries
    *   removed during another callback. Native pumping guards reentrancy and checks
    *   current registration before each tick (BlueOS.cpp:674-679,2172-2182).
@@ -193,8 +224,7 @@ export class BlueOS extends IBlueOS
     this._activeClockSample = activeSample;
 
     this._pumpTicks++;
-    this._realTime = this.GetSmoothedTime();
-    this._simTime = this._realTime;
+    this.ComputeTimeValues();
 
     const realTime = this._realTime;
     const simTime = this._simTime;
@@ -226,6 +256,60 @@ export class BlueOS extends IBlueOS
     }
 
     return this;
+  }
+
+
+  /**
+   * The frame's times (BlueOS.cpp:479-635): the actual and smoothed deltas since the last call, each clamped at 0 and
+   * set in milliseconds on its statistic; the real time is the smoothed time and the simulation time follows it; the
+   * delta used, by default the actual one, in seconds, set on its statistic in milliseconds.
+   *
+   * @adapted Carbon writes its two results through out-parameters; they are returned. Its previous times are
+   *   function statics, one for the process; here they are the OS's own. The simulation time is locked to the real
+   *   time, so the sync nudge and dilation (:516-532, :561-602) are not ported.
+   * @returns {{actualTime: number, deltaT_sec: number}} The actual time, in Blue ticks, and the delta used, in seconds.
+   * @carbon
+   */
+  ComputeTimeValues()
+  {
+    const actualTime = this.GetActualTime();
+    this._prevActualTime ??= actualTime;
+    let actualDeltaT = actualTime - this._prevActualTime;
+    if (actualDeltaT < 0)
+    {
+      CCP_LOG("Clamping negative actualDeltaT of %f secs to zero", actualDeltaT / ONE_SECOND_F);
+      actualDeltaT = 0;
+    }
+    // CCP_STATS_SET casts to uint64_t, so the milliseconds are whole.
+    STAT_actualDeltaT.Set(Math.trunc(actualDeltaT / TICKS_PER_MILLISECOND));
+    this._prevActualTime = actualTime;
+
+    const smoothedTime = this.GetSmoothedTime();
+    this._prevSmoothedTime ??= smoothedTime;
+    let smoothedDeltaT = smoothedTime - this._prevSmoothedTime;
+    if (smoothedDeltaT < 0)
+    {
+      CCP_LOG("Clamping negative smoothedDeltaT of %f secs to zero", smoothedDeltaT / ONE_SECOND_F);
+      smoothedDeltaT = 0;
+    }
+    STAT_smoothedDeltaT.Set(Math.trunc(smoothedDeltaT / TICKS_PER_MILLISECOND));
+    this._prevSmoothedTime = smoothedTime;
+
+    this._realTime = smoothedTime;
+    this._simTime = this._realTime;
+
+    let deltaT_sec;
+    if (this._useNominalDeltaT) deltaT_sec = this._nominalDeltaTSec;
+    else if (this._useSmoothedDeltaT) deltaT_sec = smoothedDeltaT / ONE_SECOND_F;
+    else deltaT_sec = actualDeltaT / ONE_SECOND_F;
+
+    deltaT_sec *= this._timeScaler;
+
+    if (deltaT_sec < 0) CCP_LOGERR("ERROR: deltaT_sec < 0 --- value is %f", deltaT_sec);
+
+    STAT_usedDeltaT.Set(Math.trunc(deltaT_sec * 1000));
+
+    return { actualTime, deltaT_sec };
   }
 
 

@@ -1,0 +1,1822 @@
+{
+  "generatedBy": "scripts/statistics/generate-carbon-statistics.mjs",
+  "source": "CCP_STATS_DECLARE (core/include/CcpStatistics.h:193) across the Carbon checkout",
+  "types": [
+    "CST_COUNTER_HIGH",
+    "CST_COUNTER_LOW",
+    "CST_MEMORY",
+    "CST_TIME"
+  ],
+  "entries": [
+    {
+      "name": "Blue/BlueFileStream/BytesRead",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of bytes read from local files using BlueFileStream",
+      "declared": [
+        "blue/src/BlueFileStream.cpp:20"
+      ]
+    },
+    {
+      "name": "Blue/BlueFileStream/BytesWritten",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of bytes written from local files using BlueFileStream",
+      "declared": [
+        "blue/src/BlueFileStream.cpp:21"
+      ]
+    },
+    {
+      "name": "Blue/BlueRemoteStream/BytesDownloaded",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of bytes downloaded from remote server",
+      "declared": [
+        "blue/src/BlueRemoteStream.cpp:23"
+      ]
+    },
+    {
+      "name": "Blue/BlueRemoteStream/DownloadTime",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Total download time in milliseconds",
+      "declared": [
+        "blue/src/BlueRemoteStream.cpp:25"
+      ]
+    },
+    {
+      "name": "Blue/BlueRemoteStream/PretransferTime",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Time spent on pre-transfer activities in milliseconds",
+      "declared": [
+        "blue/src/BlueRemoteStream.cpp:24"
+      ]
+    },
+    {
+      "name": "Blue/Memory/AllHeaps",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated in all heaps owned by the process",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:25"
+      ]
+    },
+    {
+      "name": "Blue/Memory/CrtHeap",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated in the crt heap",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:22"
+      ]
+    },
+    {
+      "name": "Blue/Memory/CrtHeapUnaccounted",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated in the crt heap that is not accounted for",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:23"
+      ]
+    },
+    {
+      "name": "Blue/Memory/Malloc",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated via CCP_MALLOC",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:10"
+      ]
+    },
+    {
+      "name": "Blue/Memory/PageFileUsage",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Page file usage as reported by the OS",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:19"
+      ]
+    },
+    {
+      "name": "Blue/Memory/ProcessHeap",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated in the process heap",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:21"
+      ]
+    },
+    {
+      "name": "Blue/Memory/Python",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated for Python",
+      "declared": [
+        "blue/src/PyMemory.cpp:13"
+      ]
+    },
+    {
+      "name": "Blue/Memory/TrackingHeap",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated for tracking memory allocations",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:24"
+      ]
+    },
+    {
+      "name": "Blue/Memory/UnknownHeaps",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The amount of memory allocated in all unidentified heaps owned by the process",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:26"
+      ]
+    },
+    {
+      "name": "Blue/Memory/WorkingSet",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "The working set size as reported by the OS",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:18"
+      ]
+    },
+    {
+      "name": "Blue/Memory/trackedAllocationsCount",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of tracked allocations live in the system",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:11"
+      ]
+    },
+    {
+      "name": "Blue/Memory/trackedAllocationsSize",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Combined size of tracked allocations live in the system",
+      "declared": [
+        "blue/src/BlueMemoryTracker.cpp:12"
+      ]
+    },
+    {
+      "name": "Blue/Recycler/RecycledCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of requests fulfilled using recycled objects per frame",
+      "declared": [
+        "blue/src/BlueObjectRecycler.cpp:16"
+      ]
+    },
+    {
+      "name": "Blue/Recycler/RequestCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of requests for recyclable objects per frame",
+      "declared": [
+        "blue/src/BlueObjectRecycler.cpp:14"
+      ]
+    },
+    {
+      "name": "Blue/Recycler/TotalRecycledCount",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Total number of requests fulfilled using recycled objects",
+      "declared": [
+        "blue/src/BlueObjectRecycler.cpp:17"
+      ]
+    },
+    {
+      "name": "Blue/Recycler/TotalRequestCount",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Total number of requests for recyclable objects",
+      "declared": [
+        "blue/src/BlueObjectRecycler.cpp:15"
+      ]
+    },
+    {
+      "name": "Blue/RemoteFileCache/CorruptDownloads",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of corrupt downloads",
+      "declared": [
+        "blue/src/RemoteFileCache.cpp:22"
+      ]
+    },
+    {
+      "name": "Blue/RemoteFileCache/CorruptFiles",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of corrupt files in the cache",
+      "declared": [
+        "blue/src/RemoteFileCache.cpp:23"
+      ]
+    },
+    {
+      "name": "Blue/RemoteFileCache/FailedBackup",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of failed downloads from backup server",
+      "declared": [
+        "blue/src/RemoteFileCache.cpp:21"
+      ]
+    },
+    {
+      "name": "Blue/RemoteFileCache/FailedPrimary",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of failed downloads from primary server",
+      "declared": [
+        "blue/src/RemoteFileCache.cpp:20"
+      ]
+    },
+    {
+      "name": "Blue/RemoteFileCache/GetStreamFromPath",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Total time spent in RemoteFileCache::GetStreamFromPathW",
+      "declared": [
+        "blue/src/RemoteFileCache.cpp:18"
+      ]
+    },
+    {
+      "name": "Blue/RemoteFileCache/GetStreamFromPathCount",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of calls to RemoteFileCache::GetStreamFromPathW",
+      "declared": [
+        "blue/src/RemoteFileCache.cpp:19"
+      ]
+    },
+    {
+      "name": "Blue/Synchro/runnable",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of runnable tasklets",
+      "declared": [
+        "blue/src/Synchro.cpp:19"
+      ]
+    },
+    {
+      "name": "Blue/Synchro/runnablesLeftOver",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Tasklets that were runnable but not scheduled",
+      "declared": [
+        "blue/src/BluePython.cpp:108"
+      ]
+    },
+    {
+      "name": "Blue/Synchro/sleepers",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of tasklets sleeping",
+      "declared": [
+        "blue/src/Synchro.cpp:17"
+      ]
+    },
+    {
+      "name": "Blue/Synchro/yielders",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of tasklets that yielded the frame",
+      "declared": [
+        "blue/src/Synchro.cpp:18"
+      ]
+    },
+    {
+      "name": "Blue/TimesliceWarnings",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of timeslice warnings issued",
+      "declared": [
+        "blue/src/TaskletTimer.cpp:39"
+      ]
+    },
+    {
+      "name": "Blue/actualDeltaT",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Actual Delta-Time value",
+      "declared": [
+        "blue/src/BlueOS.cpp:401"
+      ]
+    },
+    {
+      "name": "Blue/logErr",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of error logs",
+      "declared": [
+        "blue/src/BlueOS.cpp:64"
+      ]
+    },
+    {
+      "name": "Blue/logInfo",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of info logs",
+      "declared": [
+        "blue/src/BlueOS.cpp:61"
+      ]
+    },
+    {
+      "name": "Blue/logNotice",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of notice logs",
+      "declared": [
+        "blue/src/BlueOS.cpp:62"
+      ]
+    },
+    {
+      "name": "Blue/logWarn",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of warning logs",
+      "declared": [
+        "blue/src/BlueOS.cpp:63"
+      ]
+    },
+    {
+      "name": "Blue/resMan/CancelCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Count of calls per frame to the resource manager CancelFromQueue function",
+      "declared": [
+        "blue/src/BlueResMan.cpp:34"
+      ]
+    },
+    {
+      "name": "Blue/resMan/GetResourceCacheHit",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of cache hits in GetResource",
+      "declared": [
+        "blue/src/BlueResMan.cpp:41"
+      ]
+    },
+    {
+      "name": "Blue/resMan/GetResourceCalls",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of calls to GetResource",
+      "declared": [
+        "blue/src/BlueResMan.cpp:40"
+      ]
+    },
+    {
+      "name": "Blue/resMan/GetResourceShared",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of times GetResource results in a shared resource",
+      "declared": [
+        "blue/src/BlueResMan.cpp:42"
+      ]
+    },
+    {
+      "name": "Blue/resMan/LoadObject",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Accumulated time in LoadObject",
+      "declared": [
+        "blue/src/BlueResMan.cpp:43"
+      ]
+    },
+    {
+      "name": "Blue/resMan/LoadObjectCacheHit",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of cache hits in LoadObject",
+      "declared": [
+        "blue/src/BlueResMan.cpp:38"
+      ]
+    },
+    {
+      "name": "Blue/resMan/LoadObjectCalls",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of calls to LoadObject",
+      "declared": [
+        "blue/src/BlueResMan.cpp:37"
+      ]
+    },
+    {
+      "name": "Blue/resMan/LoadObjectShared",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of times LoadObject results in a shared builder",
+      "declared": [
+        "blue/src/BlueResMan.cpp:39"
+      ]
+    },
+    {
+      "name": "Blue/resMan/PendingLoads",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Pending loads in the resource manager",
+      "declared": [
+        "blue/src/BlueResMan.cpp:35"
+      ]
+    },
+    {
+      "name": "Blue/resMan/PendingPrepares",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Pending prepares in the resource manager",
+      "declared": [
+        "blue/src/BlueResMan.cpp:36"
+      ]
+    },
+    {
+      "name": "Blue/smoothedDeltaT",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Smoothed Delta-Time value",
+      "declared": [
+        "blue/src/BlueOS.cpp:403"
+      ]
+    },
+    {
+      "name": "Blue/usedDeltaT",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Used Delta-Time value",
+      "declared": [
+        "blue/src/BlueOS.cpp:405"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudGeometry/Instances",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Geometry instances in Wwise.",
+      "declared": [
+        "audio/src/AudGeometryManager.cpp:23"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudGeometry/Sets",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Geometry sets in Wwise.",
+      "declared": [
+        "audio/src/AudGeometryManager.cpp:22"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudGeometry/Triangles",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Triangles of every geometry instance in Wwise.",
+      "declared": [
+        "audio/src/AudGeometryManager.cpp:24"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/ActiveEvents",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of events triggered at a certain time.",
+      "declared": [
+        "audio/src/AudManager.cpp:55"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/NumActiveAudioEmitters",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": " Number of active audio emitters",
+      "declared": [
+        "audio/src/SoundPrioritization.cpp:9"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/NumSamplesPerFrame",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of samples per audio frame (256, 512, 1024, or 2048).",
+      "declared": [
+        "audio/src/AudManager.cpp:44"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/PhysicalVoices",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of active physical voices.",
+      "declared": [
+        "audio/src/AudManager.cpp:52"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/PluginCPU",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Percentage of the CPU time used by plugin processing.",
+      "declared": [
+        "audio/src/AudManager.cpp:51"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/SampleRate",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "The current audio sample rate.",
+      "declared": [
+        "audio/src/AudManager.cpp:43"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/TotalCPU",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Percentage of the CPU time used for processing audio.",
+      "declared": [
+        "audio/src/AudManager.cpp:50"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/TotalVoices",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of active physical and virtual voices.",
+      "declared": [
+        "audio/src/AudManager.cpp:54"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/VirtualVoices",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of active virtual voices.",
+      "declared": [
+        "audio/src/AudManager.cpp:53"
+      ]
+    },
+    {
+      "name": "CarbonAudio/AudManager/maxSpatialAudioObjects",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": " Dictates how many Spatial Sound dynamic objects will be reserved by the System sink.",
+      "declared": [
+        "audio/src/AudManager.cpp:46"
+      ]
+    },
+    {
+      "name": "FPS",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Frames per second",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:113"
+      ]
+    },
+    {
+      "name": "FPSRaw",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Raw frames per second",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:112"
+      ]
+    },
+    {
+      "name": "FileLogging/BufferFull",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times we encountered a inter-thread full buffer",
+      "declared": [
+        "blue/src/FileLogger.cpp:26"
+      ]
+    },
+    {
+      "name": "FileLogging/BufferOutOfOrder",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times we encountered a out of order message from the inter-thread buffer",
+      "declared": [
+        "blue/src/FileLogger.cpp:27"
+      ]
+    },
+    {
+      "name": "FileLogging/BytesSent",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The amount of bytes sent out via file logging",
+      "declared": [
+        "blue/src/FileLogger.cpp:28"
+      ]
+    },
+    {
+      "name": "FileLogging/Messages",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The number of log messages we have recived",
+      "declared": [
+        "blue/src/FileLogger.cpp:24"
+      ]
+    },
+    {
+      "name": "FileLogging/MessagesDropped",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The number of messages dropped for some reason",
+      "declared": [
+        "blue/src/FileLogger.cpp:25"
+      ]
+    },
+    {
+      "name": "FileLogging/PacketsSent",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The amount of file packets sent out via file logging",
+      "declared": [
+        "blue/src/FileLogger.cpp:29"
+      ]
+    },
+    {
+      "name": "GeneratedFrames",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Generated Frames between presents",
+      "declared": [
+        "trinity/trinityal/src/upscaling/Tr2UpscalingAL.cpp:9"
+      ]
+    },
+    {
+      "name": "Network/funcLogging/BufferFull",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times we encountered a inter-thread full buffer",
+      "declared": [
+        "blue/src/NetworkLogger.cpp:26"
+      ]
+    },
+    {
+      "name": "NetworkLogging/BufferOutOfOrder",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times we encountered a out of order message from the inter-thread buffer",
+      "declared": [
+        "blue/src/NetworkLogger.cpp:27"
+      ]
+    },
+    {
+      "name": "NetworkLogging/BytesSent",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The amount of bytes sent out via network logging",
+      "declared": [
+        "blue/src/NetworkLogger.cpp:28"
+      ]
+    },
+    {
+      "name": "NetworkLogging/Messages",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The number of log messages we have recived",
+      "declared": [
+        "blue/src/NetworkLogger.cpp:24"
+      ]
+    },
+    {
+      "name": "NetworkLogging/MessagesDropped",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The number of messages dropped for some reason",
+      "declared": [
+        "blue/src/NetworkLogger.cpp:25"
+      ]
+    },
+    {
+      "name": "NetworkLogging/PacketsSent",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The amount of network packets sent out via network logging",
+      "declared": [
+        "blue/src/NetworkLogger.cpp:29"
+      ]
+    },
+    {
+      "name": "Trinity/AL/GpuFrameTime",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Time spent on GPU processing a frame",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:32",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:33",
+        "trinity/trinityal/metal/MetalWorkQueue.mm:22"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/CInvocations",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of primitives that were sent to the rasterizer",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:27",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:28"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/CPrimitives",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of primitives that were rendered",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:28",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:29"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/DSInvocations",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times a domain shader was invoked",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:31",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:32"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/GSInvocations",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times a geometry shader was invoked",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:25",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:26"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/GSPrimitives",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of primitives output by a geometry shader",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:26",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:27"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/HSInvocations",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times a hull shader was invoked",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:30",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:31"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/IAPrimitives",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of primitives read by input assembler",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:23",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:24"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/IAVertices",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of vertices read by input assembler",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:22",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:23"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/PSInvocations",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times a pixel shader was invoked",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:29",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:30"
+      ]
+    },
+    {
+      "name": "Trinity/AL/Pipeline/VSInvocations",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Number of times a vertex shader was invoked",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:24",
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:25"
+      ]
+    },
+    {
+      "name": "Trinity/AL/cbCacheHit",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Number of cache hits for dynamic constant buffers.",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2RenderContextDx11.cpp:26"
+      ]
+    },
+    {
+      "name": "Trinity/AL/cbCacheMiss",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Number of cache misses for dynamic constant buffers.",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2RenderContextDx11.cpp:27"
+      ]
+    },
+    {
+      "name": "Trinity/AL/constantDataSize",
+      "resetPerFrame": true,
+      "type": 2,
+      "description": "Total size of constant data uploaded per frame",
+      "declared": [
+        "trinity/trinityal/metal/MetalContext.mm:11"
+      ]
+    },
+    {
+      "name": "Trinity/AL/gpuMemory/budgetLocal",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Local (L1) video memory budget as reported by DXGI",
+      "declared": [
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:36"
+      ]
+    },
+    {
+      "name": "Trinity/AL/gpuMemory/usageLocal",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Local (L1) video memory usage as reported by DXGI",
+      "declared": [
+        "trinity/trinityal/dx12/Tr2PrimaryRenderContextDx12.cpp:35"
+      ]
+    },
+    {
+      "name": "Trinity/AL/gpuMemoryEst/buffers",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Total estimated buffer GPU memory",
+      "declared": [
+        "trinity/trinityal/Tr2MemoryCounterAL.cpp:7"
+      ]
+    },
+    {
+      "name": "Trinity/AL/gpuMemoryEst/other",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Total estimated GPU memory (neither buffer nor textures)",
+      "declared": [
+        "trinity/trinityal/Tr2MemoryCounterAL.cpp:9"
+      ]
+    },
+    {
+      "name": "Trinity/AL/gpuMemoryEst/textures",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Total estimated texture GPU memory",
+      "declared": [
+        "trinity/trinityal/Tr2MemoryCounterAL.cpp:8"
+      ]
+    },
+    {
+      "name": "Trinity/AL/gpuMemoryEst/total",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Total estimated GPU memory",
+      "declared": [
+        "trinity/trinityal/Tr2MemoryCounterAL.cpp:6"
+      ]
+    },
+    {
+      "name": "Trinity/AL/primitiveCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Primitive count in DrawPrimitive calls.",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2RenderContextDx11.cpp:22",
+        "trinity/trinityal/dx12/Tr2RenderContextDx12.cpp:23",
+        "trinity/trinityal/metal/Tr2RenderContextMetal.mm:26"
+      ]
+    },
+    {
+      "name": "Trinity/AL/sceneDrawcallCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of DrawPrimitive calls.",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2RenderContextDx11.cpp:24",
+        "trinity/trinityal/dx12/Tr2RenderContextDx12.cpp:25",
+        "trinity/trinityal/metal/Tr2RenderContextMetal.mm:36"
+      ]
+    },
+    {
+      "name": "Trinity/AL/sceneExecuteIndirectCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of ExecuteIndirect calls.",
+      "declared": [
+        "trinity/trinity/Tr2IndirectDrawBuffer.cpp:12"
+      ]
+    },
+    {
+      "name": "Trinity/AL/sceneIndirectDrawCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of indirect draw calls.",
+      "declared": [
+        "trinity/trinity/Tr2IndirectDrawBuffer.cpp:13"
+      ]
+    },
+    {
+      "name": "Trinity/AL/vertexCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Vertex count in DrawPrimitive calls.",
+      "declared": [
+        "trinity/trinityal/dx11/Tr2RenderContextDx11.cpp:23",
+        "trinity/trinityal/dx12/Tr2RenderContextDx12.cpp:24",
+        "trinity/trinityal/metal/Tr2RenderContextMetal.mm:31",
+        "trinity/trinityal/stub/Tr2RenderContextStub.cpp:13"
+      ]
+    },
+    {
+      "name": "Trinity/ActiveFrameTime",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Frame time not counting persent or throttle time",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:124"
+      ]
+    },
+    {
+      "name": "Trinity/BindToRig",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of times a mesh executed bind to a new rig",
+      "declared": [
+        "trinity/trinity/Tr2MeshBase.cpp:9"
+      ]
+    },
+    {
+      "name": "Trinity/Controllers/LinkCount",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of contoller Link calls",
+      "declared": [
+        "trinity/trinity/Controllers/Tr2Controller.cpp:16"
+      ]
+    },
+    {
+      "name": "Trinity/Controllers/LinkTime",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Cumulative time spent in contorller Link calls",
+      "declared": [
+        "trinity/trinity/Controllers/Tr2Controller.cpp:15"
+      ]
+    },
+    {
+      "name": "Trinity/Controllers/UpdateCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of contoller Update calls per frame",
+      "declared": [
+        "trinity/trinity/Controllers/Tr2Controller.cpp:14"
+      ]
+    },
+    {
+      "name": "Trinity/Controllers/UpdateTime",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Cumulative per-frame time for controller update",
+      "declared": [
+        "trinity/trinity/Controllers/Tr2Controller.cpp:12"
+      ]
+    },
+    {
+      "name": "Trinity/Controllers/UpdateablesTime",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Cumulative per-frame time for controller updates tick",
+      "declared": [
+        "trinity/trinity/Controllers/Tr2Controller.cpp:13"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/batchCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Total number of batches collected",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:12"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/dynamicInstanceBufferSize",
+      "resetPerFrame": true,
+      "type": 2,
+      "description": "Size of the dynamic per-instance data buffer",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:15"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/instanceCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Total number of instances",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:10"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/instancesRendered",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Total number of instances rendered",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:13"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/meshCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Total number of meshes",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:11"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/perInstanceBufferSize",
+      "resetPerFrame": true,
+      "type": 2,
+      "description": "Size of the per-object data buffer",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:9"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/perInstanceSize",
+      "resetPerFrame": true,
+      "type": 2,
+      "description": "Total size of per-object data uploaded per frame",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:8"
+      ]
+    },
+    {
+      "name": "Trinity/EveInstancedMeshManager/staticInstanceBufferSize",
+      "resetPerFrame": true,
+      "type": 2,
+      "description": "Size of the static per-instance data buffer",
+      "declared": [
+        "trinity/trinity/Eve/EveInstancedMeshManager.cpp:14"
+      ]
+    },
+    {
+      "name": "Trinity/EveShip2/ShipsRendered",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of EveShip objects rendered per frame.",
+      "declared": [
+        "trinity/trinity/Eve/SpaceObject/EveShip2.cpp:16"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceObject2/DecalDPCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of decals rendered",
+      "declared": [
+        "trinity/trinity/Eve/SpaceObject/Attachments/EveSpaceObjectDecal.cpp:20"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceObject2/highDetailObjects",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of objects rendered in high detail per frame.",
+      "declared": [
+        "trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:51"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceObject2/lowDetailObjects",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of objects rendered in low detail per frame.",
+      "declared": [
+        "trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:50"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceScene/gatherDynamicLights",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time took to gather dynamic lights for EveSpaceScene",
+      "declared": [
+        "trinity/trinity/Eve/EveSpaceScene.cpp:64"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceScene/raytracedShadowsTime",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time it took to set up raytraced shadows",
+      "declared": [
+        "trinity/trinity/Eve/EveSpaceScene.cpp:62"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceScene/shLightingUpdateTime",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time took to update SH lighting for EveSpaceScene",
+      "declared": [
+        "trinity/trinity/Eve/EveSpaceScene.cpp:63"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceScene/shadowsRendered",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "How many times are shadows rendered per frame?",
+      "declared": [
+        "trinity/trinity/Eve/EveSpaceScene.cpp:61"
+      ]
+    },
+    {
+      "name": "Trinity/EveSpaceScene/updateDynamicLights",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time took to gather dynamic lights for EveSpaceScene",
+      "declared": [
+        "trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:19"
+      ]
+    },
+    {
+      "name": "Trinity/FontMemory",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Memory used by the font system",
+      "declared": [
+        "trinity/trinity/Font/Tr2FontManager.cpp:17"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTime",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Frame time",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:115"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTime/Max",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Frame time (max)",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:117"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTime/Min",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Frame time (min)",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:116"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTimeAbove100ms",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of frames where the frame time was above 100ms (but below 200)",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:118"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTimeAbove200ms",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of frames where the frame time was above 200ms (but below 300)",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:119"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTimeAbove300ms",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of frames where the frame time was above 300ms (but below 400)",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:120"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTimeAbove400ms",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of frames where the frame time was above 400ms (but below 500)",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:121"
+      ]
+    },
+    {
+      "name": "Trinity/FrameTimeAbove500ms",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of frames where the frame time was above 500ms",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:122"
+      ]
+    },
+    {
+      "name": "Trinity/Missiles/missileObjects",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of missiles (MIRVs) in this frame.",
+      "declared": [
+        "trinity/trinity/Eve/SpaceObject/EveMissile.cpp:13"
+      ]
+    },
+    {
+      "name": "Trinity/Missiles/visibleWarheadObjects",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Number of individual warheads visible in this frame.",
+      "declared": [
+        "trinity/trinity/Eve/SpaceObject/EveMissileWarhead.cpp:16"
+      ]
+    },
+    {
+      "name": "Trinity/PresentTime",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time spent in Present call",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:123"
+      ]
+    },
+    {
+      "name": "Trinity/RT/shaderTableLibraries",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Distinct raytracing libraries seen by the shader table this frame.",
+      "declared": [
+        "trinity/trinity/Raytracing/Tr2RaytracingGeometry.cpp:22"
+      ]
+    },
+    {
+      "name": "Trinity/RT/shaderTableMaterialApplies",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Shader table entries whose RT material data was built and applied this frame.",
+      "declared": [
+        "trinity/trinity/Raytracing/Tr2RaytracingGeometry.cpp:24"
+      ]
+    },
+    {
+      "name": "Trinity/RT/shaderTableShaders",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Distinct shaders resolved for the shader table this frame.",
+      "declared": [
+        "trinity/trinity/Raytracing/Tr2RaytracingGeometry.cpp:21"
+      ]
+    },
+    {
+      "name": "Trinity/RT/transformMeshesSkipped",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "TransformMeshes returned early because no skinned or morphed geometry was added this frame.",
+      "declared": [
+        "trinity/trinity/Raytracing/Tr2RaytracingGeometry.cpp:23"
+      ]
+    },
+    {
+      "name": "Trinity/RenderStep/PythonCBCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Calls to TriStepPythonCB::Execute per frame",
+      "declared": [
+        "trinity/trinity/RenderJob/TriStepPythonCB.cpp:7"
+      ]
+    },
+    {
+      "name": "Trinity/RenderStep/RenderEffectCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Calls to TriStepRenderEffect::Execute per frame",
+      "declared": [
+        "trinity/trinity/RenderJob/TriStepRenderEffect.cpp:10"
+      ]
+    },
+    {
+      "name": "Trinity/RenderStep/RunComputeShaderCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Calls to TriStepRunComputeShader::Execute per frame",
+      "declared": [
+        "trinity/trinity/RenderJob/TriStepRunComputeShader.cpp:14"
+      ]
+    },
+    {
+      "name": "Trinity/SkinnedObject/HighLOD",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Skinned object count in High LOD.",
+      "declared": [
+        "trinity/trinity/Tr2SkinnedObjectLOD.cpp:31"
+      ]
+    },
+    {
+      "name": "Trinity/SkinnedObject/LowLOD",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Skinned object count in Low LOD.",
+      "declared": [
+        "trinity/trinity/Tr2SkinnedObjectLOD.cpp:29"
+      ]
+    },
+    {
+      "name": "Trinity/SkinnedObject/MediumLOD",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Skinned object count in Medium LOD.",
+      "declared": [
+        "trinity/trinity/Tr2SkinnedObjectLOD.cpp:30"
+      ]
+    },
+    {
+      "name": "Trinity/SkinnedObject/UnderConstructionLOD",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Skinned object whose LOD is under construction.",
+      "declared": [
+        "trinity/trinity/Tr2SkinnedObjectLOD.cpp:32"
+      ]
+    },
+    {
+      "name": "Trinity/SmoothedFrameTime",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "Frame time smoothed over a number of frames",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:114"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/Count",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Count of sprites rendered per frame",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:33"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/DisplayListsCreated",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Number of display lists generated per frame",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:39"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/DisplayListsUsed",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Number of display lists used per frame",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:40"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/DrawCallCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Count of drawcalls for sprites",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:25"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/DrawCallEffect",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Count of drawcalls caused by sprite effect changing",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:28"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/DrawCallEmpty",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Count of empty drawcalls for sprites",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:26"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/DrawCallTexture",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Count of drawcalls caused by texture changing",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:27"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/LayerMemoryUse",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Memory used for layer render targets",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dLayer.cpp:9"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/SpriteArea",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Area of sprites rendered per frame",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:34"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/TextureCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Textures used per frame",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:30"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/TextureNotReady",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Sprites skipped due to its textures not being ready",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:31"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/TransformSplits",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Number of times active transform count caused additional draw calls",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:37"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/Transforms",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Count of nontrivial transform matrices per frame",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:36"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/displayListCount",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Number of cached display lists.",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dDisplayList.cpp:11"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/displayListIndexBufferSize",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Total size of index buffers used by cached display lists.",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dDisplayList.cpp:13"
+      ]
+    },
+    {
+      "name": "Trinity/SpriteScene/displayListVertexBufferSize",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Total size of vertex buffers used by cached display lists.",
+      "declared": [
+        "trinity/trinity/Sprite2d/Tr2Sprite2dDisplayList.cpp:12"
+      ]
+    },
+    {
+      "name": "Trinity/SuballocatedBuffer/Allocated",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The currently number of bytes currently in use in the buffer.",
+      "declared": [
+        "trinity/trinity/Tr2SuballocatedBuffer.cpp:9"
+      ]
+    },
+    {
+      "name": "Trinity/SuballocatedBuffer/Capacity",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "The buffer's current capacity.",
+      "declared": [
+        "trinity/trinity/Tr2SuballocatedBuffer.cpp:10"
+      ]
+    },
+    {
+      "name": "Trinity/TextureLod/CpuSize",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Total size of Tr2TextureLod textures in CPU memory",
+      "declared": [
+        "trinity/trinity/Resources/Tr2TextureLodManager.cpp:10"
+      ]
+    },
+    {
+      "name": "Trinity/TextureLod/GpuSize",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Total size of Tr2TextureLod textures in GPU memory",
+      "declared": [
+        "trinity/trinity/Resources/Tr2TextureLodManager.cpp:9"
+      ]
+    },
+    {
+      "name": "Trinity/TextureLod/UploadSize",
+      "resetPerFrame": true,
+      "type": 2,
+      "description": "Size of Tr2TextureLod data uploaded to GPU",
+      "declared": [
+        "trinity/trinity/Resources/Tr2TextureLodManager.cpp:11"
+      ]
+    },
+    {
+      "name": "Trinity/ThrottleTime",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time spent throttling",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:125"
+      ]
+    },
+    {
+      "name": "Trinity/Tr2InteriorPlaceables",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of Tr2InteriorPlaceables alive",
+      "declared": [
+        "trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:23"
+      ]
+    },
+    {
+      "name": "Trinity/Tr2LightManager/lightsGathered",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "How many lights were pushed to GPU",
+      "declared": [
+        "trinity/trinity/Tr2LightManager.cpp:24"
+      ]
+    },
+    {
+      "name": "Trinity/Tr2QuadRenderer/instanceBufferSize",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Size of the instance buffer used by the pool",
+      "declared": [
+        "trinity/trinity/Tr2QuadRenderer.cpp:11"
+      ]
+    },
+    {
+      "name": "Trinity/Tr2QuadRenderer/instanceDataSize",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Size of instance data per frame",
+      "declared": [
+        "trinity/trinity/Tr2QuadRenderer.cpp:10"
+      ]
+    },
+    {
+      "name": "Trinity/TriDebugTextRenderer",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of TriDebugTextRenderers alive",
+      "declared": [
+        "trinity/trinity/TriDebugTextRenderer.cpp:13"
+      ]
+    },
+    {
+      "name": "Trinity/aliveParticleCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Tr2ParticleSystem particles alive (not necessarily drawn/updated)",
+      "declared": [
+        "trinity/trinity/Particle/Tr2ParticleSystem.cpp:24"
+      ]
+    },
+    {
+      "name": "Trinity/batchCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Batches rendered per frame",
+      "declared": [
+        "trinity/trinity/Tr2RenderContext.cpp:24"
+      ]
+    },
+    {
+      "name": "Trinity/batchExecuteIndirectCalls",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "ExecuteIndirect() batch calls per frame",
+      "declared": [
+        "trinity/trinity/Tr2RenderContext.cpp:27"
+      ]
+    },
+    {
+      "name": "Trinity/batchIndirectDraws",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Draw calls in ExecuteIndirect() per frame",
+      "declared": [
+        "trinity/trinity/Tr2RenderContext.cpp:26"
+      ]
+    },
+    {
+      "name": "Trinity/batchNormalDraws",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Normal batch draw calls per frame",
+      "declared": [
+        "trinity/trinity/Tr2RenderContext.cpp:25"
+      ]
+    },
+    {
+      "name": "Trinity/device/ChainedRenderJobsCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Count of scheduled chained render jobs",
+      "declared": [
+        "trinity/trinity/RenderJob/Tr2RenderJobs.cpp:11"
+      ]
+    },
+    {
+      "name": "Trinity/device/OnTick",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time spent in TriDevice::OnTick",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:110"
+      ]
+    },
+    {
+      "name": "Trinity/device/OnceRenderJobsCount",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "Count of scheduled once render jobs",
+      "declared": [
+        "trinity/trinity/RenderJob/Tr2RenderJobs.cpp:12"
+      ]
+    },
+    {
+      "name": "Trinity/device/RenderJobs",
+      "resetPerFrame": true,
+      "type": 3,
+      "description": "Time taken for render job processing",
+      "declared": [
+        "trinity/trinity/RenderJob/Tr2RenderJobs.cpp:10"
+      ]
+    },
+    {
+      "name": "Trinity/effectCBLocks",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "number of CB locks for effect parameters",
+      "declared": [
+        "trinity/trinity/Shader/Tr2Material.cpp:11"
+      ]
+    },
+    {
+      "name": "Trinity/geometryResBytes",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Size of memory occupied by geometry resources.",
+      "declared": [
+        "trinity/trinity/Resources/TriGeometryRes.cpp:34"
+      ]
+    },
+    {
+      "name": "Trinity/instancesRendered",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Number of instances rendered with Tr2InstancedMesh",
+      "declared": [
+        "trinity/trinity/Tr2InstancedMesh.cpp:14"
+      ]
+    },
+    {
+      "name": "Trinity/shLighting/samples",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "How many SH lighting samples are evaluated per frame?",
+      "declared": [
+        "trinity/trinity/Tr2ShLightingManager.cpp:7"
+      ]
+    },
+    {
+      "name": "Trinity/shLighting/secondarySources",
+      "resetPerFrame": true,
+      "type": 1,
+      "description": "How many SH lighting secondary sources are evaluated per frame?",
+      "declared": [
+        "trinity/trinity/Tr2ShLightingManager.cpp:8"
+      ]
+    },
+    {
+      "name": "Trinity/smoothedGeneratedFrames",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Smoothed fps (+ generated) over a number of frames",
+      "declared": [
+        "trinity/trinity/TriDevice.cpp:127"
+      ]
+    },
+    {
+      "name": "Trinity/textureResBytes",
+      "resetPerFrame": false,
+      "type": 2,
+      "description": "Size of memory occupied by textures.",
+      "declared": [
+        "trinity/trinity/Resources/TriTextureRes.cpp:24"
+      ]
+    },
+    {
+      "name": "Trinity/totalParticleCount",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "Tr2ParticleSystem particles allocated (not necessarily drawn/updated)",
+      "declared": [
+        "trinity/trinity/Particle/Tr2ParticleSystem.cpp:23"
+      ]
+    },
+    {
+      "name": "Trinity/updatedParticleCount",
+      "resetPerFrame": true,
+      "type": 0,
+      "description": "Tr2ParticleSystem particles updated last frame",
+      "declared": [
+        "trinity/trinity/Particle/Tr2ParticleSystem.cpp:25"
+      ]
+    },
+    {
+      "name": "Trinity/wodIntSkinnedObjectsAlive",
+      "resetPerFrame": false,
+      "type": 1,
+      "description": "Count of Tr2IntSkinnedObjects alive",
+      "declared": [
+        "trinity/trinity/Interior/Tr2IntSkinnedObject.cpp:16"
+      ]
+    },
+    {
+      "name": "VideoPlayer/buffering",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "total during-playback buffering time in MS",
+      "declared": [
+        "videoplayer/VideoController.cpp:7"
+      ]
+    },
+    {
+      "name": "VideoPlayer/destructorTime",
+      "resetPerFrame": false,
+      "type": 3,
+      "description": "time to destroy a controller",
+      "declared": [
+        "videoplayer/VideoController.cpp:8"
+      ]
+    },
+    {
+      "name": "VideoPlayer/initialBuffering",
+      "resetPerFrame": false,
+      "type": 0,
+      "description": "total initial buffering time in MS",
+      "declared": [
+        "videoplayer/VideoController.cpp:6"
+      ]
+    }
+  ]
+}

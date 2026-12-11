@@ -4,16 +4,17 @@ import test from "node:test";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2LockGuard, Tr2MemoryCounterAL, Tr2MsaaDesc, Tr2BitmapDimensions } from "../../npm/dist/trinityal/index.js";
 // Ending goes through the composed Blue's desMan.
-import "../../npm/dist/blue/index.js";
+import { g_statistics } from "../../npm/dist/blue/index.js";
 
 const { MemoryType } = Tr2MemoryCounterAL;
 
-const totals = () => [
-  Tr2MemoryCounterAL.gpuMemoryTotalEst,
-  Tr2MemoryCounterAL.gpuMemoryBufferEst,
-  Tr2MemoryCounterAL.gpuMemoryTextureEst,
-  Tr2MemoryCounterAL.gpuMemoryOtherEst
-];
+// Tr2MemoryCounterAL.cpp:6-9: the four totals, as a frame's capture gives them.
+const entries = [ "total", "buffers", "textures", "other" ].map(name => g_statistics.Find(`Trinity/AL/gpuMemoryEst/${name}`));
+const totals = () =>
+{
+  g_statistics.Update();
+  return entries.map(entry => entry.value);
+};
 
 test("Tr2MemoryCounterAL counts per memory type and takes it back on Reset", () =>
 {
@@ -32,11 +33,11 @@ test("Tr2MemoryCounterAL counts per memory type and takes it back on Reset", () 
 
   buffer.Grow(20);
   buffer.Shrink(10);
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryBufferEst, before[1] + 110);
+  assert.equal(totals()[1], before[1] + 110);
 
   // Setting again releases the previous size first.
   buffer.Set__Size(MemoryType.BUFFER, 5);
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryBufferEst, before[1] + 5);
+  assert.equal(totals()[1], before[1] + 5);
 
   for (const counter of [ buffer, texture, other, system ]) counter.Destruct();
   assert.deepEqual(totals(), before);
@@ -53,7 +54,7 @@ test("Tr2MemoryCounterAL.Set__Bitmap sums every mip of every slice per sample", 
   let expected = 0;
   for (let mip = 0; mip < bitmap.GetTrueMipCount(); ++mip) expected += bitmap.GetMipSize(mip) * bitmap.GetArraySize() * 4;
 
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryTextureEst, before[2] + expected);
+  assert.equal(totals()[2], before[2] + expected);
 
   counter.Reset();
   assert.deepEqual(totals(), before);
@@ -67,18 +68,18 @@ test("a moved counter leaves the source at zero and hands the bytes on", () =>
   source.Set__Size(MemoryType.OTHER, 64);
 
   const moved = Tr2MemoryCounterAL.create__Move(source);
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryOtherEst, before[3] + 64);
+  assert.equal(totals()[3], before[3] + 64);
 
   source.Reset();
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryOtherEst, before[3] + 64, "the source gave its bytes away");
+  assert.equal(totals()[3], before[3] + 64, "the source gave its bytes away");
 
   const target = new Tr2MemoryCounterAL();
   target.Set__Size(MemoryType.OTHER, 10);
   assert.equal(target.Assign__Move(moved), target);
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryOtherEst, before[3] + 64, "the old 10 was released, the 64 adopted");
+  assert.equal(totals()[3], before[3] + 64, "the old 10 was released, the 64 adopted");
 
   target.Assign__Move(target);
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryOtherEst, before[3] + 64, "self-assignment is a no-op");
+  assert.equal(totals()[3], before[3] + 64, "self-assignment is a no-op");
 
   target.Destruct();
   assert.deepEqual(totals(), before);
@@ -127,10 +128,10 @@ test("the bare Set routes a Number to Set__Size and a bitmap to Set__Bitmap", ()
   const mapped = new Tr2MemoryCounterAL();
 
   sized.Set(MemoryType.BUFFER, 32);
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryBufferEst, before[1] + 32);
+  assert.equal(totals()[1], before[1] + 32);
 
   mapped.Set(MemoryType.TEXTURE, bitmap);
-  assert.equal(Tr2MemoryCounterAL.gpuMemoryTextureEst, before[2] + bitmap.GetMipSize(0) * bitmap.GetArraySize());
+  assert.equal(totals()[2], before[2] + bitmap.GetMipSize(0) * bitmap.GetArraySize());
 
   sized.Destruct();
   mapped.Destruct();

@@ -8,11 +8,6 @@
 // (`Tr2BufferALDx11.h`, `Tr2TextureALDx11.h`, `Tr2SwapChainALDx11.h`); the stub
 // backend does not.
 //
-// Adapted: the four `CCP_STATS_DECLARE` counters (`Tr2MemoryCounterAL.cpp:6-9`)
-// belong to Carbon's statistics registry, which this runtime does not have. They
-// are the class's own static fields, under Carbon's counter symbol names, so a
-// reader finds them where the donor declares them.
-//
 // Adapted: C++ move construction and move assignment transfer ownership of the
 // counted bytes and leave the source at zero. JavaScript has no moves, so they
 // are `create__Move` and `Assign__Move`, and the destructor's `Reset` is reached
@@ -26,6 +21,14 @@ import { BeClasses } from "../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { isNumber } from "#utils/is";
 import { Tr2MsaaDesc } from "./Tr2HalHelperStructures/Tr2MsaaDesc.js";
+import { CcpStaticStatisticsEntry } from "../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../global/consts/ccpStatistics.js";
+
+// Tr2MemoryCounterAL.cpp:6-9: the estimated GPU memory totals.
+const gpuMemoryTotalEst = new CcpStaticStatisticsEntry("Trinity/AL/gpuMemoryEst/total", false, CcpStatisticsType_t.CST_MEMORY, "Total estimated GPU memory");
+const gpuMemoryBufferEst = new CcpStaticStatisticsEntry("Trinity/AL/gpuMemoryEst/buffers", false, CcpStatisticsType_t.CST_MEMORY, "Total estimated buffer GPU memory");
+const gpuMemoryTextureEst = new CcpStaticStatisticsEntry("Trinity/AL/gpuMemoryEst/textures", false, CcpStatisticsType_t.CST_MEMORY, "Total estimated texture GPU memory");
+const gpuMemoryOtherEst = new CcpStaticStatisticsEntry("Trinity/AL/gpuMemoryEst/other", false, CcpStatisticsType_t.CST_MEMORY, "Total estimated GPU memory (neither buffer nor textures)");
 
 /**
  * One resource's contribution to the estimated GPU memory totals.
@@ -45,43 +48,15 @@ export class Tr2MemoryCounterAL
     /** Counted nowhere: system memory is not a GPU estimate. */
     SYSTEM_MEMORY: 0,
 
-    /** Counted in `gpuMemoryBufferEst`. */
+    /** Counted in "Trinity/AL/gpuMemoryEst/buffers". */
     BUFFER: 1,
 
-    /** Counted in `gpuMemoryTextureEst`. */
+    /** Counted in "Trinity/AL/gpuMemoryEst/textures". */
     TEXTURE: 2,
 
-    /** Counted in `gpuMemoryOtherEst`. */
+    /** Counted in "Trinity/AL/gpuMemoryEst/other". */
     OTHER: 3
   });
-
-  /**
-   * gpuMemoryTotalEst: "Trinity/AL/gpuMemoryEst/total" (`Tr2MemoryCounterAL.cpp:6`).
-   *
-   * @adapted
-   */
-  static gpuMemoryTotalEst = 0;
-
-  /**
-   * gpuMemoryBufferEst: "Trinity/AL/gpuMemoryEst/buffers" (`Tr2MemoryCounterAL.cpp:7`).
-   *
-   * @adapted
-   */
-  static gpuMemoryBufferEst = 0;
-
-  /**
-   * gpuMemoryTextureEst: "Trinity/AL/gpuMemoryEst/textures" (`Tr2MemoryCounterAL.cpp:8`).
-   *
-   * @adapted
-   */
-  static gpuMemoryTextureEst = 0;
-
-  /**
-   * gpuMemoryOtherEst: "Trinity/AL/gpuMemoryEst/other" (`Tr2MemoryCounterAL.cpp:9`).
-   *
-   * @adapted
-   */
-  static gpuMemoryOtherEst = 0;
 
   /**
    * m_memoryType
@@ -298,7 +273,7 @@ export class Tr2MemoryCounterAL
    *
    * Carbon: Tr2MemoryCounterAL::UpdateCounters (trinity/trinityal/Tr2MemoryCounterAL.cpp:95-114)
    *
-   * @adapted
+   * @implemented
    * @param {number} inc The signed change in bytes.
    */
   _UpdateCounters(inc)
@@ -309,25 +284,25 @@ export class Tr2MemoryCounterAL
         return;
 
       case Tr2MemoryCounterAL.MemoryType.BUFFER:
-        Tr2MemoryCounterAL.gpuMemoryBufferEst += inc;
+        gpuMemoryBufferEst.Add(inc);
         break;
 
       case Tr2MemoryCounterAL.MemoryType.TEXTURE:
-        Tr2MemoryCounterAL.gpuMemoryTextureEst += inc;
+        gpuMemoryTextureEst.Add(inc);
         break;
 
       case Tr2MemoryCounterAL.MemoryType.OTHER:
-        Tr2MemoryCounterAL.gpuMemoryOtherEst += inc;
+        gpuMemoryOtherEst.Add(inc);
         break;
 
       default:
         break;
     }
 
-    Tr2MemoryCounterAL.gpuMemoryTotalEst += inc;
+    gpuMemoryTotalEst.Add(inc);
   }
 }
 
-// States: MemoryType and m_memoryType/m_size are Tr2MemoryCounterAL.h:7; the four gpuMemory*Est counters are Tr2MemoryCounterAL.cpp:6-9's file-scope
-// statistics, moved onto the class (adapted); className is the registered name this port adds. The class is adapted because its methods are.
+// States: MemoryType and m_memoryType/m_size are Tr2MemoryCounterAL.h:7; className is the registered name this port adds. The class is
+// adapted because its methods are.
 meta.define({ name: "Tr2MemoryCounterAL", carbon: "Tr2MemoryCounterAL" })(Tr2MemoryCounterAL);

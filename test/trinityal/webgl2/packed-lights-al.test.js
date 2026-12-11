@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
-import { ALResult, Tr2BufferDescriptionAL, Tr2MemoryCounterAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
+import { ALResult, Tr2BufferDescriptionAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
+import { g_statistics } from "../../../npm/dist/blue/index.js";
 import { PixelFormat, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
+
+// Tr2MemoryCounterAL.cpp:8: the texture total, as a frame's capture gives it.
+const textureMemory = g_statistics.Find("Trinity/AL/gpuMemoryEst/textures");
+const textureBytes = () =>
+{
+    g_statistics.Update();
+    return textureMemory.value;
+};
 
 /**
  * A fake device with exact snapshots of integer subimage uploads and unpack
@@ -185,10 +194,10 @@ test("a direct batch retains the source pair and its counted texture until reset
     const { calls, context } = device(t);
     const indices = buffer(t, context, new Uint32Array(8)), data = buffer(t, context, new Uint32Array(8));
     const linked = program(t, context, { dataTexelBase: 2 });
-    const before = Tr2MemoryCounterAL.gpuMemoryTextureEst;
+    const before = textureBytes();
     const view = bindPair(context, linked, indices, data);
     const texture = view.texture;
-    assert.equal(Tr2MemoryCounterAL.gpuMemoryTextureEst - before, view.width * view.height * 16);
+    assert.equal(textureBytes() - before, view.width * view.height * 16);
     indices.Destroy();
     data.Destroy();
     assert.equal(view.index._GetPackedShaderResourceTexture(view), texture);
@@ -196,7 +205,7 @@ test("a direct batch retains the source pair and its counted texture until reset
     assert.equal(view.texture, null);
     assert.equal(view.indexWords, null);
     assert.equal(view.dataWords, null);
-    assert.equal(Tr2MemoryCounterAL.gpuMemoryTextureEst, before);
+    assert.equal(textureBytes(), before);
     assert.equal(calls.filter(call => call[0] === "deleteTexture" && call[1] === texture).length, 1);
 });
 

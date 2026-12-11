@@ -2,11 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Tr2BufferALWebgl2, DATA_TEXTURE_WIDTH } from "../../../npm/dist/trinityal/webgl2/index.js";
-import { ALResult, Tr2BufferDescriptionAL, Tr2MemoryCounterAL } from "../../../npm/dist/trinityal/index.js";
+import { ALResult, Tr2BufferDescriptionAL } from "../../../npm/dist/trinityal/index.js";
+import { g_statistics } from "../../../npm/dist/blue/index.js";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { FakeRenderContext, FakeWebgl2 } from "./fakeWebgl2.js";
 
 const floats = values => new Float32Array(values);
+
+// Tr2MemoryCounterAL.cpp:7: the buffer total, as a frame's capture gives it.
+const bufferMemory = g_statistics.Find("Trinity/AL/gpuMemoryEst/buffers");
+const bufferBytes = () =>
+{
+    g_statistics.Update();
+    return bufferMemory.value;
+};
 const bytesOf = view => new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
 
 function created(desc, initialData = null)
@@ -84,7 +93,7 @@ test("creating an index buffer preserves both current and default VAO index bind
 
 test("shared vertex/index usage uploads, accounts for and releases both WebGL buffer types", () =>
 {
-    const memoryBefore = Tr2MemoryCounterAL.gpuMemoryBufferEst;
+    const memoryBefore = bufferBytes();
     const usage = Tr2GpuUsage.VERTEX_BUFFER | Tr2GpuUsage.INDEX_BUFFER | Tr2GpuUsage.SHADER_RESOURCE;
     const desc = Tr2BufferDescriptionAL.create__Stride(4, 4, usage, Tr2CpuUsage.WRITE | Tr2CpuUsage.READ);
     const contents = new Uint8Array([ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 ]);
@@ -96,7 +105,7 @@ test("shared vertex/index usage uploads, accounts for and releases both WebGL bu
     assert.deepEqual(allocations.map(allocation => allocation.type), [ gl.ARRAY_BUFFER, gl.ELEMENT_ARRAY_BUFFER ]);
     assert.equal(buffer.GetGpuResource(), allocations[0]);
     for (const allocation of allocations) assert.deepEqual(allocation.bytes, contents);
-    assert.equal(Tr2MemoryCounterAL.gpuMemoryBufferEst - memoryBefore, 32);
+    assert.equal(bufferBytes() - memoryBefore, 32);
 
     buffer.GetShaderResourceTexture();
     assert.equal(buffer.UpdateBuffer(4, 4, new Uint8Array([ 21, 22, 23, 24 ]), context), ALResult.S_OK);
@@ -109,7 +118,7 @@ test("shared vertex/index usage uploads, accounts for and releases both WebGL bu
 
     buffer.Destroy();
     assert.deepEqual(calls.filter(call => call[0] === "deleteBuffer").map(call => call[1]), allocations);
-    assert.equal(Tr2MemoryCounterAL.gpuMemoryBufferEst, memoryBefore);
+    assert.equal(bufferBytes(), memoryBefore);
 });
 
 test("combined buffer whole and ranged mappings keep index and vertex storage synchronized", () =>

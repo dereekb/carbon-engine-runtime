@@ -6,6 +6,14 @@ import { type } from "#schema";
 import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
 import { TriRenderJob } from "./TriRenderJob.js";
 import { BlueList } from "#blue";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+
+// Tr2RenderJobs.cpp:9-12: the render jobs' statistics, named for the device for compatibility.
+const deviceRenderJobs = new CcpStaticStatisticsEntry("Trinity/device/RenderJobs", true, CcpStatisticsType_t.CST_TIME, "Time taken for render job processing");
+const deviceChainedRenderJobsCount = new CcpStaticStatisticsEntry("Trinity/device/ChainedRenderJobsCount", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of scheduled chained render jobs");
+const deviceOnceRenderJobsCount = new CcpStaticStatisticsEntry("Trinity/device/OnceRenderJobsCount", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of scheduled once render jobs");
 
 
 /**
@@ -46,23 +54,21 @@ export class Tr2RenderJobs extends IRoot
    * Carbon Tr2RenderJobs::Run (cpp:23-98): runs every recurring job, then every one-off job keeping only those still RJ_IN_PROGRESS for the next frame, then chained jobs until one reports RJ_IN_PROGRESS, at which point that job and all remaining ones are carried over.
    * The whole pass is bracketed by a render-target/depth-stencil batch so no job can leak a binding past the frame.
    *
-   * @adapted
+   * @adapted the context may be given, where Carbon always uses the main thread's; a batch stands for its push-pop scopes.
    * @param {object} [executor] performs the work the jobs describe; defaults to the shared Tr2RenderContext
    * @carbon
    */
 
   Run(realTime, simTime, executor = null)
   {
+    const stopwatch = new CcpStatisticsStopwatch(deviceRenderJobs);
+    deviceChainedRenderJobsCount.Set(this.chained.length);
+    deviceOnceRenderJobsCount.Set(this.once.length);
+
     const context = executor ?? Tr2RenderContext_GetMainThreadRenderContext();
-    if (!(context instanceof Tr2RenderContext))
-    {
-      throw new TypeError("Tr2RenderJobs.Run expects a Tr2RenderContext.");
-    }
-    let beganBatch = false;
+    context.BeginBatch(this);
     try
     {
-      context.BeginBatch(this);
-      beganBatch = true;
       for (const job of this.recurring.slice()) Tr2RenderJobs._runJob(job, realTime, simTime, context);
 
       const continuedOnce = [];
@@ -91,7 +97,8 @@ export class Tr2RenderJobs extends IRoot
     }
     finally
     {
-      if (beganBatch) context.EndBatch(this);
+      context.EndBatch(this);
+      stopwatch.End();
     }
   }
 

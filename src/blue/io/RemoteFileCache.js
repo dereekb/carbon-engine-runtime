@@ -35,6 +35,17 @@ import { type } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { normalizeResPath } from "#utils/path";
 import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+
+// RemoteFileCache.cpp:18-23: the remote file cache's statistics.
+const remoteFileCacheGetStream = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/GetStreamFromPath", false, CcpStatisticsType_t.CST_TIME, "Total time spent in RemoteFileCache::GetStreamFromPathW");
+const remoteFileCacheGetStreamCount = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/GetStreamFromPathCount", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of calls to RemoteFileCache::GetStreamFromPathW");
+const remoteFileCacheFailedPrimary = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/FailedPrimary", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of failed downloads from primary server");
+const remoteFileCacheFailedBackup = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/FailedBackup", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of failed downloads from backup server");
+const remoteFileCacheCorruptDownloads = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/CorruptDownloads", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of corrupt downloads");
+const remoteFileCacheCorruptFiles = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/CorruptFiles", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of corrupt files in the cache");
 
 /**
  * `RemoteFileCache` - a build's file index, and the downloads and local cache
@@ -278,6 +289,7 @@ export class RemoteFileCache extends IRoot
    *
    * @adapted asynchronous, returning the bytes and rejecting with Carbon's
    *   failure message where Carbon returns a `Be::Result` beside an out-stream.
+   *   The scoped time (cpp:111) spans the awaits, the wall time Carbon's blocking call takes.
    * @param {string} resPath Res path.
    * @returns {Promise<Uint8Array>} The file's bytes.
    * @throws {Error} "File does not exist on remote server", "Size does not match
@@ -286,74 +298,95 @@ export class RemoteFileCache extends IRoot
    */
   async GetStreamFromPath(resPath)
   {
-    const info = this._GetFileInfo(resPath);
-    if (!info) throw new Error("File does not exist on remote server");
-
-    const resId = info.cachedName;
-    const cachedName = `${this.cacheFolder}/${resId}`;
-
-    if (this._localFileSystem.FileExists(cachedName))
+    const stopwatch = new CcpStatisticsStopwatch(remoteFileCacheGetStream);
+    try
     {
-      const checksum = this.verifyContentsOnLoad && !info.verified ? info.checksum : "";
-      try
-      {
-        const bytes = await this._CreateFileStreamForCachedFile(cachedName, checksum);
-        info.verified = true;
-        return bytes;
-      }
-      catch
-      {
-        await this._localFileSystem.RemoveFile(cachedName);
-      }
-    }
+      remoteFileCacheGetStreamCount.Inc();
 
-    const expectedSize = info.size;
-    let bytes = await this._TryDownload(this.server, resId, expectedSize, resPath);
-    if (bytes === null)
-    {
-      if (this.backupServer !== "")
+      const info = this._GetFileInfo(resPath);
+      if (!info) throw new Error("File does not exist on remote server");
+
+      const resId = info.cachedName;
+      const cachedName = `${this.cacheFolder}/${resId}`;
+
+      if (this._localFileSystem.FileExists(cachedName))
       {
-        if (this.primaryServerFailThreshold > -1)
+        const checksum = this.verifyContentsOnLoad && !info.verified ? info.checksum : "";
+        try
         {
-          this._numSequentialPrimaryServerDownloadErrors++;
-          if (this._numSequentialPrimaryServerDownloadErrors > this.primaryServerFailThreshold)
+          const bytes = await this._CreateFileStreamForCachedFile(cachedName, checksum);
+          info.verified = true;
+          return bytes;
+        }
+        catch
+        {
+          await this._localFileSystem.RemoveFile(cachedName);
+        }
+      }
+
+      const expectedSize = info.size;
+      let bytes = await this._TryDownload(this.server, resId, expectedSize, resPath);
+      if (bytes === null)
+      {
+        remoteFileCacheFailedPrimary.Inc();
+
+        if (this.backupServer !== "")
+        {
+          if (this.primaryServerFailThreshold > -1)
           {
-            this.server = this.backupServer;
+            this._numSequentialPrimaryServerDownloadErrors++;
+            if (this._numSequentialPrimaryServerDownloadErrors > this.primaryServerFailThreshold)
+            {
+              this.server = this.backupServer;
+            }
+          }
+
+          if (this.registerDownloadErrors && this._onServerFailedCallback)
+          {
+            this._onServerFailedCallback("Primary", resPath, this.server);
+          }
+
+          bytes = await this._TryDownload(this.backupServer, resId, expectedSize, resPath);
+          if (bytes === null)
+          {
+            if (this.registerDownloadErrors && this._onServerFailedCallback)
+            {
+              this._onServerFailedCallback("Backup", resPath, this.backupServer);
+            }
+
+            remoteFileCacheFailedBackup.Inc();
           }
         }
-
-        if (this.registerDownloadErrors && this._onServerFailedCallback)
+        else
         {
-          this._onServerFailedCallback("Primary", resPath, this.server);
-        }
-
-        bytes = await this._TryDownload(this.backupServer, resId, expectedSize, resPath);
-        if (bytes === null && this.registerDownloadErrors && this._onServerFailedCallback)
-        {
-          this._onServerFailedCallback("Backup", resPath, this.backupServer);
+          this._numSequentialPrimaryServerDownloadErrors = 0;
         }
       }
-      else
+
+      if (bytes === null) throw new Error("Couldn't download file");
+
+      const size = bytes.byteLength;
+      ++this.filesDownloaded;
+      this.bytesDownloaded += size;
+
+      if (size !== info.size)
       {
-        this._numSequentialPrimaryServerDownloadErrors = 0;
+        remoteFileCacheCorruptDownloads.Inc();
+        throw new Error("Size does not match expected value");
       }
+
+      if (this.verifyContentsOnSave && this._Md5(bytes) !== info.checksum)
+      {
+        throw new Error("Checksum does not match expected value");
+      }
+
+      await this._CacheContentsOfRemoteStream(bytes, cachedName, resPath);
+      return bytes;
     }
-
-    if (bytes === null) throw new Error("Couldn't download file");
-
-    const size = bytes.byteLength;
-    ++this.filesDownloaded;
-    this.bytesDownloaded += size;
-
-    if (size !== info.size) throw new Error("Size does not match expected value");
-
-    if (this.verifyContentsOnSave && this._Md5(bytes) !== info.checksum)
+    finally
     {
-      throw new Error("Checksum does not match expected value");
+      stopwatch.End();
     }
-
-    await this._CacheContentsOfRemoteStream(bytes, cachedName, resPath);
-    return bytes;
   }
 
   /**
@@ -478,7 +511,11 @@ export class RemoteFileCache extends IRoot
     const result = await this._localFileSystem.GetStreamFromPath(cachedName, { form: BlueResFileSystemForm.BYTES, signal: null });
     if (result === null) return null;
     const bytes = result.data;
-    if (checksum !== "" && this._Md5(bytes) !== checksum) throw new Error("File is corrupt");
+    if (checksum !== "" && this._Md5(bytes) !== checksum)
+    {
+      remoteFileCacheCorruptFiles.Inc();
+      throw new Error("File is corrupt");
+    }
     ++this.filesUsedFromCache;
     return bytes;
   }

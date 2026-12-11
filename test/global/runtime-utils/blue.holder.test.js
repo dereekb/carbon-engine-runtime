@@ -2,7 +2,7 @@ import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { blue, BlueResManQueue, BluePaths, BlueResMan, IBlueEvents, IBluePaths, IBlueResMan } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResManQueue, BluePaths, BlueResMan, g_statistics, IBlueEvents, IBluePaths, IBlueResMan } from "../../../npm/dist/blue/index.js";
 import { meta } from "../../../npm/dist/global/blueexposure/index.js";
 
 test("the slots are filled before anything can read them", () =>
@@ -21,14 +21,22 @@ test("an unconfigured manager has no factory for an unknown extension", () =>
   assert.equal(blue.resMan.GetResource("res:/model/holder-unconfigured.gr2"), null);
 });
 
-test("GetResource and LoadObject count their calls in Carbon's resMan counters", async () =>
+test("GetResource and LoadObject count their calls in Carbon's resMan statistics", async () =>
 {
-  const resources = BlueResMan.resManGetResourceCalls, objects = BlueResMan.resManLoadObjectCalls;
+  // A value is what the last frame's capture took.
+  const resourceCalls = g_statistics.Find("Blue/resMan/GetResourceCalls");
+  const objectCalls = g_statistics.Find("Blue/resMan/LoadObjectCalls");
+  g_statistics.Update();
+  const resources = resourceCalls.value, objects = objectCalls.value;
+
   blue.resMan.GetResource("res:/model/holder-counted.gr2");
   blue.resMan.GetResource("res:/model/holder-counted.gr2");
-  assert.equal(BlueResMan.resManGetResourceCalls, resources + 2);
+  g_statistics.Update();
+  assert.equal(resourceCalls.value, resources + 2);
+
   await blue.resMan.LoadObject("res:/model/holder-counted.red").catch(() => null);
-  assert.equal(BlueResMan.resManLoadObjectCalls, objects + 1);
+  g_statistics.Update();
+  assert.equal(objectCalls.value, objects + 1);
 });
 
 test("the manager waits for explicit initialization before registering for ticks", () =>

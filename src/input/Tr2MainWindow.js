@@ -11,6 +11,19 @@ import { BlueScriptCallback } from "#blue";
 import { GetUIScancode, UIScancode } from "./UIScancode.js";
 import { Tr2MainWindowState } from "./Tr2MainWindowState.js";
 import { Tr2MouseCursor } from "./Tr2MouseCursor.js";
+import { CcpStatistics } from "../global/statistics/CcpStatistics.js";
+import { CcpMeanStatisticsEntry } from "../global/statistics/CcpMeanStatisticsEntry.js";
+import { CcpStdDevStatisticsEntry } from "../global/statistics/CcpStdDevStatisticsEntry.js";
+import { g_ccpStatistics_frameTime } from "../trinity/core/device/TriDevice.js";
+
+// Tr2MainWindow.cpp:12-13, :110-124: the mean and deviation of the frame time while the window is active,
+// registered at start.
+const g_activeFrametimeMean = new CcpMeanStatisticsEntry();
+const g_activeFrametimeStdDev = new CcpStdDevStatisticsEntry();
+g_activeFrametimeMean.SetName("Trinity/FrameTime/ActiveMean");
+CcpStatistics.RegisterDerived(g_activeFrametimeMean);
+g_activeFrametimeStdDev.SetName("Trinity/FrameTime/ActiveStdDev");
+CcpStatistics.RegisterDerived(g_activeFrametimeStdDev);
 
 const CALLBACK_FIELDS = Object.freeze([
     "onKeyDown", "onKeyUp", "onChar", "onMouseDown", "onMouseUp",
@@ -336,8 +349,19 @@ export class Tr2MainWindow extends IRoot
         this._listen(this._window, "keydown", event => this._onKeyDown(event));
         this._listen(this._window, "keyup", event => this._onKeyUp(event));
         this._listen(this._window, "keypress", event => this._invokeVoid("onChar", event.key, event));
-        this._listen(this._window, "focus", event => this._invokeVoid("onFocusChange", true, event));
-        this._listen(this._window, "blur", event => this._invokeVoid("onFocusChange", false, event));
+        // Tr2MainWindow_Windows.cpp:605-633: on activation the frame time feeds the active mean and deviation.
+        this._listen(this._window, "focus", event =>
+        {
+            g_activeFrametimeMean.SetSource(g_ccpStatistics_frameTime);
+            g_activeFrametimeStdDev.SetSource(g_ccpStatistics_frameTime);
+            this._invokeVoid("onFocusChange", true, event);
+        });
+        this._listen(this._window, "blur", event =>
+        {
+            g_activeFrametimeMean.SetSource(null);
+            g_activeFrametimeStdDev.SetSource(null);
+            this._invokeVoid("onFocusChange", false, event);
+        });
         this._listen(this._target, "blur", event => this._invokeVoid("onFocusChange", false, event));
         this._listen(this._target, "compositionstart", event => this._invokeVoid("onCompositionStart", event));
         this._listen(this._window, "resize", event => this._onResize(event));

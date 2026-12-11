@@ -22,6 +22,9 @@ import { IRootReaderException } from "../format/IRootReaderException.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 import { hasOwnThen } from "#utils/object";
 import {
   getResourceExtension,
@@ -44,6 +47,20 @@ const READ_CONTEXTS = new WeakMap();
 
 /** `s_ch = CCP_LOG_DEFINE_CHANNEL( "ResMan" )` (BlueResMan.cpp:32): resMan's log channel. */
 const s_ch = CcpLog.CCP_LOG_DEFINE_CHANNEL("ResMan", "blue");
+
+// BlueResMan.cpp:34-43: resMan's statistics.
+const resManCancelCount = new CcpStaticStatisticsEntry("Blue/resMan/CancelCount", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of calls per frame to the resource manager CancelFromQueue function");
+const resManPendingLoads = new CcpStaticStatisticsEntry("Blue/resMan/PendingLoads", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Pending loads in the resource manager");
+const resManPendingPrepares = new CcpStaticStatisticsEntry("Blue/resMan/PendingPrepares", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Pending prepares in the resource manager");
+const resManLoadObjectCalls = new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectCalls", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of calls to LoadObject");
+// @notImplemented resManLoadObjectCacheHit and resManLoadObjectShared count LOOKUP_CACHED and LOOKUP_SUCCESS (:735-742); our MotherLode has no strong/weak entries to tell them apart, so they read 0.
+new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectCacheHit", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of cache hits in LoadObject");
+new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectShared", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of times LoadObject results in a shared builder");
+const resManGetResourceCalls = new CcpStaticStatisticsEntry("Blue/resMan/GetResourceCalls", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of calls to GetResource");
+// @notImplemented resManGetResourceCacheHit and resManGetResourceShared count LOOKUP_CACHED and LOOKUP_SUCCESS (:189-211); our MotherLode has no strong/weak entries to tell them apart, so they read 0.
+new CcpStaticStatisticsEntry("Blue/resMan/GetResourceCacheHit", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of cache hits in GetResource");
+new CcpStaticStatisticsEntry("Blue/resMan/GetResourceShared", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of times GetResource results in a shared resource");
+const resManLoadObject = new CcpStaticStatisticsEntry("Blue/resMan/LoadObject", false, CcpStatisticsType_t.CST_TIME, "Accumulated time in LoadObject");
 
 /** BLUEQIOPT::BEQI_SILENT (BlueTypes.h); avoids the BlueClasses service import cycle. */
 const BEQI_SILENT = 1;
@@ -209,29 +226,6 @@ const DYNAMIC_PREFIX_LENGTH = 9;
  */
 export class BlueResMan extends IBlueResMan
 {
-  /**
-   * `resManGetResourceCalls` (BlueResMan.cpp:40, incremented at :176): every
-   * `GetResource` call with a non-empty path.
-   *
-   * @adapted Carbon's `CCP_STATS_DECLARE` counters belong to its statistics
-   *   registry, which this runtime does not have; this is the class's own
-   *   static field under Carbon's counter symbol name, as Tr2MemoryCounterAL's
-   *   are. Its siblings `resManGetResourceCacheHit` and
-   *   `resManGetResourceShared` split hits by `LOOKUP_CACHED` and
-   *   `LOOKUP_SUCCESS`, which our `MotherLode.Lookup` does not report, so
-   *   they are not ported.
-   */
-  static resManGetResourceCalls = 0;
-
-  /**
-   * `resManLoadObjectCalls` (BlueResMan.cpp:37, incremented at :657): every
-   * `LoadObject` call.
-   *
-   * @adapted A static field under Carbon's counter symbol name, as
-   *   `resManGetResourceCalls`.
-   */
-  static resManLoadObjectCalls = 0;
-
   /**
    * Resource monitoring: while true, `_LogResourceEvent` logs each step of
    * every resource's load. Off by default.
@@ -794,6 +788,7 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   CancelFromQueue(queue, id) {
+    resManCancelCount.Inc();
     this._threadQueues[queue].Cancel(id);
   }
 
@@ -908,6 +903,10 @@ export class BlueResMan extends IBlueResMan
 
     this.loadQueueTimeMax = background.GetTimeInQueueMax();
     this.loadQueueTimeAverage = background.GetTimeInQueueAverage();
+
+    // BlueResMan.cpp:486-487.
+    resManPendingLoads.Set(this.pendingLoads);
+    resManPendingPrepares.Set(this.pendingPrepares);
   }
 
   /**
@@ -1534,7 +1533,7 @@ export class BlueResMan extends IBlueResMan
   _GetResource(path, options = {}, notifications = null)
   {
     if (typeof path !== "string" || !path) throw new TypeError("Resource path must be non-empty.");
-    BlueResMan.resManGetResourceCalls++;
+    resManGetResourceCalls.Inc();
     const key = normalizeResourcePath(path);
     const ex = this.GetResourceVariant(options);
     const cacheKey = getMotherLodeKey(key, ex);
@@ -1611,15 +1610,25 @@ export class BlueResMan extends IBlueResMan
    */
   LoadObject(path, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options = {})
   {
-    BlueResMan.resManLoadObjectCalls++;
-    // Carbon (BlueResMan.cpp:659-666): an empty path, a null one included (BlueFileUtil.cpp:27-31), is logged and
-    // answers null.
-    if (path === "" || path === null || path === undefined)
+    // BLUE_STATS_SCOPED_TIME (BlueResMan.cpp:656): the time in this call. Carbon's call loads; ours starts the load
+    // and returns a promise, so the time is the call's, not the load's.
+    const stopwatch = new CcpStatisticsStopwatch(resManLoadObject);
+    try
     {
-      CcpLog.CCP_LOGERR_CH(s_ch, "LoadObject called with an empty path");
-      return Promise.resolve(null);
+      resManLoadObjectCalls.Inc();
+      // Carbon (BlueResMan.cpp:659-666): an empty path, a null one included (BlueFileUtil.cpp:27-31), is logged and
+      // answers null.
+      if (path === "" || path === null || path === undefined)
+      {
+        CcpLog.CCP_LOGERR_CH(s_ch, "LoadObject called with an empty path");
+        return Promise.resolve(null);
+      }
+      return this._LoadObject(path, options, true, init);
     }
-    return this._LoadObject(path, options, true, init);
+    finally
+    {
+      stopwatch.End();
+    }
   }
 
   /**
