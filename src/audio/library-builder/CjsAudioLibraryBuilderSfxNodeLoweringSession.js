@@ -5,6 +5,7 @@ import { PARAMETRIC_EQ_PLUGIN_ID, WWISE_DELAY_PLUGIN_ID, WWISE_COMPRESSOR_PLUGIN
 import { CjsAudioLibraryBuilderUtils, WWISE_SILENCE_SOURCE_PLUGIN_ID, SFX_INITIAL_DELAY_PROPERTY, SFX_VOLUME_PROPERTY, SFX_PITCH_PROPERTY, SFX_LOW_PASS_PROPERTY, SFX_HIGH_PASS_PROPERTY, SFX_IMMEDIATE_STATE_SYNC, SFX_FILTER_ACCUMULATION, SFX_ADDITIVE_ACCUMULATION, WWISE_PRIORITY_PROPERTY, BUS_MAX_NUM_INSTANCES_RTPC_PROPERTY, WWISE_EXCLUSIVE_ACCUMULATION, WWISE_FILTERING_OVER_TIME_RAMP } from "./CjsAudioLibraryBuilderUtils.js";
 
 /** Owns recursive SFX node lowering, memoized summaries, and synthetic IDs. */
+@meta.define("CjsAudioLibraryBuilderSfxNodeLoweringSession")
 export class CjsAudioLibraryBuilderSfxNodeLoweringSession
 {
     _active = new Set();
@@ -2112,5 +2113,3 @@ function IsSupportedSfxStateValue(value, definitions)
                 : SFX_ADDITIVE_ACCUMULATION
         );
 }
-
-meta.define("CjsAudioLibraryBuilderSfxNodeLoweringSession")(CjsAudioLibraryBuilderSfxNodeLoweringSession);

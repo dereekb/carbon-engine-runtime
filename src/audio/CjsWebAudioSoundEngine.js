@@ -91,6 +91,10 @@ const SPATIAL_POSE_TIME_CONSTANT_SECONDS = 0.005;
  *
  * Shared-bus route qualification is all-or-nothing.
  */
+@meta.define({
+    name: "CjsWebAudioSoundEngine",
+    interfaces: [ ICjsWwiseSoundEngine ]
+})
 export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 {
     _context = null;
@@ -9958,8 +9962,3 @@ function EvaluateCrossfadeGain(from, to, progress, mode)
     }
     return from + (to - from) * ratio;
 }
-
-meta.define({
-    name: "CjsWebAudioSoundEngine",
-    interfaces: [ ICjsWwiseSoundEngine ]
-})(CjsWebAudioSoundEngine);

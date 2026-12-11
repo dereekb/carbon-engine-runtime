@@ -6,6 +6,7 @@ import { meta } from "#schema";
 import { CjsAudioBackendSfxProgramBatch } from "./CjsAudioBackendSfxProgramBatch.js";
 
 /** Owns one backend SFX program slot and its cancellation state. */
+@meta.define("CjsAudioBackendSfxProgramSlot")
 export class CjsAudioBackendSfxProgramSlot
 {
     /** Creates one ordinary or continuing program slot with stable defaults. */
@@ -94,5 +95,3 @@ export class CjsAudioBackendSfxProgramSlot
         }
     }
 }
-
-meta.define("CjsAudioBackendSfxProgramSlot")(CjsAudioBackendSfxProgramSlot);

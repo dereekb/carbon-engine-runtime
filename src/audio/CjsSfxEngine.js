@@ -61,6 +61,7 @@ function PreserveAuthoredPitch(source, target)
  * matching identities add before the final clamp and never replace fades,
  * emitter gain or distance attenuation.
  */
+@meta.define("CjsSfxEngine")
 export class CjsSfxEngine
 {
     _graph = null;
@@ -2715,5 +2716,3 @@ function ContainerObjectID(node, gameObjID)
 {
     return node.scope === "global" ? null : gameObjID;
 }
-
-meta.define("CjsSfxEngine")(CjsSfxEngine);

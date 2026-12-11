@@ -753,6 +753,7 @@ function NormalizeImpulse(data, quality)
 }
 
 /** Sequential little-endian reader for one exact v150 RoomVerb payload. */
+@meta.define("WwiseRoomVerbReader")
 class WwiseRoomVerbReader
 {
     _view = null;
@@ -870,5 +871,3 @@ function SetParam(parameter, value)
 {
     if (parameter) parameter.value = value;
 }
-
-meta.define("WwiseRoomVerbReader")(WwiseRoomVerbReader);

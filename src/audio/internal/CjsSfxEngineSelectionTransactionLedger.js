@@ -4,6 +4,7 @@ import { meta } from "#schema";
 // Owns the SFX engine's speculative selection state; moved without behavior changes.
 
 /** Owns speculative SFX selection leases, snapshots, and settlement. */
+@meta.define("CjsSfxEngineSelectionTransactionLedger")
 export class CjsSfxEngineSelectionTransactionLedger
 {
     _activeTransaction = null;
@@ -432,5 +433,3 @@ function DeleteKeysWithPrefix(map, prefix)
         }
     }
 }
-
-meta.define("CjsSfxEngineSelectionTransactionLedger")(CjsSfxEngineSelectionTransactionLedger);

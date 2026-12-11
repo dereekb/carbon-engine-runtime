@@ -13,6 +13,7 @@ import { meta } from "#schema";
  * implementation with nothing to do for one says so in its own body.
  * `CjsWebAudioSoundEngine` (Web Audio) and `CjsWwiseSoundEngineStub` (headless) implement it.
  */
+@meta.interface("ICjsWwiseSoundEngine")
 export class ICjsWwiseSoundEngine
 {
 
@@ -22,6 +23,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the engine is usable.
      */
+    @meta.abstract
     Init() {}
 
     /**
@@ -29,6 +31,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether Init completed successfully.
      */
+    @meta.abstract
     IsInitialized() {}
 
     /**
@@ -36,6 +39,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {void}
      */
+    @meta.abstract
     Term() {}
 
     /**
@@ -45,6 +49,7 @@ export class ICjsWwiseSoundEngine
      * @param {string} _name - Bank name.
      * @param {Function} [_callback] - Called with whether the load succeeded.
      */
+    @meta.abstract
     LoadBank(_name, _callback) {}
 
     /**
@@ -54,6 +59,7 @@ export class ICjsWwiseSoundEngine
      * @param {string} _name - Bank name.
      * @param {Function} [_callback] - Called when the unload completes.
      */
+    @meta.abstract
     UnloadBank(_name, _callback) {}
 
     /**
@@ -61,6 +67,7 @@ export class ICjsWwiseSoundEngine
      *
      * @abstract
      */
+    @meta.abstract
     ClearBanks() {}
 
     /**
@@ -69,6 +76,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @param {number} _gameObjID - Game object.
      */
+    @meta.abstract
     RegisterGameObj(_gameObjID) {}
 
     /**
@@ -77,6 +85,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @param {number} _gameObjID - Game object.
      */
+    @meta.abstract
     UnregisterGameObj(_gameObjID) {}
 
     /**
@@ -89,6 +98,7 @@ export class ICjsWwiseSoundEngine
      * @param {number} _gameObjID - Game object whose current callbacks are cancelled.
      * @returns {void}
      */
+    @meta.abstract
     CancelEventCallbackGameObject(_gameObjID) {}
 
     /**
@@ -99,6 +109,7 @@ export class ICjsWwiseSoundEngine
      * @param {string} _eventName - Event name.
      * @returns {boolean} Whether the backend owns authored Stop execution.
      */
+    @meta.abstract
     HandlesEventStops(_eventName) {}
 
     /**
@@ -112,6 +123,7 @@ export class ICjsWwiseSoundEngine
      * @param {string} [_eventName] - Event name.
      * @returns {number} The playing ID, or 0 when nothing was posted.
      */
+    @meta.abstract
     PostEvent(_eventID, _gameObjID, _additionalFlags, _emitter, _eventName) {}
 
     /**
@@ -122,6 +134,7 @@ export class ICjsWwiseSoundEngine
      * @param {number} _playingID - Playing ID.
      * @param {number} [_fadeOutDuration] - Fade in milliseconds.
      */
+    @meta.abstract
     ExecuteActionOnPlayingID(_action, _playingID, _fadeOutDuration) {}
 
     /**
@@ -130,6 +143,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the seek applied.
      */
+    @meta.abstract
     SeekOnEventMs(_playingID, _msToSeek) {}
 
     /**
@@ -138,6 +152,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the seek applied.
      */
+    @meta.abstract
     SeekOnEventPercent(_playingID, _percentToSeek) {}
 
     /**
@@ -145,6 +160,7 @@ export class ICjsWwiseSoundEngine
      *
      * @abstract
      */
+    @meta.abstract
     SetPosition(_gameObjID, _front, _top, _position) {}
 
     /**
@@ -153,6 +169,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the pose was applied.
      */
+    @meta.abstract
     SetListenerPosition(_gameObjID, _front, _top, _position) {}
 
     /**
@@ -161,6 +178,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the factor applied.
      */
+    @meta.abstract
     SetScalingFactor(_gameObjID, _value) {}
 
     /**
@@ -168,6 +186,7 @@ export class ICjsWwiseSoundEngine
      *
      * @abstract
      */
+    @meta.abstract
     SetSwitch(_switchGroup, _switchState, _gameObjID) {}
 
     /**
@@ -176,6 +195,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the value applied.
      */
+    @meta.abstract
     SetRTPCValue(_rtpcName, _value, _gameObjID) {}
 
     /**
@@ -184,6 +204,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the value applied.
      */
+    @meta.abstract
     SetGlobalRTPCValue(_rtpcName, _value) {}
 
     /**
@@ -192,6 +213,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {number|undefined} The value, or undefined when never set.
      */
+    @meta.abstract
     GetGlobalRTPCValue(_rtpcName, _at) {}
 
     /**
@@ -199,6 +221,7 @@ export class ICjsWwiseSoundEngine
      *
      * @abstract
      */
+    @meta.abstract
     SetGlobalState(_stateGroup, _stateName) {}
 
     /**
@@ -208,6 +231,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the values applied.
      */
+    @meta.abstract
     SetObjectObstructionAndOcclusion(_gameObjID, _listenerID, _obstruction, _occlusion) {}
 
     /**
@@ -216,6 +240,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {number} Milliseconds, or -1 when invalid or finished.
      */
+    @meta.abstract
     GetSourcePlayPosition(_playingID) {}
 
     /**
@@ -223,6 +248,7 @@ export class ICjsWwiseSoundEngine
      *
      * @abstract
      */
+    @meta.abstract
     RenderAudio() {}
 
     /**
@@ -231,6 +257,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether geometry is available.
      */
+    @meta.abstract
     InitSpatialAudioGeometry(_settings) {}
 
     /**
@@ -239,6 +266,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the set was registered.
      */
+    @meta.abstract
     SetGeometry(_geometrySetId, _params) {}
 
     /**
@@ -247,6 +275,7 @@ export class ICjsWwiseSoundEngine
      * @abstract
      * @returns {boolean} Whether the instance was placed.
      */
+    @meta.abstract
     SetGeometryInstance(_geometryInstanceId, _params) {}
 
     /**
@@ -254,6 +283,7 @@ export class ICjsWwiseSoundEngine
      *
      * @abstract
      */
+    @meta.abstract
     RemoveGeometry(_geometrySetId) {}
 
     /**
@@ -261,13 +291,7 @@ export class ICjsWwiseSoundEngine
      *
      * @abstract
      */
+    @meta.abstract
     RemoveGeometryInstance(_geometryInstanceId) {}
 
 }
-
-for (const method of Object.getOwnPropertyNames(ICjsWwiseSoundEngine.prototype))
-{
-    if (method !== "constructor") meta.decorateMethod(ICjsWwiseSoundEngine, method, meta.abstract);
-}
-
-meta.interface("ICjsWwiseSoundEngine")(ICjsWwiseSoundEngine);

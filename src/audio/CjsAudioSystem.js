@@ -36,6 +36,7 @@ import {
 import { meta } from "#schema";
 
 /** Audio system composition root: repository + manager + backend, attached to the graph seams. */
+@meta.define("CjsAudioSystem")
 export class CjsAudioSystem
 {
     /**
@@ -669,5 +670,3 @@ export class CjsAudioSystem
         this._attached = false;
     }
 }
-
-meta.define("CjsAudioSystem")(CjsAudioSystem);

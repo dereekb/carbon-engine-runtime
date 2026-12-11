@@ -6,6 +6,7 @@ import { assertBusGraphRouteProjection } from "./busGraph.js";
  * Owns stable, generation-scoped handles into one installed Audio Bus graph.
  * This checkpoint resolves topology only; it deliberately creates no audio nodes.
  */
+@meta.define("CjsBusGraphRuntime")
 export class CjsBusGraphRuntime
 {
     _catalog = null;
@@ -143,5 +144,3 @@ function CanonicalPositiveId(value, label)
     }
     return text;
 }
-
-meta.define("CjsBusGraphRuntime")(CjsBusGraphRuntime);

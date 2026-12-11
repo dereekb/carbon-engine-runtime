@@ -3,6 +3,7 @@ import { meta } from "#schema";
 // CarbonEngineJS original (no Carbon counterpart).
 
 /** One posted music event's selection, scheduling, and transport state. */
+@meta.define("MusicInstance")
 export class MusicInstance
 {
     /** Creates the scheduling state for one posted music event. */
@@ -53,5 +54,3 @@ export class MusicInstance
         this.authoredPrepared = null;
     }
 }
-
-meta.define("MusicInstance")(MusicInstance);

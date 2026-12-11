@@ -790,6 +790,10 @@ function RouteSelection(route, containerId)
 }
 
 /** Interactive-music engine over the extracted Wwise music graph. */
+@meta.define({
+    name: "CjsMusicEngine",
+    interfaces: [ ICjsMusicEngine ]
+})
 export class CjsMusicEngine extends ICjsMusicEngine
 {
     _graph = null;
@@ -4022,8 +4026,3 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this._MaybeFinishGroup(group);
     }
 }
-
-meta.define({
-    name: "CjsMusicEngine",
-    interfaces: [ ICjsMusicEngine ]
-})(CjsMusicEngine);

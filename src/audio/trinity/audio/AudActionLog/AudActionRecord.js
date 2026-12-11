@@ -10,6 +10,7 @@ import { meta } from "#schema";
  *
  * @carbon
  */
+@meta.define("AudActionRecord")
 export class AudActionRecord
 {
 
@@ -25,5 +26,3 @@ export class AudActionRecord
   }
 
 }
-
-meta.define("AudActionRecord")(AudActionRecord);

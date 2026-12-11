@@ -64,6 +64,7 @@ const ORIGINAL_MEDIA_TYPES = new Set([
  * cancelling active callers; provider replacement and disposal abort every
  * pending acquisition.
  */
+@meta.define("CjsAudioMan")
 export class CjsAudioMan
 {
     _cacheDecoded = true;
@@ -2144,5 +2145,3 @@ function DecodeAudioData(context, bytes)
         }
     });
 }
-
-meta.define("CjsAudioMan")(CjsAudioMan);

@@ -6,6 +6,7 @@ import { CjsAudioLibraryBuilderWwiseNodeBaseAncestry } from "./CjsAudioLibraryBu
 import { CjsAudioLibraryBuilderUtils, BUS_RTPC_PROPERTIES, BUS_MAX_NUM_INSTANCES_RTPC_PROPERTY } from "./CjsAudioLibraryBuilderUtils.js";
 
 /** Owns Wwise Bus graph qualification, route interning, and projection. */
+@meta.define("CjsAudioLibraryBuilderBusGraphConstructionSession")
 export class CjsAudioLibraryBuilderBusGraphConstructionSession
 {
     _buses = null;
@@ -393,5 +394,3 @@ function CreateAuthoredAuxRouting(value, label)
 
     return result;
 }
-
-meta.define("CjsAudioLibraryBuilderBusGraphConstructionSession")(CjsAudioLibraryBuilderBusGraphConstructionSession);

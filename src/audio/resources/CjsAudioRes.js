@@ -14,6 +14,10 @@ import { meta } from "#schema";
  * Loose files, prepared files, API results, and bank windows therefore expose
  * the same byte and lifetime methods.
  */
+@meta.define({
+  name: "CjsAudioRes",
+  chainTo: BlueAsyncRes
+})
 export class CjsAudioRes extends BlueAsyncRes
 {
 
@@ -374,15 +378,3 @@ export class CjsAudioRes extends BlueAsyncRes
     }
 
 }
-
-meta.define({
-  name: "CjsAudioRes",
-  chainTo: BlueAsyncRes
-})(CjsAudioRes);
-
-
-
-
-
-
-

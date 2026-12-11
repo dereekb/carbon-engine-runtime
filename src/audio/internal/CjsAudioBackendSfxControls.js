@@ -5,6 +5,10 @@ import { ICjsSfxControls } from "../ICjsSfxControls.js";
  * Live SFX controls for one emitter's post, reading the backend's switch,
  * state, RTPC and voice-property state for that game object.
  */
+@meta.define({
+  name: "CjsAudioBackendSfxControls",
+  interfaces: [ ICjsSfxControls ]
+})
 export class CjsAudioBackendSfxControls extends ICjsSfxControls
 {
     gameObjID = 0;
@@ -157,8 +161,3 @@ export class CjsAudioBackendSfxControls extends ICjsSfxControls
         );
     }
 }
-
-meta.define({
-  name: "CjsAudioBackendSfxControls",
-  interfaces: [ ICjsSfxControls ]
-})(CjsAudioBackendSfxControls);

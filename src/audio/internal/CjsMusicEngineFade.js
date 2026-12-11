@@ -7,6 +7,7 @@ export const LINEAR_FADE_CURVE = 4;
 export const FADE_CURVE_SAMPLES = 65;
 
 /** Shared fade scheduling for the music engine and its scheduled segments. */
+@meta.define("CjsMusicEngineFade")
 export class CjsMusicEngineFade
 {
     /** Wwise AkCurveInterpolation sampled over normalized time. */
@@ -77,5 +78,3 @@ export class CjsMusicEngineFade
         if (param && "value" in param) param.value = value;
     }
 }
-
-meta.define("CjsMusicEngineFade")(CjsMusicEngineFade);

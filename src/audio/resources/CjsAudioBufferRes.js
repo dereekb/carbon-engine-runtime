@@ -9,6 +9,10 @@ import { meta } from "#schema";
  * owns the physical byte view without interpreting BNK or media semantics;
  * logical audio resources borrow windows instead of retaining duplicate banks.
  */
+@meta.define({
+  name: "CjsAudioBufferRes",
+  chainTo: BlueAsyncRes
+})
 export class CjsAudioBufferRes extends BlueAsyncRes
 {
 
@@ -163,13 +167,3 @@ export class CjsAudioBufferRes extends BlueAsyncRes
         this._bytes = null;
     }
 }
-
-meta.define({
-  name: "CjsAudioBufferRes",
-  chainTo: BlueAsyncRes
-})(CjsAudioBufferRes);
-
-
-
-
-

@@ -4,6 +4,7 @@ import { meta } from "#schema";
 // owner for CjsWebAudioSoundEngine's qualified authored-SFX Sound caps.
 
 /** Owns backend SFX voice-limit reservations and their owner/key invariants. */
+@meta.define("CjsAudioBackendSfxVoiceLimitLedger")
 export class CjsAudioBackendSfxVoiceLimitLedger
 {
     _isOwnerActive = null;
@@ -128,5 +129,3 @@ export class CjsAudioBackendSfxVoiceLimitLedger
         }
     }
 }
-
-meta.define("CjsAudioBackendSfxVoiceLimitLedger")(CjsAudioBackendSfxVoiceLimitLedger);

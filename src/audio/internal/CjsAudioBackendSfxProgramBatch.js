@@ -4,6 +4,7 @@ import { meta } from "#schema";
 // CjsWebAudioSoundEngine's realized authored-SFX continuation slots and batches.
 
 /** Owns one overlapping Trigger-Rate or Crossfade batch within a program slot. */
+@meta.define("CjsAudioBackendSfxProgramBatch")
 export class CjsAudioBackendSfxProgramBatch
 {
     /** Creates one batch while advancing its owning slot's serial exactly once. */
@@ -49,5 +50,3 @@ export class CjsAudioBackendSfxProgramBatch
         }
     }
 }
-
-meta.define("CjsAudioBackendSfxProgramBatch")(CjsAudioBackendSfxProgramBatch);

@@ -8,6 +8,7 @@ import { CjsMusicEngineFade, LINEAR_FADE_CURVE } from "./CjsMusicEngineFade.js";
  * Owns the Web Audio sources, fade state, and route nodes for one scheduled
  * music segment.
  */
+@meta.define("CjsMusicEngineScheduledSegment")
 export class CjsMusicEngineScheduledSegment
 {
     _context = null;
@@ -335,5 +336,3 @@ export class CjsMusicEngineScheduledSegment
         this.gain?.disconnect();
     }
 }
-
-meta.define("CjsMusicEngineScheduledSegment")(CjsMusicEngineScheduledSegment);

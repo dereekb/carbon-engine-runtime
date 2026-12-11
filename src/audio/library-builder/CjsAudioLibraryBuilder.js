@@ -91,6 +91,7 @@ const AUDIO_LANGUAGE_TAGS = {
  * inspection; `build()` alone yields a source catalog, not an
  * event-to-playable-media index.
  */
+@meta.define("CjsAudioLibraryBuilder")
 export class CjsAudioLibraryBuilder
 {
 
@@ -4306,5 +4307,3 @@ function sortedKeys(value)
     }
     return sorted;
 }
-
-meta.define("CjsAudioLibraryBuilder")(CjsAudioLibraryBuilder);

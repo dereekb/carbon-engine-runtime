@@ -10,6 +10,10 @@ import { AudActionRecord } from "./AudActionRecord.js";
  *
  * @carbon
  */
+@meta.define({
+  name: "AudActionRecordPostEvent",
+  chainTo: AudActionRecord
+})
 export class AudActionRecordPostEvent extends AudActionRecord
 {
 
@@ -72,8 +76,4 @@ export class AudActionRecordPostEvent extends AudActionRecord
 
 }
 
-meta.define({
-  name: "AudActionRecordPostEvent",
-  chainTo: AudActionRecord
-})(AudActionRecordPostEvent);
 // Carbon gives AudActionRecordPostEvent no ClassInfo, so this chain is ours.

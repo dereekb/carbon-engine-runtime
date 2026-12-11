@@ -6,6 +6,10 @@ import { ICjsSfxControls } from "../ICjsSfxControls.js";
  * actions have applied so far laid over them. Those two readers answer from
  * the overlay first; every other member is the post's.
  */
+@meta.define({
+  name: "CjsSfxEngineRtpcOverlayControls",
+  interfaces: [ ICjsSfxControls ]
+})
 export class CjsSfxEngineRtpcOverlayControls extends ICjsSfxControls
 {
     _controls = null;
@@ -134,8 +138,3 @@ export class CjsSfxEngineRtpcOverlayControls extends ICjsSfxControls
         );
     }
 }
-
-meta.define({
-  name: "CjsSfxEngineRtpcOverlayControls",
-  interfaces: [ ICjsSfxControls ]
-})(CjsSfxEngineRtpcOverlayControls);

@@ -5,6 +5,7 @@ import { throwIfAborted } from "#utils/errors";
 import { CjsAudioLibraryBuilderUtils } from "./CjsAudioLibraryBuilderUtils.js";
 
 /** Owns ordered bank inspection and its coupled projections. */
+@meta.define("CjsAudioLibraryBuilderBankInspectionSession")
 export class CjsAudioLibraryBuilderBankInspectionSession
 {
     _builder = null;
@@ -262,5 +263,3 @@ function compactBankInspection(value, source, bank)
         media,
     };
 }
-
-meta.define("CjsAudioLibraryBuilderBankInspectionSession")(CjsAudioLibraryBuilderBankInspectionSession);

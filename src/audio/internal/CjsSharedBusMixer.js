@@ -39,6 +39,7 @@ const SILENT_AUX_REASONS = new Set([
  * stages, explicit Wwise Meter telemetry omissions, and exact post-effect
  * faders for the globally shared Bus gain contributions.
  */
+@meta.define("CjsSharedBusMixer")
 export class CjsSharedBusMixer
 {
     _context = null;
@@ -1112,5 +1113,3 @@ function IsDisabledHdr(value)
     return flags === (exponentialRelease ? 2 : 0)
         && value?.enabled === false;
 }
-
-meta.define("CjsSharedBusMixer")(CjsSharedBusMixer);

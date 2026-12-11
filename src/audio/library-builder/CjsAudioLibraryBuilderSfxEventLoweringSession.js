@@ -5,6 +5,7 @@ import { SFX_UNSUPPORTED_PLAY_ACTIONS, SFX_PLAY_ACTION, SFX_PLAY_EVENT_ACTION, S
 import { CjsAudioLibraryBuilderWwiseNodeBaseAncestry } from "./CjsAudioLibraryBuilderWwiseNodeBaseAncestry.js";
 
 /** Owns recursive SFX event lowering, publication, and diagnostics. */
+@meta.define("CjsAudioLibraryBuilderSfxEventLoweringSession")
 export class CjsAudioLibraryBuilderSfxEventLoweringSession
 {
     _activeEvents = new Set();
@@ -1459,5 +1460,3 @@ function IsRetainedMusicSfxAction(action)
             && Number(action.targetFlags) === 0
             && !action.exceptions?.length);
 }
-
-meta.define("CjsAudioLibraryBuilderSfxEventLoweringSession")(CjsAudioLibraryBuilderSfxEventLoweringSession);

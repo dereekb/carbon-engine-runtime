@@ -2,6 +2,10 @@ import { meta } from "#schema";
 import { ICjsAudioGlobalReaders } from "../ICjsAudioGlobalReaders.js";
 
 /** Reads global RTPC and State values from one `CjsWebAudioSoundEngine`. */
+@meta.define({
+    name: "CjsAudioBackendGlobalReaders",
+    interfaces: [ ICjsAudioGlobalReaders ]
+})
 export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
 {
     _backend = null;
@@ -46,8 +50,3 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
         return this._backend.GetGlobalStateTransitionBoundaries(from);
     }
 }
-
-meta.define({
-    name: "CjsAudioBackendGlobalReaders",
-    interfaces: [ ICjsAudioGlobalReaders ]
-})(CjsAudioBackendGlobalReaders);

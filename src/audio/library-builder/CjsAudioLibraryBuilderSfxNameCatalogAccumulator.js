@@ -5,6 +5,7 @@ import { CjsBnkFormat } from "#resource/formats/bnk";
 import { CjsAudioLibraryBuilderUtils, WWISE_FILTERING_OVER_TIME_RAMP } from "./CjsAudioLibraryBuilderUtils.js";
 
 /** Owns ordered Wwise name and default-value catalog accumulation. */
+@meta.define("CjsAudioLibraryBuilderSfxNameCatalogAccumulator")
 export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
 {
     _groups = new Map();
@@ -539,5 +540,3 @@ function NormalizeGameParameterID(value)
 
     return number >>> 0;
 }
-
-meta.define("CjsAudioLibraryBuilderSfxNameCatalogAccumulator")(CjsAudioLibraryBuilderSfxNameCatalogAccumulator);

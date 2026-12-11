@@ -106,6 +106,7 @@ export const SFX_FILTER_ACCUMULATION = 6;
 export const SFX_IMMEDIATE_STATE_SYNC = 0;
 
 /** Shared conversion and validation helpers for audio-library construction. */
+@meta.define("CjsAudioLibraryBuilderUtils")
 export class CjsAudioLibraryBuilderUtils
 {
     /** Validates and reads the authored delay for a scheduled setter action. */
@@ -962,5 +963,3 @@ export class CjsAudioLibraryBuilderUtils
         throw new TypeError(`${label} must be an object or Map`);
     }
 }
-
-meta.define("CjsAudioLibraryBuilderUtils")(CjsAudioLibraryBuilderUtils);
