@@ -54,7 +54,7 @@ const TRI_2PI = Math.fround(6.283185307);
     [ be.ATTR_CHOOSER, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ],
     [ be.PROP_RO, "selectedColor" ],
     [ be.ATTR, "isSpotlight", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    // Quirk (Tr2FactionLight_Blue.cpp:20, :32; Carbon quirk, reproduced): "rotation" is mapped twice on the one
+    // Quirk (Tr2FactionLight_Blue.cpp:20, :32; Carbon known defect CE-317): "rotation" is mapped twice on the one
     // member, both READWRITE | PERSIST, so a writer writes it twice and a reader takes the first.
     [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "innerAngle", be.READWRITE | be.PERSIST ],
