@@ -1,4 +1,5 @@
 import {BufferRes} from "../../blue/resman/BufferRes.js";
+import {parseGlobalSettings} from "../../resource/formats/bnk/core/globalSettings.js";
 import {CjsBnkFormat} from "../../resource/formats/bnk/CjsBnkFormat.js";
 import {blue} from "../../blue/blue.js";
 import {exposure as be} from "#be";
@@ -34,7 +35,7 @@ export class AudioBufferRes extends BufferRes
   GetMediaIndex() { return this._mediaIndex; }
 
   /**
-   * @returns {object|null} Resource-owned version and typed HIRC objects, outside the format cache.
+   * @returns {object|null} Resource-owned version, typed HIRC objects and optional STMG settings, outside the format cache.
    */
   GetBankInfo() { return this._bankInfo; }
 
@@ -158,6 +159,8 @@ export class AudioBufferRes extends BufferRes
     let bankVersion = null;
     let hircOffset = null;
     let hircLength = 0;
+    let stmgOffset = null;
+    let stmgLength = 0;
     while (this._sourceLength === null || offset < this._sourceLength)
     {
       if (this._sourceLength !== null && offset+8 > this._sourceLength) throw new RangeError("Truncated bank chunk header");
@@ -175,6 +178,7 @@ export class AudioBufferRes extends BufferRes
         blue.resMan._AssertResourceLoad(this, attempt);
         bankVersion = readU32(bytes,0);
       }
+      if (tag === "STMG") { stmgOffset=body; stmgLength=size; }
       if (tag === "HIRC") { hircOffset=body; hircLength=size; }
       if (tag === "DIDX")
       {
@@ -189,7 +193,7 @@ export class AudioBufferRes extends BufferRes
     blue.resMan._AssertResourceLoad(this, attempt);
     if (entries !== null && entries.length !== 0 && dataOffset === null) throw new RangeError("Bank is missing DIDX or DATA");
     const index = {media:entries ?? [], dataOffset:dataOffset ?? 0, dataLength,
-      sourceLength:this._sourceLength, bankVersion, hircOffset, hircLength};
+      sourceLength:this._sourceLength, bankVersion, hircOffset, hircLength, stmgOffset, stmgLength};
     await this._ReadBankInfo(index, attempt);
     blue.resMan._AssertResourceLoad(this, attempt);
     CjsBnkFormat.resCache.Set(this.GetFilePath(), index);
@@ -216,8 +220,16 @@ export class AudioBufferRes extends BufferRes
       if (hirc.length !== readU32(bytes,0)) throw new RangeError("Truncated HIRC listing");
     }
     blue.resMan._AssertResourceLoad(this, attempt);
+    let globalSettings = null;
+    if (index.stmgOffset !== null)
+    {
+      const settingsBytes = await this._ReadIndexBytes(index.stmgOffset,index.stmgLength,attempt);
+      blue.resMan._AssertResourceLoad(this, attempt);
+      globalSettings = parseGlobalSettings(settingsBytes,{bankVersion:index.bankVersion});
+      if (globalSettings === null) throw new RangeError("Invalid bank STMG settings");
+    }
     this._hircBytes = bytes;
-    this._bankInfo = {bankVersion:index.bankVersion,hirc};
+    this._bankInfo = {bankVersion:index.bankVersion,hirc,globalSettings};
   }
 
   /**

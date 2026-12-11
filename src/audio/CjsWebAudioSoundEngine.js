@@ -1,3 +1,5 @@
+import { createBankBusProjection, bankStateTransitions } from "./internal/bankBusProjection.js";
+import { wwiseControlId } from "./internal/wwiseRtpc.js";
 // CarbonEngineJS original (no Carbon counterpart). WebAudio realization of the
 // AudGameObjResource.backend seam. Signal chain:
 // source -> authored source effects -> voice/bus filters -> source/distance and Bus gains
@@ -170,6 +172,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     _busRtpcCatalog = new Map();
 
+    _useLegacyMasterVolume = true;
+
+    _useLegacyMusicVolume = true;
+
     _busStateCatalog = new Map();
 
     _busDuckingController = null;
@@ -266,6 +272,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._distanceScale = Number(distanceScale) || 1;
         this._applyRTPC = typeof applyRTPC === "function" ? applyRTPC : null;
         this._busRtpcCatalog = indexBusRtpcCatalog(busRtpcs);
+        this._useLegacyMasterVolume = !busRtpcCatalogUsesControl(
+            this._busRtpcCatalog, "menu_main_master_level",
+        );
+        this._useLegacyMusicVolume = !busRtpcCatalogUsesControl(
+            this._busRtpcCatalog, "menu_main_music_level",
+        );
         this._busStateCatalog = indexBusStateCatalog(busStates);
         this._busDuckingController = busDuckingController ?? null;
         this._busEffectCatalog = indexBusEffectCatalog(busEffects);
@@ -1583,9 +1595,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     SetGlobalState(stateGroup, stateName)
     {
         const catalogGroup = this._stateTransitionCatalog.get(
-            NormalizeStateIdentity(stateGroup),
+            FindControlKey(this._stateTransitionCatalog, NormalizeStateIdentity(stateGroup)),
         );
-        const group = CanonicalStateGroup(catalogGroup, stateGroup);
+        const group = FindControlKey(this._globalStateValues, CanonicalStateGroup(catalogGroup, stateGroup));
         const state = CanonicalStateValue(catalogGroup, stateName);
         const previous = this._globalStateValues.get(group);
         const changed = previous !== state;
@@ -1608,7 +1620,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 && !StateWeightsEqualTarget(fromWeights, state))
             {
                 this._statePropertyTransitions.set(
-                    NormalizeStateIdentity(group),
+                    FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
                     {
                         fromWeights,
                         toState: state,
@@ -1620,13 +1632,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             else
             {
                 this._statePropertyTransitions.delete(
-                    NormalizeStateIdentity(group),
+                    FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
                 );
             }
         }
         this._globalStateValues.set(group, state);
         const transition = this._statePropertyTransitions.get(
-            NormalizeStateIdentity(group),
+            FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
         );
 
         this._RefreshSfxControls(
@@ -1647,11 +1659,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     GetGlobalState(stateGroup)
     {
         const catalogGroup = this._stateTransitionCatalog.get(
-            NormalizeStateIdentity(stateGroup),
+            FindControlKey(this._stateTransitionCatalog, NormalizeStateIdentity(stateGroup)),
         );
 
         return this._globalStateValues.get(
-            CanonicalStateGroup(catalogGroup, stateGroup),
+            FindControlKey(this._globalStateValues, CanonicalStateGroup(catalogGroup, stateGroup)),
         );
     }
 
@@ -1690,7 +1702,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         const group = String(stateGroup);
         const transition = this._statePropertyTransitions.get(
-            NormalizeStateIdentity(group),
+            FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
         );
 
         if (transition)
@@ -1708,7 +1720,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     _StateTransitionDuration(stateGroup, fromState, toState)
     {
         const group = this._stateTransitionCatalog.get(
-            NormalizeStateIdentity(stateGroup),
+            FindControlKey(this._stateTransitionCatalog, NormalizeStateIdentity(stateGroup)),
         );
 
         if (!group)
@@ -1810,8 +1822,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             });
             if (this._bankObjects.get(key) === pending)
             {
-                const { hirc, bankVersion } = resource.GetBankInfo();
-                this._RegisterBank(name, hirc, resource, bankVersion);
+                const { hirc, bankVersion, globalSettings } = resource.GetBankInfo();
+                this._RegisterBank(name, hirc, resource, bankVersion, globalSettings);
                 success = true;
             }
         }
@@ -1842,19 +1854,44 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * @param {object[]} objects Existing typed HIRC reader entries.
      * @param {import("./resources/AudioBufferRes.js").AudioBufferRes|null} [resource=null] Indexed bank, or null for metadata-only banks.
      * @param {number|null} [bankVersion=null] Actual BKHD version; null retains ID-only registration.
+     * @param {object|null} [globalSettings=null] Parsed STMG defaults and transition timing.
      * @returns {void}
      */
-    _RegisterBank(name, objects, resource = null, bankVersion = null)
+    _RegisterBank(name, objects, resource = null, bankVersion = null, globalSettings = null)
     {
         const nodeBases = bankVersion === null ? null : CjsBnkFormat.wwise.sfxNodesFromBanks([
             { source: name, bankVersion, hirc: objects },
         ]).nodeBases;
-        // Lower while parser views are available; the resource alone retains encoded HIRC storage.
+        const busResult = bankVersion === null ? {buses:new Map(),diagnostics:{failed:[],duplicates:[],unsupportedVersions:[]}}
+            : CjsBnkFormat.wwise.busNodesFromBanks([{source:name,bankVersion,hirc:objects}]);
+        const transitions = new Map(this._stateTransitionCatalog);
+        if (globalSettings !== null)
+        {
+            const added = IndexStateTransitionCatalog(bankStateTransitions(globalSettings));
+            for (const [id, group] of added)
+            {
+                const key = FindControlKey(transitions,id);
+                const old = transitions.get(key);
+                if (old && (old.defaultTransitionMs !== group.defaultTransitionMs
+                    || old.transitions.length !== group.transitions.length
+                    || old.transitions.some((row,index) => row.fromId !== group.transitions[index].fromId
+                        || row.toId !== group.transitions[index].toId || row.transitionMs !== group.transitions[index].transitionMs)))
+                {
+                    throw new Error(`Conflicting loaded bank State timing ${id}`);
+                }
+                if (!old) transitions.set(id,group);
+            }
+        }
+        // All lowering and timing checks finish before the pending bank can publish.
         this._bankObjects.set(name.toLowerCase(), {
             objects: new Map(objects.map(({ payload, ...object }) => [ object.id, object ])),
             resource,
             nodeBases,
+            buses:busResult.buses,
+            busDiagnostics:busResult.diagnostics,
+            globalSettings,
         });
+        this._stateTransitionCatalog = transitions;
     }
 
     /**
@@ -1914,7 +1951,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Captures a direct-Play plan against the existing bank records and DIDX indexes.
-     * @adapted This bounded typed-bank route supports scalar local voice terms, not containers, dynamic controls or authored bus processing.
+     * @adapted This bounded typed-bank route supports scalar local voices and qualified root buses; containers and other processing remain unsupported.
      * @param {number} eventID Typed event ID.
      * @returns {object} Voice selections and the exact bank registrations they depend on.
      */
@@ -1922,6 +1959,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         this._ResolveBankEvent(eventID);
         const banks = new Map();
+        const buses = new Map();
+        const settings = {rtpcParameters:[],stateGroups:[]};
         const object = id =>
         {
             const bank = this._FindBankRecord(id);
@@ -1978,9 +2017,54 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 banks.set(name, bank);
             }
             if (mediaBank === null) throw new Error(`Missing loaded bank media ${sound.sourceId}`);
-            // The bus identity stays in the typed NodeBase. This route is explicitly dry.
+            if (base.overrideBusId)
+            {
+                const busOwner = object(base.overrideBusId).bank;
+                const bus = busOwner.buses.get(base.overrideBusId);
+                if (!bus || busOwner.busDiagnostics.failed.length || busOwner.busDiagnostics.duplicates.length
+                    || busOwner.busDiagnostics.unsupportedVersions.length) throw new Error(`Invalid loaded bank bus ${base.overrideBusId}`);
+                buses.set(base.overrideBusId,bus);
+                descriptor.busRouteNodeId = String(sound.id);
+                descriptor.busPathIds = [String(base.overrideBusId)];
+                for (const [field,ids] of [["rtpcParameters",bus.rtpcs.map(curve=>curve.controlId)],
+                    ["stateGroups",bus.state.groups.map(group=>group.groupId)]])
+                {
+                    for (const required of ids)
+                    {
+                        let found = null;
+                        for (const [name,bank] of this._bankObjects)
+                        {
+                            const row = bank.globalSettings?.[field].find(value=>value.id===required);
+                            if (!row) continue;
+                            if (found !== null) throw new Error(`Ambiguous loaded bank settings ${required}`);
+                            found = row; banks.set(name,bank);
+                        }
+                        if (found === null) throw new Error(`Missing loaded bank settings ${required}`);
+                        if (!settings[field].includes(found)) settings[field].push(found);
+                    }
+                }
+            }
             return { resource: mediaBank.resource, mediaID: sound.sourceId, descriptor };
         });
+        if (buses.size)
+        {
+            const projection = createBankBusProjection(buses,settings, selections
+                .filter(value=>value.descriptor.busPathIds)
+                .map(value=>[value.descriptor.busRouteNodeId,value.descriptor.busPathIds[0]]));
+            this._busMixer.InstallBankGraph(projection);
+            for (const [id,curves] of indexBusRtpcCatalog(projection.rtpcs)) this._busRtpcCatalog.set(id,curves);
+            for (const [id,groups] of indexBusStateCatalog(projection.states)) this._busStateCatalog.set(id,groups);
+            for (const selection of selections)
+            {
+                const descriptor = selection.descriptor;
+                if (!descriptor.busPathIds) continue;
+                const route = projection.graph.routes.find(value=>value.outputBusId===descriptor.busPathIds[0]);
+                Object.assign(descriptor,route);
+                descriptor.busGraphRoute = this._busGraphRuntime.ResolveBankRoute(route);
+                if (this._busMixer.GetInput(descriptor.busGraphRoute,"sfx") === null)
+                    throw new Error(`Unsupported loaded bank bus realization ${route.outputBusId}`);
+            }
+        }
         return { selections, banks };
     }
 
@@ -3395,7 +3479,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return EvaluateRtpcTransition(transition, at);
         }
         return scope === "global"
-            ? this._globalRtpcValues.get(name)
+            ? this._globalRtpcValues.get(FindControlKey(this._globalRtpcValues, name))
             : this._objectRtpcValues.get(gameObjID)?.get(name);
     }
 
@@ -3475,7 +3559,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     _RtpcTransitionKey(scope, name, gameObjID = "")
     {
         return scope === "global"
-            ? `g\0${name}`
+            ? `g\0${wwiseControlId(name)}`
             : `o\0${String(gameObjID)}\0${name}`;
     }
 
@@ -3531,14 +3615,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Stores one global RTPC value and refreshes affected realization. */
     _WriteGlobalRtpcValue(name, value)
     {
-        this._globalRtpcValues.set(name, value);
+        this._globalRtpcValues.set(FindControlKey(this._globalRtpcValues, name), value);
         this._RefreshSfxControls();
-        const authoredBusControl = busRtpcCatalogUsesControl(
-            this._busRtpcCatalog,
-            name,
-        );
-
-        if (!authoredBusControl && name === "menu_main_master_level")
+        // The initially supplied catalog owns these fallbacks for this backend's
+        // lifetime. Later bank curves have their own routes, not the legacy mix.
+        const identity = wwiseControlId(name);
+        if (this._useLegacyMasterVolume
+            && identity === wwiseControlId("menu_main_master_level"))
         {
             SetAudioParam(
                 this._masterGain?.gain,
@@ -3546,7 +3629,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 this._context,
             );
         }
-        else if (!authoredBusControl && name === "menu_main_music_level")
+        else if (this._useLegacyMusicVolume
+            && identity === wwiseControlId("menu_main_music_level"))
         {
             this._musicEngine?.SetMusicVolume(value);
         }
@@ -5076,7 +5160,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Creates one decoded SFX voice and its independent gain stage. */
     _CreateVoice(descriptor, emitterNodes, gameObjID)
     {
-        const busGraphRoute = this._busGraphRuntime?.ResolveSfxRoute(
+        const busGraphRoute = descriptor.busGraphRoute ?? this._busGraphRuntime?.ResolveSfxRoute(
             descriptor.busRouteNodeId,
             {
                 ...descriptor,
@@ -8196,7 +8280,7 @@ function CanonicalStateGroup(group, fallback)
 
 function CanonicalStateValue(group, fallback)
 {
-    return group?.stateAliases.get(NormalizeStateIdentity(fallback))
+    return group?.stateAliases.get(FindControlKey(group.stateAliases, NormalizeStateIdentity(fallback)))
         ?? String(fallback);
 }
 
@@ -8206,13 +8290,13 @@ function StateTransitionEndpointMatches(name, id, value)
     {
         return value !== undefined
             && value !== null
-            && (NormalizeStateIdentity(name)
-                    === NormalizeStateIdentity(value)
+            && (wwiseControlId(name)
+                    === wwiseControlId(value)
                 || String(id) === String(value));
     }
     return value !== undefined
         && value !== null
-        && String(id) === String(value);
+        && wwiseControlId(id) === wwiseControlId(value);
 }
 
 function EvaluateStatePropertyTransition(transition, at)
@@ -9018,6 +9102,7 @@ function NormalizeVoiceDescriptors(result, eventLoop)
             matchIds: (value.matchIds ?? []).map(String),
             ...(busRouteNodeId === undefined ? {} : { busRouteNodeId }),
             busPathIds: busPathIds,
+            ...(value.busGraphRoute === undefined ? {} : {busGraphRoute:value.busGraphRoute}),
             ...(value.busVoiceVolumeActionControlled === true
                 ? { busVoiceVolumeActionControlled: true }
                 : {}),
@@ -10205,4 +10290,17 @@ function EvaluateCrossfadeGain(from, to, progress, mode)
             : Math.cos(ratio * Math.PI / 2);
     }
     return from + (to - from) * ratio;
+}
+
+/** Resolves one semantic Wwise key in an existing store, retaining its spelling. */
+function FindControlKey(values, value)
+{
+    const name = String(value);
+    if (values.has(name)) return name;
+    const id = wwiseControlId(name);
+    for (const key of values.keys())
+    {
+        if (wwiseControlId(key) === id) return key;
+    }
+    return name;
 }

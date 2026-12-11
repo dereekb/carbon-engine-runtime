@@ -1,3 +1,4 @@
+import { CreateBusRecord, CreateAuthoredAuxRouting } from "../internal/bankBusProjection.js";
 import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
@@ -227,60 +228,7 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
             );
             const slots = this._ProjectEffectSlots(busId, bus);
 
-            this._graphBuses[String(busId)] = {
-                type: bus.type,
-                ...(Number(bus.overrideBusId) >>> 0
-                    ? {
-                        parentBusId: String(
-                            Number(bus.overrideBusId) >>> 0,
-                        ),
-                    }
-                    : {}),
-                channelConfig: { ...bus.channelConfig },
-                properties: [ ...(bus.properties ?? []) ]
-                    .map(property => ({
-                        id: Number(property.id),
-                        rawValue: Number(property.rawValue) >>> 0,
-                    }))
-                    .sort((left, right) => left.id - right.id),
-                positioning: {
-                    flags: Number(bus.positioning?.flags) || 0,
-                    overrideParent: Boolean(
-                        bus.positioning?.overrideParent,
-                    ),
-                    listenerRelative: Boolean(
-                        bus.positioning?.listenerRelative,
-                    ),
-                    pannerType: Number(bus.positioning?.pannerType) || 0,
-                    positionType: Number(bus.positioning?.positionType) || 0,
-                },
-                hdr: {
-                    flags: Number(bus.hdr?.flags) || 0,
-                    enabled: Boolean(bus.hdr?.enabled),
-                    exponentialRelease: Boolean(
-                        bus.hdr?.exponentialRelease,
-                    ),
-                },
-                auxFlags: Number(bus.aux?.flags) || 0,
-                bypassAllEffects: Boolean(bus.fx?.bypassAll),
-                ...(bus.busVolume === null || bus.busVolume === undefined
-                    ? {}
-                    : { busVolumeDb: Number(bus.busVolume) }),
-                ...(bus.makeUpGain === null || bus.makeUpGain === undefined
-                    ? {}
-                    : { makeUpGainDb: Number(bus.makeUpGain) }),
-                ...(bus.outputBusVolume === null
-                    || bus.outputBusVolume === undefined
-                    ? {}
-                    : { outputBusVolumeDb: Number(bus.outputBusVolume) }),
-                ...aux,
-                effects: slots,
-                requiresProcessing: this._CreateProcessingReasons(
-                    bus,
-                    aux,
-                    slots,
-                ),
-            };
+            this._graphBuses[String(busId)] = CreateBusRecord(bus, aux, slots);
         }
     }
 
@@ -327,70 +275,5 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
             });
     }
 
-    /** Classifies which authored Bus features require runtime processing. */
-    _CreateProcessingReasons(bus, aux, slots)
-    {
-        const reasons = [];
 
-        if (bus.type === "auxiliary-bus") reasons.push("auxiliary-bus");
-        if (aux.userAuxSends?.length || aux.reflectionsAuxSend)
-        {
-            reasons.push("aux-sends");
-        }
-        if (aux.userAuxSends?.some(send => send.dynamic)
-            || aux.reflectionsAuxSend?.dynamic)
-        {
-            reasons.push("dynamic-aux");
-        }
-        if (!bus.fx?.bypassAll && slots.some(slot => !slot.bypass))
-        {
-            reasons.push("effects");
-        }
-        if (bus.positioning?.listenerRelative) reasons.push("positioning");
-        if (bus.hdr?.enabled) reasons.push("hdr");
-        if (bus.rtpcs?.length)
-        {
-            const parameterIds = bus.rtpcs.map(rtpc =>
-                Number(rtpc.parameterId));
-
-            if (parameterIds.some(id => BUS_RTPC_PROPERTIES.has(id)))
-            {
-                reasons.push("rtpc");
-            }
-            if (parameterIds.includes(BUS_MAX_NUM_INSTANCES_RTPC_PROPERTY))
-            {
-                reasons.push("voice-limits");
-            }
-            if (parameterIds.some(id =>
-                !BUS_RTPC_PROPERTIES.has(id)
-                    && id !== BUS_MAX_NUM_INSTANCES_RTPC_PROPERTY))
-            {
-                reasons.push("unsupported-rtpc");
-            }
-        }
-        if (bus.state?.properties?.length || bus.state?.groups?.length)
-        {
-            reasons.push("state");
-        }
-        if (bus.ducks?.length) reasons.push("ducking");
-
-        return reasons.sort();
-    }
-}
-
-function CreateAuthoredAuxRouting(value, label)
-{
-    const root = (Number(value.overrideBusId) >>> 0) === 0;
-    const result = {
-        ...(value.aux?.overrideUserAux || root
-            ? { userAuxSends: CjsAudioLibraryBuilderUtils.createAuxSends(value, label) }
-            : {}),
-        ...(value.aux?.overrideReflectionsAux || root
-            ? {
-                reflectionsAuxSend: CjsAudioLibraryBuilderUtils.createReflectionsAuxSend(value, label),
-            }
-            : {}),
-    };
-
-    return result;
 }

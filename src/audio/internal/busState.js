@@ -1,3 +1,5 @@
+import { wwiseControlId } from "./wwiseRtpc.js";
+
 function NormalizeIdentity(value)
 {
     return String(value).trim().toLowerCase();
@@ -96,7 +98,9 @@ export function evaluateBusStateProperties(
             for (const entry of Array.isArray(weights) ? weights : [])
             {
                 const weight = Number(entry?.weight);
-                const state = group.states.get(NormalizeIdentity(entry?.state));
+                const state = group.states.get(NormalizeIdentity(entry?.state))
+                    ?? [ ...group.states ].find(([ identity ]) =>
+                        wwiseControlId(identity) === wwiseControlId(entry?.state))?.[1];
 
                 if (!state || !Number.isFinite(weight) || weight <= 0)
                 {

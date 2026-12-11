@@ -4733,10 +4733,11 @@ class DemoApp
  * Metadata requests skip DATA chunks; playback reads the selected DATA member.
  * This proof requires previously verified stored 206 responses. Generic BufferRes can accept a whole-file 200 fallback elsewhere.
  * Name metadata needs no AudioContext or prepared library. The Post button
- * enables normal bank loading and a short dry preview through the system/emitter.
- * Authored bus processing is explicitly not realized for this direct-Play sample.
+ * enables normal bank loading and a short preview through the system/emitter.
+ * The selected root bus must qualify through its authored RTPC/State projection.
  * @param {string} configurationPath Host JSON: build, eventName, namesPath, init, common
  * and media records. Each bank record supplies name, path and byteLength.
+ * Optional stateControl supplies an authored group and value name for inspection.
  * @returns {Promise<object>} Displayed event and ordered media IDs.
  */
 async function RunBankEventProof(configurationPath)
@@ -4797,7 +4798,7 @@ async function RunBankEventProof(configurationPath)
     const stop = document.getElementById("sfxReset");
     const volume = document.getElementById("sfxVol");
     const enable = document.getElementById("enable");
-    post.textContent = "Play dry preview";
+    post.textContent = "Play bank preview";
     post.disabled = false;
     stop.textContent = "Stop preview";
     stop.disabled = false;
@@ -4805,16 +4806,48 @@ async function RunBankEventProof(configurationPath)
     volume.value = "35";
     let system = null, context = null, emitter = null, playingID = 0, frame = 0;
     const playback = result.playback = { state: "ready", library: false,
-        authoredBusProcessing: "not realized", overrideBusId: null, starts: 0 };
+        authoredBusProcessing: "not initialized", overrideBusId: null, starts: 0 };
+    let stateButton = null;
+    if (configuration.stateControl)
+    {
+        stateButton = document.createElement("button");
+        const { group, value } = configuration.stateControl;
+        stateButton.textContent = `Apply ${group}: ${value}`;
+        stateButton.disabled = true;
+        stateButton.onclick = () =>
+        {
+            const from = system.backend.GetGlobalState(group);
+            const durationMs = system.backend._StateTransitionDuration(group, from, value);
+            system.backend.SetGlobalState(group, value);
+            playback.stateControl = { group, value, durationMs, startedAt: context.currentTime };
+            stateButton.disabled = true;
+        };
+        document.getElementById("sfxControls").append(stateButton);
+    }
 
     function display()
     {
-        status.textContent = JSON.stringify(result) + " — dry preview; authored bus processing is not realized.";
+        status.textContent = JSON.stringify(result);
     }
 
     function tick()
     {
         blue.os.PumpOS(); // Existing host pump drives the registered native manager and resource queues.
+        if (playback.bus)
+        {
+            const physical = system._busMixer._buses.get(String(playback.overrideBusId));
+            playback.bus.currentGain = physical.busGain.gain.value;
+        }
+        if (playback.stateControl)
+        {
+            const control = playback.stateControl;
+            control.elapsedMs = (context.currentTime - control.startedAt) * 1000;
+            control.weights = system.backend.GetGlobalStatePropertyWeights(control.group, context.currentTime);
+            if (control.elapsedMs > 0 && control.elapsedMs < control.durationMs)
+                control.intermediate = { elapsedMs: control.elapsedMs, weights: control.weights };
+            if (control.elapsedMs >= control.durationMs && control.completedAt === undefined)
+                control.completedAt = context.currentTime;
+        }
         const record = system?.backend?._playing.get(playingID);
         if (record?.voices.some(voice => voice.sourceStarted))
         {
@@ -4878,7 +4911,18 @@ async function RunBankEventProof(configurationPath)
                 const action = system.backend._FindBankObject(eventEntry.actionIds[0]);
                 const soundBank = system.backend._FindBankRecord(action.targetId);
                 playback.overrideBusId = soundBank.nodeBases.get(action.targetId).overrideBusId;
+                playback.authoredBusProcessing = "root Bus Volume RTPC/State";
                 playback.localDescriptors = plan.selections.map(({ descriptor }) => descriptor);
+                const busID = String(playback.overrideBusId);
+                const physical = system._busMixer._buses.get(busID);
+                playback.bus = {
+                    routeInstalled: plan.selections.every(({ descriptor }) => descriptor.busGraphRoute !== undefined),
+                    sharedFader: physical.busGain !== null,
+                    initialGain: physical.busGain.gain.value,
+                    initialGainDb: 20 * Math.log10(physical.busGain.gain.value),
+                    rtpcs: system.backend._busRtpcCatalog.get(busID),
+                };
+                if (stateButton) stateButton.disabled = false;
             }
             await context.resume();
             system.backend.SetSfxVolume(FaderPercentToGain(volume.value));

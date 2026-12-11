@@ -22,33 +22,67 @@ export class CjsBusGraphRuntime
     /** Installs one validated portable Bus graph generation. */
     constructor(catalog)
     {
+        if (catalog === null) return;
+        this.InstallBankGraph(catalog);
+    }
+
+    /**
+     * Installs the one complete graph before any bank route is published.
+     * @param {object} catalog Validated version-1 topology.
+     * @returns {void}
+     */
+    InstallBankGraph(catalog)
+    {
+        if (this._catalog !== null || this._disposed)
+        {
+            throw new Error("Audio Bus graph is already installed or disposed");
+        }
         const value = RequireRecord(catalog, "Audio Bus graph runtime catalog");
 
         if (value.schemaVersion !== 1 || !Array.isArray(value.routes))
         {
             throw new TypeError("Audio Bus graph runtime requires a version-1 route catalog");
         }
-        this._catalog = value;
-        this._routes = value.routes.map((route, index) => ({
+        const routes = value.routes.map((route, index) => ({
             index,
             route,
         }));
-        this._sfxRoutes = IndexRouteReferences(
+        const sfxRoutes = IndexRouteReferences(
             value.sfxRoutes,
-            this._routes,
+            routes,
             "Audio Bus graph runtime SFX routes",
         );
-        this._musicRoutes = IndexRouteReferences(
+        const musicRoutes = IndexRouteReferences(
             value.musicRoutes,
-            this._routes,
+            routes,
             "Audio Bus graph runtime music routes",
         );
+        this._catalog = value;
+        this._routes = routes;
+        this._sfxRoutes = sfxRoutes;
+        this._musicRoutes = musicRoutes;
     }
 
     /** Resolves one SFX Sound's stable route handle, or null when it is unrouted. */
     ResolveSfxRoute(nodeId, projection = undefined)
     {
         return this._Resolve(this._sfxRoutes, nodeId, projection, "SFX Sound");
+    }
+
+    /**
+     * Resolves a bank route by its topology, including Sounds loaded later.
+     * @param {object} projection Authored output bus and ancestry.
+     * @returns {object} Stable handle from this System's installed generation.
+     */
+    ResolveBankRoute(projection)
+    {
+        const handle = this._routes.find(value => value.route.outputBusId === projection.outputBusId);
+        if (!handle || this._disposed)
+        {
+            throw new Error(`Uninstalled bank bus route ${projection.outputBusId}`);
+        }
+        assertBusGraphRouteProjection(handle.route, projection, "Loaded bank");
+        return handle;
     }
 
     /** Resolves one music track's stable route handle, or null when it is unrouted. */

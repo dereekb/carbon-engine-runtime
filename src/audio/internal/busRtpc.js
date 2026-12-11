@@ -1,5 +1,6 @@
 import {
     evaluateWwiseRtpcCurve,
+    wwiseControlId,
     wwiseDbRtpcValueToDb,
 } from "./wwiseRtpc.js";
 
@@ -27,7 +28,8 @@ export function busRtpcCatalogUsesControl(catalog, name)
 
     for (const curves of catalog.values())
     {
-        if (curves.some(curve => curve.rtpc === control)) return true;
+        if (curves.some(curve => curve.rtpc === control
+            || wwiseControlId(curve.rtpc) === wwiseControlId(control))) return true;
     }
     return false;
 }

@@ -18,7 +18,7 @@ import {
 import { scheduleSharedBusFilter } from "./busFilter.js";
 import { scheduleSharedBusDuckGain } from "./busDuckGain.js";
 import { scheduleSharedBusFader } from "./busFader.js";
-import { wwiseDbRtpcValueToDb } from "./wwiseRtpc.js";
+import { wwiseControlId, wwiseDbRtpcValueToDb } from "./wwiseRtpc.js";
 
 const KINDS = new Set([ "sfx", "music" ]);
 const DISTRIBUTED_CONTROL_REASONS = new Set([
@@ -48,7 +48,11 @@ export class CjsSharedBusMixer
 
     _catalog = null;
 
+    _bankProjection = null;
+
     _destination = null;
+
+    _authoredMasterDestination = null;
 
     _buses = new Map();
 
@@ -100,6 +104,7 @@ export class CjsSharedBusMixer
         context,
         runtime,
         destination,
+        authoredMasterDestination,
         busRtpcs,
         busStates,
         busDuckingController,
@@ -115,7 +120,7 @@ export class CjsSharedBusMixer
         }
         const catalog = runtime.GetCatalog();
 
-        if (!catalog || catalog.schemaVersion !== 1)
+        if (catalog !== null && catalog.schemaVersion !== 1)
         {
             throw new TypeError("Shared Audio Bus mixer requires one live version-1 catalog");
         }
@@ -127,6 +132,7 @@ export class CjsSharedBusMixer
         this._runtime = runtime;
         this._catalog = catalog;
         this._destination = destination;
+        this._authoredMasterDestination = authoredMasterDestination;
         this._wwiseDynamics = normalizeWwiseDynamicsMode(wwiseDynamics);
         this._wwiseMeterFeedback = normalizeWwiseMeterFeedbackMode(
             wwiseMeterFeedback,
@@ -151,6 +157,35 @@ export class CjsSharedBusMixer
         this._readGlobalStateTransitionBoundaries = globalReaders
             ? from => globalReaders.getGlobalStateTransitionBoundaries(from)
             : null;
+    }
+
+    /**
+     * Installs one bank graph or checks later routes against its retained definitions.
+     * @param {object} projection Validated topology and RTPC/State catalogs.
+     * @returns {void}
+     */
+    InstallBankGraph(projection)
+    {
+        if (this._catalog !== null)
+        {
+            for (const [id, bus] of Object.entries(projection.graph.buses))
+            {
+                if (JSON.stringify(this._catalog.buses[id]) !== JSON.stringify(bus)
+                    || JSON.stringify(this._bankProjection?.rtpcs.buses[id]) !== JSON.stringify(projection.rtpcs.buses[id])
+                    || JSON.stringify(this._bankProjection?.states.buses[id]) !== JSON.stringify(projection.states.buses[id]))
+                {
+                    throw new Error(`Incompatible installed bank bus ${id}; dispose the System before changing topology`);
+                }
+            }
+            return;
+        }
+        const rtpcs = indexBusRtpcCatalog(projection.rtpcs);
+        const states = indexBusStateCatalog(projection.states);
+        this._runtime.InstallBankGraph(projection.graph);
+        this._catalog = projection.graph;
+        this._busRtpcs = rtpcs;
+        this._busStates = states;
+        this._bankProjection = projection;
     }
 
     /**
@@ -342,8 +377,10 @@ export class CjsSharedBusMixer
         this._readGlobalStateTransitionBoundaries = null;
         this._categoryVolumes.clear();
         this._catalog = null;
+        this._bankProjection = null;
         this._runtime = null;
         this._destination = null;
+        this._authoredMasterDestination = null;
         this._context = null;
     }
 
@@ -949,9 +986,12 @@ export class CjsSharedBusMixer
             busGain,
         };
         this._buses.set(id, realized);
+        const authoredMaster = this._bankProjection !== null
+            && (this._busRtpcs.get(id) ?? []).some(curve =>
+                wwiseControlId(curve.rtpc) === wwiseControlId("menu_main_master_level"));
         const destination = bus.parentBusId
             ? this._GetBusInput(bus.parentBusId)
-            : this._destination;
+            : authoredMaster ? this._authoredMasterDestination : this._destination;
 
         input.connect(effectChain?.input ?? busGain ?? destination);
         effectChain?.output?.connect(busGain ?? destination);

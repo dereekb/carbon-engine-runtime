@@ -370,3 +370,68 @@ test("manager Clear drops format index so the next identity reads headers",async
   await manager.FetchResource("res:/bank.bnk?mediaID=200");
   assert.equal(calls.slice(start).includes("bytes=0-7"),true);
 });
+
+
+function stmgFixture()
+{
+  const f32=value=>{const bytes=new Uint8Array(4);new DataView(bytes.buffer).setFloat32(0,value,true);return Array.from(bytes);};
+  return [0,0,...f32(-96),0,0,0,0,
+    ...u32(1),...u32(30),...u32(1000),...u32(0),
+    ...u32(0),...u32(1),...u32(40),...f32(1),...u32(0),...f32(0),...f32(0),0,...u32(0)];
+}
+
+test("bank STMG typed settings are resource metadata with no encoded views in the format cache",async t=>
+{
+  const body=stmgFixture();
+  const source=Uint8Array.from([...chunk("BKHD",u32(150)),...chunk("STMG",body),...chunk("DATA",Array(2048).fill(0))]);
+  const {manager,calls}=setup(t,{source});
+  const resource=await manager.FetchResource("res:/settings.bnk");
+  const settings=resource.GetBankInfo().globalSettings;
+  assert.equal(settings.rtpcParameters[0].defaultValue,1);
+  assert.equal(settings.stateGroups[0].defaultTransitionTimeMs,1000);
+  assert.equal(resource.GetMemoryUsage(),0,"temporary STMG bytes are not retained");
+  const cache=CjsBnkFormat.resCache.Get("res:/settings.bnk");
+  assert.equal(cache.stmgOffset,20);assert.equal(cache.stmgLength,body.length);
+  assert.equal(cache.globalSettings,undefined);
+  const noViews=value=>!ArrayBuffer.isView(value)&&!(value instanceof ArrayBuffer)
+    &&(value===null||typeof value!=="object"||Object.values(value).every(noViews));
+  assert.ok(noViews(settings));assert.ok(noViews(cache));
+  assert.ok(calls.every(range=>Number(range.split("-")[1])<20+body.length+8));
+});
+
+test("absent STMG is null and does not synthesize authored settings",async t=>
+{
+  const {manager}=setup(t,{source:Uint8Array.from(chunk("BKHD",u32(150)))});
+  assert.equal((await manager.FetchResource("res:/no-settings.bnk")).GetBankInfo().globalSettings,null);
+});
+
+test("present invalid STMG fails bank readiness",async t=>
+{
+  const {manager}=setup(t,{source:Uint8Array.from([...chunk("BKHD",u32(150)),...chunk("STMG",[1,2,3])])});
+  await assert.rejects(manager.FetchResource("res:/bad-settings.bnk"),/STMG/u);
+});
+
+test("whole200 STMG parsing retains only the one whole bank allocation",async t=>
+{
+  const source=Uint8Array.from([...chunk("BKHD",u32(150)),...chunk("STMG",stmgFixture()),...chunk("DATA",Array(2048).fill(0))]);
+  const {manager,calls}=setup(t,{source,whole:true});
+  const resource=await manager.FetchResource("res:/whole-settings.bnk");
+  assert.equal(resource.GetBankInfo().globalSettings.rtpcParameters.length,1);
+  assert.equal(calls.length,1);assert.equal(resource.GetMemoryUsage(),source.length);
+  resource.RemoveCachedData();assert.equal(resource.GetMemoryUsage(),0);
+  assert.equal(resource.GetBankInfo().globalSettings.rtpcParameters[0].defaultValue,1);
+});
+
+test("bank reload reuses cached STMG bounds but reads fresh typed settings",async t=>
+{
+  const body=stmgFixture();
+  const source=Uint8Array.from([...chunk("BKHD",u32(150)),...chunk("STMG",body)]);
+  const {manager,calls}=setup(t,{source});
+  const resource=await manager.FetchResource("res:/reload-settings.bnk");
+  const first=resource.GetBankInfo().globalSettings;
+  assert.ok(first);const count=calls.length;
+  resource.Reload();await manager.Ready(resource);
+  assert.notEqual(resource.GetBankInfo().globalSettings,first);
+  assert.deepEqual(resource.GetBankInfo().globalSettings,first);
+  assert.deepEqual(calls.slice(count),[`bytes=20-${source.length-1}`]);
+});

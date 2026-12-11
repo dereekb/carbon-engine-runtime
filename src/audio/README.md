@@ -17,9 +17,9 @@ null-manager behavior.
 
 Realization is strict by default. Wwise behavior the browser cannot
 reproduce faithfully is either omitted or admitted only through an explicit
-host policy (see the `CjsAudioMan` constructor). A route the shared bus
-mixer rejects stays audible on the legacy SFX or music path, with the
-blocked authored bus stages omitted.
+host policy (see the `CjsAudioMan` constructor). Document-driven routes that
+the shared bus mixer rejects retain their legacy SFX or music fallback.
+Bank-native routes reject unsupported authored processing before playing.
 
 Not emulated: Wwise device enumeration and device-change callbacks, OS device
 selection, profiler capture, audio-input source plug-ins, Web Audio rendering
@@ -55,7 +55,7 @@ Owned elsewhere:
 
 `AudManager.LoadBank` acquires `AudioBufferRes` through the backend's
 `LowLevelIOHook` and registers its typed HIRC records before reporting success.
-The resource reads BKHD/HIRC/DIDX and chunk headers, skipping DATA until a member
+The resource reads BKHD/HIRC/STMG/DIDX and chunk headers, skipping DATA until a member
 is used; metadata-only banks are valid. Direct Play events resolve across loaded records;
 DIDX selects the media-owning bank. `PostEvent` reads the member through resMan,
 decodes it with the existing format path and realizes normal emitter voices.
@@ -63,16 +63,25 @@ This route needs no prepared library. Plain SoundbanksInfo metadata supplies
 names and bank gates; existing optional enrichment supplies supplementary flags
 and radii with their current defaults.
 
-The bounded route supports scalar local gain, pitch, filters, loops and delays.
-Containers, dynamic authored controls and inherited parent properties are refused.
-The demo's explicitly labelled dry preview does not realize authored bus
-processing. Bank unload/replacement invalidates pending loads and posts without
+The bounded route supports scalar local gain, pitch, filters, loops and delays,
+plus root Audio Bus Volume RTPCs and immediate Bus Volume States. STMG supplies
+parameter defaults and default/directed State transition durations; it does not
+select an initial State or overwrite a host control value. Names, numeric IDs
+and canonical decimal IDs address the same existing global control stores.
+Prepared State query labels remain unchanged.
+
+The System owns one bus generation until disposal. Later Sounds can reuse its
+routes; changed topology or control definitions require a new System. Unsupported
+containers, inherited parents, bus effects and other bus processing fail without
+a dry fallback. Bank unload/replacement invalidates pending loads and posts without
 cancelling another resource consumer's work. The System supplies default
 `AudSettings` once; caller `manager.UpdateSettings(settings)` replacement wins
 before initialization. The hook snapshots those settings and uses the System's
 real repository. A configured language folder is tried first, with default-path
 fallback only on exact resource-not-found. This is the browser bank-read
-adaptation, not a Wwise device/stream implementation. Existing document-driven
+adaptation, not a Wwise device/stream implementation. Already playing voices keep
+their existing bus routes through bank unload; System disposal releases them.
+Existing document-driven
 music/container paths and `CjsAudioMan` startup remain until separately migrated.
 
 ## SFX program playback

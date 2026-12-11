@@ -274,9 +274,7 @@ export class CjsAudioSystem
             const context = this._createContext();
             if (context)
             {
-                this._busGraphRuntime = this._busGraph
-                    ? new CjsBusGraphRuntime(this._busGraph)
-                    : null;
+                this._busGraphRuntime = new CjsBusGraphRuntime(this._busGraph);
                 this._busDuckingController = new CjsBusDuckingController(
                     this._busDucking,
                 );
@@ -328,6 +326,7 @@ export class CjsAudioSystem
                 context: this.backend._context,
                 runtime: this._busGraphRuntime,
                 destination: this.backend.masterGain,
+                authoredMasterDestination: this.backend._limiter,
                 busRtpcs: this._busRtpcs,
                 busStates: this._busStates,
                 busDuckingController: this._busDuckingController,
