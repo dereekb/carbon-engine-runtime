@@ -103,7 +103,12 @@ test("only approved extension names are exempt from Carbon setting-name checks",
 {
   const approved = [ "webgpuMaxBufferSize", "webgpuTextureCompressionBC", "webgpuTextureCompressionBCSliced3D", "webgpuTextureCompressionUnaligned", "webgpuFloat32Filterable", "webgpuTextureFormatsTier2" ];
   const ours = settings.GetNames().filter(name => !settings.GetSettingInfo(name).carbon);
-  assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging"].sort());
+  assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging",
+    // The managers' budgets, settings on their owners or the scheduler (settings plan section 2; scheduler page steps 7-8).
+    "callbackManMainThreadTimeSlice", "callbackManThreadCount", "callbackManUseWorkers",
+    "resManCacheSize", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",
+    "resManMaxPrepareTime", "resManUrgentResourceLoads", "resManUseWorkerLoading", "resManKeepAliveSlice",
+    "desManMaxTimeForPendingDeletes"].sort());
   const webgl2 = settings.GetSettingInfo("webgl2LightAveraging"), webgpu = settings.GetSettingInfo("webgpuLightAveraging");
   assert.equal(settings.FindSetting("webgl2LightAveraging").owner, Tr2PlatformInfo);
   assert.deepEqual(Object.keys(webgl2.enum), [ "OFF", "APPROXIMATION", "WEB_CODEC" ], "each backend offers only its own options");
