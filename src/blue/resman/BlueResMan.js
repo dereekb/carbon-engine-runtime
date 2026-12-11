@@ -265,9 +265,18 @@ export class BlueResMan extends IBlueResMan
   motherLode = new MotherLode({ now: () => this._activeTime });
 
   /**
+   * Ours: `motherLode`'s byte budget, the setting `resManCacheSize`; `Update` applies a change through
+   * `motherLode.SetCacheSize`. Starts at the budget the MotherLode was made with, and takes a replacement's.
+   *
+   * @type {number}
+   */
+  cacheSize = this.motherLode.GetCacheSize();
+
+  /**
    * `m_loadObjectCache.SetCacheSize( 1*1024*1024 )` (BlueResMan.cpp:92): the
    * load-object cache's byte budget. Carbon's value, not measured for ours:
-   * our recorded bytes are not Carbon's builder sizes.
+   * our recorded bytes are not Carbon's builder sizes. The setting `resManLoadObjectCacheSize`; `Update` applies a
+   * change.
    */
   loadObjectCacheSize = 1024 * 1024;
 
@@ -309,10 +318,27 @@ export class BlueResMan extends IBlueResMan
   resourceLoader = null;
 
   /**
+   * Ours: whether worker-backed execution is selected, the setting `resManUseWorkerLoading`; `UseWorkerLoading` sets
+   * it, and `Update` applies a change through it.
+   *
+   * @type {boolean}
+   */
+  useWorkerLoading = true;
+
+  /**
    * Background-queue concurrency, the configuration input for Carbon's
-   * `SetLoadingThreadCount` (BlueResMan.cpp:521-529), which sets it.
+   * `SetLoadingThreadCount` (BlueResMan.cpp:521-529), which sets it. The setting `resManMaxConcurrentLoads`;
+   * `Update` applies a change through `SetLoadingThreadCount`.
    */
   maxConcurrentLoads = 8;
+
+  /**
+   * Ours: the count `SetLoadingThreadCount` last gave the background queue, which `Update` compares
+   * `maxConcurrentLoads` with.
+   *
+   * @type {number}
+   */
+  _loadingThreadCount = this.maxConcurrentLoads;
 
   /**
    * Main-thread prepare time slice in seconds. The value of Carbon's
@@ -587,11 +613,16 @@ export class BlueResMan extends IBlueResMan
           previousMotherLode.Shutdown();
           this.motherLode = nextMotherLode;
           this.motherLode.Startup();
+          this.cacheSize = this.motherLode.GetCacheSize();
 
           this._lastAutoPurgeTime = null;
         }
       },
-      cacheSize: value => this.motherLode.SetCacheSize(value),
+      cacheSize: value =>
+      {
+        this.motherLode.SetCacheSize(value);
+        this.cacheSize = value;
+      },
       loadObjectCacheSize: value =>
       {
         assertNonNegativeInteger(value, "BlueResMan loadObjectCacheSize");
@@ -697,6 +728,7 @@ export class BlueResMan extends IBlueResMan
    * @returns {BlueResMan} This resource manager.
    */
   UseWorkerLoading(value = true) {
+    this.useWorkerLoading = value;
     if (!value) {
       this.resourceLoader = this.mainThreadLoader;
       return this;
@@ -892,6 +924,7 @@ export class BlueResMan extends IBlueResMan
   SetLoadingThreadCount(n) {
     if (n < 1) n = 1;
     this.maxConcurrentLoads = n;
+    this._loadingThreadCount = n;
     this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND].SetThreadCount(n);
     this.ScheduleBackgroundQueue();
   }
@@ -1041,6 +1074,12 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   Update(options = {}) {
+    // Settings write these members directly (settings plan § 2); a change applies here, through its setter.
+    if (this.maxConcurrentLoads !== this._loadingThreadCount) this.SetLoadingThreadCount(this.maxConcurrentLoads);
+    if (this.cacheSize !== this.motherLode.GetCacheSize()) this.motherLode.SetCacheSize(this.cacheSize);
+    if (this.loadObjectCacheSize !== this.loadObjectCache.GetCacheSize()) this.loadObjectCache.SetCacheSize(this.loadObjectCacheSize);
+    if (this.useWorkerLoading !== this.IsWorkerLoading()) this.UseWorkerLoading(this.useWorkerLoading);
+
     // One clock read per tick: every plain KeepAlive() until the next update
     // renews with this time (BlueAsyncRes.KeepAlive).
     this.activityTime = this.motherLode.GetActivityTime();

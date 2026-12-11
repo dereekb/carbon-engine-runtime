@@ -160,6 +160,19 @@ import { BeCallbackMan } from "./services/BlueCallbackMan.js";
 blue.resMan = new BlueResMan();
 blue.callbackMan = BeCallbackMan;
 
+// resMan's budgets are settings on the one manager, its members as Carbon's are (settings plan § 2): no decorator fits
+// an instance, so each is one registerSetting. Update applies a change that goes through a setter.
+import { registerSetting, SettingCategory } from "../global/blueexposure/meta.js";
+for (const [ name, key ] of [
+  [ "resManMaxPrepareTime", "maxPrepareTime" ],
+  [ "resManMaxAllowedInPrepareQueue", "maxAllowedInPrepareQueue" ],
+  [ "resManUrgentResourceLoads", "urgentResourceLoads" ],
+  [ "resManMaxConcurrentLoads", "maxConcurrentLoads" ],
+  [ "resManCacheSize", "cacheSize" ],
+  [ "resManLoadObjectCacheSize", "loadObjectCacheSize" ],
+  [ "resManUseWorkerLoading", "useWorkerLoading" ]
+]) registerSetting(blue.resMan, key, { name, category: SettingCategory.RESOURCES }, false);
+
 // The lower exposure manager receives its dependencies; it never imports the holder or services.
 import { CjsBlueDesMan } from "./exposure/CjsBlueDesMan.js";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
