@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js";
-import { cjs } from "../../../src/core/CjsLibrary.js";
-import { registerSetting, Backend, SettingCategory, SettingApplies } from "../../../src/global/blueexposure/meta.js";
+import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
+import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
+import { registerSetting, Backend, SettingCategory, SettingApplies } from "../../../npm/dist/global/blueexposure/meta.js";
 
 function register(name, value, applies = SettingApplies.ALWAYS)
 {

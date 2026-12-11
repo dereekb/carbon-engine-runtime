@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js";
-import { cjs } from "../../../src/core/CjsLibrary.js";
-import { Backend } from "../../../src/global/blueexposure/meta.js";
+import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
+import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
+import { Backend } from "../../../npm/dist/global/blueexposure/meta.js";
 
 test("the library's audio and characters come with it, and its backend decides the avatar's sRGB copies", async t =>
 {
@@ -33,7 +33,7 @@ test("the library's audio and characters come with it, and its backend decides t
   assert.equal(blue.resMan, resMan);
   assert.equal(blue.paths, paths);
   assert.equal(blue.os, os);
-  const { CjsAvatarDollPublisher } = await import("../../../src/character/avatar/CjsAvatarDollPublisher.js");
+  const { CjsAvatarDollPublisher } = await import("../../../npm/dist/character/avatar/CjsAvatarDollPublisher.js");
   assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, false, "only a WebGL2 backend turns the sRGB copies on");
   assert.equal(settings.GetValue("characterPublishSrgb"), false);
 });

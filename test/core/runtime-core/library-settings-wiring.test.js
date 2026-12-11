@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../../src/blue/index.js";
-import { cjs } from "../../../src/core/CjsLibrary.js";
-import { Tr2Renderer } from "../../../src/trinity/core/Tr2Renderer.js";
-import { meta, registerSetting, Backend, SettingCategory } from "../../../src/global/blueexposure/meta.js";
+import { blue } from "../../../npm/dist/blue/index.js";
+import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
+import { Tr2Renderer } from "../../../npm/dist/trinity/core/Tr2Renderer.js";
+import { meta, registerSetting, Backend, SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
 
 test("Library publishes the existing settings owner and late registrations reach it", async t =>
 {
