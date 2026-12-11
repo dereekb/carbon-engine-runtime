@@ -356,6 +356,16 @@ export class ClassInfo
   _rows = null;
 
   /**
+   * Ours: `GetEntries`' answers, each made from `_rows` on the first ask of its (editFlags, rowMask), by the number
+   * `editFlags * 8 + rowMask` (`rowMask` holds three bits), and emptied with `_rows`.
+   *
+   * Carbon walks its member tables on each iteration.
+   *
+   * @type {Map<number, import("./VarEntry.js").VarEntry[]>}
+   */
+  _entryLists = new Map();
+
+  /**
    * Ours: the rows of the mask's kinds, along the exposure chain, that are or hold class instances, structs included:
    * one object, or a list, array, set, map or structure list of them (`VarEntry.collection` says which), a property
    * whose type is one, or a raw struct of a registered class. Not an embedded member of no class, nor a raw struct of
@@ -401,7 +411,8 @@ export class ClassInfo
    * A row is kept when it carries any of `editFlags` and its origin is in `rowMask`, as Carbon tests
    * `mEditFlags & (...)` (BlueMemberIterator::IsInteresting, blueexposure/BlueMemberIterator.cpp:151-176).
    * `ClassInfo.allEditFlags` (every bit) means no flag test, as Carbon's iterator with persist-only off, and keeps rows
-   * with no edit flags too. The rows are picked from `_rows`, every row of the chain, into a new list on each call.
+   * with no edit flags too. The list is made from `_rows`, every row of the chain, on the first ask of its
+   * (editFlags, rowMask) and returned from then on; it is shared, so a caller does not write to it.
    *
    * Carbon: BlueMemberIterator (blueexposure/BlueMemberIterator.cpp:18-176), Copier::CopyToInternal
    * (blueexposure/Copier.cpp:150-189), and the other walks of `mMemberTable` along `mParentClassInfo`.
@@ -413,15 +424,20 @@ export class ClassInfo
    */
   GetEntries(editFlags = ClassInfo.allEditFlags, rowMask = ClassInfo.RowMask.BLUE)
   {
+    const cacheKey = editFlags * 8 + rowMask;
+    let rows = this._entryLists.get(cacheKey);
+    if (rows !== undefined) return rows;
+
     const all = this._rows ?? ClassInfo._buildRows(this);
     const testFlags = (editFlags & ClassInfo.allEditFlags) !== ClassInfo.allEditFlags;
-    const rows = [];
+    rows = [];
     for (const row of all)
     {
       if ((ClassInfo.RowMask[row.origin] & rowMask) === 0) continue;
       if (testFlags && (row.editFlags & editFlags) === 0) continue;
       rows.push(row);
     }
+    this._entryLists.set(cacheKey, rows);
     return rows;
   }
 
@@ -685,8 +701,8 @@ export class ClassInfo
   }
 
   /**
-   * Ours: drops every record's row cache (`_rows`), for a definition: a class's list holds its parents' rows, so a
-   * parent's definition changes it too. Definitions are rare.
+   * Ours: drops every record's row caches (`_rows`, `_entryLists`), for a definition: a class's lists hold its
+   * parents' rows, so a parent's definition changes them too. Definitions are rare.
    *
    * Carbon builds its tables once.
    *
@@ -694,7 +710,11 @@ export class ClassInfo
    */
   static _dropCaches()
   {
-    for (const info of ClassInfo._byType.values()) info._rows = null;
+    for (const info of ClassInfo._byType.values())
+    {
+      info._rows = null;
+      info._entryLists.clear();
+    }
   }
 
   /**
@@ -778,6 +798,7 @@ export class ClassInfo
     ClassInfo._rejectInvalidBinaryRows(info, compiled);
     info.compiled = compiled;
     info._rows = null;
+    info._entryLists.clear();
     this.unbuilt.delete(info);
     building.delete(info);
   }

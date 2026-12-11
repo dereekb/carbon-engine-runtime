@@ -92,11 +92,15 @@ test("GetEntries and GetEntry pick from one list of every row, kept until a defi
   assert.deepEqual(label(rows), [ "GetEntriesCached.value" ], "every row, unfiltered");
   assert.deepEqual(info.GetEntries(EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER), rows);
   assert.equal(info._rows, rows, "every ask picks from the same list");
-  assert.notEqual(info.GetEntries(), info.GetEntries(), "each GetEntries call gives its own list");
+  const persisted = info.GetEntries(EDITFLAGS.PERSIST);
+  assert.equal(info.GetEntries(EDITFLAGS.PERSIST), persisted, "an answer is kept and returned again");
+  assert.equal(info.GetEntries(), info.GetEntries());
+  assert.notEqual(info.GetEntries(), persisted, "one answer per (editFlags, rowMask)");
 
   class GetEntriesOther {}
   meta.define(GetEntriesOther, { name: "GetEntriesOther" });
   assert.equal(info._rows, null, "any class's definition drops it, as the class may be a parent");
+  assert.notEqual(info.GetEntries(EDITFLAGS.PERSIST), persisted, "and the answers made from it");
   assert.equal(info.GetEntry("value", EDITFLAGS.PERSIST).key, "value");
 
   ClassInfo.setData(GetEntriesCached, {});
