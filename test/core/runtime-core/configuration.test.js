@@ -139,6 +139,21 @@ test("a failed start can start again on the same resource manager once shut down
   assert.equal(owners.resMan.GetObjectLoader("gsfraw"), Tr2GrannyStateRes.readGStateResource);
 });
 
+test("a started library shut down starts again, with its render context and frame tickers", async () =>
+{
+  // Graphene stops and starts its renderer this way.
+  const owners = services();
+  await initialize(owners);
+  const tickers = owners.os._tickers.length;
+  owners.os.PumpOS();
+  await cjs.Shutdown();
+  assert.equal(cjs.backend.al, null, "shutdown releases the render context");
+  await initialize(owners);
+  assert.notEqual(cjs.backend.al, null);
+  assert.equal(owners.os._tickers.length, tickers, "the same tickers again, none doubled");
+  owners.os.PumpOS();
+});
+
 test("plain provider objects remain borrowed references", async () =>
 {
   const source = { value: 1, Read() { return this.value; } };
