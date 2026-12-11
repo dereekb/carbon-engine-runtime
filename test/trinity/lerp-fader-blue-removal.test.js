@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
@@ -55,7 +54,7 @@ test("vector lerp declarations preserve native order, signed enum, and persisten
     assert.deepEqual(fields.map(field => field.name), ["name", "initialValue", "startInterpolation", "curve", "curveStartTime", "currentValue"]);
     assert.equal(VarEntry.typeNameOf(fieldRow(Tr2CurveVector3Lerp, "startInterpolation")), "int32");
     const curve = new Tr2CurveVector3Lerp();
-    DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).ReadIRoot(curve, {name:"blend", initialValue:[1,2,3], startInterpolation:1, curveStartTime:4});
+    Object.assign(new DictReader(), { doInitialize: false, persistedAttributesOnly: false }).ReadIRoot(curve, {name:"blend", initialValue:[1,2,3], startInterpolation:1, curveStartTime:4});
     assert.equal(curve.name, "blend");
     assert.deepEqual([...curve.initialValue], [1,2,3]);
     const persisted = curve.GetValues();
@@ -75,7 +74,7 @@ test("SOF hydration and shared graph operations retain live lerp child reference
     ])
     {
         const curve = new Class();
-        CjsGraph.set(curve, values);
+        Object.assign(curve, values);
         for (const key of keys) assert.equal(curve[key], child);
         for (const [key,value] of Object.entries(values)) if (!keys.includes(key)) assert.equal(curve[key], value);
         const children = [];
@@ -196,7 +195,7 @@ test("fader dictionary reads exposed state while Copier and persistence omit tra
     const fader = new Tr2ScalarFader();
     fader.StartFade(true, 8);
     fader.fadeTime = 0.75;
-    DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).ReadIRoot(fader, {value:0.25, fading:-0.5});
+    Object.assign(new DictReader(), { doInitialize: false, persistedAttributesOnly: false }).ReadIRoot(fader, {value:0.25, fading:-0.5});
     assert.equal(fader.value, 0.25);
     assert.equal(fader.fading, -0.5);
     const destination = new Tr2ScalarFader();

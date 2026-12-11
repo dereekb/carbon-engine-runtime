@@ -14,7 +14,7 @@ test("real pillar GPU emitter initializes and Setup hashes copied structs exactl
   assert.ok(emitter instanceof Tr2GpuUniqueEmitter);
   assert.equal(emitter.attractorStrength, -100);
   assert.notEqual(emitter._paramsHash, 0, "Initialize hashed the parameters");
-  const control = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values);
+  const control = Object.assign(new DictReader(), { doInitialize: false }).CreateObject(values);
   assert.equal(control._paramsHash, 0, "negative control: suppressed lifecycle leaves the parameters unhashed");
   const calls = [];
   const updateHash = emitter.UpdateHash;

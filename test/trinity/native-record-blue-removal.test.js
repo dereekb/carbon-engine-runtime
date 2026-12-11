@@ -32,7 +32,7 @@ test("triangle native query table admits typed-list records without struct inter
 });
 
 test("triangle declared readers, persistent writer and copier preserve indices",()=>{
- const source={_type:"Tr2Sprite2dTriangle",index0:4,index1:5,index2:65535};const triangle=DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(source);
+ const source={_type:"Tr2Sprite2dTriangle",index0:4,index1:5,index2:65535};const triangle=Object.assign(new DictReader(), { persistedAttributesOnly: false }).CreateObject(source);
  assert.equal(triangle.constructor,Tr2Sprite2dTriangle);
  // Its record fields are what its values hold.
  assert.deepEqual(Object.keys(triangle.GetValues()),["_type","index0","index1","index2"]);

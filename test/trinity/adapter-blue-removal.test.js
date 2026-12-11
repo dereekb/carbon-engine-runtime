@@ -106,7 +106,7 @@ test("declared and values-door hydration use live adapter pointers while Copier 
         assert.equal(Object.hasOwn(persisted,"currentValue"),false);
         assert.deepEqual([...persisted.value],value);
         const read=new Class();
-        DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(read, {value});
+        Object.assign(new DictReader(), { doInitialize: false }).ReadIRoot(read, {value});
         assert.deepEqual([...read.value],value);
     }
 });

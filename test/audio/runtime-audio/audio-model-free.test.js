@@ -20,7 +20,7 @@ test("real pillar audio curve initializes after its typed observer and emitter",
   assert.equal(curve.audioEmitter, curve.sourceTriObserver.observer);
   assert.equal(curve.Length(), 1);
   assert.equal(curve.GetKeyValue(0), "worldobject_pillars_active_play");
-  const control = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values);
+  const control = Object.assign(new DictReader(), { doInitialize: false }).CreateObject(values);
   assert.equal(control.Length(), 0, "negative control: uninitialized authored keys have no cached duration");
   assert.equal(control.audioEmitter, null);
   const emitter = curve.audioEmitter;

@@ -23,7 +23,6 @@ function preorder(root)
     if (root) visit(root);
     return visited;
 }
-import { CjsGraph } from "../../src/global/graph/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
@@ -65,63 +64,7 @@ function embeddedFillFixture(initializable, shape)
 
 for (const initializable of [ true, false ])
 {
-    test(`embedded _ref fills preserve ${initializable ? "Initialize" : "OnModified"} completion`, async t =>
-    {
-        for (const shape of [ "held", "empty", "rows" ])
-        {
-            for (const initialize of [ true, false ])
-            {
-                for (const forward of [ true, false ])
-                {
-                    await t.test(`${shape}, initialize=${initialize}, forward=${forward}`, () =>
-                    {
-                        const { Root, calls } = embeddedFillFixture(initializable, shape);
-                        const run = reference =>
-                        {
-                            calls.length = 0;
-                            const source = { _id: 1, value: 7, unchanged: 0 };
-                            const leaf = reference ? { _ref: 1 } : { value: 7, unchanged: 0 };
-                            const target = shape === "rows" ? [ leaf ] : leaf;
-                            const values = forward ? { target, source } : { source, target };
-                            const root = CjsGraph.from(Root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize });
-                            const child = shape === "rows" ? root.target[0] : root.target;
-                            assert.equal(child.value, 7);
-                            assert.equal(child.unchanged, 0);
-                            assert.notEqual(child, root.source, "embedded references copy values, not identity");
-                            return calls.filter(call => call.object === child).map(call => call.method);
-                        };
-                        const expected = initializable ? initialize ? [ "Initialize" ] : [] : [ "value", "unchanged" ];
-                        assert.deepEqual(run(false), expected, "ordinary sibling bag establishes the lifecycle");
-                        assert.deepEqual(run(true), expected, "deferred fill must have the same lifecycle");
-                    });
-                }
-            }
-        }
-    });
 }
-
-test("a live embedded _ref set keeps held notifications distinct from newly created placeholders", () =>
-{
-    for (const shape of [ "held", "empty", "rows" ])
-    {
-        for (const initializable of [ true, false ])
-        {
-            const { Root, calls } = embeddedFillFixture(initializable, shape);
-            const root = new Root();
-            const held = root.target;
-            const values = { source: { _id: 1, value: 7 }, target: shape === "rows" ? [ { _ref: 1 } ] : { _ref: 1 } };
-            CjsGraph.set(root, values, { allowedOrigins: ClassInfo.typedOrigins });
-            const child = shape === "rows" ? root.target[0] : root.target;
-            assert.equal(child.value, 7);
-            if (shape === "held") assert.equal(child, held);
-            const expected = shape === "held" ? [ "value" ] : initializable ? [ "Initialize" ] : [ "value", "unchanged" ];
-            assert.deepEqual(calls.filter(call => call.object === child).map(call => call.method), expected);
-            calls.length = 0;
-            CjsGraph.set(root, values, { allowedOrigins: ClassInfo.typedOrigins });
-            assert.deepEqual(calls, [], "an unchanged live fill notifies nothing");
-        }
-    }
-});
 
 function fixture()
 {
@@ -355,8 +298,8 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
     assert.equal("Destruct" in Plain.prototype, false);
     assert.equal("IsDestructed" in Plain.prototype, false);
     const plain = new Plain();
-    assert.equal(CjsGraph.destruct(plain), true);
-    assert.equal(CjsGraph.isDestructed(plain), true);
+    assert.equal(blue.desMan._End(plain), true);
+    assert.equal(blue.desMan._End(plain), false, "it ended once");
     assert.deepEqual(calls, ["~Blue", "~Blue", "~Plain"]);
 });
 
@@ -396,7 +339,7 @@ test("initialize: false builds without Initialize alike through the graph and Di
 
   // Carbon (BlueResMan.cpp:780, DictReader.cpp:85-94, 163-169): no Initialize, and an IInitialize class is not told per member.
   const graphOff = run(() => blue.classes.graph.ClassFrom(InitRoot, values, { skipInitialize: true }));
-  const readerOff = run(() => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, InitRoot));
+  const readerOff = run(() => Object.assign(new DictReader(), { doInitialize: false }).CreateObject(values, InitRoot));
   assert.deepEqual(graphOff, { calls: [], value: 3 });
   assert.deepEqual(readerOff, graphOff);
 
@@ -428,55 +371,6 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
   // DictReader.cpp:163-169: an IInitialize class gets no per-member notification, Initialize or not.
   // HOLD: GraphUpdater updates the held embedded child with created=false (GraphUpdater.js:782), so INotify may be told
   assert.deepEqual(run(() => blue.classes.graph.ClassFrom(HeldRoot, values, { skipInitialize: true })), { calls: [], value: 4 });
-  assert.deepEqual(run(() => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
+  assert.deepEqual(run(() => Object.assign(new DictReader(), { doInitialize: false }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
 });
 
-test("review: an aliased embedded target merges its bag and deferred fill once", () =>
-{
-    for (const initializable of [true, false])
-    {
-        for (const creating of [true, false])
-        {
-            for (const initialize of [true, false])
-            {
-                const name = `LifecycleReviewAlias${++fixtureId}`, calls = [];
-                class Leaf
-                {
-                    value = 0;
-                    Initialize() { calls.push([this, "Initialize", this.value]); }
-                    OnModified(member) { calls.push([this, member, this.value]); }
-                }
-                meta.decorateField(Leaf, "value", type.int32);
-                meta.define({
-                    name: `${name}Leaf`,
-                    interfaces: initializable ? [ IInitialize, INotify ] : [ INotify ],
-                    members: [ [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST | meta.NOTIFY ] ]
-                })(Leaf);
-                let original;
-                class Root
-                {
-                    source = new Leaf();
-                    first = new Leaf();
-                    target = this.first;
-                    constructor() { original = this.target; }
-                }
-                for (const member of [ "source", "first", "target" ]) meta.decorateField(Root, member, type.object.embed(`${name}Leaf`));
-                meta.define({
-                    name,
-                    members: [ "source", "first", "target" ].map(member => [ meta.ATTR, member, meta.READWRITE | meta.PERSIST ])
-                })(Root);
-                const values = { first: { value: 3 }, target: { _ref: 1 }, source: { _id: 1, value: 7 } };
-                const root = creating ? CjsGraph.from(Root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize }) : new Root();
-                if (!creating) CjsGraph.set(root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize });
-                assert.equal(root.target, original);
-                assert.equal(root.first, root.target);
-                assert.equal(root.target.value, 7, "deferred fill is the last actual write");
-                const notifications = calls.filter(call => call[0] === root.target).map(call => call.slice(1));
-                const expected = creating && initializable
-                    ? initialize ? [["Initialize", 7]] : []
-                    : [["value", 7]];
-                assert.deepEqual(notifications, expected);
-            }
-        }
-    }
-});

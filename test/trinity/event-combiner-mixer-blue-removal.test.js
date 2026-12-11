@@ -42,7 +42,7 @@ test("event factory hydration initializes owned typed keys while borrowed reads 
     assert.equal(curve.Length(),2);assert.equal(curve.keys[0].value,"始");assert.equal(curve.keys[1].value,"終");
     assert.equal(curve.keys[0].constructor,TriEventKey);assert.equal(curve.keys.Append({time:9}),false);
     const borrowed=new TriEventCurve(),keys=borrowed.keys;
-    DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(borrowed, source);
+    Object.assign(new DictReader(), { doInitialize: false }).ReadIRoot(borrowed, source);
     assert.equal(borrowed.keys,keys);assert.equal(borrowed.length,0);assert.equal(keys[0].time,2);
     assert.equal(borrowed.Initialize(),true);assert.equal(borrowed.keys,keys);assert.equal(keys[0].time,1);
     borrowed.AddKey(3,"後");assert.equal(borrowed.keys,keys);

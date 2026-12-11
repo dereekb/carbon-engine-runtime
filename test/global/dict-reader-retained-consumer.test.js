@@ -13,7 +13,7 @@ test("retained DictReader fills real character plain-record double storage", () 
     const target = new CjsCharacterPoseTransform();
     const rotation = target.rotation;
     assert.equal(typeof target.ClassType, "undefined");
-    DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(target, {
+    Object.assign(new DictReader(), { doInitialize: false }).ReadIRoot(target, {
         name: "Jaw",
         rotation: [0.1234567890123, 0.5, 0.75],
         translation: [1, 2, 3]
@@ -27,7 +27,7 @@ test("retained DictReader fills real character plain-record double storage", () 
 test("retained DictReader builds declared real character list records without type tags", () =>
 {
     const target = new CjsCharacterAnimationOffsets();
-    DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(target, {
+    Object.assign(new DictReader(), { doInitialize: false }).ReadIRoot(target, {
         name: "offsets",
         value: [{ name: "Jaw", value: [0.1, 0.2, 0.3] }]
     });
@@ -67,7 +67,7 @@ test("dictionary native float-array hook fills its supplied buffer after checkin
 
 test("dictionary native embedded-read hook retains actual plain-record dispatch", () =>
 {
-    const reader = DictReader.convertOptionsToCarbon({ skipInitialize: true });
+    const reader = Object.assign(new DictReader(), { doInitialize: false });
     const target = new CjsCharacterPoseTransform();
     reader._currentSource = { name: "Jaw", rotation: [1, 2, 3] };
     reader._ReadIRoot(target);

@@ -69,7 +69,7 @@ test("a key finds a PERSIST member only, unless skipPersistedAttributesOnly clea
 {
   assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", hidden: 4 }), InvalidAttributeException);
   assert.throws(() => new DictReader().CreateObject({ _type: "DictCarbonOwner", nothing: 4 }), /Invalid attribute: nothing/u);
-  const reader = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true });
+  const reader = Object.assign(new DictReader(), { persistedAttributesOnly: false });
   assert.equal(reader.CreateObject({ _type: "DictCarbonOwner", hidden: 4 }).hidden, 4);
 });
 
@@ -87,7 +87,7 @@ test("OnModified per NOTIFY member in the bag's order; IInitialize gets Initiali
   assert.deepEqual(calls, [ [ "OnModified", "label", 5 ], [ "OnModified", "count", 5 ], [ "Initialize", "child", 8 ] ]);
 
   calls.length = 0;
-  DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject({ _type: "DictCarbonOwner", child: { value: 1 } });
+  Object.assign(new DictReader(), { doInitialize: false }).CreateObject({ _type: "DictCarbonOwner", child: { value: 1 } });
   assert.deepEqual(calls, [], "doInitialize off");
 });
 
@@ -113,7 +113,7 @@ test("an unbound _ref fails the read", () =>
 test("ReadIRoot reads a bag into the object it is given, and refuses another class's bag (:99-155)", () =>
 {
   const owner = new DictCarbonOwner();
-  DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(owner, { count: 9 });
+  Object.assign(new DictReader(), { doInitialize: false }).ReadIRoot(owner, { count: 9 });
   assert.equal(owner.count, 9);
   assert.throws(() => new DictReader().ReadIRoot(owner, { _type: "DictCarbonChild" }), /Expected type 'DictCarbonOwner' but got object of type 'DictCarbonChild'/u);
 });
@@ -187,7 +187,7 @@ test("a structure list reads each field from the list's structure definition, wi
 
 test("a SCRIPTCALLBACK member has no handler, so the read fails (IRootReader.cpp:22-43, 90-98)", () =>
 {
-  const reader = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true });
+  const reader = Object.assign(new DictReader(), { persistedAttributesOnly: false });
   assert.throws(() => reader.CreateObject({ _type: "DictCarbonRecords", callback: () => {} }), /Invalid attribute type: callback/u);
 });
 

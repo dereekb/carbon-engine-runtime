@@ -23,7 +23,7 @@ test("real Aura lights retain derived bounds and nominal interior contracts", ()
     assert.deepEqual(Array.from(light._boundsMax), expectedMax);
     assert.equal(BeClasses.DynamicCast(light, ITr2InteriorLight), light);
     assert.equal(BeClasses.DynamicCast(light, ITr2InteriorCullable), light);
-    const control = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values);
+    const control = Object.assign(new DictReader(), { doInitialize: false }).CreateObject(values);
     assert.notDeepEqual(Array.from(control._boundsMin), expectedMin,
       "negative control: the authored positions do not update bounds without lifecycle calls");
   }

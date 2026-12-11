@@ -57,14 +57,14 @@ export class DictReader extends IRoot
    *
    * @type {boolean}
    */
-  _doInitialize = true;
+  doInitialize = true;
 
   /**
    * `m_persistedAttributesOnly`: whether a key finds only PERSIST members (DictReader.cpp:16).
    *
    * @type {boolean}
    */
-  _persistedAttributesOnly = true;
+  persistedAttributesOnly = true;
 
   /**
    * `m_contextStack`: the names read from the root down, for error messages. Carbon pushes to its front; ours pushes
@@ -84,19 +84,12 @@ export class DictReader extends IRoot
 
   /**
    * `m_anchorClassMap`: the objects read, by their `_id`. Carbon keys it by the Python source object; ours by the
-   * bag's `_id`, the identity values carry. A caller may pass its own map as `idMap`.
+   * bag's `_id`, the identity values carry.
    *
    * @type {Map<*, object>}
    * @carbon
    */
   _anchorClassMap = new Map();
-
-  /**
-   * IRootReaderBase's: the rows a key finds; Carbon's and ours, as values carry both (ClassInfo.valuesOrigins).
-   *
-   * @type {string[]}
-   */
-  allowedOrigins = ClassInfo.valuesOrigins;
 
   /** IRootReaderBase's: the file named in messages; a dict has none. */
   _filename = "";
@@ -225,24 +218,6 @@ export class DictReader extends IRoot
   }
 
   /**
-   * Configures the reader from an options bag. `skipInitialize`
-   * clears `doInitialize`, and `skipPersistedAttributesOnly` clears `persistedAttributesOnly`. Ours: `allowedOrigins`, and
-   * `idMap`, a Map of id to object this read binds `_ref`s to and adds its `_id`s to.
-   *
-   * @param {{skipInitialize?: boolean, skipPersistedAttributesOnly?: boolean, allowedOrigins?: string[], idMap?: Map<*, object>}} options The bag.
-   * @returns {DictReader} The reader.
-   */
-  static convertOptionsToCarbon(options)
-  {
-    const reader = new DictReader();
-    reader._doInitialize = options.skipInitialize !== true;
-    reader._persistedAttributesOnly = options.skipPersistedAttributesOnly !== true;
-    if (options.allowedOrigins !== undefined) reader.allowedOrigins = options.allowedOrigins;
-    if (options.idMap !== undefined) reader._anchorClassMap = options.idMap;
-    return reader;
-  }
-
-  /**
    * Builds the object a bag describes.
    *
    * @adapted the class may come from the caller when the bag names none; Initialize and notification run once every
@@ -318,7 +293,7 @@ export class DictReader extends IRoot
 
     this.ReadMembers(instance);
 
-    if (this._doInitialize)
+    if (this.doInitialize)
     {
       // Call Initialize, if IInitialize is provided
       const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
@@ -389,7 +364,7 @@ export class DictReader extends IRoot
 
     this.ReadMembers(instance);
 
-    if (this._doInitialize)
+    if (this.doInitialize)
     {
       // Call Initialize, if IInitialize is provided
       const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
@@ -1073,13 +1048,14 @@ export class DictReader extends IRoot
   /**
    * Ends a read, whether it returned or threw.
    *
-   * @adapted the anchor table is replaced, not cleared, as a caller's (`idMap`) is its own; the waiting references,
-   *   list fills and queued calls go with it
+   * Carbon: DictReader::CleanupAfterCreate (blue/src/DictReader.cpp:679-684).
+   *
+   * @adapted the waiting references, list fills and queued calls, which are ours (`_Finish`), go with the read
    * @carbon
    */
   CleanupAfterCreate()
   {
-    this._anchorClassMap = new Map(); // alloc: one table per read.
+    this._anchorClassMap.clear();
     this._contextStack.length = 0;
     this._currentSource = null;
     this._pending.length = 0;
@@ -1094,8 +1070,9 @@ export class DictReader extends IRoot
    * Carbon: DictReader::FindEntry (blue/src/DictReader.cpp:687-717), one loop over the class's member tables up its
    * chain for both modes.
    *
-   * @adapted `allowedOrigins` filters which member rows are visible. JavaScript rows use a member key in place of
-   *   a native offset.
+   * @adapted the member tables hold our imposter rows beside Carbon's, and both are found: Blue's readers accept
+   *   BLUE and BLUE_IMPOSTER rows (cppctamber, 2026-12-11). JavaScript rows use a member key in place of a native
+   *   offset.
    * @param {string} name The key.
    * @param {object} type The object's class.
    * @returns {object|null} The member's row, or null.
@@ -1103,15 +1080,14 @@ export class DictReader extends IRoot
    */
   _FindEntry(name, type)
   {
-    const imposters = ClassInfo.allowsImposters(this.allowedOrigins);
     // Loop over all entries - this double loop covers chaining
     for (let info = type; info !== null; info = info.parentClassInfo)
     {
       for (const entry of info.memberTable)
       {
-        if (entry.name !== name || (!imposters && entry.origin !== ClassInfo.Origin.BLUE)) continue;
+        if (entry.name !== name) continue;
         const flags = entry.editFlags;
-        if (this._persistedAttributesOnly)
+        if (this.persistedAttributesOnly)
         {
           if (flags & EDITFLAGS.PERSIST) return entry;
         }
@@ -1712,8 +1688,8 @@ export class DictReader extends IRoot
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).
-meta.decorateField(DictReader, "_doInitialize", type.boolean);
-meta.decorateField(DictReader, "_persistedAttributesOnly", type.boolean);
+meta.decorateField(DictReader, "doInitialize", type.boolean);
+meta.decorateField(DictReader, "persistedAttributesOnly", type.boolean);
 // IRoot is Carbon's first base and the JavaScript parent. IRootReaderBase's methods delegate explicitly,
 // and its fields are declared here.
 be.define({
@@ -1721,8 +1697,8 @@ be.define({
   // DictReader.h:20-22: the C++ base list, in Carbon's order.
   inherit: [ IRoot, IRootReaderBase ],
   members: [
-    [ be.ATTR, "doInitialize", be.READWRITE, "_doInitialize" ],
-    [ be.ATTR, "persistedAttributesOnly", be.READWRITE, "_persistedAttributesOnly" ],
+    [ be.ATTR, "doInitialize", be.READWRITE ],
+    [ be.ATTR, "persistedAttributesOnly", be.READWRITE ],
     [ be.METHOD, "CreateObject" ]
   ]
 })(DictReader);

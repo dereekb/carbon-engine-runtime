@@ -6,7 +6,6 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -32,8 +31,8 @@ test("presentation record declares the AL's storage with concrete UI defaults an
 });
 
 test("presentation dictionary aliases share AL dimensions and remain nonpersistent",()=>{
- const value=new Tr2PresentParameters(),mode=value.mode;DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(value, {backBufferWidth:800,backBufferHeight:600,windowed:true,software:true});assert.equal(value.mode,mode);assert.deepEqual([mode.width,mode.height],[800,600]);
- mode.width=1024;assert.equal(value.backBufferWidth,1024);const written=CjsGraph.get(value, { full: true, persistOnly: false });assert.deepEqual([written.backBufferWidth,written.backBufferHeight,written.windowed,written.software],[1024,600,true,true]);
+ const value=new Tr2PresentParameters(),mode=value.mode;Object.assign(new DictReader(), { persistedAttributesOnly: false }).ReadIRoot(value, {backBufferWidth:800,backBufferHeight:600,windowed:true,software:true});assert.equal(value.mode,mode);assert.deepEqual([mode.width,mode.height],[800,600]);
+ mode.width=1024;assert.equal(value.backBufferWidth,1024);assert.deepEqual([value.backBufferWidth,value.backBufferHeight,value.windowed,value.software],[1024,600,true,true]);
  const persisted=value.GetValues();for(const field of ["backBufferWidth","backBufferHeight","windowed","software"])assert.equal(Object.hasOwn(persisted,field),false);
 });
 
@@ -55,7 +54,7 @@ test("authored shader option persistence and SOF hydration remain available",()=
  const effect=Tr2Effect.from({options:[{name:"QUALITY",value:"高"}]}, { skipInitialize: true });
  const serialized=effect.GetValues().options;assert.deepEqual(serialized,[{_type:"Tr2ShaderOption",name:"QUALITY",value:"高"}]);
  const copy=new Tr2Effect();new Copier().CopyTo(effect,copy);assert.deepEqual(copy.options.map(option=>[option.name,option.value]),[["QUALITY","高"]]);
- const hydrated=new Tr2Effect();DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(hydrated, {options:serialized});assert.equal(hydrated.options[0].constructor,Tr2ShaderOption);assert.equal(hydrated.options[0].value,"高");
+ const hydrated=new Tr2Effect();Object.assign(new DictReader(), { persistedAttributesOnly: false }).ReadIRoot(hydrated, {options:serialized});assert.equal(hydrated.options[0].constructor,Tr2ShaderOption);assert.equal(hydrated.options[0].value,"高");
  effect.Destruct();copy.Destruct();hydrated.Destruct();
 });
 

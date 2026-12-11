@@ -38,7 +38,7 @@ test("shared schema loader resolves the real Crisis particle graph before initia
   assert.equal(emitter.isValid, true);
 
   // Negative control: the original failure bound the emitter before its system.
-  const control = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(structuredClone(host));
+  const control = Object.assign(new DictReader(), { doInitialize: false }).CreateObject(structuredClone(host));
   const early = control.particleEmitters[0];
   early.Initialize();
   assert.equal(early.isValid, false, "binding before system initialization must fail");

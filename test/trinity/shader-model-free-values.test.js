@@ -52,7 +52,7 @@ test("real Crisis shader records hydrate and retain detached storage without the
 test("real authored texture assignment only forwards providers for dynamic resources", () =>
 {
   const values = records.find(value => value._type === "TriTextureParameter");
-  const parameter = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values);
+  const parameter = Object.assign(new DictReader(), { doInitialize: false }).CreateObject(values);
   const provider = new Tr2TextureReference();
   parameter.SetResource(provider);
   const authored = new TriTextureParameter();

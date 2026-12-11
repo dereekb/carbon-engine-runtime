@@ -85,7 +85,7 @@ test("Euler stored hydration bypasses live setter then factory Initialize compil
  const original=Tr2CurveEulerRotationExpression.prototype.SetExpressionYaw;let liveCalls=0;
  Tr2CurveEulerRotationExpression.prototype.SetExpressionYaw=function(value){liveCalls++;return original.call(this,value);};
  try{
-  const curve=new Tr2CurveEulerRotationExpression();DictReader.convertOptionsToCarbon({ skipInitialize: true }).ReadIRoot(curve, {expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
+  const curve=new Tr2CurveEulerRotationExpression();Object.assign(new DictReader(), { doInitialize: false }).ReadIRoot(curve, {expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
   assert.equal(liveCalls,0);assert.equal(curve.expressionYaw,"0.25");assert.deepEqual(curve._programs,[null,null,null]);
   curve.expressionYaw="1";assert.equal(liveCalls,1);
   const factory=new DictReader().CreateObject({_type:"Tr2CurveEulerRotationExpression",expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
