@@ -184,22 +184,17 @@ test("Tr2Sprite2dLayer.children: one name repeated across the chain with differe
 
 test("AudListener.ID: one name repeated across the chain with the same flags", () =>
 {
-  // AudListener_Blue.cpp:14 and AudGameObjResource_Blue.cpp:19, both READ on m_ID. Our AudListener does not declare
-  // its row yet, so this is a fixture of the same shape.
-  class GameObjResource { ID = 0; }
-  meta.decorateField(GameObjResource, "ID", type.uint32);
-  meta.define(GameObjResource, { name: "CarbonWalksAudGameObjResource", members: [ [ be.ATTR, "ID", be.READ ] ] });
-  class Listener extends GameObjResource {}
-  meta.define(Listener, { name: "CarbonWalksAudListener", chainTo: GameObjResource, members: [ [ be.ATTR, "ID", be.READ ] ] });
-  const info = ClassInfo.exposeToBlue(Listener);
+  // AudListener_Blue.cpp:14 and AudGameObjResource_Blue.cpp:19, both READ on m_ID.
+  const info = ClassInfo._byName.get("AudListener");
+  const ids = rows => rows.filter(row => row.name === "ID").map(row => row.owner.classId);
 
   // PyGetTypeInfo writes both; its dict keeps the last, the parent's (TypeInfo.cpp:154).
   const written = Carbon.PyGetTypeInfo(info);
-  assert.deepEqual(written.map(label), [ "CarbonWalksAudListener.ID#0", "CarbonWalksAudGameObjResource.ID#0" ]);
+  assert.deepEqual(ids(written), [ "AudListener", "AudGameObjResource" ]);
   assert.deepEqual(info.GetEntries().map(label), written.map(label));
   const dict = {};
   for (const row of info.GetEntries()) dict[row.name] = row.owner.classId;
-  assert.deepEqual(dict, { ID: "CarbonWalksAudGameObjResource" });
+  assert.equal(dict.ID, "AudGameObjResource");
 });
 
 test("EveSpaceSceneRenderDriver.scene: a property and an attribute of one name in one class", () =>
@@ -220,19 +215,14 @@ test("EveSpaceSceneRenderDriver.scene: a property and an attribute of one name i
 
 test("Tr2FactionLight.rotation: one name persisted twice in one class", () =>
 {
-  // Tr2FactionLight_Blue.cpp:20 and :32, both READWRITE|PERSIST on m_lightData.rotation. Our Tr2FactionLight declares
-  // one row, so this is a fixture of the same shape.
-  class FactionLight { rotation = 0; }
-  meta.decorateField(FactionLight, "rotation", type.float32);
-  meta.define(FactionLight, { name: "CarbonWalksFactionLight", members: [
-      [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
-      [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ]
-    ] });
-  const info = ClassInfo.exposeToBlue(FactionLight);
+  // Tr2FactionLight_Blue.cpp:20 and :32, both READWRITE|PERSIST on m_lightData.rotation.
+  const info = ClassInfo._byName.get("Tr2FactionLight");
+  const [ first, second ] = info.memberTable.filter(row => row.name === "rotation");
 
   // WriteMembers writes it twice; the reader finds the first.
-  assert.deepEqual(Carbon.WriteMembers(info).map(label), [ "CarbonWalksFactionLight.rotation#0", "CarbonWalksFactionLight.rotation#1" ]);
+  const rotations = rows => rows.filter(row => row.name === "rotation");
+  assert.deepEqual(rotations(Carbon.WriteMembers(info)), [ first, second ]);
   assert.deepEqual(info.GetEntries(PERSIST).map(label), Carbon.WriteMembers(info).map(label));
-  assert.equal(info.GetEntry("rotation", PERSIST), Carbon.IRootReaderBase_FindEntry("rotation", info));
-  assert.equal(label(info.GetEntry("rotation", PERSIST)), "CarbonWalksFactionLight.rotation#0");
+  assert.equal(Carbon.IRootReaderBase_FindEntry("rotation", info), first);
+  assert.equal(info.GetEntry("rotation", PERSIST), first);
 });
