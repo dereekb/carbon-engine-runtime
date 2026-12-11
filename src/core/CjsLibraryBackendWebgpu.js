@@ -125,9 +125,12 @@ export class CjsLibraryBackendWebgpu
         backend._release = () => webgpu.Destruct();
         const context = canvas.getContext("webgpu");
         if (!context) throw new Error("The canvas has no WebGPU context.");
+        // @adapted A WebGPU swap-chain texture can be copied from only when created with COPY_SRC, while a D3D11 back
+        // buffer always can: Carbon's ApplyDistortion copies the destination it draws into, which may be the back
+        // buffer (EveSpaceSceneRenderDriver.cpp:64-65).
         const renderTarget = new CjsWebgpuRenderTarget(webgpu, {
             canvas, context, format: globalThis.navigator.gpu.getPreferredCanvasFormat(),
-            depthFormat: "depth24plus", sampleCount: 1, alphaMode
+            depthFormat: "depth24plus", sampleCount: 1, alphaMode, extraUsage: globalThis.GPUTextureUsage.COPY_SRC
         });
         backend._release = () =>
         {
