@@ -35,7 +35,6 @@ test("Library startup passes unregistered settings to the existing owner", async
     const owner = register("libraryOwnerStartupHeld", 9);
     assert.equal(owner.value, 0);
     assert.equal(settings.GetDefault("libraryOwnerStartupHeld"), 9);
-    assert.equal(settings, TriSettingsRegistrar.getSettings());
     assert.equal(library.blue.settings, settings);
 });
 

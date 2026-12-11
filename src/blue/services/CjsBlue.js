@@ -14,6 +14,8 @@ import { BlueClasses } from "../exposure/BlueClasses.js";
 import { CjsBlueScenes } from "../exposure/CjsBlueScenes.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
+import { initializeSettings } from "../../global/blueexposure/meta.js";
+import { CjsSettings } from "./CjsSettings.js";
 
 /**
  * Inert holder of the process-wide Blue facilities. Construction creates only
@@ -33,6 +35,8 @@ export class CjsBlue
   {
     if (CjsBlue.instance) throw new Error("CjsBlue is a singleton: use the exported blue");
     CjsBlue.instance = this;
+    // Every setting registered so far, and from now on, is delivered to Blue's settings.
+    initializeSettings(this.settings);
   }
 
   /** Named enum definitions shared with schema. */
@@ -68,8 +72,8 @@ export class CjsBlue
   /** Carbon's `BeClasses` (BlueClasses.cpp:28): blueexposure's registry, made by `BlueClasses.initialize()`. */
   classes = BlueClasses.initialize() ? BeClasses : null;
 
-  /** Shared settings owner installed by CjsLibrary; Blue imports no settings implementation. */
-  settings = null;
+  /** The engine's settings (`CjsSettings`), made with Blue; `cjs.settings` is this object. */
+  settings = new CjsSettings();
 
   /**
    * Starts the composed services after their registrations and settings are ready.

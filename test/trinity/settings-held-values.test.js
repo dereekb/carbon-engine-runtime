@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSettings } from "../../src/trinity/core/CjsSettings.js";
+import { CjsSettings } from "../../src/blue/services/CjsSettings.js";
 import { TriSettings } from "../../src/trinity/core/TriSettings.js";
 
 function record(owner, name = "heldSetting")

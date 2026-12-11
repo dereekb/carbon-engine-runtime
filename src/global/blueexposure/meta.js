@@ -328,8 +328,8 @@ export function getSettings()
 }
 
 /**
- * Connects the newly created value owner and delivers records made before its creation, in registration order.
- * Called once by the registrar after publishing its singleton reference; later records are delivered directly.
+ * Connects the value owner and delivers records made before it, in registration order. Called once by Blue when it
+ * makes its settings (`CjsBlue`); later records are delivered directly.
  *
  * @adapted JavaScript modules register before or after the value owner exists, without a Trinity import here.
  * @param {{RegisterSettingInfo: function(SettingRecord): *}} settings The existing value owner.
@@ -343,7 +343,7 @@ export function initializeSettings(settings)
 
 /**
  * Registers one setting in the metadata views, then delivers it to the value owner when that owner exists.
- * The one door for `meta.setting`, `be.setting` and `TriSettingsRegistrar`; Carbon's is the registrar's constructor
+ * The one door for `meta.setting` and `be.setting`; Carbon's is TriSettingsRegistrar's constructor
  * (TriSettingsRegistrar.h:19-23), which records only the name and the value's address.
  *
  * The same owner loaded twice (two bundles) registers again; the later copy is the one in use and takes the earlier

@@ -8,7 +8,7 @@ import { meta, Backend, SettingCategory } from "../../../src/global/blueexposure
 
 test("Library publishes the existing settings owner and late registrations reach it", async t =>
 {
-  const settings = TriSettingsRegistrar.getSettings();
+  const settings = blue.settings;
   const owner = { value: 1 };
   new TriSettingsRegistrar(owner, "value", {
     name: "librarySettingsWiringRegistered",

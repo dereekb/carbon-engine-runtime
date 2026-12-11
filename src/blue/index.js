@@ -128,6 +128,7 @@ export * from "./exposure/ICopierCustomAssignment.js";
 export * from "./exposure/ICustomPersist.js";
 export * from "./exposure/Copier.js";
 export { CjsBlue } from "./services/CjsBlue.js";
+export { CjsSettings } from "./services/CjsSettings.js";
 export { blue } from "./blue.js";
 export { CjsBlueEnumRegistry, EnumRegistrationType } from "../global/enums/CjsBlueEnumRegistry.js";
 // The values engine: Blue's dictionary reader and a writer modelled on YamlWriter.

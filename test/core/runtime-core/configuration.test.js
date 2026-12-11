@@ -91,7 +91,7 @@ test("settings write at startup and afterwards through the registry, which holds
     category: SettingCategory.DEBUGGING,
     applies: SettingApplies.CREATE
   });
-  const registry = TriSettingsRegistrar.getSettings();
+  const registry = blue.settings;
   await initialize(services(), { settings: { configurationTest: 2 } });
   assert.equal(owner.value, 2);
   assert.equal(registry.GetSettingInfo("configurationTest").applies, SettingApplies.CREATE);

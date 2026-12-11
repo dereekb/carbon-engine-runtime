@@ -11,7 +11,8 @@ import assert from "node:assert/strict";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarShadowQuality, Tr2InteriorScene
 } from "../../../npm/dist/character/index.js";
-import { TriSettingsRegistrar, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { blueEnums } from "../../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 
@@ -42,7 +43,7 @@ function Stage()
  */
 function Choose(t, quality)
 {
-    const settings = TriSettingsRegistrar.getSettings();
+    const settings = blue.settings;
     settings.SetValue("characterShadowQuality", quality);
     t.after(() => settings.SetValue("characterShadowQuality", settings.GetDefault("characterShadowQuality")));
 }
@@ -73,7 +74,7 @@ function Scene(t)
 
 test("characterShadowQuality is a registered character setting, Low by default", () =>
 {
-    const settings = TriSettingsRegistrar.getSettings();
+    const settings = blue.settings;
     const info = settings.GetSettingInfo("characterShadowQuality");
     assert.equal(info.carbon, false);
     assert.equal(info.category, "characters");

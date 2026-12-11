@@ -1,7 +1,6 @@
 import { after, beforeEach, afterEach } from "node:test";
 import { cjs, DefaultConfiguration } from "../../npm/dist/core/index.js";
 import { CopyConfiguration } from "../../npm/dist/core/configurationValues.js";
-import { TriSettingsRegistrar } from "../../npm/dist/trinity/core/TriSettingsRegistrar.js";
 import { blue, BlueOS, BluePaths } from "../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
 
@@ -24,7 +23,6 @@ export async function configureResourceManager(resMan, configuration = {})
   blue.resMan = resMan;
   blue.paths = new BluePaths();
   blue.os = new BlueOS();
-  blue.settings = TriSettingsRegistrar.getSettings();
   const requested = CopyConfiguration(DefaultConfiguration);
   for (const [section, entries] of Object.entries(CopyConfiguration(configuration)))
     requested[section] = { ...requested[section], ...entries };

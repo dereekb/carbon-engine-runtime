@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js";
 import { cjs } from "../../../src/core/CjsLibrary.js";
-import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Backend } from "../../../src/global/blueexposure/meta.js";
 
 test("the library's audio and characters come with it, and its backend decides the avatar's sRGB copies", async t =>
 {
-  const settings = TriSettingsRegistrar.getSettings();
+  const settings = blue.settings;
   // The library creates its audio and character roots (rulings 2026-12-05, #6 and #8), so their classes and
   // settings register with it.
   assert.notEqual(blue.classes.GetClassRegistration("AudEmitter"), null);

@@ -3,7 +3,7 @@ import test from "node:test";
 import { BlueCallbackMan, BeCallbackMan } from "../../src/blue/services/BlueCallbackMan.js";
 import { BlueOS } from "../../src/blue/services/BlueOS.js";
 import { getSettings } from "../../src/global/blueexposure/meta.js";
-import { CjsSettings } from "../../src/trinity/core/CjsSettings.js";
+import { CjsSettings } from "../../src/blue/services/CjsSettings.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 BlueClasses.initialize();
 function configure(t, values)

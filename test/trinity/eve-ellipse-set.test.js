@@ -10,8 +10,9 @@ import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {
   EveChildUpdateParams, EveEllipseDefinition, EveEllipseSet, EveUpdateContext, Tr2Effect, Tr2EffectStateManager, Tr2Lod,
-  TriSettingsRegistrar, Tr2RenderContext_GetMainThreadRenderContext
+  Tr2RenderContext_GetMainThreadRenderContext
 } from "../../npm/dist/trinity/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
@@ -361,7 +362,7 @@ test("__init__ creates the configured ribbon effect only for a set without one",
     EveEllipseSet.ellipseRibbonEffectPath = prior;
   });
 
-  const settings = TriSettingsRegistrar.getSettings();
+  const settings = blue.settings;
   assert.equal(settings.FindSetting("ellipseRibbonEffectPath").owner, EveEllipseSet, "TRI_REGISTER_SETTING( \"ellipseRibbonEffectPath\" ), cpp:67-68");
   assert.equal(settings.GetSettingInfo("ellipseRibbonEffectPath").carbon, true);
 

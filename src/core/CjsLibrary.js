@@ -6,7 +6,6 @@ import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.
 import { CjsLibraryBackend } from "./CjsLibraryBackend.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
-import { TriSettingsRegistrar } from "../trinity/core/TriSettingsRegistrar.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, CjsTriDeviceResources, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
@@ -75,6 +74,16 @@ export class CjsLibrary
   _settingsTicker = new CjsLibrarySettingsTicker(this);
 
   /**
+   * The engine's settings, Blue's (`blue.settings`): `cjs.settings.SetValue(name, value)`, `cjs.settings.GetValue(name)`.
+   *
+   * @returns {import("../blue/services/CjsSettings.js").CjsSettings} The settings.
+   */
+  get settings()
+  {
+    return blue.settings;
+  }
+
+  /**
    * Selects and acquires one backend, as Initialize does, and stages its effect policy; Initialize joins this
    * acquisition. Runs before Initialize, because effects are committed at startup. Ours: Carbon's client builds
    * its device itself.
@@ -107,7 +116,6 @@ export class CjsLibrary
   async Initialize({ configuration = {}, ...options } = {})
   {
     const configured = await this.backend.Acquire({ ...options, configuration: RequestedConfiguration(configuration) });
-    blue.settings = TriSettingsRegistrar.getSettings();
     this._ApplyConfiguration(configured);
     this.backend.ConfigureTextureLoads(blue.resMan);
     await blue.Initialize();
@@ -217,7 +225,7 @@ export class CjsLibrary
     const forced = FORCED_SETTINGS.get(name);
     if (forced) return unavailable(forced.reason);
     if (name === "audioEnabled") return this.audio.GetEnableAvailability();
-    const { backend } = TriSettingsRegistrar.getSettings().GetSettingInfo(name);
+    const { backend } = blue.settings.GetSettingInfo(name);
     if (this.backend.name !== null && backend !== null && backend !== this.backend.name) return unavailable(`${BACKEND_CATEGORIES[backend]} only`);
     return { available: true, reason: null };
   }
@@ -228,7 +236,7 @@ export class CjsLibrary
    */
   _ApplyForcedSettings()
   {
-    const settings = TriSettingsRegistrar.getSettings();
+    const settings = blue.settings;
     for (const [ name, { value } ] of FORCED_SETTINGS)
       if (settings.FindSetting(name) && settings.GetValue(name) !== value) settings.SetValue(name, value);
   }

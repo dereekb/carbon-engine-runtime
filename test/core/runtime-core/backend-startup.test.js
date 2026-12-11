@@ -286,7 +286,7 @@ test("registered settings negotiate before publication and effects reach their s
     assert.equal(create.mock.calls[0].arguments[1].entry.configuration.deviceDescriptor.requiredFeatures, undefined);
     assert.equal(requests.length, 0, "the probe here is mocked; realization is the backend class's");
     assert.equal(descriptors.length, 0);
-    assert.equal(TriSettingsRegistrar.getSettings().GetValue("webgpuTextureCompressionBC"), false);
+    assert.equal(blue.settings.GetValue("webgpuTextureCompressionBC"), false);
     assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "hi" });
     assert.equal(Tr2EffectRes.GetBackend().target, "webgpu");
     assert.equal(Tr2EffectRes.GetBackend().translator, CjsWebgpuFormat);

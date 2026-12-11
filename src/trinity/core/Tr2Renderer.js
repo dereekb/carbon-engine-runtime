@@ -7,7 +7,6 @@ import { blue } from "#blue";
 import { Tr2Blitter } from "./Tr2Blitter.js";
 import { TriDebugTextRenderer } from "./TriDebugTextRenderer.js";
 import { TriLineSet } from "./line/TriLineSet.js";
-import { TriSettingsRegistrar } from "./TriSettingsRegistrar.js";
 import { Tr2RenderUtils } from "./Tr2RenderUtils.js";
 import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 import { Tr2VariableStore } from "./variable/Tr2VariableStore.js";
@@ -441,14 +440,13 @@ export class Tr2Renderer
    * Carbon GetSettings (Tr2Renderer.cpp:1387-1391): the engine settings every
    * `TRI_REGISTER_SETTING` registers into.
    *
-   * @adapted the registry is held by TriSettingsRegistrar, so classes can
-   *   register without importing the renderer.
-   * @returns {CjsSettings} The renderer's settings.
+   * @adapted the registry is Blue's (`blue.settings`), so classes can register without importing the renderer.
+   * @returns {import("../../blue/services/CjsSettings.js").CjsSettings} The engine's settings.
    * @carbon
    */
   static getSettings()
   {
-    return TriSettingsRegistrar.getSettings();
+    return blue.settings;
   }
 
   /**

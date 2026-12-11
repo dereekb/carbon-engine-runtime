@@ -16,8 +16,7 @@ import {
   Tr2Light,
   Tr2PointLight,
   Tr2SpotLight,
-  Tr2TexturedPointLight,
-  TriSettingsRegistrar
+  Tr2TexturedPointLight
 } from "../../npm/dist/trinity/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -120,7 +119,7 @@ test("scaleLightBrightnessByRadiusDefault is Carbon's setting and every light's 
 {
   assert.ok(TriSettingNames.includes("scaleLightBrightnessByRadiusDefault"));
   assert.equal(Tr2Light.scaleLightBrightnessByRadiusDefault, true);
-  assert.equal(TriSettingsRegistrar.getSettings().FindSetting("scaleLightBrightnessByRadiusDefault").owner, Tr2Light);
+  assert.equal(blue.settings.FindSetting("scaleLightBrightnessByRadiusDefault").owner, Tr2Light);
 });
 
 for (const Light of [ Tr2FactionLight, Tr2PointLight, Tr2SpotLight, Tr2TexturedPointLight ])
