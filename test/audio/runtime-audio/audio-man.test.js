@@ -1437,60 +1437,68 @@ test("CjsAudMan resolves authored switch and blend nodes before media delivery",
     assert.equal(man.Enable([ "ships.bnk" ]), true);
     await SettlePlaybackBanks(man);
 
+    // Each node is found by what made it: the emitter's gain by its registration, which feeds its panner, and each
+    // post's gains in the order that post made them. Enable's own gains, music's included, come before.
+    const beforeEmitter = context.gains.length;
     const emitter = man.CreateEmitter();
+    const [ emitterGain ] = context.gains.slice(beforeEmitter);
 
     emitter.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], [ 0, 0, 0 ]);
     emitter.Wake();
     assert.equal(emitter.SetSwitch("ship_size", "large"), true);
+    const firstPost = context.gains.length;
     assert.ok(emitter.SendEvent("weapon_fire") > 0);
 
     await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
 
+    const first = context.gains.slice(firstPost);
     assert.deepEqual(reads.sort(), [ "prepared:777", "prepared:778" ]);
     assert.equal(context.sources.length, 2);
     assert.equal(context.sources.every(source => source.started), true);
     assert.equal(
-        context.gains[4].connectedTo,
-        context.gains[5],
+        first[0].connectedTo,
+        first[1],
         "the authored 3D leaf retains its live control gain",
     );
     assert.equal(
-        context.gains[5].connectedTo,
-        context.gains[3],
+        first[1].connectedTo,
+        emitterGain,
         "the authored 3D leaf's Stop envelope routes through the panner",
     );
     assert.equal(
-        context.gains[6].connectedTo,
-        context.gains[7],
+        first[2].connectedTo,
+        first[3],
         "the 2D sibling retains its live control gain",
     );
     assert.equal(
-        context.gains[7].connectedTo,
-        context.gains[8],
+        first[3].connectedTo,
+        first[4],
         "the 2D sibling's Stop envelope routes through the flat gain",
     );
     // The flat gain feeds the SFX bus through the emitter level analyser.
-    assert.equal(context.gains[8].connectedTo.connectedTo, context.gains[1]);
+    assert.equal(first[4].connectedTo.connectedTo, man.backend.sfxGain);
 
     missingLayer = true;
     assert.equal(man.ReleaseMedia(778), 1);
+    const secondPost = context.gains.length;
     assert.ok(emitter.SendEvent("weapon_fire") > 0);
     await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
+    const second = context.gains.slice(secondPost);
     assert.equal(
         context.sources.length,
         3,
         "a playable blend layer survives one unavailable sibling",
     );
     assert.equal(
-        context.gains[9].connectedTo,
-        context.gains[10],
+        second[0].connectedTo,
+        second[1],
         "the surviving layer keeps its independent Stop envelope",
     );
     assert.equal(
-        context.gains[10].connectedTo,
-        context.gains[3],
+        second[1].connectedTo,
+        emitterGain,
         "the surviving layer retains its own authored spatial route",
     );
     man.Dispose();
@@ -1713,6 +1721,8 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
     assert.equal(emitter.SetRTPC("delay", 0.25), true);
     assert.equal(emitter.SetRTPC("load", 0), true);
     assert.equal(emitter.SetRTPC("speed", 0), true);
+    // The post's first gain is its leaf's live control gain.
+    const post = context.gains.length;
     assert.ok(emitter.SendEvent("engine_play") > 0);
 
     await new Promise(resolve => setImmediate(resolve));
@@ -1726,7 +1736,7 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
 
     assert.equal(context.sources.length, 1);
     assert.equal(context.sources[0].playbackRate.value, 2);
-    assert.equal(context.gains[4].gain.value, 0.5);
+    assert.equal(context.gains[post].gain.value, 0.5);
     assert.equal(
         context.sources[0].startedAt,
         0.25,
@@ -2418,10 +2428,14 @@ test("document-free audio setting waits for a gesture and enables once", async t
     const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
     const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userActivation: { hasBeenActive: false } } });
+    // GetEnableAvailability needs Web Audio, which Node lacks; the case runs as a browser would.
+    const previousAudioContext = globalThis.AudioContext;
+    globalThis.AudioContext = class {};
     CjsAudMan.audioEnabled = true;
     t.after(() => {
         man.Shutdown();
         CjsAudMan.audioEnabled = false;
+        globalThis.AudioContext = previousAudioContext;
         if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
         else delete globalThis.navigator;
     });
@@ -2465,10 +2479,14 @@ test("saved-on startup after prior activation waits for plain metadata without l
     const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
     const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userActivation: { hasBeenActive: true } } });
+    // GetEnableAvailability needs Web Audio, which Node lacks; the case runs as a browser would.
+    const previousAudioContext = globalThis.AudioContext;
+    globalThis.AudioContext = class {};
     CjsAudMan.audioEnabled = true;
     t.after(() => {
         man.Shutdown();
         CjsAudMan.audioEnabled = false;
+        globalThis.AudioContext = previousAudioContext;
         if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
         else delete globalThis.navigator;
     });
