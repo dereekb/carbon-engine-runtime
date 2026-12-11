@@ -84,14 +84,20 @@ has a reachable playable ancestor is refused before route installation.
 Already-supported parentless direct Sounds retain their original scalar conversion.
 Continuous Random/Sequence supports forward, per-object playback with
 `resetPlaylistEachPlay=true`, no loop-count modulation, and either completion
-advancement or a fixed nonnegative delay after the whole batch ends. Each post
+advancement, a fixed nonnegative delay after the whole batch ends, or fixed
+Trigger Rate intervals with overlapping batches. Trigger Rate uses the existing
+render clock: a late tick issues one batch and rebases its next deadline; a zero
+interval issues at most one batch per render call. Each post
 captures its node table; later posts cannot replace its continuation data. Mixed
 direct and container actions keep authored order and existing program identities.
-Nested Continuous containers, reverse traversal, reset=false, Crossfade, Trigger
-Rate and randomized transition delays remain refused on this bank route.
+Nested Continuous containers, reverse traversal, reset=false, Crossfade and
+randomized transition delays remain refused on this bank route.
 Unloading or replacing a dependency prevents its next batch from selecting or
 publishing; already playing voices finish on their existing routes. Stop and Term
-use the existing slot controllers without cancelling shared resource acquisition.
+use the existing slot and batch controllers without cancelling shared resource
+acquisition. Trigger Rate batches retain their own signals and identities when
+decoding completes out of order; acquisition failure ends future cadence while
+already published tails keep their existing lifetime.
 The route also supports
 root Audio Bus Volume RTPCs and immediate Bus Volume States. STMG supplies
 parameter defaults and default/directed State transition durations; it does not

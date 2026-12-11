@@ -1985,7 +1985,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Captures a complete Play closure before resolving step containers through the existing selector.
-     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch, reset-on-post completion/fixed-delay Random/Sequence and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
+     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch, reset-on-post completion/fixed-delay/Trigger Rate Random/Sequence and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
      * @param {number} eventID Typed event ID.
      * @param {object} [controls] Existing posting-object controls.
      * @returns {object} Voice selections and the exact bank registrations they depend on.
@@ -6400,7 +6400,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Loads one Trigger Rate child without serializing the authored clock. */
+    /**
+     * Loads one Trigger Rate child without serializing the authored clock.
+     * @adapted Bank batches reuse the existing resource loader and captured batch signal; prepared callback dispatch remains unchanged.
+     * @param {number} playingID Owning post identity.
+     * @param {object} record Existing playing record.
+     * @param {object} slot Existing overlapping program slot.
+     * @param {number} boundaryContextTime Current authored clock boundary.
+     * @returns {void}
+     */
     _AdvanceTriggerRateSlot(
         playingID,
         record,
@@ -6422,7 +6430,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            program = this._continueSfxProgram?.(
+            if (record.bankPlan)
+            {
+                this._CheckBankPlan(record.bankPlan, record.controller.signal);
+                program = this._bankSfxEngine.ContinueProgram(
+                    slot.continuation,
+                    record.sfxControls,
+                );
+            }
+            else program = this._continueSfxProgram?.(
                 slot.continuation,
                 record.sfxControls,
             ) ?? [];
@@ -6543,7 +6559,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
 
-        Promise.resolve().then(() => this._loadBuffer(
+        Promise.resolve().then(() => record.bankPlan
+            ? this._LoadBankEvent(record.eventID, batch.controller.signal, record.bankPlan, program)
+            : this._loadBuffer(
                 record.eventID,
                 record.eventName,
                 record.sfxControls,
@@ -6559,6 +6577,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
+            if (record.bankPlan) this._CheckBankPlan(record.bankPlan, batch.controller.signal);
             const descriptors = NormalizeVoiceDescriptors(
                 result,
                 () => !!this._isLoop(record.eventName),

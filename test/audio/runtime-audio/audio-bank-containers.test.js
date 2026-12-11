@@ -823,7 +823,7 @@ test("infinite completion traversal stops once and reset=true starts a new playl
 });
 for(const [label,options] of [
     ["reset disabled",{flags:8}], ["crossfade",{flags:10,transitionMode:1}],
-    ["trigger rate",{flags:10,transitionMode:5,transitionMs:100}], ["reverse",{flags:14}],
+    ["trigger rate modulation",{flags:10,transitionMode:5,transitionMs:100,transitionMin:1}], ["reverse",{flags:14}],
     ["loop modulation",{flags:10,loopMin:1}], ["delay modulation",{flags:10,transitionMode:3,transitionMin:1}],
     ["negative delay",{flags:10,transitionMode:3,transitionMs:-1}], ["large loop count",{flags:10,loopCount:32768}],
 ])test(`bank Continuous ${label} refuses before graph publication`,async t=>
@@ -948,4 +948,212 @@ test("Term settles pending Continuous media without publishing or aborting share
     for(let n=0;n<5;n++)await new Promise(r=>setImmediate(r));
     assert.equal(ctx.sources.length,1);assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
     assert.ok(calls.every(c=>!c.signal?.aborted));
+});
+
+
+function triggerFiles(options={})
+{
+    const bodies=files({children:[20,21,22],flags:10,transitionMode:5,transitionMs:100,...options});
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),entry(2,21,sound(201,{parent:30})),
+        entry(2,22,sound(202,{parent:30}))],[200,201,202]);
+    return bodies;
+}
+
+test("normal bank Trigger Rate overlaps finite batches and completes after all tails",async t=>
+{
+    const {backend,ctx,plan}=await fixture(t,{bodies:triggerFiles()});let finished=0;
+    assert.equal(plan().program[0].continuations[0].advance,"trigger-rate");
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"trigger");
+    const record=await layerSettle(backend,id);
+    ctx.currentTime=0.1;backend.RenderAudio();await waitForSources(ctx,2);
+    ctx.currentTime=0.2;backend.RenderAudio();await waitForSources(ctx,3);
+    assert.deepEqual(record.voices.map(v=>v.programBatchId),["0:c0:b0","0:c0:b1","0:c0:b2"]);
+    assert.equal(ctx.sources[0].stops,0);assert.equal(finished,0);
+    ctx.currentTime=2;ctx.sources[0].onended();ctx.sources[2].onended();
+    assert.equal(finished,0);ctx.sources[1].onended();await new Promise(r=>setImmediate(r));
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+test("zero bank Trigger Rate interval issues only one batch per render",async t=>
+{
+    const {backend,ctx,plan}=await fixture(t,{bodies:triggerFiles({loopCount:0,transitionMs:0})});let finished=0;
+    assert.equal(plan().program[0].continuations[0].delayMs,0);
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"zero_trigger");
+    const record=await layerSettle(backend,id);assert.equal(ctx.sources.length,1);
+    backend.RenderAudio();assert.equal(record.programSlots.get("0:c0").batches.size,2);await waitForSources(ctx,2);
+    await new Promise(r=>setImmediate(r));assert.equal(ctx.sources.length,2);
+    backend.RenderAudio();assert.equal(record.programSlots.get("0:c0").batches.size,3);await waitForSources(ctx,3);
+    backend.ExecuteActionOnPlayingID("stop",id,0);assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+
+async function waitForTrigger(predicate)
+{
+    for(let n=0;n<40&&!predicate();n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(predicate(),true);
+}
+
+test("mixed Trigger batches retain action prefixes and independent signals when decode resolves backwards",async t=>
+{
+    const bodies=triggerFiles();
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[3,...[11,13,15].flatMap(u32)]),
+        ...[23,30,24].map((id,i)=>entry(3,[11,13,15][i],[3,4,...u32(id),0,0,0,4,...u32(0),...u32(0)]))]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),entry(2,21,sound(201,{parent:30})),
+        entry(2,22,sound(202,{parent:30})),entry(2,23,sound(203,{props:[[1,3600]]})),entry(2,24,sound(204))],[200,201,202,203,204]);
+    const {backend,ctx}=await fixture(t,{bodies});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"mixed_trigger");
+    const record=await layerSettle(backend,id);assert.equal(record.voices[0].playbackRate,8);
+    const pending=[],signals=[];t.after(()=>pending.forEach(p=>p.release()));
+    ctx.decodeAudioData=()=>new Promise(resolve=>pending.push({release:()=>resolve({duration:1,sampleRate:48000,numberOfChannels:1})}));
+    const original=backend._LoadBankEvent;
+    backend._LoadBankEvent=function(...args){signals.push(args[1]);return original.apply(this,args);};
+    ctx.currentTime=0.1;backend.RenderAudio();ctx.currentTime=0.2;backend.RenderAudio();
+    await waitForTrigger(()=>pending.length===2);
+    const slot=record.programSlots.get("1:c0");
+    assert.notEqual(signals[0],signals[1]);
+    assert.equal(signals[0],slot.batches.get("1:c0:b1").controller.signal);
+    assert.equal(signals[1],slot.batches.get("1:c0:b2").controller.signal);
+    pending[1].release();await waitForSources(ctx,4);pending[0].release();await waitForSources(ctx,5);
+    assert.deepEqual(record.voices.map(v=>v.programSlotId),["0:0","1:c0","2:0","1:c0","1:c0"]);
+    assert.deepEqual(record.voices.slice(3).map(v=>v.programBatchId),["1:c0:b2","1:c0:b1"]);
+    assert.ok(signals.every(signal=>!signal.aborted));assert.equal(finished,0);
+    ctx.currentTime=3;for(const source of [...ctx.sources])source.onended();
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+test("late Trigger pump advances once and rebases the next deadline without catch-up",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:triggerFiles({loopCount:0})});
+    const record=await layerSettle(backend,layerPost(backend));
+    ctx.currentTime=10;backend.RenderAudio();await waitForSources(ctx,2);
+    const slot=record.programSlots.get("0:c0");assert.equal(slot.nextTriggerContextTime,10.1);
+    backend.RenderAudio();await new Promise(r=>setImmediate(r));assert.equal(ctx.sources.length,2);
+    ctx.currentTime=10.1;backend.RenderAudio();await waitForSources(ctx,3);
+});
+
+for(const bankName of ["Common.bnk","Container.bnk","Media.bnk"])
+for(const replace of [false,true])
+test(`Trigger ${bankName} ${replace?"replacement":"unload"} rejects next selection and preserves published tail`,async t=>
+{
+    const {backend,ctx,load}=await fixture(t,{bodies:triggerFiles()});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"invalidated_trigger");
+    const record=await layerSettle(backend,id),slot=record.programSlots.get("0:c0"),token=slot.continuation;
+    const cursor=token.sequencePosition;backend.UnloadBank(bankName);if(replace)await load(bankName);
+    ctx.currentTime=0.1;backend.RenderAudio();await new Promise(r=>setImmediate(r));
+    assert.equal(token.sequencePosition,cursor);assert.equal(ctx.sources.length,1);assert.equal(ctx.sources[0].stops,0);
+    assert.equal(slot.nextTriggerContextTime,null);assert.equal(finished,0);
+    ctx.currentTime=2;ctx.sources[0].onended();assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+test("Trigger authored-default bank is a continuation dependency without seeding controls",async t=>
+{
+    const bodies=triggerFiles({children:[32,22]});
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({children:[32,22],flags:10,transitionMode:5,transitionMs:100})),entry(9,32,layer())]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:32})),entry(2,21,sound(201,{parent:32})),entry(2,22,sound(202,{parent:30}))],[200,201,202]);
+    bodies["/audio/settings.bnk"]=Uint8Array.from([...header,...layerSettings()]);
+    const {backend,ctx,load}=await fixture(t,{bodies});await load("Settings.bnk");
+    const record=await layerSettle(backend,layerPost(backend));
+    assert.deepEqual(record.voices.map(v=>v.gain.gain.value),[0.75,0.25]);
+    assert.equal(backend._globalRtpcValues.size,0);backend.UnloadBank("Settings.bnk");
+    ctx.currentTime=0.1;backend.RenderAudio();assert.equal(ctx.sources.length,2);
+    assert.equal(record.programSlots.get("0:c0").continuation,null);
+    assert.ok(ctx.sources.every(source=>source.stops===0));
+});
+
+for(const action of ["replace","stop","term"])
+test(`Trigger pending decode cannot publish after ${action}`,async t=>
+{
+    const {backend,ctx,load,calls}=await fixture(t,{bodies:triggerFiles()});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"pending_trigger");
+    const record=await layerSettle(backend,id);
+    let release;const gate=new Promise(r=>release=r);t.after(()=>release());let entered=false;
+    ctx.decodeAudioData=async()=>{entered=true;await gate;return {duration:1,sampleRate:48000,numberOfChannels:1};};
+    ctx.currentTime=0.1;backend.RenderAudio();await waitForTrigger(()=>entered);
+    if(action==="replace"){backend.UnloadBank("Container.bnk");await load("Container.bnk");}
+    else if(action==="stop")backend.ExecuteActionOnPlayingID("stop",id,0);
+    else backend.Term();
+    release();for(let n=0;n<8;n++)await new Promise(r=>setImmediate(r));
+    assert.equal(ctx.sources.length,1);assert.ok(calls.every(c=>!c.signal?.aborted));
+    if(action==="replace"){
+        assert.equal(ctx.sources[0].stops,0);assert.equal(finished,0);ctx.currentTime=2;ctx.sources[0].onended();
+    }
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+    if(action==="term"){
+        assert.equal(record.stopped,true);
+        assert.ok([...record.programSlots.values()].every(slot=>[...slot.batches.values()].every(batch=>batch.controller.signal.aborted)));
+    }
+    else assert.ok([...record.programSlots.values()].every(slot=>[...slot.batches.values()].every(batch=>batch.state!=="loading")));
+});
+
+test("Trigger rejects registration change between loader return and source publication",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:triggerFiles()});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"settled_trigger");await layerSettle(backend,id);
+    const original=backend._LoadBankEvent;
+    backend._LoadBankEvent=async function(...args){const result=await original.apply(this,args);this.UnloadBank("Container.bnk");return result;};
+    ctx.currentTime=0.1;backend.RenderAudio();
+    for(let n=0;n<10;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(ctx.sources.length,1);assert.equal(ctx.sources[0].stops,0);assert.equal(finished,0);
+    ctx.sources[0].onended();assert.equal(finished,1);
+});
+
+test("Trigger published future-start voice survives unload while pending cadence is invalidated",async t=>
+{
+    const bodies=triggerFiles();
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),
+        entry(2,21,sound(201,{parent:30,props:[[34,2]]})),entry(2,22,sound(202,{parent:30}))],[200,201,202]);
+    const {backend,ctx}=await fixture(t,{bodies});
+    const record=await layerSettle(backend,layerPost(backend));
+    ctx.currentTime=0.1;backend.RenderAudio();await waitForSources(ctx,2);
+    assert.equal(record.voices[1].startContextTime,2.1);assert.equal(ctx.sources[1].started,true);
+    backend.UnloadBank("Container.bnk");ctx.currentTime=record.programSlots.get("0:c0").nextTriggerContextTime;
+    backend.RenderAudio();assert.equal(ctx.sources.length,2);assert.equal(ctx.sources[1].stops,0);
+});
+
+test("Trigger object reuse invalidates the old token without stopping its tail",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:triggerFiles()});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"retired_trigger");await layerSettle(backend,id);
+    backend.UnregisterGameObj(7);backend.RegisterGameObj(7);ctx.currentTime=0.1;backend.RenderAudio();
+    assert.equal(ctx.sources.length,1);assert.equal(ctx.sources[0].stops,0);
+    ctx.currentTime=2;ctx.sources[0].onended();assert.equal(finished,1);
+});
+
+test("stopping one pending Trigger post leaves the other record and shared resource loads alive",async t=>
+{
+    const {backend,ctx,calls}=await fixture(t,{bodies:triggerFiles()});backend.RegisterGameObj(8);
+    const finished=[],post=obj=>backend.PostEvent(10,obj,0,{EventFinishedCallback(id){finished.push(id);}},"separate_trigger");
+    const a=post(7);await layerSettle(backend,a);const b=post(8);await layerSettle(backend,b);
+    const pending=[];t.after(()=>pending.forEach(resolve=>resolve({duration:1,sampleRate:48000,numberOfChannels:1})));
+    ctx.decodeAudioData=()=>new Promise(resolve=>pending.push(resolve));ctx.currentTime=0.1;backend.RenderAudio();
+    await waitForTrigger(()=>pending.length===2);backend.ExecuteActionOnPlayingID("stop",a,0);
+    for(const resolve of pending)resolve({duration:1,sampleRate:48000,numberOfChannels:1});await waitForSources(ctx,3);
+    assert.deepEqual(finished,[a]);assert.equal(backend._playing.has(b),true);
+    assert.equal(ctx.sources[1].stops,0);assert.ok(calls.every(c=>!c.signal?.aborted));
+});
+
+test("empty Trigger child consumes one deadline and preserves later cadence without a busy loop",async t=>
+{
+    const bodies=triggerFiles({children:[20,32,21]});
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({children:[20,32,21],flags:10,transitionMode:5,transitionMs:100})),
+        entry(6,32,switchNode({children:[],assignments:[],group:0,defaultValue:0,parent:30}))]);
+    const {backend,ctx}=await fixture(t,{bodies});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"silent_trigger");
+    const record=await layerSettle(backend,id);
+    ctx.currentTime=0.1;backend.RenderAudio();assert.equal(ctx.sources.length,1);
+    assert.equal(record.programSlots.get("0:c0").nextTriggerContextTime,0.2);
+    backend.RenderAudio();assert.equal(ctx.sources.length,1);
+    ctx.currentTime=0.2;backend.RenderAudio();await waitForSources(ctx,2);
+    ctx.currentTime=2;ctx.sources.forEach(source=>source.onended());assert.equal(finished,1);
+});
+
+test("Trigger read failure cancels pending cadence while its prior tail finishes once",async t=>
+{
+    const {backend,ctx,bodies}=await fixture(t,{bodies:triggerFiles()});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"failed_trigger");
+    const record=await layerSettle(backend,id);delete bodies["/audio/media.bnk"];
+    ctx.currentTime=0.1;backend.RenderAudio();
+    await waitForTrigger(()=>record.programSlots.get("0:c0").continuation===null);
+    assert.equal(ctx.sources.length,1);assert.equal(ctx.sources[0].stops,0);assert.equal(finished,0);
+    ctx.currentTime=2;ctx.sources[0].onended();assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
 });

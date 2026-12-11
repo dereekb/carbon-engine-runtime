@@ -45,7 +45,7 @@ export function sfxContainerEdges(source)
  * Unknown processing is refused before selection; no encoded data is retained.
  * Nonzero ancestry must agree with traversal. Fully unparented children inherit
  * through their declared container edge; direct roots cannot skip a reachable parent.
- * Continuous Random/Sequence admits only reset-on-post completion/fixed-delay
+ * Continuous Random/Sequence admits reset-on-post completion, fixed-delay or Trigger Rate
  * playback with no nested Continuous child or loop/transition modulation.
  * @param {Map<number,object>} entries Typed entry, NodeBase and parsed node facts.
  * @param {Set<number>} playable IDs reachable through the selected Play roots.
@@ -123,15 +123,15 @@ export function createBankSfxNodes(entries, playable, roots, parameters = new Ma
             if (!children.length) throw new Error(`Empty loaded bank container ${id}`);
             if (source.continuous && (!source.resetPlaylistEachPlay || source.loopModMin !== 0
                 || source.loopModMax !== 0 || source.loopCount > 32767
-                || (source.transitionMode !== 0 && source.transitionMode !== 3)
-                || (source.transitionMode === 3 && (source.transitionTime < 0
+                || (source.transitionMode !== 0 && source.transitionMode !== 3 && source.transitionMode !== 5)
+                || (source.transitionMode !== 0 && (source.transitionTime < 0
                     || source.transitionTimeModMin !== 0 || source.transitionTimeModMax !== 0))))
                 throw new Error(`Unsupported loaded bank Continuous container ${id}`);
             node = {type:source.type,scope:source.continuous?"object":source.global?"global":"object",children,
                 ...(source.type === "random" ? {mode:source.randomMode===1?"shuffle":"random",avoidRepeat:source.avoidRepeatCount} : {}),
                 ...(source.continuous ? {continuous:{loopCount:source.loopCount,
-                    transition:source.transitionMode===3?"delay":"disabled",resetPlaylistEachPlay:true,
-                    ...(source.transitionMode===3?{transitionMs:source.transitionTime}:{})}} : {})};
+                    transition:source.transitionMode===5?"trigger-rate":source.transitionMode===3?"delay":"disabled",resetPlaylistEachPlay:true,
+                    ...(source.transitionMode!==0?{transitionMs:source.transitionTime}:{})}} : {})};
         }
         // Playable parents contribute during traversal; hierarchy-only parents
         // contribute here. Applying the entire ancestry to every leaf doubles it.

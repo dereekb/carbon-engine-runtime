@@ -12522,3 +12522,25 @@ test("prepared throwing continuation retains its prior ended-slot behavior",asyn
   assert.equal(slot.state,"ended");assert.equal(slot.continuation,token);assert.equal(slot.exhausted,false);
   assert.equal(context.sources.length,1);backend.Term();
 });
+
+
+test("prepared Trigger Rate retains callbacks and overlapping tails without bank or speculative dispatch",async () =>
+{
+  const token={};let advances=0,loads=0;
+  const play=batch=>[{kind:"play",actionIndex:0,selections:[{
+    mediaID:"100",actionIndex:0,leafIndex:0,programSlotId:"0:prepared",programBatchId:`0:prepared:b${batch}`,
+  }],continuations:[{programSlotId:"0:prepared",programBatchId:`0:prepared:b${batch}`,token,
+    advance:"trigger-rate",delayMs:100,doneAfterBatch:batch===1}]}];
+  const {backend,context,emitter,finished}=Harness({
+    resolveSfxProgram:()=>play(0),continueSfxProgram:value=>{assert.equal(value,token);return play(++advances);},
+    prepareSfxProgram:()=>assert.fail("Trigger Rate must not speculate"),
+    loadBuffer:async (_id,_name,_controls,program)=>{loads++;return ProgramVoiceResult(program);},
+  });
+  backend._LoadBankEvent=()=>assert.fail("prepared acquisition must stay with its callback");
+  const id=backend.PostEvent(7,1,0,emitter,"prepared_trigger");await tick();
+  context.currentTime=0.1;backend.RenderAudio();await tick();await tick();
+  assert.equal(context.sources.length,2);assert.equal(advances,1);assert.equal(loads,2);
+  assert.equal(context.sources[0].stoppedAt,null);assert.deepEqual(finished,[]);
+  context.currentTime=2;context.sources[1].onended();assert.deepEqual(finished,[]);
+  context.sources[0].onended();assert.deepEqual(finished,[id]);backend.Term();
+});
