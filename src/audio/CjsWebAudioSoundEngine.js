@@ -719,6 +719,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             loading: false,
             posting: true,
             sfxControls: null,
+            bankPlan: null,
         };
         this._playing.set(playingID, record);
 
@@ -743,6 +744,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             if (bankEvent)
             {
                 bankPlan = this._ResolveBankVoices(eventID, controls);
+                record.bankPlan = bankPlan;
+                if (bankPlan.hasContinuations)
+                    resolvedProgram = this._InstallSfxProgram(playingID, record, bankPlan.program);
             }
             else if (this._resolveSfxProgram)
             {
@@ -783,7 +787,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
 
             record.loading = true;
-            if (bankPlan) return this._LoadBankEvent(eventID, controls.signal, bankPlan);
+            if (bankPlan) return this._LoadBankEvent(eventID, controls.signal, bankPlan, resolvedProgram);
             return this._loadBuffer(
                 eventID,
                 eventName,
@@ -816,6 +820,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 }
                 result = { voices: [] };
             }
+
+            if (record.bankPlan) this._CheckBankPlan(record.bankPlan, controller.signal);
 
             const descriptors = NormalizeVoiceDescriptors(
                 result,
@@ -1979,7 +1985,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Captures a complete Play closure before resolving step containers through the existing selector.
-     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
+     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch, reset-on-post completion/fixed-delay Random/Sequence and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
      * @param {number} eventID Typed event ID.
      * @param {object} [controls] Existing posting-object controls.
      * @returns {object} Voice selections and the exact bank registrations they depend on.
@@ -2147,42 +2153,96 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return fact.entry.type === 2 && fact.base.directParentId === 0;
         });
         const selectorRoots = roots.filter((_, index) => !direct[index]);
-        Object.assign(this._bankSfxGraph,{events:{[eventID]:selectorRoots},programs:{},nodes});
+        const authoredIndices = roots.flatMap((_, index) => direct[index] ? [] : [index]);
+        Object.assign(this._bankSfxGraph,{events:{},programs:{[eventID]:selectorRoots.map(child=>({kind:"play",child}))},nodes});
         const resolved = selectorRoots.length
             ? this._bankSfxEngine.ResolveProgram(String(eventID),controls) : [];
-        let selectedIndex = 0;
-        const voices = roots.flatMap((root, actionIndex) =>
+        for (const operation of resolved)
         {
-            if (direct[actionIndex])
+            const actionIndex = authoredIndices[operation.actionIndex];
+            const rebase = value => value === undefined ? undefined : `${actionIndex}${value.slice(value.indexOf(":"))}`;
+            operation.actionIndex = actionIndex;
+            for (const selection of operation.selections)
             {
-                const source = selections.find(value=>value.nodeId===root.nodeId);
-                const fact = entries.get(Number(root.nodeId));
-                return [{resource:source.resource,mediaID:source.mediaID,descriptor:{
-                    ...source.descriptor,
-                    ...createDirectBankSoundDescriptor(fact.base,actions[actionIndex]),
-                }}];
-            }
-            return resolved[selectedIndex++].selections.map(selection=>
-            {
-                // Filtered roots preserve relative selection order; restore the
-                // actual event index without copying its authored-pitch identity.
                 selection.actionIndex = actionIndex;
-                const source = selections.find(value=>value.nodeId===selection.busRouteNodeId);
-                if (selection.gainCurves.length)
-                    return {resource:source.resource,mediaID:source.mediaID,descriptor:source.descriptor,leaf:selection};
-                const descriptor = {...source.descriptor,
-                    actionIndex:selection.actionIndex,matchIds:selection.matchIds,spatial:selection.spatial,
-                    gain:this._bankSfxEngine.EvaluateGain(selection,controls,0),
-                    playbackRate:this._bankSfxEngine.EvaluatePlaybackRate(selection,controls,0),
-                    ...(selection.lowPass===undefined?{}:{lowPass:this._bankSfxEngine.EvaluateLowPass(selection,controls)}),
-                    ...(selection.highPass===undefined?{}:{highPass:this._bankSfxEngine.EvaluateHighPass(selection,controls)}),
-                    delayMs:selection.delayMs??0,fadeInMs:selection.fadeInMs??0,fadeCurve:selection.fadeCurve,
-                    ...(selection.loop===undefined?{}:{loop:selection.loop}),
-                    ...(selection.playCount===undefined?{}:{playCount:selection.playCount})};
-                return {resource:source.resource,mediaID:source.mediaID,descriptor};
-            });
+                if (selection.programSlotId !== undefined) selection.programSlotId = rebase(selection.programSlotId);
+                if (selection.programBatchId !== undefined) selection.programBatchId = rebase(selection.programBatchId);
+            }
+            for (const continuation of operation.continuations ?? [])
+            {
+                continuation.programSlotId = rebase(continuation.programSlotId);
+                continuation.programBatchId = rebase(continuation.programBatchId);
+                continuation.token.actionIndex = actionIndex;
+                continuation.token.programSlotId = continuation.programSlotId;
+            }
+        }
+        const directDescriptors = roots.map((root,index) => direct[index]
+            ? createDirectBankSoundDescriptor(entries.get(Number(root.nodeId)).base,actions[index]) : null);
+        let selectedIndex = 0;
+        const program = roots.map((root, actionIndex) =>
+        {
+            if (!direct[actionIndex]) return resolved[selectedIndex++];
+            const source = selections.find(value=>value.nodeId===root.nodeId);
+            return {kind:"play",actionIndex,selections:[{...source.descriptor,...directDescriptors[actionIndex],
+                actionIndex,leafIndex:0,busRouteNodeId:root.nodeId,matchIds:[root.nodeId]}]};
         });
-        return { selections:voices, banks, controls };
+        const hasContinuations = program.some(operation=>operation.continuations?.length);
+        const plan = {sources:selections,program,banks,controls,directDescriptors,hasContinuations};
+        plan.selections = this._DescribeBankSelections(plan,program);
+        return plan;
+    }
+
+    /**
+     * Describes the selected initial or completion batch using the post's qualified sources.
+     * @param {object} plan Captured bank execution data.
+     * @param {object[]} program Existing ordered Play operations.
+     * @returns {object[]} Member acquisitions and original scalar/live descriptor data.
+     */
+    _DescribeBankSelections(plan, program)
+    {
+        return program.flatMap(operation => operation.selections.map(selection =>
+        {
+            const source = plan.sources.find(value=>value.nodeId===selection.busRouteNodeId);
+            if (!source) throw new Error(`Unqualified loaded bank selection ${selection.busRouteNodeId}`);
+            const identity = plan.hasContinuations ? {
+                actionIndex:selection.actionIndex,leafIndex:selection.leafIndex,
+                programSlotId:selection.programSlotId??`${selection.actionIndex}:${selection.leafIndex}`,
+                ...(selection.programBatchId===undefined?{}:{programBatchId:selection.programBatchId}),
+            } : {};
+            const direct = plan.directDescriptors[selection.actionIndex];
+            if (direct !== null && direct !== undefined)
+                return {resource:source.resource,mediaID:source.mediaID,
+                    descriptor:{...source.descriptor,...direct,...identity}};
+            if (selection.gainCurves.length)
+                return {resource:source.resource,mediaID:source.mediaID,
+                    descriptor:{...source.descriptor,...identity},leaf:selection};
+            const controls = plan.controls;
+            const descriptor = {...source.descriptor,
+                actionIndex:selection.actionIndex,matchIds:selection.matchIds,spatial:selection.spatial,
+                gain:this._bankSfxEngine.EvaluateGain(selection,controls,0),
+                playbackRate:this._bankSfxEngine.EvaluatePlaybackRate(selection,controls,0),
+                ...(selection.lowPass===undefined?{}:{lowPass:this._bankSfxEngine.EvaluateLowPass(selection,controls)}),
+                ...(selection.highPass===undefined?{}:{highPass:this._bankSfxEngine.EvaluateHighPass(selection,controls)}),
+                delayMs:selection.delayMs??0,fadeInMs:selection.fadeInMs??0,fadeCurve:selection.fadeCurve,
+                ...(selection.loop===undefined?{}:{loop:selection.loop}),
+                ...(selection.playCount===undefined?{}:{playCount:selection.playCount}),...identity};
+            return {resource:source.resource,mediaID:source.mediaID,descriptor};
+        }));
+    }
+
+    /**
+     * Validates the same registrations before selection, acquisition and realization.
+     * @param {object} plan Captured exact bank registrations.
+     * @param {AbortSignal|null} signal The owning post or batch signal.
+     * @returns {void}
+     */
+    _CheckBankPlan(plan, signal)
+    {
+        throwIfAborted(signal, "Stopped bank event");
+        for (const [name, bank] of plan.banks)
+        {
+            if (this._bankObjects.get(name) !== bank) throw new Error(`Loaded bank registration changed: ${name}`);
+        }
     }
 
     /**
@@ -2191,20 +2251,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * @param {number} eventID Typed event ID.
      * @param {AbortSignal} signal This playing record's stop signal.
      * @param {object} [plan] Plan captured synchronously when the event was posted.
+     * @param {object[]|null} [program=null] Installed initial or completion-batch operations.
      * @returns {Promise<object>} Decoded voice descriptors in authored order.
      */
-    async _LoadBankEvent(eventID, signal, plan = this._ResolveBankVoices(eventID))
+    async _LoadBankEvent(eventID, signal, plan = this._ResolveBankVoices(eventID), program = null)
     {
-        const current = () =>
-        {
-            throwIfAborted(signal, "Stopped bank event");
-            for (const [name, bank] of plan.banks)
-            {
-                if (this._bankObjects.get(name) !== bank) throw new Error(`Loaded bank registration changed: ${name}`);
-            }
-        };
+        const current = () => this._CheckBankPlan(plan,signal);
         current();
-        const voices = await Promise.all(plan.selections.map(async selection =>
+        const selections = program === null ? plan.selections : this._DescribeBankSelections(plan,program);
+        const voices = await Promise.all(selections.map(async selection =>
         {
             const path = selection.resource.GetFilePath() + `?mediaid=${selection.mediaID}`;
             const member = blue.resMan.GetResource(path, { ex: selection.resource.GetExt() });
@@ -6064,14 +6119,24 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            program = this._continueSfxProgram?.(
+            if (record.bankPlan)
+            {
+                this._CheckBankPlan(record.bankPlan,record.controller.signal);
+                program = this._bankSfxEngine.ContinueProgram(slot.continuation,record.sfxControls);
+            }
+            else program = this._continueSfxProgram?.(
                 slot.continuation,
                 record.sfxControls,
             ) ?? [];
         }
         catch
         {
-            slot.state = "ended";
+            if (record.bankPlan)
+            {
+                this._ExhaustSfxProgramSlot(slot);
+                this._MaybeFinishSfxProgram(playingID,record);
+            }
+            else slot.state = "ended";
             return;
         }
 
@@ -6194,7 +6259,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             slot.currentBatch = overlappingBatch;
         }
 
-        Promise.resolve().then(() => this._loadBuffer(
+        Promise.resolve().then(() => record.bankPlan
+            ? this._LoadBankEvent(record.eventID,slot.controller.signal,record.bankPlan,program)
+            : this._loadBuffer(
                 record.eventID,
                 record.eventName,
                 record.sfxControls,
@@ -6212,6 +6279,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
+            if (record.bankPlan) this._CheckBankPlan(record.bankPlan,slot.controller.signal);
             const descriptors = NormalizeVoiceDescriptors(
                 result,
                 () => !!this._isLoop(record.eventName),

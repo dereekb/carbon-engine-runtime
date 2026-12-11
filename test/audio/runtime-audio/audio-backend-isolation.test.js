@@ -12482,3 +12482,43 @@ test("retired object RTPC aliases read their own snapshot and transition",t=>
   assert.equal(backend.GetRTPCValue(name,1),0.9);
   backend._playing.delete(999);
 });
+
+
+test("prepared completion keeps its callback owner and never enters bank or speculative loading",async () =>
+{
+  const token={};let advances=0,loads=0;
+  const play=()=>[{kind:"play",actionIndex:0,selections:[{
+    mediaID:"100",actionIndex:0,leafIndex:0,programSlotId:"0:prepared",
+  }],continuations:[{programSlotId:"0:prepared",token}]}];
+  const {backend,context,emitter,finished}=Harness({
+    resolveSfxProgram:play,
+    continueSfxProgram:value=>{assert.equal(value,token);return ++advances===1?play():[];},
+    prepareSfxProgram:()=>assert.fail("completion must not speculate"),
+    loadBuffer:async (_id,_name,_controls,program)=>{loads++;return ProgramVoiceResult(program);},
+  });
+  backend._LoadBankEvent=()=>assert.fail("prepared callback must remain its acquisition owner");
+  const id=backend.PostEvent(7,1,0,emitter,"prepared");await tick();
+  assert.equal(backend._playing.get(id).bankPlan,null);
+  context.currentTime=1;context.sources[0].onended();await tick();await tick();
+  assert.equal(context.sources.length,2);assert.equal(loads,2);assert.equal(advances,1);
+  context.currentTime=2;context.sources[1].onended();await tick();
+  assert.equal(advances,2);assert.deepEqual(finished,[id]);assert.equal(backend._playing.has(id),false);
+  backend.Term();
+});
+
+test("prepared throwing continuation retains its prior ended-slot behavior",async () =>
+{
+  const token={};
+  const {backend,context,emitter}=Harness({
+    resolveSfxProgram:()=>[{kind:"play",actionIndex:0,selections:[{
+      mediaID:"100",actionIndex:0,leafIndex:0,programSlotId:"0:prepared",
+    }],continuations:[{programSlotId:"0:prepared",token}]}],
+    continueSfxProgram:()=>{throw new Error("prepared callback failure");},
+    loadBuffer:async (_id,_name,_controls,program)=>ProgramVoiceResult(program),
+  });
+  const id=backend.PostEvent(7,1,0,emitter,"prepared");await tick();
+  const slot=backend._playing.get(id).programSlots.get("0:prepared");
+  context.currentTime=1;context.sources[0].onended();await tick();
+  assert.equal(slot.state,"ended");assert.equal(slot.continuation,token);assert.equal(slot.exhausted,false);
+  assert.equal(context.sources.length,1);backend.Term();
+});

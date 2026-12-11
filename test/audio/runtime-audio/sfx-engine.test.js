@@ -3360,3 +3360,30 @@ test("prepared State-property weight labels survive numeric case matching",()=>
     assert.equal(engine.EvaluateLowPass(selected,controls),25);
     assert.deepEqual(weights,[{state:"danger",weight:1}]);
 });
+
+
+function CapturedContinuousNodes(offset=0)
+{
+    return {1:{type:"sequence",children:[10,11],continuous:{loopCount:2,transition:"disabled",resetPlaylistEachPlay:true}},
+        10:{type:"sound",mediaId:String(100+offset)},11:{type:"sound",mediaId:String(101+offset)}};
+}
+test("Continuous tokens retain their own descendant table after another post replaces the graph",()=>
+{
+    const graph=Graph({play:[1]},CapturedContinuousNodes());
+    const engine=new CjsSfxEngine();engine.Initialize(graph);
+    const controls=SfxControlsWith({gameObjID:7});
+    const a=engine.ResolveProgram("play",controls)[0];assert.equal(a.selections[0].mediaID,"100");
+    graph.nodes=CapturedContinuousNodes(100);
+    const b=engine.ResolveProgram("play",controls)[0];assert.equal(b.selections[0].mediaID,"200");
+    assert.equal(engine.ContinueProgram(a.continuations[0].token,controls)[0].selections[0].mediaID,"101");
+    assert.equal(engine.ContinueProgram(b.continuations[0].token,controls)[0].selections[0].mediaID,"201");
+});
+test("synchronous traversal keeps its captured table across reentrant control callback",()=>
+{
+    const graph=Graph({play:[1]},{1:{type:"switch",group:"mode",cases:{go:2}},2:{type:"sound",mediaId:"100"}});
+    const engine=new CjsSfxEngine();engine.Initialize(graph);
+    const controls=SfxControlsWith({getSwitch:()=>{
+        graph.nodes={1:{type:"switch",group:"mode",cases:{go:2}},2:{type:"sound",mediaId:"999"}};return "go";
+    }});
+    assert.equal(engine.ResolveProgram("play",controls)[0].selections[0].mediaID,"100");
+});

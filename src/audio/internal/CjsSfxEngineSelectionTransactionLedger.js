@@ -180,7 +180,7 @@ export class CjsSfxEngineSelectionTransactionLedger
 
     /**
      * Clears only removed step-container histories, in global and object scopes.
-     * No Continuous reservation or cursor is owned by the step-only bank caller.
+     * The bank caller admits no persistent Continuous cursor or speculative reservation.
      * @param {Iterable<string|number>} nodeIds Removed container IDs.
      * @returns {void}
      */

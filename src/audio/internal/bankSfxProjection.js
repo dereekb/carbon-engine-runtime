@@ -41,10 +41,12 @@ export function sfxContainerEdges(source)
 }
 
 /**
- * Projects a fully collected bank closure into the existing step interpreter.
+ * Projects a fully collected bank closure into the existing SFX interpreter.
  * Unknown processing is refused before selection; no encoded data is retained.
  * Nonzero ancestry must agree with traversal. Fully unparented children inherit
  * through their declared container edge; direct roots cannot skip a reachable parent.
+ * Continuous Random/Sequence admits only reset-on-post completion/fixed-delay
+ * playback with no nested Continuous child or loop/transition modulation.
  * @param {Map<number,object>} entries Typed entry, NodeBase and parsed node facts.
  * @param {Set<number>} playable IDs reachable through the selected Play roots.
  * @param {number[]} roots Ordered Play root IDs.
@@ -55,6 +57,22 @@ export function createBankSfxNodes(entries, playable, roots, parameters = new Ma
 {
     const nodes = {};
     const nearestParents = new Map();
+    // All authored alternatives qualify before any selector history is consumed.
+    for (const id of playable)
+    {
+        const source = entries.get(id).node;
+        if (!source?.continuous) continue;
+        const remaining = [...source.children], seen = new Set();
+        while (remaining.length)
+        {
+            const child = remaining.pop();
+            if (seen.has(child)) continue;
+            seen.add(child);
+            const node = entries.get(child).node;
+            if (node?.continuous) throw new Error(`Nested loaded bank Continuous container ${id}`);
+            remaining.push(...(node?.children ?? []), ...(node?.assignments?.flatMap(value => value.childIds) ?? []));
+        }
+    }
     for (const id of playable)
     {
         const { entry, node: source } = entries.get(id);
@@ -98,13 +116,22 @@ export function createBankSfxNodes(entries, playable, roots, parameters = new Ma
         }
         else
         {
-            if (!source || source.continuous || source.restartBackward
+            if (!source || source.restartBackward
                 || (source.type !== "random" && source.type !== "sequence"))
                 throw new Error(`Unsupported loaded bank container ${id}`);
             const children = sfxContainerEdges(source).map(edge=>({...edge,nodeId:String(edge.nodeId)}));
             if (!children.length) throw new Error(`Empty loaded bank container ${id}`);
-            node = {type:source.type,scope:source.global?"global":"object",children,
-                ...(source.type === "random" ? {mode:source.randomMode===1?"shuffle":"random",avoidRepeat:source.avoidRepeatCount} : {})};
+            if (source.continuous && (!source.resetPlaylistEachPlay || source.loopModMin !== 0
+                || source.loopModMax !== 0 || source.loopCount > 32767
+                || (source.transitionMode !== 0 && source.transitionMode !== 3)
+                || (source.transitionMode === 3 && (source.transitionTime < 0
+                    || source.transitionTimeModMin !== 0 || source.transitionTimeModMax !== 0))))
+                throw new Error(`Unsupported loaded bank Continuous container ${id}`);
+            node = {type:source.type,scope:source.continuous?"object":source.global?"global":"object",children,
+                ...(source.type === "random" ? {mode:source.randomMode===1?"shuffle":"random",avoidRepeat:source.avoidRepeatCount} : {}),
+                ...(source.continuous ? {continuous:{loopCount:source.loopCount,
+                    transition:source.transitionMode===3?"delay":"disabled",resetPlaylistEachPlay:true,
+                    ...(source.transitionMode===3?{transitionMs:source.transitionTime}:{})}} : {})};
         }
         // Playable parents contribute during traversal; hierarchy-only parents
         // contribute here. Applying the entire ancestry to every leaf doubles it.

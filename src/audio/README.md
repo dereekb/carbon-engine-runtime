@@ -82,6 +82,16 @@ unparented children may inherit through container traversal; nonzero ancestry
 must agree with the nearest reachable playable parent. A direct root that also
 has a reachable playable ancestor is refused before route installation.
 Already-supported parentless direct Sounds retain their original scalar conversion.
+Continuous Random/Sequence supports forward, per-object playback with
+`resetPlaylistEachPlay=true`, no loop-count modulation, and either completion
+advancement or a fixed nonnegative delay after the whole batch ends. Each post
+captures its node table; later posts cannot replace its continuation data. Mixed
+direct and container actions keep authored order and existing program identities.
+Nested Continuous containers, reverse traversal, reset=false, Crossfade, Trigger
+Rate and randomized transition delays remain refused on this bank route.
+Unloading or replacing a dependency prevents its next batch from selecting or
+publishing; already playing voices finish on their existing routes. Stop and Term
+use the existing slot controllers without cancelling shared resource acquisition.
 The route also supports
 root Audio Bus Volume RTPCs and immediate Bus Volume States. STMG supplies
 parameter defaults and default/directed State transition durations; it does not
@@ -90,7 +100,7 @@ and canonical decimal IDs address the same existing global control stores.
 Prepared State query labels remain unchanged.
 
 The System owns one bus generation until disposal. Later Sounds can reuse its
-routes; changed topology or control definitions require a new System. Continuous,
+routes; changed topology or control definitions require a new System. Continuous Switch,
 Layer Continuous/InitialRTPC processing, conflicting playable ancestry, other dynamic voice processing,
 bus effects and other bus processing fail without
 a dry fallback. Bank unload/replacement invalidates pending loads and posts without

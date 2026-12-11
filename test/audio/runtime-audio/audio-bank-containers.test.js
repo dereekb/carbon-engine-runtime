@@ -21,8 +21,9 @@ const bank=(entries,data=[])=>Uint8Array.from([...header,...chunk("HIRC",[...u32
 const base=({parent=0,bus=0,props=[]}={})=>[0,0,0,0,...u32(bus),...u32(parent),0,props.length,...props.map(p=>p[0]),...props.flatMap(p=>f32(p[1])),
     0,0,0,...u32(0),0,0,0,0,0,0,0,0,0,0];
 const sound=(id,options={})=>[...u32(0x40001),0,...u32(id),...u32(media.length),0,...base(options)];
-const step=({children=[20,21],mode=1,randomMode=0,flags=0,props=[],parent=0,playlist=[]}={})=>[
-    ...base({props,parent}),...u16(1),...u16(0),...u16(0),...f32(0),...f32(0),...f32(0),...u16(1),0,randomMode,mode,flags,
+const step=({children=[20,21],mode=1,randomMode=0,flags=0,props=[],parent=0,playlist=[],loopCount=1,
+    loopMin=0,loopMax=0,transitionMode=0,transitionMs=0,transitionMin=0,transitionMax=0}={})=>[
+    ...base({props,parent}),...u16(loopCount),...u16(loopMin),...u16(loopMax),...f32(transitionMs),...f32(transitionMin),...f32(transitionMax),...u16(1),transitionMode,randomMode,mode,flags,
     ...u32(children.length),...children.flatMap(u32),...u16(playlist.length),...playlist.flatMap(([id,w])=>[...u32(id),...u32(w)])];
 const event=(id,target)=>[entry(4,id,[1,...u32(id+1)]),entry(3,id+1,[3,4,...u32(target),0,0,0,4,...u32(0),...u32(0)])];
 function files(options={})
@@ -743,4 +744,208 @@ test("Layer preserves existing non-decreasing gain-curve x contract",async t=>
     await load("Settings.bnk");
     const selected=plan().selections[0];
     assert.deepEqual(selected.leaf.gainCurves[0].points.map(point=>point.x),[0,0.5,0.5,1]);
+});
+
+
+test("multiple non-direct Play roots remain separate ordered operations",async t=>
+{
+    const bodies=files();
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[2,...u32(11),...u32(13)]),
+        entry(3,11,[3,4,...u32(30),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,13,[3,4,...u32(31),0,0,0,4,...u32(0),...u32(0)])]);
+    const {plan,load}=await fixture(t,{bodies});await load("Other.bnk");
+    assert.deepEqual(plan().selections.map(value=>value.mediaID),[200,202]);
+    assert.deepEqual(plan().selections.map(value=>value.mediaID),[201,203]);
+});
+test("normal bank Continuous sequence advances on completion through existing program slots",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10})});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"continuous");
+    const record=await layerSettle(backend,id);
+    assert.ok(record?.sfxProgram);assert.equal(ctx.sources.length,1);assert.equal(finished,0);
+    ctx.currentTime=1;ctx.sources[0].onended();
+    for(let n=0;n<40&&ctx.sources.length<2;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(ctx.sources.length,2);assert.equal(finished,0);
+    ctx.currentTime=2;ctx.sources[1].onended();
+    await new Promise(r=>setImmediate(r));
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+async function waitForSources(ctx,count)
+{
+    for(let n=0;n<40&&ctx.sources.length<count;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(ctx.sources.length,count);
+}
+test("mixed direct static and Continuous roots keep all slot identities and complete once",async t=>
+{
+    const bodies=files();
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[4,...[11,13,15,17].flatMap(u32)]),
+        ...[20,31,30,21].map((target,i)=>entry(3,[11,13,15,17][i],[3,4,...u32(target),0,0,0,4,...u32(0),...u32(0)]))]);
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({children:[24,25],flags:10})),entry(5,31,step({children:[22,23]}))]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{props:[[0,60],[1,3600]]})),entry(2,21,sound(201)),
+        entry(2,22,sound(202,{parent:31})),entry(2,23,sound(203,{parent:31})),
+        entry(2,24,sound(204,{parent:30})),entry(2,25,sound(205,{parent:30}))],[200,201,202,203,204,205]);
+    const {backend,ctx}=await fixture(t,{bodies});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"mixed");
+    const record=await layerSettle(backend,id);
+    assert.equal(record.programSlots.size,4);assert.equal(ctx.sources.length,4);
+    assert.deepEqual(record.voices.map(v=>v.programSlotId),["0:0","1:0","2:c0","3:0"]);
+    assert.equal(record.voices[0].getGain(),1000);assert.equal(record.voices[0].playbackRate,8);
+    assert.equal(record.programSlots.get("2:c0").continuation.actionIndex,2);
+    ctx.currentTime=1;
+    for(const source of [...ctx.sources])source.onended();
+    await waitForSources(ctx,5);assert.equal(finished,0);
+    const last=record.voices.find(v=>v.source===ctx.sources[4]);
+    assert.equal(last.programSlotId,"2:c0");assert.equal(last.programBatchId,"2:c0:b1");
+    ctx.currentTime=2;ctx.sources[4].onended();await new Promise(r=>setImmediate(r));
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+test("fixed Continuous delay uses the existing context completion boundary",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10,transitionMode:3,transitionMs:125})});
+    const record=await layerSettle(backend,layerPost(backend));
+    ctx.currentTime=3;ctx.sources[0].onended();await waitForSources(ctx,2);
+    const next=record.voices.find(v=>v.source===ctx.sources[1]);
+    assert.equal(next.startContextTime,3.125);
+});
+test("infinite completion traversal stops once and reset=true starts a new playlist",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10,loopCount:0})});let finished=0;
+    const post=()=>backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"infinite");
+    const first=post();await layerSettle(backend,first);
+    ctx.currentTime=1;ctx.sources[0].onended();await waitForSources(ctx,2);
+    ctx.currentTime=2;ctx.sources[1].onended();await waitForSources(ctx,3);
+    backend.ExecuteActionOnPlayingID("stop",first,0);await new Promise(r=>setImmediate(r));
+    assert.equal(finished,1);assert.equal(backend._playing.has(first),false);
+    const second=post();const record=await layerSettle(backend,second);
+    assert.equal(record.bankPlan.selections[0].mediaID,200);assert.equal(ctx.sources.length,4);
+    backend.ExecuteActionOnPlayingID("stop",second,0);assert.equal(finished,2);
+});
+for(const [label,options] of [
+    ["reset disabled",{flags:8}], ["crossfade",{flags:10,transitionMode:1}],
+    ["trigger rate",{flags:10,transitionMode:5,transitionMs:100}], ["reverse",{flags:14}],
+    ["loop modulation",{flags:10,loopMin:1}], ["delay modulation",{flags:10,transitionMode:3,transitionMin:1}],
+    ["negative delay",{flags:10,transitionMode:3,transitionMs:-1}], ["large loop count",{flags:10,loopCount:32768}],
+])test(`bank Continuous ${label} refuses before graph publication`,async t=>
+{
+    const {backend,plan}=await fixture(t,{bodies:files(options)});const nodes=backend._bankSfxGraph.nodes;
+    assert.throws(()=>plan(),/Unsupported loaded bank/u);assert.equal(backend._bankSfxGraph.nodes,nodes);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+test("unselected nested Continuous is refused before any selection",async t=>
+{
+    const bodies=files({flags:10,children:[20,31]});
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({flags:10,children:[20,31]})),
+        entry(5,31,step({flags:10,parent:30,children:[21]}))]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),entry(2,21,sound(201,{parent:31}))],[200,201]);
+    const {plan,backend}=await fixture(t,{bodies});assert.throws(()=>plan(),/Nested loaded bank Continuous/u);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+for(const replacement of [false,true])
+test(`Continuous invalidation before selection preserves token cursor (${replacement})`,async t=>
+{
+    const {backend,ctx,load}=await fixture(t,{bodies:files({flags:10})});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"invalidated");
+    const record=await layerSettle(backend,id),token=[...record.programSlots.values()][0].continuation;
+    const position=token.sequencePosition;
+    backend.UnloadBank("Container.bnk");if(replacement)await load("Container.bnk");
+    ctx.currentTime=1;ctx.sources[0].onended();await new Promise(r=>setImmediate(r));
+    assert.equal(token.sequencePosition,position);assert.equal(ctx.sources.length,1);
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+test("two bank posts keep captured tables after unrelated graph replacement",async t=>
+{
+    const {backend,ctx,load,plan}=await fixture(t,{bodies:files({flags:10})});backend.RegisterGameObj(8);
+    const a=await layerSettle(backend,layerPost(backend,7)),b=await layerSettle(backend,layerPost(backend,8));
+    await load("Other.bnk");assert.equal(plan(12).selections[0].mediaID,202);
+    ctx.currentTime=1;ctx.sources[0].onended();ctx.sources[1].onended();await waitForSources(ctx,4);
+    assert.ok(a.programSlots.get("0:c0").exhausted);assert.ok(b.programSlots.get("0:c0").exhausted);
+    assert.notEqual(a.bankPlan,b.bankPlan);assert.notEqual(a.bankPlan.program[0].continuations[0].token.nodes,b.bankPlan.program[0].continuations[0].token.nodes);
+});
+for(const stop of [false,true])
+test(`pending successor cannot publish after ${stop?"Stop":"bank replacement"}`,async t=>
+{
+    const {backend,ctx,load,calls}=await fixture(t,{bodies:files({flags:10})});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"pending");
+    await layerSettle(backend,id);
+    let release;const gate=new Promise(r=>release=r);t.after(()=>release());let entered=false;
+    ctx.decodeAudioData=async()=>{entered=true;await gate;return {duration:1,sampleRate:48000,numberOfChannels:1};};
+    ctx.currentTime=1;ctx.sources[0].onended();
+    for(let n=0;n<40&&!entered;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(entered,true);
+    if(stop)backend.ExecuteActionOnPlayingID("stop",id,0);else {backend.UnloadBank("Container.bnk");await load("Container.bnk");}
+    release();for(let n=0;n<5;n++)await new Promise(r=>setImmediate(r));
+    assert.equal(ctx.sources.length,1);assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+    assert.ok(calls.every(c=>!c.signal?.aborted));
+});
+test("bank identity is checked again between decode return and successor realization",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10})});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"settlement");
+    await layerSettle(backend,id);
+    const original=backend._LoadBankEvent;
+    backend._LoadBankEvent=async function(...args){const result=await original.apply(this,args);this.UnloadBank("Container.bnk");return result;};
+    ctx.currentTime=1;ctx.sources[0].onended();
+    for(let n=0;n<10;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(ctx.sources.length,1);assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+test("unregistered reused object does not advance its old bank token",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10})});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"retired");await layerSettle(backend,id);
+    backend.UnregisterGameObj(7);backend.RegisterGameObj(7);
+    assert.equal(ctx.sources[0].stops,0);ctx.currentTime=1;ctx.sources[0].onended();
+    await new Promise(r=>setImmediate(r));assert.equal(ctx.sources.length,1);assert.equal(finished,1);
+});
+
+
+test("Continuous Layer batch keeps live gains and waits for every leaf before advancing",async t=>
+{
+    const bodies=files();
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({children:[32,22],flags:10})),entry(9,32,layer())]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:32})),entry(2,21,sound(201,{parent:32})),
+        entry(2,22,sound(202,{parent:30}))],[200,201,202]);
+    bodies["/audio/settings.bnk"]=Uint8Array.from([...header,...layerSettings()]);
+    const {backend,ctx,load}=await fixture(t,{bodies});await load("Settings.bnk");let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"continuous_layer");
+    const record=await layerSettle(backend,id);
+    assert.deepEqual(record.voices.map(v=>v.programSlotId),["0:c0","0:c0"]);
+    assert.deepEqual(record.voices.map(v=>v.gain.gain.value),[0.75,0.25]);
+    backend.SetRTPCValue("layer_blend",0.6,7);
+    assert.deepEqual(record.voices.map(v=>v.gain.gain.value),[0.4,0.6]);
+    ctx.currentTime=1;ctx.sources[0].onended();await new Promise(r=>setImmediate(r));
+    assert.equal(ctx.sources.length,2);assert.equal(finished,0);
+    ctx.sources[1].onended();await waitForSources(ctx,3);
+    assert.equal(record.voices.find(v=>v.source===ctx.sources[2]).programBatchId,"0:c0:b1");
+    ctx.currentTime=2;ctx.sources[2].onended();await new Promise(r=>setImmediate(r));
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+test("empty successor exhausts its Continuous slot without a pending record",async t=>
+{
+    const bodies=files();
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({children:[20,32,21],flags:10})),
+        entry(6,32,switchNode({children:[],assignments:[],group:0,defaultValue:0,parent:30}))]);
+    const {backend,ctx,plan}=await fixture(t,{bodies});let finished=0;
+    assert.equal(plan().selections[0].mediaID,200);
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"empty_successor");
+    await layerSettle(backend,id);ctx.currentTime=1;ctx.sources[0].onended();
+    for(let n=0;n<5;n++)await new Promise(r=>setImmediate(r));
+    assert.equal(ctx.sources.length,1);assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+    backend.RenderAudio();assert.equal(finished,1);
+});
+
+test("Term settles pending Continuous media without publishing or aborting shared acquisition",async t=>
+{
+    const {backend,ctx,calls}=await fixture(t,{bodies:files({flags:10})});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"term_pending");
+    await layerSettle(backend,id);
+    let release;const gate=new Promise(r=>release=r);t.after(()=>release());let entered=false;
+    ctx.decodeAudioData=async()=>{entered=true;await gate;return {duration:1,sampleRate:48000,numberOfChannels:1};};
+    ctx.currentTime=1;ctx.sources[0].onended();
+    for(let n=0;n<40&&!entered;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(entered,true);backend.Term();release();
+    for(let n=0;n<5;n++)await new Promise(r=>setImmediate(r));
+    assert.equal(ctx.sources.length,1);assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+    assert.ok(calls.every(c=>!c.signal?.aborted));
 });

@@ -196,9 +196,12 @@ export class CjsSfxEngine
      *
      * Immediate SetSwitch, SetState, and Game Parameter actions execute in
      * their authored position so each later Play sees the updated controls.
+     * This traversal and its continuation tokens retain the node table present
+     * at entry, even if another post replaces the installing owner's graph table.
      */
     ResolveProgram(eventName, controls)
     {
+        const nodes = this._graph.nodes;
         const name = String(eventName);
         const roots = this._graph.events?.[name] ?? [];
         const program = this._graph.programs?.[name] ?? null;
@@ -225,6 +228,7 @@ export class CjsSfxEngine
         ) =>
         {
             this._ResolveChild(
+                nodes,
                 child,
                 resolvedControls,
                 {
@@ -908,8 +912,9 @@ export class CjsSfxEngine
     }
 
     /**
-     * Releases step-only container history after its owning bank is unloaded.
-     * The bank caller admits no Continuous tokens; this does not retire them.
+     * Releases random/shuffle and step history after its owning bank is unloaded.
+     * Bank callers admit only reset-playlist completion tokens without reservations;
+     * their registration checks invalidate later selection, not this history cleanup.
      * @param {Iterable<string|number>} nodeIds Removed container IDs.
      * @returns {void}
      */
@@ -930,8 +935,21 @@ export class CjsSfxEngine
         this._selectionLedger.ReleaseGameObj(id);
     }
 
-    /** Resolves one child edge and its target node. */
+    /**
+     * Resolves one child edge and its target node.
+     * @param {object} nodes Captured node table for this traversal.
+     * @param {object|string|number} child Normalized edge or target identity.
+     * @param {object} controls Posting control readers.
+     * @param {object} inherited Accumulated ancestor terms.
+     * @param {Set} active Current recursion identities.
+     * @param {object[]} selections Output leaf records.
+     * @param {object[]} [continuousBranches=[]] Output continuation branches.
+     * @param {boolean} [allowContinuous=true] Whether this traversal admits a clock.
+     * @param {object|null} [switchSession=null] Existing prepared Switch session, when active.
+     * @returns {void}
+     */
     _ResolveChild(
+        nodes,
         child,
         controls,
         inherited,
@@ -943,7 +961,7 @@ export class CjsSfxEngine
     )
     {
         const edge = NormalizeChild(child);
-        const node = this._graph.nodes?.[edge.nodeId];
+        const node = nodes?.[edge.nodeId];
 
         if (!node)
         {
@@ -1044,6 +1062,7 @@ export class CjsSfxEngine
             for (const nested of node.children)
             {
                 this._ResolveChild(
+                    nodes,
                     nested,
                     controls,
                     terms,
@@ -1064,6 +1083,7 @@ export class CjsSfxEngine
                 if (switchSession)
                 {
                     this._ResolveContinuousSwitchDecision(
+                        nodes,
                         edge.nodeId,
                         node,
                         controls,
@@ -1077,6 +1097,7 @@ export class CjsSfxEngine
                 else
                 {
                     this._ResolveContinuousSwitch(
+                        nodes,
                         edge.nodeId,
                         node,
                         controls,
@@ -1098,6 +1119,7 @@ export class CjsSfxEngine
             if (nested !== undefined)
             {
                 this._ResolveChild(
+                    nodes,
                     nested,
                     controls,
                     terms,
@@ -1116,6 +1138,7 @@ export class CjsSfxEngine
             if (node.continuous)
             {
                 this._ResolveContinuousNode(
+                    nodes,
                     edge.nodeId,
                     node,
                     controls,
@@ -1135,6 +1158,7 @@ export class CjsSfxEngine
             if (index !== -1)
             {
                 this._ResolveChild(
+                    nodes,
                     node.children[index],
                     controls,
                     terms,
@@ -1153,6 +1177,7 @@ export class CjsSfxEngine
             if (node.continuous)
             {
                 this._ResolveContinuousNode(
+                    nodes,
                     edge.nodeId,
                     node,
                     controls,
@@ -1172,6 +1197,7 @@ export class CjsSfxEngine
             if (index !== -1)
             {
                 this._ResolveChild(
+                    nodes,
                     node.children[index],
                     controls,
                     terms,
@@ -1185,8 +1211,20 @@ export class CjsSfxEngine
         }
     }
 
-    /** Creates one live Continuous Switch topology session. */
+    /**
+     * Creates one live Continuous Switch topology session.
+     * @param {object} nodes Captured node table.
+     * @param {string} nodeID Switch identity.
+     * @param {object} node Normalized Switch definition.
+     * @param {object} controls Posting control readers.
+     * @param {object} terms Inherited property terms.
+     * @param {Set} active Current recursion identities.
+     * @param {object[]} continuousBranches Output continuation branches.
+     * @param {boolean} allowContinuous Whether this traversal admits a clock.
+     * @returns {void}
+     */
     _ResolveContinuousSwitch(
+        nodes,
         nodeID,
         node,
         controls,
@@ -1204,6 +1242,7 @@ export class CjsSfxEngine
         }
 
         const token = {
+            nodes,
             kind: "switch",
             nodeID,
             node,
@@ -1245,11 +1284,13 @@ export class CjsSfxEngine
     /** Resolves the currently active nested path of one Continuous Switch. */
     _ResolveContinuousSwitchRoute(token, controls, initial)
     {
+        const nodes = token.nodes;
         const selections = [];
         const continuousBranches = [];
         const session = { route: [] };
 
         this._ResolveContinuousSwitchDecision(
+            nodes,
             token.nodeID,
             token.node,
             controls,
@@ -1304,8 +1345,21 @@ export class CjsSfxEngine
         };
     }
 
-    /** Records and resolves one active decision inside a switch session. */
+    /**
+     * Records and resolves one active decision inside a switch session.
+     * @param {object} nodes Captured node table.
+     * @param {string} nodeID Switch identity.
+     * @param {object} node Normalized Switch definition.
+     * @param {object} controls Posting control readers.
+     * @param {object} terms Inherited property terms.
+     * @param {Set} active Current recursion identities.
+     * @param {object[]} selections Output leaf records.
+     * @param {object[]} continuousBranches Output continuation branches.
+     * @param {object} session Existing prepared Switch session.
+     * @returns {void}
+     */
     _ResolveContinuousSwitchDecision(
+        nodes,
         nodeID,
         node,
         controls,
@@ -1331,6 +1385,7 @@ export class CjsSfxEngine
         if (selected !== undefined)
         {
             this._ResolveChild(
+                nodes,
                 selected,
                 controls,
                 terms,
@@ -1413,8 +1468,20 @@ export class CjsSfxEngine
         ];
     }
 
-    /** Creates one per-post Continuous container traversal. */
+    /**
+     * Creates one per-post Continuous container traversal.
+     * @param {object} nodes Captured node table retained by the token.
+     * @param {string} nodeID Container identity.
+     * @param {object} node Normalized container definition.
+     * @param {object} controls Posting control readers.
+     * @param {object} terms Inherited property terms.
+     * @param {Set} active Current recursion identities.
+     * @param {object[]} continuousBranches Output continuation branches.
+     * @param {boolean} allowContinuous Whether this traversal admits a clock.
+     * @returns {void}
+     */
     _ResolveContinuousNode(
+        nodes,
         nodeID,
         node,
         controls,
@@ -1431,7 +1498,7 @@ export class CjsSfxEngine
             );
         }
 
-        const nestedKind = this._NestedContinuousDelayKind(node);
+        const nestedKind = this._NestedContinuousDelayKind(nodes, node);
 
         if (nestedKind)
         {
@@ -1439,6 +1506,7 @@ export class CjsSfxEngine
             const unexpectedSelections = [];
 
             this._ResolveChild(
+                nodes,
                 node.children[0],
                 controls,
                 terms,
@@ -1460,7 +1528,7 @@ export class CjsSfxEngine
             branch.token.parentNodeID = nodeID;
             branch.token.parentNode = node;
             const innerEdge = NormalizeChild(node.children[0]);
-            const innerNode = this._graph.nodes?.[innerEdge.nodeId];
+            const innerNode = nodes?.[innerEdge.nodeId];
             const parentContinuationTerms = {
                 ...terms,
                 initialDelayMs: 0,
@@ -1481,6 +1549,7 @@ export class CjsSfxEngine
         }
 
         const token = {
+            nodes,
             nodeID,
             node,
             gameObjID: controls.gameObjID,
@@ -1524,8 +1593,13 @@ export class CjsSfxEngine
         });
     }
 
-    /** Identifies one qualified outer completion-Delay scheduler. */
-    _NestedContinuousDelayKind(node)
+    /**
+     * Identifies one qualified outer completion-Delay scheduler.
+     * @param {object} nodes Captured node table.
+     * @param {object} node Outer normalized container.
+     * @returns {string|null} Existing prepared nested mode, or no admitted mode.
+     */
+    _NestedContinuousDelayKind(nodes, node)
     {
         const edge = node.children?.[0];
         const edgeIsRecord = edge !== null
@@ -1546,10 +1620,11 @@ export class CjsSfxEngine
         const childID = String(
             edge?.nodeId ?? edge,
         );
-        const child = this._graph.nodes?.[childID];
+        const child = nodes?.[childID];
 
         const noDeeperClock = child?.children?.every(childEdge =>
             !this._NodeContainsContinuous(
+                nodes,
                 String(childEdge?.nodeId ?? childEdge),
                 new Set(),
             )) === true;
@@ -1594,15 +1669,21 @@ export class CjsSfxEngine
         return crossfade ? "nested-crossfade-delay" : null;
     }
 
-    /** Detects deeper Continuous descendants for the narrow nested gate. */
-    _NodeContainsContinuous(nodeID, visited)
+    /**
+     * Detects deeper Continuous descendants for the narrow nested gate.
+     * @param {object} nodes Captured node table.
+     * @param {string} nodeID Descendant identity.
+     * @param {Set} visited Already inspected descendant identities.
+     * @returns {boolean} Whether a reachable descendant has Continuous processing.
+     */
+    _NodeContainsContinuous(nodes, nodeID, visited)
     {
         if (visited.has(nodeID))
         {
             return false;
         }
         visited.add(nodeID);
-        const node = this._graph.nodes?.[nodeID];
+        const node = nodes?.[nodeID];
 
         if (!node)
         {
@@ -1614,6 +1695,7 @@ export class CjsSfxEngine
         }
         return (node.children ?? []).some(edge =>
             this._NodeContainsContinuous(
+                nodes,
                 String(edge?.nodeId ?? edge),
                 visited,
             ));
@@ -1651,6 +1733,7 @@ export class CjsSfxEngine
         overrideTerms = null,
     )
     {
+        const nodes = token.nodes;
         const index = this._SelectContinuousChild(token);
 
         if (index === -1)
@@ -1663,6 +1746,7 @@ export class CjsSfxEngine
         const nested = [];
 
         this._ResolveChild(
+            nodes,
             token.node.children[index],
             controls,
             overrideTerms
