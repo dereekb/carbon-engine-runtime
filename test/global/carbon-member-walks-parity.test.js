@@ -5,6 +5,13 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
+import { Tr2BindingPoint } from "../../npm/dist/trinity/controllers/expression/Tr2BindingPoint.js";
+import { Tr2ExternalParameter } from "../../npm/dist/trinity/core/binding/Tr2ExternalParameter.js";
+import { TriValueBinding } from "../../npm/dist/trinity/core/binding/TriValueBinding.js";
 import * as Carbon from "../../src/references/CarbonMemberWalks.js";
 
 // Each of Carbon's walks of a class's member rows (src/references/CarbonMemberWalks.js) against the ClassInfo.GetEntries
@@ -132,6 +139,83 @@ for (const [ walk, reference, call, nameless ] of SEARCHES)
     assert.deepEqual(mismatches, [], `${mismatches.length} searches differ:\n${mismatches.slice(0, 20).join("\n")}`);
   });
 }
+
+// Our ports of the same walks, which keep their own loops, against the references, so a port that drifts fails.
+const iterated = info =>
+{
+  const rows = [];
+  for (const it = BlueMemberIterator.create__ClassInfo(info); !it.Eof(); it.Next()) rows.push(it.Entry());
+  return rows;
+};
+const PORT_ENUMERATIONS = [
+  [ "BlueMemberIterator (W1, W2, W3, W10)", Carbon.WriteMembers, iterated ]
+];
+const PORT_SEARCHES = [
+  [ "IRootReaderBase._FindEntry (W4)", (info, name) => Carbon.IRootReaderBase_FindEntry(name, info),
+    (info, name) => IRootReaderBase.prototype._FindEntry.call(null, name, info) ],
+  [ "DictReader._FindEntry, persisted only (W5)", (info, name) => Carbon.DictReader_FindEntry(name, info, true),
+    (info, name) => DictReader.prototype._FindEntry.call({ allowedOrigins: ClassInfo.blueOrigins, _persistedAttributesOnly: true }, name, info) ],
+  [ "DictReader._FindEntry, writable attributes too (W5)", (info, name) => Carbon.DictReader_FindEntry(name, info, false),
+    (info, name) => DictReader.prototype._FindEntry.call({ allowedOrigins: ClassInfo.blueOrigins, _persistedAttributesOnly: false }, name, info) ],
+  [ "Tr2BindingPoint._FindEntry (W14)", (info, name) => Carbon.Tr2BindingPoint_FindEntry(info, name),
+    (info, name) => Tr2BindingPoint._FindEntry({ constructor: info.ctor }, name) ],
+  [ "Tr2ExternalParameter.findEntry (W16)", (info, name) => Carbon.Tr2ExternalParameter_FindEntry(name, info),
+    (info, name) => Tr2ExternalParameter.findEntry(name, info) ],
+  [ "TriValueBinding.findEntry (W17)", (info, name) => Carbon.TriValueBinding_FindEntry(name, info),
+    (info, name) => TriValueBinding.findEntry(name, info) ]
+];
+
+for (const [ port, reference, call ] of PORT_ENUMERATIONS)
+{
+  test(`our ${port} visits the reference's rows, for every class`, () =>
+  {
+    const mismatches = [];
+    for (const info of records)
+    {
+      const expected = reference(info).map(label), actual = call(info).map(label);
+      if (expected.join() !== actual.join()) mismatches.push(`${info.classId}: Carbon [${expected}] port [${actual}]`);
+    }
+    assert.deepEqual(mismatches, [], `${mismatches.length} classes differ:\n${mismatches.slice(0, 20).join("\n")}`);
+  });
+}
+
+for (const [ port, reference, call ] of PORT_SEARCHES)
+{
+  test(`our ${port} finds the reference's row, for every class and name`, () =>
+  {
+    const mismatches = [];
+    for (const info of records)
+    {
+      if (info.ctor === null) continue;
+      for (const name of Names(info))
+      {
+        const expected = label(reference(info, name)), actual = label(call(info, name));
+        if (expected !== actual) mismatches.push(`${info.classId}.${name}: Carbon ${expected} port ${actual}`);
+      }
+    }
+    assert.deepEqual(mismatches, [], `${mismatches.length} searches differ:\n${mismatches.slice(0, 20).join("\n")}`);
+  });
+}
+
+test("our BlueClasses._typeInfo (W9) lists each name where PyGetTypeInfo's dict puts it, holding the last row written", () =>
+{
+  const mismatches = [];
+  for (const info of records)
+  {
+    if (info.ctor === null) continue;
+    const members = BlueClasses._typeInfo(info.ctor, 0)[2];
+    const dict = new Map();
+    for (const row of Carbon.PyGetTypeInfo(info)) dict.set(row.name, row);
+    if ([ ...dict.keys() ].join() !== Object.keys(members).join()) mismatches.push(`${info.classId}: names [${[ ...dict.keys() ]}] port [${Object.keys(members)}]`);
+    for (const [ name, row ] of dict)
+    {
+      const member = members[name];
+      if (member === undefined || member.editflags !== row.editFlags || member.type !== row.type || member.description !== row.description)
+        mismatches.push(`${info.classId}.${name}: Carbon ${label(row)}`);
+    }
+  }
+  assert.deepEqual(mismatches, [], `${mismatches.length} differ:\n${mismatches.slice(0, 20).join("\n")}`);
+});
 
 test("W18 GetAttributeName finds the attribute row of each Tr2PostProcessAttributes member", () =>
 {
