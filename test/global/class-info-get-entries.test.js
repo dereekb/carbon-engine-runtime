@@ -3,6 +3,7 @@ import test from "node:test";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { be, meta, type } from "../../src/global/blueexposure/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { Tr2Sprite2dLayer } from "../../src/trinity/sprite2d/Tr2Sprite2dLayer.js";
 
 // ClassInfo.GetEntries(editFlags, rowMask): the one door to a class's rows, walked as Carbon walks them
@@ -78,7 +79,7 @@ test("GetEntries keeps a row carrying any of the edit flags; every bit is no fla
   assert.deepEqual(info.GetEntries(EDITFLAGS.PERSIST, CJS), []);
 });
 
-test("GetEntries and GetEntry pick from one list of every row, kept until the class's definition changes", () =>
+test("GetEntries and GetEntry pick from one list of every row, kept until a definition", () =>
 {
   class GetEntriesCached { value = 0; }
   meta.decorateField(GetEntriesCached, "value", type.int32);
@@ -95,11 +96,34 @@ test("GetEntries and GetEntry pick from one list of every row, kept until the cl
 
   class GetEntriesOther {}
   meta.define(GetEntriesOther, { name: "GetEntriesOther" });
-  assert.equal(info._rows, rows, "another class's definition leaves it");
+  assert.equal(info._rows, null, "any class's definition drops it, as the class may be a parent");
+  assert.equal(info.GetEntry("value", EDITFLAGS.PERSIST).key, "value");
 
   ClassInfo.setData(GetEntriesCached, {});
   assert.equal(info._rows, null, "its own definition drops it");
   assert.equal(info.GetEntry("value", EDITFLAGS.PERSIST).key, "value");
+});
+
+test("a parent's definition drops its child's list, and the child sees the parent's new row", () =>
+{
+  class RedefParent { a = 0; b = 0; }
+  meta.decorateField(RedefParent, "a", type.int32);
+  meta.define(RedefParent, { name: "GetEntriesRedefParent", members: [ [ be.ATTR, "a", be.READWRITE | be.PERSIST ] ] });
+  class RedefChild extends RedefParent { c = 0; }
+  meta.decorateField(RedefChild, "c", type.int32);
+  meta.define(RedefChild, { name: "GetEntriesRedefChild", chainTo: RedefParent, members: [ [ be.ATTR, "c", be.READWRITE | be.PERSIST ] ] });
+  const parent = ClassInfo.exposeToBlue(RedefParent), child = ClassInfo.exposeToBlue(RedefChild);
+  assert.deepEqual(label(child.GetEntries()), [ "GetEntriesRedefChild.c", "GetEntriesRedefParent.a" ]);
+  assert.equal(child.GetEntry("b"), null);
+  assert.equal(child.entries.has("b"), false);
+
+  const b = Object.assign(new VarEntry(), {
+    name: "b", key: "b", origin: ClassInfo.Origin.BLUE, editFlags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST, owner: parent
+  });
+  ClassInfo.setData(RedefParent, { memberTable: [ ...parent.memberTable, b ] });
+  assert.deepEqual(label(child.GetEntries()), [ "GetEntriesRedefChild.c", "GetEntriesRedefParent.a", "GetEntriesRedefParent.b" ]);
+  assert.equal(child.GetEntry("b", EDITFLAGS.PERSIST), b);
+  assert.equal(child.entries.get("b"), b);
 });
 
 test("GetEntry finds the first row of a name in walk order that passes the flags and mask", () =>

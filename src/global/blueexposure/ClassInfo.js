@@ -367,7 +367,8 @@ export class ClassInfo
 
   /**
    * Ours: every row of the class's chain in walk order, unfiltered, which `GetEntries` and `GetEntry` pick from.
-   * Made by `ClassInfo._buildRows` on the first ask, null until then and again where the record's definition changes.
+   * Made by `ClassInfo._buildRows` on the first ask, null until then and again after any class's definition
+   * (`ClassInfo._dropCaches`), which may be one in its chain.
    *
    * Carbon walks its member tables on each iteration.
    *
@@ -482,7 +483,8 @@ export class ClassInfo
   {
     ClassInfo.ready(ci);
     const rows = [];
-    for (const owner of ci.compiled.chain) for (const row of owner.compiled.ownMembers) rows.push(row);
+    // A parent redefined since this class was built is built again here; this class's own build does not reach it.
+    for (const owner of ci.compiled.chain) for (const row of ClassInfo.ready(owner).compiled.ownMembers) rows.push(row);
     ci._rows = rows;
     return rows;
   }
@@ -744,12 +746,28 @@ export class ClassInfo
       throw new TypeError("ClassInfo identity is established by its constructor.");
     Object.assign(info, data);
     if ("interfaceTable" in data) info.exposed = true;
-    info._entries = null;
-    info._entriesWithOurs = null;
-    info._rows = null;
+    ClassInfo._dropCaches();
     this.unbuilt.add(info);
     this._revision++;
     return info;
+  }
+
+  /**
+   * Ours: drops every record's row caches (`_rows`, `_entries`, `_entriesWithOurs`), for a definition: a class's
+   * lists hold its parents' rows, so a parent's definition changes them too. Definitions are rare.
+   *
+   * Carbon builds its tables once.
+   *
+   * @returns {void}
+   */
+  static _dropCaches()
+  {
+    for (const info of ClassInfo._byType.values())
+    {
+      info._rows = null;
+      info._entries = null;
+      info._entriesWithOurs = null;
+    }
   }
 
   /**
@@ -1106,9 +1124,7 @@ export class ClassInfo
       if (members[key].ui !== undefined && !ci.memberTable.some(row => row.key === key)) throw new TypeError(`${ci.classId}.${key}: meta.ui on a field with no row; expose it, or drop the bag.`);
     ClassInfoUI.setData(Constructor, { members: ui });
 
-    ci._entries = null;
-    ci._entriesWithOurs = null;
-    ci._rows = null;
+    ClassInfo._dropCaches();
     ci.rtti = null;
     ClassInfo.unbuilt.add(ci);
     ClassInfo._revision++;
