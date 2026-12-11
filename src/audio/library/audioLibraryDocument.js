@@ -398,7 +398,7 @@ function ValidateBusGraphConsumers(busGraph, sfx, music)
  * Validates `busStates` v1 (additive Bus Volume dB only) or v2 (any of
  * `gainDb`, `pitchCents`, `lowPass`, `highPass`). Its `stateTransitions`
  * must be non-empty and exactly cover the bus State groups by ID and name.
- * The subset is merged with the SFX graph table by `CjsAudioMan`, not here.
+ * The subset is merged with the SFX graph table by `CjsAudMan`, not here.
  */
 function ValidateBusStates(value)
 {

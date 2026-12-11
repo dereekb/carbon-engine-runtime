@@ -1,6 +1,6 @@
 {
   "allocations": {
-    "src/audio/CjsAudioMan.js": 3,
+    "src/audio/CjsAudMan.js": 3,
     "src/audio/CjsMusicEngine.js": 2,
     "src/audio/internal/CjsMusicEngineFade.js": 1,
     "src/audio/CjsWebAudioSoundEngine.js": 10,

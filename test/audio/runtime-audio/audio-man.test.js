@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsAudioMan } from "../../../npm/dist/audio/index.js";
+import { CjsAudMan } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
 
@@ -191,39 +191,39 @@ function Deferred()
     return { promise, reject, resolve };
 }
 
-test("CjsAudioMan validates shared Bus approximation policies", () =>
+test("CjsAudMan validates shared Bus approximation policies", () =>
 {
     assert.throws(
-        () => new CjsAudioMan(null, { wwiseModulation: "approximate" }),
+        () => new CjsAudMan(null, { wwiseModulation: "approximate" }),
         /Unsupported Wwise modulation realization mode/u,
     );
     assert.throws(
-        () => new CjsAudioMan(null, { wwiseDistortion: "approximate" }),
+        () => new CjsAudMan(null, { wwiseDistortion: "approximate" }),
         /Unsupported Wwise distortion realization mode/u,
     );
     assert.throws(
-        () => new CjsAudioMan(null, { wwiseReverb: "approximate" }),
+        () => new CjsAudMan(null, { wwiseReverb: "approximate" }),
         /Unsupported Wwise reverb realization mode/u,
     );
     assert.throws(
-        () => new CjsAudioMan(null, { wwiseRoomVerb: "approximate" }),
+        () => new CjsAudMan(null, { wwiseRoomVerb: "approximate" }),
         /Unsupported Wwise RoomVerb realization mode/u,
     );
     assert.throws(
-        () => new CjsAudioMan(null, { wwiseMeterFeedback: "omit" }),
+        () => new CjsAudMan(null, { wwiseMeterFeedback: "omit" }),
         /Unsupported Wwise Meter feedback mode/u,
     );
     assert.throws(
-        () => new CjsAudioMan(null, {
+        () => new CjsAudMan(null, {
             wwiseObstructionOcclusion: "approximate",
         }),
         /Unsupported Wwise obstruction\/occlusion realization mode/u,
     );
     assert.throws(
-        () => new CjsAudioMan(null, { wwiseVoiceLimits: "approximate" }),
+        () => new CjsAudMan(null, { wwiseVoiceLimits: "approximate" }),
         /Unsupported Wwise voice-limit mode/u,
     );
-    assert.doesNotThrow(() => new CjsAudioMan(null, {
+    assert.doesNotThrow(() => new CjsAudMan(null, {
         wwiseDistortion: "approximate-web-audio",
         wwiseModulation: "approximate-web-audio",
         wwiseReverb: "approximate-web-audio",
@@ -234,7 +234,7 @@ test("CjsAudioMan validates shared Bus approximation policies", () =>
     }));
 });
 
-test("CjsAudioMan realizes timed silence without media I/O or long PCM", async () =>
+test("CjsAudMan realizes timed silence without media I/O or long PCM", async () =>
 {
     const context = PlaybackContext([]);
     const createBuffer = context.createBuffer.bind(context);
@@ -272,7 +272,7 @@ test("CjsAudioMan realizes timed silence without media I/O or long PCM", async (
             },
         },
     };
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read()
@@ -303,7 +303,7 @@ test("CjsAudioMan realizes timed silence without media I/O or long PCM", async (
     man.Dispose();
 });
 
-test("CjsAudioMan installs State ID/name aliases through its backend", () =>
+test("CjsAudMan installs State ID/name aliases through its backend", () =>
 {
     const library = CreateDocument();
     const context = PlaybackContext([]);
@@ -323,7 +323,7 @@ test("CjsAudioMan installs State ID/name aliases through its backend", () =>
             transitions: [],
         } ],
     };
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
     });
 
@@ -333,7 +333,7 @@ test("CjsAudioMan installs State ID/name aliases through its backend", () =>
     man.Dispose();
 });
 
-test("CjsAudioMan installs self-contained Bus State transition aliases", () =>
+test("CjsAudMan installs self-contained Bus State transition aliases", () =>
 {
     const library = CreateDocument();
     const context = PlaybackContext([]);
@@ -367,7 +367,7 @@ test("CjsAudioMan installs self-contained Bus State transition aliases", () =>
             } ],
         },
     };
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
     });
 
@@ -381,7 +381,7 @@ test("conflicting Bus State transitions preserve the installed system", () =>
 {
     const original = CreateDocument();
     const replacement = CreateDocument();
-    const man = new CjsAudioMan(original);
+    const man = new CjsAudMan(original);
     const installed = man.library;
     const system = man.system;
 
@@ -488,17 +488,17 @@ test("State transition catalog aliases merge case-insensitively", () =>
         },
     };
 
-    const man = new CjsAudioMan(library);
+    const man = new CjsAudMan(library);
 
     assert.ok(man.system);
     man.Dispose();
 });
 
-test("CjsAudioMan installs one immutable document and reads individual media", async () =>
+test("CjsAudMan installs one immutable document and reads individual media", async () =>
 {
     const log = [];
     const reads = [];
-    const man = new CjsAudioMan(CreateDocument({
+    const man = new CjsAudMan(CreateDocument({
         direct: {
             sourceID: "prepared:777",
             resPath: "res:/audio/777.ogg",
@@ -535,7 +535,7 @@ test("shared media acquisition survives one cancelled subscriber", async () =>
     const read = Deferred();
     let providerSignal = null;
     let reads = 0;
-    const man = new CjsAudioMan(CreateDocument({
+    const man = new CjsAudMan(CreateDocument({
         direct: {
             sourceID: "prepared:777",
             resPath: "res:/audio/777.ogg",
@@ -586,7 +586,7 @@ test("shared media acquisition aborts its provider after the final lease ends", 
     {
         const log = [];
         let providerSignal = null;
-        const man = new CjsAudioMan(CreateDocument({
+        const man = new CjsAudMan(CreateDocument({
             direct: {
                 sourceID: "prepared:777",
                 resPath: "res:/audio/777.ogg",
@@ -643,7 +643,7 @@ test("an orphaned cancelled acquisition is evicted before its provider settles",
     const log = [];
     const abandoned = Deferred();
     let reads = 0;
-    const man = new CjsAudioMan(CreateDocument({
+    const man = new CjsAudMan(CreateDocument({
         direct: {
             sourceID: "prepared:777",
             resPath: "res:/audio/777.ogg",
@@ -698,7 +698,7 @@ test("an orphaned whole-bank read cannot poison its immediate retry", async () =
     const log = [];
     const abandoned = Deferred();
     let reads = 0;
-    const man = new CjsAudioMan(CreateDocument({ embedded: true }), {
+    const man = new CjsAudMan(CreateDocument({ embedded: true }), {
         createContext: () => FakeContext(log),
         delivery: "whole",
         mediaProvider: {
@@ -753,7 +753,7 @@ test("whole-bank delivery shares cancellation leases across embedded media", asy
 
     let providerSignal = null;
     let reads = 0;
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => FakeContext(log),
         delivery: "whole",
         mediaProvider: {
@@ -823,7 +823,7 @@ test("cancellation during decode discards its late result and permits retry", as
             : Promise.resolve(decoded);
     };
 
-    const man = new CjsAudioMan(CreateDocument({
+    const man = new CjsAudMan(CreateDocument({
         direct: {
             sourceID: "prepared:777",
             resPath: "res:/audio/777.ogg",
@@ -878,7 +878,7 @@ test("manager invalidation aborts direct pending media acquisitions", async () =
                 byteLength: 4,
             },
         });
-        const man = new CjsAudioMan(library, {
+        const man = new CjsAudMan(library, {
             createContext: () => FakeContext(log),
             mediaProvider: {
                 Read(source, context)
@@ -932,7 +932,7 @@ test("stale failed media reads cannot evict a newer decoded operation", async ()
     const log = [];
     const stale = Deferred();
     let reads = 0;
-    const man = new CjsAudioMan(CreateDocument({
+    const man = new CjsAudMan(CreateDocument({
         direct: {
             sourceID: "prepared:777",
             resPath: "res:/audio/777.ogg",
@@ -974,7 +974,7 @@ test("stale failed whole-bank reads cannot evict replacement bank bytes", async 
     const log = [];
     const stale = Deferred();
     let reads = 0;
-    const man = new CjsAudioMan(CreateDocument({
+    const man = new CjsAudMan(CreateDocument({
         embedded: true,
     }), {
         createContext: () => FakeContext(log),
@@ -1009,11 +1009,11 @@ test("stale failed whole-bank reads cannot evict replacement bank bytes", async 
     man.Dispose();
 });
 
-test("CjsAudioMan owns and realizes the fixed Carbon listener", () =>
+test("CjsAudMan owns and realizes the fixed Carbon listener", () =>
 {
     const log = [];
     const context = PlaybackContext(log);
-    const man = new CjsAudioMan(CreateDocument(), {
+    const man = new CjsAudMan(CreateDocument(), {
         createContext: () => context,
     });
 
@@ -1031,9 +1031,9 @@ test("CjsAudioMan owns and realizes the fixed Carbon listener", () =>
     man.Dispose();
 });
 
-test("CjsAudioMan lazily owns Carbon's fixed music-player singleton", () =>
+test("CjsAudMan lazily owns Carbon's fixed music-player singleton", () =>
 {
-    const man = new CjsAudioMan(CreateDocument(), {
+    const man = new CjsAudMan(CreateDocument(), {
         createContext: () => PlaybackContext([]),
     });
     const first = man.GetMusicPlayer();
@@ -1063,7 +1063,7 @@ test("effective media configuration changes clear the attached music cache", () 
             return 0;
         },
     });
-    const man = new CjsAudioMan(CreateDocument(), {
+    const man = new CjsAudMan(CreateDocument(), {
         createContext: () => FakeContext(log),
         mediaProvider: {
             Read: () => new Uint8Array([ 1 ]),
@@ -1086,9 +1086,9 @@ test("effective media configuration changes clear the attached music cache", () 
     man.Dispose();
 });
 
-test("CjsAudioMan library replacement discards old pending banks but retains defaults", () =>
+test("CjsAudMan library replacement discards old pending banks but retains defaults", () =>
 {
-    const man = new CjsAudioMan(CreateDocument(), {
+    const man = new CjsAudMan(CreateDocument(), {
         createContext: () => PlaybackContext([]),
         defaultSoundBanks: [ "base.bnk" ],
     });
@@ -1117,9 +1117,9 @@ test("CjsAudioMan library replacement discards old pending banks but retains def
     }
 });
 
-test("CjsAudioMan failed library replacement retains pending banks", () =>
+test("CjsAudMan failed library replacement retains pending banks", () =>
 {
-    const man = new CjsAudioMan(CreateDocument(), {
+    const man = new CjsAudMan(CreateDocument(), {
         createContext: () => PlaybackContext([]),
     });
 
@@ -1143,9 +1143,9 @@ test("CjsAudioMan failed library replacement retains pending banks", () =>
     }
 });
 
-test("CjsAudioMan owns default and disabled-state bank intent", () =>
+test("CjsAudMan owns default and disabled-state bank intent", () =>
 {
-    const man = new CjsAudioMan(CreateDocument(), {
+    const man = new CjsAudMan(CreateDocument(), {
         createContext: () => PlaybackContext([]),
         defaultSoundBanks: [ "base.bnk" ],
     });
@@ -1197,7 +1197,7 @@ test("whole delivery reads a complete original bank and slices locally", async (
 {
     const log = [];
     const reads = [];
-    const man = new CjsAudioMan(CreateDocument({ embedded: true }), {
+    const man = new CjsAudMan(CreateDocument({ embedded: true }), {
         createContext: () => FakeContext(log),
         delivery: "whole",
         mediaProvider: {
@@ -1225,7 +1225,7 @@ test("range delivery reads the original bank member with its indexed offset", as
 {
     const log = [];
     const ranges = [];
-    const man = new CjsAudioMan(CreateDocument({ embedded: true }), {
+    const man = new CjsAudMan(CreateDocument({ embedded: true }), {
         createContext: () => FakeContext(log),
         delivery: "range",
         mediaProvider: {
@@ -1252,7 +1252,7 @@ test("range delivery reads the original bank member with its indexed offset", as
 test("original PCM wem files are prepared into AudioBuffer channel data", async () =>
 {
     const log = [];
-    const man = new CjsAudioMan(CreateDocument({
+    const man = new CjsAudMan(CreateDocument({
         direct: {
             sourceID: "original:777",
             resPath: "res:/audio/777.wem",
@@ -1288,7 +1288,7 @@ test("original PCM wem files are prepared into AudioBuffer channel data", async 
     man.Dispose();
 });
 
-test("CjsAudioMan resolves authored switch and blend nodes before media delivery", async () =>
+test("CjsAudMan resolves authored switch and blend nodes before media delivery", async () =>
 {
     const log = [];
     const reads = [];
@@ -1364,7 +1364,7 @@ test("CjsAudioMan resolves authored switch and blend nodes before media delivery
             },
         },
     };
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read(source)
@@ -1440,7 +1440,7 @@ test("CjsAudioMan resolves authored switch and blend nodes before media delivery
     man.Dispose();
 });
 
-test("CjsAudioMan acquires each Continuous Sequence child at its boundary", async () =>
+test("CjsAudMan acquires each Continuous Sequence child at its boundary", async () =>
 {
     const log = [];
     const reads = [];
@@ -1510,7 +1510,7 @@ test("CjsAudioMan acquires each Continuous Sequence child at its boundary", asyn
             },
         },
     };
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read(source)
@@ -1636,7 +1636,7 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
             },
         },
     };
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read()
@@ -1677,7 +1677,7 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
     man.Dispose();
 });
 
-test("CjsAudioMan lets the authored Stop program own metadata-related timing", async () =>
+test("CjsAudMan lets the authored Stop program own metadata-related timing", async () =>
 {
     const context = PlaybackContext([]);
     const library = {
@@ -1755,7 +1755,7 @@ test("CjsAudioMan lets the authored Stop program own metadata-related timing", a
             },
         },
     };
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read: () => new Uint8Array([ 1, 2, 3, 4 ]),
@@ -1885,7 +1885,7 @@ test("a selective Stop releases one pending leaf without blocking its sibling", 
     };
     const reads = [];
     let firstSignal = null;
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read(source, request)
@@ -2032,7 +2032,7 @@ test("a selective Stop releases one pending leaf in a shared Continuous batch", 
         },
     };
     let firstSignal = null;
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read(source, request)
@@ -2106,7 +2106,7 @@ test("two events share acquisition until the final playing record stops", async 
 
     let providerSignal = null;
     let reads = 0;
-    const man = new CjsAudioMan(library, {
+    const man = new CjsAudMan(library, {
         createContext: () => context,
         mediaProvider: {
             Read(source, request)
@@ -2168,7 +2168,7 @@ test("two events share acquisition until the final playing record stops", async 
 test("the resource loader installs a complete document synchronously", () =>
 {
     const requested = [];
-    const man = new CjsAudioMan(null, {
+    const man = new CjsAudMan(null, {
         resourceLoader: path =>
         {
             requested.push(path);
@@ -2180,9 +2180,9 @@ test("the resource loader installs a complete document synchronously", () =>
     assert.equal(man.LoadLibrary("res:/Audio/Library.json"), true);
     assert.deepEqual(requested, [ "res:/audio/library.json" ]);
     assert.equal(man.library.schema, "carbonenginejs.audioLibrary");
-    assert.equal(new CjsAudioMan().LoadLibrary("res:/audio/library.json"), false);
+    assert.equal(new CjsAudMan().LoadLibrary("res:/audio/library.json"), false);
     assert.throws(
-        () => new CjsAudioMan(null, {
+        () => new CjsAudMan(null, {
             resourceLoader: async () => CreateDocument(),
         }).LoadLibrary("res:/audio/library.json"),
         { name: "TypeError" },
@@ -2192,7 +2192,7 @@ test("the resource loader installs a complete document synchronously", () =>
 test("the async loader deduplicates in-flight paths and installs once", async () =>
 {
     let calls = 0;
-    const man = new CjsAudioMan(null, {
+    const man = new CjsAudMan(null, {
         resourceLoader: async () =>
         {
             calls += 1;
@@ -2213,7 +2213,7 @@ test("a direct install supersedes an in-flight async load", async () =>
 {
     let release;
     const gate = new Promise(resolve => { release = resolve; });
-    const man = new CjsAudioMan(null, {
+    const man = new CjsAudMan(null, {
         resourceLoader: () => gate.then(() => CreateDocument()),
     });
 
@@ -2234,7 +2234,7 @@ test("a direct install supersedes an in-flight async load", async () =>
 test("resource builds default their byte source to the media provider", async () =>
 {
     const requested = [];
-    const man = new CjsAudioMan(null, {
+    const man = new CjsAudMan(null, {
         mediaProvider: {
             Read(path, context)
             {

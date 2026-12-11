@@ -3,7 +3,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { blue, BlueOS } from "../../../npm/dist/blue/index.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
-import { CjsAudioMan } from "../../../npm/dist/audio/CjsAudioMan.js";
+import { CjsAudMan } from "../../../npm/dist/audio/CjsAudMan.js";
 import { AudGameObjResource } from "../../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { Tr2PostProcessRenderer, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
@@ -22,7 +22,7 @@ beforeEach(() =>
 afterEach(() => Object.assign(blue, previous));
 
 /**
- * Gives the library's audio (a CjsAudioMan) a stand-in Carbon enable surface: Enable, Disable and GetState
+ * Gives the library's audio (a CjsAudMan) a stand-in Carbon enable surface: Enable, Disable and GetState
  * (AudManager's 0/1/2), with a record of each call, and an installed library unless told otherwise.
  */
 function FakeAudio(t, audio, { library = {}, enable = () => true } = {})
@@ -48,7 +48,7 @@ function FakeBrowser(t, { webAudio = true, activated = false } = {})
     globalThis.AudioContext = saved.AudioContext;
     if (saved.navigator) Object.defineProperty(globalThis, "navigator", saved.navigator);
     else delete globalThis.navigator;
-    CjsAudioMan.audioEnabled = false;
+    CjsAudMan.audioEnabled = false;
   });
   return navigator;
 }
@@ -79,7 +79,7 @@ test("audioEnabled is off by default and available with Web Audio; the library's
   FakeBrowser(t, { webAudio: false });
   const library = cjs;
   t.after(() => library.Shutdown());
-  assert.equal(library.audio.constructor, CjsAudioMan);
+  assert.equal(library.audio.constructor, CjsAudMan);
   assert.equal(Tr2Renderer.getSettings().GetValue("audioEnabled"), false);
   assert.deepEqual(library.GetSettingAvailability("audioEnabled"), { available: false, reason: "Web Audio is not supported in this browser" });
   globalThis.AudioContext = class {};

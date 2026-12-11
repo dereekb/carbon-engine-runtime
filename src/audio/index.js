@@ -1,7 +1,7 @@
 /**
  * Runtime audio: Carbon audio graph plus browser realization.
  *
- * Composition: `CjsAudioMan` currently installs a prepared library for its
+ * Composition: `CjsAudMan` currently installs a prepared library for its
  * unmigrated catalog paths. Library-free hosts use `CjsAudioSystem` directly;
  * it owns `AudManager`,
  * `AudStaticDataRepository`, `CjsWebAudioSoundEngine` (Web Audio) and an optional
@@ -25,7 +25,7 @@ export { CjsWwiseSoundEngineStub } from "../global/audio/CjsWwiseSoundEngineStub
 export { ICjsMusicEngine } from "./ICjsMusicEngine.js";
 export { ICjsAudioGlobalReaders } from "./ICjsAudioGlobalReaders.js";
 export { ICjsSfxControls } from "./ICjsSfxControls.js";
-export { CjsAudioMan } from "./CjsAudioMan.js";
+export { CjsAudMan } from "./CjsAudMan.js";
 export { CjsAudioSystem } from "./CjsAudioSystem.js";
 export { CjsJukebox } from "./CjsJukebox.js";
 export { CjsMusicEngine, wwiseIdFromName } from "./CjsMusicEngine.js";

@@ -11,11 +11,11 @@
 //   SfxUi            authored containers, setters, and RTPC graph exercises
 //   Showcase         the prebuilt "Load demo" scene and its schedulers
 //   EffectListPanel  the searchable effect list on the left
-//   DemoApp          CjsAudioMan wiring, enablement, and the frame loop
+//   DemoApp          CjsAudMan wiring, enablement, and the frame loop
 
 import { blue, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
 import {
-    CjsAudioMan,
+    CjsAudMan,
     CjsAudioSystem,
     AudListener,
     AudioBufferRes,
@@ -1257,7 +1257,7 @@ async function FetchLibraryJson(url)
 
 
 /**
- * Structural provider for CjsAudioMan. It only acquires caller-selected
+ * Structural provider for CjsAudMan. It only acquires caller-selected
  * records; runtime-audio owns representation choice, WEM preparation,
  * decoding, and decoded/whole-bank retention.
  */
@@ -1315,7 +1315,7 @@ class MediaSource
         });
     }
 
-    /** CjsAudioMan's user-gesture context factory. */
+    /** CjsAudMan's user-gesture context factory. */
     CreateContext()
     {
         return this.#context = new AudioContext();
@@ -1350,7 +1350,7 @@ class MediaSource
         }
     }
 
-    /** Reads one exact embedded WEM member selected by CjsAudioMan. */
+    /** Reads one exact embedded WEM member selected by CjsAudMan. */
     async ReadRange(bank, context)
     {
         this.stats.range++;
@@ -2826,7 +2826,7 @@ class JukeboxUi
         }
     }
 
-    /** Attaches controls after CjsAudioMan has realized its browser backend. */
+    /** Attaches controls after CjsAudMan has realized its browser backend. */
     Initialize()
     {
         if (this.#initialized)
@@ -3759,7 +3759,7 @@ class SfxUi
         this.#app = app;
     }
 
-    /** Builds the controls after CjsAudioMan is enabled. */
+    /** Builds the controls after CjsAudMan is enabled. */
     Initialize()
     {
         if (this.#select)
@@ -4496,7 +4496,7 @@ class EffectListPanel
 class DemoApp
 {
 
-    /** @type {CjsAudioMan} */
+    /** @type {CjsAudMan} */
     audio = null;
 
     /** The manager-owned low-level graph/backend system. */
@@ -4574,7 +4574,7 @@ class DemoApp
     {
         if (!this.audio)
         {
-            this.audio = new CjsAudioMan(this.library.raw, {
+            this.audio = new CjsAudMan(this.library.raw, {
                 distanceScale: ACOUSTIC_SCALE,
                 wwiseDynamics: "approximate-web-audio",
                 wwiseDistortion: "approximate-web-audio",
@@ -4882,7 +4882,7 @@ async function RunBankEventProof(configurationPath)
                 if (!system.Enable([configuration.common.name, configuration.media.name])) throw new Error("Audio system did not enable");
                 const listener = new AudListener();
                 listener.SetPosition([0, 0, 1], [0, 1, 0], [0, 0, 0]);
-                // Same placement adaptation as CjsAudioMan's existing listener composition.
+                // Same placement adaptation as CjsAudMan's existing listener composition.
                 listener._hasReceivedPosition = true;
                 system.AdoptEmitter(listener);
                 emitter = system.CreateEmitter({ name: "bank-preview", position: [0, 0, 0] });

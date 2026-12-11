@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAudioMan } from "../../../npm/dist/audio/CjsAudioMan.js";
+import { CjsAudMan } from "../../../npm/dist/audio/CjsAudMan.js";
 import { CjsSfxEngine } from "../../../npm/dist/audio/CjsSfxEngine.js";
 
 function Harness(selections, is2D = false)
 {
-    const man = new CjsAudioMan();
+    const man = new CjsAudMan();
     const engine = new CjsSfxEngine();
     engine.Initialize({ programs: { play: [] } });
     const calls = [];

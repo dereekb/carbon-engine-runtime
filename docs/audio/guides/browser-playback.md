@@ -14,7 +14,7 @@ complete BNK, or an exact BNK range.
 ```js
 import { blue } from "@carbonenginejs/runtime/blue";
 import {
-    CjsAudioMan
+    CjsAudMan
 } from "@carbonenginejs/runtime/audio";
 
 const document = {
@@ -61,7 +61,7 @@ const document = {
 
 let context;
 
-const audio = new CjsAudioMan(document, {
+const audio = new CjsAudMan(document, {
     createContext: () => context = new AudioContext(),
     defaultSoundBanks: [ "ui.bnk" ],
     // Optional dynamics, modulation, distortion, reverb, and blockage approximations.
@@ -113,7 +113,7 @@ audio.Dispose();
 
 The example's opt-ins admit only qualified browser approximations, not general
 Wwise DSP. Rejected shared-bus processing normally leaves the voice audible on
-its legacy route. See the effect policies on the `CjsAudioMan` constructor and
+its legacy route. See the effect policies on the `CjsAudMan` constructor and
 the "Not emulated" list in `src/audio/README.md`
 before enabling a policy.
 
@@ -151,7 +151,7 @@ in the `CjsMusicEngine` JSDoc.
 
 Release emitters with `ReleaseEmitter()` and the owner with `Dispose()`.
 For cache release without caller cancellation, use the release methods
-documented on `CjsAudioMan`.
+documented on `CjsAudMan`.
 
 ## Related documentation
 

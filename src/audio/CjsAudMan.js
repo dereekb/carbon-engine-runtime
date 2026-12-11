@@ -29,8 +29,8 @@ import {
     normalizeWwiseVoiceLimitMode,
 } from "./internal/busEffects.js";
 import {
-    CjsAudioManSharedAcquisition,
-} from "./internal/CjsAudioManSharedAcquisition.js";
+    CjsAudManSharedAcquisition,
+} from "./internal/CjsAudManSharedAcquisition.js";
 import {
     normalizeWwiseObstructionOcclusionMode,
 } from "./internal/obstructionOcclusion.js";
@@ -65,8 +65,8 @@ const ORIGINAL_MEDIA_TYPES = new Set([
  * cancelling active callers; provider replacement and disposal abort every
  * pending acquisition.
  */
-@meta.define("CjsAudioMan")
-export class CjsAudioMan
+@meta.define("CjsAudMan")
+export class CjsAudMan
 {
     _cacheDecoded = true;
 
@@ -197,18 +197,18 @@ export class CjsAudioMan
     {
         if (typeof createContext !== "function")
         {
-            throw new TypeError("CjsAudioMan createContext must be a function");
+            throw new TypeError("CjsAudMan createContext must be a function");
         }
         if (selectEventMedia !== null
             && typeof selectEventMedia !== "function")
         {
             throw new TypeError(
-                "CjsAudioMan selectEventMedia must be a function",
+                "CjsAudMan selectEventMedia must be a function",
             );
         }
         if (typeof random !== "function")
         {
-            throw new TypeError("CjsAudioMan random must be a function");
+            throw new TypeError("CjsAudMan random must be a function");
         }
 
         this._createContext = createContext;
@@ -364,7 +364,7 @@ export class CjsAudioMan
         if (this._system?.manager?.enabled)
         {
             throw new Error(
-                "CjsAudioMan cannot replace its library while enabled",
+                "CjsAudMan cannot replace its library while enabled",
             );
         }
 
@@ -500,7 +500,7 @@ export class CjsAudioMan
         if (value && typeof value.then === "function")
         {
             throw new TypeError(
-                "CjsAudioMan.LoadLibrary requires a synchronous loader",
+                "CjsAudMan.LoadLibrary requires a synchronous loader",
             );
         }
 
@@ -687,13 +687,13 @@ export class CjsAudioMan
                 && typeof provider.ReadRange !== "function"))
         {
             throw new TypeError(
-                "CjsAudioMan mediaProvider must provide Read or ReadRange",
+                "CjsAudMan mediaProvider must provide Read or ReadRange",
             );
         }
         if (this._system?.manager?.enabled)
         {
             throw new Error(
-                "CjsAudioMan cannot replace its media provider while enabled",
+                "CjsAudMan cannot replace its media provider while enabled",
             );
         }
 
@@ -758,11 +758,11 @@ export class CjsAudioMan
     {
         if (!this._library)
         {
-            throw new Error("CjsAudioMan has no installed audio library");
+            throw new Error("CjsAudMan has no installed audio library");
         }
         if (!this._mediaProvider)
         {
-            throw new Error("CjsAudioMan has no media provider");
+            throw new Error("CjsAudMan has no media provider");
         }
 
         const id = NormalizeMediaID(mediaID);
@@ -816,7 +816,7 @@ export class CjsAudioMan
         if (!this._context)
         {
             return Promise.reject(new Error(
-                "CjsAudioMan must be enabled before media can be decoded",
+                "CjsAudMan must be enabled before media can be decoded",
             ));
         }
 
@@ -836,7 +836,7 @@ export class CjsAudioMan
 
         if (!entry)
         {
-            entry = new CjsAudioManSharedAcquisition({
+            entry = new CjsAudManSharedAcquisition({
                 start: signal => this._ReadAndDecode(selection, signal),
                 evict: () =>
                 {
@@ -923,7 +923,7 @@ export class CjsAudioMan
 
         if (!entry)
         {
-            entry = new CjsAudioManSharedAcquisition({
+            entry = new CjsAudManSharedAcquisition({
                 start: operationSignal => Promise.resolve()
                     .then(() => this._mediaProvider.Read(
                         selection.bank,
@@ -1013,7 +1013,7 @@ export class CjsAudioMan
      * Starts the library's audio: installs the user-gesture listeners that follow
      * `audioEnabled` (an AudioContext may start inside a gesture handler on every browser) and applies
      * the setting once. Native AudManager owns sound-engine Init when enabled. Ours, as the library's audio root.
-     * @returns {Promise<CjsAudioMan>} This manager.
+     * @returns {Promise<CjsAudMan>} This manager.
      */
     async Initialize()
     {
@@ -1075,7 +1075,7 @@ export class CjsAudioMan
      */
     ApplyAudioEnabled(gesture)
     {
-        const wanted = CjsAudioMan.audioEnabled === true && this.GetEnableAvailability().available;
+        const wanted = CjsAudMan.audioEnabled === true && this.GetEnableAvailability().available;
         const enabled = this.GetState() === 2;
         if (!wanted)
         {
@@ -1331,7 +1331,7 @@ export class CjsAudioMan
     {
         if (!this._system)
         {
-            throw new Error("CjsAudioMan has no installed audio library");
+            throw new Error("CjsAudMan has no installed audio library");
         }
         return this._system;
     }

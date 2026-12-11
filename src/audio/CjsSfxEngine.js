@@ -3,7 +3,7 @@ import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart). Browser-safe interpreter
 // for the optional authored SFX program installed with one audio library.
-// It selects media identities only; CjsAudioMan retains ownership of delivery
+// It selects media identities only; CjsAudMan retains ownership of delivery
 // and decode, while CjsWebAudioSoundEngine owns Web Audio voices.
 import { createSfxLeafSelection } from "./internal/sfxLeafSelection.js";
 import { CjsSfxEngineSelectionTransactionLedger } from "./internal/CjsSfxEngineSelectionTransactionLedger.js";

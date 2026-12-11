@@ -17,7 +17,7 @@ null-manager behavior.
 
 Realization is strict by default. Wwise behavior the browser cannot
 reproduce faithfully is either omitted or admitted only through an explicit
-host policy (see the `CjsAudioMan` constructor). Document-driven routes that
+host policy (see the `CjsAudMan` constructor). Document-driven routes that
 the shared bus mixer rejects retain their legacy SFX or music fallback.
 Bank-native routes reject unsupported authored processing before playing.
 
@@ -82,7 +82,7 @@ fallback only on exact resource-not-found. This is the browser bank-read
 adaptation, not a Wwise device/stream implementation. Already playing voices keep
 their existing bus routes through bank unload; System disposal releases them.
 Existing document-driven
-music/container paths and `CjsAudioMan` startup remain until separately migrated.
+music/container paths and `CjsAudMan` startup remain until separately migrated.
 
 ## SFX program playback
 

@@ -10,7 +10,7 @@ import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, CjsTriDeviceResources, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
-import { CjsAudioMan } from "../audio/CjsAudioMan.js";
+import { CjsAudMan } from "../audio/CjsAudMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
 // The SOF's index registers its data classes, which its door's reads through resMan create.
 import { CjsLibrarySOF } from "../sof/index.js";
@@ -58,7 +58,7 @@ export class CjsLibrary
    * The library's audio: the root for all audio. It always exists; its sound engine is the silent stub until
    * audio is enabled. Initialize starts it and Shutdown disposes of it.
    */
-  audio = new CjsAudioMan();
+  audio = new CjsAudMan();
 
   /** The library's characters: the character root, whose Initialize registers its object builders. */
   character = new CjsAvatarFactory();

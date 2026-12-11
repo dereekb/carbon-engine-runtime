@@ -20,7 +20,7 @@ const REPEAT_MODES = new Set([ "none", "playlist", "song" ]);
  * lets a UI hide or disable unreachable songs.
  *
  * The jukebox is independent of `CjsMusicEngine`: it posts no Wwise events
- * and is never used to satisfy an authored event. Under `CjsAudioMan` it is
+ * and is never used to satisfy an authored event. Under `CjsAudMan` it is
  * attached to the master bus on `Enable()`, stopped by `Disable()`,
  * `StopAllPlayingSounds()`, library replacement and `Dispose()`, and the
  * global `menu_main_music_level` RTPC sets its output volume. Repeat modes

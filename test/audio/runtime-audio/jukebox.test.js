@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-    CjsAudioMan,
+    CjsAudMan,
     CjsJukebox,
 } from "../../../npm/dist/audio/index.js";
 import {
@@ -271,10 +271,10 @@ test("caller-owned availability can hide or disable unreachable URLs", async () 
     assert.equal((await jukebox.Play()).id, "two");
 });
 
-test("CjsAudioMan owns optional jukebox attachment and lifecycle", async () =>
+test("CjsAudMan owns optional jukebox attachment and lifecycle", async () =>
 {
     const context = FakeContext();
-    const man = new CjsAudioMan(CreateAudioLibrary(), {
+    const man = new CjsAudMan(CreateAudioLibrary(), {
         createContext: () => context,
         musicLibrary: CreateMusicLibrary(),
         loadMusicTrack: () => ({ duration: 4 }),

@@ -8,7 +8,7 @@ Summary: Compose existing resource registrations and settings through CjsLibrary
 There is one library, the exported `cjs`; a second `CjsLibrary` throws. It holds each
 domain's root: `cjs.blue` (the global `blue`), `cjs.trinity` (the global `trinity`),
 `cjs.backend` (`CjsLibraryBackend`), `cjs.sof` (`CjsLibrarySOF`, the SOF's door),
-`cjs.audio` (`CjsAudioMan`) and `cjs.character` (`CjsAvatarFactory`). Importing it and constructing it start nothing. A host decides
+`cjs.audio` (`CjsAudMan`) and `cjs.character` (`CjsAvatarFactory`). Importing it and constructing it start nothing. A host decides
 the options it passes to `cjs.Initialize`, when it calls it, and when it calls
 `cjs.Tick()` from its own frame loop.
 

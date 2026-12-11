@@ -11,7 +11,7 @@ test("root constructs audio graphs without activating services", () =>
     const imports = process.execArgv.flatMap((arg, index, args) =>
         arg === "--import" ? [ arg, args[index + 1] ]
             : arg.startsWith("--import=") ? [ arg ] : []);
-    // The library's audio and character roots (a CjsAudioMan, a CjsAvatarFactory) are root dependencies: the
+    // The library's audio and character roots (a CjsAudMan, a CjsAvatarFactory) are root dependencies: the
     // library creates them (rulings 2026-12-05, #6 and #8). Constructing them creates no AudioContext and loads
     // nothing; the probe checks that the graph stays inert.
     const child = spawnSync(process.execPath, [
@@ -49,7 +49,7 @@ async function probe()
         assert.equal(typeof root[name], "function", name);
         assert.equal(root.blue.classes.GetClassRegistration(name).type, root[name], name);
     }
-    for (const name of [ "CjsWebAudioSoundEngine", "CjsAudioSystem", "CjsAudioMan" ])
+    for (const name of [ "CjsWebAudioSoundEngine", "CjsAudioSystem", "CjsAudMan" ])
     {
         assert.equal(Object.hasOwn(root, name), false, name);
     }

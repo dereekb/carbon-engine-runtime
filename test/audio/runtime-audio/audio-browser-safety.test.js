@@ -81,7 +81,7 @@ test("every runtime entry imports without touching browser capabilities", () =>
             const library = await import("./npm/dist/audio/library/index.js");
             const builder = await import("./npm/dist/audio/library-builder/index.js");
 
-            new root.CjsAudioMan();
+            new root.CjsAudMan();
 
             for (const [ name, module ] of Object.entries({
                 root,

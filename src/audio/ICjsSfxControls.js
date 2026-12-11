@@ -6,7 +6,7 @@ import { meta } from "#schema";
 
 /**
  * One SFX post's live evaluation context: what `CjsSfxEngine` and
- * `CjsAudioMan` read and write while resolving and playing an event. Every
+ * `CjsAudMan` read and write while resolving and playing an event. Every
  * method is required. An implementation also carries two data members:
  * `gameObjID` (the posting game object) and `signal` (an AbortSignal for the
  * post, or null).

@@ -1,6 +1,6 @@
 {
   "typeofMethod": {
-    "src/audio/CjsAudioMan.js": 7,
+    "src/audio/CjsAudMan.js": 7,
     "src/audio/library-builder/CjsAudioLibraryBuilder.js": 2,
     "src/blue/resman/BlueResMan.js": 2,
     "src/blue/services/CjsBlueTraversal.js": 1,

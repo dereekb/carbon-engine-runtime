@@ -88,7 +88,7 @@ group must have a transition group with the same ID and the same name
 (case-insensitive). Every bus State case must appear in that group's `states`
 list with the same ID and name.
 
-The validator does not merge the two tables. `CjsAudioMan` merges the SFX
+The validator does not merge the two tables. `CjsAudMan` merges the SFX
 graph table and the `busStates` table when it installs a library. Groups are
 matched by `groupId`. The same group ID with a different definition is an
 error. Names are compared case-insensitively and lists are compared after

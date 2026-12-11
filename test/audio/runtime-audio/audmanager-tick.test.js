@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BluePaths, BlueResMan, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
-import { AudManager, AudGameObjResource, AudStaticDataRepository, AudSettings, CjsAudioSystem, CjsAudioMan, CjsWebAudioSoundEngine } from "../../../npm/dist/audio/index.js";
+import { AudManager, AudGameObjResource, AudStaticDataRepository, AudSettings, CjsAudioSystem, CjsAudMan, CjsWebAudioSoundEngine } from "../../../npm/dist/audio/index.js";
 import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { trinity } from "../../../npm/dist/trinity/index.js";
@@ -252,7 +252,7 @@ test("Library Shutdown reaches actual audio wrapper and native termination befor
 test("standalone audio wrapper Shutdown follows the same native ending without Library", t =>
 {
     const { system, context } = SystemFixture(t);
-    const audio = new CjsAudioMan();
+    const audio = new CjsAudMan();
     audio._system = system;
     assert.equal(system.Enable(), true);
     audio.Shutdown();
@@ -327,7 +327,7 @@ test("a competing system cannot replace a live audio owner and the unused Detach
     assert.equal(first.Attach(), first, "repeated attachment of the same owner is harmless");
     assert.equal(engine.IsInitialized(), true);
     assert.equal(typeof first.Detach, "undefined");
-    assert.equal(typeof CjsAudioMan.prototype.Detach, "undefined");
+    assert.equal(typeof CjsAudMan.prototype.Detach, "undefined");
     second.Dispose();
     assert.equal(AudGameObjResource.manager, first.manager);
     assert.equal(AudGameObjResource.backend, engine);

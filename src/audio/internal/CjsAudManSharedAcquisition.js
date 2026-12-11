@@ -3,11 +3,11 @@ import { meta } from "#schema";
 import { throwIfAborted } from "#utils/errors";
 
 // CarbonEngineJS original (no Carbon counterpart). Internal lease owner for
-// one deduplicated CjsAudioMan media or whole-bank acquisition.
+// one deduplicated CjsAudMan media or whole-bank acquisition.
 
 /** Owns one shared acquisition, its caller leases, and orphan cancellation. */
-@meta.define("CjsAudioManSharedAcquisition")
-export class CjsAudioManSharedAcquisition
+@meta.define("CjsAudManSharedAcquisition")
+export class CjsAudManSharedAcquisition
 {
     _controller = new AbortController();
 

@@ -6,7 +6,7 @@
 // "a builder that can only work against one service is not a builder, it is a
 // client for that service". This is a client for tools-core: it resolves logical
 // paths against one service and issues HTTP Range requests into its banks. So the
-// consumer owns it and injects it through `CjsAudioMan.SetMediaProvider`, which
+// consumer owns it and injects it through `CjsAudMan.SetMediaProvider`, which
 // asks only for `Read`/`ReadRange`.
 //
 // Source: tools-browser/src/audio/CjsAudioLibrary.js (donor, retired 2026-09-10).
@@ -41,7 +41,7 @@ import { installAudioLibraryDocument } from "../../../npm/dist/audio/library/ind
  * indexes.
  *
  * This class performs no audio-library selection and owns no runtime resource
- * cache. CjsAudioMan selects exact records; the optional runtime-audio library
+ * cache. CjsAudMan selects exact records; the optional runtime-audio library
  * builder consumes the plain inputs returned here.
  */
 export class CjsAudioMediaProvider
@@ -249,7 +249,7 @@ export class CjsAudioMediaProvider
     /**
      * Reads one complete exact descriptor.
      *
-     * This is the `CjsAudioMan` media-provider `Read` capability.
+     * This is the `CjsAudMan` media-provider `Read` capability.
      */
     async Read(source, options = {})
     {
@@ -273,7 +273,7 @@ export class CjsAudioMediaProvider
      * Reads one exact byte range from a bank descriptor.
      *
      * HTTP 206 results contain the requested bytes. HTTP 200 is retained as a
-     * complete response so CjsAudioMan can slice locally when a server ignores
+     * complete response so CjsAudMan can slice locally when a server ignores
      * the Range header.
      */
     async ReadRange(source, {
