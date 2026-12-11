@@ -267,3 +267,17 @@ test("the hidden keep-alive plan keeps a hidden object's subtree alive and skips
   assert.equal(visit(drawn), true);
   assert.deepEqual(kept, [ hidden ]);
 });
+
+test("a root queued for keep-alive is walked once, whole, at this frame's RunWalks, and not again unless asked", () =>
+{
+  const scheduler = new CjsBlueScheduler(), kept = [], root = {};
+  scheduler.traversal = { KeepGraphAlive: given => kept.push(given) };
+  scheduler.QueueKeepAlive(root);
+  scheduler.QueueKeepAlive(root);
+  tick(scheduler);
+  scheduler.RunWalks();
+  assert.deepEqual(kept, [ root ]);
+  tick(scheduler);
+  scheduler.RunWalks();
+  assert.deepEqual(kept, [ root ], "nothing is held past the frame");
+});

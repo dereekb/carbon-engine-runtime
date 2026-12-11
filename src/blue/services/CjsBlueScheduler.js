@@ -81,6 +81,12 @@ export class CjsBlueScheduler
   _walkSlice = 0;
 
   /**
+   * Roots asked to be kept alive this frame (`QueueKeepAlive`); each is walked once, then the set is cleared.
+   * @type {Set<object>}
+   */
+  _keepAliveRoots = new Set();
+
+  /**
    * When this frame began, in `performance.now()` milliseconds.
    * @type {number}
    */
@@ -258,13 +264,29 @@ export class CjsBlueScheduler
   }
 
   /**
+   * Queues a whole keep-alive walk of a root for this frame's `RunWalks`: what `cjs.KeepGraphAlive` routes here, for
+   * a root held outside any scene (scheduler page step 9). A root asked for twice in a frame is walked once. It holds
+   * nothing past the frame: when the asks stop, the root's resources fall back to resMan's cache.
+   * @param {object} root The root.
+   * @returns {void}
+   */
+  QueueKeepAlive(root)
+  {
+    this._keepAliveRoots.add(root);
+  }
+
+  /**
    * Runs each added walk within its time this frame, resuming where it stopped: root by root through the pass's
    * roots, each root's walk taking what `GetWalkTime` allows and recording what it used. A pass reads its roots when
-   * it begins and ends with `EndPass` after its last root. Blue's Tick calls it after the OS pump.
+   * it begins and ends with `EndPass` after its last root. Roots queued with `QueueKeepAlive` are walked first, whole.
+   * Blue's Tick calls it after the OS pump.
    * @returns {void}
    */
   RunWalks()
   {
+    for (const root of this._keepAliveRoots) this.traversal.KeepGraphAlive(root);
+    this._keepAliveRoots.clear();
+
     for (let i = 0; i < this._walks.length; i++)
     {
       const entry = this._walks[i];

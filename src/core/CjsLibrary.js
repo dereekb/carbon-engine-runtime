@@ -342,6 +342,19 @@ export class CjsLibrary
   }
 
   /**
+   * Keeps a root the caller holds outside any scene alive for this frame, such as a scene it is preparing: Blue's
+   * scheduler walks it once, renewing what it reaches (scheduler page, Keep-alive). It holds nothing: call it again
+   * within resMan's purge window to keep the root's resources, or stop, and they fall back to the cache.
+   * Ours: Carbon keeps what is referenced (non-carbon-extensions, `cjs.KeepGraphAlive`).
+   * @param {object} root The root.
+   * @returns {void}
+   */
+  KeepGraphAlive(root)
+  {
+    blue.scheduler.QueueKeepAlive(root);
+  }
+
+  /**
    * Acquires an object: DNA through the library's SOF, anything else through Blue's resource manager.
    * Ours: Carbon's client asks the SOF and `blue.resMan` itself.
    *
