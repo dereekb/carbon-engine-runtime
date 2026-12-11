@@ -121,7 +121,7 @@ function checkRemoval(calls, parent, child)
 
 for (const target of ["values", "json"])
 {
-  const options = { target };
+  const options = { target, source: target };
 
   test(`${target}: pointer null clears and queues the old owned target`, () => withRemovalObservation(calls =>
   {
@@ -224,7 +224,7 @@ for (const target of ["values", "json"])
       batches.push([keys, owner.child, owner.other]);
       return true;
     };
-    owner.SetValues({ child: { _type: "PointerReleaseB", value: 3 }, other: 9 }, { target, skipNotify: false });
+    owner.SetValues({ child: { _type: "PointerReleaseB", value: 3 }, other: 9 }, { source: target, skipNotify: false });
     assert.ok(owner.child instanceof ChildB);
     assert.deepEqual(batches, [[ ["child", "other"], owner.child, 9 ]]);
     checkRemoval(calls, owner, old);
@@ -397,7 +397,7 @@ for (const target of ["values", "json"])
     });
     const input = { slots: [{ _type: "PointerReleaseA", value: 0 }, { _type: "PointerReleaseB", value: 44 }] };
     const unchanged = structuredClone(input);
-    assert.equal(owner.SetValues(input, { target, skipNotify: false }), true);
+    assert.equal(owner.SetValues(input, { source: target, skipNotify: false }), true);
     assert.deepEqual(input, unchanged);
     assert.equal(owner.slots, storage);
     assert.equal(storage.length, 2);

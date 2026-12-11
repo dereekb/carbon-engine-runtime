@@ -65,7 +65,7 @@ for (const Constructor of constructors)
         {
             const original = new Constructor();
             const values = graph.GetValues(original, { target });
-            const copy = graph.ClassFrom(Constructor, values, { target, skipInitialize: true });
+            const copy = graph.ClassFrom(Constructor, values, { source: target, skipInitialize: true });
             assert.deepEqual(graph.GetValues(copy, { target }), values);
         });
     }

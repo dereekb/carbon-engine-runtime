@@ -110,7 +110,7 @@ for (const target of ["values", "json"])
 {
     for (const [kind, Owner] of [["BlueList", ListOwner], ["object array", ArrayOwner]])
     {
-        const options = { target };
+        const options = { target, source: target };
         const prefix = `${target} ${kind}`;
 
         test(`${prefix}: no-guid item appends without replacing held identities`, () => withoutRemoval(() =>
@@ -258,7 +258,7 @@ for (const target of ["values", "json"])
     {
         const { owner, a, b } = filled(ListOwner), observer = new Observer();
         owner.items.SetNotify(observer);
-        owner.SetValues({ items: [{ _type: "ListEditLeaf", value: 3 }] }, { target });
+        owner.SetValues({ items: [{ _type: "ListEditLeaf", value: 3 }] }, { source: target });
         assert.equal(observer.events.length, 1);
         const event = observer.events[0];
         assert.equal(event.event, BLUELISTEVENT.BELIST_INSERTED);
@@ -281,7 +281,7 @@ for (const target of ["values", "json"])
             if (event === BLUELISTEVENT.BELIST_INSERTED) throw failure;
         };
         owner.items.SetNotify(observer);
-        assert.throws(() => owner.SetValues({ items: [{ _type: "ListEditLeaf", value: 3 }], other: 10 }, { target }),
+        assert.throws(() => owner.SetValues({ items: [{ _type: "ListEditLeaf", value: 3 }], other: 10 }, { source: target }),
             error => error === failure);
         assert.deepEqual(owner.notices, [], "no final parent notice after the native observer throws");
         assert.equal(owner.other, 0, "later writes have not executed");
@@ -315,7 +315,7 @@ for (const target of ["values", "json"])
             arrayOwner: { _type: "ListEditArrayOwner", other: 22, items: [{ _type: "ListEditLeaf", _guid: -32, value: 32 }] }
         };
         const before = JSON.stringify(input);
-        assert.equal(holder.SetValues(input, { target }), true);
+        assert.equal(holder.SetValues(input, { source: target }), true);
         assert.equal(holder.listOwner.items.length, 1);
         assert.equal(holder.listOwner.items[0].value, 31);
         assert.equal(holder.listOwner.other, 21);

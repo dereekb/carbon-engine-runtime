@@ -72,7 +72,7 @@ be.define({ name: "ListInferenceUnacceptedDerived", inherit: [ ListInferenceLeaf
 
 for (const target of [ "values", "json" ])
 {
-    const options = { target, skipInitialize: true };
+    const options = { target, source: target, skipInitialize: true };
 
     test(`${target}: explicit list item type preserves live list identity`, () =>
     {

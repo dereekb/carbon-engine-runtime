@@ -157,7 +157,7 @@ const nodeValues = (extra = {}) => ({ _type: "UnknownKeyNode", ...extra });
 
 for (const target of [ "values", "json" ])
 {
-    const options = { target, skipInitialize: true };
+    const options = { target, source: target, skipInitialize: true };
     const strict = { ...options, isStrict: true };
     test(`${target}: a row's exposed name reads into its storage, and the storage key is not a name`, () =>
     {

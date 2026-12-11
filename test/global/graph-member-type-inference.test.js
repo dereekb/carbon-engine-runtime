@@ -67,7 +67,7 @@ be.define({ name: "MemberInferenceUnacceptedDerived", inherit: [ InferenceLeaf ]
 
 for (const target of [ "values", "json" ])
 {
-    const options = { target };
+    const options = { target, source: target };
 
     test(`${target}: known class root needs no type`, () =>
     {
