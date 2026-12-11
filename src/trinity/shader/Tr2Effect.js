@@ -60,21 +60,6 @@ blueEnums.Create("trinity.EffectFileChooser", EffectFileChooser, {
 });
 
 
-// The authored scalar API retains its legacy signed address/filter coercion;
-// the record declarations and native Black structure use unsigned slots.
-const SAMPLER_OVERRIDE_VALUE_TYPES = {
-  name: "string",
-  addressU: "int32",
-  addressV: "int32",
-  addressW: "int32",
-  filter: "int32",
-  mipFilter: "int32",
-  lodBias: "float32",
-  maxMipLevel: "uint32",
-  maxAnisotropy: "uint32"
-};
-
-
 function requireShader(shader)
 {
   if (!(shader instanceof Tr2Shader))
@@ -1756,219 +1741,6 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Merges texture resources by unique name from res path strings; `null`
-   * removes.
-   *
-   * Ours: a convenience over Carbon's per-texture API. Carbon's
-   * `SetResourceTexture2D` updates or adds ONE texture by name
-   * (Tr2Effect.h:103, Tr2Effect.cpp:2257-2268) and `AddResourceTexture2D`
-   * only adds, refusing an existing name (Tr2Effect.h:85,
-   * Tr2Effect.cpp:424-439). Carbon has no map merge and no remove by name;
-   * the nearest is `ClearAllResources` (Tr2Effect.h:91).
-   *
-   * @adapted
-   * @param {object|null} [values={}] Resource names mapped to res path strings or null.
-   * @returns {boolean} Whether any resource was added, updated or removed.
-   */
-  SetTextures(values = {})
-  {
-    // One rebuild for the whole batch, not one per list event.
-    const insideStartUpdate = this.insideStartUpdate;
-    this.insideStartUpdate = true;
-
-    let updated = false;
-    try
-    {
-      updated = this._SetTexturesBatch(values);
-    }
-    finally
-    {
-      this.insideStartUpdate = insideStartUpdate;
-    }
-
-    if (updated)
-    {
-      this.RebuildCachedDataInternal();
-    }
-    return updated;
-  }
-
-  /** The body of SetTextures, inside its update batch. */
-  _SetTexturesBatch(values)
-  {
-    let updated = false;
-    for (const name of Object.keys(values ?? {}))
-    {
-      const value = values[name];
-      if (value === undefined) continue;
-      if (value === null)
-      {
-        updated = this._removeNamed(this.resources, name) || updated;
-        continue;
-      }
-      updated = this._setNamedTexture(name, value) || updated;
-    }
-    return updated;
-  }
-
-  /**
-   * Merges authored constant parameters by unique name; `null` removes.
-   * Numbers splat to a vec4, matching Carbon's AddParameterFloat authoring
-   * behavior (Tr2Effect.cpp:504-509).
-   *
-   * Ours: Carbon's constant-parameter API only adds. `AddParameterVector4`,
-   * `AddParameterFloat` and `AddParameterColor` refuse an existing name
-   * (Tr2Effect.h:87-89, Tr2Effect.cpp:484-529), and no `SetParameter`
-   * overload writes `m_constParameters`. Carbon has no update or remove by
-   * name; the nearest is `ClearAllParameters` (Tr2Effect.h:90).
-   *
-   * @adapted
-   * @param {object|null} [values={}] Constant names mapped to numbers, vectors or null.
-   * @returns {boolean} Whether any constant was added, updated or removed.
-   * @throws {TypeError} If a value cannot be read as a vec4.
-   */
-  SetConstParameters(values = {})
-  {
-    let updated = false;
-    for (const name of Object.keys(values ?? {}))
-    {
-      const value = values[name];
-      if (value === undefined) continue;
-      if (value === null)
-      {
-        updated = this._removeNamed(this.constParameters, name) || updated;
-        continue;
-      }
-      const vector = Tr2Effect._toConstVector4(value);
-      if (!vector)
-      {
-        throw new TypeError(`Tr2Effect.SetConstParameters cannot read a vec4 value for "${name}".`);
-      }
-      const existing = findByName(this.constParameters, name);
-      if (existing)
-      {
-        vec4.copy(existing.value, vector);
-      }
-      else
-      {
-        const parameter = new Tr2ConstantEffectParameter();
-        parameter.name = String(name);
-        parameter.value = vector;
-        this.constParameters.push(parameter);
-      }
-      updated = true;
-    }
-    if (updated)
-    {
-      this.RebuildCachedDataInternal();
-    }
-    return updated;
-  }
-
-  /**
-   * Merges native sampler values by name; `null` removes an override.
-   * Plain entries accept name, addressU/V/W, filter, mipFilter, lodBias,
-   * maxMipLevel and maxAnisotropy, with their existing scalar coercion.
-   * Tr2SamplerOverride instances retain reference-replacement semantics.
-   * Metadata, identity/editor bags, unknown keys and nonscalar field values
-   * are rejected; native rows do not run values-service dirty/event settling.
-   * Earlier successful mutations remain if a later entry throws.
-   *
-   * Ours: Carbon's sampler-override API only adds. `AddSamplerOverride`
-   * takes a name and two address modes and refuses an existing name
-   * (Tr2Effect.h:86, Tr2Effect.cpp:452-478). Carbon has no update or remove
-   * by name.
-   *
-   * @adapted
-   * @param {object|null} [values={}] Sampler names mapped to scalar bags, instances or null.
-   * @returns {boolean} Whether an override was inserted, removed, replaced or changed.
-   * @throws {TypeError} If the map, a row or a field is unsupported.
-   */
-  SetSamplerOverrides(values = {})
-  {
-    if (values !== null && (typeof values !== "object" || Array.isArray(values) || ArrayBuffer.isView(values)))
-    {
-      throw new TypeError("Tr2Effect.SetSamplerOverrides requires a sampler value map.");
-    }
-    let updated = false;
-    for (const name of Object.keys(values ?? {}))
-    {
-      const value = values[name];
-      if (value === undefined) continue;
-      if (value === null)
-      {
-        updated = this._removeNamed(this.samplerOverrides, name) || updated;
-        continue;
-      }
-      const existing = findByName(this.samplerOverrides, name);
-      if (value instanceof Tr2SamplerOverride)
-      {
-        if (!value.name)
-        {
-          value.name = String(name);
-        }
-        if (existing)
-        {
-          this.samplerOverrides[this.samplerOverrides.indexOf(existing)] = value;
-        }
-        else
-        {
-          this.samplerOverrides.push(value);
-        }
-        updated = true;
-        continue;
-      }
-      if (typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value))
-      {
-        throw new TypeError(`Tr2Effect.SetSamplerOverrides requires override values for "${name}".`);
-      }
-      let override = existing;
-      if (!override)
-      {
-        override = new Tr2SamplerOverride();
-        override.name = String(name);
-        this.samplerOverrides.push(override);
-        updated = true;
-      }
-      for (const key of Object.keys(value))
-      {
-        if (!Object.hasOwn(SAMPLER_OVERRIDE_VALUE_TYPES, key))
-        {
-          throw new TypeError(`Tr2Effect.SetSamplerOverrides does not support field "${key}".`);
-        }
-        const incoming = value[key];
-        if (incoming !== null && (typeof incoming === "object" || typeof incoming === "function" || typeof incoming === "symbol"))
-        {
-          throw new TypeError(`Tr2Effect.SetSamplerOverrides requires a scalar for "${key}".`);
-        }
-        // This authoring API predates the unsigned native struct rows. Keep its
-        // signed modes, unrounded finite LOD bias and null/undefined handling.
-        let next = incoming;
-        if (incoming !== null)
-        {
-          switch (SAMPLER_OVERRIDE_VALUE_TYPES[key])
-          {
-            case "string": next = incoming === undefined ? "" : String(incoming); break;
-            case "int32": next = Number(incoming) | 0; break;
-            case "uint32": next = Number(incoming) >>> 0; break;
-            case "float32":
-              next = Number(incoming);
-              if (!Number.isFinite(next)) next = 0;
-              break;
-          }
-        }
-        if (!Object.is(override[key], next)) updated = true;
-        override[key] = next;
-      }
-    }
-    if (updated)
-    {
-      this.RebuildCachedDataInternal();
-    }
-    return updated;
-  }
-
-  /**
    * Creates a parameter from a raw value using the class-declared isValue
    * claims, or reads an explicit `{ type, ... }` descriptor with DictReader.
    * Explicit fields follow the native reader's persisted-member conversion
@@ -2091,7 +1863,7 @@ export class Tr2Effect extends Tr2Material
   {
     if (typeof value !== "string")
     {
-      throw new TypeError(`Tr2Effect.SetTextures requires res path strings for "${name}".`);
+      throw new TypeError(`Tr2Effect: the texture "${name}" needs a res path string.`);
     }
     // Tr2Effect.cpp:2257-2268 casts, and a resource that is not a texture
     // parameter falls through to AddResourceTexture2D, which refuses a name
@@ -2131,28 +1903,6 @@ export class Tr2Effect extends Tr2Material
       throw new TypeError(`Unknown effect parameter type "${explicit}".`);
     }
     return Registered;
-  }
-
-  /**
-   * Coerces a number (splatted to all four components), a four-number array, or
-   * a `{ value }` wrapper into a new vec4; returns null when no vec4 can be
-   * read.
-   */
-  static _toConstVector4(value)
-  {
-    if (typeof value === "number")
-    {
-      return vec4.fromValues(value, value, value, value);
-    }
-    if (Tr2Vector4Parameter.isValue(value))
-    {
-      return vec4.clone(value);
-    }
-    if (value && typeof value === "object" && !Array.isArray(value) && "value" in value)
-    {
-      return Tr2Effect._toConstVector4(value.value);
-    }
-    return null;
   }
 
   /**

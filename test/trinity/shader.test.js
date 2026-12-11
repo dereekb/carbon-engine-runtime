@@ -831,9 +831,8 @@ function assertCarbonMethod(ctor, methodName, status)
   assertEquals(MarkerTag(getRegisteredClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
 }
 
-test("effect named-map setters accept unique-name maps with class-claimed inference", () =>
+test("effect SetParameters accepts a unique-name map with class-claimed inference", () =>
 {
-  // The name maps go to the effect's own setters directly.
   const effect = new Tr2Effect();
   effect.effectFilePath = "res:/fx/ship.fx";
   assert(effect.SetParameters({
@@ -844,9 +843,6 @@ test("effect named-map setters accept unique-name maps with class-claimed infere
     WorldMatrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
     PaintMaskMap: "res:/paint.dds"
   }));
-  assert(effect.SetTextures({ AlbedoMap: "res:/albedo.dds" }));
-  assert(effect.SetConstParameters({ Scalar: 2, AuthoredColor: [1, 2, 3, 4] }));
-  assert(effect.SetSamplerOverrides({ AlbedoMapSampler: { addressU: 4, addressV: 4 } }));
   assertEquals(effect.effectFilePath, "res:/fx/ship.fx");
 
   assert(Array.isArray(effect.parameters), "parameters must stay a Carbon list");
@@ -859,44 +855,21 @@ test("effect named-map setters accept unique-name maps with class-claimed infere
   assert(byName("DiffuseColor") instanceof Tr2Vector4Parameter);
   assert(byName("WorldMatrix") instanceof Tr2Matrix4Parameter);
 
-  assertEquals(effect.resources.length, 2);
+  assertEquals(effect.resources.length, 1);
   const paint = effect.resources.find(resource => resource.name === "PaintMaskMap");
-  const albedo = effect.resources.find(resource => resource.name === "AlbedoMap");
   assert(paint instanceof TriTextureParameter);
   assertEquals(paint.resourcePath, "res:/paint.dds");
-  assertEquals(albedo.resourcePath, "res:/albedo.dds");
-
-  assertEquals(effect.constParameters.length, 2);
-  const scalar = effect.constParameters.find(parameter => parameter.name === "Scalar");
-  assertEquals(scalar.value[0], 2);
-  assertEquals(scalar.value[3], 2, "numbers splat to vec4 like Carbon AddParameterFloat");
-
-  assertEquals(effect.samplerOverrides.length, 1);
-  assertEquals(effect.samplerOverrides[0].name, "AlbedoMapSampler");
-  assertEquals(effect.samplerOverrides[0].addressU, 4);
-  assertEquals(effect.samplerOverrides[0].addressW, 1, "unset override fields keep Carbon defaults");
 
   // unique names update in place instead of duplicating
   effect.SetParameters({ Gloss: 0.75, DiffuseColor: [1, 1, 1, 1] });
   assertEquals(effect.parameters.length, 5);
   assertEquals(byName("Gloss").value, 0.75);
   assertEquals(byName("DiffuseColor").value[0], 1);
-  effect.SetTextures({ AlbedoMap: "res:/albedo2.dds" });
-  assertEquals(effect.resources.length, 2);
-  assertEquals(albedo.resourcePath, "res:/albedo2.dds");
-  effect.SetConstParameters({ Scalar: 3 });
-  assertEquals(effect.constParameters.length, 2);
-  assertEquals(scalar.value[1], 3);
-  effect.SetSamplerOverrides({ AlbedoMapSampler: { addressU: 2 } });
-  assertEquals(effect.samplerOverrides.length, 1);
-  assertEquals(effect.samplerOverrides[0].addressU, 2);
 
   // null removes by name across the routed collections
   effect.SetParameters({ Gloss: null, PaintMaskMap: null });
   assertEquals(effect.parameters.length, 4);
-  assertEquals(effect.resources.length, 1);
-  effect.SetSamplerOverrides({ AlbedoMapSampler: null });
-  assertEquals(effect.samplerOverrides.length, 0);
+  assertEquals(effect.resources.length, 0);
 
   // a value shape change replaces the parameter class in place
   effect.SetParameters({ UvOffset: [1, 2, 3, 4] });
