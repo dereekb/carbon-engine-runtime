@@ -109,6 +109,19 @@ test("a zone is recorded only while a capture runs and its category is active, a
   assert.deepEqual(measure.detail, { category: "test-zone-active", filename: "file.cpp", lineno: 12, text: "first\nsecond" });
 });
 
+test("the deprecated handle form records in the built-in category with that bit (cpp:1005-1021)", t =>
+{
+  assert.equal(TelemetryZone.begin__Handle(CcpTelemetry.TMCM_CPP, "test-handle-before"), null, "no capture, no zone");
+
+  const cpp = CcpTelemetry.ccpTelemetryGetRegisteredCategories().find(category => category.name === "cpp");
+  Capture(t, [ cpp ]);
+  assert.equal(TelemetryZone.begin__Handle(CcpTelemetry.TMCM_GENERAL, "test-handle-general"), null, "an inactive bit makes no zone");
+  const zone = TelemetryZone.begin__Handle(CcpTelemetry.TMCM_CPP, "test-handle-cpp", "file.cpp", 7, CcpColor.Yellow);
+  TelemetryZone.end(zone);
+  const [ measure ] = measures("test-handle-cpp");
+  assert.deepEqual(measure.detail, { category: "cpp", filename: "file.cpp", lineno: 7, text: "" });
+});
+
 test("the door registers categories as interned-colour wrappers and sets the mask through them (_Blue.cpp:885-1024)", t =>
 {
   const category = g_statistics.RegisterTelemetryCategory("test-door", BlueTelemetryColor.Orange);
