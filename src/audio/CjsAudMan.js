@@ -8,7 +8,7 @@ import { throwIfAborted } from "#utils/errors";
 import { normalizeResourcePath } from "#utils/path";
 
 // CarbonEngineJS original (no Carbon counterpart). Browser-only audio
-// composition root that installs one complete semantic library and owns
+// composition root for bank playback and optional prepared documents, owning
 // media selection, delivery, preparation, and decoded-buffer retention.
 import { CjsAudioSystem } from "./CjsAudioSystem.js";
 import { CjsJukebox } from "./CjsJukebox.js";
@@ -44,11 +44,13 @@ const ORIGINAL_MEDIA_TYPES = new Set([
 ]);
 
 /**
- * Installs one complete audio-library document and owns media selection,
- * delivery, preparation, decode retention, and the composed audio system.
+ * Owns bank-native startup and the composed audio system. An optional complete
+ * audio-library document supplies prepared media selection and decode retention.
  *
- * Lifecycle: construct with a document and provider (or `InstallLibrary()`),
- * call `Enable(soundBanks)` from a browser gesture, create or adopt emitters
+ * Lifecycle: construct, then `Initialize()` to expose `system.repository` and
+ * `manager.UpdateSettings()` for plain metadata and AudSettings. Alternatively
+ * install a prepared document with `InstallLibrary()`. Call `Enable(soundBanks)`
+ * from a browser gesture, create or adopt emitters
  * and drive Blue ticks, then release emitters/media or
  * `Dispose()`. Playback is scheduled on the AudioContext clock, not the host
  * update context.
@@ -121,8 +123,8 @@ export class CjsAudMan
     /**
      * Whether the application wants audio. Ours, with no Carbon counterpart.
      * Available in a browser with Web Audio; while it is on, this manager is
-     * enabled at the first user gesture once it has a library installed (an
-     * AudioContext needs a gesture), and disabled when it goes off.
+     * enabled at the first user gesture (an AudioContext needs a gesture), and
+     * disabled when it goes off. Plain repository metadata is supplied before enable.
      */
     @meta.setting({
         name: "audioEnabled",
@@ -279,13 +281,13 @@ export class CjsAudMan
         return this._library;
     }
 
-    /** Returns the active low-level audio system, when a library is installed. */
+    /** Returns the low-level audio system after initialization or prepared installation. */
     get system()
     {
         return this._system;
     }
 
-    /** Returns the Carbon audio manager, when a library is installed. */
+    /** Returns the Carbon audio manager after initialization or prepared installation. */
     get manager()
     {
         return this._system?.manager ?? null;
@@ -354,6 +356,7 @@ export class CjsAudMan
 
     /**
      * Validates, detaches, and freezes one complete audio-library document.
+     * @adapted Optional prepared composition shares the same headless System/listener creation as bank-native startup.
      *
      * Replacing an installed library is allowed only while audio is disabled;
      * the old system and its adopted emitters are disposed, and its pending
@@ -392,15 +395,7 @@ export class CjsAudMan
             sfxEngine.Initialize(installed.sfx, this._random);
         }
         this._sfxEngine = sfxEngine;
-        this._system = new CjsAudioSystem({
-            ...this._systemOptions,
-            createContext: () =>
-            {
-                const context = this._context ?? this._createContext();
-
-                this._context = context ?? null;
-                return this._context;
-            },
+        this._CreateSystem({
             audioMetadata: installed.metadata,
             musicGraph: installed.music ?? null,
             busRtpcs: installed.busRtpcs ?? null,
@@ -451,16 +446,6 @@ export class CjsAudMan
             releaseGameObj: gameObjID =>
                 this._sfxEngine?.ReleaseGameObj(gameObjID),
         });
-        this._listener = new AudListener();
-        this._listener.SetPosition(
-            [ 0, 0, 1 ],
-            [ 0, 1, 0 ],
-            [ 0, 0, 0 ],
-        );
-        // Our composition adopts the listener into culling, so it must count as placed
-        // for Wake (Carbon sets the flag only in AudEmitter::SetPosition).
-        this._listener._hasReceivedPosition = true;
-        this._system.AdoptEmitter(this._listener);
 
         if (!this._languagesExplicit)
         {
@@ -957,12 +942,14 @@ export class CjsAudMan
 
     /**
      * Attaches, realizes Web Audio, and enables Carbon audio.
+     * @adapted Lazily creates the existing composition for explicit enable without requiring a prepared document.
      *
      * Call this from a browser user gesture. The default context factory uses
      * global AudioContext only at this point.
      */
     Enable(soundBanksToLoad = [])
     {
+        if (!this._system) this._CreateSystem();
         const system = this._RequireSystem();
         const requested = new Set([
             ...this._defaultSoundBanks,
@@ -1010,13 +997,15 @@ export class CjsAudMan
     }
 
     /**
-     * Starts the library's audio: installs the user-gesture listeners that follow
+     * Creates the headless System and listener, then installs user-gesture listeners that follow
      * `audioEnabled` (an AudioContext may start inside a gesture handler on every browser) and applies
      * the setting once. Native AudManager owns sound-engine Init when enabled. Ours, as the library's audio root.
+     * @adapted Exposes headless repository/settings owners before the gesture-controlled sound-engine initialization.
      * @returns {Promise<CjsAudMan>} This manager.
      */
     async Initialize()
     {
+        if (!this._system) this._CreateSystem();
         if (globalThis.addEventListener)
         {
             const handler = () => this.ApplyAudioEnabled(true);
@@ -1069,7 +1058,9 @@ export class CjsAudMan
      * Starts or stops audio to follow `audioEnabled`. Runs inside a user gesture and on the library's
      * settings tick; `gesture` says which. Outside a gesture, audio starts only once the page has had
      * one (`navigator.userActivation.hasBeenActive`). A failed start is kept, and not retried, until
-     * the setting goes off. Ours.
+     * the setting goes off. An initialized headless System waits for its plain repository
+     * metadata before trying to enable, so metadata readiness is not a device failure. Ours.
+     * @adapted Browser gesture policy enables the existing System independently of optional prepared documents.
      * @param {boolean} gesture Whether this runs inside a user gesture handler.
      * @returns {void}
      */
@@ -1083,7 +1074,8 @@ export class CjsAudMan
             if (enabled) this.Disable();
             return;
         }
-        if (enabled || this._enableFailure !== null || this._library === null) return;
+        if (enabled || this._enableFailure !== null) return;
+        if (this._system && !this._system.repository.IsInitialized()) return;
         if (!gesture && globalThis.navigator?.userActivation?.hasBeenActive !== true) return;
         try
         {
@@ -1326,12 +1318,47 @@ export class CjsAudMan
         );
     }
 
-    /** Returns the installed lower-level system or rejects an uninstalled use. */
+    /**
+     * Composes the headless System and listener without attaching or creating audio.
+     * @adapted Browser composition reuses AudManager settings/repository ownership; context realization stays in Enable.
+     * @param {object} [options={}] Prepared-only System inputs from InstallLibrary.
+     * @returns {void}
+     */
+    _CreateSystem(options = {})
+    {
+        this._system = new CjsAudioSystem({
+            ...this._systemOptions,
+            ...options,
+            createContext: () =>
+            {
+                const context = this._context ?? this._createContext();
+
+                this._context = context ?? null;
+                return this._context;
+            },
+        });
+        this._listener = new AudListener();
+        this._listener.SetPosition(
+            [ 0, 0, 1 ],
+            [ 0, 1, 0 ],
+            [ 0, 0, 0 ],
+        );
+        // Our composition adopts the listener into culling, so it must count as placed
+        // for Wake (Carbon sets the flag only in AudEmitter::SetPosition).
+        this._listener._hasReceivedPosition = true;
+        this._system.AdoptEmitter(this._listener);
+    }
+
+    /**
+     * Returns the initialized lower-level system or rejects an uninitialized use.
+     * @adapted Readiness refers to System initialization, not prepared-document installation.
+     * @returns {CjsAudioSystem} The composed System.
+     */
     _RequireSystem()
     {
         if (!this._system)
         {
-            throw new Error("CjsAudMan has no installed audio library");
+            throw new Error("CjsAudMan has not been initialized");
         }
         return this._system;
     }

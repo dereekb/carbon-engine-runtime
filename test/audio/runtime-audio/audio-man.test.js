@@ -2366,3 +2366,120 @@ function CreatePcmWem()
     view.setInt16(46, 32767, true);
     return bytes;
 }
+
+
+test("bank-native Initialize exposes existing metadata/settings doors without a document or context", async t =>
+{
+    let creates = 0;
+    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); }, defaultSoundBanks: [ "ships.bnk" ] });
+    t.after(() => man.Shutdown());
+    assert.equal(man.system, null);
+    assert.equal(creates, 0);
+    man.LoadSoundBank("queued.bnk");
+    await man.Initialize();
+    assert.ok(man.system);
+    assert.equal(man.library, null);
+    assert.equal(creates, 0);
+    const system = man.system;
+    system.repository.Initialize(CreateDocument().metadata);
+    const settings = man.manager.settings;
+    settings.soundbankLanguage = "";
+    man.manager.UpdateSettings(settings);
+    assert.equal(man.Enable(), true);
+    await SettlePlaybackBanks(man);
+    assert.equal(man.manager.GetSoundBankStatus("queued.bnk"), "loaded");
+    assert.equal(man.system.backend._loadBuffer, null);
+    assert.equal(man.system.backend._resolveSfxProgram, null);
+    assert.equal(creates, 1);
+    man.Disable();
+    assert.equal(man.Enable(), true);
+    await SettlePlaybackBanks(man);
+    assert.equal(man.system, system);
+    assert.equal(creates, 1);
+});
+
+test("bank-native explicit Enable stays recoverable until repository metadata is supplied", async t =>
+{
+    const man = new CjsAudMan(null, { createContext: () => FakeContext([]) });
+    t.after(() => man.Shutdown());
+    man.LoadSoundBank("ships.bnk");
+    assert.equal(man.Enable(), false);
+    assert.ok(man.system);
+    man.system.repository.Initialize(CreateDocument().metadata);
+    man.manager.settings.soundbankLanguage = "";
+    assert.equal(man.Enable(), true);
+    await SettlePlaybackBanks(man);
+    assert.equal(man.library, null);
+});
+
+test("document-free audio setting waits for a gesture and enables once", async t =>
+{
+    let creates = 0;
+    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
+    const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userActivation: { hasBeenActive: false } } });
+    CjsAudMan.audioEnabled = true;
+    t.after(() => {
+        man.Shutdown();
+        CjsAudMan.audioEnabled = false;
+        if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
+        else delete globalThis.navigator;
+    });
+    await man.Initialize();
+    assert.ok(man.system);
+    man.system.repository.Initialize(CreateDocument().metadata);
+    man.manager.settings.soundbankLanguage = "";
+    man.ApplyAudioEnabled(false);
+    assert.equal(creates, 0);
+    man.ApplyAudioEnabled(true);
+    await blue.resMan.Wait();
+    assert.equal(man.GetState(), 2);
+    assert.equal(creates, 1);
+    man.ApplyAudioEnabled(true);
+    assert.equal(creates, 1);
+    CjsAudMan.audioEnabled = false;
+    man.ApplyAudioEnabled(false);
+    assert.equal(man.GetState(), 1);
+});
+
+test("explicit prepared installation replaces a headless native System without creating audio", async t =>
+{
+    let creates = 0;
+    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
+    t.after(() => man.Shutdown());
+    await man.Initialize();
+    const native = man.system;
+    assert.ok(native);
+    man.LoadSoundBank("discarded.bnk");
+    man.InstallLibrary(CreateDocument());
+    assert.notEqual(man.system, native);
+    assert.ok(man.library);
+    assert.equal(man._banksWaitingToLoad.size, 0);
+    assert.equal(creates, 0);
+});
+
+
+test("saved-on startup after prior activation waits for plain metadata without latching device failure", async t =>
+{
+    let creates = 0;
+    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
+    const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userActivation: { hasBeenActive: true } } });
+    CjsAudMan.audioEnabled = true;
+    t.after(() => {
+        man.Shutdown();
+        CjsAudMan.audioEnabled = false;
+        if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
+        else delete globalThis.navigator;
+    });
+    await man.Initialize();
+    assert.equal(man.GetEnableFailure(), null);
+    assert.equal(creates, 0);
+    man.system.repository.Initialize(CreateDocument().metadata);
+    man.manager.settings.soundbankLanguage = "";
+    man.ApplyAudioEnabled(true);
+    await blue.resMan.Wait();
+    assert.equal(man.GetState(), 2);
+    assert.equal(creates, 1);
+    assert.equal(man.GetEnableFailure(), null);
+});
