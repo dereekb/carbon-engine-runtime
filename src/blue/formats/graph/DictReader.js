@@ -1537,6 +1537,8 @@ export class DictReader extends IRoot
     {
       throw new IRootReaderException("Incorrect type for member");
     }
+    // A live object in the values may be pending; the member takes it (the weak handler forwards here, and takes nothing).
+    if (obj !== null && entry.edgeKind !== "weak") BeClasses.graph.desMan.Claim(obj);
     holder[key] = obj;
   }
 

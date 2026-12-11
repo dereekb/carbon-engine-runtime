@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
+// Composes Blue: a list or member that takes an object claims it through the desMan (scheduler step 11).
+import "../../npm/dist/blue/index.js";
 
 // Desired failure cleanup retained for the deferred JavaScript destruction design.
 // Carbon DictReader.cpp:80-83 uses a raw local pointer; it does not establish this unwind contract.

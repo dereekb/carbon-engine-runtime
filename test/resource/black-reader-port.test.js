@@ -23,6 +23,8 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 
 
 import { Fixture, bytesOf, concat, u8, u16, i32, u32, f32, i64, floats } from "../support/blackFixture.js";
+// Composes Blue: a list or member that takes an object claims it through the desMan (scheduler step 11).
+import "../../src/blue/index.js";
 const { memberRows } = classRows(ClassInfo);
 
 /**

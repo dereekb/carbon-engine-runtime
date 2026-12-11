@@ -10,6 +10,8 @@ import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { type, meta, be } from "../../src/global/blueexposure/index.js";
+// Composes Blue: a list or member that takes an object claims it through the desMan (scheduler step 11).
+import "../../src/blue/index.js";
 
 class Node extends IRoot
 {

@@ -10,6 +10,8 @@ import { INotify } from "../../src/blue/exposure/INotify.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
+// Composes Blue: a list or member that takes an object claims it through the desMan (scheduler step 11).
+import "../../src/blue/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

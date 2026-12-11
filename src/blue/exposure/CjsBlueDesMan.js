@@ -354,8 +354,8 @@ export class CjsBlueDesMan
 
   /**
    * Clears an object's pending mark and takes it off the list: a walk reached it, or a holder in a scene took it.
-   * The manager trusts whoever calls this. An object in any other state is left alone; one never asked about has
-   * no state and is ACTIVE.
+   * The manager trusts whoever calls this. An object in any other state is left alone; one never asked about, or of a
+   * class with no state field (a plain value a list may hold), has no state and is ACTIVE.
    *
    * @param {object} object The object reached.
    * @returns {void}
@@ -363,7 +363,7 @@ export class CjsBlueDesMan
   Claim(object)
   {
     const state = object.__cjs;
-    if (state === null || state.state !== CjsGraphState.State.PENDING) return;
+    if (state == null || state.state !== CjsGraphState.State.PENDING) return;
 
     state.state = CjsGraphState.State.ACTIVE;
     let i = 0;

@@ -170,6 +170,8 @@ export class BlueList extends Array
   Append(value)
   {
     if (!BlueList._Admit(this, value)) return false;
+    // The list takes the item, as the QueryInterface of BlueListUtil.h:602 locks it: a pending item is held again.
+    BeClasses.graph.desMan.Claim(value);
     Array.prototype.push.call(this, value);
     if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_INSERTED, this.length, 0, value, this);
     return true;
@@ -383,7 +385,12 @@ export class BlueList extends Array
   {
     if (!BlueList._SameListType(this, other)) throw new TypeError("BlueList.AssignFrom requires the same configured list type.");
     this.Remove(-1);
-    for (let i = 0; i < other.length; i++) Array.prototype.push.call(this, other[i]);
+    for (let i = 0; i < other.length; i++)
+    {
+      // Each shared item is taken, as BlueListUtil.h:344-345 locks it.
+      BeClasses.graph.desMan.Claim(other[i]);
+      Array.prototype.push.call(this, other[i]);
+    }
   }
 
   /**
@@ -446,6 +453,7 @@ export class BlueList extends Array
   {
     for (let i = 0; i < items.length; i++)
     {
+      if (items[i]) BeClasses.graph.desMan.Claim(items[i]);
       Array.prototype.push.call(this, items[i]);
       if (items[i] && this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_INSERTED, this.length, 0, items[i], this);
     }
@@ -585,9 +593,13 @@ export class BlueList extends Array
     throw new TypeError("BlueList does not support copyWithin.");
   }
 
-  /** Opens a slot, stores the value and sends INSERTED. Native splice on an Array subclass is far slower. */
+  /**
+   * Opens a slot, stores the value and sends INSERTED. Native splice on an Array subclass is far slower. The list
+   * takes the item, as the QueryInterface of BlueListUtil.h:565 locks it: a pending item is held again.
+   */
   static _InsertAt(list, index, value)
   {
+    if (value) BeClasses.graph.desMan.Claim(value);
     for (let i = list.length; i > index; i--) list[i] = list[i - 1];
     list[index] = value;
     if (value && list._notify) list._notify.OnListModified(BLUELISTEVENT.BELIST_INSERTED, index, 0, value, list);
@@ -820,7 +832,7 @@ export class BlueList extends Array
    * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
    *
    * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @notImplemented no reference count: a holder claims an item where it takes it (ICjsGraphRoot#Lock).
    * @returns {void}
    * @delegates IList#Lock
    */
@@ -834,7 +846,7 @@ export class BlueList extends Array
    * zero (BlueClass.h:91-98).
    *
    * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @notImplemented no reference count: a holder hands an item to the desMan where it lets it go (ICjsGraphRoot#Unlock).
    * @returns {void}
    * @delegates IList#Unlock
    */

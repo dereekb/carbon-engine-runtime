@@ -14,6 +14,7 @@ import { IBlueDict } from "./IBlueDict.js";
  * `BlueDict`: a dictionary of objects by name, which Python reads and writes as a dict.
  *
  * Deprecated: do not use in new classes. Use a list of name and value item classes, as SOF's `EveSOFDataParameter*` do.
+ * The desMan is not wired here, for what it takes or lets go: no member we keep holds one.
  *
  * Carbon: BlueDict (blueexposure/include/BlueDict.h:18-369)
  *

@@ -1091,6 +1091,8 @@ export class BlueVariable
    * an object, which must have the row's interface when the row names one.
    *
    * @adapted Update retires an accepted replacement, or a list item it converts to null, through its supplied manager before storing it; raw conversion keeps direct reference assignment.
+   *   The member takes the object, as the smart pointer's assignment locks it: a pending object is claimed; a weak
+   *   member takes nothing.
    *   The interface test reads the object's compiled interfaces, Carbon's QueryInterface.
    * @param {object} entry The row.
    * @param {object} holder The holder.
@@ -1116,6 +1118,7 @@ export class BlueVariable
         if (value === null) return true;
       }
     }
+    if (value !== null && entry.edgeKind !== "weak") BeClasses.graph.desMan.Claim(value);
     holder[key] = value;
     return true;
   }

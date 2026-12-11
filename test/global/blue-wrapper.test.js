@@ -6,6 +6,8 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { BlueWrapper } from "../../src/blue/exposure/BlueWrapper.js";
 import { SliceList } from "../../src/blue/exposure/SliceList.js";
+// Composes Blue: a list or member that takes an object claims it through the desMan (scheduler step 11).
+import "../../src/blue/index.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { BlueStructureDataType as DT } from "../../src/global/consts/blue.js";
