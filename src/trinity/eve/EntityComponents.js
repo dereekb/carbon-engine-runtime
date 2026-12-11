@@ -7,6 +7,8 @@
 import { ReflectionMode } from "#consts/graphics";
 import { ReflectionSetting } from "../generated/eve/enums.js";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
+import { exposure as be } from "#be";
+import { SettingCategory } from "#schema";
 
 export { ReflectionMode, ReflectionSetting };
 
@@ -82,14 +84,6 @@ export const EveComponentRequiredMethods = {
   UnboundedRenderable: ["GetUnboundedRenderables", "AddUnboundedQuads"]
 };
 
-// Carbon's global reflection knob g_eveReflectionMode (scene setting
-// "eveReflectionSetting"). CARBON QUIRK: EveSpaceScene.cpp:112 initializes the
-// global with the WRONG enum - EntityComponents::REFLECT_NEVER (== 3), which
-// read as a ReflectionSetting is REFLECTION_SETTING_HIGH - so Carbon's shipped
-// default is effectively HIGH. The port keeps the shipped behavior by
-// defaulting to REFLECTION_SETTING_HIGH directly.
-let eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_HIGH;
-
 /** Reflection helpers matching Carbon's EntityComponents namespace. */
 export class EntityComponents
 {
@@ -100,33 +94,32 @@ export class EntityComponents
   static ReflectionSetting = ReflectionSetting;
 
   /**
-   * Reads the module-level reflection setting (Carbon g_eveReflectionMode).
-   * @returns {Number} a ReflectionSetting value
+   * g_eveReflectionMode ("eveReflectionSetting", EveSpaceScene.cpp:112-113): a ReflectionSetting, which shouldReflect
+   * (EveEntity.cpp:13-33) and the scene's reflection pass read.
+   *
+   * @adapted a static of EntityComponents, not of EveSpaceScene, whose .cpp defines the global: EveSpaceScene imports
+   *   this module, which registers the ReflectionSetting enum the setting names, so on EveSpaceScene the setting is
+   *   declared before its enum is registered, and loading the library fails.
+   * Quirk (EveSpaceScene.cpp:112; Carbon quirk, reproduced): Carbon starts it at EntityComponents::REFLECT_NEVER (3), a
+   * ReflectionMode, which read as a ReflectionSetting is REFLECTION_SETTING_HIGH; it starts at that value here.
    */
-  static getReflectionSetting()
-  {
-    return eveReflectionSetting;
-  }
-
-  /**
-   * Stamps the module-level reflection setting (Carbon TRI_REGISTER_SETTING
-   * "eveReflectionSetting", EveSpaceScene.cpp:113).
-   * @param {Number} setting - a ReflectionSetting value
-   */
-  static setReflectionSetting(setting)
-  {
-    eveReflectionSetting = setting;
-  }
+  @be.setting({
+    name: "eveReflectionSetting",
+    category: SettingCategory.LIGHTING,
+    enum: ReflectionSetting
+  })
+  static eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_HIGH;
 
   /**
    * Carbon EntityComponents::ShouldReflect (EveEntity.cpp:13-33): whether an
    * entity with the given per-entity ReflectionMode registers as
-   * "ReflectionRenderable" under the current global ReflectionSetting.
+   * "ReflectionRenderable" under the scene's ReflectionSetting, g_eveReflectionMode (`eveReflectionSetting`).
    * @param {Number} mode - a ReflectionMode value
    * @returns {Boolean}
    */
   static shouldReflect(mode)
   {
+    const eveReflectionSetting = EntityComponents.eveReflectionSetting;
     if (eveReflectionSetting === ReflectionSetting.REFLECTION_SETTING_OFF)
     {
       return false;

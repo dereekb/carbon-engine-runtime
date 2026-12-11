@@ -27,7 +27,6 @@ import { Tr2PostProcessAttributes } from "../../postProcess/Tr2PostProcessAttrib
 import { Tr2ShaderBuffer } from "../../shader/Tr2ShaderBuffer.js";
 import { Tr2DataTextureManager } from "../../shader/Tr2DataTextureManager.js";
 import { EveComponentType, ReflectionSetting, EntityComponents } from "../EntityComponents.js";
-import { TriSettingsRegistrar } from "../../core/TriSettingsRegistrar.js";
 import { EveUpdateContext } from "../EveUpdateContext.js";
 import { EveEffectRoot2 } from "../spaceObject/EveEffectRoot2.js";
 import { EveCamera } from "../camera/EveCamera.js";
@@ -3060,7 +3059,7 @@ export class EveSpaceScene extends ITr2Scene
           this.RenderBackgroundPassObjects(null, null, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_REFLECTION);
 
           if (EveSpaceScene.lensflaresInReflections && this.lensflares.length
-            && EntityComponents.getReflectionSetting() === ReflectionSetting.REFLECTION_SETTING_ULTRA)
+            && EntityComponents.eveReflectionSetting === ReflectionSetting.REFLECTION_SETTING_ULTRA)
           {
             const visible = [];
             for (const lensflare of this.lensflares) lensflare.GetRenderables(currentFrustum, visible);
@@ -5294,16 +5293,4 @@ export class EveSpaceScene extends ITr2Scene
   }
 }
 
-
-// TRI_REGISTER_SETTING( "eveReflectionSetting", g_eveReflectionMode )
-// (cpp:112-113). The value is EntityComponents' module variable, not a class
-// static, so it is registered here through its accessors.
-new TriSettingsRegistrar({
-  get eveReflectionSetting() { return EntityComponents.getReflectionSetting(); },
-  set eveReflectionSetting(value) { EntityComponents.setReflectionSetting(value); }
-}, "eveReflectionSetting", {
-  name: "eveReflectionSetting",
-  category: SettingCategory.LIGHTING,
-  enum: ReflectionSetting
-});
 

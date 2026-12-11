@@ -57,9 +57,9 @@ test("SetValue writes through to the engine's value", () =>
   assert.equal(settings.GetValue("eveSpaceSceneDynamicLighting"), true, "reads see the engine's value");
   EveSpaceScene.eveSpaceSceneDynamicLighting = false;
 
-  const reflection = EntityComponents.getReflectionSetting();
+  const reflection = EntityComponents.eveReflectionSetting;
   settings.SetValue("eveReflectionSetting", 0);
-  assert.equal(EntityComponents.getReflectionSetting(), 0, "a module variable is reached through its accessors");
+  assert.equal(EntityComponents.eveReflectionSetting, 0, "EntityComponents' static holds g_eveReflectionMode");
   settings.SetValue("eveReflectionSetting", reflection);
 });
 
@@ -104,7 +104,7 @@ test("the registry records when a change applies, and a setting's enum", () =>
 {
   assert.equal(settings.GetSettingInfo("eveSpaceSceneDynamicLighting").applies, SettingApplies.ALWAYS);
   assert.equal(settings.GetSettingInfo("newBloom").applies, SettingApplies.CREATE, "copied at construction (cpp:525)");
-  assert.equal(settings.GetSettingInfo("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, EntityComponents.getReflectionSetting());
+  assert.equal(settings.GetSettingInfo("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, EntityComponents.eveReflectionSetting);
 });
 
 test("only approved extension names are exempt from Carbon setting-name checks", () =>
