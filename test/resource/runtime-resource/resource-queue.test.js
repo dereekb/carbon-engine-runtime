@@ -443,6 +443,29 @@ test("urgent mode keeps the per-tick prepare budget (BlueResMan.cpp:446-465)", (
   resMan.SetUrgentResourceLoads(false);
 });
 
+test("Update sets resMan's own entries beside Carbon's: a frame's prepares and their time, workers pending, resources held", () => {
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  for (const name of [ "a", "b" ]) resMan.AddToQueue(BRMQ_MAIN, () => name);
+  let clock = 0;
+  // Each clock read advances 1 ms; the slice is 1 ms, so one prepare per tick.
+  const tick = { cache: false, purge: false, prepare: { maxTime: 0.001, now: () => clock++ } };
+  const [ prepares, time, workers, held ] = [ "PreparesHandled", "PrepareTime", "PendingWorkers", "ResourcesHeld" ]
+    .map(name => blue.statistics.Find(`Blue/resMan/${name}`));
+
+  blue.statistics.Update();
+  resMan.Update(tick);
+  resMan.Update(tick);
+  blue.statistics.Update();
+  assert.equal(prepares.value, 2, "the frame's two ticks prepared one each");
+  assert.equal(time.value, 0.002);
+  assert.equal(workers.value, resMan.GetPendingWorkers());
+  assert.equal(held.value, resMan.motherLode.GetCount());
+
+  blue.statistics.Update();
+  assert.equal(prepares.value, 0, "a frame without an Update prepares nothing");
+});
+
 test("Update fills Carbon's statistics members (BlueResMan.cpp:466-500)", () => {
   const resMan = new BlueResMan();
   blue.resMan = resMan;

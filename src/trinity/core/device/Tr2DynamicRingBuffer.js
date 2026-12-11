@@ -10,6 +10,12 @@ import { ALResult, Failed, Tr2FenceAL } from "#trinityal";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+
+// Ours (non-carbon-extensions: load readout counters): what the rings' users wrote each frame, to set beside what the
+// backend uploads for them ("Trinity/AL/bufferWholeUploadBytes"). Carbon declares no counter for ring writes.
+const ringBytesWritten = new CcpStaticStatisticsEntry("Trinity/DynamicRingBuffer/BytesWritten", true, CcpStatisticsType_t.CST_MEMORY, "Bytes the rings' users copied in through UpdateBuffer");
 
 /** Carbon's anonymous `Align` (cpp:9-12). */
 function Align(offset, alignment)
@@ -35,16 +41,6 @@ function Align(offset, alignment)
 })
 export class Tr2DynamicRingBuffer extends Tr2DeviceResource
 {
-  /**
-   * Bytes copied into every ring by `UpdateBuffer`, since the page loaded:
-   * what the ring's users actually wrote, to set beside what the backend
-   * uploads for them (CjsWebgpuDevice's `bufferWholeUploadBytes`). A running
-   * total; a reader takes per-frame deltas.
-   *
-   * Carbon declares no counter for ring writes.
-   */
-  static bytesWritten = 0;
-
   /**
    * _bufferSize - bytes.
    *
@@ -406,7 +402,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
     if (!mapped) return ALResult.E_FAIL;
 
     mapped.set(new Uint8Array(data.buffer, data.byteOffset, size), offset);
-    Tr2DynamicRingBuffer.bytesWritten += size;
+    ringBytesWritten.Add(size);
     this._buffer.UnmapForWriting__WrittenRange(offset, size, renderContext);
 
     return ALResult.S_OK;

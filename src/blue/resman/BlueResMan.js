@@ -61,6 +61,13 @@ const resManGetResourceCalls = new CcpStaticStatisticsEntry("Blue/resMan/GetReso
 new CcpStaticStatisticsEntry("Blue/resMan/GetResourceCacheHit", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of cache hits in GetResource");
 new CcpStaticStatisticsEntry("Blue/resMan/GetResourceShared", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of times GetResource results in a shared resource");
 const resManLoadObject = new CcpStaticStatisticsEntry("Blue/resMan/LoadObject", false, CcpStatisticsType_t.CST_TIME, "Accumulated time in LoadObject");
+// Ours (non-carbon-extensions: load readout counters): each frame's prepares and their time, which Carbon keeps only as
+// a total and a maximum (BlueResMan.cpp:466-475), and the loads the workers have pending and the resources MotherLode
+// holds.
+const resManPreparesHandled = new CcpStaticStatisticsEntry("Blue/resMan/PreparesHandled", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Prepares run by resMan's Update");
+const resManPrepareTime = new CcpStaticStatisticsEntry("Blue/resMan/PrepareTime", true, CcpStatisticsType_t.CST_TIME, "Time resMan's Update spent preparing resources");
+const resManPendingWorkers = new CcpStaticStatisticsEntry("Blue/resMan/PendingWorkers", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Loads resMan's workers have pending");
+const resManResourcesHeld = new CcpStaticStatisticsEntry("Blue/resMan/ResourcesHeld", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Resources resMan's MotherLode holds");
 
 /** BLUEQIOPT::BEQI_SILENT (BlueTypes.h); avoids the BlueClasses service import cycle. */
 const BEQI_SILENT = 1;
@@ -418,14 +425,6 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   mainThreadMaxTime = 0;
-
-  /**
-   * Seconds every `Update`'s prepare loop has taken, summed: the time partner
-   * of `preparesHandledTotal`, so a reader can take per-frame deltas.
-   *
-   * Carbon keeps only the maximum (`m_mainThreadMaxTime`); its per-update `timeInUpdate` is a local (BlueResMan.cpp:448).
-   */
-  mainThreadTimeTotal = 0;
 
   /**
    * `m_urgentResourceLoads( false )` (BlueResMan.h:128, BlueResMan.cpp:74).
@@ -893,7 +892,6 @@ export class BlueResMan extends IBlueResMan
     this.preparesHandledTotal += this.preparesHandledLastTick;
     if (this.preparesHandledLastTick > this.preparesHandledPerTickMax) this.preparesHandledPerTickMax = this.preparesHandledLastTick;
     if (timeInUpdate > this.mainThreadMaxTime) this.mainThreadMaxTime = timeInUpdate;
-    this.mainThreadTimeTotal += timeInUpdate;
 
     this.pendingPrepares = main.GetSize();
     this.pendingLoads = background.GetSize();
@@ -907,6 +905,12 @@ export class BlueResMan extends IBlueResMan
     // BlueResMan.cpp:486-487.
     resManPendingLoads.Set(this.pendingLoads);
     resManPendingPrepares.Set(this.pendingPrepares);
+
+    // Ours, beside Carbon's.
+    resManPreparesHandled.Add(this.preparesHandledLastTick);
+    resManPrepareTime.Add__double(timeInUpdate);
+    resManPendingWorkers.Set(this.GetPendingWorkers());
+    resManResourcesHeld.Set(this.motherLode.GetCount());
   }
 
   /**

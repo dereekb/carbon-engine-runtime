@@ -2,6 +2,19 @@ const DEVICE_BUFFERS = new WeakMap();
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { setWgslDeviceFeatures } from "../../resource/formats/webgpu/core/wgsl/wgslDeviceFeatures.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+
+// Ours (non-carbon-extensions: load readout counters): what this backend uploads and creates each frame. Carbon
+// counts neither: a WebGPU write is a whole copy where Carbon maps memory, and a creation can stall on a GPU-process
+// compile.
+export const g_ccpStatistics_bufferBytesWritten = new CcpStaticStatisticsEntry("Trinity/AL/bufferBytesWritten", true, CcpStatisticsType_t.CST_MEMORY, "Bytes passed to GPUQueue.writeBuffer: device buffers and constant-arena pages");
+export const g_ccpStatistics_textureBytesWritten = new CcpStaticStatisticsEntry("Trinity/AL/textureBytesWritten", true, CcpStatisticsType_t.CST_MEMORY, "Bytes passed to GPUQueue.writeTexture");
+export const g_ccpStatistics_renderPipelinesCreated = new CcpStaticStatisticsEntry("Trinity/AL/renderPipelinesCreated", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Render pipelines created; the mip generator's are not counted");
+export const g_ccpStatistics_computePipelinesCreated = new CcpStaticStatisticsEntry("Trinity/AL/computePipelinesCreated", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Compute pipelines created; the video colour sampler's are not counted");
+export const g_ccpStatistics_shaderModulesCreated = new CcpStaticStatisticsEntry("Trinity/AL/shaderModulesCreated", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Shader modules created");
+export const g_ccpStatistics_bufferWholeUploadBytes = new CcpStaticStatisticsEntry("Trinity/AL/bufferWholeUploadBytes", true, CcpStatisticsType_t.CST_MEMORY, "Of bufferBytesWritten, the bytes a mapped buffer uploads whole when it is unmapped");
+export const g_ccpStatistics_bufferWholeUploads = new CcpStaticStatisticsEntry("Trinity/AL/bufferWholeUploads", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Whole uploads of mapped buffers when they are unmapped");
 
 function fail(message)
 {
@@ -22,66 +35,10 @@ export class CjsWebgpuDevice
 {
 
   /**
-   * Bytes this backend has passed to `GPUQueue.writeBuffer`, since the page
-   * loaded: device buffers (`WriteDeviceBuffer`) and constant-arena pages.
-   * A running total; a reader takes per-frame deltas.
+   * The bytes "Trinity/AL/bufferWholeUploadBytes" counts, by buffer name (its first device buffer's label), since the
+   * page loaded, so the buffers that dominate can be named. A running total.
    *
-   * Carbon has no counter for buffer uploads (its `CCP_STATS_DECLARE` list has none); a load readout needs one, because a WebGPU write is a whole copy where Carbon maps memory.
-   */
-  static bufferBytesWritten = 0;
-
-  /**
-   * Bytes this backend has passed to `GPUQueue.writeTexture`, since the page
-   * loaded: texture creation uploads and `UpdateTexture`-style writes.
-   *
-   * As `bufferBytesWritten`.
-   */
-  static textureBytesWritten = 0;
-
-  /**
-   * Render pipelines created through `CjsWebgpuRenderContextAL`, since the
-   * page loaded. The mip generator's own few (one per format) are not counted.
-   *
-   * Carbon has no creation counter; in WebGPU each creation can stall on a GPU-process compile, so a load readout counts them.
-   */
-  static renderPipelinesCreated = 0;
-
-  /**
-   * Compute pipelines created through `CjsWebgpuRenderContextAL`, since the
-   * page loaded. The video colour sampler's own two are not counted.
-   *
-   * As `renderPipelinesCreated`.
-   */
-  static computePipelinesCreated = 0;
-
-  /**
-   * Shader modules created by `CjsWebgpuShaderAL`, since the page loaded.
-   *
-   * As `renderPipelinesCreated`.
-   */
-  static shaderModulesCreated = 0;
-
-  /**
-   * Of `bufferBytesWritten`, the bytes uploaded whole when a mapped buffer is
-   * unmapped (`CjsWebgpuBufferAL.UnmapForWriting`): the buffer's full size,
-   * whatever the caller wrote into it.
-   *
-   * As `bufferBytesWritten`. Set beside what callers wrote (for the ring, `Tr2DynamicRingBuffer.bytesWritten`), it shows how much of the upload traffic is whole-buffer padding.
-   */
-  static bufferWholeUploadBytes = 0;
-
-  /**
-   * How many whole-buffer uploads `bufferWholeUploadBytes` counts.
-   *
-   * As `bufferWholeUploadBytes`.
-   */
-  static bufferWholeUploads = 0;
-
-  /**
-   * `bufferWholeUploadBytes` by buffer name (its first device buffer's
-   * label), so the buffers that dominate can be named.
-   *
-   * As `bufferWholeUploadBytes`.
+   * Ours: the device's own diagnostic, not an entry, as a name is no statistic.
    *
    * @type {Map<string, number>}
    */
@@ -346,7 +303,7 @@ export class CjsWebgpuDevice
 
     if (dataOffset === 0 && size === bytes.byteLength) this.GetDevice().queue.writeBuffer(record.buffer, offset, bytes);
     else this.GetDevice().queue.writeBuffer(record.buffer, offset, bytes.buffer, bytes.byteOffset + dataOffset, size);
-    CjsWebgpuDevice.bufferBytesWritten += size;
+    g_ccpStatistics_bufferBytesWritten.Add(size);
 
     return handle;
   }

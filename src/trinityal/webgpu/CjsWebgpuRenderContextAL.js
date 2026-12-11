@@ -97,7 +97,7 @@ import { CjsWebgpuMipGenerator } from "./core/CjsWebgpuMipGenerator.js";
 import { CjsWebgpuBufferAL } from "./CjsWebgpuBufferAL.js";
 import { CjsWebgpuConstantBufferAL, CONSTANT_BUFFER_REGISTERS } from "./CjsWebgpuConstantBufferAL.js";
 import { CjsWebgpuFenceAL } from "./CjsWebgpuFenceAL.js";
-import { CjsWebgpuDevice } from "./CjsWebgpuDevice.js";
+import { CjsWebgpuDevice, g_ccpStatistics_computePipelinesCreated, g_ccpStatistics_renderPipelinesCreated } from "./CjsWebgpuDevice.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format";
 import { CjsWebgpuSamplerStateAL } from "./CjsWebgpuSamplerStateAL.js";
 import { CjsWebgpuTextureAL, DEPTH_SHADOW_VIEWS } from "./CjsWebgpuTextureAL.js";
@@ -1497,7 +1497,7 @@ export class CjsWebgpuRenderContextAL
         compute: { module, entryPoint: WEBGPU_ENTRY_POINT }
       });
       this._computePipelines.set(program, pipeline);
-      CjsWebgpuDevice.computePipelinesCreated += 1;
+      g_ccpStatistics_computePipelinesCreated.Inc();
     }
 
     if (!this._EmitBindGroups()) return false;
@@ -2755,7 +2755,7 @@ export class CjsWebgpuRenderContextAL
         : {})
     };
 
-    CjsWebgpuDevice.renderPipelinesCreated += 1;
+    g_ccpStatistics_renderPipelinesCreated.Inc();
     const pipeline = this._webgpu.GetDevice().createRenderPipeline(descriptor);
     // A draw through it changes the attached depth, so its float shadow goes stale (CjsWebgpuWorkQueue._NoteDepthWrite).
     if (recipe.depthStencil?.depthWriteEnabled) DEPTH_WRITING_PIPELINES.add(pipeline);

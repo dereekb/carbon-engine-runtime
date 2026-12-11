@@ -3,7 +3,10 @@ import { test } from "node:test";
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 // Ending goes through the composed Blue's desMan.
-import "../../../npm/dist/blue/index.js";
+import { g_statistics } from "../../../npm/dist/blue/index.js";
+
+// What a frame's capture gives "Trinity/AL/bufferBytesWritten", which counts per frame.
+const bufferBytesWritten = g_statistics.Find("Trinity/AL/bufferBytesWritten");
 
 function deferred()
 {
@@ -162,10 +165,11 @@ test("CjsWebgpuDevice counts the bytes WriteDeviceBuffer passes to the queue", (
   device.createBuffer = descriptor => ({ kind: "buffer", descriptor });
   const webgpu = new CjsWebgpuDevice({ device, bufferUsage: { COPY_DST: 8 } });
   const handle = webgpu.CreateDeviceBuffer({ size: 64, usage: 128 });
-  const before = CjsWebgpuDevice.bufferBytesWritten;
+  g_statistics.Update();
   webgpu.WriteDeviceBuffer(handle, new Uint8Array(16), 8);
   webgpu.WriteDeviceBuffer(handle, new Float32Array(4));
-  assert.equal(CjsWebgpuDevice.bufferBytesWritten - before, 32);
+  g_statistics.Update();
+  assert.equal(bufferBytesWritten.value, 32);
 });
 
 test("WriteDeviceBuffer passes a range as the ArrayBuffer and byte offsets, with no view", () =>
@@ -177,7 +181,7 @@ test("WriteDeviceBuffer passes a range as the ArrayBuffer and byte offsets, with
   const webgpu = new CjsWebgpuDevice({ device, bufferUsage: { COPY_DST: 8 } });
   const handle = webgpu.CreateDeviceBuffer({ size: 64, usage: 128 });
   const shadow = new Uint8Array(new ArrayBuffer(80), 16, 64);
-  const before = CjsWebgpuDevice.bufferBytesWritten;
+  g_statistics.Update();
 
   webgpu.WriteDeviceBuffer(handle, shadow, 8, 8, 12);
   const [ , offset, data, dataOffset, size ] = seen[0];
@@ -185,7 +189,8 @@ test("WriteDeviceBuffer passes a range as the ArrayBuffer and byte offsets, with
   assert.equal(data, shadow.buffer, "the shadow's own ArrayBuffer, not a new view");
   assert.equal(dataOffset, 16 + 8, "byte offset within it, the view's own offset included");
   assert.equal(size, 12);
-  assert.equal(CjsWebgpuDevice.bufferBytesWritten - before, 12);
+  g_statistics.Update();
+  assert.equal(bufferBytesWritten.value, 12);
 
   assert.throws(() => webgpu.WriteDeviceBuffer(handle, shadow, 0, 60, 8), /past the end of the data/u);
   assert.throws(() => webgpu.WriteDeviceBuffer(handle, shadow, 0, 0, 6), /four-byte words/u);

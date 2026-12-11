@@ -5,6 +5,7 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuBufferAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { ALResult, Tr2BufferDescriptionAL } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { g_statistics } from "../../../npm/dist/blue/index.js";
 
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });
 const BUFFER_USAGE = Object.freeze({ UNIFORM: 16, COPY_DST: 32, VERTEX: 64, INDEX: 128, STORAGE: 256, INDIRECT: 512 });
@@ -113,14 +114,17 @@ test("an unmap counts a whole-buffer upload, by the buffer's name", () =>
   const buffer = new CjsWebgpuBufferAL();
   buffer.Create(quadDescription(), null, context);
   const name = buffer.GetDeviceBuffer().label;
-  const bytes = CjsWebgpuDevice.bufferWholeUploadBytes, count = CjsWebgpuDevice.bufferWholeUploads;
+  // The entries count per frame, as a capture gives them; the by-name map is the device's running total.
+  const bytes = g_statistics.Find("Trinity/AL/bufferWholeUploadBytes"), count = g_statistics.Find("Trinity/AL/bufferWholeUploads");
   const named = CjsWebgpuDevice.bufferWholeUploadBytesByName.get(name) ?? 0;
+  g_statistics.Update();
 
   buffer.MapForWriting(context).data[0] = 1;
   buffer.UnmapForWriting();
 
-  assert.equal(CjsWebgpuDevice.bufferWholeUploadBytes - bytes, 96);
-  assert.equal(CjsWebgpuDevice.bufferWholeUploads - count, 1);
+  g_statistics.Update();
+  assert.equal(bytes.value, 96);
+  assert.equal(count.value, 1);
   assert.equal(CjsWebgpuDevice.bufferWholeUploadBytesByName.get(name) - named, 96);
 });
 
