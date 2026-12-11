@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
-import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
-import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
+import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../npm/dist/blue/index.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 let sequence = 0;

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { VARTYPE } from "../../src/global/consts/blue.js";
-import { EveChildUpdateParams } from "../../src/trinity/eve/EveChildUpdateParams.js";
-import { DroneAgent } from "../../src/trinity/eve/child/behaviors/DroneAgent.js";
-import { FollowASpline } from "../../src/trinity/eve/child/behaviors/FollowASpline.js";
-import { EveSOFDNA } from "../../src/sof/EveSOFDNA.js";
-import { EveUpdateContext } from "../../src/trinity/eve/EveUpdateContext.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { EveChildUpdateParams } from "../../npm/dist/trinity/eve/EveChildUpdateParams.js";
+import { DroneAgent } from "../../npm/dist/trinity/eve/child/behaviors/DroneAgent.js";
+import { FollowASpline } from "../../npm/dist/trinity/eve/child/behaviors/FollowASpline.js";
+import { EveSOFDNA } from "../../npm/dist/sof/EveSOFDNA.js";
+import { EveUpdateContext } from "../../npm/dist/trinity/eve/EveUpdateContext.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 

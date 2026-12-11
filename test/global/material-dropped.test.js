@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as trinity from "../../src/trinity/index.js";
-import * as shader from "../../src/trinity/shader/index.js";
-import * as core from "../../src/trinity/core/index.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import * as trinity from "../../npm/dist/trinity/index.js";
+import * as shader from "../../npm/dist/trinity/shader/index.js";
+import * as core from "../../npm/dist/trinity/core/index.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 
 test("dropped material classes are neither exported nor registered by Trinity", () =>
 {

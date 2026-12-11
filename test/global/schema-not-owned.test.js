@@ -1,15 +1,15 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { fieldDecorator } from "../../src/global/blueexposure/type.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
-import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
-import { blue } from "../../src/blue/index.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { fieldDecorator } from "../../npm/dist/global/blueexposure/type.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
+import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 let sequence = 0;
