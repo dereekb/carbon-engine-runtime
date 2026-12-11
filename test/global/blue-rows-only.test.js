@@ -5,7 +5,7 @@ import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
@@ -22,13 +22,23 @@ meta.define(BlueRowsOwner, { name: "BlueRowsOnlyOwner", members: [
 
 const owner = () => Object.assign(new BlueRowsOwner(), { carbon: 3, ours: 4 });
 
+const OURS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
+
+/**
+ * The names a reader finds a row for (`GetEntry(name, PERSIST, mask)`), in walk order.
+ * @param {object} info The class record.
+ * @param {number} [mask] The rows' origins.
+ * @returns {string[]} The names.
+ */
+const persistedNames = (info, mask = ClassInfo.RowMask.BLUE) => [ ...new Set(info.GetEntries(EDITFLAGS.PERSIST, mask).map(row => row.name)) ];
+
 test("a Carbon exposure is a Blue row, ours is not", () =>
 {
-  const { entries, entriesWithOurs } = ClassInfo.exposeToBlue(BlueRowsOwner);
-  assert.equal(entries.get("carbon").origin, ClassInfo.Origin.BLUE);
-  assert.equal(entriesWithOurs.get("ours").origin, ClassInfo.Origin.BLUE_IMPOSTER);
-  assert.deepEqual([ ...entries.keys() ], [ "carbon" ]);
-  assert.deepEqual([ ...entriesWithOurs.keys() ], [ "carbon", "ours" ]);
+  const info = ClassInfo.exposeToBlue(BlueRowsOwner);
+  assert.equal(info.GetEntry("carbon", EDITFLAGS.PERSIST).origin, ClassInfo.Origin.BLUE);
+  assert.equal(info.GetEntry("ours", EDITFLAGS.PERSIST, OURS).origin, ClassInfo.Origin.BLUE_IMPOSTER);
+  assert.deepEqual(persistedNames(info), [ "carbon" ]);
+  assert.deepEqual(persistedNames(info, OURS), [ "carbon", "ours" ]);
 });
 
 test("the YAML writer writes Carbon's rows only, and ours when told to", () =>
@@ -68,9 +78,9 @@ meta.define(BlueReadRowOwner, { name: "BlueRowsOnlyReadOwner", members: [
 
 test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values path persists it", () =>
 {
-  const { entries, entriesWithOurs } = ClassInfo.exposeToBlue(BlueReadRowOwner);
-  assert.deepEqual([ ...entries.keys() ], [ "carbon" ]);
-  assert.deepEqual([ ...entriesWithOurs.keys() ], [ "carbon", "readOnly" ]);
+  const info = ClassInfo.exposeToBlue(BlueReadRowOwner);
+  assert.deepEqual(persistedNames(info), [ "carbon" ]);
+  assert.deepEqual(persistedNames(info, OURS), [ "carbon", "readOnly" ]);
 
   const value = Object.assign(new BlueReadRowOwner(), { carbon: 3, readOnly: 4 });
   const written = parse(new YamlWriter().WriteObjectToString(value));
@@ -99,9 +109,9 @@ meta.define(BlueVectorOwner, { name: "BlueRowsOnlyVectorOwner", members: [
 
 test("a reader told to read our rows reads a std::vector of objects, and refuses one of values", () =>
 {
-  const { entriesWithOurs } = ClassInfo.exposeToBlue(BlueVectorOwner);
-  assert.equal(entriesWithOurs.get("items").type, VARTYPE.STD_VECTOR);
-  assert.equal(entriesWithOurs.get("numbers").type, VARTYPE.STD_VECTOR);
+  const info = ClassInfo.exposeToBlue(BlueVectorOwner);
+  assert.equal(info.GetEntry("items", EDITFLAGS.PERSIST, OURS).type, VARTYPE.STD_VECTOR);
+  assert.equal(info.GetEntry("numbers", EDITFLAGS.PERSIST, OURS).type, VARTYPE.STD_VECTOR);
 
   const reader = new YamlReader();
   reader.allowedOrigins = ClassInfo.valuesOrigins;

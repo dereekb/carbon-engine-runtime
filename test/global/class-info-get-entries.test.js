@@ -115,7 +115,6 @@ test("a parent's definition drops its child's list, and the child sees the paren
   const parent = ClassInfo.exposeToBlue(RedefParent), child = ClassInfo.exposeToBlue(RedefChild);
   assert.deepEqual(label(child.GetEntries()), [ "GetEntriesRedefChild.c", "GetEntriesRedefParent.a" ]);
   assert.equal(child.GetEntry("b"), null);
-  assert.equal(child.entries.has("b"), false);
 
   const b = Object.assign(new VarEntry(), {
     name: "b", key: "b", origin: ClassInfo.Origin.BLUE, editFlags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST, owner: parent
@@ -123,7 +122,6 @@ test("a parent's definition drops its child's list, and the child sees the paren
   ClassInfo.setData(RedefParent, { memberTable: [ ...parent.memberTable, b ] });
   assert.deepEqual(label(child.GetEntries()), [ "GetEntriesRedefChild.c", "GetEntriesRedefParent.a", "GetEntriesRedefParent.b" ]);
   assert.equal(child.GetEntry("b", EDITFLAGS.PERSIST), b);
-  assert.equal(child.entries.get("b"), b);
 });
 
 test("GetEntry finds the first row of a name in walk order that passes the flags and mask", () =>

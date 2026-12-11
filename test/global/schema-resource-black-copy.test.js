@@ -5,6 +5,7 @@ import { meta } from "../../src/global/blueexposure/index.js";
 import { type } from "../../src/global/blueexposure/index.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { exposure as be } from "../../src/global/blueexposure/be.js";
 
 
@@ -98,6 +99,6 @@ test("native copy visits the persisted base row despite a runtime-only derived r
     assert.equal(destination._baseCache.value, 23, "Copier visits every persisted base row, as Carbon does");
     assert.equal(destination._cache, cache);
     // The derived row has no PERSIST, so FindEntry walks on to the base's (IRootReader.cpp:303-319).
-    assert.equal(ClassInfo.exposeToBlue(ResourceDerived).entries.get("cache").key, "_baseCache");
+    assert.equal(ClassInfo.exposeToBlue(ResourceDerived).GetEntry("cache", EDITFLAGS.PERSIST).key, "_baseCache");
 });
 

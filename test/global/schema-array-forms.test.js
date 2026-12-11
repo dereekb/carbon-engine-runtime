@@ -7,7 +7,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 const { type, meta } = await ImportDist("global/blueexposure/index.js");
 const { exposure: be } = await ImportDist("global/blueexposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
-const { VARTYPE } = await ImportDist("global/consts/blue.js");
+const { EDITFLAGS, VARTYPE } = await ImportDist("global/consts/blue.js");
 const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
 
 /** The graph's row for a member of a defined class. */
@@ -27,12 +27,12 @@ test("a counted typed array is one flat array, its count on the row Blue and the
     [ be.ATTR, "anyLength", be.READWRITE | be.PERSIST ]
   ] })(CountedArrayProbe);
 
-  const row = ClassInfo.exposeToBlue(CountedArrayProbe).entries.get("shadowMatrix");
+  const row = ClassInfo.exposeToBlue(CountedArrayProbe).GetEntry("shadowMatrix", EDITFLAGS.PERSIST);
   assert.equal(row.type, VARTYPE.FLOATARRAY);
   assert.equal(row.length, 96);
   assert.equal(row.GetFloatArraySize(), 96);
   assert.equal(graphRow(CountedArrayProbe, "shadowMatrix"), row);
-  assert.equal(ClassInfo.exposeToBlue(CountedArrayProbe).entries.get("anyLength").length, 0);
+  assert.equal(ClassInfo.exposeToBlue(CountedArrayProbe).GetEntry("anyLength", EDITFLAGS.PERSIST).length, 0);
 });
 
 test("a value type's .array is a values list of that value, counted or not", () =>
@@ -64,7 +64,7 @@ test("the double vectors are Carbon's DOUBLEARRAY (BlueTypeTraits.h:66-71)", () 
   meta.decorateField(DoubleVectorProbe, "position", type.vec3d);
   be.define({ name: "DoubleVectorProbe", members: [ [ be.ATTR, "position", be.READWRITE | be.PERSIST ] ] })(DoubleVectorProbe);
 
-  const row = ClassInfo.exposeToBlue(DoubleVectorProbe).entries.get("position");
+  const row = ClassInfo.exposeToBlue(DoubleVectorProbe).GetEntry("position", EDITFLAGS.PERSIST);
   assert.equal(row.type, VARTYPE.DOUBLEARRAY);
   assert.equal(row.GetDoubleArraySize(), 3);
 });

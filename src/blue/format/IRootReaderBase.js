@@ -541,10 +541,9 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-321)
    *
-   * @adapted the class's persisted rows by name are ClassInfo's table, built once from the same walk up the chain;
-   *   Carbon walks the chain on each lookup. JavaScript has no member offsets, so `offs` goes (`beMapMemberOffset`
-   *   finds the holder). `includeImposters` is ours: the base never passes it, and only Graph's reader asks for our
-   *   exposed (BLUE_IMPOSTER) rows
+   * @adapted the search is `ClassInfo.GetEntry(name, PERSIST, mask)`, which tests the chain's rows in Carbon's order.
+   *   JavaScript has no member offsets, so `offs` goes (`beMapMemberOffset` finds the holder). `includeImposters` is
+   *   ours: the base never passes it, and only Graph's reader asks for our exposed (BLUE_IMPOSTER) rows
    * @param {string} name The member's name.
    * @param {object} type The class's ClassInfo.
    * @param {boolean} [includeImposters=false] Whether our exposed rows (BLUE_IMPOSTER) are found too, as Carbon's are.
@@ -552,8 +551,8 @@ export class IRootReaderBase
    */
   _FindEntry(name, type, includeImposters = false)
   {
-    const entry = (includeImposters ? type.entriesWithOurs : type.entries).get(name);
-    return entry === undefined ? null : entry;
+    const mask = includeImposters ? ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER : ClassInfo.RowMask.BLUE;
+    return type.GetEntry(name, EDITFLAGS.PERSIST, mask);
   }
 
   /**

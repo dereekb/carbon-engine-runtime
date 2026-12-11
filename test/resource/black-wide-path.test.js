@@ -8,7 +8,7 @@ import { classRows } from "../support/classRows.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
-import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { EveSOFDataHullLightSetTexturedPointLight } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
 import { readBlack } from "../support/blackReader.js";
@@ -21,7 +21,7 @@ test("wpath maps to STDWSTRING and keeps its path meaning", () =>
   // EveSOFData_Blue.cpp:1094 maps m_data.texturePath, a std::wstring.
   const field = fieldRow(EveSOFDataHullLightSetTexturedPointLight, "texturePath");
   assert.deepEqual([ VarEntry.typeNameOf(field), field.options.accepts ], [ "wpath", [ "TriTextureRes" ] ]);
-  assert.equal(ClassInfo.exposeToBlue(EveSOFDataHullLightSetTexturedPointLight).entries.get("texturePath").type, VARTYPE.STDWSTRING);
+  assert.equal(ClassInfo.exposeToBlue(EveSOFDataHullLightSetTexturedPointLight).GetEntry("texturePath", EDITFLAGS.PERSIST).type, VARTYPE.STDWSTRING);
   assert.equal(memberFacts({ kind: "path", accepts: [] }, "value").type, VARTYPE.STDSTRING);
 });
 

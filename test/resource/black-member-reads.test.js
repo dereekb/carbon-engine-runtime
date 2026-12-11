@@ -12,7 +12,7 @@ import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
-import { BLUELISTEVENT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 // Registers TriMatrix, whose statics translate a wrapped TriMatrix member.
@@ -177,7 +177,7 @@ test("a wrapped TriMatrix member fills the instance's own mat4 from the matrix's
       [ be.ATTR, "after", be.PERSIST ]
     ] });
   }
-  const entry = ClassInfo.exposeToBlue(Owner).entries.get("transform");
+  const entry = ClassInfo.exposeToBlue(Owner).GetEntry("transform", EDITFLAGS.PERSIST);
   assert.equal(entry.type, VARTYPE.IROOT);
   assert.equal(entry.iid, "TriMatrix");
   assert.equal(entry.length, 16);

@@ -106,13 +106,13 @@ test("the graph holds each item as its object type does", () =>
 
 test("each array's row is a STD_VECTOR with no Blue interface", () =>
 {
-  const entries = ClassInfo.exposeToBlue(ObjectArrayOwner).entriesWithOurs;
+  const info = ClassInfo.exposeToBlue(ObjectArrayOwner), mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
   for (const name of [ "embedded", "counted", "uncounted", "raw", "fixed" ])
   {
-    const { type: vartype, collection, iid } = entries.get(name);
+    const { type: vartype, collection, iid } = info.GetEntry(name, EDITFLAGS.PERSIST, mask);
     assert.deepEqual({ vartype, collection, iid }, { vartype: VARTYPE.STD_VECTOR, collection: "array", iid: null }, name);
   }
-  assert.equal(entries.get("fixed").length, 3);
+  assert.equal(info.GetEntry("fixed", EDITFLAGS.PERSIST, mask).length, 3);
 });
 
 test("an array whose item names its object type holds any object that way, in both compiles", () =>
@@ -122,7 +122,7 @@ test("an array whose item names its object type holds any object that way, in bo
   meta.define(AnyRefOwner, { name: "ObjectArrayAnyRefOwner", members: [
     [ meta.ATTR, "items", be.PERSIST ]
   ] });
-  const row = ClassInfo.exposeToBlue(AnyRefOwner).entriesWithOurs.get("items");
+  const row = ClassInfo.exposeToBlue(AnyRefOwner).GetEntry("items", EDITFLAGS.PERSIST, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER);
   assert.deepEqual({ vartype: row.type, collection: row.collection, edgeKind: row.edgeKind, edgeType: row.edgeType },
     { vartype: VARTYPE.STD_VECTOR, collection: "array", edgeKind: "ref", edgeType: [] });
 });

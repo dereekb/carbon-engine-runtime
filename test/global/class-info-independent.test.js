@@ -42,7 +42,7 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
   ClassInfo.setData(Child, { interfaceTable: [ "IChild" ] });
   ClassInfo.rebuild();
   assert.deepEqual([ ...child.compiled.interfaces ], [ "IChild", "IParent" ]);
-  assert.equal(child.entries.get("amount"), row);
+  assert.equal(child.GetEntry("amount", EDITFLAGS.PERSIST), row);
 });
 
 test("ClassInfo can populate and compile with imports of the define and Graph forbidden", () =>

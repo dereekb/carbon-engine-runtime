@@ -322,27 +322,6 @@ export class ClassInfo
   lifetime = null;
 
   /**
-   * Ours, built on first use and cleared when the class or a parent recompiles:
-   * the persisted rows by exposed name, found as `IRootReaderBase::FindEntry`
-   * finds them (IRootReader.cpp:304-320). Null until a reader asks.
-   *
-   * Carbon keeps no such table: FindEntry walks the chain on every lookup.
-   *
-   * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
-   */
-  _entries = null;
-
-  /**
-   * Ours, built with `_entries`: the persisted rows by name including our own (`meta.mapAttribute`), which a reader
-   * finds only when its `allowedOrigins` include BLUE_IMPOSTER.
-   *
-   * Carbon's table holds only its own rows.
-   *
-   * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
-   */
-  _entriesWithOurs = null;
-
-  /**
    * Ours: the class's default instance, made by `getDefaults` on its first ask, or null.
    *
    * Carbon's writer makes one per written object (IRootWriter.cpp:25-30).
@@ -375,32 +354,6 @@ export class ClassInfo
    * @type {?import("./VarEntry.js").VarEntry[]}
    */
   _rows = null;
-
-  /**
-   * The persisted rows by exposed name.
-   *
-   * The lazy face of `_entries`: built on the first ask after a compile.
-   *
-   * @returns {Map<string, import("./VarEntry.js").VarEntry>} The rows.
-   */
-  get entries()
-  {
-    if (this._entries === null) ClassInfo._buildReaderEntries(this);
-    return this._entries;
-  }
-
-  /**
-   * The persisted rows by exposed name, our own rows as well as Blue's.
-   *
-   * The lazy face of `_entriesWithOurs`, built with `entries`.
-   *
-   * @returns {Map<string, import("./VarEntry.js").VarEntry>} The rows.
-   */
-  get entriesWithOurs()
-  {
-    if (this._entries === null) ClassInfo._buildReaderEntries(this);
-    return this._entriesWithOurs;
-  }
 
   /**
    * Ours: the rows of the mask's kinds, along the exposure chain, that are or hold class instances, structs included:
@@ -753,8 +706,8 @@ export class ClassInfo
   }
 
   /**
-   * Ours: drops every record's row caches (`_rows`, `_entries`, `_entriesWithOurs`), for a definition: a class's
-   * lists hold its parents' rows, so a parent's definition changes them too. Definitions are rare.
+   * Ours: drops every record's row cache (`_rows`), for a definition: a class's list holds its parents' rows, so a
+   * parent's definition changes it too. Definitions are rare.
    *
    * Carbon builds its tables once.
    *
@@ -762,12 +715,7 @@ export class ClassInfo
    */
   static _dropCaches()
   {
-    for (const info of ClassInfo._byType.values())
-    {
-      info._rows = null;
-      info._entries = null;
-      info._entriesWithOurs = null;
-    }
+    for (const info of ClassInfo._byType.values()) info._rows = null;
   }
 
   /**
@@ -850,8 +798,6 @@ export class ClassInfo
     const compiled = ClassInfoCompile.compile(info);
     ClassInfo._rejectInvalidBinaryRows(info, compiled);
     info.compiled = compiled;
-    info._entries = null;
-    info._entriesWithOurs = null;
     info._rows = null;
     this.unbuilt.delete(info);
     building.delete(info);
@@ -1386,35 +1332,6 @@ export class ClassInfo
       info._defaultsRegistrations = registrations;
     }
     return info._defaults;
-  }
-
-  /**
-   * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
-   * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
-   * table, then each parent's, a row with PERSIST, first name wins. `entries` holds what Carbon's FindEntry finds: its
-   * own rows (origin BLUE), first name wins among those alone; `entriesWithOurs` takes ours too, so a member Carbon
-   * exposes READ that our row persists is read through ours, for a reader told to read them.
-   *
-   * @adapted JavaScript caches persisted row lookups, including the table that takes our rows.
-   * @param {ClassInfo} ci The class information.
-   * @returns {void}
-   */
-  static _buildReaderEntries(ci)
-  {
-    const entries = new Map(), entriesWithOurs = new Map();
-    for (let type = ci; type; type = type.parentClassInfo)
-    {
-      for (const row of type.memberTable)
-      {
-        // Carbon's FindEntry: a row of its own table with PERSIST, walked up the chain (IRootReader.cpp:304-318).
-        if (row.origin === ClassInfo.Origin.BLUE && (row.editFlags & EDITFLAGS.PERSIST) !== 0 && !entries.has(row.name)) entries.set(row.name, row);
-        if (entriesWithOurs.has(row.name)) continue;
-        if ((row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
-        entriesWithOurs.set(row.name, row);
-      }
-    }
-    ci._entries = entries;
-    ci._entriesWithOurs = entriesWithOurs;
   }
 
   /**

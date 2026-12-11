@@ -11,7 +11,7 @@ import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { meta, type } from "../../../global/blueexposure/index.js";
 import { exposure as be } from "../../../global/blueexposure/be.js";
 import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
-import { BlueStructureDataType, VARTYPE } from "../../../global/consts/blue.js";
+import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "../../../global/consts/blue.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import "../../io/MemStream.js";
@@ -637,7 +637,7 @@ export class BlackWriter extends IRootWriter
     const names = Object.keys(record);
     for (let i = 0; i < names.length; ++i)
     {
-      const entry = definition.entries.get(names[i]);
+      const entry = definition.GetEntry(names[i], EDITFLAGS.PERSIST);
       this._WriteMemberName(entry.name);
 
       const value = entry.variable.ConvertToCarbon(entry, record[names[i]]);

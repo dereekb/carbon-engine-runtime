@@ -39,6 +39,7 @@ const { type, meta } = await import("../../src/global/blueexposure/index.js");
 const { exposure: be } = await import("../../src/global/blueexposure/be.js");
 const { blue } = await import("../../src/blue/index.js");
 const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
+const { EDITFLAGS } = await import("../../src/global/consts/blue.js");
 const { BlackReader } = await import("../../src/blue/formats/black/BlackReader.js");
 const { Tr2MeshArea } = await importDecoratedSource("trinity/core/mesh/Tr2MeshArea.js");
 const { Tr2Effect } = await importDecoratedSource("trinity/shader/Tr2Effect.js");
@@ -67,7 +68,7 @@ await test("Trinity-only mesh areas hydrate ordinary effects without character r
   const area = read(areaBytes("Tr2Effect"));
   assert.equal(area.constructor, Tr2MeshArea);
   assert.equal(area.effect.constructor, Tr2Effect);
-  assert.deepEqual(ClassInfo.exposeToBlue(Tr2MeshArea).entries.get("effect").iids, [ Tr2Effect ]);
+  assert.deepEqual(ClassInfo.exposeToBlue(Tr2MeshArea).GetEntry("effect", EDITFLAGS.PERSIST).iids, [ Tr2Effect ]);
 });
 
 await test("missing declared targets and partially unresolved unions still reject", () =>

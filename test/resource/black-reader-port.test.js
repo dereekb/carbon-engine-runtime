@@ -12,7 +12,7 @@ import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js"
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
+import { BLUELISTEVENT, EDITFLAGS } from "../../src/global/consts/blue.js";
 import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
 import { CjsBlackRecordReader } from "../../src/blue/formats/black/CjsBlackRecordReader.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -490,7 +490,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         be.define({ name: hostName, members: [
             [ be.ATTR, "held", be.READWRITE | be.PERSIST ]
         ] })(Host);
-        const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
+        const entry = ClassInfo.exposeToBlue(Host).GetEntry("held", EDITFLAGS.PERSIST);
         const data = childName =>
         {
             const f = new Fixture();
@@ -517,7 +517,7 @@ test("a partially unresolved union rejects even a currently matching object and 
     be.define({ name: "BlackPortLateUnionHost", members: [
         [ be.ATTR, "held", be.READWRITE | be.PERSIST ]
     ] })(Host);
-    const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
+    const entry = ClassInfo.exposeToBlue(Host).GetEntry("held", EDITFLAGS.PERSIST);
     const data = childName =>
     {
         const f = new Fixture();
@@ -664,7 +664,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
             const f = new Fixture();
             return f.Finish(f.Object(1, hostName, [ [ "held", f.Object(2, childName) ] ]));
         };
-        const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
+        const entry = ClassInfo.exposeToBlue(Host).GetEntry("held", EDITFLAGS.PERSIST);
         assert.ok(read(data(valueName)).held instanceof Value);
         assert.deepEqual(entry.iids, [ Contract ]);
         const classes = new BlueClasses();

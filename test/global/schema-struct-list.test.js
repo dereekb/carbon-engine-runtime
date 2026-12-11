@@ -8,6 +8,7 @@ import { type } from "../../npm/dist/global/blueexposure/index.js";
 import { Copier, blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import "../../npm/dist/trinity/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -59,7 +60,7 @@ test("structList declares a BlueStructureList of its item class", () =>
 
 test("a structure list holds the item class's layout", () =>
 {
-    const entry = ClassInfo.exposeToBlue(StructListOwner).entries.get("records");
+    const entry = ClassInfo.exposeToBlue(StructListOwner).GetEntry("records", EDITFLAGS.PERSIST);
     assert.equal(entry.iid, "IBlueStructureList");
     assert.equal(entry.collection, "list");
     assert.equal(entry.structClass, "StructListRecord");

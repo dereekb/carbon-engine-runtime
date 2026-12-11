@@ -12,12 +12,12 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
-import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 const entry = (className, name) =>
 {
-  const found = ClassInfo.exposeToBlue(getRegisteredConstructor(className)).entries.get(name);
+  const found = ClassInfo.exposeToBlue(getRegisteredConstructor(className)).GetEntry(name, EDITFLAGS.PERSIST);
   assert.ok(found, `${className}.${name} is persisted`);
   return found;
 };
@@ -60,11 +60,11 @@ test("persisted members keep their declared key and table order", () =>
     [ be.ATTR, "boosters", 16, "_boosters" ],
     [ be.ATTR, "baseName", 16 ]
   ] });
-  const { entries } = ClassInfo.exposeToBlue(Owner);
-  assert.deepEqual([ ...entries.keys() ], [ "boosters", "baseName" ]);
-  assert.equal(entries.get("boosters").key, "_boosters");
-  assert.equal(entries.get("boosters").type, VARTYPE.IROOTPTR);
-  assert.equal(entries.get("baseName").type, VARTYPE.STDWSTRING);
+  const info = ClassInfo.exposeToBlue(Owner);
+  assert.deepEqual([ ...new Set(info.GetEntries(EDITFLAGS.PERSIST).map(row => row.name)) ], [ "boosters", "baseName" ]);
+  assert.equal(info.GetEntry("boosters", EDITFLAGS.PERSIST).key, "_boosters");
+  assert.equal(info.GetEntry("boosters", EDITFLAGS.PERSIST).type, VARTYPE.IROOTPTR);
+  assert.equal(info.GetEntry("baseName", EDITFLAGS.PERSIST).type, VARTYPE.STDWSTRING);
 });
 
 test("a structure list's item class must be registered and declare a structure", () =>
