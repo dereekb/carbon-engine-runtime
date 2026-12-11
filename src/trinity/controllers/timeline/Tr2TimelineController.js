@@ -171,7 +171,7 @@ export class Tr2TimelineController extends ITr2ActionController
   {
     // Tr2TimelineController.cpp:59-60.
     g_ccpStatistics_controllerLinkCount.Inc();
-    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerLinkTime.GetName());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerLinkTime.GetName());
     const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerLinkTime);
 
     this.Unlink();
@@ -199,7 +199,7 @@ export class Tr2TimelineController extends ITr2ActionController
     }
 
     stopwatch.End();
-    zone.End();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -317,7 +317,7 @@ export class Tr2TimelineController extends ITr2ActionController
     }
     // Tr2TimelineController.cpp:184-185.
     g_ccpStatistics_controllerUpdateCount.Inc();
-    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateTime.GetName());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateTime.GetName());
     const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateTime);
 
     const simTime = blue.os.GetCurrentFrameTime();
@@ -330,7 +330,7 @@ export class Tr2TimelineController extends ITr2ActionController
     if (this._updateables.size)
     {
       // cpp:225.
-      const updateablesZone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateablesTime.GetName());
+      const updateablesZone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateablesTime.GetName());
       const updateablesStopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_controllerUpdateablesTime);
 
       const realTime = blue.os.GetActualTime();
@@ -340,11 +340,11 @@ export class Tr2TimelineController extends ITr2ActionController
       }
 
       updateablesStopwatch.End();
-      updateablesZone.End();
+      TelemetryZone.end(updateablesZone);
     }
 
     stopwatch.End();
-    zone.End();
+    TelemetryZone.end(zone);
   }
 
   /**

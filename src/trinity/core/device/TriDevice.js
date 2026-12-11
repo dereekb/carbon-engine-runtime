@@ -621,7 +621,7 @@ export class TriDevice extends ITriDevice
   OnTick(realTime = 0, simTime = 0, _cookie = null, activeTime = undefined)
   {
     // TRINITY_STATS_SCOPED_TIME (cpp:699): a zone and a stopwatch over the tick.
-    const zone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_deviceOnTick.GetName());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_deviceOnTick.GetName());
     const stopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_deviceOnTick);
 
     // cpp:701-725: the frame time since the last tick, against the present and throttle times last captured.
@@ -739,7 +739,7 @@ export class TriDevice extends ITriDevice
     Tr2GpuResourcePool.ClearAllUnusedResources();
 
     stopwatch.End();
-    zone.End();
+    TelemetryZone.end(zone);
     return this;
   }
 
@@ -1453,11 +1453,11 @@ export class TriDevice extends ITriDevice
     }
 
     // TriDevice12.cpp:358-362.
-    const presentZone = new TelemetryZone(TrinityTelemetryCategory(), g_ccpStatistics_presentTime.GetName());
+    const presentZone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_presentTime.GetName());
     const presentStopwatch = new CcpStatisticsStopwatch(g_ccpStatistics_presentTime);
     Tr2RenderContext_GetMainThreadRenderContext().Present();
     presentStopwatch.End();
-    presentZone.End();
+    TelemetryZone.end(presentZone);
 
     this.Render();
     return this;

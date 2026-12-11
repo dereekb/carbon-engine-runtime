@@ -64,7 +64,7 @@ export class Tr2RenderJobs extends IRoot
   Run(realTime, simTime, executor = null)
   {
     // TRINITY_STATS_SCOPED_TIME (cpp:25).
-    const zone = new TelemetryZone(TrinityTelemetryCategory(), deviceRenderJobs.GetName());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), deviceRenderJobs.GetName());
     const stopwatch = new CcpStatisticsStopwatch(deviceRenderJobs);
     deviceChainedRenderJobsCount.Set(this.chained.length);
     deviceOnceRenderJobsCount.Set(this.once.length);
@@ -103,7 +103,7 @@ export class Tr2RenderJobs extends IRoot
     {
       context.EndBatch(this);
       stopwatch.End();
-      zone.End();
+      TelemetryZone.end(zone);
     }
   }
 

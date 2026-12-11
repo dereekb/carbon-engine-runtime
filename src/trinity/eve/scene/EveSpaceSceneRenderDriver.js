@@ -1431,13 +1431,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     if (offscreen && lightManager)
     {
       // TRINITY_STATS_SCOPED_TIME (cpp:763).
-      const zone = new TelemetryZone(TrinityTelemetryCategory(), updateDynamicLightLists.GetName());
+      const zone = TelemetryZone.begin(TrinityTelemetryCategory(), updateDynamicLightLists.GetName());
       const stopwatch = new CcpStatisticsStopwatch(updateDynamicLightLists);
       renderContext.SetReadOnlyDepth(true);
       lightManager.UpdateLists(offscreen.depth.Get(), renderContext);
       renderContext.SetReadOnlyDepth(false);
       stopwatch.End();
-      zone.End();
+      TelemetryZone.end(zone);
     }
 
     if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size);

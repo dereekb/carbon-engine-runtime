@@ -2029,7 +2029,7 @@ export class EveSpaceScene extends ITr2Scene
     }
 
     // TRINITY_STATS_SCOPED_TIME (cpp:1497).
-    const zone = new TelemetryZone(TrinityTelemetryCategory(), gatherDynamicLights.GetName());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), gatherDynamicLights.GetName());
     const stopwatch = new CcpStatisticsStopwatch(gatherDynamicLights);
 
     lightManager.SetShadowQuality(this.shadowQualitySetting, renderContext.GetRecordingFrameNumber());
@@ -2045,7 +2045,7 @@ export class EveSpaceScene extends ITr2Scene
     lightManager.ResolveLightData();
 
     stopwatch.End();
-    zone.End();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -2068,32 +2068,32 @@ export class EveSpaceScene extends ITr2Scene
   UpdateShLighting(objects = [])
   {
     // TRINITY_STATS_SCOPED_TIME (cpp:1843), over the whole call, a scene without a manager included.
-    const zone = new TelemetryZone(TrinityTelemetryCategory(), shLightingUpdateTime.GetName());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), shLightingUpdateTime.GetName());
     const stopwatch = new CcpStatisticsStopwatch(shLightingUpdateTime);
+    try
+    {
+      if (!this._shLightingManager) return 0;
 
-    if (!this._shLightingManager)
+      let updated = 0;
+
+      for (const object of objects)
+      {
+        const receiver = BeClasses.DynamicCast(object, ITr2ShLightingReceiver);
+        if (!receiver)
+        {
+          continue;
+        }
+        receiver.UpdateShLighting(this._shLightingManager, this.updateContext);
+        updated++;
+      }
+
+      return updated;
+    }
+    finally
     {
       stopwatch.End();
-      zone.End();
-      return 0;
+      TelemetryZone.end(zone);
     }
-
-    let updated = 0;
-
-    for (const object of objects)
-    {
-      const receiver = BeClasses.DynamicCast(object, ITr2ShLightingReceiver);
-      if (!receiver)
-      {
-        continue;
-      }
-      receiver.UpdateShLighting(this._shLightingManager, this.updateContext);
-      updated++;
-    }
-
-    stopwatch.End();
-    zone.End();
-    return updated;
   }
 
   /**

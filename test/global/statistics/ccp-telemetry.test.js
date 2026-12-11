@@ -92,17 +92,18 @@ test("a zone is recorded only while a capture runs and its category is active, a
   const [ active ] = CcpTelemetry.ccpTelemetryCategoryRegister("test-zone-active");
   const [ inactive ] = CcpTelemetry.ccpTelemetryCategoryRegister("test-zone-inactive");
 
-  new TelemetryZone(active, "test-before-start").End();
+  assert.equal(TelemetryZone.begin(active, "test-before-start"), null, "no capture, no zone");
+  TelemetryZone.end(null);
   assert.equal(measures("test-before-start").length, 0, "no capture, no zone");
 
   Capture(t, [ active ]);
-  new TelemetryZone(inactive, "test-inactive").End();
+  assert.equal(TelemetryZone.begin(inactive, "test-inactive"), null, "an inactive category makes no zone");
   assert.equal(measures("test-inactive").length, 0, "an inactive category records nothing");
 
-  const zone = new TelemetryZone(active, "test-active", "file.cpp", 12);
+  const zone = TelemetryZone.begin(active, "test-active", "file.cpp", 12);
   zone.text("first");
   zone.text("second");
-  zone.End();
+  TelemetryZone.end(zone);
   const [ measure ] = measures("test-active");
   assert.equal(performance.getEntriesByName("test-active", "mark").length, 1);
   assert.deepEqual(measure.detail, { category: "test-zone-active", filename: "file.cpp", lineno: 12, text: "first\nsecond" });

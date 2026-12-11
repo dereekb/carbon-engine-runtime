@@ -21,7 +21,7 @@ const TYPE_NAMES = [ "counterHigh", "counterLow", "memory", "time" ];
 /** s_isTelemetryCppCaptureEnabled, s_isTelemetryTaskletCaptureEnabled, s_isTelemetryPythonCaptureEnabled (cpp:19-21). */
 const s_captureEnabled = { cpp: true, tasklet: true, python: false };
 
-/** @type {Map<*, TelemetryZone[]>} s_pythonZones (cpp:29): the zones scripts entered and have not left, by key. */
+/** @type {Map<*, Array<?TelemetryZone>>} s_pythonZones (cpp:29): the zones scripts entered and have not left, by key; null for one not recorded. */
 const s_pythonZones = new Map();
 
 /** s_timespanId (_Blue.cpp:719-721): the last time span's id. */
@@ -42,7 +42,7 @@ function TelemetryEventHandler(event)
 {
   if (event !== CcpTelemetry.CcpTelemetryEvent.CCP_TELEMETRY_STOPPED) return;
 
-  for (const zones of s_pythonZones.values()) for (const zone of zones) zone.End();
+  for (const zones of s_pythonZones.values()) for (const zone of zones) TelemetryZone.end(zone);
   s_pythonZones.clear();
 
   CcpTelemetry.ccpUnregisterTelemetryEventHandler(TelemetryEventHandler, null);
@@ -209,7 +209,7 @@ export class BlueStatistics extends IRoot
 
     let zones = s_pythonZones.get(key);
     if (zones === undefined) s_pythonZones.set(key, zones = []);
-    zones.push(new TelemetryZone(BlueStatistics.blueTelemetryZoneCategory(), name, filename, lineno));
+    zones.push(TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), name, filename, lineno));
   }
 
   /**
@@ -223,7 +223,7 @@ export class BlueStatistics extends IRoot
     const zones = s_pythonZones.get(key);
     if (zones === undefined) return;
 
-    zones.pop().End();
+    TelemetryZone.end(zones.pop());
     if (zones.length === 0) s_pythonZones.delete(key);
   }
 
@@ -237,7 +237,10 @@ export class BlueStatistics extends IRoot
   static blueTelemetryZoneAddText(key, text)
   {
     const zones = s_pythonZones.get(key);
-    if (zones !== undefined) zones[zones.length - 1].text(text);
+    if (zones === undefined) return;
+
+    const zone = zones[zones.length - 1];
+    if (zone !== null) zone.text(text);
   }
 
   /**
