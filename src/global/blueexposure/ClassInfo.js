@@ -463,27 +463,6 @@ export class ClassInfo
   }
 
   /**
-   * Ours: whether the declaration ancestry names a data member, regardless of write selection: a row's exposed name,
-   * as Carbon's readers find a row by name, or an unmapped typed field's. Method names and storage keys are not
-   * names. This reads metadata only; it does not read storage.
-   *
-   * @adapted values shape pending the element-row step (graph-methods-review :489): an element row answers to its
-   *   member's JavaScript key, under which values carry its whole array.
-   * @param {string} name The name in the values.
-   * @returns {boolean} Whether a declaration names it.
-   */
-  HasMemberName(name)
-  {
-    ClassInfo.ready(this);
-    for (const owner of this.compiled.chain)
-    {
-      for (const row of owner.memberTable) if ((row.index >= 0 ? row.key : row.name) === name) return true;
-      for (const row of owner._typedFields) if (row.name === name) return true;
-    }
-    return false;
-  }
-
-  /**
    * Ours: the first row of a name, in walk order, that passes `GetEntries`' tests, picked from `_rows`: each row is
    * tested, then its name matched, as Carbon's FindEntry searches. FindEntry is `GetEntry(name, PERSIST)`: a
    * base's PERSIST row is found under a nearer row of the name that does not persist.
