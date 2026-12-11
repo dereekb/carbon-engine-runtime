@@ -1,7 +1,6 @@
 import { random as carbonRandom } from "#math/random";
 // CarbonEngineJS original (no Carbon counterpart). Interactive-music engine:
-// interprets the authored Wwise music graph produced in tools-core's complete
-// audio-library build the way AK::MusicEngine would in the real client.
+// interprets the authored music graph produced by runtime/audio/library-builder.
 // Carbon's C++ contributes no musical intelligence (InitMusic is dead code);
 // the game only posts events and sets switches/states, so this engine's fidelity
 // target is the bank data, not Carbon code.
