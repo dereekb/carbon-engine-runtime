@@ -846,7 +846,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
     _unsubscribeBusDucking = null;
 
-    /** Creates a scheduler over an optional authored graph and Web Audio context. */
+    /**
+     * Creates a scheduler over an optional authored graph and Web Audio context.
+     * Failed output setup releases acquired nodes and subscriptions through Dispose.
+     */
     constructor({
         graph,
         context,
@@ -887,16 +890,24 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this._busEffectCatalog = indexBusEffectCatalog(busEffects);
         this._busGraphRuntime = busGraphRuntime ?? null;
         this._busMixer = busMixer ?? null;
-        this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
-            () => this.RefreshBusDucking(),
-        ) ?? null;
-        if (random) this._random = random;
-        if (this._context && this._destination)
+        try
         {
-            // Music output bus: every instance routes through it so music
-            // volume is controllable independently of effects.
-            this._musicGain = this._context.createGain();
-            this._musicGain.connect(this._destination);
+            this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
+                () => this.RefreshBusDucking(),
+            ) ?? null;
+            if (random) this._random = random;
+            if (this._context && this._destination)
+            {
+                // Music output bus: every instance routes through it so music
+                // volume is controllable independently of effects.
+                this._musicGain = this._context.createGain();
+                this._musicGain.connect(this._destination);
+            }
+        }
+        catch (error)
+        {
+            this.Dispose();
+            throw error;
         }
     }
 
