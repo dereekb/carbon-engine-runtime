@@ -1729,6 +1729,9 @@ export class CjsGraph
     const members = [], byName = Object.create(null);
     for (const member of info.compiled.members)
     {
+      // CjsGraph reads a property row only when it persists or is runtime-only.
+      if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0
+        && (member.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
       // A supplied raw row may still have no origin; treat it as an unexposed typed member.
       if (origins !== undefined && !origins.includes(member.origin === null ? ClassInfo.Origin.CJS : member.origin)) continue;
       if (byName[member.name] || (member.flags & this._unread) !== 0) continue;

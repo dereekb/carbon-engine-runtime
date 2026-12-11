@@ -1,4 +1,5 @@
 import { EDITFLAGS } from "../consts/blue.js";
+import { GraphMemberFlags } from "../blueexposure/graphTraits.js";
 import { getGraphObjectInfo, readGraphMember } from "./graphClassInfo.js";
 
 /** Reused empty declaration list for actual object-class admission. */
@@ -33,6 +34,9 @@ export function captureGraphDefaultValues(object, info, seen = new Set())
 
   for (const member of info.compiled.members)
   {
+    // CjsGraph reads a property row only when it persists or is runtime-only.
+    if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0
+      && (member.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
     const stored = readGraphMember(object, member);
     values.set(member, captureDefaultValue(stored, member, seen));
   }
