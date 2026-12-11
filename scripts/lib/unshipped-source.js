@@ -1,4 +1,4 @@
-// Directories under src that are never built, shipped or linted.
+// Directories under src that are never built or shipped, and that the source lints do not walk.
 //
 // src/character/carbon-donor holds Carbon classes ported side by side with ours, for comparison. It is
 // git-ignored, nothing imports it, and it follows Carbon's source rather than this package's rules, so the
@@ -11,13 +11,18 @@
 // registered (port-carbon-to-js, Dropped). Every lint, audit, proof and build skips it. The one exception is the
 // generator guard (carbon-source-index.js, trinity/generated-ownership.js), which reads dropped identities so a
 // generator never recreates a class that was dropped on purpose; it walks with DONOR_SOURCE_DIRS.
+//
+// A `references` directory holds faithful Carbon ports the library deliberately does not call: the authority our own
+// single mechanism is checked against (for example Carbon's member iterators against ClassInfo.GetEntries). It is
+// never built or shipped, and nothing in the library imports it; only tests do, as parity oracles. Unlike `dropped`,
+// it is live code: the tests that import it run it.
 
 /** Directory names the generator guard does not enter: it must still see dropped identities. */
 export const DONOR_SOURCE_DIRS = new Set([ "carbon-donor" ]);
 
 // "library-next" is an untracked tree; remove it here when it is promoted into tracked source.
 /** Directory names the source walkers do not enter. */
-export const UNSHIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "dropped", "library-next" ]);
+export const UNSHIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "dropped", "library-next", "references" ]);
 
 /**
  * Whether a source path lies inside an unshipped directory.
