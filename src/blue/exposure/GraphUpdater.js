@@ -1233,24 +1233,15 @@ export class GraphUpdater
       const next = this._UpdateObject(null, value, values[i], names, member.key);
       if (nativeList !== null)
       {
+        // The member's type admits it too: a list held under a list member takes what the member's type takes,
+        // as Carbon's list, which is the member, does.
+        if (next !== null && member.collection === "list") this._AdmitItem(next, row);
         if (nativeList.Append(next) === false) throw GraphUpdater._FAILED;
         order.push(next);
       }
       else
       {
-        let admitted = next;
-        if (next !== null)
-        {
-          admitted = null;
-          const interfaces = row.iids;
-          if (interfaces.length === 0) admitted = this._QueryThisInterface(next, IRoot);
-          else for (const Interface of interfaces)
-          {
-            admitted = this._QueryThisInterface(next, Interface);
-            if (admitted !== null) break;
-          }
-          if (admitted === null) throw GraphUpdater._FAILED;
-        }
+        const admitted = next === null ? null : this._AdmitItem(next, row);
         // A plain array standing in for a BlueList appends as BlueList's Append stores, after the same admission.
         if (item === null) list.push(admitted);
         else if (!this._ConvertFrom(slot, item, list, list.length, admitted)) throw GraphUpdater._FAILED;
@@ -1461,6 +1452,33 @@ export class GraphUpdater
    * @type {object}
    */
   static _FAILED = {};
+
+  /**
+   * Ours: an item admitted as BlueList's Append admits one (BlueListUtil.h:594-615): through the first of the row's
+   * item interfaces it answers, or as an IRoot where the row names none.
+   *
+   * @param {object} item The item.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The list's member or item row.
+   * @returns {object} The item as admitted.
+   * @throws {symbol} `GraphUpdater._FAILED` when the row admits no such item.
+   */
+  _AdmitItem(item, row)
+  {
+    const interfaces = row.iids;
+    if (interfaces.length === 0)
+    {
+      const admitted = this._QueryThisInterface(item, IRoot);
+      if (admitted === null) throw GraphUpdater._FAILED;
+      return admitted;
+    }
+
+    for (const Interface of interfaces)
+    {
+      const admitted = this._QueryThisInterface(item, Interface);
+      if (admitted !== null) return admitted;
+    }
+    throw GraphUpdater._FAILED;
+  }
 
   /**
    * Delegates to BlueClasses.QueryThisInterface with the object's class and silent refusal.

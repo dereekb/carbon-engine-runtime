@@ -208,7 +208,7 @@ for (const target of [ "values", "json" ])
 
 for (const target of [ "values", "json" ])
 {
-    const options = { target, skipInitialize: true };
+    const options = { target, source: target, skipInitialize: true };
 
     test(`${target}: live interface requires type despite concrete owning row and CLSID`, () =>
     {
@@ -221,24 +221,23 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.items.length, 0);
     });
 
-    test(`${target}: explicit live implementation ignores contradictory owning item constraint`, () =>
+    test(`${target}: a held list of another type admits only what its member's type admits`, () =>
     {
+        // Carbon's list is the member, so its admission is the member's type (QueryThisInterface).
         const owner = new ListInferenceOwner();
         owner.items = new BlueList(ListInferenceInterface, { className: "ListInferenceImplementation" });
-        owner.SetValues({ items: [{ _type: "ListInferenceImplementation", value: 32 }] }, options);
-        assert.equal(owner.items[0].constructor, ListInferenceImplementation);
-        assert.equal(owner.items[0].value, 32);
+        assert.equal(owner.SetValues({ items: [{ _type: "ListInferenceImplementation", value: 32 }] }, options), false);
+        assert.equal(owner.items.length, 0);
     });
 
-    test(`${target}: live concrete type supplies omission despite broad interface owning row`, () =>
+    test(`${target}: a held list's own type does not admit what its member's type refuses`, () =>
     {
         const owner = new ListInferenceInterfaceOwner();
         owner.items = new BlueList(ListInferenceLeaf);
         assert.equal(owner.items.Append(new ListInferenceLeaf()), true);
         owner.items.Remove(-1);
-        owner.SetValues({ items: [{ value: 33 }] }, options);
-        assert.equal(owner.items[0].constructor, ListInferenceLeaf);
-        assert.equal(owner.items[0].value, 33);
+        assert.equal(owner.SetValues({ items: [{ value: 33 }] }, options), false);
+        assert.equal(owner.items.length, 0);
     });
 
 }
