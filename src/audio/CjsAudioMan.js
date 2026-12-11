@@ -355,7 +355,8 @@ export class CjsAudioMan
      * Validates, detaches, and freezes one complete audio-library document.
      *
      * Replacing an installed library is allowed only while audio is disabled;
-     * the old system and its adopted emitters are disposed.
+     * the old system and its adopted emitters are disposed, and its pending
+     * bank intents are discarded. Default banks remain configured for Enable.
      */
     InstallLibrary(library)
     {
@@ -375,6 +376,7 @@ export class CjsAudioMan
 
         this._jukebox?.Detach();
         this._system?.Dispose();
+        this._banksWaitingToLoad.clear();
         this._listener = null;
         this._musicPlayer = null;
         this._sfxEngine?.Reset();

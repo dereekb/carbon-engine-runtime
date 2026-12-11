@@ -1086,6 +1086,63 @@ test("effective media configuration changes clear the attached music cache", () 
     man.Dispose();
 });
 
+test("CjsAudioMan library replacement discards old pending banks but retains defaults", () =>
+{
+    const man = new CjsAudioMan(CreateDocument(), {
+        createContext: () => PlaybackContext([]),
+        defaultSoundBanks: [ "base.bnk" ],
+    });
+
+    try
+    {
+        assert.equal(man.Enable([ "old-build.bnk" ]), true);
+        man.Disable();
+        man.LoadSoundBank("old-queued.bnk");
+        assert.deepEqual(man.banksWaitingToLoad, [
+            "Init.bnk", "base.bnk", "old-build.bnk", "old-queued.bnk",
+        ]);
+
+        man.InstallLibrary(CreateDocument());
+        assert.deepEqual(man.banksWaitingToLoad, []);
+        assert.deepEqual(man.defaultSoundBanks, [ "base.bnk" ]);
+        man.LoadSoundBank("new-build.bnk");
+        assert.equal(man.Enable(), true);
+        assert.deepEqual(man.GetLoadedSoundBanks().sort(), [
+            "Init.bnk", "base.bnk", "new-build.bnk",
+        ]);
+    }
+    finally
+    {
+        man.Dispose();
+    }
+});
+
+test("CjsAudioMan failed library replacement retains pending banks", () =>
+{
+    const man = new CjsAudioMan(CreateDocument(), {
+        createContext: () => PlaybackContext([]),
+    });
+
+    try
+    {
+        const installed = man.library;
+        const system = man.system;
+        man.LoadSoundBank("queued.bnk");
+        assert.throws(() => man.InstallLibrary({}));
+        assert.equal(man.library, installed);
+        assert.equal(man.system, system);
+        assert.deepEqual(man.banksWaitingToLoad, [ "queued.bnk" ]);
+        assert.equal(man.Enable(), true);
+        assert.deepEqual(man.GetLoadedSoundBanks().sort(), [
+            "Init.bnk", "queued.bnk",
+        ]);
+    }
+    finally
+    {
+        man.Dispose();
+    }
+});
+
 test("CjsAudioMan owns default and disabled-state bank intent", () =>
 {
     const man = new CjsAudioMan(CreateDocument(), {
