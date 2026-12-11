@@ -114,11 +114,40 @@ export class GraphUpdater
   /** Update-only pointer retirement context; null for creation and copying. @type {?{desMan: ?import("./CjsBlueDesMan.js").CjsBlueDesMan}} */
   _updateOperation = null;
 
-  /** Ours: the rows' conversion values are written with, `ConvertToJSON` for `Target.JSON`. @type {string} */
-  _convertTo = "ConvertToValues";
+  /** Ours: whether values are written in the JSON form (`Target.JSON`), not the values one (`_ConvertTo`). @type {boolean} */
+  _jsonOut = false;
 
-  /** Ours: the rows' conversion values are read with, `ConvertFromJSON` for `Target.JSON`. @type {string} */
-  _convertFrom = "ConvertFromValues";
+  /** Ours: whether values are read in the JSON form (`Target.JSON`), not the values one (`_ConvertFrom`). @type {boolean} */
+  _jsonIn = false;
+
+  /**
+   * Ours: a member's stored value as values are written: `ConvertToJSON` when `_jsonOut`, else `ConvertToValues`.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
+   * @param {*} value The stored value.
+   * @returns {*} The value, in the form written.
+   */
+  _ConvertTo(entry, value)
+  {
+    return this._jsonOut ? entry.variable.ConvertToJSON(entry, value) : entry.variable.ConvertToValues(entry, value);
+  }
+
+  /**
+   * Ours: gives a value read to a BlueVariable, which stores it: `ConvertFromJSON` when `_jsonIn`, else
+   * `ConvertFromValues`.
+   *
+   * @param {import("../../global/blueexposure/BlueVariable.js").BlueVariable} variable The variable that stores it.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row it stores for.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {*} value The value read.
+   * @param {*} [argument] What the conversion takes after the value.
+   * @returns {boolean} Whether the variable took the value.
+   */
+  _ConvertFrom(variable, entry, holder, key, value, argument)
+  {
+    return this._jsonIn ? variable.ConvertFromJSON(entry, holder, key, value, argument) : variable.ConvertFromValues(entry, holder, key, value, argument);
+  }
 
   /** Carbon's Copier::mLevel: only the outer copy releases operation state. @type {number} */
   _level = 0;
@@ -173,7 +202,7 @@ export class GraphUpdater
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._skipDefaults = options.skipDefaults === true;
     this._skipGUIDs = options.skipGUIDs === true;
-    this._convertTo = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertToJSON" : "ConvertToValues";
+    this._jsonOut = options.target === CjsBlueClassesGraph.Target.JSON;
     try
     {
       return this._WriteIRoot__Reference(object, null);
@@ -351,11 +380,11 @@ export class GraphUpdater
       case VARTYPE.DOUBLEARRAY: case VARTYPE.INTARRAY:
       case VARTYPE.INT8ARRAY: case VARTYPE.UINT8ARRAY: case VARTYPE.UINT8CLAMPEDARRAY:
       case VARTYPE.INT16ARRAY: case VARTYPE.UINT16ARRAY: case VARTYPE.UINT32ARRAY:
-        return entry.variable[this._convertTo](entry, value);
+        return this._ConvertTo(entry, value);
       case VARTYPE.IROOT:
         return this._WriteEmbedded(entry, value, defaults);
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
-        return this._WriteIRoot__Pointer(entry.variable[this._convertTo](entry, value));
+        return this._WriteIRoot__Pointer(this._ConvertTo(entry, value));
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
       {
         if (value === null) return null;
@@ -386,7 +415,7 @@ export class GraphUpdater
    */
   _WriteEmbedded(entry, value, defaults)
   {
-    if (entry.wrapped !== null) return entry.variable[this._convertTo](entry, value);
+    if (entry.wrapped !== null) return this._ConvertTo(entry, value);
     if (this._QueryThisInterface(value, IList) !== null)
     {
       const values = this._WriteList(value);
@@ -452,7 +481,7 @@ export class GraphUpdater
    *   it out.
    * @returns {object[]} The records.
    */
-  _WriteStructureList(list, json = this._convertTo === "ConvertToJSON", types = true)
+  _WriteStructureList(list, json = this._jsonOut, types = true)
   {
     const records = [];
     const convert = json ? BlueStructureList.blueStructureList_StructureJSONObject : BlueStructureList.blueStructureList_StructurePyObject;
@@ -511,7 +540,7 @@ export class GraphUpdater
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
     this._isStrict = options.isStrict === true;
-    this._convertFrom = options.source === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
+    this._jsonIn = options.source === CjsBlueClassesGraph.Target.JSON;
     try
     {
       this._updateOperation = { desMan };
@@ -555,7 +584,7 @@ export class GraphUpdater
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
     this._isStrict = options.isStrict === true;
-    this._convertFrom = options.source === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
+    this._jsonIn = options.source === CjsBlueClassesGraph.Target.JSON;
     try
     {
       this._IndexValues(values);
@@ -831,9 +860,9 @@ export class GraphUpdater
       default:
       {
         const scratch = {};
-        if (!entry.variable[this._convertFrom](entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
+        if (!this._ConvertFrom(entry.variable, entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
         if (GraphUpdater._SameValues(current, scratch[slot])) return false;
-        entry.variable[this._convertFrom](entry, holder, slot, value);
+        this._ConvertFrom(entry.variable, entry, holder, slot, value);
         return true;
       }
     }
@@ -874,7 +903,7 @@ export class GraphUpdater
   _UpdateByValues(entry, holder, slot, current, value)
   {
     if (GraphUpdater._SameValues(this._WriteMember(entry, current, null), value)) return false;
-    if (!entry.variable[this._convertFrom](entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
+    if (!this._ConvertFrom(entry.variable, entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
     return true;
   }
 
@@ -899,7 +928,7 @@ export class GraphUpdater
     const options = this._updateOperation !== null && !this._copying ? { pointerUpdate: {
       desMan: this._updateOperation.desMan, parent: object, member: entry.key, index: entry.index >= 0 ? slot : undefined
     } } : undefined;
-    if (!entry.variable[this._convertFrom](entry, holder, slot, next, options)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
+    if (!this._ConvertFrom(entry.variable, entry, holder, slot, next, options)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
     return true;
   }
 
@@ -1208,7 +1237,7 @@ export class GraphUpdater
         byGuid.delete(value._guid);
         const index = nativeList !== null ? nativeList.FindKey(held) : list.indexOf(held);
         const pointerUpdate = { desMan: this._updateOperation.desMan, parent: object, member: member.key, index };
-        if (!slot[this._convertFrom](row, list, index, null, { pointerUpdate })) throw GraphUpdater._FAILED;
+        if (!this._ConvertFrom(slot, row, list, index, null, { pointerUpdate })) throw GraphUpdater._FAILED;
         changed = true;
         continue;
       }
@@ -1236,7 +1265,7 @@ export class GraphUpdater
         }
         // A plain array standing in for a BlueList appends as BlueList's Append stores, after the same admission.
         if (item === null) list.push(admitted);
-        else if (!slot[this._convertFrom](item, list, list.length, admitted)) throw GraphUpdater._FAILED;
+        else if (!this._ConvertFrom(slot, item, list, list.length, admitted)) throw GraphUpdater._FAILED;
         order.push(admitted);
       }
       changed = true;
@@ -1331,7 +1360,7 @@ export class GraphUpdater
    */
   _UpdateStructureList(list, values, created = false)
   {
-    const json = this._convertFrom === "ConvertFromJSON";
+    const json = this._jsonIn;
     const classId = ClassInfo.exposeToBlue(list.GetItemLayout().Item).classId;
     const fields = json ? list.GetItemLayout().fields : list.GetStructureDefinition();
     const records = [];
