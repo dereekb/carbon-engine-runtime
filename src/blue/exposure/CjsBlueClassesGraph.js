@@ -162,7 +162,8 @@ export class CjsBlueClassesGraph
   }
 
   /**
-   * Copies a live object into another of its class.
+   * Copies a live object into another of its class. Each pointer the copy replaces goes to the desMan's DestructChild,
+   * as SetValues sends it.
    *
    * @param {object} dest The object copied into.
    * @param {object} source The object copied, of the destination's class.
@@ -172,7 +173,7 @@ export class CjsBlueClassesGraph
    */
   Copy(dest, source, options = {})
   {
-    return new GraphUpdater().CopyTo(source, dest, options);
+    return new GraphUpdater().CopyTo(source, dest, options, this.desMan);
   }
 
   /**

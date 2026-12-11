@@ -598,14 +598,17 @@ export class GraphUpdater
    *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is copied through
    *   ICustomPersist, where Carbon's Copier copies none (CE-298, a departure at `_UpdateMember`). The copy-override
    *   and post-copy callbacks are not built.
-   *   A failure answers null, where Carbon answers false and leaves `dest` unset.
+   *   A failure answers null, where Carbon answers false and leaves `dest` unset. A copy into a held object hands each
+   *   pointer it replaces to the desMan's DestructChild, as Update does, where Carbon's smart pointer releases it
+   *   (BlueVariable.cpp:417-438); a copy into a new object releases nothing, as FromValues does.
    * @param {object} source The object copied.
    * @param {?object} dest An object of the source's class, or null for a new one.
    * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
+   * @param {?import("./CjsBlueDesMan.js").CjsBlueDesMan} [desMan=null] Required when a copy into `dest` replaces a pointer.
    * @returns {?object} The destination, or null when the copy failed.
    * @throws {TypeError} When the destination is of another class, as CopyTo refuses it (Copier.cpp:97-112).
    */
-  CopyTo(source, dest, options = {})
+  CopyTo(source, dest, options = {}, desMan = null)
   {
     if (this._level === 0)
     {
@@ -613,6 +616,7 @@ export class GraphUpdater
       this._skipDefaults = false;
       this._skipGUIDs = true;
       this._initialize = false;
+      if (dest !== null) this._updateOperation = { desMan };
     }
     this._level++;
     try
@@ -635,6 +639,7 @@ export class GraphUpdater
       if (--this._level === 0)
       {
         this._copying = false;
+        this._updateOperation = null;
         this._skipGUIDs = false;
         this._classEventMap.clear();
         this._anchorNumber = 0;
@@ -897,7 +902,7 @@ export class GraphUpdater
    *
    * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438) stores what CopyTo made.
    *
-   * @adapted Update passes the actual owner, member and element index to its converter for retirement; creation and copying do not.
+   * @adapted Update and a copy into a held object pass the actual owner, member and element index to the converter for retirement; creation does not.
    * @param {object} object The declaring owner, including when an array holds the element.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {object} holder The member's holder.
@@ -910,7 +915,7 @@ export class GraphUpdater
   _Store(object, entry, holder, slot, current, next)
   {
     if (next === (current ?? null)) return false;
-    const options = this._updateOperation !== null && !this._copying ? { pointerUpdate: {
+    const options = this._updateOperation !== null ? { pointerUpdate: {
       desMan: this._updateOperation.desMan, parent: object, member: entry.key, index: entry.index >= 0 ? slot : undefined
     } } : undefined;
     if (!this._ConvertFrom(entry.variable, entry, holder, slot, next, options)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);

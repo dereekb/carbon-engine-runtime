@@ -112,7 +112,7 @@ function withRemovalObservation(body)
 
 function checkRemoval(calls, parent, child)
 {
-  assert.equal(calls.length, 1, "SetValues must route removal through the composed manager");
+  assert.equal(calls.length, 1, "the removal must go through the composed manager");
   assert.equal(calls[0].parent, parent);
   assert.equal(calls[0].member, "child");
   assert.equal(calls[0].child, child);
@@ -304,7 +304,7 @@ test("native Copier retains old-pointer Unlock and does not use graph removal", 
   assert.deepEqual(calls, []);
 }));
 
-test("public graph Copy preserves its existing separate creation and store route", () => withRemovalObservation(calls =>
+test("public graph Copy hands the replaced pointer to DestructChild, as SetValues does", () => withRemovalObservation(calls =>
 {
   const source = new Owner(), destination = new Owner(), old = destination.child = new ChildA();
   source.child = new ChildB();
@@ -313,8 +313,8 @@ test("public graph Copy preserves its existing separate creation and store route
   assert.ok(destination.child instanceof ChildB);
   assert.notEqual(destination.child, source.child);
   assert.equal(destination.child.value, 24);
-  assert.equal(old.IsPendingDestruct(), false);
-  assert.deepEqual(calls, []);
+  assert.equal(old.IsPendingDestruct(), true);
+  checkRemoval(calls, destination, old);
 }));
 
 class CreationOwner extends Owner
@@ -353,12 +353,13 @@ for (const target of ["values", "json"])
       const source = new Owner(), destination = new Owner(), old = destination.child = new ChildA();
       source.child = new ChildB();
       source.child.value = 33;
-      assert.equal(updater.CopyTo(source, destination), destination);
+      // A copy into a held object releases what it replaces; nothing the update or creation did leaks into it.
+      assert.equal(updater.CopyTo(source, destination, {}, manager), destination);
       assert.ok(destination.child instanceof ChildB);
       assert.equal(destination.child.value, 33);
       assert.notEqual(destination.child, source.child);
-      assert.equal(old.IsPendingDestruct(), false);
-      assert.deepEqual(calls, []);
+      assert.equal(old.IsPendingDestruct(), true);
+      checkRemoval(calls, destination, old);
     }));
   }
 }
