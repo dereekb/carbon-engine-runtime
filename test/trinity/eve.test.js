@@ -741,10 +741,9 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
   assertVec3(hydrated.GetLightData().position, [4, 5, 6]);
   assertEquals(hydrated.brightness, 3);
   assert(hydrated.position !== point.position, "light instances keep independent mutable values");
-  // lightData is not a member, so a values read naming it fails, as Carbon's reader throws on an
-  // unknown attribute (IRootReader.cpp:57-69).
+  // lightData is not a member, so a strict values read naming it fails.
   let nestedError = null;
-  try { Tr2PointLight.from({ lightData: { position: [7, 8, 9], radius: 5 } }); }
+  try { Tr2PointLight.from({ lightData: { position: [7, 8, 9], radius: 5 } }, { isStrict: true }); }
   catch (error) { nestedError = error; }
   assert(/unknown key lightData for Tr2PointLight/.test(nestedError?.message ?? ""), "nested lightData is not a member");
   const values = hydrated.GetValues();

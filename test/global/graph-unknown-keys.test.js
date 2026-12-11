@@ -6,6 +6,10 @@ import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { meta, type, be } from "../../src/global/blueexposure/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import * as CcpLog from "../../src/global/logging/ccpLog.js";
+
+// An object's key that no selected row takes is unknown for that read: logged as a warning and skipped, as Red's
+// reader treats an unrecognized attribute, or thrown with `isStrict` (YamlReader::m_isStrict, YamlReader.h:196).
 
 class KeyNode extends IRoot
 {
@@ -126,6 +130,27 @@ function assertUnknown(operation, key = "unknownField")
     assert.throws(operation, error => error instanceof TypeError && error.message.includes(key));
 }
 
+/**
+ * The unknown-key warnings an operation logs.
+ * @param {Function} operation The operation.
+ * @returns {string[]} The warnings' messages.
+ */
+function unknownWarnings(operation)
+{
+    const messages = [];
+    const sink = (...args) => messages.push(String(args.at(-1)));
+    CcpLog.RegisterLogEcho(sink);
+    try
+    {
+        operation();
+    }
+    finally
+    {
+        CcpLog.UnregisterLogEcho(sink);
+    }
+    return messages.filter(message => message.includes("unknown key"));
+}
+
 const graph = blue.classes.graph;
 const persisted = Class => ClassInfo.exposeToBlue(Class).GetEntries(EDITFLAGS.PERSIST, ClassInfo.RowMask.BLUE);
 const nodeValues = (extra = {}) => ({ _type: "UnknownKeyNode", ...extra });
@@ -133,26 +158,30 @@ const nodeValues = (extra = {}) => ({ _type: "UnknownKeyNode", ...extra });
 for (const target of [ "values", "json" ])
 {
     const options = { target, skipInitialize: true };
+    const strict = { ...options, isStrict: true };
     test(`${target}: a row's exposed name reads into its storage, and the storage key is not a name`, () =>
     {
         const owner = new PhysicalAlias();
         const info = ClassInfo.exposeToBlue(PhysicalAlias);
         assert.ok(info.storageMembers.some(row => row.key === "alias"));
         assert.equal(info.GetEntries().find(row => row.name === "alias").key, "value");
-        assert.equal(info.HasMemberName("alias"), true);
-        assert.equal(info.HasMemberName("value"), false);
         assert.equal(graph.SetValues(owner, { alias: 17 }, options), true);
         assert.equal(owner.value, 17);
         assert.equal(owner.alias, 0);
-        assertUnknown(() => graph.SetValues(owner, { value: 9 }, options), "value");
+        assertUnknown(() => graph.SetValues(owner, { value: 9 }, strict), "value");
+        assert.equal(owner.value, 17);
+        assert.deepEqual(unknownWarnings(() => assert.equal(graph.SetValues(owner, { value: 9 }, options), false)),
+            [ "GraphUpdater: unknown key value for UnknownKeyPhysicalAlias" ]);
         assert.equal(owner.value, 17);
     });
 
-    test(`${target}: control a non-PERSIST property is known but never read, written or traversed`, () =>
+    test(`${target}: a non-PERSIST property's name is unknown for values: warned, never read, written or traversed`, () =>
     {
         const owner = new PropertyOwner();
         assert.equal(persisted(PropertyOwner).some(row => row.key === "omitted"), false);
-        assert.equal(graph.SetValues(owner, { omitted: nodeValues({ unknownField: 1 }) }, options), false);
+        assert.deepEqual(unknownWarnings(() =>
+            assert.equal(graph.SetValues(owner, { omitted: nodeValues({ unknownField: 1 }) }, options), false)),
+        [ "GraphUpdater: unknown key omitted for UnknownKeyPropertyOwner" ], "its payload is not walked");
         assert.equal(owner.reads, 0);
         assert.equal(owner.writes, 0);
     });
@@ -168,34 +197,48 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.ownValue, 7);
         assert.equal(owner.baseOnly, 8);
         assert.equal(owner.baseValue, 0, "the base's row of the same name is hidden by the nearer one");
-        for (const key of [ "ownValue", "baseValue" ]) assertUnknown(() => graph.SetValues(owner, { [key]: 1 }, options), key);
+        for (const key of [ "ownValue", "baseValue" ]) assertUnknown(() => graph.SetValues(owner, { [key]: 1 }, strict), key);
     });
 
-    test(`${target}: control an inherited non-PERSIST scalar property accepts its exposed name without reading it`, () =>
+    test(`${target}: an inherited non-PERSIST scalar property's exposed name is warned and skipped without reading it`, () =>
     {
         const owner = new ScalarPropertyDerived();
         assert.equal(persisted(ScalarPropertyDerived).some(row => row.key === "scalarValue"), false);
-        assert.equal(graph.SetValues(owner, { scalarAlias: 7 }, options), false);
-        assertUnknown(() => graph.SetValues(owner, { scalarValue: 7 }, options), "scalarValue");
+        assert.deepEqual(unknownWarnings(() => assert.equal(graph.SetValues(owner, { scalarAlias: 7 }, options), false)),
+            [ "GraphUpdater: unknown key scalarAlias for UnknownKeyScalarPropertyDerived" ]);
+        assertUnknown(() => graph.SetValues(owner, { scalarAlias: 7 }, strict), "scalarAlias");
+        assertUnknown(() => graph.SetValues(owner, { scalarValue: 7 }, strict), "scalarValue");
     });
 
-    test(`${target}: unknown ordinary root key refuses before local writes`, () =>
+    test(`${target}: strict, an unknown ordinary root key refuses before local writes`, () =>
     {
         const owner = new KeyNode();
-        assertUnknown(() => graph.SetValues(owner, { value: 9, unknownField: 1 }, options));
+        assertUnknown(() => graph.SetValues(owner, { value: 9, unknownField: 1 }, strict));
         assert.equal(owner.value, 0);
     });
 
-    test(`${target}: ClassFrom rejects an unknown object key`, () =>
+    test(`${target}: an unknown ordinary root key is warned and skipped, and the known keys are read`, () =>
     {
-        assertUnknown(() => graph.ClassFrom(KeyNode, { unknownField: 1 }, options));
+        const owner = new KeyNode();
+        assert.deepEqual(unknownWarnings(() => assert.equal(graph.SetValues(owner, { value: 9, unknownField: 1 }, options), true)),
+            [ "GraphUpdater: unknown key unknownField for UnknownKeyNode" ]);
+        assert.equal(owner.value, 9);
+    });
+
+    test(`${target}: ClassFrom warns of an unknown object key, and rejects it when strict`, () =>
+    {
+        let made = null;
+        assert.deepEqual(unknownWarnings(() => made = graph.ClassFrom(KeyNode, { value: 4, unknownField: 1 }, options)),
+            [ "GraphUpdater: unknown key unknownField for UnknownKeyNode" ]);
+        assert.equal(made.value, 4);
+        assertUnknown(() => graph.ClassFrom(KeyNode, { unknownField: 1 }, strict));
     });
 
     for (const key of [ "GetGuid", "_delete" ])
     {
         test(`${target}: ${key} is not a declared name or reserved control`, () =>
         {
-            assertUnknown(() => graph.SetValues(new KeyNode(), { [key]: 1 }, options), key);
+            assertUnknown(() => graph.SetValues(new KeyNode(), { [key]: 1 }, strict), key);
         });
     }
 
@@ -203,7 +246,8 @@ for (const target of [ "values", "json" ])
     {
         // Values shape pending the element-row step (graph-methods-review :489): values carry a member's first name.
         const owner = new KeyNode();
-        assert.equal(graph.SetValues(owner, { valueAlias: 3 }, options), false);
+        assert.deepEqual(unknownWarnings(() => assert.equal(graph.SetValues(owner, { valueAlias: 3 }, options), false)), [],
+            "a selected row takes it, so it is not unknown");
         assert.equal(owner.value, 0);
         assert.deepEqual(Object.keys(graph.GetValues(owner, { target })).filter(key => key.startsWith("value")), [ "value" ]);
     });
@@ -212,7 +256,7 @@ for (const target of [ "values", "json" ])
     {
         const owner = new KeyNode(), child = new KeyNode();
         owner.child = child;
-        assertUnknown(() => graph.SetValues(owner, { value: 8, child: nodeValues({ unknownField: 1 }) }, options));
+        assertUnknown(() => graph.SetValues(owner, { value: 8, child: nodeValues({ unknownField: 1 }) }, strict));
         assert.equal(owner.value, 8);
         assert.equal(owner.child, child);
         assert.equal(child.value, 0);
@@ -223,7 +267,7 @@ for (const target of [ "values", "json" ])
         const owner = new KeyNode();
         assertUnknown(() => graph.SetValues(owner, {
             child: nodeValues({ _id: 10, value: 3 }), other: { _ref: 10, unknownField: 1 }
-        }, options));
+        }, strict));
         assert.equal(owner.child.value, 3);
         assert.equal(owner.other, null);
     });
@@ -232,7 +276,7 @@ for (const target of [ "values", "json" ])
     {
         assertUnknown(() => graph.SetValues(new KeyNode(), {
             child: { _ref: 11, unknownField: 1 }, other: nodeValues({ _id: 11, value: 3 })
-        }, options));
+        }, strict));
     });
 
     test(`${target}: a definition _id hit cannot hide its unknown key`, () =>
@@ -241,7 +285,7 @@ for (const target of [ "values", "json" ])
         assertUnknown(() => graph.SetValues(owner, {
             child: nodeValues({ _id: 12, value: 3 }),
             other: nodeValues({ _id: 12, unknownField: 1 })
-        }, options));
+        }, strict));
         assert.equal(owner.child.value, 3);
         assert.equal(owner.other, null);
     });
@@ -254,20 +298,21 @@ for (const target of [ "values", "json" ])
             const alias = { _ref: 13, unknownField: 1 };
             assertUnknown(() => graph.SetValues(new KeyNode(), {
                 items: forward ? [ alias, definition ] : [ definition, alias ]
-            }, options));
+            }, strict));
         });
     }
 
     test(`${target}: two-hop list alias checks the discarded intermediate definition`, () =>
     {
+        // The definition sits under `hidden`, a member values never read, so `hidden` is itself unknown.
         const owner = new KeyNode();
-        assertUnknown(() => graph.SetValues(owner, {
+        assert.deepEqual(unknownWarnings(() => graph.SetValues(owner, {
             child: nodeValues({ _id: 30, value: 3 }),
             hidden: { _type: "IgnoredUnregisteredAliasType", _id: 31, _ref: 30, unknownField: 1 },
             items: [{ _ref: 31 }]
-        }, options));
+        }, options)), [ "GraphUpdater: unknown key hidden for UnknownKeyNode", "GraphUpdater: unknown key unknownField for UnknownKeyNode" ]);
         assert.equal(owner.child.value, 3);
-        assert.equal(owner.items.length, 0);
+        assert.equal(owner.items[0], owner.child);
     });
 
     test(`${target}: control two-hop alias uses chosen live class and ignores known extras`, () =>
@@ -293,15 +338,15 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.child.child, null);
     });
 
-    test(`${target}: control known unselected payloads remain opaque`, () =>
+    test(`${target}: members outside the selected rows are unknown for values: warned, their payloads opaque`, () =>
     {
         const owner = new KeyNode();
         const untouched = new KeyNode();
         owner.hidden = untouched;
         owner.privateOnly = untouched;
-        graph.SetValues(owner, {
+        assert.deepEqual(unknownWarnings(() => graph.SetValues(owner, {
             hidden: nodeValues({ unknownField: 1 }), privateOnly: nodeValues({ unknownField: 1 })
-        }, options);
+        }, options)), [ "GraphUpdater: unknown key hidden for UnknownKeyNode", "GraphUpdater: unknown key privateOnly for UnknownKeyNode" ]);
         assert.equal(owner.hidden, untouched);
         assert.equal(owner.privateOnly, untouched);
     });
@@ -373,29 +418,3 @@ test("control Copy and Clone preserve shared objects", () =>
     assert.equal(clone.items[0], clone.child);
 });
 
-
-test("ClassInfo name membership uses declarations without constructing or reading instances", () =>
-{
-    let constructions = 0;
-    class NoInstance extends ScalarPropertyDerived
-    {
-        typedOnly = 0;
-
-        constructor()
-        {
-            super();
-            constructions++;
-            throw new Error("metadata lookup must not construct defaults");
-        }
-    }
-    meta.decorateField(NoInstance, "typedOnly", type.int32);
-    be.define({ name: "UnknownKeyNoInstance", inherit: [ ScalarPropertyDerived ], chainTo: ScalarPropertyDerived })(NoInstance);
-    const info = ClassInfo.exposeToBlue(NoInstance);
-    assert.equal(info.HasMemberName("typedOnly"), true);
-    assert.equal(info.HasMemberName("scalarAlias"), true);
-    assert.equal(info.HasMemberName("scalarValue"), false);
-    assert.equal(info.HasMemberName("GetGuid"), false);
-    assert.equal(info.HasMemberName("_type"), false);
-    assert.equal(info.HasMemberName("unknownField"), false);
-    assert.equal(constructions, 0);
-});

@@ -681,7 +681,7 @@ test("values are keyed by exposed name: a JSON file, another object's values and
     assert.deepEqual(object.modified, [ "dampingRatio" ]);
   }
   const refused = new DampingNode();
-  assert.throws(() => blue.classes.graph.SetValues(refused, { dampingRatio: 2 }),
+  assert.throws(() => blue.classes.graph.SetValues(refused, { dampingRatio: 2 }, { isStrict: true }),
     error => error instanceof TypeError && error.message.includes("dampingRatio"), "a storage key is not a values name");
   assert.equal(refused.dampingRatio, 1);
   assert.deepEqual(refused.modified, []);

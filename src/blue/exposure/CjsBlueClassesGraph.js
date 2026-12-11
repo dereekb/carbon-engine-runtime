@@ -21,6 +21,8 @@ const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | Clas
  * @property {boolean} [skipDefaults=false] Reading values out: members equal to their class default are left out.
  * @property {boolean} [skipGUIDs=false] Reading values out: `_guid` is left out.
  * @property {boolean} [skipInitialize=false] Creating: the objects made are not initialized.
+ * @property {boolean} [isStrict=false] SetValues and ClassFrom: a key no selected row takes throws; by default it is
+ *   logged as a warning and skipped. Carbon: YamlReader::m_isStrict (blue/src/YamlReader.h:196).
  */
 
 /**
@@ -101,7 +103,7 @@ export class CjsBlueClassesGraph
    * @adapted supplies the composed destruction manager to this update, independently of caller options.
    * @param {object} target The object written.
    * @param {object} values Plain-object values to write; the root's `_type` may be left out.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask` and `skipInitialize`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipInitialize` and `isStrict`.
    * @returns {boolean} True when a member of any object changed, else false.
    * @throws {TypeError} For a non-plain root, a target that is not built, or values a member refuses.
    */
@@ -124,7 +126,7 @@ export class CjsBlueClassesGraph
    *
    * @param {Function} clazz The class made.
    * @param {object} values Its plain-object values.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask` and `skipInitialize`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipInitialize` and `isStrict`.
    * @returns {object} The new object.
    * @throws {TypeError} For a non-plain root, values naming another class, an unbuilt target, or values a member
    *   refuses.

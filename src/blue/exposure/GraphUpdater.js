@@ -92,6 +92,17 @@ export class GraphUpdater
   _initialize = false;
 
   /**
+   * Whether a key of an object's values that no selected row takes is an error: when set it throws; otherwise it is
+   * logged as a warning and skipped. `isStrict` in the options of `Update` and `FromValues`.
+   *
+   * Carbon: YamlReader::m_isStrict (blue/src/YamlReader.h:196, false at YamlReader.cpp:53), which makes an
+   *   unrecognized attribute an error rather than a warning (YamlReader::ReportWarning, YamlReader.cpp:383-394).
+   *
+   * @type {boolean}
+   */
+  _isStrict = false;
+
+  /**
    * Ours: whether the walk is copying an object (`CopyTo`, `CloneTo`), so the Copier's rules apply: every object
    * met is made anew, notification is off for a destination that initializes, OnModified goes for every changed
    * member, and each object is given its source's custom assignment and initialized (Copier.cpp:137-213).
@@ -486,9 +497,9 @@ export class GraphUpdater
    * @adapted partial JavaScript-keyed values use member converters with operation-scoped pointer retirement and return whether anything changed.
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, skipInitialize?: boolean, source?: string}} [options={}] The rows
-   *   walked (`ClassInfo.RowMask` bits), whether
-   *   the objects made are left for the caller to initialize, and the input form (`CjsBlueClassesGraph.Target`).
+   * @param {{mask?: number, skipInitialize?: boolean, source?: string, isStrict?: boolean}} [options={}] The rows
+   *   walked (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, the input
+   *   form (`CjsBlueClassesGraph.Target`), and whether a key no selected row takes throws (`_isStrict`).
    * @param {?import("./CjsBlueDesMan.js").CjsBlueDesMan} [desMan=null] Required when this update removes an existing pointer.
    * @returns {boolean} True when a member of any object changed; false when nothing changed or a container operation
    *   or OnModified answered false, which fails the update as it fails Carbon's attribute set (BluePyWrap.cpp:944-950).
@@ -499,6 +510,7 @@ export class GraphUpdater
     if (!isPlainObject(values)) throw new TypeError("SetValues: values must be a plain object");
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
+    this._isStrict = options.isStrict === true;
     this._convertFrom = options.source === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
@@ -531,9 +543,9 @@ export class GraphUpdater
    *
    * @adapted JavaScript values create registered objects through the same update walk.
    * @param {object} values The object's values, with `_type`.
-   * @param {{mask?: number, skipInitialize?: boolean, source?: string}} [options={}] The rows walked
-   *   (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, and the input
-   *   form (`CjsBlueClassesGraph.Target`).
+   * @param {{mask?: number, skipInitialize?: boolean, source?: string, isStrict?: boolean}} [options={}] The rows
+   *   walked (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, the input
+   *   form (`CjsBlueClassesGraph.Target`), and whether a key no selected row takes throws (`_isStrict`).
    * @returns {object} The new object.
    * @throws {TypeError} When the values are not a plain object or name no registered class.
    */
@@ -542,6 +554,7 @@ export class GraphUpdater
     if (!isPlainObject(values)) throw new TypeError("from: values must be a plain object");
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
+    this._isStrict = options.isStrict === true;
     this._convertFrom = options.source === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
@@ -712,23 +725,32 @@ export class GraphUpdater
 
 
   /**
-   * Rejects unknown keys at an object's consumption point, without walking any supplied descendant data.
+   * Checks an object's keys at its consumption point, without walking any supplied descendant data. A key that no
+   * selected row takes (`GetEntries(PERSIST, mask)`: an element row by its member's key, any other by its name),
+   * and that is not a reserved control, is unknown for this read: logged as a warning and skipped, as Red's reader
+   * treats an unrecognized attribute, or thrown when `_isStrict`. That covers a key no declaration names and one
+   * naming a member whose rows are all outside the selection.
+   *
+   * Carbon: YamlReader::ReportWarning (blue/src/YamlReader.cpp:383-394).
    *
    * @adapted Graph values use declared exposed names and reserved graph controls; live copying is unchanged.
    * @param {object} object The resolved destination whose class supplies the declarations.
    * @param {object} values The original input record or alias.
    * @returns {void}
-   * @throws {TypeError} When a key is neither declared nor reserved.
+   * @throws {TypeError} When `_isStrict` and a key is unknown.
    */
   _CheckMemberKeys(object, values)
   {
     // A live object's own keys are its class's fields, not values.
     if (this._copying || !isPlainObject(values)) return;
     const info = ClassInfo.exposeToBlue(object.constructor);
+    const rows = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
     for (const key of Object.keys(values))
     {
-      if (!GRAPH_RESERVED_KEYS.has(key) && !info.HasMemberName(key))
-        throw new TypeError(`GraphUpdater: unknown key ${key} for ${info.classId}`);
+      if (GRAPH_RESERVED_KEYS.has(key) || rows.some(entry => (entry.index >= 0 ? entry.key : entry.name) === key)) continue;
+      const message = `GraphUpdater: unknown key ${key} for ${info.classId}`;
+      if (this._isStrict) throw new TypeError(message);
+      CcpLog.CCP_LOGWARN("%s", message);
     }
   }
 
@@ -745,7 +767,7 @@ export class GraphUpdater
    * values.
    *
    * @adapted JavaScript values retain the declaring owner and creation fact; held lists edit items while creation and copying retain population.
-   * @adapted An embedded member refuses null and an object's values whose `_guid` is not its own: values never release or replace an embed.
+   * @adapted An embedded member refuses null, a `_delete`, and an object's values whose `_guid` is not its own: values never release or replace an embed.
    * @param {object} object The object.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
@@ -777,7 +799,7 @@ export class GraphUpdater
       case VARTYPE.IROOT:
         if (entry.wrapped !== null) return this._UpdateByValues(entry, holder, slot, current, value);
         // ConvertFromPython<IROOT> refuses None (BlueVariable.cpp:318-327): an embedded member stays with its owner.
-        if (value === null) throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be released`);
+        if (value === null || value._delete === true) throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be released`);
         // Carbon's embedded Copy<IROOT> recurses through the copier, including the container's AssignTo.
         // Values retain the source container only during copying; live updates still use its mutation doors.
         if (this._copying && (this._QueryThisInterface(current, IList) !== null

@@ -15,9 +15,9 @@ test("real chain point light reads into its embedded LightData and carries no va
   assert.deepEqual(Array.from(flat.color), values.color);
   assert.equal(flat.GetLightData().radius, flat.radius);
   assert.equal(Object.hasOwn(flat.GetValues(), "lightData"), false);
-  // lightData is not a member, so every values route naming it fails, as Carbon's reader throws on an
+  // lightData is not a member: a strict values read naming it fails, and Carbon's reader throws on an
   // unknown attribute (IRootReader.cpp:57-69).
-  assert.throws(() => Tr2PointLight.from({ lightData: { radius: values.radius } }), /unknown key lightData for Tr2PointLight/);
+  assert.throws(() => Tr2PointLight.from({ lightData: { radius: values.radius } }, { isStrict: true }), /unknown key lightData for Tr2PointLight/);
   assert.throws(() => new DictReader().ReadIRoot(new Tr2PointLight(), { lightData: { radius: values.radius } }), /lightData/);
   assert.deepEqual(exposedInterfaces(Tr2Light), new Set([ExposureRoot, Tr2Light]));
   for (const Type of [Tr2PointLight, Tr2SpotLight, Tr2TexturedPointLight])

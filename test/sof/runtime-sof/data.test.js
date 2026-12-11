@@ -1137,11 +1137,10 @@ test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   bucket.locatorSetName = "plain-js-value";
   assert.deepEqual(Object.keys(BeClasses.graph.GetValues(bucket)).sort(), ["_type", "depletionCounters", "name", "placements"]);
 
-  // An unmapped field is not a member the values reader knows, so naming one fails, as Carbon's
-  // DictReader throws on an unknown attribute (IRootReader.cpp:57-69); direct JavaScript access
-  // to the inherited properties keeps working.
-  assert.throws(() => BeClasses.graph.SetValues(bucket, { locatorSetName: "skipped" }), /unknown key locatorSetName/);
-  assert.throws(() => BeClasses.graph.SetValues(bucket, { enabled: false }), /unknown key enabled/);
+  // An unmapped field is not a member the values reader knows: naming one is warned and skipped, and fails
+  // when strict; direct JavaScript access to the inherited properties keeps working.
+  assert.throws(() => BeClasses.graph.SetValues(bucket, { locatorSetName: "skipped" }, { isStrict: true }), /unknown key locatorSetName/);
+  assert.throws(() => BeClasses.graph.SetValues(bucket, { enabled: false }, { isStrict: true }), /unknown key enabled/);
   BeClasses.graph.SetValues(bucket, { name: "updated" });
   assert.equal(bucket.name, "updated");
   assert.equal(bucket.locatorSetName, "plain-js-value");
