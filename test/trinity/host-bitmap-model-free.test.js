@@ -7,27 +7,6 @@ import { BitmapDimensions, HostBitmap } from "../../npm/dist/global/imageio/inde
 import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
 import { Tr2HostBitmap } from "../../npm/dist/trinity/core/Tr2HostBitmap.js";
 import { Tr2AsyncSave } from "../../npm/dist/trinity/resources/Tr2AsyncSave.js";
-import { blue, BlueResManQueue, CjsBlueResOutputMemory } from "../../npm/dist/blue/index.js";
-
-/** A 16 x 8 Trinity bitmap holding a decoded PNG. */
-async function DecodedBitmap()
-{
-  const rgba = Uint8Array.from({ length: 16 * 8 * 4 }, (_, i) => (i * 37 + 11) & 255);
-  const decoded = new HostBitmap();
-  await CjsPngFormat.readImageNativeAsync(await CjsPngFormat.writeAsync({ width: 16, height: 8, data: rgba }), {}, decoded);
-  const bitmap = new Tr2HostBitmap();
-  bitmap.Swap(decoded);
-  return bitmap;
-}
-
-/** A memory output for `res:` files, registered for one test. */
-function MemoryOutput(t)
-{
-  const output = new CjsBlueResOutputMemory();
-  blue.outputs.RegisterOutput(output);
-  t.after(() => blue.outputs.UnregisterOutput(output));
-  return output;
-}
 
 test("Trinity bitmap destruction releases CPU bytes while retaining native dimensions and external views", () =>
 {
@@ -82,6 +61,7 @@ test("maintained Trinity host bitmap shares native storage with a decoded PNG", 
   assert.equal(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2HostBitmap.js", import.meta.url)), false);
   const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(manifest.exports["./trinity/generated/trinityCore/Tr2HostBitmap.js"], null);
+  assert.throws(() => control.SaveAsync(), /not implemented/);
 });
 
 test("PopulateMargin clamps the inner block's edge pixels into the border, as Tr2HostBitmap.cpp:387-443", () =>
