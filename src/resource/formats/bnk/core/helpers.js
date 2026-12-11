@@ -374,7 +374,7 @@ export function inspectBNK(bytes)
  * @param {number} size DIDX body byte size.
  * @returns {Array<{id: number, offset: number, length: number}>} Media entries with offsets relative to DATA.
  */
-function readMediaIndex(bytes, dataOffset, size)
+export function readMediaIndex(bytes, dataOffset, size)
 {
     const entries = [];
     const count = Math.floor(size / 12);
@@ -728,9 +728,47 @@ function asciiString(bytes, offset, length)
  * @param {number} offset Byte offset.
  * @returns {number} The value.
  */
-function readU32(bytes, offset)
+export function readU32(bytes, offset)
 {
     return (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] * 0x1000000)) >>> 0;
 }
 
 export { readWwiseVar };
+
+/**
+ * Classify encoded media by its container magic; no decode is performed.
+ * @param {ArrayBuffer|ArrayBufferView} bytes Encoded source bytes.
+ * @param {number} [offset=0] Byte offset of the media magic.
+ * @returns {string} Container type, or unknown for unrecognized or incomplete magic.
+ */
+export function mediaTypeFromMagic(bytes, offset = 0)
+{
+    const value = asUint8Array(bytes);
+    const at = Number(offset);
+
+    if (!Number.isSafeInteger(at) || at < 0 || at + 4 > value.byteLength)
+    {
+        return "unknown";
+    }
+
+    const magic = String.fromCharCode(
+        value[at],
+        value[at + 1],
+        value[at + 2],
+        value[at + 3],
+    );
+
+    if (magic === "RIFF" || magic === "RIFX")
+    {
+        return "wem";
+    }
+    if (magic === "MIDI")
+    {
+        return "midi";
+    }
+    if (magic === "PLUG")
+    {
+        return "plugin";
+    }
+    return "unknown";
+}

@@ -1,3 +1,6 @@
+import { AudioBufferRes } from "../audio/resources/AudioBufferRes.js";
+import { CjsBnkFormat } from "../resource/formats/bnk/CjsBnkFormat.js";
+import { CjsWemFormat } from "../resource/formats/wem/CjsWemFormat.js";
 import { CjsPngFormat } from "../resource/formats/png/CjsPngFormat.js";
 import { CjsVtaFormat } from "../resource/formats/vta/CjsVtaFormat.js";
 import { CjsGr2Format } from "../resource/formats/gr2/CjsGr2Format.js";
@@ -36,6 +39,7 @@ const shaderExtensions = [...Tr2EffectRes.extensions, ...Tr2EffectRes.additional
  */
 export const DefaultConfiguration = {
   formats: {
+    bnk: CjsBnkFormat,
     // TriGeometryRes reads the granny file info itself, as Carbon's does (GrannyGetFileInfo).
     gr2: { Format: CjsGr2Format, options: { grannyFileInfo: true },
       routes: [{ extension: "gr2", Res: TriGeometryRes }] },
@@ -46,6 +50,8 @@ export const DefaultConfiguration = {
   },
 
   extensions: {
+    bnk: { Handler: AudioBufferRes, Format: CjsBnkFormat },
+    wem: { Handler: AudioBufferRes, Format: CjsWemFormat },
     ...Object.fromEntries(textureExtensions.map(extension => [extension, TriTextureRes])),
     ...Object.fromEntries(imageExtensions.map(extension => [extension, Tr2ImageRes])),
     ...Object.fromEntries(shaderExtensions.map(extension => [extension, Tr2EffectRes])),

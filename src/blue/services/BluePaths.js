@@ -426,13 +426,19 @@ export class BluePaths extends IBluePaths
     // Read: the first that has the file answers.
     for (const { fileSystem, produce, bridge } of plans)
     {
-      const result = await fileSystem.GetStreamFromPath(path, { form: produce, signal });
+      const request = { form: produce, signal };
+      if (options.offset !== undefined)
+      {
+        request.offset = options.offset;
+        request.byteLength = options.byteLength;
+      }
+      const result = await fileSystem.GetStreamFromPath(path, request);
       if (result === null) continue;
       if (result.form !== produce)
       {
         throw new TypeError(`BePaths: asked for "${produce}" and got "${result.form}" (${path}).`);
       }
-      return bridge ? { form: bridge.to, data: await bridge.convert(result.data) } : result;
+      return bridge ? { ...result, form: bridge.to, data: await bridge.convert(result.data) } : result;
     }
     return null;
   }

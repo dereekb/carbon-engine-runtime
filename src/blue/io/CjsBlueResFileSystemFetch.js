@@ -271,7 +271,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
       let failure;
       try
       {
-        return await this._Attempt(path, url, request.form, signal);
+        return await this._Attempt(path, url, request.form, signal, request);
       }
       catch (error)
       {
@@ -288,10 +288,15 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
   /**
    * One fetch of the file, under the timeout and stall limits.
    *
+   * @param {string} path Logical resource path.
+   * @param {string} url Resolved fetch URL.
+   * @param {string} form Requested file result form.
+   * @param {AbortSignal} [signal] Caller cancellation signal.
+   * @param {object} request Existing filesystem request, including optional byte bounds.
    * @returns {Promise<import("../interfaces/IBlueResFileSystem.js").BlueResFileSystemResult|null>} The file, or `null` when absent.
    * @throws {Error} `CJS_RESOURCE_FETCH_FAILED`, with `retryable` set when another attempt may succeed.
    */
-  async _Attempt(path, url, form, signal)
+  async _Attempt(path, url, form, signal, request)
   {
     const controller = new AbortController();
     const abort = reason => controller.abort(reason);
@@ -308,7 +313,18 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
       let response;
       try
       {
-        response = await this._fetch(url, { signal: controller.signal });
+        const init = { signal: controller.signal };
+        if (request.offset !== undefined)
+        {
+          if (form !== BlueResFileSystemForm.BYTES) throw new TypeError("Byte bounds require bytes form");
+          if (!Number.isSafeInteger(request.offset) || request.offset < 0) throw new RangeError("Invalid range offset");
+          if (request.byteLength !== null && request.byteLength !== undefined)
+          {
+            if (!Number.isSafeInteger(request.byteLength) || request.byteLength <= 0 || !Number.isSafeInteger(request.offset + request.byteLength)) throw new RangeError("Invalid range length");
+            init.headers = { Range: `bytes=${request.offset}-${request.offset + request.byteLength - 1}` };
+          }
+        }
+        response = await this._fetch(url, init);
       }
       catch (error)
       {
@@ -337,6 +353,19 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
       }
 
       const bytes = await this._ReadBody(path, url, response, controller);
+      if (request.offset !== undefined)
+      {
+        if (response.status === 206)
+        {
+          const match = /^bytes (\d+)-(\d+)\/(\d+)$/u.exec(response.headers.get("Content-Range") ?? "");
+          if (!match) throw new RangeError("Range response needs Content-Range");
+          const start = Number(match[1]), end = Number(match[2]), total = Number(match[3]);
+          if (![start,end,total].every(Number.isSafeInteger) || start !== request.offset || end < start || end >= total || bytes.byteLength !== end-start+1 || (request.byteLength != null && end !== Math.min(start+request.byteLength,total)-1)) throw new RangeError("Range response coverage does not match request");
+          return {form,data:bytes,offset:start,totalByteLength:total};
+        }
+        if (response.status !== 200) throw new RangeError("Unexpected bounded response status");
+        return {form,data:bytes,offset:0,totalByteLength:bytes.byteLength,rangeIgnored:request.byteLength != null};
+      }
       switch (form)
       {
         case BlueResFileSystemForm.BYTES:

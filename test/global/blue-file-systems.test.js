@@ -304,3 +304,60 @@ test("the callback file system serves res: through a page's function", async () 
   await assert.rejects(wrong.GetStreamFromPath("res:/a", { form: BYTES }), /must return a Uint8Array or null/u);
   assert.throws(() => new CjsBlueResFileSystemCallback(null), TypeError);
 });
+
+test("Paths forwards byte bounds and fetch returns truthful 206 coverage", async () =>
+{
+  const asked = [];
+  const paths = new BluePaths();
+  paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({ paths: {res:"https://fixture.invalid/"}, retries:0,
+    fetch: async (_url, options) =>
+    {
+      asked.push(options.headers);
+      return new Response(Uint8Array.of(4,5,6), {status:206, headers:{"Content-Range":"bytes 4-6/12"}});
+    } }));
+  const result = await paths.GetStreamFromPath("res:/bank.bnk", {offset:4,byteLength:3});
+  assert.deepEqual(asked,[{Range:"bytes=4-6"}]);
+  assert.deepEqual(result,{form:BYTES,data:Uint8Array.of(4,5,6),offset:4,totalByteLength:12});
+});
+
+test("fetch rejects malformed partial coverage rather than declaring a complete file", async () =>
+{
+  for (const contentRange of [null,"bytes */12","bytes 3-5/12","bytes 4-5/12","bytes 4-6/6","bytes 4-6/*"])
+  {
+    const headers=contentRange===null?{}:{"Content-Range":contentRange};
+    const fileSystem=new CjsBlueResFileSystemFetch({retries:0,fetch:async()=>new Response(Uint8Array.of(4,5,6),{status:206,headers})});
+    await assert.rejects(fileSystem.GetStreamFromPath("https://fixture.invalid/a",{form:BYTES,offset:4,byteLength:3}),RangeError, String(contentRange));
+  }
+});
+
+test("fetch rejects a truncated 206 body", async () =>
+{
+  const fileSystem=new CjsBlueResFileSystemFetch({retries:0,fetch:async()=>new Response(Uint8Array.of(4,5),{status:206,headers:{"Content-Range":"bytes 4-6/12"}})});
+  await assert.rejects(fileSystem.GetStreamFromPath("https://fixture.invalid/a",{form:BYTES,offset:4,byteLength:3}),RangeError);
+});
+
+test("ignored Range returns the complete200 body for resource-owned slicing", async () =>
+{
+  const fileSystem=new CjsBlueResFileSystemFetch({retries:0,fetch:async()=>new Response(Uint8Array.of(0,1,2,3),{status:200})});
+  const result=await fileSystem.GetStreamFromPath("https://fixture.invalid/a",{form:BYTES,offset:1,byteLength:2});
+  assert.deepEqual(result,{form:BYTES,data:Uint8Array.of(0,1,2,3),offset:0,totalByteLength:4,rangeIgnored:true});
+});
+
+test("complete providers retain whole-source mode without a Range header", async () =>
+{
+  let headers;
+  const fileSystem=new CjsBlueResFileSystemFetch({retries:0,fetch:async(_url,options)=>{headers=options.headers;return new Response(Uint8Array.of(1,2));}});
+  assert.deepEqual(await fileSystem.GetStreamFromPath("https://fixture.invalid/a",{form:BYTES,offset:0,byteLength:null}),{form:BYTES,data:Uint8Array.of(1,2),offset:0,totalByteLength:2,rangeIgnored:false});
+  assert.equal(headers,undefined);
+});
+
+test("bounded fetch still distinguishes absence from416 and other request errors", async () =>
+{
+  for (const status of [404,410,416])
+  {
+    const fileSystem=new CjsBlueResFileSystemFetch({retries:0,fetch:async()=>new Response(null,{status})});
+    const promise=fileSystem.GetStreamFromPath("https://fixture.invalid/a",{form:BYTES,offset:20,byteLength:2});
+    if(status===416)await assert.rejects(promise,error=>error.status===416);
+    else assert.equal(await promise,null);
+  }
+});

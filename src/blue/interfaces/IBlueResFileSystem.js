@@ -47,6 +47,9 @@ export const BlueResFileSystemForm = Object.freeze({
  * @typedef {object} BlueResFileSystemResult
  * @property {string} form A `BlueResFileSystemForm`: the form `data` is in.
  * @property {*} data The file, in that form.
+ * @property {number} [offset=0] Physical origin of returned bytes.
+ * @property {number} [totalByteLength] Complete source length; a partial result must supply it.
+ * @property {boolean} [rangeIgnored=false] Requested bounds received a complete response instead.
  */
 
 /**
@@ -55,6 +58,9 @@ export const BlueResFileSystemForm = Object.freeze({
  * @typedef {object} BlueResFileSystemRequest
  * @property {string} form The `BlueResFileSystemForm` to answer in; always one the class declares.
  * @property {AbortSignal|null} [signal] Cancels the read.
+ * @property {number} [offset] Physical byte offset for BufferRes; only bytes form supports bounds.
+ * @property {number|null} [byteLength] Bounded byte count; null requests the complete source.
+ * Range responses carry actual coverage; complete providers may return the complete bytes for window slicing.
  */
 
 /** `IBlueResFileSystem` - one source of res files, per blue/include/IBlueResFileSystem.h. */

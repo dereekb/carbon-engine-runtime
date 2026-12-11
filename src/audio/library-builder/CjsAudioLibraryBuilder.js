@@ -1,3 +1,4 @@
+import { mediaTypeFromMagic } from "../../resource/formats/bnk/core/helpers.js";
 import { meta } from "#schema";
 
 import { throwIfAborted } from "#utils/errors";
@@ -582,37 +583,13 @@ export class CjsAudioLibraryBuilder
      * `154360724` in `hangar.bnk` is a `PLUG` payload, not audio. The bytes
      * decide: `RIFF`/`RIFX` is `wem`, `MIDI` is `midi`, `PLUG` is `plugin`,
      * anything else (or too short to hold a magic) is `unknown`.
+     * @param {ArrayBuffer|ArrayBufferView} bytes Encoded media bytes.
+     * @param {number} [offset=0] Byte offset of the media magic.
+     * @returns {string} Container type, or unknown.
      */
     static mediaTypeFromMagic(bytes, offset = 0)
     {
-        const value = CjsAudioLibraryBuilderUtils.toUint8Array(bytes);
-        const at = Number(offset);
-
-        if (!Number.isSafeInteger(at) || at < 0 || at + 4 > value.byteLength)
-        {
-            return "unknown";
-        }
-
-        const magic = String.fromCharCode(
-            value[at],
-            value[at + 1],
-            value[at + 2],
-            value[at + 3],
-        );
-
-        if (magic === "RIFF" || magic === "RIFX")
-        {
-            return "wem";
-        }
-        if (magic === "MIDI")
-        {
-            return "midi";
-        }
-        if (magic === "PLUG")
-        {
-            return "plugin";
-        }
-        return "unknown";
+        return mediaTypeFromMagic(bytes, offset);
     }
 
     /** Applies additive audio metadata enrichment over a built library. */

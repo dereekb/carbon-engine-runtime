@@ -2667,6 +2667,10 @@ export class BlueResMan extends IBlueResMan
     }
     this.sourceOperations = new WeakMap();
     this.formatOperations = new WeakMap();
+    // Our format-owned metadata outlives resources, but not an explicit manager clear.
+    for (const descriptors of this.formats.values())
+      for (const { Format } of descriptors)
+        if (Format.resCache !== null && Format.resCache !== undefined) Format.resCache.Clear();
     this._lastAutoPurgeTime = null;
     return this;
   }
@@ -4605,7 +4609,13 @@ export class BlueResMan extends IBlueResMan
   {
     const query = path.indexOf("?");
     const filePath = query === -1 ? path : path.slice(0, query);
-    const result = await paths.GetStreamFromPath(filePath, { accept: [ "bytes" ], signal: options.signal });
+    const request = { accept: [ "bytes" ], signal: options.signal };
+    if (options.offset !== undefined)
+    {
+      request.offset = options.offset;
+      request.byteLength = options.byteLength;
+    }
+    const result = await paths.GetStreamFromPath(filePath, request);
     if (result === null)
     {
       const error = new Error(`BlueResMan: no file system has ${path}.`);
@@ -4613,7 +4623,7 @@ export class BlueResMan extends IBlueResMan
       error.path = path;
       throw error;
     }
-    return result.data;
+    return options.offset === undefined ? result.data : result;
   }
 
   /**

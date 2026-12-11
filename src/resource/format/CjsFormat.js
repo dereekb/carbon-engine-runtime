@@ -96,6 +96,9 @@ const READ_MODE_ASYNC = "async";
  */
 export class CjsFormat
 {
+  /** Optional plain resource metadata; a concrete format creates its own cache. */
+  static resCache = null;
+
   options = {};
 
   /** Our per-registration worker policy, separate from decoder options. */

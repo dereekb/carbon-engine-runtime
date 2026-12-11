@@ -52,6 +52,7 @@ export * from "./interfaces/IBlueResManNotifications.js";
 export * from "./interfaces/IBlueResource.js";
 export * from "./interfaces/IBlueAsyncResNotifyTarget.js";
 export * from "./resman/BlueAsyncRes.js";
+export * from "./resman/BufferRes.js";
 export * from "./exposure/IPythonMethods.js";
 export * from "./interfaces/ICacheable.js";
 export * from "./exposure/IRoot.js";

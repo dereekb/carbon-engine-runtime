@@ -1,6 +1,7 @@
 import { StreamType } from "#consts/media";
 import { asUint8Array } from "#utils/bytes";
 import { CjsFormat } from "../../format/CjsFormat.js";
+import { CjsFormatResourceCache } from "../../format/CjsFormatResourceCache.js";
 import {
     buildSoundbanksCatalog,
     isSoundbanksInfo,
@@ -66,6 +67,9 @@ const FORMAT_NAME = "CjsBnkFormat";
  */
 export class CjsBnkFormat extends CjsFormat
 {
+    /** Parsed DIDX entries and source bounds only; payload bytes belong to resources. */
+    static resCache = new CjsFormatResourceCache();
+
     _values = DEFAULT_VALUES;
 
     /**

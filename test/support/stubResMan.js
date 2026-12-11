@@ -1,4 +1,4 @@
-import { CjsAudioRes } from "../../npm/dist/audio/resources/index.js";
+import { AudioBufferRes } from "../../npm/dist/audio/resources/index.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { getResourceExtension, normalizeResourcePath } from "../../npm/dist/global/utils/path.js";
 import { Tr2ImageRes, Tr2GrannyStateRes, Tr2LightProfileRes, TriGeometryRes, TriGrannyRes, TriTextureRes } from "../../npm/dist/resource/index.js";
@@ -21,9 +21,9 @@ const RESOURCE_BY_EXTENSION = new Map([
   [ "gr2raw", TriGrannyRes ],
   [ "cmfraw", TriGrannyRes ],
   [ "gsfraw", Tr2GrannyStateRes ],
-  [ "wem", CjsAudioRes ],
-  [ "ogg", CjsAudioRes ],
-  [ "wav", CjsAudioRes ]
+  [ "wem", AudioBufferRes ],
+  [ "ogg", AudioBufferRes ],
+  [ "wav", AudioBufferRes ]
 ]);
 
 // WHY THIS EXISTS. `blue.resMan` used to be `BlueResMan.GetGlobal()`, a static
