@@ -78,7 +78,8 @@ export const shared = {
     {
         if (warning.code === "UNRESOLVED_IMPORT")
         {
-            throw new Error(`Unresolved WebGPU import: ${warning.source}`);
+            // Rollup names the unresolved module `exporter` and the importing file `id` (its logUnresolvedImport).
+            throw new Error(`Unresolved WebGPU import: ${warning.exporter} (imported by ${warning.id})`);
         }
         warn(warning);
     },
