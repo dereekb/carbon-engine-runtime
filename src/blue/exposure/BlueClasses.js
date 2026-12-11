@@ -599,10 +599,11 @@ export class BlueClasses extends IBlueClasses
 
   /**
    * `PyGetTypeInfo` (TypeInfo.cpp:66-190) for a class: a projection of its
-   * ClassInfo and each one along `mParentClassInfo`.
+   * ClassInfo and each one along `mParentClassInfo`. Every row is written into
+   * the members dict by name, so a repeated name holds the last row written, at
+   * the place of its first (TypeInfo.cpp:108-160).
    *
-   * @adapted A row's name is listed once, the
-   *   class's own first, where Carbon's dict keeps the last row written.
+   * @implemented
    * @param {Function} Constructor The class.
    * @param {number} flags IRoot flags; only the autovar bit is read.
    * @returns {Array<object>} `[classInfo, interfaces, members, methods]`.
@@ -627,14 +628,12 @@ export class BlueClasses extends IBlueClasses
 
     // TypeInfo.cpp:118-148 walks mMemberTable up mParentClassInfo.
     const members = {};
-    const completeExposureNames = new Set();
     for (let level = ci; level; level = level.parentClassInfo)
     {
       for (const row of level.memberTable)
       {
         // PyGetTypeInfo lists what Carbon's EXPOSURE table holds; our own rows are not in it.
-        if (row.origin !== ClassInfo.Origin.BLUE || completeExposureNames.has(row.name)) continue;
-        completeExposureNames.add(row.name);
+        if (row.origin !== ClassInfo.Origin.BLUE) continue;
         members[row.name] = {
           type: row.type,
           iid_name: row.iid ?? "",
