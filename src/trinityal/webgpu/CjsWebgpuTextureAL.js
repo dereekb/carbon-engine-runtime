@@ -107,6 +107,42 @@ function StorageFormatFor(format)
 }
 
 /**
+ * Copies one subresource of a `GPUTexture` into a new mappable buffer through the work queue, for `CreateReadback`:
+ * a texture's and the canvas back buffer's. Rows are padded to WebGPU's 256-byte alignment. The copy is encoded here,
+ * before anything awaits, so a canvas texture is read in the frame it belongs to.
+ *
+ * @param {GPUTexture} texture The texture.
+ * @param {object} desc Its bitmap dimensions.
+ * @param {Tr2TextureSubresource} region One subresource, valid for `desc`.
+ * @param {object} al The render context AL the copy is issued on.
+ * @param {CjsWebgpuDevice} webgpu The device.
+ * @returns {Tr2ReadbackALWebgpu} The readback, to be mapped.
+ */
+export function CreateTextureReadback(texture, desc, region, al, webgpu)
+{
+  const mip = region.startMipLevel;
+  const box = region.HasBox() ? region.box : null;
+  const width = box ? box.right - box.left : desc.GetMipWidth(mip);
+  const height = box ? box.bottom - box.top : desc.GetMipHeight(mip);
+  const rowPitch = Math.ceil(width * GetBytesPerPixel(desc.GetFormat()) / 256) * 256;
+  const device = webgpu.GetDevice();
+  const usage = webgpu.GetBufferUsage();
+  const buffer = device.createBuffer({ label: "Tr2ReadbackAL", size: rowPitch * height, usage: usage.MAP_READ | usage.COPY_DST });
+  try
+  {
+    al.GetWorkQueue().CopyTextureToMTLBuffer(texture, buffer, rowPitch, rowPitch * height,
+      { x: box ? box.left : 0, y: box ? box.top : 0, z: region.startFace },
+      { width, height, depthOrArrayLayers: 1 }, mip, false, device);
+    return new Tr2ReadbackALWebgpu(buffer, rowPitch, al);
+  }
+  catch (error)
+  {
+    al.ReleaseLater(() => buffer.destroy());
+    throw error;
+  }
+}
+
+/**
  * A `Tr2TextureAL` backed by a WebGPU `GPUTexture`, created with all of its data.
  *
  * Carbon: Tr2TextureAL (trinity/trinityal/include/Tr2TextureAL.h:45)
@@ -710,26 +746,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     if (this.GetType() === TextureType.TEX_TYPE_3D || IsCompressedFormat(this.GetFormat())
       || this._format.startsWith("depth") || this._format.startsWith("stencil")
       || al._utils.GetGPUTextureFormat(this.GetFormat()) !== this._format) return null;
-    const mip = region.startMipLevel;
-    const box = region.HasBox() ? region.box : null;
-    const width = box ? box.right - box.left : this._desc.GetMipWidth(mip);
-    const height = box ? box.bottom - box.top : this._desc.GetMipHeight(mip);
-    const rowPitch = Math.ceil(width * GetBytesPerPixel(this.GetFormat()) / 256) * 256;
-    const device = this._webgpu.GetDevice();
-    const usage = this._webgpu.GetBufferUsage();
-    const buffer = device.createBuffer({ label: "Tr2ReadbackAL", size: rowPitch * height, usage: usage.MAP_READ | usage.COPY_DST });
-    try
-    {
-      al.GetWorkQueue().CopyTextureToMTLBuffer(this._texture, buffer, rowPitch, rowPitch * height,
-        { x: box ? box.left : 0, y: box ? box.top : 0, z: region.startFace },
-        { width, height, depthOrArrayLayers: 1 }, mip, false, device);
-      return new Tr2ReadbackALWebgpu(buffer, rowPitch, al);
-    }
-    catch (error)
-    {
-      al.ReleaseLater(() => buffer.destroy());
-      throw error;
-    }
+    return CreateTextureReadback(this._texture, this._desc, region, al, this._webgpu);
   }
 
   /**
