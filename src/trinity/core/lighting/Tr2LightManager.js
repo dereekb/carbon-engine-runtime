@@ -36,7 +36,7 @@ import { vec4 } from "#math/vec4";
 import { PixelFormat, ShaderType } from "#consts/render-context";
 import { Tr2LightFlags } from "#consts/graphics";
 import { ShadowQuality } from "../../generated/trinityCore/enums.js";
-import { LightingQuality } from "./enums.js";
+import { LightingQuality, ReflectionQuality } from "./enums.js";
 import { Tr2TextureArray } from "../Tr2TextureArray/index.js";
 import { Tr2GpuBuffer } from "../device/Tr2GpuBuffer.js";
 import { Tr2GpuStructuredBuffer } from "../device/Tr2GpuStructuredBuffer.js";
@@ -190,6 +190,14 @@ export class Tr2LightManager extends Tr2DeviceResource
   @type.int32
   @type.enum("trinity.LightingQuality")
   _lightingQuality = LightingQuality.HIGH;
+
+  /**
+   * Carbon m_reflectionQuality (Tr2LightManager.h:267): the reflection quality a reflection view's lights filter on,
+   * OFF by default.
+   */
+  @type.int32
+  @type.enum("trinity.ReflectionQuality")
+  _reflectionQuality = ReflectionQuality.OFF;
 
   // Carbon's anonymous m_ShadowMap block (h:200-205): the atlas settings,
   // the guillotine node tree, and the quality the atlas was last sized for.
@@ -360,6 +368,19 @@ export class Tr2LightManager extends Tr2DeviceResource
     this._shadowMap.atlasSettings = calculateShadowMapAtlasSettings(clamped);
     this._shadowMap.atlasSettings.actualTextureSize =
       calculateShadowMapAtlasSettings(this._shadowMap.qualityUsedByAtlas).size;
+  }
+
+  /**
+   * Carbon SetReflectionQuality (Tr2LightManager.cpp:310-313).
+   *
+   * @implemented
+   * @param {number} reflectionQuality A ReflectionQuality value.
+   * @returns {void}
+   * @carbon
+   */
+  SetReflectionQuality(reflectionQuality)
+  {
+    this._reflectionQuality = reflectionQuality;
   }
 
   /**
