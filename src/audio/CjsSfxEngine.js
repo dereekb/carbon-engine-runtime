@@ -97,6 +97,9 @@ export class CjsSfxEngine
      * Initializes a fresh interpreter with an installed, validated SFX graph.
      * Construction sets defaults only; the installing owner calls this before use.
      * A replacement library receives a new interpreter, not reinitialization.
+     * The bank owner may replace this graph's tables between synchronous,
+     * prevalidated step-only Play posts; it does not install property actions
+     * or retain Continuous tokens through that boundary.
      * @param {object} graph Installed SFX graph.
      * @param {Function} random Selection random source.
      * @returns {void}
@@ -901,6 +904,17 @@ export class CjsSfxEngine
         this._selectionGeneration++;
         this._releasedGameObjGenerations.clear();
         this._selectionLedger.Reset();
+    }
+
+    /**
+     * Releases step-only container history after its owning bank is unloaded.
+     * The bank caller admits no Continuous tokens; this does not retire them.
+     * @param {Iterable<string|number>} nodeIds Removed container IDs.
+     * @returns {void}
+     */
+    ReleaseNodes(nodeIds)
+    {
+        this._selectionLedger.ReleaseNodes(nodeIds);
     }
 
     /** Releases object-scoped container state for one unregistered game object. */

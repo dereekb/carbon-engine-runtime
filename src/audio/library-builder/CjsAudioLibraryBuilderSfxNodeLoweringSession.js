@@ -1,3 +1,4 @@
+import { sfxNodeBaseChain, sfxContainerEdges } from "../internal/bankSfxProjection.js";
 import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
@@ -342,30 +343,10 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
             );
         }
 
-        const playlist = source.playlist.length
-            ? source.playlist
-            : source.children.map(playId => ({
-                playId,
-                weight: 1,
-            }));
-        const children = [];
-
-        for (const item of playlist)
-        {
-            if (source.type === "random"
-                && source.usingWeight
-                && item.weight <= 0)
-            {
-                continue;
-            }
-
-            children.push({
-                nodeId: lowerChild(item.playId),
-                ...(source.type === "random" && source.usingWeight
-                    ? { weight: item.weight }
-                    : {}),
-            });
-        }
+        const children = sfxContainerEdges(source).map(edge => ({
+            ...edge,
+            nodeId: lowerChild(edge.nodeId),
+        }));
 
         if (!children.length)
         {
@@ -1860,18 +1841,7 @@ function CreateSfxNodeBasePlaybackProjection(
     names,
 )
 {
-    const chain = [];
-    const trace = ancestry.Trace(rawID);
-
-    for (const { nodeBase, parentId } of trace.entries)
-    {
-        chain.push(nodeBase);
-
-        if (!parentId || playableNodes.has(parentId))
-        {
-            break;
-        }
-    }
+    const chain = sfxNodeBaseChain(ancestry.Trace(rawID).entries, playableNodes);
 
     let gainDb = 0;
     let pitchCents = 0;

@@ -28,10 +28,10 @@ const TYPE_NAMES = Object.freeze({
 });
 
 /**
- * Decodes one v150 HIRC 5 Random/Sequence payload.
+ * Decodes one v150 HIRC 5 payload with an exact NodeBase and tail.
+ * Child IDs are structural facts; their loaded-bank types are resolved by the consumer.
  *
  * @param {Uint8Array} payload Entry payload view from `inspect()`.
- * @param {Map<number, object|number>|Iterable<number|{id: number, type: number}>} knownObjects Objects of the related banks, by id, used to validate child identities.
  * @param {object} [options] Decode options.
  * @param {number} [options.bankVersion=150] Wwise bank generator version.
  * @returns {object|null} Typed node, or null when no unique exact-end anchor
@@ -39,15 +39,10 @@ const TYPE_NAMES = Object.freeze({
  */
 export function parseSfxRandomSequence(
     payload,
-    knownObjects,
     { bankVersion = SUPPORTED_VERSION } = {},
 )
 {
-    return FindRandomSequence(
-        payload,
-        NormalizeKnownObjects(knownObjects),
-        bankVersion,
-    ).node;
+    return FindRandomSequence(payload, bankVersion).node;
 }
 
 /**
@@ -247,7 +242,6 @@ export function sfxNodesFromBanks(inspections)
             {
                 result = FindRandomSequence(
                     entry.payload,
-                    knownObjects,
                     version,
                 );
             }
@@ -607,13 +601,12 @@ function ReadInitialRTPCFromCurve(cursor, scaling, pointCount)
  * Finds the unique exact Random/Sequence tail anchor and parses it.
  *
  * @param {Uint8Array} payload Entry payload.
- * @param {Map<number, object|number>} knownObjects Known objects by id.
  * @param {number} bankVersion Wwise bank generator version.
  * @returns {import("./helpers.js").BnkParseResult} The parse result.
  */
-function FindRandomSequence(payload, knownObjects, bankVersion)
+function FindRandomSequence(payload, bankVersion)
 {
-    return FindUnique(payload, bankVersion, (cursor) =>
+    const result = FindUnique(payload, bankVersion, (cursor) =>
     {
         const loopCount = cursor.u16();
         const loopModMin = cursor.u16();
@@ -635,7 +628,7 @@ function FindRandomSequence(payload, knownObjects, bankVersion)
             throw new RangeError("invalid Random/Sequence enum");
         }
 
-        const children = ReadChildren(cursor, knownObjects);
+        const children = ReadChildIds(cursor);
         const playlistCount = BoundedCount(
             cursor.u16(),
             cursor.remaining,
@@ -677,6 +670,12 @@ function FindRandomSequence(payload, knownObjects, bankVersion)
             playlist,
         };
     });
+
+    if (result.node && !parseNodeBaseRange(payload, 0, result.anchor, { bankVersion }))
+    {
+        return { node: null, reason: "no exact NodeBase prefix" };
+    }
+    return result;
 }
 
 /**
@@ -887,24 +886,31 @@ function FindLayer(payload, knownObjects, bankVersion)
  */
 function ReadChildren(cursor, knownObjects)
 {
-    const count = BoundedCount(
-        cursor.u32(),
-        cursor.remaining,
-        4,
-        8192,
-    );
+    const children = ReadChildIds(cursor);
+
+    for (const id of children)
+    {
+        if (!SFX_CHILD_TYPES.has(KnownType(knownObjects.get(id))))
+        {
+            throw new RangeError("invalid SFX child identity");
+        }
+    }
+    return children;
+}
+
+/**
+ * Reads bounded structural child IDs without assuming their bank is loaded.
+ * @param {SfxCursor} cursor Bounded payload cursor.
+ * @returns {number[]} Authored child IDs in order.
+ */
+function ReadChildIds(cursor)
+{
+    const count = BoundedCount(cursor.u32(), cursor.remaining, 4, 8192);
     const children = [];
 
     for (let index = 0; index < count; index++)
     {
-        const id = cursor.u32();
-        const type = KnownType(knownObjects.get(id));
-
-        if (!SFX_CHILD_TYPES.has(type))
-        {
-            throw new RangeError("invalid SFX child identity");
-        }
-        children.push(id);
+        children.push(cursor.u32());
     }
     return children;
 }

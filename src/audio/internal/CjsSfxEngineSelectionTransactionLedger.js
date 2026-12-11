@@ -178,6 +178,25 @@ export class CjsSfxEngineSelectionTransactionLedger
         this._continuousSequencePositions.clear();
     }
 
+    /**
+     * Clears only removed step-container histories, in global and object scopes.
+     * No Continuous reservation or cursor is owned by the step-only bank caller.
+     * @param {Iterable<string|number>} nodeIds Removed container IDs.
+     * @returns {void}
+     */
+    ReleaseNodes(nodeIds)
+    {
+        const ids = new Set(Array.from(nodeIds, String));
+        if (!ids.size) return;
+        for (const map of [this._randomHistory, this._shufflePools, this._sequencePositions])
+        {
+            for (const key of map.keys())
+            {
+                if (ids.has(key.slice(key.indexOf("\0") + 1))) map.delete(key);
+            }
+        }
+    }
+
     /** Invalidates reserved work and clears one game object's selection state. */
     ReleaseGameObj(gameObjID)
     {

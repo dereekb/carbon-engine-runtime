@@ -1,0 +1,360 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {blue, BlueResMan, BluePaths, CjsBlueResFileSystemFetch} from "../../../npm/dist/blue/index.js";
+import {CjsAudioSystem, CjsWebAudioSoundEngine, AudStaticDataRepository, AudSettings} from "../../../npm/dist/audio/index.js";
+import {AudioBufferRes} from "../../../npm/dist/audio/resources/index.js";
+import {CjsBnkFormat} from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
+import {FakeDynamicsCompressor, FakeAnalyser} from "../../support/webAudioNodes.js";
+import "../../support/frameLoop.js";
+
+const u32=n=>[n&255,n>>>8&255,n>>>16&255,n>>>24&255];
+const u16=n=>[n&255,n>>>8&255];
+const f32=n=>{const b=new Uint8Array(4);new DataView(b.buffer).setFloat32(0,n,true);return Array.from(b);};
+const text=s=>Array.from(new TextEncoder().encode(s));
+const chunk=(tag,b)=>[...text(tag),...u32(b.length),...b];
+const entry=(type,id,b)=>[type,...u32(b.length+4),...u32(id),...b];
+const header=chunk("BKHD",u32(150));
+const media=text("OggS1234");
+const bank=(entries,data=[])=>Uint8Array.from([...header,...chunk("HIRC",[...u32(entries.length),...entries.flat()]),
+    ...(data.length?[...chunk("DIDX",data.flatMap((id,i)=>[...u32(id),...u32(i*media.length),...u32(media.length)])),
+        ...chunk("DATA",data.flatMap(()=>media))]:[])]);
+const base=({parent=0,bus=0,props=[]}={})=>[0,0,0,0,...u32(bus),...u32(parent),0,props.length,...props.map(p=>p[0]),...props.flatMap(p=>f32(p[1])),
+    0,0,0,...u32(0),0,0,0,0,0,0,0,0,0,0];
+const sound=(id,options={})=>[...u32(0x40001),0,...u32(id),...u32(media.length),0,...base(options)];
+const step=({children=[20,21],mode=1,randomMode=0,flags=0,props=[],parent=0,playlist=[]}={})=>[
+    ...base({props,parent}),...u16(1),...u16(0),...u16(0),...f32(0),...f32(0),...f32(0),...u16(1),0,randomMode,mode,flags,
+    ...u32(children.length),...children.flatMap(u32),...u16(playlist.length),...playlist.flatMap(([id,w])=>[...u32(id),...u32(w)])];
+const event=(id,target)=>[entry(4,id,[1,...u32(id+1)]),entry(3,id+1,[3,4,...u32(target),0,0,0,4,...u32(0),...u32(0)])];
+function files(options={})
+{
+    return {
+        "/audio/common.bnk":bank([...event(10,30),...event(12,31)]),
+        "/audio/container.bnk":bank([entry(5,30,step(options))]),
+        "/audio/other.bnk":bank([entry(5,31,step({children:[22,23]}))]),
+        "/audio/media.bnk":bank([entry(2,20,sound(200,{parent:30})),entry(2,21,sound(201,{parent:30})),
+            entry(2,22,sound(202,{parent:31})),entry(2,23,sound(203,{parent:31}))],[200,201,202,203]),
+    };
+}
+function fakeContext()
+{
+    const param=()=>({value:1,events:[],setValueAtTime(value,at){this.value=value;this.events.push(["set",value,at]);},
+        cancelScheduledValues(at){this.events.push(["cancel",at]);},linearRampToValueAtTime(value,at){this.events.push(["ramp",value,at]);}});
+    const node=fields=>({...fields,connections:[],disconnects:0,connect(value){this.connections.push(value);},disconnect(){this.disconnects++;}});
+    const ctx={currentTime:0,destination:{},sources:[],gains:[],createDynamicsCompressor:FakeDynamicsCompressor,createAnalyser:FakeAnalyser,
+        createGain(){const n=node({gain:param()});this.gains.push(n);return n;},
+        createPanner:()=>node({positionX:param(),positionY:param(),positionZ:param(),orientationX:param(),orientationY:param(),orientationZ:param()}),
+        createBufferSource(){const n=node({playbackRate:param(),stops:0,start(){this.started=true;},stop(){this.stops++;this.onended?.();}});this.sources.push(n);return n;},
+        decodeAudioData:async()=>({duration:1,sampleRate:48000,numberOfChannels:1})};
+    return ctx;
+}
+
+async function fixture(t,{bodies=files(),loadMedia=true,beforeMedia=null,useSystem=false}={})
+{
+    const previous={manager:blue.resMan,paths:blue.paths};
+    const calls=[],ctx=fakeContext(),paths=new BluePaths();
+    paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({paths:{res:"https://bank.invalid/"},fetch:async(url,options)=>
+    {
+        const path=new URL(url).pathname,bytes=bodies[path];
+        if(!bytes)return new Response(null,{status:404});
+        const [,a,b]=/^bytes=(\d+)-(\d+)$/u.exec(options.headers.Range);
+        const start=Number(a),end=Math.min(Number(b),bytes.length-1);
+        calls.push({path,start,end,signal:options.signal});
+        if(beforeMedia && path==="/audio/media.bnk" && end===bytes.length-1)await beforeMedia();
+        return new Response(bytes.slice(start,end+1),{status:206,headers:{"Content-Range":`bytes ${start}-${end}/${bytes.length}`}});
+    }}));
+    blue.paths=paths;blue.resMan=new BlueResMan();
+    blue.resMan.RegisterFormat(CjsBnkFormat);blue.resMan.RegisterExtension("bnk",AudioBufferRes,CjsBnkFormat);
+    const repository=new AudStaticDataRepository();repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
+    const config=new AudSettings();config.soundbankLanguage="";
+    let system=null,backend;
+    if(useSystem)
+    {
+        system=new CjsAudioSystem({createContext:()=>ctx,audioMetadata:{Events:{},SoundBanks:{},WemFileIDs:{}}});
+        system.manager.UpdateSettings(config);system.Attach();system.Enable([]);backend=system.backend;
+        await blue.resMan.Wait();await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(system.manager.GetSoundBankStatus("Init.bnk"),"loaded");
+    }
+    else {backend=new CjsWebAudioSoundEngine({context:ctx,repository});backend.Init(config);}
+    backend.RegisterGameObj(7);
+    t.after(()=>{try{if(system)system.Dispose();else backend.Term();blue.resMan.Clear();}finally{blue.resMan=previous.manager;blue.paths=previous.paths;}});
+    const load=async name=>{let done=false,ok;backend.LoadBank(name,value=>{done=true;ok=value;});
+        for(let n=0;n<40&&!done;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+        assert.equal(done,true);assert.equal(ok,true);};
+    await load("Common.bnk");await load("Container.bnk");if(loadMedia)await load("Media.bnk");
+    const plan=(id=10,obj=7)=>backend._ResolveBankVoices(id,backend._CreateSfxControls(obj));
+    return {backend,system,ctx,calls,bodies,load,plan};
+}
+
+test("normal banks execute step sequence with per-object history",async t=>
+{
+    const {plan,backend}=await fixture(t);
+    assert.equal(plan().selections[0].mediaID,200);
+    assert.equal(plan().selections[0].mediaID,201);
+    assert.equal(plan(10,8).selections[0].mediaID,200);
+    assert.ok(backend._bankObjects.get("container.bnk").sfxNodes.has(30));
+});
+
+test("late child bank is resolved before selection without reparsing parent",async t=>
+{
+    const {plan,backend,load,calls}=await fixture(t,{loadMedia:false});
+    const parent=backend._bankObjects.get("container.bnk");
+    assert.throws(()=>plan(),/Missing loaded bank object 20/u);
+    const before=calls.filter(c=>c.path==="/audio/container.bnk").length;
+    await load("Media.bnk");
+    assert.equal(backend._bankObjects.get("container.bnk"),parent);
+    assert.equal(calls.filter(c=>c.path==="/audio/container.bnk").length,before);
+    assert.equal(plan().selections[0].mediaID,200);
+});
+
+test("unrelated loads preserve history and unloading resets only its container",async t=>
+{
+    const {plan,load,backend}=await fixture(t);
+    assert.equal(plan().selections[0].mediaID,200);
+    await load("Other.bnk");
+    assert.equal(plan(12).selections[0].mediaID,202);
+    assert.equal(plan().selections[0].mediaID,201);
+    backend.UnloadBank("Container.bnk");await load("Container.bnk");
+    assert.equal(plan().selections[0].mediaID,200);
+    assert.equal(plan(12).selections[0].mediaID,203);
+});
+
+test("playable and hierarchy ancestry applies static terms once",async t=>
+{
+    const bodies=files({props:[[0,-3],[1,100],[34,0.2]],parent:40});
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({props:[[0,-3],[1,100],[34,0.2]],parent:40})),
+        entry(7,40,[...base({props:[[0,-2],[1,300],[34,0.3]]}),...u32(1),...u32(30)])]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30,props:[[0,-6],[1,200],[34,0.1]]})),
+        entry(2,21,sound(201,{parent:30}))],[200,201]);
+    const {plan}=await fixture(t,{bodies});
+    const d=plan().selections[0].descriptor;
+    assert.ok(Math.abs(d.gain-10**(-11/20))<1e-10);
+    assert.ok(Math.abs(d.playbackRate-2**(600/1200))<1e-10);
+    assert.ok(Math.abs(d.delayMs-600)<0.001);
+    assert.deepEqual(new Set(d.matchIds),new Set(["30","40","20"]));
+});
+
+for(const [label,options,pattern] of [
+    ["missing sibling",{children:[20,99]},/Missing loaded bank object 99/u],
+    ["cycle",{children:[20,30]},/cycle/u],
+    ["unsupported continuous",{flags:8},/Unsupported.*container/u],
+])
+test(`${label} fails before a step selection`,async t=>
+{
+    const {plan}=await fixture(t,{bodies:files(options)});
+    assert.throws(()=>plan(),pattern);
+});
+
+test("duplicate child bank cannot become partial playback",async t=>
+{
+    const {plan,bodies,load}=await fixture(t);
+    bodies["/audio/duplicate.bnk"]=bank([entry(2,21,sound(201,{parent:30}))]);await load("Duplicate.bnk");
+    assert.throws(()=>plan(),/Ambiguous loaded bank object 21/u);
+});
+
+test("pending selected plan rejects unload and re-registration without stopping shared load",async t=>
+{
+    const {plan,backend,load}=await fixture(t);
+    const selected=plan();backend.UnloadBank("Container.bnk");await load("Container.bnk");
+    await assert.rejects(backend._LoadBankEvent(10,new AbortController().signal,selected),/registration changed/u);
+});
+
+
+test("weighted and shuffle selection use the existing interpreter and global history",async t=>
+{
+    const bodies=files({mode:0,flags:17,playlist:[[20,0],[21,5]]});
+    const {plan,backend,load}=await fixture(t,{bodies});
+    backend._bankSfxEngine._random=()=>0;
+    assert.equal(plan().selections[0].mediaID,201);
+    bodies["/audio/shuffle.bnk"]=bank([entry(5,32,step({children:[24,25],mode:0,randomMode:1,flags:16})),
+        ...event(14,32),entry(2,24,sound(204,{parent:32})),entry(2,25,sound(205,{parent:32}))],[204,205]);
+    await load("Shuffle.bnk");
+    assert.equal(plan(14,7).selections[0].mediaID,204);
+    assert.equal(plan(14,8).selections[0].mediaID,205);
+    assert.equal(plan(14,9).selections[0].mediaID,204);
+});
+
+test("a wrong-type child and cyclic ancestry are explicit refusals",async t=>
+{
+    const bodies=files({children:[20,10]});
+    const {plan,backend,load}=await fixture(t,{bodies});
+    assert.throws(()=>plan(),/Unsupported loaded bank target 10/u);
+    bodies["/audio/cycle.bnk"]=bank([...event(14,32),entry(5,32,step({children:[24],parent:40})),
+        entry(7,40,[...base({parent:32}),...u32(1),...u32(32)]),entry(2,24,sound(204,{parent:32}))],[204]);
+    await load("Cycle.bnk");
+    assert.throws(()=>plan(14),/ancestry cycle/u);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+
+test("unsupported unselected sibling cannot consume the first sequence choice",async t=>
+{
+    const bodies=files();
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),
+        entry(2,21,sound(201,{parent:30,props:[[57,1]]}))],[200,201]);
+    const {plan,backend}=await fixture(t,{bodies});
+    assert.throws(()=>plan(),/Unsupported loaded bank node properties 21/u);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+
+test("normal PostEvent realizes consecutive step selections and preserves active voice on unload",async t=>
+{
+    const {backend,ctx}=await fixture(t);
+    const post=()=>backend.PostEvent(10,7,0,{EventFinishedCallback(){}},"step");
+    const settle=async id=>{for(let n=0;n<40;n++){
+        await blue.resMan.Wait();await new Promise(r=>setImmediate(r));
+        const record=backend._playing.get(id);if(!record||record.loaded)return record;
+    }assert.fail("post did not settle");};
+    const a=await settle(post()),b=await settle(post());
+    assert.ok(a.loaded&&b.loaded);assert.equal(ctx.sources.length,2);
+    assert.ok(ctx.sources.every(source=>source.started));
+    backend.UnloadBank("Container.bnk");
+    assert.ok(ctx.sources.every(source=>source.stops===0));
+    const failed=backend.PostEvent(10,7,0,{EventFinishedCallback(){}},"missing");
+    assert.equal(await settle(failed),undefined);assert.equal(ctx.sources.length,2);
+});
+
+test("stopped pending post does not abort shared selected member and consumes its valid choice",async t=>
+{
+    let release;const gate=new Promise(resolve=>{release=resolve;});t.after(()=>release());
+    const {backend,plan,calls}=await fixture(t,{beforeMedia:()=>gate});
+    const selected=plan();const controller=new AbortController();
+    const pending=backend._LoadBankEvent(10,controller.signal,selected);
+    const rejected=assert.rejects(pending,{name:"AbortError"});
+    const member=blue.resMan.GetResource(selected.selections[0].resource.GetFilePath()+"?mediaid=200");
+    const shared=blue.resMan.Ready(member);
+    controller.abort();release();await Promise.all([rejected,shared,blue.resMan.Wait()]);
+    assert.equal((await member.GetByteView()).byteLength,media.length);
+    assert.equal(plan().selections[0].mediaID,201);
+    assert.ok(calls.every(call=>!call.signal.aborted));
+});
+
+
+test("a shared playable child cannot silently omit an ancestor on a second direct root",async t=>
+{
+    const bodies=files({props:[[0,-6]]});
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[2,...u32(11),...u32(13)]),
+        entry(3,11,[3,4,...u32(30),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,13,[3,4,...u32(20),0,0,0,4,...u32(0),...u32(0)])]);
+    const {plan,backend}=await fixture(t,{bodies});
+    assert.throws(()=>plan(),/Unsupported loaded bank playable ancestry/u);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+
+test("inherited authored root route qualifies all container alternatives before selection",async t=>
+{
+    const bodies=files();
+    // Existing real bus reader shape: a root with no static/dynamic processing.
+    const root=[...u32(0),...u32(0),0,0,0,...u32(0),0,...u16(0),...u32(0),0,
+        ...u32(0),...f32(0),...u32(0),0,0,...u16(0),0,0];
+    bodies["/audio/init.bnk"]=bank([entry(8,500,root)]);
+    const tail=step().slice(base().length);
+    bodies["/audio/container.bnk"]=bank([entry(5,30,[...base({bus:500}),...tail])]);
+    const {plan,system,backend}=await fixture(t,{bodies,useSystem:true});
+    const selected=plan().selections[0];
+    assert.ok(selected.descriptor.busGraphRoute,"qualified actual route, not a dry pass");
+    assert.deepEqual(selected.descriptor.busPathIds,["500"]);
+    assert.ok(system._busMixer._buses.has("500"));
+    assert.equal(plan().selections[0].mediaID,201);
+    backend.UnloadBank("Init.bnk");
+    assert.throws(()=>plan(),/Missing loaded bank object 500/u);
+});
+
+
+test("existing direct Sound scalar gains and pitch keep their prior range",async t=>
+{
+    const bodies=files();
+    bodies["/audio/common.bnk"]=bank(event(10,20));
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{props:[[0,20],[1,3600]]}))],[200]);
+    const {plan}=await fixture(t,{bodies});
+    const d=plan().selections[0].descriptor;
+    assert.equal(d.gain,10);assert.equal(d.playbackRate,8);
+});
+
+
+test("nested step containers and hierarchy-only intermediates inherit once",async t=>
+{
+    const bodies=files();
+    bodies["/audio/container.bnk"]=bank([
+        entry(5,30,step({children:[32],props:[[0,-3]]})),
+        entry(7,40,[...base({parent:30,props:[[0,-1]]}),...u32(1),...u32(32)]),
+        entry(5,32,step({children:[20,21],parent:40,props:[[0,-2]]})),
+    ]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:32,props:[[0,-6]]})),
+        entry(2,21,sound(201,{parent:32,props:[[0,-6]]}))],[200,201]);
+    const {plan}=await fixture(t,{bodies});
+    const a=plan().selections[0],b=plan().selections[0];
+    assert.equal(a.mediaID,200);assert.equal(b.mediaID,201);
+    assert.ok(Math.abs(a.descriptor.gain-10**(-12/20))<1e-10);
+    assert.ok(Math.abs(b.descriptor.gain-10**(-12/20))<1e-10);
+});
+
+
+test("parentless direct descriptor keeps raw filters and absent optional fields",async t=>
+{
+    const bodies=files();
+    bodies["/audio/common.bnk"]=bank([...event(10,20),...event(12,21)]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{props:[[0,20],[1,3600],[2,150],[3,-10]]})),
+        entry(2,21,sound(201))],[200,201]);
+    const {plan}=await fixture(t,{bodies});
+    assert.deepEqual(plan().selections[0].descriptor,{delayMs:0,fadeInMs:0,fadeCurve:4,spatial:false,
+        gain:10,playbackRate:8,lowPass:150,highPass:-10});
+    assert.deepEqual(plan(12).selections[0].descriptor,{delayMs:0,fadeInMs:0,fadeCurve:4,spatial:false});
+});
+
+test("mixed direct and container actions keep authored order and direct descriptor semantics",async t=>
+{
+    const bodies=files();
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[3,...u32(11),...u32(13),...u32(15)]),
+        entry(3,11,[3,4,...u32(20),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,13,[3,4,...u32(32),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,15,[3,4,...u32(21),0,0,0,4,...u32(0),...u32(0)])]);
+    bodies["/audio/container.bnk"]=bank([entry(5,32,step({children:[24]}))]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{props:[[1,3600]]})),
+        entry(2,21,sound(201)),entry(2,24,sound(204,{parent:32}))],[200,201,204]);
+    const {plan}=await fixture(t,{bodies});
+    const selected=plan().selections;
+    assert.deepEqual(selected.map(value=>value.mediaID),[200,204,201]);
+    assert.deepEqual(selected[0].descriptor,{delayMs:0,fadeInMs:0,fadeCurve:4,spatial:false,playbackRate:8});
+    assert.equal(selected[1].descriptor.actionIndex,1);
+    assert.deepEqual(selected[2].descriptor,{delayMs:0,fadeInMs:0,fadeCurve:4,spatial:false});
+});
+
+
+for(const replacement of ["LoadBank","registration"])
+test(`same-name ${replacement} clears outgoing container history only`,async t=>
+{
+    const {plan,backend,load}=await fixture(t);await load("Other.bnk");
+    assert.equal(plan().selections[0].mediaID,200);assert.equal(plan(12).selections[0].mediaID,202);
+    const old=backend._bankObjects.get("container.bnk");
+    if(replacement==="LoadBank")await load("Container.bnk");
+    else
+    {
+        const info=old.resource.GetBankInfo();
+        backend._RegisterBank("Container.bnk",info.hirc,old.resource,info.bankVersion,info.globalSettings);
+    }
+    assert.notEqual(backend._bankObjects.get("container.bnk"),old);
+    assert.equal(plan().selections[0].mediaID,200);
+    assert.equal(plan(12).selections[0].mediaID,203);
+});
+
+
+test("bank Random repeat history belongs to the existing selector and posting object",async t=>
+{
+    const {plan,backend}=await fixture(t,{bodies:files({mode:0})});
+    backend._bankSfxEngine._random=()=>0;
+    assert.equal(plan().selections[0].mediaID,200);assert.equal(plan().selections[0].mediaID,201);
+    assert.equal(plan(10,8).selections[0].mediaID,200);
+    backend.UnregisterGameObj(7);backend.RegisterGameObj(7);
+    assert.equal(plan().selections[0].mediaID,200);
+    assert.equal(plan(10,8).selections[0].mediaID,201);
+});
+
+
+test("fully unparented child inherits traversal terms while a standalone direct post stays local",async t=>
+{
+    const bodies=files({props:[[0,-6]]});
+    bodies["/audio/common.bnk"]=bank([...event(10,30),...event(14,20)]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200)),entry(2,21,sound(201))],[200,201]);
+    const {plan}=await fixture(t,{bodies});
+    assert.ok(Math.abs(plan().selections[0].descriptor.gain-10**(-6/20))<1e-10);
+    assert.equal("gain" in plan(14).selections[0].descriptor,false);
+});

@@ -3648,7 +3648,7 @@ test("transitively nested Continuous containers are omitted per event", () =>
 
 test("one-pass Trigger Rate bursts under an infinite Delay are retained", () =>
 {
-    const build = ({ innerNodeBase = null } = {}) =>
+    const build = ({ innerNodeBase = nodeBasePayload() } = {}) =>
         CjsAudioLibraryBuilder.createSfxGraph({
             inspections: [
                 {
@@ -11972,7 +11972,7 @@ function uint32Bytes(value)
 }
 
 function randomSequencePayload({
-    nodeBase = null,
+    nodeBase = nodeBasePayload(),
     childID,
     childIDs,
     loopCount = 1,

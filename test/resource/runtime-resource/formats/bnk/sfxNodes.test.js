@@ -38,9 +38,9 @@ test("reads canonical MSB-first Wwise variable integers", () =>
     );
 });
 
-test("decodes exact-end v150 Step Random/Sequence tails", () =>
+test("decodes exact-end v150 Step Random/Sequence payloads", () =>
 {
-    const writer = Prefix();
+    const writer = NodeBase();
 
     writer
         .u16(2).u16(0).u16(1)
@@ -55,7 +55,6 @@ test("decodes exact-end v150 Step Random/Sequence tails", () =>
 
     const random = CjsBnkFormat.wwise.parseSfxRandomSequence(
         writer.bytes(),
-        KNOWN,
         { bankVersion: 150 },
     );
 
@@ -71,7 +70,7 @@ test("decodes exact-end v150 Step Random/Sequence tails", () =>
         SOUND_C,
     ]);
 
-    const sequence = Prefix()
+    const sequence = NodeBase()
         .u16(1).u16(0).u16(0)
         .f32(0).f32(0).f32(0)
         .u16(0)
@@ -83,24 +82,21 @@ test("decodes exact-end v150 Step Random/Sequence tails", () =>
     assert.equal(
         CjsBnkFormat.wwise.parseSfxRandomSequence(
             sequence,
-            KNOWN,
-            { bankVersion: 150 },
+                { bankVersion: 150 },
         ).type,
         "sequence",
     );
     assert.equal(
         CjsBnkFormat.wwise.parseSfxRandomSequence(
             sequence,
-            KNOWN,
-            { bankVersion: 149 },
+                { bankVersion: 149 },
         ),
         null,
     );
     assert.equal(
         CjsBnkFormat.wwise.parseSfxRandomSequence(
             Concat(sequence, Uint8Array.of(1)),
-            KNOWN,
-            { bankVersion: 150 },
+                { bankVersion: 150 },
         ),
         null,
     );
@@ -487,7 +483,7 @@ test("decodes exact v150 attenuation objects without naming curve slots", () =>
 
 test("aggregates playback, hierarchy, NodeBase, and attenuation separately", () =>
 {
-    const randomPayload = Prefix()
+    const randomPayload = NodeBase()
         .u16(1).u16(0).u16(0)
         .f32(0).f32(0).f32(0)
         .u16(0)
@@ -550,11 +546,7 @@ test("aggregates playback, hierarchy, NodeBase, and attenuation separately", () 
 
     assert.equal(result.diagnostics.parsed, 4);
     assert.equal(result.diagnostics.failed.length, 0);
-    assert.equal(result.diagnostics.nodeBaseFailed.length, 1);
-    assert.equal(
-        result.diagnostics.nodeBaseFailed[0].reason,
-        "container NodeBase did not consume its exact byte range",
-    );
+    assert.deepEqual(result.diagnostics.nodeBaseFailed, []);
     assert.equal(result.nodes.get(SOUND_A).pluginType, 1);
     assert.equal(result.nodes.get(2001).type, "random");
     assert.equal(result.nodes.has(7001), false);
@@ -818,4 +810,55 @@ function Concat(...values)
         at += value.byteLength;
     }
     return result;
+}
+
+
+test("type5 decodes exact structural children before their bank is loaded", () =>
+{
+    const payload = StepTail(NodeBase(), [ SOUND_A, SOUND_B ]).bytes();
+    const result = CjsBnkFormat.wwise.sfxNodesFromBanks({
+        source: "parent.bnk", bankVersion: 150,
+        hirc: [ { type: 5, id: 700, payload } ],
+    });
+    assert.deepEqual(result.nodes.get(700)?.children, [ SOUND_A, SOUND_B ]);
+    assert.equal(result.nodeBases.get(700)?.directParentId, 0);
+    assert.deepEqual(result.diagnostics.failed, []);
+    assert.deepEqual(result.diagnostics.ambiguous, []);
+});
+
+test("type5 rejects a sole exact tail without a valid NodeBase prefix", () =>
+{
+    const payload = StepTail(Prefix(), [ SOUND_A, SOUND_B ]).bytes();
+    const result = CjsBnkFormat.wwise.sfxNodesFromBanks({
+        source: "invalid.bnk", bankVersion: 150,
+        hirc: [ { type: 5, id: 700, payload },
+            { type: 2, id: SOUND_A, payload: SoundPayload(NodeBase().bytes()) },
+            { type: 2, id: SOUND_B, payload: SoundPayload(NodeBase().bytes()) } ],
+    });
+    assert.equal(result.nodes.has(700), false);
+    assert.equal(result.diagnostics.failed.some(value => value.id === 700)
+        || result.diagnostics.ambiguous.some(value => value.id === 700), true);
+});
+
+test("type5 retains exact-end and playlist membership checks without known children", () =>
+{
+    const valid = StepTail(NodeBase(), [ SOUND_A ]).bytes();
+    for (const payload of [valid.subarray(0, valid.length - 1), Concat(valid, Uint8Array.of(1)),
+        StepTail(NodeBase(), [ SOUND_A ], SOUND_B).bytes()])
+    {
+        const result = CjsBnkFormat.wwise.sfxNodesFromBanks({
+            source: "bad.bnk", bankVersion: 150, hirc: [ {type:5,id:700,payload} ],
+        });
+        assert.equal(result.nodes.has(700), false);
+    }
+});
+
+/** Real v150 step-sequence tail following the supplied NodeBase. */
+function StepTail(writer, children, playlistID = null)
+{
+    writer.u16(1).u16(0).u16(0).f32(0).f32(0).f32(0)
+        .u16(0).u8(0).u8(0).u8(1).u8(0).children(...children);
+    if (playlistID === null) writer.u16(0);
+    else writer.u16(1).u32(playlistID).s32(1);
+    return writer;
 }

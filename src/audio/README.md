@@ -51,28 +51,39 @@ Owned elsewhere:
 - `runtime/core` composes an audio-manager service without taking on audio
   semantics.
 
-## Bank-backed direct playback
+## Bank-backed playback
 
 `AudManager.LoadBank` acquires `AudioBufferRes` through the backend's
 `LowLevelIOHook` and registers its typed HIRC records before reporting success.
-The resource reads BKHD/HIRC/STMG/DIDX and chunk headers, skipping DATA until a member
-is used; metadata-only banks are valid. Direct Play events resolve across loaded records;
+The resource reads BKHD/HIRC/STMG/DIDX and chunk headers, skipping DATA when
+bounded reads are honored; whole responses are retained/reused. Metadata-only
+banks are valid. Play events resolve across loaded records;
 DIDX selects the media-owning bank. `PostEvent` reads the member through resMan,
 decodes it with the existing format path and realizes normal emitter voices.
 This route needs no prepared library. Plain SoundbanksInfo metadata supplies
 names and bank gates; existing optional enrichment supplies supplementary flags
 and radii with their current defaults.
 
-The bounded route supports scalar local gain, pitch, filters, loops and delays,
-plus root Audio Bus Volume RTPCs and immediate Bus Volume States. STMG supplies
+The bounded route supports scalar gain, pitch, filters, Sound loops and delays,
+plus non-continuous Random/Sequence selection through `CjsSfxEngine`. The backend
+qualifies all reachable children, ancestry, media and routes before consuming a
+choice. Step history survives unrelated bank loads; replacing or unloading a
+container clears only its own history. Hierarchy terms are applied once. Fully
+unparented children may inherit through container traversal; nonzero ancestry
+must agree with the nearest reachable playable parent. A direct root that also
+has a reachable playable ancestor is refused before route installation.
+Already-supported parentless direct Sounds retain their original scalar conversion.
+The route also supports
+root Audio Bus Volume RTPCs and immediate Bus Volume States. STMG supplies
 parameter defaults and default/directed State transition durations; it does not
 select an initial State or overwrite a host control value. Names, numeric IDs
 and canonical decimal IDs address the same existing global control stores.
 Prepared State query labels remain unchanged.
 
 The System owns one bus generation until disposal. Later Sounds can reuse its
-routes; changed topology or control definitions require a new System. Unsupported
-containers, inherited parents, bus effects and other bus processing fail without
+routes; changed topology or control definitions require a new System. Continuous,
+Switch/Layer execution, conflicting playable ancestry, dynamic voice processing,
+bus effects and other bus processing fail without
 a dry fallback. Bank unload/replacement invalidates pending loads and posts without
 cancelling another resource consumer's work. The System supplies default
 `AudSettings` once; caller `manager.UpdateSettings(settings)` replacement wins

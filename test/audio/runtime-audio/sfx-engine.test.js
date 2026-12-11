@@ -3307,3 +3307,32 @@ test("fresh initialized SFX engines keep sequence ownership independent", () =>
     first.Reset();
     assert.equal(replacement.ResolveEvent("fire", controls)[0].mediaID, "20");
 });
+
+
+for (const type of ["sequence", "shuffle", "random"])
+{
+    test(`step-only ReleaseNodes clears selected ${type} history in both scopes`, () =>
+    {
+        const node = scope => ({type:type === "sequence" ? type : "random",
+            scope, mode:type === "shuffle" ? "shuffle" : "random",
+            avoidRepeat:1, children:[1,2]});
+        const engine = new CjsSfxEngine();
+        engine.Initialize(Graph({a:[10],b:[20],c:[30]}, {
+            1:{type:"sound",mediaId:101},2:{type:"sound",mediaId:102},
+            10:node("object"),20:node("global"),30:node("object"),
+        }), () => 0);
+        const pick = (event, gameObjID = 1) =>
+            engine.ResolveEvent(event, SfxControlsWith({gameObjID}))[0].mediaID;
+        assert.equal(pick("a"), "101");
+        assert.equal(pick("a", 2), "101");
+        assert.equal(pick("b"), "101");
+        assert.equal(pick("c"), "101");
+        engine.ReleaseNodes([10,20]);
+        assert.equal(pick("a"), "101");
+        assert.equal(pick("a", 2), "101");
+        assert.equal(pick("b", 2), "101");
+        assert.equal(pick("c"), "102", "unrelated container history remains");
+        engine.ReleaseNodes([999]);
+        assert.equal(pick("a"), "102", "unknown release is a no-op");
+    });
+}
