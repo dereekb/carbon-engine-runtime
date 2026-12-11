@@ -47,6 +47,8 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { Tr2ShadowMap } from "../../core/Tr2ShadowMap.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
+import { ReflectionQuality } from "../../core/lighting/enums.js";
+import { EntityComponents, ReflectionSetting } from "../EntityComponents.js";
 import { COMPUTE_LIGHT_LISTS_EFFECT_PATH } from "#consts/effectPaths";
 import { Tr2TextureReference } from "../../core/Tr2TextureReference.js";
 import { Tr2VariableStore } from "../../core/variable/Tr2VariableStore.js";
@@ -227,6 +229,17 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   @type.int32
   @type.enum("trinity.Tr2VolumerticQuality")
   volumetricQuality = CARBON_DEFAULT_SETTINGS.volumetricQuality;
+
+  /**
+   * m_settings.reflectionQuality (ReflectionQuality), not exposed to Blue: set from eveReflectionSetting by
+   * PropagateSettings (cpp:303-325), handed to the light manager (cpp:926) and read for lens flares in reflections
+   * (cpp:846).
+   *
+   * @carbon
+   */
+  @type.int32
+  @type.enum("trinity.ReflectionQuality")
+  reflectionQuality = CARBON_DEFAULT_SETTINGS.reflectionQuality;
 
   /**
    * m_scene (EveSpaceScenePtr): the persisted backing member,
@@ -426,6 +439,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     this.postProcessingQuality = settings.postProcessingQuality;
     this.volumetricQuality = settings.volumetricQuality;
     this.lightingQuality = settings.lightingQuality;
+    this.reflectionQuality = settings.reflectionQuality;
 
     vec4.copy(this.clearColor, settings.clearColor);
 
@@ -1164,7 +1178,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *
    * @adapted BeginRender's CPU gather is split with the scene and native
    *   RenderMainPass batches are submitted here through the JS batch manager.
-   * @notImplemented PrepareLightManager's SetReflectionQuality (EveSpaceSceneRenderDriver.cpp:926) is trinity 8122108a's reflection work.
    * @param {object} renderContext Recording render context.
    * @param {object|null} offscreen The scene's borrowed targets, if any.
    * @returns {boolean} Whether anything was submitted.
@@ -1208,6 +1221,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         instance.SetVariableStore();
         // Carbon PrepareLightManager (EveSpaceSceneRenderDriver.cpp:919-932).
         instance.SetLightingQuality(this.lightingQuality);
+        instance.SetReflectionQuality(this.reflectionQuality);
       }
       else
       {
@@ -1262,8 +1276,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // draws immediately - Carbon's shape - so the blocks must be bound here.
     this.scene.BeginRender(this.enableDistortion, renderContext);
 
-    // The reflection probe's cube faces, right after BeginRender (cpp:491-494).
-    this.scene.RenderReflectionPass(this._gpuResourcePool, renderContext, this._renderer);
+    // The reflection probe's cube faces, right after BeginRender (cpp:491-494). Lens flares go into them at ULTRA
+    // quality (cpp:846).
+    const lensflares = EveSpaceScene.lensflaresInReflections && this.reflectionQuality === ReflectionQuality.ULTRA;
+    this.scene.RenderReflectionPass(this._gpuResourcePool, renderContext, this._renderer, lensflares);
 
     // THE BACKGROUND PASS (cpp:502-511): the nebula and the rest of the
     // background, into the scene colour before the depth pass, with the
@@ -1471,8 +1487,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Carbon: EveSpaceSceneRenderDriver::PropagateSettings (trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:212-296)
-   * Applies anti-aliasing, shadow, ambient-occlusion, post and volumetric quality.
+   * Carbon: EveSpaceSceneRenderDriver::PropagateSettings (trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:212-325)
+   * Applies anti-aliasing, shadow, ambient-occlusion, post and volumetric quality, and sets the reflection quality
+   * from eveReflectionSetting.
    * Debug visualizations force LOW post quality; normal rendering uses the setting.
    *
    * @adapted Ray-traced shadow propagation remains unavailable; raster shadows
@@ -1542,6 +1559,29 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       ? Quality.LOW : this.postProcessingQuality);
 
     if (this.scene.volumetricsRenderer) this.scene.volumetricsRenderer.SetQuality(this.volumetricQuality);
+
+    // The reflection quality is set from g_eveReflectionMode, the eveReflectionSetting setting (cpp:303-325); a value
+    // outside the switch leaves it as it was.
+    switch (EntityComponents.eveReflectionSetting)
+    {
+      case ReflectionSetting.REFLECTION_SETTING_OFF:
+        this.reflectionQuality = ReflectionQuality.OFF;
+        break;
+      case ReflectionSetting.REFLECTION_SETTING_LOW:
+        this.reflectionQuality = ReflectionQuality.LOW;
+        break;
+      case ReflectionSetting.REFLECTION_SETTING_MEDIUM:
+        this.reflectionQuality = ReflectionQuality.MEDIUM;
+        break;
+      case ReflectionSetting.REFLECTION_SETTING_HIGH:
+        this.reflectionQuality = ReflectionQuality.HIGH;
+        break;
+      case ReflectionSetting.REFLECTION_SETTING_ULTRA:
+        this.reflectionQuality = ReflectionQuality.ULTRA;
+        break;
+      default:
+        break;
+    }
   }
 
   /**

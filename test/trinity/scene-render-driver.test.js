@@ -1168,6 +1168,75 @@ test("the driver hands its lightingQuality to the light manager before the gathe
   }
 });
 
+test("eveReflectionSetting sets the driver's reflectionQuality, which reaches the light manager (cpp:303-325, :926)", async () =>
+{
+  const { EveSpaceScene, Tr2LightManager, EntityComponents, ReflectionSetting } = await import("../../npm/dist/trinity/index.js");
+  const { ReflectionQuality } = await import("../../npm/dist/trinity/core/lighting/enums.js");
+  const driver = driverOver([]);
+  driver.scene.GatherLights = () => {};
+  assert.equal(driver.reflectionQuality, ReflectionQuality.OFF, "Carbon's default (h:54)");
+
+  const manager = Tr2LightManager.getOrCreateInstance("");
+  const setting = EntityComponents.eveReflectionSetting;
+  const dynamic = EveSpaceScene.eveSpaceSceneDynamicLighting;
+  EveSpaceScene.eveSpaceSceneDynamicLighting = true;
+  try
+  {
+    for (const [ reflection, quality ] of [
+      [ ReflectionSetting.REFLECTION_SETTING_OFF, ReflectionQuality.OFF ],
+      [ ReflectionSetting.REFLECTION_SETTING_LOW, ReflectionQuality.LOW ],
+      [ ReflectionSetting.REFLECTION_SETTING_MEDIUM, ReflectionQuality.MEDIUM ],
+      [ ReflectionSetting.REFLECTION_SETTING_HIGH, ReflectionQuality.HIGH ],
+      [ ReflectionSetting.REFLECTION_SETTING_ULTRA, ReflectionQuality.ULTRA ]
+    ])
+    {
+      EntityComponents.eveReflectionSetting = reflection;
+      driver.Execute(null, null, 0, 0, null, StubContext());
+      assert.equal(driver.reflectionQuality, quality, `setting ${reflection}`);
+      assert.equal(manager._reflectionQuality, quality, "SetReflectionQuality( m_settings.reflectionQuality ), cpp:926");
+    }
+
+    // A value outside the switch leaves the quality as it was (cpp:324-325).
+    EntityComponents.eveReflectionSetting = 42;
+    driver._PropagateSettings();
+    assert.equal(driver.reflectionQuality, ReflectionQuality.ULTRA);
+  }
+  finally
+  {
+    EntityComponents.eveReflectionSetting = setting;
+    EveSpaceScene.eveSpaceSceneDynamicLighting = dynamic;
+    Tr2LightManager.deleteInstance();
+    driver.Destruct();
+  }
+});
+
+test("the reflection faces draw lens flares only at ULTRA reflection quality, with lensflaresInReflections (cpp:846)", async () =>
+{
+  const { EveSpaceScene } = await import("../../npm/dist/trinity/index.js");
+  const { ReflectionQuality } = await import("../../npm/dist/trinity/core/lighting/enums.js");
+  const calls = [];
+  const driver = driverOver(calls);
+  const passes = [];
+  driver.scene.RenderReflectionPass = (...args) => passes.push(args[3]);
+  const lensflares = EveSpaceScene.lensflaresInReflections;
+  try
+  {
+    for (const quality of [ ReflectionQuality.HIGH, ReflectionQuality.ULTRA ])
+    {
+      driver._PropagateSettings = () => { driver.reflectionQuality = quality; };
+      driver.Execute(null, null, 0, 0, null, StubContext());
+    }
+    EveSpaceScene.lensflaresInReflections = false;
+    driver.Execute(null, null, 0, 0, null, StubContext());
+    assert.deepEqual(passes, [ false, true, false ]);
+  }
+  finally
+  {
+    EveSpaceScene.lensflaresInReflections = lensflares;
+    driver.Destruct();
+  }
+});
+
 test("SetSettings replaces every Settings member; the record holds Carbon's defaults (h:46-78)", () =>
 {
   const settings = new EveSpaceSceneRenderDriver.Settings();

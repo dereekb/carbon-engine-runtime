@@ -4,7 +4,7 @@ import { vec4 } from "#math/vec4";
 import { AmbientOcclusionQuality, AntiAliasingQuality, EveVisualizeMethod } from "../../generated/eve/enums.js";
 import { ShadowQuality, Tr2VolumerticQuality } from "../../generated/trinityCore/enums.js";
 import { Quality } from "../../generated/postProcess/enums.js";
-import { LightingQuality } from "../../core/lighting/enums.js";
+import { LightingQuality, ReflectionQuality } from "../../core/lighting/enums.js";
 
 /**
  * Carbon EveSpaceSceneRenderDriver::Settings (public, h:46-65): the quality
@@ -13,9 +13,7 @@ import { LightingQuality } from "../../core/lighting/enums.js";
  * driver's Blue map exposes its members one by one as driver attributes
  * (EveSpaceSceneRenderDriver_Blue.cpp:148-231).
  *
- * Every default is Carbon's member initializer (h:48-64). reflectionQuality
- * (h:54) belongs to the unabsorbed reflection/view work (trinity 8122108a)
- * and is not ported yet.
+ * Every default is Carbon's member initializer (h:48-64).
  */
 @meta.define({"name":"EveSpaceSceneRenderDriver::Settings","carbon":"EveSpaceSceneRenderDriver::Settings"})
 export class EveSpaceSceneRenderDriverSettings
@@ -50,6 +48,11 @@ export class EveSpaceSceneRenderDriverSettings
   @type.int32
   @type.enum("trinity.LightingQuality")
   lightingQuality = LightingQuality.HIGH;
+
+  /** reflectionQuality (ReflectionQuality), OFF (h:54); PropagateSettings sets it from eveReflectionSetting. */
+  @type.int32
+  @type.enum("trinity.ReflectionQuality")
+  reflectionQuality = ReflectionQuality.OFF;
 
   /** clearColor (Color), opaque black (h:56). */
   @type.color

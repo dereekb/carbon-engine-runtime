@@ -26,7 +26,7 @@ import { Tr2PostProcess2 } from "../../postProcess/Tr2PostProcess2.js";
 import { Tr2PostProcessAttributes } from "../../postProcess/Tr2PostProcessAttributes.js";
 import { Tr2ShaderBuffer } from "../../shader/Tr2ShaderBuffer.js";
 import { Tr2DataTextureManager } from "../../shader/Tr2DataTextureManager.js";
-import { EveComponentType, ReflectionSetting, EntityComponents } from "../EntityComponents.js";
+import { EveComponentType } from "../EntityComponents.js";
 import { EveUpdateContext } from "../EveUpdateContext.js";
 import { EveEffectRoot2 } from "../spaceObject/EveEffectRoot2.js";
 import { EveCamera } from "../camera/EveCamera.js";
@@ -2997,13 +2997,17 @@ export class EveSpaceScene extends ITr2Scene
    *   draws no reflection shadows (Carbon's m_rtManager is absent).
    *   - Carbon locks the saved DepthMap provider while it is swapped out; a JS
    *   reference needs no lock.
+   *   - Whether lens flares are drawn is the driver's: g_lensflaresInReflections and its reflectionQuality at ULTRA,
+   *   as Carbon now hands each face `ViewInfo::ReflectionFace( lensflares )` (EveSpaceSceneRenderDriver.cpp:846);
+   *   this pass read g_eveReflectionMode at ULTRA itself before trinity 8122108a.
    * @param {Tr2GpuResourcePool} gpuResourcePool The driver's pool.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {Tr2Renderer} renderer The renderer that draws screen quads.
+   * @param {boolean} lensflares Whether the faces draw the scene's lens flares.
    * @returns {void}
    */
 
-  RenderReflectionPass(gpuResourcePool, renderContext, renderer)
+  RenderReflectionPass(gpuResourcePool, renderContext, renderer, lensflares)
   {
     if (!this.HasReflectionProbe() || !this.display) return;
 
@@ -3058,8 +3062,7 @@ export class EveSpaceScene extends ITr2Scene
           this.updateContext.SetFrustum(currentFrustum);
           this.RenderBackgroundPassObjects(null, null, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_REFLECTION);
 
-          if (EveSpaceScene.lensflaresInReflections && this.lensflares.length
-            && EntityComponents.eveReflectionSetting === ReflectionSetting.REFLECTION_SETTING_ULTRA)
+          if (lensflares && this.lensflares.length)
           {
             const visible = [];
             for (const lensflare of this.lensflares) lensflare.GetRenderables(currentFrustum, visible);
