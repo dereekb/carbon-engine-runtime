@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsMusicEngine } from "../../../src/audio/CjsMusicEngine.js";
-import { CjsBusDuckingController } from "../../../src/audio/internal/CjsBusDuckingController.js";
+import { CjsMusicEngine } from "../../../npm/dist/audio/CjsMusicEngine.js";
+import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
 
 class ObservedDucking extends CjsBusDuckingController
 {

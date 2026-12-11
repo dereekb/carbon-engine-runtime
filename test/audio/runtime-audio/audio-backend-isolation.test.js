@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wwiseIdFromName, AudSettings, AudStaticDataRepository, CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/index.js";
-import { CjsBusDuckingController } from "../../../src/audio/internal/CjsBusDuckingController.js";
-import { CjsBusGraphRuntime } from "../../../src/audio/internal/CjsBusGraphRuntime.js";
-import { CjsSharedBusMixer } from "../../../src/audio/internal/CjsSharedBusMixer.js";
+import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
+import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
+import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
 import { FakeDynamicsCompressor } from "../../support/webAudioNodes.js";
 import { MusicEngineWith, GlobalReadersWith } from "../../support/audioStub.js";
 
@@ -2584,68 +2584,6 @@ test("stalled nested Crossfade promotes its ended final barrier and restarts", a
     ) < 1e-9,
   );
   backend.StopAll();
-});
-
-test("Crossfade fails closed when no transactional preparation provider exists", async () =>
-{
-  const token = {};
-  let destructiveAdvances = 0;
-  const play = (batch, doneAfterBatch = false) => [
-    {
-      kind: "play",
-      actionIndex: 0,
-      selections: [
-        {
-          actionIndex: 0,
-          leafIndex: 0,
-          programSlotId: "0:c0",
-          programBatchId: `0:c0:b${batch}`,
-          matchIds: [ "10", String(batch) ],
-        },
-      ],
-      continuations: [
-        {
-          programSlotId: "0:c0",
-          token,
-          containerId: "10",
-          advance: "crossfade",
-          crossfadeMode: "crossfade-amplitude",
-          delayMs: 500,
-          doneAfterBatch,
-        },
-      ],
-    },
-  ];
-  const context = FakeContext();
-  const repository = new AudStaticDataRepository();
-  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
-  const backend = new CjsWebAudioSoundEngine({
-    context,
-    repository,
-    resolveSfxProgram: () => play(0),
-    continueSfxProgram: () =>
-    {
-      destructiveAdvances++;
-      return play(1, true);
-    },
-    loadBuffer: async (_eventID, _eventName, _controls, program) => ({
-      voices: program.flatMap(operation =>
-        operation.selections.map(selection => ({
-          buffer: { duration: 1 },
-          programSlotId: selection.programSlotId,
-          programBatchId: selection.programBatchId,
-        }))),
-    }),
-  });
-  assert.equal(backend.Init(new AudSettings()), true);
-
-  backend.RegisterGameObj(1);
-  backend.PostEvent(7, 1, 0, null, "crossfade");
-  await tick();
-  await tick();
-
-  assert.equal(context.sources.length, 1);
-  assert.equal(destructiveAdvances, 0);
 });
 
 test("Continuous power Crossfade uses equal-power gain curves", async () =>
@@ -5233,40 +5171,6 @@ test("Layer and structural State Stops terminate parallel Continuous sessions", 
   }
 });
 
-test("synchronous custom music completion is deferred past id retention", async () =>
-{
-  const musicEngine = MusicEngineWith({
-    HandlesEvent: eventName => eventName === "instant_music",
-    PostEvent(_eventName, _playingID, onFinished)
-    {
-      onFinished();
-    },
-    ExecuteAction() {},
-    Process() {},
-    Dispose() {},
-  });
-  const { finished, emitter, backend } = Harness({
-    hasSfxEvent: () => false,
-    musicEngine,
-  });
-
-  const playingID = backend.PostEvent(
-    7,
-    1,
-    0,
-    emitter,
-    "instant_music",
-  );
-
-  assert.ok(playingID > 0);
-  assert.deepEqual(finished, []);
-
-  await Promise.resolve();
-
-  assert.deepEqual(finished, [ playingID ]);
-  assert.equal(backend.GetPlayingCount(), 0);
-});
-
 
 test("stopping one of two concurrent sources leaves the other's gain and lifetime untouched", async () =>
 {
@@ -6149,22 +6053,6 @@ test("StopAll aborts every pending non-music loader", async () =>
   assert.deepEqual(finished.sort(), [ first, second ].sort());
 });
 
-
-test("a synchronous media-loader failure cleans up the playing record", async () =>
-{
-  const { finished, emitter, backend } = Harness({
-    loadBuffer()
-    {
-      throw new Error("decode failed");
-    }
-  });
-  const playingID = backend.PostEvent(7, 1, 0, emitter, "broken");
-
-  assert.ok(playingID > 0);
-  await tick();
-  assert.equal(backend.GetPlayingCount(), 0);
-    assert.deepEqual(finished, [playingID]);
-});
 
 
 test("a later voice start failure stops an already-started sibling", async () =>

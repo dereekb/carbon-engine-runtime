@@ -4,7 +4,7 @@ import test from "node:test";
 import {
     CjsBusDuckingController,
     indexBusDuckingCatalog,
-} from "../../../src/audio/internal/CjsBusDuckingController.js";
+} from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
 
 function Catalog(sources)
 {

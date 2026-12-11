@@ -11,10 +11,10 @@ import {
   CjsAudioSystem,
   CjsSfxEngine,
 } from "../../../npm/dist/audio/index.js";
-import { CjsBusGraphRuntime } from "../../../src/audio/internal/CjsBusGraphRuntime.js";
-import { CjsSharedBusMixer } from "../../../src/audio/internal/CjsSharedBusMixer.js";
-import { CjsBusDuckingController } from "../../../src/audio/internal/CjsBusDuckingController.js";
-import { wwiseFilterPercentToHz } from "../../../src/audio/internal/wwiseFilter.js";
+import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
+import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
+import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
+import { wwiseFilterPercentToHz } from "../../../npm/dist/audio/internal/wwiseFilter.js";
 import { AudioBufferRes } from "../../../npm/dist/audio/resources/index.js";
 import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
 import "../../support/frameLoop.js";
