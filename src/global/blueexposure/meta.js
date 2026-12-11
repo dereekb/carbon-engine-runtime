@@ -271,7 +271,7 @@ export const SettingApplies = Object.freeze({
 });
 
 /**
- * One setting's description, as `meta.setting`, `be.setting` and `TriSettingsRegistrar` take it.
+ * One setting's description, as `meta.setting`, `be.setting` and `registerSetting` take it.
  *
  * @typedef {object} SettingBag
  * @property {string} name The setting's name.

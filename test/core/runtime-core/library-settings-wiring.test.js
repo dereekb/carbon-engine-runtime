@@ -2,18 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../../src/blue/index.js";
 import { cjs } from "../../../src/core/CjsLibrary.js";
-import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Tr2Renderer } from "../../../src/trinity/core/Tr2Renderer.js";
-import { meta, Backend, SettingCategory } from "../../../src/global/blueexposure/meta.js";
+import { meta, registerSetting, Backend, SettingCategory } from "../../../src/global/blueexposure/meta.js";
 
 test("Library publishes the existing settings owner and late registrations reach it", async t =>
 {
   const settings = blue.settings;
   const owner = { value: 1 };
-  new TriSettingsRegistrar(owner, "value", {
+  registerSetting(owner, "value", {
     name: "librarySettingsWiringRegistered",
     category: SettingCategory.DEBUGGING
-  });
+  }, false);
   const library = cjs;
   t.after(() => library.Shutdown());
 

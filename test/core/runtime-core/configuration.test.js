@@ -3,7 +3,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { cjs, DefaultConfiguration } from "../../../npm/dist/core/index.js";
 import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/ImageIO.js";
-import { TriSettingsRegistrar } from "../../../npm/dist/trinity/core/TriSettingsRegistrar.js";
+import { registerSetting } from "../../../npm/dist/global/blueexposure/meta.js";
 import { SettingApplies, SettingCategory } from "../../../npm/dist/global/blueexposure/index.js";
 import { Tr2GrannyStateRes } from "../../../npm/dist/trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
@@ -86,11 +86,11 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
 test("settings write at startup and afterwards through the registry, which holds late names", async () =>
 {
   const owner = { value: 1 };
-  new TriSettingsRegistrar(owner, "value", {
+  registerSetting(owner, "value", {
     name: "configurationTest",
     category: SettingCategory.DEBUGGING,
     applies: SettingApplies.CREATE
-  });
+  }, false);
   const registry = blue.settings;
   await initialize(services(), { settings: { configurationTest: 2 } });
   assert.equal(owner.value, 2);
@@ -99,7 +99,7 @@ test("settings write at startup and afterwards through the registry, which holds
   cjs.blue.settings.SetValue("missingConfigurationTest", 1);
   assert.equal(owner.value, 3);
   const late = { value: 0 };
-  new TriSettingsRegistrar(late, "value", { name: "missingConfigurationTest", category: SettingCategory.DEBUGGING });
+  registerSetting(late, "value", { name: "missingConfigurationTest", category: SettingCategory.DEBUGGING }, false);
   assert.equal(late.value, 1);
   assert.equal(registry.GetDefault("missingConfigurationTest"), 0);
 });

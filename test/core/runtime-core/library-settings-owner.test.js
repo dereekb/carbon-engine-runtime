@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js";
 import { cjs } from "../../../src/core/CjsLibrary.js";
-import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
-import { Backend, SettingCategory, SettingApplies } from "../../../src/global/blueexposure/meta.js";
+import { registerSetting, Backend, SettingCategory, SettingApplies } from "../../../src/global/blueexposure/meta.js";
 
 function register(name, value, applies = SettingApplies.ALWAYS)
 {
     const owner = { value };
-    new TriSettingsRegistrar(owner, "value", { name, category: SettingCategory.DEBUGGING, applies });
+    registerSetting(owner, "value", { name, category: SettingCategory.DEBUGGING, applies }, false);
     return owner;
 }
 

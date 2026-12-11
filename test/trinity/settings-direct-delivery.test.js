@@ -1,9 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, getSettings, SettingCategory, SettingApplies } from "../../src/global/blueexposure/meta.js";
+import { meta, getSettings, registerSetting, SettingCategory, SettingApplies } from "../../src/global/blueexposure/meta.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { blue } from "../../src/blue/index.js";
-import { TriSettingsRegistrar } from "../../src/trinity/core/TriSettingsRegistrar.js";
 
 /** Runs the actual field decorator initializer after defining its static value. */
 function decorate(Owner, key, value, name, extra = {})
@@ -93,7 +92,7 @@ test("explicit registrar registration uses the same acquired owner once", t =>
   const register = t.mock.method(settings, "RegisterSettingInfo");
   const owner = { value: true };
   settings.SetValue("directExplicit", false);
-  new TriSettingsRegistrar(owner, "value", { name: "directExplicit", category: SettingCategory.DEBUGGING });
+  registerSetting(owner, "value", { name: "directExplicit", category: SettingCategory.DEBUGGING }, false);
   assert.equal(register.mock.callCount(), 1);
   assert.equal(register.mock.calls[0].this, settings);
   assert.equal(owner.value, false);

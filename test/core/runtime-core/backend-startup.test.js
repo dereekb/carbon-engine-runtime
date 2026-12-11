@@ -8,8 +8,7 @@ import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendS
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
-import { TriSettingsRegistrar } from "../../../npm/dist/trinity/core/TriSettingsRegistrar.js";
-import { SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
+import { registerSetting, SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
 import { GetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import "../../support/frameLoop.js";
@@ -125,7 +124,7 @@ test("unregistered handler setting is held by the owner after realization", asyn
         configuration: { settings: { nonexistentBackendSetting: true } } }) } } });
     assert.equal(create.mock.callCount(), 1);
     const owner = { value: false };
-    new TriSettingsRegistrar(owner, "value", { name: "nonexistentBackendSetting", category: SettingCategory.DEBUGGING });
+    registerSetting(owner, "value", { name: "nonexistentBackendSetting", category: SettingCategory.DEBUGGING }, false);
     assert.equal(owner.value, true);
     assert.equal(blue.settings.GetDefault("nonexistentBackendSetting"), false);
 });
@@ -252,7 +251,6 @@ test("Initialize joins an in-flight acquisition rather than selecting twice", as
 
 test("registered settings negotiate before publication and effects reach their selected owner", async t =>
 {
-    const { TriSettingsRegistrar } = await import("../../../npm/dist/trinity/core/TriSettingsRegistrar.js");
     const { CjsWebgpuFormat } = await import("../../../npm/dist/resource/formats/webgpu/CjsWebgpuFormat.js");
     const original = Tr2PlatformInfo.webgpuTextureCompressionBC;
     t.after(() => { Tr2PlatformInfo.webgpuTextureCompressionBC = original; });

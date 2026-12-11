@@ -10,11 +10,12 @@ composeStubResMan();
 // changes what the engine reads.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettingsRegistrar } from "../../npm/dist/trinity/index.js";
+import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettings } from "../../npm/dist/trinity/index.js";
+import { TriSettingsRegistrar } from "../../src/references/TriSettingsRegistrar.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { meta, SettingApplies, SettingBackend, SettingCategory } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
+import { getSettings, registerSetting } from "../../npm/dist/global/blueexposure/meta.js";
 import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 
 // Import the platform owner so its three explicitly approved settings register.
@@ -211,20 +212,30 @@ test("Tny lists each setting with our record", async () =>
     available: true, reason: null });
 });
 
-test("TriSettingsRegistrar registers a value without a decorator, with the same bag", () =>
+test("registerSetting registers a value without a decorator, with the same bag", () =>
 {
   const owner = { registrarOnlySetting: true };
-  new TriSettingsRegistrar(owner, "registrarOnlySetting", {
+  registerSetting(owner, "registrarOnlySetting", {
     name: "registrarOnlySetting",
     category: SettingCategory.DEBUGGING,
     applies: SettingApplies.LOAD
-  });
+  }, false);
   assert.equal(settings.GetValue("registrarOnlySetting"), true);
   assert.equal(settings.GetSettingInfo("registrarOnlySetting").carbon, false);
   assert.equal(settings.GetSettingInfo("eveReflectionSetting").carbon, true, "taken from Carbon's name list");
-  assert.throws(() => new TriSettingsRegistrar(owner, "registrarOnlySetting", {
+  assert.throws(() => registerSetting(owner, "registrarOnlySetting", {
     name: "registrarOnlySetting"
-  }), TypeError);
+  }, false), TypeError);
+});
+
+test("Carbon's TriSettingsRegistrar (the reference) registers a name and value with the renderer's settings (TriSettingsRegistrar.h:19-23)", () =>
+{
+  const renderer = new TriSettings();
+  const owner = { bingo: 10 };
+  new TriSettingsRegistrar(renderer, "Bingo", owner, "bingo");
+  assert.equal(renderer.GetValue("Bingo"), 10);
+  renderer.SetValue("Bingo", 11);
+  assert.equal(owner.bingo, 11, "the setting writes the value it names");
 });
 
 test("a setting keeps the type it was registered with", () =>
