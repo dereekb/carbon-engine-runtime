@@ -30,6 +30,16 @@ function KeepAlive(object)
 }
 
 /**
+ * Whether a class declares a `display` row: what the hidden keep-alive plan visits.
+ * @param {ClassInfo} info The class.
+ * @returns {boolean} Whether it has the row.
+ */
+function HasDisplay(info)
+{
+  return info.GetEntry("display") !== null;
+}
+
+/**
  * Whether a class's instances are resources: what the GetResources plan visits.
  *
  * @param {ClassInfo} info The class.
@@ -93,6 +103,24 @@ export class CjsBlueTraversal
    * @type {CjsBlueTraversalPlan}
    */
   keepAlivePlan = new CjsBlueTraversalPlan({ mask: ALL_ROWS, resumable: true, match: HasKeepAlive, visit: KeepAlive });
+
+  /**
+   * The hidden keep-alive plan, resMan's job over the scenes (scheduler page step 8): at an object whose `display` is
+   * false it keeps that object's subtree alive with a whole `KeepGraphAlive` and skips its children; it renews nothing
+   * else, as a drawn object renews its own resources when drawing asks `IsGood`. Resumable.
+   * @type {CjsBlueTraversalPlan}
+   */
+  keepAliveHiddenPlan = new CjsBlueTraversalPlan({
+    mask: ALL_ROWS,
+    resumable: true,
+    match: HasDisplay,
+    visit: object =>
+    {
+      if (object.display !== false) return true;
+      this.KeepGraphAlive(object);
+      return false;
+    }
+  });
 
   /**
    * The array the running `GetResources` fills, null between calls.

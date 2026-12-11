@@ -1,4 +1,5 @@
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
+import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
 
 /**
  * A manager whose budget member the scheduler sets.
@@ -15,10 +16,15 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
  *
  * @typedef {object} CjsBlueSchedulerWalk
  * @property {CjsBlueWalkPlan} plan The walk's plan.
+ * @property {Iterable<object>} roots The roots a pass walks, read again at the start of each pass.
  * @property {number} slice The walk's slice of the frame, in milliseconds.
- * @property {number} deadline Frames the walk has to complete a pass before it is forced.
+ * @property {number} deadline Milliseconds the walk has to complete a pass before it is forced.
  * @property {number} used Milliseconds the walk has spent this frame.
- * @property {number} waited Frames since the walk last completed a pass.
+ * @property {number} passStart When the walk's current pass began, in `performance.now()` milliseconds.
+ * @property {CjsBlueTraversalWalk} walk The walk of the root it is on, resumed frame to frame.
+ * @property {?Array<object>} pass The roots of the current pass, or null between passes.
+ * @property {number} index The current pass's root being walked.
+ * @property {boolean} started Whether `walk` has started on that root.
  */
 
 /**
@@ -37,7 +43,7 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
  * share a time allowance whose
  * initial value is `max(0, walks' slices - overrun so far this frame)`. Each walk can spend up to its remaining
  * slice from the shared balance. A whole walk runs when the root's last walk
- * cost, kept in the root's `__cjs`, fits; a resumable one while anything is left. A walk that has had `deadline`
+ * cost, kept in the root's `__cjs`, fits; a resumable one while anything is left. A walk whose pass has run `deadline`
  * frames without completing a pass is forced until it completes one.
  *
  * Modelled on: BlueOS::PumpOSInternal (blue/src/BlueOS.cpp:647-779)
@@ -73,6 +79,12 @@ export class CjsBlueScheduler
    * @type {number}
    */
   _walkSlice = 0;
+
+  /**
+   * When this frame began, in `performance.now()` milliseconds.
+   * @type {number}
+   */
+  _now = 0;
 
   /**
    * Milliseconds the walks have spent this frame.
@@ -116,28 +128,36 @@ export class CjsBlueScheduler
   }
 
   /**
-   * Adds a walk with its slice of the scheduler's time and its deadline.
+   * Adds a walk with its roots, its slice of the scheduler's time and its deadline; `RunWalks` runs it each frame.
    *
    * @param {CjsBlueWalkPlan} plan The walk's plan, such as the claims walk's.
    * @param {number} slice Its slice in milliseconds.
-   * @param {number} deadline Frames it has to complete a pass; from the next one it is forced.
+   * @param {Iterable<object>} roots The roots each pass walks, such as the scene list.
+   * @param {number} deadline Milliseconds it has to complete a pass, after which it is forced: a time, not frames,
+   *   so a low frame rate cannot stretch a pass past the window it serves.
    * @returns {void}
    */
-  AddWalk(plan, slice, deadline)
+  AddWalk(plan, roots, slice, deadline)
   {
-    this._walks.push({
+    const entry = {
       plan,
+      roots,
       slice,
       deadline,
       used: 0,
-      waited: 0
-    });
-    this._walkSlice += slice;
+      passStart: performance.now(),
+      walk: new CjsBlueTraversalWalk(),
+      pass: null,
+      index: 0,
+      started: false
+    };
+    this._walks.push(entry);
+    return entry;
   }
 
   /**
    * Starts a frame: no overrun yet, each manager's slice written to its budget member, and each walk's time
-   * renewed and one more frame on its wait. Blue's Tick calls it first, before the OS pump.
+   * renewed; the walks' allowance is their slices together. Blue's Tick calls it first, before the OS pump.
    *
    * @returns {void}
    */
@@ -152,11 +172,13 @@ export class CjsBlueScheduler
       entry.manager[entry.member] = entry.slice / entry.unit;
     }
 
+    this._now = performance.now();
+    this._walkSlice = 0;
     for (let i = 0; i < this._walks.length; i++)
     {
       const walk = this._walks[i];
       walk.used = 0;
-      walk.waited++;
+      this._walkSlice += walk.slice;
     }
   }
 
@@ -189,7 +211,7 @@ export class CjsBlueScheduler
   GetWalkTime(plan, root)
   {
     const walk = this._GetWalk(plan);
-    if (walk.waited > walk.deadline) return Infinity;
+    if (this._now - walk.passStart > walk.deadline) return Infinity;
 
     const left = Math.max(0, Math.min(walk.slice - walk.used, this._walkSlice - this._overrun - this._walkUsed));
     if (left === 0 || plan.resumable) return left;
@@ -232,7 +254,51 @@ export class CjsBlueScheduler
    */
   EndPass(plan)
   {
-    this._GetWalk(plan).waited = 0;
+    this._GetWalk(plan).passStart = this._now;
+  }
+
+  /**
+   * Runs each added walk within its time this frame, resuming where it stopped: root by root through the pass's
+   * roots, each root's walk taking what `GetWalkTime` allows and recording what it used. A pass reads its roots when
+   * it begins and ends with `EndPass` after its last root. Blue's Tick calls it after the OS pump.
+   * @returns {void}
+   */
+  RunWalks()
+  {
+    for (let i = 0; i < this._walks.length; i++)
+    {
+      const entry = this._walks[i];
+      if (entry.pass === null)
+      {
+        entry.pass = Array.from(entry.roots);
+        entry.index = 0;
+      }
+
+      while (entry.index < entry.pass.length)
+      {
+        const root = entry.pass[entry.index];
+        const budget = this.GetWalkTime(entry.plan, root);
+        if (budget === 0) break;
+
+        if (!entry.started) entry.walk.Start(root, entry.plan);
+        entry.started = true;
+        const start = performance.now();
+        const ended = entry.walk.Run(budget);
+        const used = performance.now() - start;
+        if (entry.plan.resumable) this.RecordWalkPart(entry.plan, used);
+        else this.RecordWalk(entry.plan, root, used);
+        if (!ended) break;
+
+        entry.started = false;
+        entry.index++;
+      }
+
+      if (entry.index === entry.pass.length)
+      {
+        this.EndPass(entry.plan);
+        entry.pass = null;
+      }
+    }
   }
 
   /**

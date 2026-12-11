@@ -96,7 +96,7 @@ export class CjsBlue
   }
 
   /**
-   * One frame: the scheduler's frame start, the OS pump, then the desMan. The traversal has no per-frame work.
+   * One frame: the scheduler's frame start, the OS pump, the scheduler's walks, then the desMan.
    * @adapted Carbon's pump calls BeClasses->ProcessPendingDeletes() after TickTickers (BlueOS.cpp:731, :763); here the library tick calls it after the pump.
    * @returns {void}
    */
@@ -104,6 +104,7 @@ export class CjsBlue
   {
     this.scheduler.Tick();
     this.os.PumpOS();
+    this.scheduler.RunWalks();
     this.desMan.Tick();
   }
 

@@ -190,6 +190,12 @@ blue.scheduler.traversal = blue.traversal;
 // step 7). Carbon's default is 1 ms (BlueClasses.cpp:241).
 registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes", 1, 1), "slice",
   { name: "desManMaxTimeForPendingDeletes", category: SettingCategory.RESOURCES }, false);
+
+// resMan's job: the hidden keep-alive walk over the scenes, a slice a frame, a whole pass within half the purge window
+// (scheduler page step 8). Its slice is the scheduler's setting.
+registerSetting(blue.scheduler.AddWalk(blue.traversal.keepAliveHiddenPlan, blue.scenes, 1,
+  blue.resMan.autoPurgeMaxIdleMilliseconds / 2), "slice",
+{ name: "resManKeepAliveSlice", category: SettingCategory.RESOURCES }, false);
 export * from "./interfaces/Tr2DebugColor.js";
 export * from "./interfaces/Tr2DebugObjectReference.js";
 export * from "./interfaces/ITr2DebugRenderer2.js";
