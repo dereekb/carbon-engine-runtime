@@ -48,9 +48,10 @@ export function sfxContainerEdges(source)
  * @param {Map<number,object>} entries Typed entry, NodeBase and parsed node facts.
  * @param {Set<number>} playable IDs reachable through the selected Play roots.
  * @param {number[]} roots Ordered Play root IDs.
+ * @param {Map<number,object>} [parameters] Authored STMG definitions collected by the post owner.
  * @returns {object} Plain normalized nodes keyed by HIRC identity.
  */
-export function createBankSfxNodes(entries, playable, roots)
+export function createBankSfxNodes(entries, playable, roots, parameters = new Map())
 {
     const nodes = {};
     const nearestParents = new Map();
@@ -87,6 +88,10 @@ export function createBankSfxNodes(entries, playable, roots)
             const bus = trace.find(value=>value.nodeBase.overrideBusId)?.nodeBase.overrideBusId;
             if (bus) Object.assign(node,{outputBusId:String(bus),busPathIds:[String(bus)]});
         }
+        else if (entry.type === 9)
+        {
+            node = createBankLayerNode(id, source, parameters);
+        }
         else if (entry.type === 6)
         {
             node = createBankSwitchNode(id, source, nodes);
@@ -117,7 +122,7 @@ export function createBankSfxNodes(entries, playable, roots)
     {
         const source = entries.get(id).node;
         const type = entries.get(id).entry.type;
-        if (type !== 5 && type !== 6) continue;
+        if (type !== 5 && type !== 6 && type !== 9) continue;
         const children = type === 6
             ? [...source.children, ...source.assignments.flatMap(value => value.childIds)]
             : source.children;
@@ -131,7 +136,7 @@ export function createBankSfxNodes(entries, playable, roots)
 }
 
 /**
- * Refuses processing not realized by the bounded static bank route.
+ * Refuses NodeBase processing not realized by the bounded bank route.
  * @param {number} id HIRC identity for diagnostics.
  * @param {object} base Parsed NodeBase.
  * @param {number} type HIRC type.
@@ -233,4 +238,47 @@ function createBankSwitchNode(id, source, nodes)
         cases,
         default: defaultChild ?? aggregate([], `switch:${id}:default`),
     };
+}
+
+/**
+ * Projects step Layer associations onto child edges, retaining authored defaults as data.
+ * @param {number} id Authored Layer identity.
+ * @param {object} source Plain parsed Layer facts.
+ * @param {Map<number,object>} parameters Required authored STMG definitions.
+ * @returns {object} Existing parallel/blend node with edge-local gain curves.
+ */
+function createBankLayerNode(id, source, parameters)
+{
+    if (!source || source.continuousValidation
+        || source.layers.some(layer => layer.initialRtpcs.length || layer.controlType !== 0))
+        throw new Error(`Unsupported loaded bank Layer ${id}`);
+    const children = source.children.map(child => ({ nodeId: String(child) }));
+    let curveCount = 0;
+    for (const layer of source.layers)
+    {
+        for (const association of layer.associations)
+        {
+            const child = children.find(value => value.nodeId === String(association.childId));
+            if (!child) throw new Error(`Invalid loaded bank Layer child ${association.childId}`);
+            if (!association.points.length) continue;
+            const parameter = parameters.get(layer.controlId);
+            if (!parameter || !Number.isFinite(parameter.defaultValue)
+                || parameter.rampType !== 0 || parameter.rampUp !== 0
+                || parameter.rampDown !== 0 || parameter.builtInParameter !== 0)
+                throw new Error(`Unsupported or missing loaded bank parameter ${layer.controlId}`);
+            const points = association.points.map((point, index, all) =>
+            {
+                if (!Number.isFinite(point.from) || !Number.isFinite(point.to)
+                    || point.to < 0 || point.to > 1
+                    || !Number.isInteger(point.interpolation) || point.interpolation < 0 || point.interpolation > 9
+                    || (index > 0 && all[index - 1].from > point.from))
+                    throw new Error(`Invalid loaded bank Layer curve ${id}`);
+                return { x: point.from, gain: point.to, interpolation: point.interpolation };
+            });
+            (child.gainCurves ??= []).push({rtpc:String(layer.controlId),scope:"object",
+                defaultValue:parameter.defaultValue,points});
+            curveCount++;
+        }
+    }
+    return { type: curveCount ? "blend" : "parallel", children };
 }

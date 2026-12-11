@@ -531,3 +531,216 @@ test("normal multi-child Switch PostEvent finishes after both realized sources",
     assert.equal(finished,0);ctx.sources[0].onended();assert.equal(finished,0);assert.equal(backend._playing.has(id),true);
     ctx.sources[1].onended();assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
 });
+
+
+const LAYER_PARAMETER=wwiseIdFromName("layer_blend");
+function layer({children=[20,21],controlId=LAYER_PARAMETER,controlType=0,continuous=false,
+    associations=[[20,[[0,1,4],[1,0,4]]],[21,[[0,0,4],[1,1,4]]]],props=[],initial=[]}={})
+{
+    return [...base({props}),...u32(children.length),...children.flatMap(u32),...u32(1),...u32(700),
+        ...u16(initial.length),...initial.flat(),...u32(controlId),controlType,...u32(associations.length),
+        ...associations.flatMap(([id,points])=>[...u32(id),...u32(points.length),...points.flatMap(([x,y,i])=>[...f32(x),...f32(y),...u32(i)])]),
+        continuous?1:0];
+}
+function layerSettings(rows=[{id:LAYER_PARAMETER,defaultValue:0.25}])
+{
+    return chunk("STMG",[0,0,...f32(-96),0,0,0,0,...u32(0),...u32(0),...u32(rows.length),
+        ...rows.flatMap(row=>[...u32(row.id),...f32(row.defaultValue),...u32(row.rampType??0),
+            ...f32(row.rampUp??0),...f32(row.rampDown??0),row.builtInParameter??0]),...u32(0)]);
+}
+function layerFiles(options={},rows=undefined)
+{
+    const bodies=files();
+    bodies["/audio/container.bnk"]=bank([entry(9,30,layer(options))]);
+    bodies["/audio/settings.bnk"]=Uint8Array.from([...header,...layerSettings(rows)]);
+    return bodies;
+}
+async function layerSettle(backend,id)
+{
+    for(let n=0;n<40;n++){
+        await blue.resMan.Wait();await new Promise(r=>setImmediate(r));
+        const record=backend._playing.get(id);if(!record||record.loaded)return record;
+    }assert.fail("Layer post did not settle");
+}
+const layerPost=(backend,obj=7)=>backend.PostEvent(10,obj,0,{EventFinishedCallback(){}},"layer");
+test("Layer normal banks use authored default and live object/global gain without a bus",async t=>
+{
+    const {backend,ctx,load,calls}=await fixture(t,{bodies:layerFiles()});await load("Settings.bnk");
+    const record=await layerSettle(backend,layerPost(backend));
+    assert.ok(record?.loaded);assert.equal(record.voices.length,2);assert.equal(ctx.sources.length,2);
+    assert.equal(record.voices[0].gain.gain.value,0.75);assert.equal(record.voices[1].gain.gain.value,0.25);
+    assert.equal(backend._globalRtpcValues.size,0);assert.equal(backend._objectRtpcValues.size,0);
+    const before=calls.length;
+    backend.SetGlobalRTPCValue("layer_blend",1);
+    assert.equal(record.voices[0].gain.gain.value,0);assert.equal(record.voices[1].gain.gain.value,1);
+    backend.SetRTPCValue(String(LAYER_PARAMETER),0,7);
+    assert.equal(record.voices[0].gain.gain.value,1);assert.equal(record.voices[1].gain.gain.value,0);
+    backend.SetRTPCValue("layer_blend",0.5,7);
+    assert.equal(record.voices[0].gain.gain.value,0.5);assert.equal(record.voices[1].gain.gain.value,0.5);
+    assert.equal(calls.length,before);assert.equal(ctx.sources.length,2);
+});
+test("Layer rejects duplicate STMG rows in one bank before selection",async t=>
+{
+    const rows=[{id:LAYER_PARAMETER,defaultValue:0.25},{id:LAYER_PARAMETER,defaultValue:0.75}];
+    const {plan,load,backend}=await fixture(t,{bodies:layerFiles({},rows)});await load("Settings.bnk");
+    assert.throws(()=>plan(),/Ambiguous loaded bank settings/u);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+
+function layerBus(parameter=LAYER_PARAMETER)
+{
+    return [...u32(0),...u32(0),0,0,0,...u32(0),0,...u16(0),...u32(0),0,
+        ...u32(0),...f32(0),...u32(0),0,0,...u16(1),...u32(parameter),0,2,4,...u32(400),2,...u16(2),
+        ...f32(0),...f32(-1),...u32(4),...f32(1),...f32(0),...u32(4),0,0];
+}
+for(const duplicate of [false,true])
+test(`existing bus default lookup ${duplicate?"rejects duplicate rows":"retains valid authored default"}`,async t=>
+{
+    const bodies=files();
+    const rows=[{id:LAYER_PARAMETER,defaultValue:0.5}];
+    if(duplicate)rows.push({id:LAYER_PARAMETER,defaultValue:0.75});
+    bodies["/audio/init.bnk"]=Uint8Array.from([...bank([entry(8,500,layerBus())]),...layerSettings(rows)]);
+    bodies["/audio/container.bnk"]=bank([entry(5,30,[...base({bus:500}),...step().slice(base().length)])]);
+    const {plan,system,backend}=await fixture(t,{bodies,useSystem:true});
+    if(duplicate){
+        assert.throws(()=>plan(),/Ambiguous loaded bank settings/u);
+        assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+        assert.equal(system._busMixer._buses.size,0);
+    }else{
+        assert.ok(plan().selections[0].descriptor.busGraphRoute);
+        assert.ok(Math.abs(system._busMixer._buses.get("500").busGain.gain.value-0.5)<1e-6);
+        assert.equal(backend._globalRtpcValues.size,0);
+    }
+});
+
+
+test("Layer late child registration preserves parsed parent and named prewrites",async t=>
+{
+    const {backend,load,plan,calls}=await fixture(t,{bodies:layerFiles(),loadMedia:false});await load("Settings.bnk");
+    const parent=backend._bankObjects.get("container.bnk");
+    assert.ok(parent.sfxNodes.has(30));assert.throws(()=>plan(),/Missing loaded bank object 20/u);
+    const before=calls.filter(value=>value.path==="/audio/container.bnk").length;
+    backend.SetGlobalRTPCValue("layer_blend",0.8);backend.SetRTPCValue("layer_blend",0.4,7);
+    await load("Media.bnk");
+    assert.equal(backend._bankObjects.get("container.bnk"),parent);
+    assert.equal(calls.filter(value=>value.path==="/audio/container.bnk").length,before);
+    const record=await layerSettle(backend,layerPost(backend));
+    assert.ok(Math.abs(record.voices[0].gain.gain.value-0.6)<1e-10);
+    assert.equal(record.voices[1].gain.gain.value,0.4);
+});
+test("Layer decode retains original selection controls and responds to pending updates",async t=>
+{
+    const {backend,ctx,load}=await fixture(t,{bodies:layerFiles()});await load("Settings.bnk");
+    let release;const gate=new Promise(resolve=>{release=resolve;});t.after(()=>release());let decoded=0;
+    ctx.decodeAudioData=async()=>{decoded++;await gate;return {duration:1,sampleRate:48000,numberOfChannels:1};};
+    const id=layerPost(backend);
+    for(let n=0;n<40&&decoded<2;n++){await blue.resMan.Wait();await new Promise(r=>setImmediate(r));}
+    assert.equal(decoded,2);assert.equal(ctx.sources.length,0);
+    backend.SetRTPCValue("layer_blend",0.9,7);release();
+    const record=await layerSettle(backend,id);
+    assert.ok(Math.abs(record.voices[0].gain.gain.value-0.1)<1e-10);
+    assert.equal(record.voices[1].gain.gain.value,0.9);assert.equal(decoded,2);
+});
+test("Layer simultaneous objects and later working graphs retain independent live curves",async t=>
+{
+    const {backend,load,plan,ctx}=await fixture(t,{bodies:layerFiles()});await load("Settings.bnk");
+    backend.RegisterGameObj(8);backend.SetRTPCValue(LAYER_PARAMETER,0.2,7);backend.SetRTPCValue("layer_blend",0.7,8);
+    const a=await layerSettle(backend,layerPost(backend,7)),b=await layerSettle(backend,layerPost(backend,8));
+    await load("Other.bnk");assert.equal(plan(12).selections.length,1);
+    backend.SetRTPCValue("layer_blend",0.3,7);
+    assert.equal(a.voices[1].gain.gain.value,0.3);assert.equal(b.voices[1].gain.gain.value,0.7);
+    assert.equal(ctx.sources.length,4);
+});
+test("Layer physical voices retain retired object value during object ID reuse",async t=>
+{
+    const {backend,load,ctx}=await fixture(t,{bodies:layerFiles()});await load("Settings.bnk");
+    backend.SetRTPCValue("layer_blend",0.4,7);
+    const a=await layerSettle(backend,layerPost(backend));
+    backend.UnregisterGameObj(7);backend.RegisterGameObj(7);backend.SetRTPCValue(LAYER_PARAMETER,0.8,7);
+    const b=await layerSettle(backend,layerPost(backend));backend.SetGlobalRTPCValue("layer_blend",0.9);
+    assert.equal(a.voices[1].gain.gain.value,0.4);assert.equal(b.voices[1].gain.gain.value,0.8);
+    assert.equal(ctx.sources.length,4);assert.ok(ctx.sources.every(source=>source.stops===0));
+});
+for(const dependency of ["Settings.bnk","Container.bnk","Media.bnk"])
+test(`Layer pending ${dependency} replacement rejects old plan while active voices keep data`,async t=>
+{
+    const {backend,plan,load,ctx}=await fixture(t,{bodies:layerFiles()});await load("Settings.bnk");
+    const active=await layerSettle(backend,layerPost(backend));const selected=plan();
+    backend.UnloadBank(dependency);await load(dependency);
+    await assert.rejects(backend._LoadBankEvent(10,new AbortController().signal,selected),/registration changed/u);
+    backend.SetRTPCValue("layer_blend",0.6,7);
+    assert.equal(active.voices[1].gain.gain.value,0.6);assert.equal(ctx.sources.length,2);
+    assert.ok(ctx.sources.every(source=>source.stops===0));
+});
+for(const [label,options,rows,pattern] of [
+    ["missing default",{},[],/Missing loaded bank settings/u],
+    ["ramp",{},[{id:LAYER_PARAMETER,defaultValue:0.5,rampType:1}],/Unsupported or missing loaded bank parameter/u],
+    ["built in",{},[{id:LAYER_PARAMETER,defaultValue:0.5,builtInParameter:1}],/Unsupported or missing loaded bank parameter/u],
+    ["control type",{controlType:1},undefined,/Unsupported loaded bank Layer/u],
+    ["Continuous",{continuous:true},undefined,/Unsupported loaded bank Layer/u],
+    ["InitialRTPC",{initial:[[...u32(LAYER_PARAMETER),0,2,0,...u32(800),0,...u16(0)]]},undefined,/Unsupported loaded bank Layer/u],
+    ["unordered curve",{associations:[[20,[[1,0,4],[0,1,4]]]]},undefined,/Invalid loaded bank Layer curve/u],
+    ["gain outside range",{associations:[[20,[[0,0,4],[1,2,4]]]]},undefined,/Invalid loaded bank Layer curve/u],
+])
+test(`Layer ${label} refuses before consuming sibling sequence or installing graph`,async t=>
+{
+    const {backend,plan,load}=await fixture(t,{bodies:layerFiles(options,rows)});await load("Settings.bnk");
+    const previous=backend._bankSfxGraph.nodes;
+    assert.throws(()=>plan(),pattern);
+    assert.equal(backend._bankSfxGraph.nodes,previous);assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+test("Layer definition in two loaded banks is ambiguous",async t=>
+{
+    const bodies=layerFiles();bodies["/audio/duplicate.bnk"]=bodies["/audio/settings.bnk"];
+    const {plan,load}=await fixture(t,{bodies});await load("Settings.bnk");await load("Duplicate.bnk");
+    assert.throws(()=>plan(),/Ambiguous loaded bank settings/u);
+});
+test("Layer empty associations remain ordinary parallel without authored parameter data",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:layerFiles({associations:[[20,[]]]},[])});
+    const record=await layerSettle(backend,layerPost(backend));
+    assert.equal(record.voices.length,2);assert.ok(record.voices.every(voice=>voice.gain.gain.value===1));
+    assert.equal(ctx.sources.length,2);
+});
+test("Layer edge gain does not leak into direct sibling and preserves hierarchy once",async t=>
+{
+    const bodies=layerFiles({props:[[0,-6],[1,300]]});
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{props:[[0,-6],[1,300]]})),
+        entry(2,21,sound(201))],[200,201]);
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[2,...u32(11),...u32(13)]),
+        entry(3,11,[3,4,...u32(20),0,0,0,4,...u32(0),...u32(0)]),
+        entry(3,13,[3,4,...u32(30),0,0,0,4,...u32(0),...u32(0)])]);
+    const {backend,plan,load}=await fixture(t,{bodies});await load("Settings.bnk");
+    const selected=plan();const direct=selected.selections[0].descriptor;
+    assert.deepEqual(direct,{delayMs:0,fadeInMs:0,fadeCurve:4,spatial:false,gain:10**(-6/20),playbackRate:2**(300/1200)});
+    const leaf=selected.selections[1].leaf;assert.equal(leaf.actionIndex,1);
+    const record=await layerSettle(backend,layerPost(backend));
+    assert.equal(record.voices.length,3);
+    assert.ok(Math.abs(record.voices[1].gain.gain.value-0.75*10**(-12/20))<1e-10);
+    assert.ok(Math.abs(record.voices[1].playbackRate-2**(600/1200))<1e-10);
+    backend.SetRTPCValue("layer_blend",1,7);
+    assert.ok(Math.abs(record.voices[0].gain.gain.value-10**(-6/20))<1e-10);
+    assert.equal(record.voices[1].gain.gain.value,0);
+});
+test("Layer qualified physical route survives descriptor projection without double bus gain",async t=>
+{
+    const bodies=layerFiles({props:[[0,-6]]});
+    bodies["/audio/init.bnk"]=Uint8Array.from([...bank([entry(8,500,layerBus())]),...layerSettings([{id:LAYER_PARAMETER,defaultValue:0.5}])]);
+    bodies["/audio/container.bnk"]=bank([entry(9,30,[...base({bus:500,props:[[0,-6]]}),...layer().slice(base().length)])]);
+    const {backend,system}=await fixture(t,{bodies,useSystem:true});
+    const record=await layerSettle(backend,layerPost(backend));
+    assert.equal(record.voices.length,2);
+    for(const voice of record.voices){
+        assert.ok(voice.busGraphRoute);assert.equal(voice.sharedBusFaders,true);
+        assert.ok(Math.abs(voice.gain.gain.value-0.5*10**(-6/20))<1e-10);
+    }
+    assert.ok(Math.abs(system._busMixer._buses.get("500").busGain.gain.value-0.5)<1e-6);
+});
+
+test("Layer preserves existing non-decreasing gain-curve x contract",async t=>
+{
+    const {plan,load}=await fixture(t,{bodies:layerFiles({associations:[[20,[[0,0,4],[0.5,0.4,4],[0.5,0.6,4],[1,1,4]]]]})});
+    await load("Settings.bnk");
+    const selected=plan().selections[0];
+    assert.deepEqual(selected.leaf.gainCurves[0].points.map(point=>point.x),[0,0.5,0.5,1]);
+});

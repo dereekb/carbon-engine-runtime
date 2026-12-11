@@ -11425,7 +11425,7 @@ test("SFX spatial projection resolves inherited and mixed playable leaves", () =
                     id: 202,
                     payload: concatBytes(
                         nodeBasePayload(),
-                        layerPayload([ 200, 201 ]),
+                        layerPayload([ 200, 201 ], false, null),
                     ),
                 },
                 {
@@ -12094,7 +12094,7 @@ function switchPayload({
     return writer.bytes();
 }
 
-function layerPayload(children, continuousValidation = false)
+function layerPayload(children, continuousValidation = false, nodeBase = nodeBasePayload())
 {
     const bytes = new Uint8Array(9 + children.length * 4);
     const view = new DataView(bytes.buffer);
@@ -12109,7 +12109,7 @@ function layerPayload(children, continuousValidation = false)
         8 + children.length * 4,
         continuousValidation ? 1 : 0,
     );
-    return bytes;
+    return concatBytes(nodeBase ?? new Uint8Array(), bytes);
 }
 
 function trackedLayerPayload({
@@ -12118,9 +12118,11 @@ function trackedLayerPayload({
     associations,
     rtpcs = [],
     continuousValidation = false,
+    nodeBase = nodeBasePayload(),
 })
 {
     const writer = new TestWriter()
+        .append(nodeBase)
         .u32(children.length);
 
     for (const child of children)

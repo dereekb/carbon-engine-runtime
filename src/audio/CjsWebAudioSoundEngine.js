@@ -1,3 +1,4 @@
+import { buildSfxVoiceDescriptors } from "./internal/sfxVoiceDescriptors.js";
 import { CjsSfxEngine } from "./CjsSfxEngine.js";
 import { createBankSfxNodes, createDirectBankSoundDescriptor } from "./internal/bankSfxProjection.js";
 import { createBankBusProjection, bankStateTransitions } from "./internal/bankBusProjection.js";
@@ -1978,7 +1979,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Captures a complete Play closure before resolving step containers through the existing selector.
-     * @adapted This bounded typed-bank route supports static Sound and step Random/Sequence/Switch nodes with qualified root buses; other processing is refused.
+     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
      * @param {number} eventID Typed event ID.
      * @param {object} [controls] Existing posting-object controls.
      * @returns {object} Voice selections and the exact bank registrations they depend on.
@@ -1988,6 +1989,23 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         const banks = new Map();
         const buses = new Map();
         const settings = {rtpcParameters:[],stateGroups:[]};
+        const setting = (field, id) =>
+        {
+            let found = null;
+            for (const [name, bank] of this._bankObjects)
+            {
+                for (const row of bank.globalSettings?.[field] ?? [])
+                {
+                    if (row.id !== id) continue;
+                    if (found !== null) throw new Error(`Ambiguous loaded bank settings ${id}`);
+                    found = row;
+                    banks.set(name, bank);
+                }
+            }
+            if (found === null) throw new Error(`Missing loaded bank settings ${id}`);
+            if (!settings[field].includes(found)) settings[field].push(found);
+            return found;
+        };
         const object = id =>
         {
             const bank = this._FindBankRecord(id);
@@ -2005,7 +2023,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             if (!entries.has(id))
             {
                 const {bank,entry} = object(id);
-                if (![2,5,6,7].includes(entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
+                if (![2,5,6,7,9].includes(entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
                 entries.set(id,{entry,base:bank.nodeBases?.get(id),node:bank.sfxNodes?.get(id)});
             }
             return entries.get(id);
@@ -2016,7 +2034,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             if (playable.has(id)) return;
             active.add(id);
             const value = fact(id);
-            if (![2,5,6].includes(value.entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
+            if (![2,5,6,9].includes(value.entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
             const ancestry = new Set();
             let current = id;
             while (current)
@@ -2027,7 +2045,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 if (!ancestor.base) throw new Error(`Missing loaded bank NodeBase ${current}`);
                 current = ancestor.base.directParentId;
             }
-            if (value.entry.type === 5 || value.entry.type === 6)
+            if (value.entry.type === 5 || value.entry.type === 6 || value.entry.type === 9)
             {
                 if (!value.node) throw new Error(`Invalid loaded bank container ${id}`);
                 for (const child of value.node.children) visit(child);
@@ -2057,7 +2075,18 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return {nodeId:String(entry.targetId),delayMs:action.delayTimeMs??0,
                 fadeInMs:action.transitionTimeMs??0,fadeCurve:action.fadeCurve};
         });
-        const nodes = createBankSfxNodes(entries,playable,roots.map(root=>Number(root.nodeId)));
+        const parameters = new Map();
+        for (const id of playable)
+        {
+            const {entry, node} = entries.get(id);
+            if (entry.type !== 9) continue;
+            for (const layer of node.layers)
+            {
+                if (layer.associations.some(value => value.points.length) && !parameters.has(layer.controlId))
+                    parameters.set(layer.controlId, setting("rtpcParameters", layer.controlId));
+            }
+        }
+        const nodes = createBankSfxNodes(entries,playable,roots.map(root=>Number(root.nodeId)),parameters);
         const selections = Object.entries(nodes).filter(([,node])=>node.type==="sound").map(([id,node])=>
         {
             const sound = entries.get(Number(id)).entry;
@@ -2085,16 +2114,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 {
                     for (const required of ids)
                     {
-                        let found = null;
-                        for (const [name,bank] of this._bankObjects)
-                        {
-                            const row = bank.globalSettings?.[field].find(value=>value.id===required);
-                            if (!row) continue;
-                            if (found !== null) throw new Error(`Ambiguous loaded bank settings ${required}`);
-                            found = row; banks.set(name,bank);
-                        }
-                        if (found === null) throw new Error(`Missing loaded bank settings ${required}`);
-                        if (!settings[field].includes(found)) settings[field].push(found);
+                        setting(field, required);
                     }
                 }
             }
@@ -2148,6 +2168,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 // actual event index without copying its authored-pitch identity.
                 selection.actionIndex = actionIndex;
                 const source = selections.find(value=>value.nodeId===selection.busRouteNodeId);
+                if (selection.gainCurves.length)
+                    return {resource:source.resource,mediaID:source.mediaID,descriptor:source.descriptor,leaf:selection};
                 const descriptor = {...source.descriptor,
                     actionIndex:selection.actionIndex,matchIds:selection.matchIds,spatial:selection.spatial,
                     gain:this._bankSfxEngine.EvaluateGain(selection,controls,0),
@@ -2160,7 +2182,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return {resource:source.resource,mediaID:source.mediaID,descriptor};
             });
         });
-        return { selections:voices, banks };
+        return { selections:voices, banks, controls };
     }
 
     /**
@@ -2192,6 +2214,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             current();
             const buffer = await decodeAudioBuffer(this._context, bytes, member.GetAudioInfo().type);
             current();
+            if (selection.leaf)
+            {
+                const [descriptor] = buildSfxVoiceDescriptors([selection.leaf], [buffer],
+                    this._bankSfxEngine, plan.controls, selection.leaf.spatial ?? false);
+                return { ...descriptor, ...selection.descriptor };
+            }
             return { ...selection.descriptor, buffer };
         }));
         current();
@@ -3575,9 +3603,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return EvaluateRtpcTransition(transition, at);
         }
-        return scope === "global"
-            ? this._globalRtpcValues.get(FindControlKey(this._globalRtpcValues, name))
-            : this._objectRtpcValues.get(gameObjID)?.get(name);
+        const values = scope === "global" ? this._globalRtpcValues : this._objectRtpcValues.get(gameObjID);
+        return values?.get(FindControlKey(values, name));
     }
 
     /** Advances affected SFX voice transport before an RTPC mutation. */
@@ -3652,12 +3679,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return [ ...boundaries ].sort((left, right) => left - right);
     }
 
-    /** Creates the stable map key for one scoped RTPC transition. */
+    /** Creates one scoped semantic Wwise identity for RTPC cancellation and interruption. */
     _RtpcTransitionKey(scope, name, gameObjID = "")
     {
         return scope === "global"
             ? `g\0${wwiseControlId(name)}`
-            : `o\0${String(gameObjID)}\0${name}`;
+            : `o\0${String(gameObjID)}\0${wwiseControlId(name)}`;
     }
 
     /** Cancels one active scoped RTPC transition. */
@@ -3691,7 +3718,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : this._WriteObjectRtpcValue(name, value, gameObjID);
     }
 
-    /** Stores one object RTPC value and refreshes affected realization. */
+    /** Stores one semantic object RTPC value, retaining held spelling and forwarding the caller spelling. */
     _WriteObjectRtpcValue(name, value, gameObjID)
     {
         let values = this._objectRtpcValues.get(gameObjID);
@@ -3701,7 +3728,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             values = new Map();
             this._objectRtpcValues.set(gameObjID, values);
         }
-        values.set(name, value);
+        values.set(FindControlKey(values, name), value);
         this._RefreshSfxControls(gameObjID);
         const nodes = this._emitterNodes.get(gameObjID) ?? null;
 
@@ -8463,11 +8490,13 @@ function EvaluateRtpcTransition(transition, at)
 
 function ReadRetiredRtpcValue(nodes, name, at)
 {
-    const transition = nodes.retiredRtpcTransitions?.get(name);
+    const transitions = nodes.retiredRtpcTransitions;
+    const values = nodes.retiredRtpcValues;
+    const transition = transitions?.get(FindControlKey(transitions, name));
 
     return transition
         ? EvaluateRtpcTransition(transition, at)
-        : nodes.retiredRtpcValues?.get(name);
+        : values?.get(FindControlKey(values, name));
 }
 
 function ApplyVoiceFilter(

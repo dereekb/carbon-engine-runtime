@@ -17,7 +17,6 @@ import {
 } from "./nodeBase.js";
 
 const SUPPORTED_VERSION = WWISE_NODE_BASE_VERSION;
-const SFX_CHILD_TYPES = new Set([ 2, 5, 6, 7, 9 ]);
 const TYPE_NAMES = Object.freeze({
     2: "sound",
     5: "random-sequence-container",
@@ -65,7 +64,6 @@ export function parseSfxSwitch(
  * Decodes one v150 HIRC 9 Layer payload without lowering curve semantics.
  *
  * @param {Uint8Array} payload Entry payload view from `inspect()`.
- * @param {Map<number, object|number>|Iterable<number|{id: number, type: number}>} knownObjects Objects of the related banks, by id, used to validate child identities.
  * @param {object} [options] Decode options.
  * @param {number} [options.bankVersion=150] Wwise bank generator version.
  * @returns {object|null} Typed node, or null when no unique exact-end anchor
@@ -73,13 +71,11 @@ export function parseSfxSwitch(
  */
 export function parseSfxLayer(
     payload,
-    knownObjects,
     { bankVersion = SUPPORTED_VERSION } = {},
 )
 {
     return FindLayer(
         payload,
-        NormalizeKnownObjects(knownObjects),
         bankVersion,
     ).node;
 }
@@ -250,7 +246,6 @@ export function sfxNodesFromBanks(inspections)
             {
                 result = FindLayer(
                     entry.payload,
-                    knownObjects,
                     version,
                 );
             }
@@ -773,15 +768,14 @@ function FindSwitch(payload, bankVersion)
  * Finds the unique exact Layer tail anchor and parses it.
  *
  * @param {Uint8Array} payload Entry payload.
- * @param {Map<number, object|number>} knownObjects Known objects by id.
  * @param {number} bankVersion Wwise bank generator version.
  * @returns {import("./helpers.js").BnkParseResult} The parse result.
  */
-function FindLayer(payload, knownObjects, bankVersion)
+function FindLayer(payload, bankVersion)
 {
-    return FindUnique(payload, bankVersion, (cursor) =>
+    const result = FindUnique(payload, bankVersion, (cursor) =>
     {
-        const children = ReadChildren(cursor, knownObjects);
+        const children = ReadChildIds(cursor);
         const childSet = new Set(children);
         const layerCount = BoundedCount(
             cursor.u32(),
@@ -867,28 +861,11 @@ function FindLayer(payload, knownObjects, bankVersion)
             continuousValidation: Boolean(continuousValidation),
         };
     });
-}
-
-/**
- * Reads a child id list whose ids must be known SFX objects.
- *
- * @param {SfxCursor} cursor Cursor at the child count.
- * @param {Map<number, object|number>} knownObjects Known objects by id.
- * @returns {number[]} The child ids.
- * @throws {RangeError} When a child is not a known SFX object.
- */
-function ReadChildren(cursor, knownObjects)
-{
-    const children = ReadChildIds(cursor);
-
-    for (const id of children)
+    if (result.node && !parseNodeBaseRange(payload, 0, result.anchor, { bankVersion }))
     {
-        if (!SFX_CHILD_TYPES.has(KnownType(knownObjects.get(id))))
-        {
-            throw new RangeError("invalid SFX child identity");
-        }
+        return { node: null, reason: "no exact NodeBase prefix" };
     }
-    return children;
+    return result;
 }
 
 /**
@@ -1013,44 +990,4 @@ function ParseExact(payload, bankVersion, parse)
                 : "invalid object",
         };
     }
-}
-
-/**
- * Converts known objects to a map by id; a bare number stands for a sound.
- *
- * @param {Map<number, object|number>|Iterable<number|{id: number}>|null|undefined} value Known objects.
- * @returns {Map<number, object|number>} Known objects by id.
- */
-function NormalizeKnownObjects(value)
-{
-    if (value instanceof Map)
-    {
-        return value;
-    }
-
-    const map = new Map();
-
-    for (const entry of value ?? [])
-    {
-        if (typeof entry === "number")
-        {
-            map.set(entry, { type: 2 });
-        }
-        else if (entry?.id !== undefined)
-        {
-            map.set(Number(entry.id) >>> 0, entry);
-        }
-    }
-    return map;
-}
-
-/**
- * Returns the HIRC type of a known object.
- *
- * @param {object|number|undefined} value Known object, or its type id.
- * @returns {number|undefined} The type id.
- */
-function KnownType(value)
-{
-    return typeof value === "number" ? value : value?.type;
 }

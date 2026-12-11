@@ -140,7 +140,7 @@ test("decodes v150 Switch assignments, empty cases, and parameters", () =>
 
 test("decodes v150 Layer tracks without lowering their curves", () =>
 {
-    const bytes = Prefix()
+    const bytes = NodeBase()
         .children(SOUND_A, SOUND_B)
         .u32(1)
         .u32(700)
@@ -158,7 +158,6 @@ test("decodes v150 Layer tracks without lowering their curves", () =>
         .bytes();
     const node = CjsBnkFormat.wwise.parseSfxLayer(
         bytes,
-        KNOWN,
         { bankVersion: 150 },
     );
 
@@ -175,9 +174,6 @@ test("decodes v150 Layer tracks without lowering their curves", () =>
 
 test("uses an exact NodeBase prefix to disambiguate SFX tail anchors", () =>
 {
-    const known = new Map([
-        [ 0, { type: 2 } ],
-    ]);
     const ambiguousTail = new Writer()
         .u32(1)
         .u32(0)
@@ -187,13 +183,11 @@ test("uses an exact NodeBase prefix to disambiguate SFX tail anchors", () =>
 
     assert.equal(CjsBnkFormat.wwise.parseSfxLayer(
         ambiguousTail,
-        known,
         { bankVersion: 150 },
     ), null);
 
     const parsed = CjsBnkFormat.wwise.parseSfxLayer(
         Concat(NodeBase().bytes(), ambiguousTail),
-        known,
         { bankVersion: 150 },
     );
 
@@ -900,4 +894,38 @@ test("type6 empty exact NodeBase disambiguates zero-rich tail and rejects traili
     assert.equal(read(payload).nodes.get(700)?.type,"switch");
     assert.equal(read(Concat(payload,Uint8Array.of(255))).nodes.has(700),false);
     assert.equal(read(payload.slice(0,-1)).nodes.has(700),false);
+});
+
+
+function LayerTail(prefix, children = [SOUND_A], association = SOUND_A)
+{
+    return prefix.children(...children).u32(1).u32(700).u16(0)
+        .u32(900).u8(0).u32(1).u32(association).u32(2)
+        .point(0,0,4).point(1,1,4).u8(0).bytes();
+}
+test("type9 retains structural child facts without loaded children", () =>
+{
+    const result=CjsBnkFormat.wwise.sfxNodesFromBanks({source:"layer.bnk",bankVersion:150,
+        hirc:[{type:9,id:700,payload:LayerTail(NodeBase())}]});
+    assert.deepEqual(result.nodes.get(700)?.children,[SOUND_A]);
+    assert.equal(result.nodeBases.get(700)?.directParentId,0);
+    assert.deepEqual(result.diagnostics.failed,[]);
+    assert.deepEqual(result.diagnostics.ambiguous,[]);
+});
+test("type9 rejects a sole Layer tail with malformed NodeBase", () =>
+{
+    const result=CjsBnkFormat.wwise.sfxNodesFromBanks({source:"layer.bnk",bankVersion:150,
+        hirc:[{type:9,id:700,payload:LayerTail(Prefix())},
+            {type:2,id:SOUND_A,payload:SoundPayload(NodeBase().bytes())}]});
+    assert.equal(result.nodes.has(700),false);
+});
+test("type9 exact end and association membership remain strict", () =>
+{
+    const valid=LayerTail(NodeBase());
+    for(const payload of [valid.slice(0,-1),Concat(valid,Uint8Array.of(255)),LayerTail(NodeBase(),[SOUND_A],SOUND_B)])
+    {
+        const result=CjsBnkFormat.wwise.sfxNodesFromBanks({source:"layer.bnk",bankVersion:150,
+            hirc:[{type:9,id:700,payload}]});
+        assert.equal(result.nodes.has(700),false);
+    }
 });

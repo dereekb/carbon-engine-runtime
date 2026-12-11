@@ -12430,3 +12430,55 @@ test("prepared Continuous Switch first write wakes an initially unset group",asy
     h.backend.SetSwitch(wwiseIdFromName("mode"),wwiseIdFromName("a"),1);await tick();assert.equal(wakes,1);
     assert.equal(h.context.sources.length,1);h.backend.Term();
 });
+
+
+for (const numericFirst of [false,true])
+test(`object RTPC aliases share one value and preserve adapter spelling (${numericFirst})`, t =>
+{
+  const applied=[];
+  const {backend}=Harness({applyRTPC:value=>applied.push(value)});t.after(()=>backend.Term());
+  const name="layer_blend",id=String(wwiseIdFromName(name));
+  const first=numericFirst?id:name,second=numericFirst?name:id;
+  backend.SetRTPCValue(first,0.25,1);
+  assert.equal(backend.GetRTPCValue(second,1),0.25);
+  backend.SetRTPCValue(second,0.75,1);
+  assert.equal(backend.GetRTPCValue(first,1),0.75);
+  assert.equal(backend._objectRtpcValues.get(1).size,1);
+  assert.equal([...backend._objectRtpcValues.get(1).keys()][0],first);
+  assert.equal(applied.at(-1).rtpcName,second);
+});
+test("object RTPC transition-only aliases interrupt reset and cancel one timeline",t=>
+{
+  const {backend,context}=Harness();t.after(()=>backend.Term());
+  const name="layer_blend",id=String(wwiseIdFromName(name));
+  const action=(rtpc,value,kind="set-game-parameter")=>({kind,scope:"game-object",rtpc,gameObjID:1,
+    emitterNodes:backend._emitterNodes.get(1),defaultValue:0,gameParameterValue:value,
+    actionTime:context.currentTime,transitionMs:1000,curve:4});
+  backend._ApplySfxGameParameter(action(name,1),0);
+  assert.equal(backend._objectRtpcValues.has(1),false);
+  context.currentTime=0.25;
+  assert.equal(backend.GetRTPCValue(id,1),0.25);
+  backend._ApplySfxGameParameter(action(id,0,"reset-game-parameter"),0.25);
+  assert.equal(backend._rtpcTransitions.size,1);
+  context.currentTime=0.75;
+  assert.equal(backend.GetRTPCValue(name,1),0.125);
+  backend.SetRTPCValue(name,0.6,1);
+  assert.equal(backend._rtpcTransitions.size,0);
+  assert.equal(backend.GetRTPCValue(id,1),0.6);
+});
+test("retired object RTPC aliases read their own snapshot and transition",t=>
+{
+  const {backend,context}=Harness();t.after(()=>backend.Term());
+  const name="layer_blend",id=String(wwiseIdFromName(name));
+  backend.SetRTPCValue(name,0.2,1);
+  const record={emitterNodes:backend._emitterNodes.get(1)};
+  // The normal active playing record retains its emitter generation.
+  backend._playing.set(999,{...record,sfx:true,voices:[],stopped:false});
+  backend._ApplySfxGameParameter({kind:"set-game-parameter",scope:"game-object",rtpc:name,gameObjID:1,
+    emitterNodes:record.emitterNodes,defaultValue:0,gameParameterValue:1,actionTime:0,transitionMs:1000,curve:4},0);
+  backend.UnregisterGameObj(1);backend.RegisterGameObj(1);backend.SetRTPCValue(id,0.9,1);
+  context.currentTime=0.5;
+  assert.ok(Math.abs(backend._ReadSfxObjectRtpc(record,1,id,0.5)-0.6)<1e-10);
+  assert.equal(backend.GetRTPCValue(name,1),0.9);
+  backend._playing.delete(999);
+});
