@@ -7,6 +7,8 @@ import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { BlueRttiType } from "../../npm/dist/blue/exposure/BlueRttiType.js";
+import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Tr2BindingPoint } from "../../npm/dist/trinity/controllers/expression/Tr2BindingPoint.js";
@@ -151,6 +153,8 @@ const PORT_ENUMERATIONS = [
   [ "BlueMemberIterator (W1, W2, W3, W10)", Carbon.WriteMembers, iterated ]
 ];
 const PORT_SEARCHES = [
+  [ "BlueRttiType._FindAttribute (W6)", (info, name) => Carbon.BlueRttiType_FindAttribute(info, name),
+    (info, name) => BlueRttiType.prototype._FindAttribute.call({ _classInfo: info }, name) ],
   [ "IRootReaderBase._FindEntry (W4)", (info, name) => Carbon.IRootReaderBase_FindEntry(name, info),
     (info, name) => IRootReaderBase.prototype._FindEntry.call(null, name, info) ],
   [ "DictReader._FindEntry, persisted only (W5)", (info, name) => Carbon.DictReader_FindEntry(name, info, true),
@@ -196,6 +200,21 @@ for (const [ port, reference, call ] of PORT_SEARCHES)
     assert.deepEqual(mismatches, [], `${mismatches.length} searches differ:\n${mismatches.slice(0, 20).join("\n")}`);
   });
 }
+
+test("our BlueWrapper __dict__ (W7) holds the names of the reference's rows, in its order, for every class", () =>
+{
+  const SPECIAL = [ "__doc__", "__typename__", "__bluetype__", "__iroot__" ];
+  const mismatches = [];
+  for (const info of records)
+  {
+    // PyGetAttr on a wrapper of the class: no Python methods, an object to answer for.
+    const wrapper = { CheckObjPtr: () => ({}), GetPyMethods: () => null, Type: () => info };
+    const dict = BlueWrapper.prototype.PyGetAttr.call(wrapper, "__dict__");
+    const expected = [ ...SPECIAL, ...new Set(Carbon.BlueWrapper_PyGetAttr_dict(info).map(row => row.name)) ];
+    if (expected.join() !== Object.keys(dict).join()) mismatches.push(`${info.classId}: Carbon [${expected}] port [${Object.keys(dict)}]`);
+  }
+  assert.deepEqual(mismatches, [], `${mismatches.length} classes differ:\n${mismatches.slice(0, 20).join("\n")}`);
+});
 
 test("our BlueClasses._typeInfo (W9) lists each name where PyGetTypeInfo's dict puts it, holding the last row written", () =>
 {

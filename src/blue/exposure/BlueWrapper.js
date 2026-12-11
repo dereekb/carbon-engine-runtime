@@ -632,9 +632,10 @@ export class BlueWrapper
         const dict = { __doc__: null, __typename__: null, __bluetype__: null, __iroot__: null };
         for (let type = this.Type(); type; type = type.parentClassInfo)
         {
+          // BluePyWrap.cpp:653-664: every row of Carbon's tables not HIDDEN; ours are not in them.
           for (const entry of type.memberTable)
           {
-            if (entry.editFlags & EDITFLAGS.HIDDEN) continue;
+            if (entry.origin !== ClassInfo.Origin.BLUE || (entry.editFlags & EDITFLAGS.HIDDEN)) continue;
             dict[entry.name] = null;
           }
         }

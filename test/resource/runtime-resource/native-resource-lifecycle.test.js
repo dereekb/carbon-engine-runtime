@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueAsyncRes, BlueResMan, BlueWrapper, MotherLode } from "../../../npm/dist/blue/index.js";
+import { blue, BlueAsyncRes, BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 
 /** A concrete test resource whose owned value comes through the native load hook. */
@@ -375,14 +375,4 @@ test("an idle limit or interval of Infinity is off, and nothing throws", t =>
     assert.doesNotThrow(() => manager.Update(), name);
     manager[name] = 1000;
   }
-});
-
-test("the two rows read and write through the exposure as numbers", t =>
-{
-  const manager = managerFor(t, () => new Uint8Array([1]));
-  const wrapper = new BlueWrapper(manager);
-  assert.equal(wrapper.PyGetAttr("autoPurgeIntervalMilliseconds"), 1000);
-  assert.equal(wrapper.PyGetAttr("autoPurgeMaxIdleMilliseconds"), 30000);
-  wrapper.PySetAttr("autoPurgeIntervalMilliseconds", 5);
-  assert.equal(manager.autoPurgeIntervalMilliseconds, 5);
 });

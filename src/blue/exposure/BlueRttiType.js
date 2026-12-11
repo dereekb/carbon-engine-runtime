@@ -1,6 +1,7 @@
 // Source: blueexposure/BlueClasses.cpp:72-231 (BlueRttiType)
 // Source: blueexposure/include/IBlueRtti.h:14-35 (BlueRttiValue, IBlueRtti)
 import { EDITFLAGS } from "../../global/consts/blue.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { IBlueRtti } from "./IBlueRtti.js";
 import { BlueRttiValue } from "./BlueRttiValue.js";
 import { meta } from "#schema";
@@ -45,9 +46,10 @@ export class BlueRttiType extends IBlueRtti
   }
 
   /**
-   * Finds the first visible attribute row along the exposure chain (BlueClasses.cpp:104-125).
+   * Finds the first row of the name along the exposure chain that is not HIDDEN, as the map Init fills keeps it
+   * (BlueClasses.cpp:100-125, :182-188). Carbon's tables hold only its own rows, so ours are not found.
    *
-   * @adapted Reads canonical rows directly.
+   * @adapted searches the rows on each call, where Init fills a map once.
    * @param {string} name Exposed name.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry|null} The member or property row.
    */
@@ -58,7 +60,7 @@ export class BlueRttiType extends IBlueRtti
     {
       for (const row of owner.memberTable)
       {
-        if (row.name !== name || (row.editFlags & EDITFLAGS.HIDDEN)) continue;
+        if (row.origin !== ClassInfo.Origin.BLUE || row.name !== name || (row.editFlags & EDITFLAGS.HIDDEN)) continue;
         return row;
       }
     }
