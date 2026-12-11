@@ -111,9 +111,9 @@ export class GraphWriter extends IRootWriter
   }
 
   /**
-   * The one `JSON.stringify` of Graph files: a bigint is written as its decimal text, which its declared integer row
-   * reads back. A negative zero is written 0, so Graph loses a zero's sign. The library's GraphWriter has the same
-   * static, which this one replaces.
+   * The one `JSON.stringify` of Graph files. A negative zero is written 0, so Graph loses a zero's sign. A 64-bit
+   * integer reaches it as its [high, low] words (`BlueVariable.convertToJSON__INT64`); a bigint is no JSON value and
+   * throws. The library's GraphWriter has the same static, which this one replaces.
    *
    * Ours: Carbon's YamlWriter writes YAML (YamlWriter.cpp).
    *
@@ -122,7 +122,7 @@ export class GraphWriter extends IRootWriter
    */
   static stringifyJSON(value)
   {
-    return JSON.stringify(value, (key, item) => typeof item === "bigint" ? item.toString() : item);
+    return JSON.stringify(value);
   }
 
   /**
@@ -150,7 +150,7 @@ export class GraphWriter extends IRootWriter
    * success.
    *
    * @adapted Graph: the stream and document events are an array that takes the root's value, which is written once
-   *   as compact JSON text by `GraphWriter.stringifyJSON` (a bigint as its decimal text), as UTF-8,
+   *   as compact JSON text by `GraphWriter.stringifyJSON`, as UTF-8,
    *   through WriteToStreamStatic. A failed emit writes nothing. The result is null, Carbon's empty `Be::Result`.
    * @param {object} root The object.
    * @param {object} stream The stream (IBlueStream).
@@ -356,9 +356,9 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt64 (blue/src/YamlWriter.cpp:220-231)
    *
-   * @adapted Graph: the JSON value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
-   *   `%I64d`; WriteObjectToStream writes a bigint as its decimal text
-   * @param {number|bigint} value The value.
+   * @adapted Graph: the JSON value is handed on, where Red prints `%I64d`: a 64-bit member's [high, low] words, or an
+   *   unsigned 32-bit struct field's number
+   * @param {number|number[]} value The value.
    * @returns {void}
    */
   _WriteInt64(value)
@@ -371,9 +371,8 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteUInt64 (blue/src/YamlWriter.cpp:233-244)
    *
-   * @adapted Graph: the JSON value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
-   *   `%I64u`; WriteObjectToStream writes a bigint as its decimal text
-   * @param {number|bigint} value The value.
+   * @adapted Graph: the JSON value is handed on, where Red prints `%I64u`: a 64-bit member's [high, low] words
+   * @param {number[]} value The value.
    * @returns {void}
    */
   _WriteUInt64(value)

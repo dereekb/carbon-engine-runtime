@@ -425,6 +425,41 @@ export class BlueVariable
     return true;
   }
 
+  /**
+   * Ours: a 64-bit member's JSON value, a [high, low] pair of 32-bit words, stored as a Black or Red read stores the
+   * integer (`convertFromCarbon__INT64`); any other form is refused.
+   *
+   * Carbon has no JSON form; ConvertFromPython<INT64> takes a Python int (BlueVariable.cpp:510-527).
+   *
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The JSON value.
+   * @returns {boolean} False for anything but a pair of 32-bit words.
+   */
+  static convertFromJSON__INT64(entry, holder, key, value)
+  {
+    const bits = Array.isArray(value) ? BlueVariable._int64Bits(entry, value) : null;
+    if (bits === null) return false;
+    return BlueVariable.convertFromCarbon__INT64(entry, holder, key, bits);
+  }
+
+  /**
+   * Ours: a stored 64-bit integer in JSON, the [high, low] pair of its unsigned 32-bit words, as a JSON number holds no
+   * 64-bit integer.
+   *
+   * Carbon has no JSON form; ConvertToPython<INT64> gives a Python int (BlueVariable.cpp:529-532).
+   *
+   * @param {object} entry The row.
+   * @param {number|bigint} value The stored integer.
+   * @returns {number[]} The [high, low] words.
+   */
+  static convertToJSON__INT64(entry, value)
+  {
+    const bits = BigInt.asUintN(64, BigInt(value));
+    return [ Number(bits >> 32n), Number(bits & 0xFFFFFFFFn) ];
+  }
+
   /** Whether a number is one 32-bit word, signed or unsigned. */
   static _isWord(value)
   {
@@ -1393,7 +1428,8 @@ export class BlueVariable
    *
    * @adapted the native-form and JSON pairs are ours, and each is the values pair unless the type gives its own: the
    *   native pair only where a values value differs from a Carbon-typed one (integer text forms, null strings, a
-   *   bool's byte), the JSON pair for float types (non-finite text) and containers of their items
+   *   bool's byte), the JSON pair for float types (non-finite text), 64-bit integers ([high, low]) and containers of
+   *   their items
    * @param {Function} areEqual AreEqual.
    * @param {Function} convertFromValues ConvertFromPython.
    * @param {Function} convertToValues ConvertToPython.
@@ -1460,9 +1496,12 @@ export class BlueVariable
     table.set(VARTYPE.IROOTPTR, B._define(B.areEqual__IROOTPTR, B.convertFromValues__IROOTPTR, B.convertToValues__IROOTPTR, B.copy__IROOTPTR));
     table.set(VARTYPE.CHARARRAY, cstring);
     table.set(VARTYPE.CSTRING, cstring);
-    // Native form: the bigint read, a number when safe; values also carry text and [high, low] pairs.
-    table.set(VARTYPE.INT64, value(B.convertFromValues__INT64, B.areEqual__INT64, B.convertFromCarbon__INT64));
-    table.set(VARTYPE.UINT64, value(B.convertFromValues__INT64, B.areEqual__INT64, B.convertFromCarbon__INT64));
+    // Native form: the bigint read, a number when safe; values also carry text and [high, low] pairs. JSON is the
+    // [high, low] pair alone.
+    const int64 = () => B._define(B.areEqual__INT64, B.convertFromValues__INT64, B.convertToValues__value, B.copy__value,
+      B.convertFromCarbon__INT64, null, B.convertFromJSON__INT64, B.convertToJSON__INT64);
+    table.set(VARTYPE.INT64, int64());
+    table.set(VARTYPE.UINT64, int64());
     table.set(VARTYPE.PYOBJECT, B._define(B.areEqual__IROOTPTR, B.convertFromValues__PYOBJECT, B.convertToValues__value, B.copy));
     table.set(VARTYPE.PYOBJECTPTR, B._define(B.areEqual__identity, B.convertFromValues__PYOBJECTPTR, B.convertToValues__PYOBJECTPTR, B.copy__value));
     table.set(VARTYPE.REFERENCE, cstring);

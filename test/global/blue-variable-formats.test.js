@@ -48,14 +48,26 @@ test("a non-finite float is the number itself natively and in values, and text o
 
 test("a type with no JSON conversion of its own converts JSON as values", () =>
 {
-  const entry = row("int64"), holder = {};
-  assert.equal(entry.variable.ConvertFromJSON(entry, holder, "value", "7"), true);
-  assert.equal(holder.value, 7n);
+  const entry = row("int32"), holder = {};
+  assert.equal(entry.variable.ConvertFromJSON(entry, holder, "value", 7), true);
+  assert.equal(holder.value, 7);
 
   const text = row("string");
   assert.equal(text.variable.ConvertFromJSON(text, holder, "value", "NaN"), true);
   assert.equal(holder.value, "NaN");
   assert.equal(text.variable.ConvertToJSON(text, "a"), "a");
+});
+
+test("a 64-bit integer's JSON form is its [high, low] words, and no other", () =>
+{
+  const entry = row("int64"), holder = {};
+  assert.deepEqual(entry.variable.ConvertToJSON(entry, 2n ** 60n + 5n), [ 2 ** 28, 5 ]);
+  assert.deepEqual(entry.variable.ConvertToJSON(entry, -1), [ 0xFFFFFFFF, 0xFFFFFFFF ]);
+  assert.equal(entry.variable.ConvertFromJSON(entry, holder, "value", [ 0, 5 ]), true);
+  assert.equal(holder.value, 5, "a safe integer is stored as a number, as a native read stores it");
+  assert.equal(entry.variable.ConvertFromJSON(entry, holder, "value", [ 0xFFFFFFFF, 0xFFFFFFFF ]), true);
+  assert.equal(holder.value, -1);
+  for (const value of [ "7", 7, 7n, null ]) assert.equal(entry.variable.ConvertFromJSON(entry, holder, "value", value), false);
 });
 
 test("a 64-bit integer read natively is a number while exact; values keep the form given", () =>
@@ -95,7 +107,7 @@ test("a bool is written natively as its byte and kept a boolean in values; a C s
   assert.equal(text.variable.ConvertToCarbon(text, "a\0b"), "a\0b", "each writer reads the char* up to its NUL");
 });
 
-test("a wrapped variable copies the eight operations, and floats and value containers have a JSON pair of their own", () =>
+test("a wrapped variable copies the eight operations, and floats, 64-bit integers and value containers have a JSON pair of their own", () =>
 {
   const wrapped = BlueVariable.getWrappedVariable(VARTYPE.FLOATARRAY);
   const source = BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY);
@@ -104,8 +116,8 @@ test("a wrapped variable copies the eight operations, and floats and value conta
   for (const name of copied) assert.ok(wrapped[name] === source[name], name);
   assert.ok(wrapped.AreEqual === BlueVariable.areEqual__IROOT, "a wrapped member compares as Carbon's embedded object");
 
-  const jsonTypes = new Set([ VARTYPE.FLOAT, VARTYPE.DOUBLE, VARTYPE.FLOATARRAY, VARTYPE.DOUBLEARRAY,
-    VARTYPE.STD_VECTOR, VARTYPE.VALUES ]);
+  const jsonTypes = new Set([ VARTYPE.FLOAT, VARTYPE.DOUBLE, VARTYPE.INT64, VARTYPE.UINT64, VARTYPE.FLOATARRAY,
+    VARTYPE.DOUBLEARRAY, VARTYPE.STD_VECTOR, VARTYPE.VALUES ]);
   const types = Array.from(new Set(Object.values(VARTYPE)))
     .filter(type => BlueVariable.getBlueVariableFromVarType(type) !== null);
   assert.ok(types.includes(VARTYPE.FLOAT));

@@ -282,7 +282,7 @@ test("all writers create comparison instances even with defaults included, witho
     }
 });
 
-test("Graph text keeps declared JSON number conversions and exact 64-bit integers", () =>
+test("Graph text keeps declared JSON number conversions and writes a 64-bit integer as its [high, low] words", () =>
 {
     class WriterFamilyNumbers extends Blue.IRoot
     {
@@ -302,7 +302,7 @@ test("Graph text keeps declared JSON number conversions and exact 64-bit integer
     const writer = new Blue.GraphWriter();
     writer._skipDefaults = false;
     assert.equal(writer.WriteObjectToString(new WriterFamilyNumbers()),
-        '{"_type":"WriterFamilyNumbers","single":"NaN","double":"Infinity","wide":"9223372036854775807","negativeZero":0}');
+        '{"_type":"WriterFamilyNumbers","single":"NaN","double":"Infinity","wide":[2147483647,4294967295],"negativeZero":0}');
 });
 
 test("selected Black and Red structure output round-trips through their maintained native readers", () =>
