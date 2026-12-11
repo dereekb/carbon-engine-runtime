@@ -940,7 +940,7 @@ export class GraphUpdater
    */
   _IndexValues(values)
   {
-    // A live object is not walked: its own references are copied through the walk, not indexed as definitions.
+    // A live object is not walked: it is stored as given, and its references are not definitions.
     if (values === null || typeof values !== "object" || (!Array.isArray(values) && !isPlainObject(values))) return;
     if (Object.hasOwn(values, "_type") && Object.hasOwn(values, "_id")) this._definitions.set(values._id, values);
     for (const value of Object.values(values)) this._IndexValues(value);
@@ -987,8 +987,9 @@ export class GraphUpdater
   /**
    * Ours: the object an object member's values give: null; the object an `_id` names (`{ _ref }`); the object
    * held, updated, when the values match it (`_Matches`) and the walk is not copying; else a new one of the values'
-   * `_type`, made through the registry and updated. A live object in place of values is read as values of its own
-   * class, so it is copied, never referenced.
+   * `_type`, made through the registry and updated. A live object in place of values is the object itself, stored as
+   * given, as Carbon's pointer set stores the object it is handed (BlueVariable.cpp:385-396); only a copy
+   * (`CopyTo`, `CloneTo`) copies the objects it meets.
    *
    * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94), and copies an
    * object a pointer holds into a new one (Copy<IROOTPTR>, BlueVariable.cpp:417-438).
@@ -1006,6 +1007,8 @@ export class GraphUpdater
   _UpdateObject(current, value, original = value, names = null, memberKey = null)
   {
     if (value === null) return null;
+    // A live object in values is stored as given; SetValues never copies it (BlueVariable.cpp:385-396).
+    if (!this._copying && !isPlainObject(value)) return value;
     const input = value;
     if (Object.hasOwn(value, "_ref") && this._ids.has(value._ref))
     {
@@ -1023,7 +1026,7 @@ export class GraphUpdater
       if (original !== value && original !== input) this._CheckMemberKeys(resolved, original);
       return resolved;
     }
-    // A live object met in values carries its class: it is copied as that class, member by member, not referenced.
+    // A live object met while copying carries its class: it is copied as that class, member by member.
     const classId = !isPlainObject(value) ? ClassInfo.exposeToBlue(value.constructor).classId
       : !this._copying && names !== null && !Object.hasOwn(value, "_type") ? this._MemberType(names, memberKey) : value._type;
     const source = this._copying ? this._sources.get(value) : null;

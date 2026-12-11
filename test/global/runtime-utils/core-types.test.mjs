@@ -454,21 +454,18 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
     // declared class is an interface.
     assert.throws(() => blue.classes.graph.ClassFrom(CanonicalParent, { reference: { name: "root" } }), /reference requires _type/);
     assert.throws(() => blue.classes.graph.ClassFrom(CanonicalParent, { reference: {} }), /reference requires _type/);
-    // A live object met in values is copied as its own class, member by member, never referenced.
+    // A live object in values is stored as given, as Carbon's pointer set stores it (BlueVariable.cpp:385-396).
     const existingChild = blue.classes.graph.ClassFrom(CanonicalChild, { label: "existing" });
-    const copyingParent = blue.classes.graph.ClassFrom(CanonicalParent, {
+    const holdingParent = blue.classes.graph.ClassFrom(CanonicalParent, {
         child: existingChild,
         children: [existingChild]
     });
 
     assert.equal(parent.child instanceof CanonicalChild, true);
     assert.equal(parent.children[0] instanceof CanonicalChild, true);
-    assert.notEqual(copyingParent.child, existingChild);
-    assert.equal(copyingParent.child.constructor, CanonicalChild);
-    assert.equal(copyingParent.child.label, "existing");
-    assert.notEqual(copyingParent.children[0], existingChild);
-    assert.equal(copyingParent.children[0].constructor, CanonicalChild);
-    assert.equal(copyingParent.children[0].label, "existing");
+    assert.equal(holdingParent.child, existingChild);
+    assert.equal(holdingParent.children[0], existingChild);
+    assert.equal(holdingParent.children[0].label, "existing");
     assert.equal(parent.payload instanceof NativePayload, true);
     assert.equal(parent.payload.native, 7);
     assert.equal(parent.reference, null);

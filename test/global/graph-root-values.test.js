@@ -271,7 +271,7 @@ test("from keeps its concrete class contract; clone keeps the source's class", (
     assert.equal(derived.name, "d", "refused creation leaves the existing derived object unchanged");
 });
 
-test("a live object met in values is copied as its own class, not referenced", () =>
+test("a live object in values is stored as given, not copied (BlueVariable.cpp:385-396)", () =>
 {
     // The member's declared class is an interface, which values must otherwise name with _type.
     class LiveHolder extends ICjsGraphRoot { child = null; }
@@ -289,14 +289,32 @@ test("a live object met in values is copied as its own class, not referenced", (
 
     const holder = new LiveHolder();
     assert.equal(blue.classes.graph.SetValues(holder, { child: live }), true);
-    assert.notEqual(holder.child, live);
-    assert.equal(holder.child.constructor, NativeRoot);
-    assert.equal(holder.child.value, 5);
-    assert.equal(holder.child.items.length, 1);
-    assert.notEqual(holder.child.items[0], item, "a live object below it is copied too");
+    assert.equal(holder.child, live, "the object itself, as Carbon's pointer set stores it");
+    assert.equal(holder.child.items[0], item, "what it holds is its own, untouched");
+    assert.equal(blue.classes.graph.SetValues(holder, { child: live }), false, "the same object again changes nothing");
 
     const built = blue.classes.graph.ClassFrom(LiveHolder, { child: live });
-    assert.notEqual(built.child, live);
-    assert.equal(built.child.constructor, NativeRoot);
-    assert.equal(built.child.value, 5);
+    assert.equal(built.child, live);
+});
+
+test("a live object with a populated structure list is stored by identity, its rows not read as values", () =>
+{
+    class StructuresHolder extends ICjsGraphRoot { child = null; }
+    meta.decorateField(StructuresHolder, "child", type.object.ref("GraphDoorStructures"));
+    meta.define({
+        name: "GraphDoorStructuresHolder",
+        members: [
+            [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+        ]
+    })(StructuresHolder);
+    const live = new DoorStructures(), row = new DoorRow();
+    row.name = "loaded";
+    row.weight = 2;
+    live.rows.Append(row);
+
+    const holder = new StructuresHolder();
+    assert.equal(blue.classes.graph.SetValues(holder, { child: live }), true);
+    assert.equal(holder.child, live);
+    assert.equal(live.rows.GetSize(), 1);
+    assert.equal(live.rows.GetAt(0).name, "loaded");
 });
