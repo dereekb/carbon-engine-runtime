@@ -309,6 +309,45 @@ export class EveSwarm extends EveShip2
   _worldAcceleration = vec3.create();
 
   /**
+   * Carbon EveSwarm::SetBehavior (EveSwarm.h:215-218): copies the behaviour properties, as the SOF does from the
+   * DNA's generic swarm properties (EveSOF.cpp:303).
+   *
+   * @adapted Carbon copies one BehaviorProperties struct; ours are flat members, copied one by one in the struct's order.
+   * @param {object} behavior Carbon's BehaviorProperties, by its field names (`weightDecelerate` included), as the SOF
+   *   data manager gives them (`EveSOFDNA.GetGenericSwarmProperties`).
+   * @carbon
+   */
+
+  SetBehavior(behavior)
+  {
+    this.mass = behavior.mass;
+    this.speedMultiplier = behavior.speedMultiplier;
+    this.speedMinimum = behavior.speedMinimum;
+    this.agility = behavior.agility;
+    this.maxDistance0 = behavior.maxDistance0;
+    this.maxDistance1 = behavior.maxDistance1;
+    this.timeMultiplier = behavior.timeMultiplier;
+    this.maxTime = behavior.maxTime;
+    this.speed0 = behavior.speed0;
+    this.speed1 = behavior.speed1;
+    this.weightCohesion = behavior.weightCohesion;
+    this.weightSeparation = behavior.weightSeparation;
+    this.separationDistance = behavior.separationDistance;
+    this.weightAlign = behavior.weightAlign;
+    this.weightWander = behavior.weightWander;
+    this.wanderFluctuation = behavior.wanderFluctuation;
+    this.wanderDistance = behavior.wanderDistance;
+    this.wanderRadius = behavior.wanderRadius;
+    this.weightAnchor = behavior.weightAnchor;
+    this.anchorRadius0 = behavior.anchorRadius0;
+    this.anchorRadius1 = behavior.anchorRadius1;
+    this.weightDeceleration = behavior.weightDecelerate;
+    this.maxDeceleration = behavior.maxDeceleration;
+    this.weightFormation = behavior.weightFormation;
+    this.formationDistance = behavior.formationDistance;
+  }
+
+  /**
    * Carbon EveSwarm::RegisterComponents (EveSwarm.cpp:1000-1017): base
    * registration "to register all the turrets and things", then
    * UnRegisterAllComponents(this) because the swarm itself is container-only,
