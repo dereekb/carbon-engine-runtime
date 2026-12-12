@@ -15,7 +15,7 @@ import { ITr2InstanceData } from "./ITr2InstanceData/index.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 
 /**

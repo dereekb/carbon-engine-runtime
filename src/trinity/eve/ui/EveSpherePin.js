@@ -30,7 +30,7 @@ import { Failed } from "../../../trinityal/ALResult.js";
 import { EveSpherePinIndexTree } from "./EveSpherePinIndexTree/index.js";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // Native s_treeMap shares one index per source resource. Weak keys replace
 // its process-lifetime owning map so retired resources can be collected.

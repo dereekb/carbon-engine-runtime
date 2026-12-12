@@ -17,7 +17,7 @@ import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /**
  * Carbon nested struct `Tr2Sprite2dLineTrace::DrawCall` (Tr2Sprite2dLineTrace.h:119-125).

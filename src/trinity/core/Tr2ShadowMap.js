@@ -15,7 +15,7 @@ import { TriFrustumOrtho } from "./view/TriFrustumOrtho.js";
 import { blue, EnumRegistrationType } from "#blue";
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 const SHADOW_FRUSTUM_COUNT = 16;
 const SHADOW_MAP_WIDTH = 8;

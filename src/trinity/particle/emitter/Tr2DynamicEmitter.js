@@ -7,7 +7,7 @@ import { hasUnboundParticleElements } from "../element/particleElementBinding.js
 import { ITr2GenericEmitterUpdateArguments, ITr2GenericEmitter } from "../ITr2GenericEmitter/index.js";
 import { ITr2AttributeGenerator } from "../attribute/ITr2AttributeGenerator.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** A continuous-rate particle emitter that binds attribute generators to a particle system and spawns particles over time from an accumulated emission rate. */
 @be.define({

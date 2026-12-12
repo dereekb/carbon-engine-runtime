@@ -6,7 +6,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 import { BlueScriptCallback } from "#blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** A render step that invokes a host-supplied callback at its point in the job order. */
 @be.define({

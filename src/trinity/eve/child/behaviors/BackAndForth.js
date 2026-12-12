@@ -17,7 +17,7 @@ import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { EveLocatorSets } from "../../locator/EveLocatorSets.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const Z_AXIS = vec3.fromValues(0, 0, 1);

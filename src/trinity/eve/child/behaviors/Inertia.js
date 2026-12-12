@@ -8,7 +8,7 @@ import { type } from "#schema";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const LAST_ACCEL_NORMALIZED = vec3.create();

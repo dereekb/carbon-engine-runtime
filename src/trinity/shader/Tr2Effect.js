@@ -47,7 +47,7 @@ import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { BlueStructureList } from "../../blue/exposure/BlueStructureList.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /** Tr2Effect_Blue.cpp:93: a one-entry chooser whose description is the effect file-dialog filter. */
 const EffectFileChooser = Object.freeze({

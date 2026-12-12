@@ -5,7 +5,7 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** A render step that dispatches a compute shader over its configured group dimensions. */
 @be.define({

@@ -13,7 +13,7 @@ import { Tr2Sprite2dD3DVertex } from "../sprite2d/Tr2Sprite2dD3DVertex.js";
 import { Tr2SpriteObjectEffect } from "../generated/sprite2d/enums.js";
 import { type } from "#schema";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /** Accumulates cursor position, vertical metrics, spacing, limits, and decoration bounds while measuring laid-out text. */
 @be.define({

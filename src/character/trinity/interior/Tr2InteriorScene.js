@@ -56,7 +56,7 @@ import { Tr2SkinnedObject } from "../trinityCore/Tr2SkinnedObject.js";
 import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 import { CjsSpaceInteriorCell } from "../../space/CjsSpaceInteriorCell.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinity/trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** RenderShadows' light up vector (cpp:744). */
 const Z_UP = vec3.fromValues(0, 0, 1);

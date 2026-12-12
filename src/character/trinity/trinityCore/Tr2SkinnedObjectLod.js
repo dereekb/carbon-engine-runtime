@@ -3,7 +3,7 @@
 import { blue, CcpTime, IsMatch } from "#blue";
 import { meta } from "#schema";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinity/trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 const LOW_DETAIL_THRESHOLD = 150;
 const MEDIUM_DETAIL_THRESHOLD = 500;

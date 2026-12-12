@@ -9,7 +9,7 @@ import { BlueList } from "#blue";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
 // Tr2RenderJobs.cpp:9-12: the render jobs' statistics, named for the device for compatibility.

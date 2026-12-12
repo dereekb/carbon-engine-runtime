@@ -11,7 +11,7 @@ import { ProcessLifetime } from "./lifecycle/ProcessLifetime.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 const NO_FORCES = [];
 

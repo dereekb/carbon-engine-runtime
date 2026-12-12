@@ -31,7 +31,7 @@ import { BeTimer } from "../../../global/blueexposure/BeTimer.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 
 // TriDevice.cpp:110-127: the device's statistics. GeneratedFrames (:126) is declared with Tr2UpscalingAL, which no

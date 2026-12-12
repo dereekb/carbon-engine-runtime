@@ -11,7 +11,7 @@ import { Tr2Sprite2dD3DVertex } from "./Tr2Sprite2dD3DVertex.js";
 import { Tr2Sprite2dVertexBase } from "./Tr2Sprite2dVertexBase.js";
 import { Tr2TexturedSpriteObject } from "./Tr2TexturedSpriteObject.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /** Carbon `s_spriteIndices` (Tr2Sprite2dLine.cpp:8-15): one quad as two triangles. @type {Uint16Array} */
 const spriteIndices = new Uint16Array([0, 1, 3, 3, 1, 2]); // alloc: immutable module-level index table

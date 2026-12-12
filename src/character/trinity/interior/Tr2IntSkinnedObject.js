@@ -23,7 +23,7 @@ import { vec4 } from "#math/vec4";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinity/trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** Carbon's 3.14159265f literal in UpdatePlacement (Tr2IntSkinnedObject.cpp:475-479), as a float. */
 const PI_F = Math.fround(3.14159265);

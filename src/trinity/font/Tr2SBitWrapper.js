@@ -6,7 +6,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // Maintained browser-font adapter; native interfaces retain their Carbon names.
 import { type } from "#schema";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /**
  * Carbon's `RGBA::BlendOverAlpha` (Tr2FontMeasurer.cpp:1427-1442), for the

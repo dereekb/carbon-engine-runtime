@@ -18,7 +18,7 @@ import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObj
 import { TunnelGroupType } from "./enums.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const DIST = vec3.create();

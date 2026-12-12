@@ -51,7 +51,7 @@ import { trinity } from "../CjsTrinity.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /**
  * Carbon's `TR2_FONT_FALLBACK` (Tr2FontManager.h:23, value at

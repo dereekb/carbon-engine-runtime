@@ -13,7 +13,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // Ours (non-carbon-extensions: load readout counters): what the rings' users wrote each frame, to set beside what the
 // backend uploads for them ("Trinity/AL/bufferWholeUploadBytes"). Carbon declares no counter for ring writes.

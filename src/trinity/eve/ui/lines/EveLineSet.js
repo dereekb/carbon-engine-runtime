@@ -28,7 +28,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../core/conte
 import { Tr2RenderBatch } from "../../../core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { EveLineData } from "../../EveLineData.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 
 /** EveLineData (EveLineSet.h:22-28): position1, color1, position2, color2, two 28-byte vertices. */

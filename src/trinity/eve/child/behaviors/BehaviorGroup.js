@@ -29,7 +29,7 @@ import { Tr2VertexDefinition } from "../../../core/vertex/Tr2VertexDefinition/in
 import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js";
 import { EveComponentType } from "../../EntityComponents.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent integration and visibility loops (child
 // updates run sequentially; non-reentrant by design).

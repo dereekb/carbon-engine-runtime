@@ -14,7 +14,7 @@ import { BuildFromGrannyVertexDecl, CarbonUsageFromChannel, CarbonUsageFromCmf }
 import { Tr2VertexUsageCode } from "../../core/vertex/usageCode.js";
 import { Tr2VertexDefinition } from "../../core/vertex/Tr2VertexDefinition/Tr2VertexDefinition.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /**
  * One particle element's source in the geometry: Carbon's DeclarationMapping

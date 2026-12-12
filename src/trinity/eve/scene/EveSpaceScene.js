@@ -77,7 +77,7 @@ import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticSt
 import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // EveSpaceScene.cpp:63-64.
 const shLightingUpdateTime = new CcpStaticStatisticsEntry("Trinity/EveSpaceScene/shLightingUpdateTime", true, CcpStatisticsType_t.CST_TIME, "Time took to update SH lighting for EveSpaceScene");

@@ -83,7 +83,7 @@ import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // Static scratch for the sorted-transparent area pass (allocation rules: hot
 // per-frame path, copy-into, never allocate per call).

@@ -9,7 +9,7 @@ import { ProcessPriority } from "./enums.js";
 import { BlueList } from "#blue";
 import { IEveVolume } from "../../volume/IEveVolume.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const FORCE = vec3.create();

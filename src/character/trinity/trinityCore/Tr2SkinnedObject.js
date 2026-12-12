@@ -22,7 +22,7 @@ import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 import { BlueList } from "#blue";
 import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinity/trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 // The transform member is Carbon's PTriMatrix, whose class translates it on read and write.
 import "./TriMatrix.js";
 

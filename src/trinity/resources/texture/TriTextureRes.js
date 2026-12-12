@@ -38,7 +38,7 @@ import {
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // TriTextureRes.cpp:24: the memory textures hold, the sum of their `_memoryUse`.
 const textureResBytes = new CcpStaticStatisticsEntry("Trinity/textureResBytes", false, CcpStatisticsType_t.CST_MEMORY, "Size of memory occupied by textures.");

@@ -8,7 +8,7 @@ import { vec3 } from "#math/vec3";
 import { perlin1DCarbon } from "#math/noise";
 import { ProcessPriority } from "./enums.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const FORCE = vec3.create();

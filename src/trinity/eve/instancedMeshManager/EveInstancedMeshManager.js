@@ -36,7 +36,7 @@ import { EveInstancedMeshManagerKeyHasher } from "./EveInstancedMeshManagerKeyHa
 import { EveInstancedMeshManagerSphereGroup } from "./EveInstancedMeshManagerSphereGroup.js";
 import { EveInstancedMeshManagerPickingPerObjectData } from "./EveInstancedMeshManagerPickingPerObjectData.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 
 /** SLOTS_PER_LOD (cpp:43): each LOD bins plain and mirrored instances separately. */

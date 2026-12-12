@@ -45,7 +45,7 @@ import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import "./effect/Tr2PPEffect.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /** `RENDER_TARGET` in Carbon's anonymous namespace (cpp:150). */
 const RENDER_TARGET = Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE;

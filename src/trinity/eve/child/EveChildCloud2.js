@@ -48,7 +48,7 @@ import "../../core/volumetrics/Tr2VolumetricsRenderer.js";
 import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // Carbon std::numeric_limits<float>::max() (cpp:916). The renderable-side sort
 // value is a finite float32, NOT Infinity - downstream distance sums must stay

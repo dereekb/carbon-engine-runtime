@@ -12,7 +12,7 @@
 // Module state mirrors the donor's anonymous namespace (ContinueOnMainThread.cpp:8-13).
 
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /** `mainThreadActions` - actions queued since the last swap. */
 let mainThreadActions = [];

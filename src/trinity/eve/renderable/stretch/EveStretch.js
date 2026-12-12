@@ -24,7 +24,7 @@ import { sph3 } from "#math/sph3";
 import { Tr2Light } from "../../lights/Tr2Light.js";
 import { TriCurveSet } from "../../../curves/TriCurveSet.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 
 /**

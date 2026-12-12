@@ -68,7 +68,7 @@ import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticSt
 import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // EveSpaceSceneRenderDriver.cpp:19.
 const updateDynamicLightLists = new CcpStaticStatisticsEntry("Trinity/EveSpaceScene/updateDynamicLights", true, CcpStatisticsType_t.CST_TIME, "Time took to gather dynamic lights for EveSpaceScene");

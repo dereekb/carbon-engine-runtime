@@ -11,7 +11,7 @@ import { type } from "#schema";
 import { blue } from "#blue";
 import { EveEntity } from "../../EveEntity.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 import { vec3 } from "#math/vec3";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).

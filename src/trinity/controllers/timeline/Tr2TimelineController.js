@@ -14,7 +14,7 @@ import { Tr2ControllerFloatVariable } from "../expression/Tr2ControllerFloatVari
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 import {
   g_ccpStatistics_controllerLinkCount,
   g_ccpStatistics_controllerLinkTime,

@@ -17,7 +17,7 @@
 import { Tr2PerObjectData } from "./Tr2PerObjectData.js";
 import { meta } from "#schema";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 
 /**

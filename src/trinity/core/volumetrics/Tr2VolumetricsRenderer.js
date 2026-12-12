@@ -31,7 +31,7 @@ import { Tr2SubresourceData } from "../../../trinityal/Tr2HalHelperStructures/Tr
 import { ShadowQuality, TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 
 const FROXEL_FOG_COMPONENT = "FroxelFogSettings";

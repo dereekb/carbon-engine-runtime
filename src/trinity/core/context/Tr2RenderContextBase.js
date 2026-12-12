@@ -28,7 +28,7 @@ import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticSt
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // Tr2RenderContext.cpp:24-25: the batches drawn per frame. batchIndirectDraws and batchExecuteIndirectCalls (:26-27)
 // count RenderGdprBatches' draws, which is not ported.

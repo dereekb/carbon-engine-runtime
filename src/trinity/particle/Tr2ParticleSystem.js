@@ -28,7 +28,7 @@ import { ITr2GpuBuffer } from "../core/ITr2GpuBuffer.js";
 import { box3 } from "#math/box3";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 // RenderDebugInfo scratch (debug drawing is single-threaded).
 const DEBUG_AABB = box3.create();

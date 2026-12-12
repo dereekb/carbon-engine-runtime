@@ -25,7 +25,7 @@ import { SwarmVehicle } from "./SwarmVehicle.js";
 import { SwarmVehicleDebug } from "./SwarmVehicleDebug.js";
 import { BlueList } from "#blue";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 /** Carbon BoundingBoxInitialize's FLT_MAX (Utilities/BoundingBox.cpp:118-127). */
 const FLT_MAX = 3.4028234663852886e38;

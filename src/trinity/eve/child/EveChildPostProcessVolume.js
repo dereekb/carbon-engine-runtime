@@ -23,7 +23,7 @@ import { EveComponentType } from "../EntityComponents.js";
 import { BlueList } from "#blue";
 import { IEveVolume } from "../volume/IEveVolume.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** A child that unions a set of inclusion and exclusion volumes into a bounding sphere and drives a post-process effect's intensity from the camera's position relative to them. */
 @be.define({

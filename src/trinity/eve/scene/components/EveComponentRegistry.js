@@ -12,7 +12,7 @@ import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
 import { ITr2VolumetricRenderable } from "../../../core/ITr2VolumetricRenderable.js";
 import { ITr2PostProcessOwner } from "../../../postProcess/ITr2PostProcessOwner.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 /** Indexes Eve entities and their component collections for scene processing. */
 @be.define({

@@ -14,7 +14,7 @@ import { Tr2SubresourceData } from "../../../trinityal/Tr2HalHelperStructures/Tr
 import { Tr2TextureSubresource } from "../../../trinityal/Tr2HalHelperStructures/Tr2TextureSubresource.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** Advances a multi-channel texture flipbook, tracking frame and restart state per channel. */
 @be.define({

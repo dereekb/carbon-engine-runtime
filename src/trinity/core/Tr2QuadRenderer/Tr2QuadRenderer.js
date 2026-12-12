@@ -18,7 +18,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 /** Initial size of the instance buffer (cpp:17). */
 const BUFFER_INITIAL_SIZE = 4 * 1024 * 1024;

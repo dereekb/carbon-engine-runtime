@@ -16,7 +16,7 @@ import { Tr2SpriteObject } from "../../sprite2d/Tr2SpriteObject.js";
 import { BlueList } from "#blue";
 import { EveSprite2dBracket } from "./EveSprite2dBracket.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 
 /**

@@ -10,3 +10,4 @@ export { CcpStatisticsStopwatch } from "./CcpStatisticsStopwatch.js";
 export { CcpTelemetry } from "./CcpTelemetry.js";
 export { CcpTelemetryConfig } from "./CcpTelemetryConfig.js";
 export { TelemetryZone } from "./TelemetryZone.js";
+export { TrinityTelemetryCategory } from "./trinityTelemetryCategory.js";

@@ -15,7 +15,7 @@ import { Tr2Shader } from "./Tr2Shader.js";
 import { EffectCarriesBackendBlock, EffectPlatformFromPath } from "#utils/effectPath";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 const globalEffectOptions = [];
 

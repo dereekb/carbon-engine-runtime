@@ -8,7 +8,7 @@ import { blue, EnumRegistrationType } from "#blue";
 import { BlueList } from "#blue";
 import { Tr2PointLight } from "../../eve/lights/Tr2PointLight.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 
 // Secondary lighting: light from one primary source reflected off "secondary

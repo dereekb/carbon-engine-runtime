@@ -13,7 +13,7 @@ import { ITr2ValueBinding } from "./ITr2ValueBinding.js";
 import { Tr2CurveSetRange } from "./Tr2CurveSetRange.js";
 import { TriCurveSetTime } from "./TriCurveSetTime.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /**
  * Playable group of curves and value bindings sharing one scaled playhead,

@@ -34,7 +34,7 @@ import { IListNotify } from "../../../../blue/exposure/IListNotify.js";
 import { CjsStretchRuntime } from "./CjsStretchRuntime.js";
 import { TriCurveSet } from "../../../curves/TriCurveSet.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
 
 /**

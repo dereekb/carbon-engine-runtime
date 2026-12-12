@@ -23,7 +23,7 @@ import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStati
 import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 // Tr2Controller.cpp:12-16: the controllers' statistics, which Tr2TimelineController counts too
 // (Tr2TimelineController.cpp:12-16).

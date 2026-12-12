@@ -4,7 +4,7 @@ import { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUIS
 import { GetBlockByteSize } from "#consts/render-context";
 import { compressSurface, compressSurfaceAsync, compressionPixelFormat } from "#resource/codecs/bcn";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
-import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
 /**
  * Exposes Carbon's free compression functions and enums as a JavaScript namespace.
