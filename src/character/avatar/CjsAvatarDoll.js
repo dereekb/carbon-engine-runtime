@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { blue, IRoot, BlueList } from "#blue";
+import { blue, IRoot, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
@@ -123,7 +123,7 @@ import { CjsAvatar } from "./CjsAvatar.js";
  */
 @meta.define({
     name: "CjsAvatarDoll",
-    inherit: [ IRoot ],
+    inherit: [ IRoot, IBlueAsyncResNotifyTarget ],
 })
 export class CjsAvatarDoll extends IRoot
 {

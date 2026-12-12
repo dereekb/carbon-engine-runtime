@@ -1,6 +1,7 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
+import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { ITr2VisualizationModeRenderer } from "../../../trinity/core/ITr2VisualizationModeRenderer.js";
 import { ITr2Updateable } from "../../../trinity/core/ITr2Updateable.js";
 import { ITr2MultiPassScene } from "../../../trinity/core/ITr2MultiPassScene.js";
@@ -75,13 +76,14 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
  * Ours: the background cube map is published under the store names `backgroundCubemapVariableNames` lists as well
  * as Carbon's `EnvMap1`, one map under several names as `EveSpaceScene::UpdateVariableStore` publishes its
  * `m_envMap1` as both `EnvMap1` and `ReflectionMap` (Eve/EveSpaceScene.cpp:2960-2964); the scene holds the map with
- * a resMan owner link.
+ * a resMan owner link, so its C++ bases end with `IBlueAsyncResNotifyTarget`, which Carbon's scene lacks (its
+ * `RebuildCachedData`, `ReleaseCachedData` and `RemoveCachedData` are ours too).
  * Carbon: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
  */
 @be.define({
   name: "Tr2InteriorScene",
-  // Tr2InteriorScene.h:45-53: the C++ base list, in Carbon's order.
-  inherit: [ IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, ITr2PickableScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable ],
+  // Tr2InteriorScene.h:45-53: the C++ base list, in Carbon's order; IBlueAsyncResNotifyTarget after it is ours (the cube map's link).
+  inherit: [ IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, ITr2PickableScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable, IBlueAsyncResNotifyTarget ],
   interfaces: [ ITr2Scene, ITr2MultiPassScene, IInitialize, INotify, ITr2Updateable ],
   members: [
     [ be.ATTR_CHOOSER, "backgroundCubemapPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],

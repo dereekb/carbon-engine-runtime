@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { blue, BlueList } from "#blue";
+import { blue, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
@@ -73,7 +73,7 @@ import "./animation/CjsAvatarPoseModifier.js";
  */
 @meta.define({
     name: "CjsAvatar",
-    inherit: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner ],
+    inherit: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner, IBlueAsyncResNotifyTarget ],
     chainTo: Tr2IntSkinnedObject
 })
 export class CjsAvatar extends Tr2IntSkinnedObject
@@ -346,6 +346,18 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     ReleaseCachedData(resource)
     {
+    }
+
+    /**
+     * Ours (IBlueAsyncResNotifyTarget's): lets go of a resource for good. The avatar holds no resource link of its own:
+     * it is a notify target of its updater, which tells its targets only `RebuildCachedData` and `ReleaseCachedData`
+     * (`Tr2GrannyAnimation.cpp:695-698, 838-841, 1885-1889`), so it releases what it derived, as `ReleaseCachedData` does.
+     * @param {BlueAsyncRes} resource The resource let go of.
+     * @returns {void}
+     */
+    RemoveCachedData(resource)
+    {
+        this.ReleaseCachedData(resource);
     }
 
     /**
