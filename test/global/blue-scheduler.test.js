@@ -94,7 +94,7 @@ test("a whole walk runs only when the root's last walk cost fits; a resumable on
   assert.equal(root.__cjs.walkCost, 3, "a part is not a whole walk's cost");
 });
 
-test("bug 3: the claims walk has its own entry, and its deadline forces it when it never fits", () =>
+test("bug 3: a whole walk whose root never fits is forced once its pass's deadline has run", () =>
 {
   const scheduler = new CjsBlueScheduler(), desMan = new CjsBlueDesMan(), root = new ICjsGraphRoot();
   const claims = new CjsBlueTraversal().CreateClaimsPlan(object => desMan.Claim(object));
@@ -103,23 +103,16 @@ test("bug 3: the claims walk has its own entry, and its deadline forces it when 
 
   tick(scheduler);
   scheduler.RecordWalk(claims, root, 1.5);
-  scheduler.EndPass(claims);
-
-  const ran = [];
-  for (let frame = 0; frame < 4; frame++)
+  const ran = [ scheduler.GetWalkTime(claims, root) > 0 ];
+  for (let frame = 0; frame < 3; frame++)
   {
     tick(scheduler);
     ran.push(scheduler.GetWalkTime(claims, root) > 0);
   }
-  assert.deepEqual(ran, [ false, false, false, true ], "1.5 ms never fits in 1 ms; after three frames it is forced");
-
-  scheduler.RecordWalk(claims, root, 1.5);
-  scheduler.EndPass(claims);
-  tick(scheduler);
-  assert.equal(scheduler.GetWalkTime(claims, root) > 0, false, "a completed pass starts the deadline again");
+  assert.deepEqual(ran, [ false, false, false, true ], "1.5 ms never fits in 1 ms; past the 3 ms deadline it is forced");
 });
 
-test("a resumable walk is given its milliseconds; a forced walk Infinity; a deadline of d allows d frames", () =>
+test("a resumable walk is given its milliseconds; a forced walk Infinity; a deadline of d ms from the pass's start", () =>
 {
   const scheduler = new CjsBlueScheduler(), root = new ICjsGraphRoot();
   scheduler.AddWalk(resumable, [], 4, 3);
@@ -130,15 +123,14 @@ test("a resumable walk is given its milliseconds; a forced walk Infinity; a dead
   scheduler.RecordWalkPart(resumable, 2);
   assert.equal(scheduler.GetWalkTime(resumable, root), 0);
 
-  scheduler.EndPass(resumable);
   const times = [];
-  for (let frame = 0; frame < 4; frame++)
+  for (let frame = 0; frame < 3; frame++)
   {
     tick(scheduler);
     scheduler.RecordWalkPart(resumable, 4);
     times.push(scheduler.GetWalkTime(resumable, root));
   }
-  assert.deepEqual(times, [ 0, 0, 0, Infinity ], "three frames to finish, then forced");
+  assert.deepEqual(times, [ 0, 0, Infinity ], "2 and 3 ms into the pass get nothing more; at 4 ms it is forced");
 });
 
 test("an overrun is taken once across the frame's walks: two 2 ms walks and a 1.5 ms overrun leave 2.5 ms", () =>
@@ -254,7 +246,95 @@ test("RunWalks runs a resumable walk root by root within its slice, resuming nex
   assert.deepEqual(ended, [ plan ], "the pass ends after its last root");
   tick(scheduler);
   scheduler.RunWalks();
+  assert.deepEqual(visited, [ "a", "b" ], "no pass begins before the last one's deadline has run");
+  clock += 100;
+  tick(scheduler);
+  scheduler.RunWalks();
   assert.deepEqual(visited, [ "a", "b", "a" ], "the next pass reads the roots again");
+});
+
+/**
+ * A stub walk over `size` objects that reaches one object per `cost` milliseconds of its budget, advancing the clock
+ * by the time it takes.
+ */
+function stubWalk(size, cost)
+{
+  let reached = 0;
+  return {
+    count: 0,
+    Start() { reached = 0; this.count = 0; },
+    Run(budget)
+    {
+      const objects = Math.min(size - reached, Math.floor(budget / cost + 1e-9));
+      reached += objects;
+      this.count += objects;
+      clock += objects * cost;
+      return reached === size;
+    }
+  };
+}
+
+/** Runs frames of 1 ms until `until` answers true or `frames` have run, answering the frames run. */
+function runFrames(scheduler, frames, until)
+{
+  for (let frame = 1; frame <= frames; frame++)
+  {
+    tick(scheduler);
+    scheduler.RunWalks();
+    if (until()) return frame;
+  }
+  return frames;
+}
+
+test("a small pass spreads across its deadline rather than finishing in a few frames", () =>
+{
+  const scheduler = new CjsBlueScheduler(), plan = { resumable: true };
+  const entry = scheduler.AddWalk(plan, [ {} ], 5, 100, "spread");
+  entry.walk = stubWalk(200, 0.01);
+  const passes = [];
+  const original = scheduler.EndPass.bind(scheduler);
+  scheduler.EndPass = given => { passes.push({ start: entry.passStart, end: clock }); original(given); };
+
+  runFrames(scheduler, 400, () => passes.length === 2);
+  assert.equal(passes.length, 2);
+  assert.equal(passes[0].end - passes[0].start < 3, true, "the first pass has no count to size by: it runs at its slice");
+  assert.equal(passes[1].start - passes[0].start >= 100, true, "the second begins once the first's deadline has run");
+  const spread = passes[1].end - passes[1].start;
+  assert.equal(spread >= 95 && spread <= 101, true, `the second is spread over its 100 ms deadline (took ${spread} ms)`);
+});
+
+test("a pass never begins again before its deadline has run", () =>
+{
+  const scheduler = new CjsBlueScheduler(), plan = { resumable: true }, root = {}, begun = [];
+  const roots = { *[Symbol.iterator]() { begun.push(clock); yield root; } };
+  const entry = scheduler.AddWalk(plan, roots, 5, 50, "restart");
+  entry.walk = stubWalk(10, 0.01);
+
+  runFrames(scheduler, 200, () => false);
+  assert.equal(begun.length >= 3, true, "passes keep beginning");
+  for (let i = 1; i < begun.length; i++)
+  {
+    const gap = begun[i] - begun[i - 1];
+    assert.equal(gap >= 50 && gap < 52, true, `each pass begins at the first frame after the last one's 50 ms (gap ${gap})`);
+  }
+});
+
+test("a large pass still finishes by its deadline", () =>
+{
+  const scheduler = new CjsBlueScheduler(), plan = { resumable: true };
+  const entry = scheduler.AddWalk(plan, [ {} ], 0.05, 20, "large");
+  entry.walk = stubWalk(1000, 0.01);
+  let end = null;
+  const original = scheduler.EndPass.bind(scheduler);
+  scheduler.EndPass = given => { end = scheduler._now; original(given); };
+
+  tick(scheduler);
+  scheduler.RunWalks();
+  const start = entry.passStart;
+  runFrames(scheduler, 100, () => end !== null);
+  assert.notEqual(end, null);
+  assert.equal(end - start > 20, true, "its 0.05 ms slice cannot finish 10 ms of walking in 20 frames");
+  assert.equal(end - start < 22, true, "it is forced on the first frame past its deadline and finishes in that frame");
 });
 
 test("the keep-alive plan renews an object whatever its display", () =>
