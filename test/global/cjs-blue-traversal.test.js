@@ -191,7 +191,7 @@ test("no walk follows weak or notOwned members; a resource held by ref is found 
   assert.deepEqual(claimed.sort(), [ "embedded", "root" ]);
 });
 
-test("every walk visits a resource and never enters it; claims and keep-alive merge into one walk", () =>
+test("every walk visits a resource and never enters it; claims and keep-alive stop differently, so they do not merge", () =>
 {
   /** A resource that holds an object. */
   class TravHoldingResource extends ICjsGraphRoot
@@ -217,8 +217,9 @@ test("every walk visits a resource and never enters it; claims and keep-alive me
   assert.deepEqual(reached, [ root, root.resource ]);
 
   const claimed = [];
-  const merged = CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, traversal.CreateClaimsPlan(object => { claimed.push(object); }) ]);
-  assert.equal(traversal.Walk(root, merged), 2);
+  const claims = traversal.CreateClaimsPlan(object => { claimed.push(object); });
+  assert.throws(() => CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, claims ]), TypeError);
+  assert.equal(traversal.Walk(root, claims), 2);
   assert.deepEqual(claimed, [ root ]);
 });
 
@@ -294,7 +295,8 @@ test("a merged walk serves each plan, visits each object once, and is resumable 
 {
   const traversal = new CjsBlueTraversal();
   const claimed = [];
-  const claims = new CjsBlueTraversalPlan({ mask: ALL, match: info => info.ctor === TravNode, visit: object => { claimed.push(object); } });
+  const claims = new CjsBlueTraversalPlan({ mask: ALL, stopStates: traversal.keepAlivePlan.stopStates,
+    match: info => info.ctor === TravNode, visit: object => { claimed.push(object); } });
   const merged = CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, claims ]);
   assert.equal(merged.resumable, false);
   assert.equal(CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, traversal.keepAlivePlan ]).resumable, true);
@@ -340,18 +342,20 @@ test("a new definition drops the compiled parts", () =>
   assert.equal(plan._revision, ClassInfo._revision);
 });
 
-test("an INDESTRUCTIBLE object stops every walk: it is neither visited nor entered", () =>
+test("an INDESTRUCTIBLE object stops the claims walk; keep-alive passes through it, as what must live is kept alive", () =>
 {
   const traversal = new CjsBlueTraversal(), desMan = new CjsBlueDesMan();
   const root = new TravNode("root"), shared = new TravNode("shared"), below = new TravNode("below");
   root.items.push(shared);
   shared.items.push(below);
   shared.resource = new TravResource();
+  below.resource = new TravResource();
   desMan.SetIndestructible(shared);
 
   TravResource.renewed.length = 0;
-  assert.equal(traversal.KeepGraphAlive(root), 1);
-  assert.deepEqual(TravResource.renewed, []);
+  traversal.KeepGraphAlive(root);
+  assert.deepEqual(TravResource.renewed, [ shared.resource, below.resource ]);
+  assert.deepEqual(traversal.GetResources(root, []), [ shared.resource, below.resource ]);
   const claimed = [];
   traversal.Walk(root, traversal.CreateClaimsPlan(object => { claimed.push(object.name); }));
   assert.deepEqual(claimed, [ "root" ]);

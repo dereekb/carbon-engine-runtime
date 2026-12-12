@@ -1,6 +1,7 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
+import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { CjsBlueTraversalPlan } from "./CjsBlueTraversalPlan.js";
 import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
 
@@ -28,6 +29,13 @@ function KeepAlive(object)
 {
   object.KeepAlive();
 }
+
+/**
+ * The states that stop a keep-alive walk: only an ended object. Keep-alive renews what must live, so it passes an
+ * INDESTRUCTIBLE object and its tree; only destruction walks stop there (blue-lifetime-plan, cppctamber 2026-12-12).
+ * @type {number[]}
+ */
+const KEEP_ALIVE_STOP_STATES = [ CjsGraphState.State.DESTRUCTED ];
 
 /**
  * Whether a class declares a `display` row: what the hidden keep-alive plan visits.
@@ -102,7 +110,13 @@ export class CjsBlueTraversal
    *
    * @type {CjsBlueTraversalPlan}
    */
-  keepAlivePlan = new CjsBlueTraversalPlan({ mask: ALL_ROWS, resumable: true, match: HasKeepAlive, visit: KeepAlive });
+  keepAlivePlan = new CjsBlueTraversalPlan({
+    mask: ALL_ROWS,
+    resumable: true,
+    stopStates: KEEP_ALIVE_STOP_STATES,
+    match: HasKeepAlive,
+    visit: KeepAlive
+  });
 
   /**
    * The hidden keep-alive plan, resMan's job over the scenes (scheduler page step 8): at an object whose `display` is
@@ -113,6 +127,7 @@ export class CjsBlueTraversal
   keepAliveHiddenPlan = new CjsBlueTraversalPlan({
     mask: ALL_ROWS,
     resumable: true,
+    stopStates: KEEP_ALIVE_STOP_STATES,
     match: HasDisplay,
     visit: object =>
     {
@@ -137,6 +152,7 @@ export class CjsBlueTraversal
    */
   resourcesPlan = new CjsBlueTraversalPlan({
     mask: ALL_ROWS,
+    stopStates: KEEP_ALIVE_STOP_STATES,
     match: IsResource,
     visit: resource => { this._collecting.push(resource); }
   });
