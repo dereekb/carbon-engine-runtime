@@ -21,6 +21,11 @@ import { Tr2StateMachineState } from "./Tr2StateMachineState.js";
   inherit: [ IListNotify, ISimTimeRebaseNotify, INotify ],
   // Tr2StateMachine_Blue.cpp:11-19, in Carbon's order.
   interfaces: [ IListNotify, INotify ],
+  // Counted pointers into `states`, which owns the states (Tr2StateMachine.h:45-48).
+  notOwned: [
+    "currentState",
+    "startState"
+  ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "states", be.READ | be.PERSIST ],
