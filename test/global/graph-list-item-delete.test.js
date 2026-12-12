@@ -4,10 +4,12 @@ import { blue, INotify, BlueList } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { bindListMember } from "../support/listMembers.js";
 
+// Its _Destructor makes its ending not empty, so a release waits for claims.
 class DeleteLeaf extends INotify
 {
     value = 0;
     notices = [];
+    _Destructor() {}
     _OnNotifyMember(key)
     {
         this.notices.push(key);

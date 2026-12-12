@@ -7,9 +7,11 @@ import { bindListMember } from "../support/listMembers.js";
 // A list hands each item it lets go to the desMan through the row of the member
 // that holds it, with no parent; for an owned member the claims walk decides.
 
+// Its _Destructor makes its ending not empty, so a release waits for claims.
 class InterimLeaf extends IRoot
 {
   value = 0;
+  _Destructor() {}
 }
 meta.decorateField(InterimLeaf, "value", type.int32);
 be.define({ name: "ListInterimLeaf", inherit: [IRoot], chainTo: IRoot,

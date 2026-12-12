@@ -57,12 +57,12 @@ export class ClassInfoCompile
   interfaces = new Set();
 
   /**
-   * What ends an instance: whether the class has an `OnDestruct`, and every
-   * level's `_Destructor`, most derived first; null for a class with no lifetime.
+   * What ends an instance: whether the class has an `OnDestruct`, every level's `_Destructor`, most derived first,
+   * and whether ending it does nothing (`endsEmpty`); null for a class with no lifetime.
    *
    * Carbon's C++ destructor chain runs on its own.
    *
-   * @type {{onDestruct: boolean, destructors: Function[], levels: object[]}|null}
+   * @type {{onDestruct: boolean, endsEmpty: boolean, destructors: Function[], levels: object[]}|null}
    */
   teardown = null;
 
@@ -224,14 +224,21 @@ export class ClassInfoCompile
    *
    * Carbon: the C++ destructor chain, most derived body first.
    *
+   * `endsEmpty` is the class part of an ending that does nothing: no level has a `_Destructor`, `OnDestruct` is not
+   * overridden, no level owns an object member, and no base is `IBlueAsyncResNotifyTarget`, so it holds no resource
+   * link. The desMan adds the object part (no weak reference or wrapper) and ends such a child at once.
+   *
    * @param {ClassInfo} info A record with a lifetime.
-   * @returns {{onDestruct: boolean, destructors: Function[], levels: object[]}} The teardown,
+   * @returns {{onDestruct: boolean, endsEmpty: boolean, destructors: Function[], levels: object[]}} The teardown,
    *   including each level's body and reverse-declaration storage members before its bases.
    * @throws {TypeError} For a cycle, or a base named but not defined.
    */
   static compileTeardown(info)
   {
     const seen = new Set(), active = new Set(), destructors = [], levels = [];
+    // Looked up by name: both are defined above this layer, and ICjsGraphRoot imports this module.
+    const root = ClassInfo.getData("ICjsGraphRoot"), notifyTarget = ClassInfo.getData("IBlueAsyncResNotifyTarget");
+    let resourceLink = false;
     const visit = owner =>
     {
       if (active.has(owner)) throw new TypeError("Cyclic graph ancestry.");
@@ -241,6 +248,7 @@ export class ClassInfoCompile
       {
         const parent = ClassInfo.getData(base);
         if (typeof base === "string" && !parent) throw new TypeError(`Unknown graph base: ${base}, a base of ${owner.lifetime.name}`);
+        if (parent !== null && parent === notifyTarget) resourceLink = true;
         if (parent?.lifetime) visit(parent);
       }
       active.delete(owner);
@@ -249,8 +257,15 @@ export class ClassInfoCompile
       levels.push({ owner, destructor: owner.lifetime.destructor, members: owner.storageMembers.slice().reverse() });
     };
     visit(info);
-    return { onDestruct: "OnDestruct" in info.ctor.prototype,
-      destructors: destructors.reverse(), levels: levels.reverse() };
+
+    // The prototype whose OnDestruct the class runs, or null: the root's does nothing.
+    let definer = info.ctor.prototype;
+    while (definer !== null && !Object.hasOwn(definer, "OnDestruct")) definer = Object.getPrototypeOf(definer);
+    const overridesOnDestruct = definer !== null && (root === null || definer !== root.ctor.prototype);
+    const ownsObjects = levels.some(level =>
+      level.members.some(row => row.edgeKind !== null && row.edgeKind !== "weak" && !row.notOwned));
+    const endsEmpty = destructors.length === 0 && !overridesOnDestruct && !ownsObjects && !resourceLink;
+    return { onDestruct: definer !== null, endsEmpty, destructors: destructors.reverse(), levels: levels.reverse() };
   }
 
   /**

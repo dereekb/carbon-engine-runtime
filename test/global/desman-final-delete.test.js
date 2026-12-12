@@ -99,7 +99,8 @@ test("FinalDelete also ends a registered non-root value once without adding root
   assert.equal(Object.hasOwn(value, "__cjs"), false);
 });
 
-class ListedChild extends IRoot {}
+// Its _Destructor makes its ending not empty, so a release waits for claims.
+class ListedChild extends IRoot { _Destructor() {} }
 be.define({ name: "DesManListedChild" })(ListedChild);
 class ListOwner extends ICjsGraphRoot { children = new BlueList(); constructor() { super(); bindListMember(this.children, ListOwner, "children"); } }
 meta.decorateField(ListOwner, "children", type.list(IRoot));

@@ -53,7 +53,7 @@ test("effect teardown detaches shared material resources and cached handles whil
     assert.equal(effect.parameters, null);
     assert.equal(resources.length, 0);
     assert.equal(parameters.length, 0);
-    assert.equal(parameter.IsPendingDestruct(), true, "a let-go parameter waits for the claims pass");
+    assert.equal(parameter.IsDestructed(), true, "a let-go parameter whose ending does nothing ends at once");
     assert.deepEqual(manager.notify.GetByOwner(effect), []);
     assert.equal(manager.notify.GetByOwner(peer).length, 1);
     peer.Destruct();

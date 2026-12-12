@@ -223,15 +223,15 @@ export class CjsBlueDesMan
    * Hands over an item let go by a BlueList that no member holds: a subclass that fixes its template's item type, such
    * as `SliceList` (`BlueList<IRoot>`, blueexposure/BluePyWrap.cpp:1186). Carbon's list releases the item through its
    * smart pointer, which queues the item once its count reaches zero (RootRefLock::destroy,
-   * blueexposure/include/BlueClass.h:147-155); here the item waits for the claims walk, which decides. A list a member
-   * holds releases through `ReleaseChild` and that member's row.
+   * blueexposure/include/BlueClass.h:147-155); here the item waits for the claims walk, which decides, unless its
+   * ending does nothing (`_ReleaseValue`). A list a member holds releases through `ReleaseChild` and that member's row.
    * Modelled on: RootRefLock::destroy (blueexposure/include/BlueClass.h:147-155)
    * @param {object} item The item the list let go.
    * @returns {void}
    */
   ReleaseListItem(item)
   {
-    this._QueueDelete(item, null);
+    this._ReleaseValue(item, "ref", false, null);
   }
 
   /**
@@ -366,7 +366,10 @@ export class CjsBlueDesMan
   }
 
   /**
-   * Ends a by-value member or hands a released pointer to the pending-delete queue.
+   * Ends a by-value member or hands a released pointer to the pending-delete queue. A released pointer whose ending
+   * does nothing (`_endsEmpty`) ends at once with no walk, as a boundary member's child does. If another holder still
+   * has it, that holder keeps plain data: the object owns nothing, holds no resource link, and no weak reference or
+   * wrapper sees it end. It reads as ended from then on, so walks stop at it.
    * @param {?object} value Its stored value.
    * @param {string} edge The storage kind, embed or ref.
    * @param {boolean} immediate Whether owned references end immediately.
@@ -382,8 +385,23 @@ export class CjsBlueDesMan
       // Raw native storage (a handle or typed math array) has no JavaScript class destructor.
       if (ClassInfo.findNearest(value.constructor) !== null) this._End(value, null, immediate, boundary);
     }
-    else if (immediate) this._End(value, options, true, boundary);
+    else if (immediate || CjsBlueDesMan._endsEmpty(value)) this._End(value, options, immediate, boundary);
     else this._QueueDelete(value, options, boundary);
+  }
+
+  /**
+   * Whether ending an object does nothing: its class's teardown is empty (`endsEmpty`, compiled with its record) and
+   * no weak reference or script wrapper is registered on it. An object with no class record (today, a test double in
+   * a typed pointer slot) has no teardown to read, so it waits for claims.
+   * @param {object} object A released pointer's target.
+   * @returns {boolean} Whether it can end at once.
+   */
+  static _endsEmpty(object)
+  {
+    if (ClassInfo.findNearest(object.constructor) === null) return false;
+    if (!ClassInfo.exposeToBlue(object.constructor).compiled.teardown.endsEmpty) return false;
+    const state = object.__cjs;
+    return state == null || (state.weak === null && state.wrapper === null);
   }
 
   /**

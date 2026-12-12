@@ -11,9 +11,11 @@ const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
 // An object let go and taken again before the claims walk is held, not ended. A copy holds only objects it made,
 // which are never pending, so the Copier claims nothing: a raw Copier works without Blue's services.
 
+// Its _Destructor makes its ending not empty, so a release waits for claims.
 class HoldLeaf extends IRoot
 {
   value = 0;
+  _Destructor() {}
 }
 meta.decorateField(HoldLeaf, "value", type.int32);
 be.define({ name: "HoldClaimLeaf", inherit: [IRoot], chainTo: IRoot,

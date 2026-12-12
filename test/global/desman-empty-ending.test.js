@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { blue, BlueList, BlueWeakRef, ClassInfo, IBlueAsyncResNotifyTarget, IRoot } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
+import { Tr2PPLutEffect, Tr2PostProcess2 } from "../../npm/dist/trinity/index.js";
+import { listHolders } from "../support/listMembers.js";
+
+// A released child whose ending does nothing ends at once with no walk: its class compiles an empty teardown (no
+// `_Destructor`, no OnDestruct of its own, no owned object member, no resource link) and the object has no weak
+// reference or wrapper. Anything else waits for the claims walk.
+
+const desMan = blue.desMan;
+const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
+const { PENDING, DESTRUCTED } = CjsGraphState.State;
+
+class Empty extends IRoot
+{
+  value = 0;
+}
+meta.decorateField(Empty, "value", type.float32);
+be.define({ name: "DesManEmptyEndingEmpty", inherit: [ IRoot ], chainTo: IRoot })(Empty);
+
+class WithDestructor extends IRoot {}
+WithDestructor.prototype._Destructor = function () {};
+be.define({ name: "DesManEmptyEndingDestructor", inherit: [ IRoot ], chainTo: IRoot })(WithDestructor);
+
+class WithOnDestruct extends IRoot
+{
+  OnDestruct(options)
+  {
+    return super.OnDestruct(options);
+  }
+}
+be.define({ name: "DesManEmptyEndingOnDestruct", inherit: [ IRoot ], chainTo: IRoot })(WithOnDestruct);
+
+class WithChild extends IRoot
+{
+  child = null;
+}
+meta.decorateField(WithChild, "child", type.object.ref("IRoot"));
+be.define({ name: "DesManEmptyEndingChild", inherit: [ IRoot ], chainTo: IRoot })(WithChild);
+
+class WithNotOwned extends IRoot
+{
+  other = null;
+}
+meta.decorateField(WithNotOwned, "other", type.object.weak("IRoot"));
+be.define({ name: "DesManEmptyEndingWeakMember", inherit: [ IRoot ], chainTo: IRoot })(WithNotOwned);
+
+class WithResourceLink extends IRoot
+{
+  ReleaseCachedData() {}
+  RebuildCachedData() {}
+  RemoveCachedData() {}
+}
+be.define({ name: "DesManEmptyEndingResourceLink", inherit: [ IRoot, IBlueAsyncResNotifyTarget ], chainTo: IRoot })(WithResourceLink);
+
+/** The compiled teardown of a class. */
+const teardownOf = Class => ClassInfo.exposeToBlue(Class).compiled.teardown;
+
+/** Releases an object from a list its member holds, and returns its state afterwards. */
+function release(object)
+{
+  const list = boundList(IRoot);
+  list.Append(object);
+  list.Remove(0);
+  return object.__cjs.state;
+}
+
+test.beforeEach(() => desMan.ProcessAllPendingDeletes());
+
+test("ClassInfo compiles endsEmpty from the four class conditions", () =>
+{
+  assert.equal(teardownOf(Empty).endsEmpty, true);
+  assert.equal(teardownOf(WithNotOwned).endsEmpty, true, "a weak member owns nothing");
+  assert.equal(teardownOf(Tr2PPLutEffect).endsEmpty, true);
+  assert.equal(teardownOf(WithDestructor).endsEmpty, false);
+  assert.equal(teardownOf(WithOnDestruct).endsEmpty, false);
+  assert.equal(teardownOf(WithChild).endsEmpty, false);
+  assert.equal(teardownOf(WithResourceLink).endsEmpty, false);
+  assert.equal(teardownOf(BlueList).endsEmpty, false, "BlueList's destructor releases its items");
+});
+
+test("the root's own OnDestruct does not count as an override", () =>
+{
+  assert.equal(ClassInfoCompile.compileTeardown(ClassInfo.getData(ICjsGraphRoot)).endsEmpty, true);
+  assert.equal(teardownOf(Empty).onDestruct, true, "the desMan still calls the root's");
+});
+
+test("an object whose ending does nothing ends at once when released", () =>
+{
+  const pending = desMan._pendingCount;
+  assert.equal(release(new Empty()), DESTRUCTED);
+  assert.equal(desMan._pendingCount, pending);
+});
+
+test("each failing condition still waits for claims", () =>
+{
+  assert.equal(release(new WithDestructor()), PENDING);
+  assert.equal(release(new WithOnDestruct()), PENDING);
+  assert.equal(release(new WithChild()), PENDING);
+  assert.equal(release(new WithResourceLink()), PENDING);
+
+  const weak = new Empty();
+  BlueWeakRef.create__IRoot(weak);
+  assert.equal(release(weak), PENDING, "a weak reference sees it end");
+
+  const wrapped = new Empty();
+  wrapped.__cjs ??= new CjsGraphState();
+  wrapped.__cjs.wrapper = { Destroy() {} };
+  assert.equal(release(wrapped), PENDING, "a wrapper sees it end");
+});
+
+test("a LUT effect cleared from a post-process ends at once and starts no claims walk", () =>
+{
+  const postProcess = new Tr2PostProcess2();
+  const lut = new Tr2PPLutEffect();
+  postProcess.AddLut(lut);
+  const pending = desMan._pendingCount;
+  postProcess.ClearLuts();
+  assert.equal(postProcess.luts.length, 0);
+  assert.equal(lut.__cjs.state, DESTRUCTED);
+  assert.equal(desMan._pendingCount, pending);
+
+  const walks = desMan._claimsWalksBegun;
+  blue.Tick();
+  assert.equal(desMan._claimsWalksBegun, walks);
+});

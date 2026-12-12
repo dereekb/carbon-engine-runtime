@@ -6,7 +6,8 @@ import { be } from "../../npm/dist/global/blueexposure/index.js";
 // The pending-delete pass's statistics: Carbon's commented-out PendingDeletes and PerformedDeletes
 // (BlueClasses.cpp:19, :21, :546, :710), and ours, the pass's time.
 
-class StatisticsLeaf extends IRoot {}
+// Its _Destructor makes its ending not empty, so a release waits for claims.
+class StatisticsLeaf extends IRoot { _Destructor() {} }
 be.define({ name: "DesManStatisticsLeaf", inherit: [IRoot], chainTo: IRoot })(StatisticsLeaf);
 
 test("the pending-delete pass counts what it ends, leaves the backlog and adds its time", t =>

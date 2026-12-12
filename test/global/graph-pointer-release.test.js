@@ -6,10 +6,12 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
+// Its _Destructor makes its ending not empty, so a release waits for claims.
 class ChildBase extends INotify
 {
   value = 0;
   notices = [];
+  _Destructor() {}
   _OnNotifyMember(key)
   {
     this.notices.push(key);
@@ -29,6 +31,7 @@ class ChildB extends ChildBase
 be.define({ name: "PointerReleaseB", inherit: [ChildBase], chainTo: ChildBase })(ChildB);
 class WrongChild extends IRoot
 {
+  _Destructor() {}
 }
 be.define({ name: "PointerReleaseWrong", inherit: [IRoot], chainTo: IRoot })(WrongChild);
 class ResourceChild extends ChildBase

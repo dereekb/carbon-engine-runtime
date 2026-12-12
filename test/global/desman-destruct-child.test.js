@@ -33,7 +33,8 @@ async function makeManager()
   return manager;
 }
 
-class Child extends IRoot {}
+// Its _Destructor makes its ending not empty, so a release waits for claims.
+class Child extends IRoot { _Destructor() {} }
 be.define({ name: "DestructChildTarget" })(Child);
 class Holder extends ICjsGraphRoot
 {
