@@ -22,6 +22,10 @@ import { Tr2BindingPoint } from "../expression/Tr2BindingPoint.js";
   inherit: [ ITr2ControllerAction, ITr2Updateable, INotify ],
   // Tr2ActionAnimateValue_Blue.cpp:12-46, in Carbon's order.
   interfaces: [ ITr2ControllerAction, ITr2Updateable, INotify ],
+  // The bound object is its graph holder's: Tr2BindingPoint's IRootPtr is a counted share (Tr2BindingPoint.h:22).
+  notOwned: [
+    "destination"
+  ],
   members: [
     [ be.ATTR, "path", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "destination", be.READWRITE | be.PERSIST | be.NOTIFY ],
