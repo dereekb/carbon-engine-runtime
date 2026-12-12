@@ -3,8 +3,7 @@
 // Source: blue/src/YamlReader_Blue.cpp:9-61 (BLUE_DEFINE, the exposure)
 //
 // Carbon's reader of Red (YAML) files. These files have no BLUE_WITH_PYTHON block; their guarded code is CCP_STACKLESS,
-// the tasklet code, which is not ported (no tasklets). No BLUE_STATS_ZONE is ported: it times a zone for Carbon's
-// profiler, and JavaScript has none.
+// the tasklet code, which is not ported (no tasklets). Each BLUE_STATS_ZONE is a `TelemetryZone` (User Timing).
 //
 // The `yaml` package's node types are touched only in the statics at the end of the class (`parseStream` to
 // `countEvents`) and in `emptyScalar` after it; every other method sees a node's event type and asks those statics
@@ -33,6 +32,8 @@ import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { BlueStructureList } from "../../exposure/BlueStructureList.js";
 import { fromBase64 } from "../../format/Base64.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../../services/BlueStatistics.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 
@@ -327,48 +328,57 @@ export class YamlReader extends IBlueObjectBuilder
    */
   ReadFromStream(stream)
   {
-    let ret = null;
-
-    // Ensure state from previous runs is not interfering. It is not enough
-    // to clear this after parsing as errors are reported via exception handling
-
-    this._parser = YamlReader.parseStream(stream);
-
+    // BLUE_STATS_ZONE (YamlReader.cpp:109).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadFromStream");
     try
     {
-      let foundStart = false;
+      let ret = null;
 
-      // pump the parser
-      while (!this._IsParserExhausted())
+      // Ensure state from previous runs is not interfering. It is not enough
+      // to clear this after parsing as errors are reported via exception handling
+
+      this._parser = YamlReader.parseStream(stream);
+
+      try
       {
-        this._GetNextEvent();
+        let foundStart = false;
 
-        if (this._eventType === YAML_MAPPING_START_EVENT)
+        // pump the parser
+        while (!this._IsParserExhausted())
         {
-          foundStart = true;
-          ret = this._ReadIRootClassInternal();
+          this._GetNextEvent();
+
+          if (this._eventType === YAML_MAPPING_START_EVENT)
+          {
+            foundStart = true;
+            ret = this._ReadIRootClassInternal();
+          }
+        }
+
+        if (!foundStart)
+        {
+          this._ReportError("mapping start event not found");
         }
       }
-
-      if (!foundStart)
+      catch (e)
       {
-        this._ReportError("mapping start event not found");
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+        if (!(e instanceof IRootReaderException)) throw e;
+        ret = null;
+        this._errorMessage = e.message;
       }
+
+      this._event = null;
+      this._eventType = YAML_NO_EVENT;
+      this._endNode = null;
+      this._parser = null;
+
+      return ret;
     }
-    catch (e)
+    finally
     {
-      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
-      if (!(e instanceof IRootReaderException)) throw e;
-      ret = null;
-      this._errorMessage = e.message;
+      TelemetryZone.end(zone);
     }
-
-    this._event = null;
-    this._eventType = YAML_NO_EVENT;
-    this._endNode = null;
-    this._parser = null;
-
-    return ret;
   }
 
   /**
@@ -388,58 +398,67 @@ export class YamlReader extends IBlueObjectBuilder
    */
   ReadForCachingFromStream(stream)
   {
-    this._ClearCachedEvents();
-
-    this._parser = YamlReader.parseStream(stream);
-
-    let ok = false;
+    // BLUE_STATS_ZONE (YamlReader.cpp:162).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadForCachingFromStream");
     try
     {
-      // pump the parser
-      if (this._parser.problem !== null)
-      {
-        this._ReportError(this._parser.problem);
-      }
-      this._eventList = this._parser.position.nodes;
-      ok = true;
-    }
-    catch (e)
-    {
-      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
-      if (!(e instanceof IRootReaderException)) throw e;
-      this._errorMessage = e.message;
       this._ClearCachedEvents();
-    }
 
-    // Take care not to leave m_event set - it is needed for IsParserExhausted
-    this._event = null;
-    this._eventType = YAML_NO_EVENT;
-    this._endNode = null;
+      this._parser = YamlReader.parseStream(stream);
 
-    this._parser = null;
-
-    if (ok && this._eventList !== null)
-    {
-      this._currentEvent = { node: null, nodes: this._eventList, index: 0, end: YAML_STREAM_END_EVENT, parent: null };
-      while (CurrentEventType(this._currentEvent) !== YAML_STREAM_END_EVENT && CurrentEventType(this._currentEvent) !== YAML_MAPPING_START_EVENT)
+      let ok = false;
+      try
       {
-        this._GetNextEvent();
+        // pump the parser
+        if (this._parser.problem !== null)
+        {
+          this._ReportError(this._parser.problem);
+        }
+        this._eventList = this._parser.position.nodes;
+        ok = true;
+      }
+      catch (e)
+      {
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+        if (!(e instanceof IRootReaderException)) throw e;
+        this._errorMessage = e.message;
+        this._ClearCachedEvents();
       }
 
+      // Take care not to leave m_event set - it is needed for IsParserExhausted
       this._event = null;
       this._eventType = YAML_NO_EVENT;
       this._endNode = null;
-      if (CurrentEventType(this._currentEvent) !== YAML_STREAM_END_EVENT)
+
+      this._parser = null;
+
+      if (ok && this._eventList !== null)
       {
-        this._objectMarkers.push(this._currentEvent.nodes[this._currentEvent.index]);
+        this._currentEvent = { node: null, nodes: this._eventList, index: 0, end: YAML_STREAM_END_EVENT, parent: null };
+        while (CurrentEventType(this._currentEvent) !== YAML_STREAM_END_EVENT && CurrentEventType(this._currentEvent) !== YAML_MAPPING_START_EVENT)
+        {
+          this._GetNextEvent();
+        }
 
-        // We've got a valid red file
-        return true;
+        this._event = null;
+        this._eventType = YAML_NO_EVENT;
+        this._endNode = null;
+        if (CurrentEventType(this._currentEvent) !== YAML_STREAM_END_EVENT)
+        {
+          this._objectMarkers.push(this._currentEvent.nodes[this._currentEvent.index]);
+
+          // We've got a valid red file
+          return true;
+        }
       }
-    }
 
-    // If we get here, the file is invalid or empty
-    return false;
+      // If we get here, the file is invalid or empty
+      return false;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -461,29 +480,38 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
   {
-    // CCP_ASSERT( objectMarker < m_objectMarkers.size() ) is compiled out of the release build.
-
-    this._currentEvent = { node: null, nodes: [ this._objectMarkers[objectMarker] ], index: 0, end: YAML_STREAM_END_EVENT, parent: null };
-
-    let ret = null;
+    // BLUE_STATS_ZONE (YamlReader.cpp:249).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::CreateObjectHelper");
     try
     {
-      ret = this._ReadIRootClass();
-    }
-    catch (exc)
-    {
-      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
-      if (!(exc instanceof IRootReaderException)) throw exc;
-      this._errorMessage = exc.message;
-      ret = null;
-    }
+      // CCP_ASSERT( objectMarker < m_objectMarkers.size() ) is compiled out of the release build.
 
-    this._event = null;
-    this._eventType = YAML_NO_EVENT;
-    this._endNode = null;
-    this._anchorClassMap.clear();
-    this._allowYield = false;
-    return ret;
+      this._currentEvent = { node: null, nodes: [ this._objectMarkers[objectMarker] ], index: 0, end: YAML_STREAM_END_EVENT, parent: null };
+
+      let ret = null;
+      try
+      {
+        ret = this._ReadIRootClass();
+      }
+      catch (exc)
+      {
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+        if (!(exc instanceof IRootReaderException)) throw exc;
+        this._errorMessage = exc.message;
+        ret = null;
+      }
+
+      this._event = null;
+      this._eventType = YAML_NO_EVENT;
+      this._endNode = null;
+      this._anchorClassMap.clear();
+      this._allowYield = false;
+      return ret;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -498,7 +526,11 @@ export class YamlReader extends IBlueObjectBuilder
    */
   CreateObjectWithYield(objectMarker, callingProxy)
   {
-    return this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD);
+    // BLUE_STATS_ZONE (YamlReader.cpp:337).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::CreateObjectWithYield");
+    const object = this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD);
+    TelemetryZone.end(zone);
+    return object;
   }
 
   /**
@@ -513,7 +545,11 @@ export class YamlReader extends IBlueObjectBuilder
    */
   CreateObject(objectMarker, callingProxy)
   {
-    return this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD);
+    // BLUE_STATS_ZONE (YamlReader.cpp:344).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::CreateObject");
+    const object = this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD);
+    TelemetryZone.end(zone);
+    return object;
   }
 
   /**
@@ -644,6 +680,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _GetNextEvent()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:421).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::GetNextEvent");
     if (this._hasPushedEvent)
     {
       this._hasPushedEvent = false;
@@ -662,6 +700,7 @@ export class YamlReader extends IBlueObjectBuilder
       }
       this._parser.position = this._TakeNode(this._parser.position);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -821,6 +860,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadBinaryBlock(customPersist, propertyName)
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:542).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadBinaryBlock");
     // The standard way to store binary in text format
     //http://en.wikipedia.org/wiki/Base64
 
@@ -837,6 +878,7 @@ export class YamlReader extends IBlueObjectBuilder
       dataLength = fromBase64(value, dataLength, buffer, dataLength);
       customPersist.SetBufferAndSize(propertyName, buffer, dataLength);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -849,6 +891,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadValue__UInt64()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:562).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadValue");
     this._GetNextEvent();
 
     let dst = 0n;
@@ -857,6 +901,7 @@ export class YamlReader extends IBlueObjectBuilder
       const start = YamlReader.scalarValue(this._event);
       dst = strtoull(start, 64);
     }
+    TelemetryZone.end(zone);
     return dst;
   }
 
@@ -870,6 +915,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadValue__Int64()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:581).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadValue");
     this._GetNextEvent();
 
     let dst = 0n;
@@ -878,6 +925,7 @@ export class YamlReader extends IBlueObjectBuilder
       const start = YamlReader.scalarValue(this._event);
       dst = atoi64(start);
     }
+    TelemetryZone.end(zone);
     return dst;
   }
 
@@ -891,6 +939,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _SkipValue()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:600).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::SkipValue");
     this._GetNextEvent();
     const type = this._eventType;
 
@@ -906,6 +956,7 @@ export class YamlReader extends IBlueObjectBuilder
     // Other events should not need pumping.  Like alias, scalar,
     // etc will all be consumed by the GetNextEvent() at the
     // beginning of this function.
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -918,6 +969,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadValue__Double()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:622).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadValue");
     this._GetNextEvent();
 
     let dst = 0.0;
@@ -925,6 +978,7 @@ export class YamlReader extends IBlueObjectBuilder
     {
       dst = atof(YamlReader.scalarValue(this._event));
     }
+    TelemetryZone.end(zone);
     return dst;
   }
 
@@ -1029,116 +1083,125 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadFloatArray(values, count)
   {
-    this._GetNextEvent();
-
-    if (this._eventType === YAML_SEQUENCE_START_EVENT)
+    // BLUE_STATS_ZONE (YamlReader.cpp:673).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadFloatArray");
+    try
     {
       this._GetNextEvent();
 
-      for (let i = 0; i < count; ++i)
+      if (this._eventType === YAML_SEQUENCE_START_EVENT)
       {
-        if (this._eventType === YAML_SCALAR_EVENT)
+        this._GetNextEvent();
+
+        for (let i = 0; i < count; ++i)
         {
-          values[i] = Math.fround(atof(YamlReader.scalarValue(this._event)));
-          this._GetNextEvent();
+          if (this._eventType === YAML_SCALAR_EVENT)
+          {
+            values[i] = Math.fround(atof(YamlReader.scalarValue(this._event)));
+            this._GetNextEvent();
+          }
+          else
+          {
+            break;
+          }
         }
-        else
-        {
-          break;
-        }
+        this._VerifyEvent(YAML_SEQUENCE_END_EVENT);
       }
-      this._VerifyEvent(YAML_SEQUENCE_END_EVENT);
-    }
-    else
-    {
-      // Here are some hacks to help with transitioning from TriVector, TriColor and TriQuaternion
-      if (count === 3)
+      else
       {
-        // See if we can read a TriVector instead
-        const type = this._ReadClassType();
-
-        if (type === null || type !== "TriVector")
+        // Here are some hacks to help with transitioning from TriVector, TriColor and TriQuaternion
+        if (count === 3)
         {
-          // Not a TriVector, can't make anything of this data
-          this._ReportError("Expected a float sequence of 3 floats, or a fallback to TriVector");
-          return;
-        }
+          // See if we can read a TriVector instead
+          const type = this._ReadClassType();
 
-        let x = 0.0;
-        let y = 0.0;
-        let z = 0.0;
-
-        let memberName;
-        while ((memberName = this._ReadMemberName()) !== null)
-        {
-          const val = this._ReadValue__Float();
-          if (memberName === "x")
+          if (type === null || type !== "TriVector")
           {
-            x = val;
+            // Not a TriVector, can't make anything of this data
+            this._ReportError("Expected a float sequence of 3 floats, or a fallback to TriVector");
+            return;
           }
-          else if (memberName === "y")
+
+          let x = 0.0;
+          let y = 0.0;
+          let z = 0.0;
+
+          let memberName;
+          while ((memberName = this._ReadMemberName()) !== null)
           {
-            y = val;
-          }
-          else if (memberName === "z")
-          {
-            z = val;
-          }
-        }
-        values[0] = x;
-        values[1] = y;
-        values[2] = z;
-      }
-      else if (count === 4)
-      {
-        // See if we can read a TriColor instead
-        const type = this._ReadClassType();
-        if (type === null)
-        {
-          this._ReportError("Expected a float sequence of 4 floats, or a fallback to TriColor/TriQuaternion");
-          return;
-        }
-
-        let componentNames = null;
-        if (type === "TriColor")
-        {
-          values[0] = 0.0;
-          values[1] = 0.0;
-          values[2] = 0.0;
-          values[3] = 0.0;
-
-          componentNames = colorComponentNames;
-        }
-        else if (type === "TriQuaternion")
-        {
-          values[0] = 0.0;
-          values[1] = 0.0;
-          values[2] = 0.0;
-          values[3] = 1.0;
-
-          componentNames = quatComponentNames;
-        }
-        else
-        {
-          // Neither a TriColor nor a TriQuaternion, can't make anything of this data
-          this._ReportError("Expected a float sequence of 4 floats, or a fallback to TriColor/TriQuaternion");
-          return;
-        }
-
-        let memberName;
-        while ((memberName = this._ReadMemberName()) !== null)
-        {
-          const val = this._ReadValue__Float();
-          for (let ix = 0; ix < 4; ++ix)
-          {
-            if (memberName === componentNames[ix])
+            const val = this._ReadValue__Float();
+            if (memberName === "x")
             {
-              values[ix] = val;
-              break;
+              x = val;
+            }
+            else if (memberName === "y")
+            {
+              y = val;
+            }
+            else if (memberName === "z")
+            {
+              z = val;
+            }
+          }
+          values[0] = x;
+          values[1] = y;
+          values[2] = z;
+        }
+        else if (count === 4)
+        {
+          // See if we can read a TriColor instead
+          const type = this._ReadClassType();
+          if (type === null)
+          {
+            this._ReportError("Expected a float sequence of 4 floats, or a fallback to TriColor/TriQuaternion");
+            return;
+          }
+
+          let componentNames = null;
+          if (type === "TriColor")
+          {
+            values[0] = 0.0;
+            values[1] = 0.0;
+            values[2] = 0.0;
+            values[3] = 0.0;
+
+            componentNames = colorComponentNames;
+          }
+          else if (type === "TriQuaternion")
+          {
+            values[0] = 0.0;
+            values[1] = 0.0;
+            values[2] = 0.0;
+            values[3] = 1.0;
+
+            componentNames = quatComponentNames;
+          }
+          else
+          {
+            // Neither a TriColor nor a TriQuaternion, can't make anything of this data
+            this._ReportError("Expected a float sequence of 4 floats, or a fallback to TriColor/TriQuaternion");
+            return;
+          }
+
+          let memberName;
+          while ((memberName = this._ReadMemberName()) !== null)
+          {
+            const val = this._ReadValue__Float();
+            for (let ix = 0; ix < 4; ++ix)
+            {
+              if (memberName === componentNames[ix])
+              {
+                values[ix] = val;
+                break;
+              }
             }
           }
         }
       }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1155,21 +1218,30 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadWString()
   {
-    this._GetNextEvent();
-
-    if (!this._VerifyEvent(YAML_SCALAR_EVENT))
+    // BLUE_STATS_ZONE (YamlReader.cpp:802).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadWString");
+    try
     {
-      return null;
-    }
+      this._GetNextEvent();
 
-    const style = YamlReader.scalarStyle(this._event);
-    if (style !== YAML_DOUBLE_QUOTED_SCALAR_STYLE && style !== YAML_SINGLE_QUOTED_SCALAR_STYLE && style !== YAML_PLAIN_SCALAR_STYLE)
+      if (!this._VerifyEvent(YAML_SCALAR_EVENT))
+      {
+        return null;
+      }
+
+      const style = YamlReader.scalarStyle(this._event);
+      if (style !== YAML_DOUBLE_QUOTED_SCALAR_STYLE && style !== YAML_SINGLE_QUOTED_SCALAR_STYLE && style !== YAML_PLAIN_SCALAR_STYLE)
+      {
+        // asString should be equal to NULL or something of that nature - it's at least no string
+        return null;
+      }
+
+      return YamlReader.scalarValue(this._event);
+    }
+    finally
     {
-      // asString should be equal to NULL or something of that nature - it's at least no string
-      return null;
+      TelemetryZone.end(zone);
     }
-
-    return YamlReader.scalarValue(this._event);
   }
 
   /**
@@ -1185,20 +1257,29 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadString()
   {
-    this._GetNextEvent();
-
-    if (!this._VerifyEvent(YAML_SCALAR_EVENT))
+    // BLUE_STATS_ZONE (YamlReader.cpp:837).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadString");
+    try
     {
-      return null;
-    }
+      this._GetNextEvent();
 
-    const style = YamlReader.scalarStyle(this._event);
-    if (style !== YAML_DOUBLE_QUOTED_SCALAR_STYLE && style !== YAML_SINGLE_QUOTED_SCALAR_STYLE && style !== YAML_PLAIN_SCALAR_STYLE)
-    {
-      // asString should be equal to NULL or something of that nature - it's at least no string
-      return null;
+      if (!this._VerifyEvent(YAML_SCALAR_EVENT))
+      {
+        return null;
+      }
+
+      const style = YamlReader.scalarStyle(this._event);
+      if (style !== YAML_DOUBLE_QUOTED_SCALAR_STYLE && style !== YAML_SINGLE_QUOTED_SCALAR_STYLE && style !== YAML_PLAIN_SCALAR_STYLE)
+      {
+        // asString should be equal to NULL or something of that nature - it's at least no string
+        return null;
+      }
+      return YamlReader.scalarValue(this._event);
     }
-    return YamlReader.scalarValue(this._event);
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1212,27 +1293,36 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadClsid()
   {
-    // Read the type
-    const type = this._ReadClassType();
-
-    if (type === null)
+    // BLUE_STATS_ZONE (YamlReader.cpp:862).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadClsid");
+    try
     {
-      // No type specified
-      this._ReportError("Type of object is not specified");
-      return null;
-    }
+      // Read the type
+      const type = this._ReadClassType();
 
-    // Find the type
-    const clsid = BeClasses.FindClsid__Module(null, type);
-    if (clsid === null)
+      if (type === null)
+      {
+        // No type specified
+        this._ReportError("Type of object is not specified");
+        return null;
+      }
+
+      // Find the type
+      const clsid = BeClasses.FindClsid__Module(null, type);
+      if (clsid === null)
+      {
+        // 'type' not found
+        const message = "Type '" + type + "' not found in Blue class registry";
+        this._ReportWarning(message);
+        return null;
+      }
+
+      return clsid;
+    }
+    finally
     {
-      // 'type' not found
-      const message = "Type '" + type + "' not found in Blue class registry";
-      this._ReportWarning(message);
-      return null;
+      TelemetryZone.end(zone);
     }
-
-    return clsid;
   }
 
   /**
@@ -1246,41 +1336,50 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadIRoot(instance)
   {
-    // We have essentially four types of values, SCALARS, ALIASES, SEQUENCES and MAPPINGS.
-    // By reading the next event we can find out which of these we will get.
-    this._GetNextEvent();
-
-    if (this._VerifyEvent(YAML_MAPPING_START_EVENT))
+    // BLUE_STATS_ZONE (YamlReader.cpp:889).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadIRoot");
+    try
     {
-      // Read the type
-      const clsid = this._ReadClsid();
-      if (clsid === null)
-      {
-        // Cannot do anything intelligent with this object data - pump it away
-        this._ParseUntilMatchingMappingEnd();
-        return;
-      }
+      // We have essentially four types of values, SCALARS, ALIASES, SEQUENCES and MAPPINGS.
+      // By reading the next event we can find out which of these we will get.
+      this._GetNextEvent();
 
-      // assert that the types match:
-      if (ClassInfo.exposeToBlue(instance.constructor).classId !== clsid)
+      if (this._VerifyEvent(YAML_MAPPING_START_EVENT))
       {
-        const message = "Expected type '" + ClassInfo.exposeToBlue(instance.constructor).classId + "' but got object of type '" + clsid + "' - skipping it";
-        this._ReportWarning(message);
-        this._ParseUntilMatchingMappingEnd();
-        return;
-      }
-
-      this._ReadMembers(instance);
-
-      if (this._doInitialize)
-      {
-        // Call Initialize, if IInitialize is provided
-        const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
-        if (init !== null)
+        // Read the type
+        const clsid = this._ReadClsid();
+        if (clsid === null)
         {
-          init.Initialize();
+          // Cannot do anything intelligent with this object data - pump it away
+          this._ParseUntilMatchingMappingEnd();
+          return;
+        }
+
+        // assert that the types match:
+        if (ClassInfo.exposeToBlue(instance.constructor).classId !== clsid)
+        {
+          const message = "Expected type '" + ClassInfo.exposeToBlue(instance.constructor).classId + "' but got object of type '" + clsid + "' - skipping it";
+          this._ReportWarning(message);
+          this._ParseUntilMatchingMappingEnd();
+          return;
+        }
+
+        this._ReadMembers(instance);
+
+        if (this._doInitialize)
+        {
+          // Call Initialize, if IInitialize is provided
+          const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
+          if (init !== null)
+          {
+            init.Initialize();
+          }
         }
       }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1404,6 +1503,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ExtractAnchorFromMappingStart()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:932).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ExtractAnchorFromMappingStart");
     let anchorID = 0n;
     const anchor = YamlReader.eventAnchor(this._event);
     if (anchor !== null)
@@ -1419,6 +1520,7 @@ export class YamlReader extends IBlueObjectBuilder
       anchorID = memcpy__UInt64(bytes, count);
     }
 
+    TelemetryZone.end(zone);
     return anchorID;
   }
 
@@ -1440,91 +1542,103 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadIRootClassInternal()
   {
-    // We have a class. Can be of any derived type from IRoot.
-
-    // See if the class has an anchor first:
-    const anchorID = this._ExtractAnchorFromMappingStart();
-
-    // Read the type
-    const clsid = this._ReadClsid();
-    if (clsid === null)
-    {
-      this._ParseUntilMatchingMappingEnd();
-      return null;
-    }
-
-    // need to create our own using the factory
-    const instance = BeClasses.CreateInstance(clsid);
-
+    // BLUE_STATS_ZONE (YamlReader.cpp:953).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadIRootClassInternal");
     try
     {
-      const proxy = BeClasses.QueryThisInterface(instance, IBlueObjectProxy, instance.constructor, BEQI_SILENT);
-      if (this._eventList !== null && proxy !== null)
-      {
-        const name = this._ReadMemberName();
+      // We have a class. Can be of any derived type from IRoot.
 
-        if (name !== null)
+      // See if the class has an anchor first:
+      const anchorID = this._ExtractAnchorFromMappingStart();
+
+      // Read the type
+      const clsid = this._ReadClsid();
+      if (clsid === null)
+      {
+        this._ParseUntilMatchingMappingEnd();
+        return null;
+      }
+
+      // need to create our own using the factory
+      const instance = BeClasses.CreateInstance(clsid);
+
+      try
+      {
+        const proxy = BeClasses.QueryThisInterface(instance, IBlueObjectProxy, instance.constructor, BEQI_SILENT);
+        if (this._eventList !== null && proxy !== null)
         {
-          if (name === "object")
+          const name = this._ReadMemberName();
+
+          if (name !== null)
           {
-            const objectMarker = this._objectMarkers.length;
-            this._objectMarkers.push(this._currentEvent.nodes[this._currentEvent.index]);
-            proxy.SetBuilder(this, objectMarker);
-            // Check to see if there's an anchor
-            this._GetNextEvent();
-            const anchorID = this._ExtractAnchorFromMappingStart();
-            if (anchorID)
+            if (name === "object")
             {
-              // This is a proxy object so we insert a NULL which is safe
-              // and actually makes sense. <halldor 2009-09-07>
-              this._anchorClassMap.set(anchorID, null);
+              const objectMarker = this._objectMarkers.length;
+              this._objectMarkers.push(this._currentEvent.nodes[this._currentEvent.index]);
+              proxy.SetBuilder(this, objectMarker);
+              // Check to see if there's an anchor
+              this._GetNextEvent();
+              const anchorID = this._ExtractAnchorFromMappingStart();
+              if (anchorID)
+              {
+                // This is a proxy object so we insert a NULL which is safe
+                // and actually makes sense. <halldor 2009-09-07>
+                this._anchorClassMap.set(anchorID, null);
+              }
+              this._PushEvent();
+              this._ParseUntilMatchingMappingEnd();
             }
-            this._PushEvent();
-            this._ParseUntilMatchingMappingEnd();
-          }
-          else
-          {
-            // Bug (YamlReader.cpp:1001-1002; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
-            // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
-            const msg = "Error handling property '" + name + "' - skipping it";
-            this._ReportError(msg);
+            else
+            {
+              // Bug (YamlReader.cpp:1001-1002; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
+              // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
+              const msg = "Error handling property '" + name + "' - skipping it";
+              this._ReportError(msg);
+            }
           }
         }
+        else
+        {
+          // Read members
+          this._ReadMembers(instance);
+        }
       }
-      else
+      catch (e)
       {
-        // Read members
-        this._ReadMembers(instance);
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+        if (!(e instanceof IRootReaderException)) throw e;
+        if (this._isStrict && instance !== null)
+        {
+          // in case we clean up using exceptions: release `instance` as it is not guaranteed to happen otherwise
+          instance.Unlock();
+        }
+        throw e;
       }
-    }
-    catch (e)
-    {
-      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
-      if (!(e instanceof IRootReaderException)) throw e;
-      if (this._isStrict && instance !== null)
+
+      if (this._doInitialize)
       {
-        // in case we clean up using exceptions: release `instance` as it is not guaranteed to happen otherwise
-        instance.Unlock();
+        // Call Initialize, if IInitialize is provided
+        const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
+        if (init !== null)
+        {
+          // BLUE_STATS_ZONE (YamlReader.cpp:1029).
+          const telemetryZone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "Blue/yamlReader/init");
+          init.Initialize();
+          TelemetryZone.end(telemetryZone);
+        }
       }
-      throw e;
-    }
 
-    if (this._doInitialize)
-    {
-      // Call Initialize, if IInitialize is provided
-      const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
-      if (init !== null)
+      if (anchorID)
       {
-        init.Initialize();
+        this._anchorClassMap.set(anchorID, instance);
       }
-    }
 
-    if (anchorID)
+      return instance;
+    }
+    finally
     {
-      this._anchorClassMap.set(anchorID, instance);
+      TelemetryZone.end(zone);
     }
-
-    return instance;
   }
 
   /**
@@ -1541,6 +1655,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadIRootClass()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:1044).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadIRootClass");
     let instance = null;
     // We have essentially three types of values, SCALARS, SEQUENCES and MAPPINGS.
     // By reading the next event we can find out which of these we will get.
@@ -1612,6 +1728,7 @@ export class YamlReader extends IBlueObjectBuilder
       this._ReportError("Expected description of class (SCALAR, MAPPING, or ALIAS) but got other event");
     }
 
+    TelemetryZone.end(zone);
     return instance;
   }
 
@@ -1626,26 +1743,35 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadVectorBegin()
   {
-    this._GetNextEvent();
+    // BLUE_STATS_ZONE (YamlReader.cpp:1128).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadVectorBegin");
+    try
+    {
+      this._GetNextEvent();
 
-    if (this._eventType === YAML_SEQUENCE_START_EVENT)
-    {
-      return true;
-    }
-    else if (this._eventType === YAML_MAPPING_START_EVENT)
-    {
-      // Type mismatch, expected to read vector but got object!
-      this._ReportError("Expected to read list of objects but got an object instead!");
-      this._ParseUntilMatchingMappingEnd();
-    }
-    else
-    {
-      // Other types of trouble?  How do we handle these - for now push and see if
-      // that handles all other cases gracefully.
-      this._PushEvent();
-    }
+      if (this._eventType === YAML_SEQUENCE_START_EVENT)
+      {
+        return true;
+      }
+      else if (this._eventType === YAML_MAPPING_START_EVENT)
+      {
+        // Type mismatch, expected to read vector but got object!
+        this._ReportError("Expected to read list of objects but got an object instead!");
+        this._ParseUntilMatchingMappingEnd();
+      }
+      else
+      {
+        // Other types of trouble?  How do we handle these - for now push and see if
+        // that handles all other cases gracefully.
+        this._PushEvent();
+      }
 
-    return false;
+      return false;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1658,16 +1784,25 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadVectorNext()
   {
-    this._GetNextEvent();
+    // BLUE_STATS_ZONE (YamlReader.cpp:1154).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadVectorNext");
+    try
+    {
+      this._GetNextEvent();
 
-    if (this._eventType === YAML_SEQUENCE_END_EVENT)
-    {
-      return false;
+      if (this._eventType === YAML_SEQUENCE_END_EVENT)
+      {
+        return false;
+      }
+      else
+      {
+        this._PushEvent();
+        return true;
+      }
     }
-    else
+    finally
     {
-      this._PushEvent();
-      return true;
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1681,14 +1816,23 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadVectorEnd()
   {
-    if (this._eventType === YAML_SEQUENCE_END_EVENT)
+    // BLUE_STATS_ZONE (YamlReader.cpp:1171).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadVectorEnd");
+    try
     {
-      return true;
+      if (this._eventType === YAML_SEQUENCE_END_EVENT)
+      {
+        return true;
+      }
+      else
+      {
+        this._PushEvent();
+        return false;
+      }
     }
-    else
+    finally
     {
-      this._PushEvent();
-      return false;
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1702,6 +1846,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadClassType()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:1186).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadClassType");
     let type;
     const key = this._ReadScalar();
     if (key !== null && key === "type")
@@ -1712,6 +1858,7 @@ export class YamlReader extends IBlueObjectBuilder
     {
       type = null;
     }
+    TelemetryZone.end(zone);
     return type;
   }
 
@@ -1725,16 +1872,25 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadMemberName()
   {
-    // Pump YAML for scalar event
-    this._GetNextEvent();
+    // BLUE_STATS_ZONE (YamlReader.cpp:1202).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadMemberName");
+    try
+    {
+      // Pump YAML for scalar event
+      this._GetNextEvent();
 
-    if (this._eventType === YAML_SCALAR_EVENT)
-    {
-      return YamlReader.scalarValue(this._event);
+      if (this._eventType === YAML_SCALAR_EVENT)
+      {
+        return YamlReader.scalarValue(this._event);
+      }
+      else
+      {
+        return null;
+      }
     }
-    else
+    finally
     {
-      return null;
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1749,16 +1905,25 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadScalar()
   {
-    // Pump YAML for scalar event
-    this._GetNextEvent();
+    // BLUE_STATS_ZONE (YamlReader.cpp:1222).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadScalar");
+    try
+    {
+      // Pump YAML for scalar event
+      this._GetNextEvent();
 
-    if (this._VerifyEvent(YAML_SCALAR_EVENT))
-    {
-      return YamlReader.scalarValue(this._event);
+      if (this._VerifyEvent(YAML_SCALAR_EVENT))
+      {
+        return YamlReader.scalarValue(this._event);
+      }
+      else
+      {
+        return null;
+      }
     }
-    else
+    finally
     {
-      return null;
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1791,6 +1956,8 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ParseUntilMatchingEnd(start, end)
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:1252).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ParseUntilMatchingEnd");
     let level = 1;
     while (level && !this._IsParserExhausted())
     {
@@ -1804,6 +1971,7 @@ export class YamlReader extends IBlueObjectBuilder
         --level;
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1816,7 +1984,10 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ParseUntilMatchingMappingEnd()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:1271).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ParseUntilMatchingMappingEnd");
     this._ParseUntilMatchingEnd(YAML_MAPPING_START_EVENT, YAML_MAPPING_END_EVENT);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1829,7 +2000,10 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ParseUntilMatchingSequenceEnd()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:1278).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ParseUntilMatchingSequenceEnd");
     this._ParseUntilMatchingEnd(YAML_SEQUENCE_START_EVENT, YAML_SEQUENCE_END_EVENT);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1842,7 +2016,10 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ClearCachedEvents()
   {
+    // BLUE_STATS_ZONE (YamlReader.cpp:1285).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ClearCachedEvents");
     this._eventList = null;
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1906,41 +2083,50 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadMembers(instance)
   {
-    let name;
-
-    const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
-    let notify = BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BEQI_SILENT);
-    if (init !== null)
+    // BLUE_STATS_ZONE (YamlReader.cpp:1344).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadMembers");
+    try
     {
-      // If IInitialize is provided, don't do individual notifications
-      notify = null;
-    }
+      let name;
 
-    let first = true;
-
-    while ((name = this._ReadMemberName()) !== null)
-    {
-      if (first && name === BLUE_OBJECT_METADATA_KEY)
+      const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
+      let notify = BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BEQI_SILENT);
+      if (init !== null)
       {
-        this._ReadMetadata(instance);
+        // If IInitialize is provided, don't do individual notifications
+        notify = null;
+      }
+
+      let first = true;
+
+      while ((name = this._ReadMemberName()) !== null)
+      {
+        if (first && name === BLUE_OBJECT_METADATA_KEY)
+        {
+          this._ReadMetadata(instance);
+          first = false;
+          continue;
+        }
         first = false;
-        continue;
-      }
-      first = false;
 
-      try
-      {
-        this._HandleAttribute(name, instance, notify);
+        try
+        {
+          this._HandleAttribute(name, instance, notify);
+        }
+        catch (e)
+        {
+          // @adapted JavaScript catches every error; testing its class is C++'s catch of InvalidAttributeException.
+          if (!(e instanceof InvalidAttributeException)) throw e;
+          // Bug (YamlReader.cpp:1374-1375; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
+          // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
+          const msg = "Error handling attribute '" + name + "' - skipping it";
+          this._ReportWarning(msg);
+        }
       }
-      catch (e)
-      {
-        // @adapted JavaScript catches every error; testing its class is C++'s catch of InvalidAttributeException.
-        if (!(e instanceof InvalidAttributeException)) throw e;
-        // Bug (YamlReader.cpp:1374-1375; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
-        // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
-        const msg = "Error handling attribute '" + name + "' - skipping it";
-        this._ReportWarning(msg);
-      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -2009,34 +2195,43 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadList(list)
   {
-    list.Remove(-1);
-
-    if (this._ReadVectorBegin())
+    // BLUE_STATS_ZONE (YamlReader.cpp:1399).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadList");
+    try
     {
-      const info = {};
-      list.GetInfo(info);
-      list.SetNotify(null);
+      list.Remove(-1);
 
-      while (this._ReadVectorNext())
+      if (this._ReadVectorBegin())
       {
-        const p = this._ReadIRootClass();
-        if (p !== null)
+        const info = {};
+        list.GetInfo(info);
+        list.SetNotify(null);
+
+        while (this._ReadVectorNext())
         {
-          list.Insert(-1, p);
-          p.Unlock(); // List now owns the object
+          const p = this._ReadIRootClass();
+          if (p !== null)
+          {
+            list.Insert(-1, p);
+            p.Unlock(); // List now owns the object
+          }
+        }
+        this._ReadVectorEnd();
+
+        list.SetNotify(info.notify);
+        if (info.notify !== null)
+        {
+          info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
         }
       }
-      this._ReadVectorEnd();
-
-      list.SetNotify(info.notify);
-      if (info.notify !== null)
+      else
       {
-        info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
+        throw new IRootReaderException("Error reading list");
       }
     }
-    else
+    finally
     {
-      throw new IRootReaderException("Error reading list");
+      TelemetryZone.end(zone);
     }
   }
 
@@ -2052,23 +2247,32 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReadDict(dict)
   {
-    if (this._ReadVectorBegin())
+    // BLUE_STATS_ZONE (YamlReader.cpp:1434).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadDict");
+    try
     {
-      while (this._ReadVectorNext())
+      if (this._ReadVectorBegin())
       {
-        const key = this._ReadString();
-        const p = this._ReadIRootClass();
-        if (p !== null)
+        while (this._ReadVectorNext())
         {
-          dict.AssignSubscript(key, p);
-          p.Unlock(); // Dict now owns the object
+          const key = this._ReadString();
+          const p = this._ReadIRootClass();
+          if (p !== null)
+          {
+            dict.AssignSubscript(key, p);
+            p.Unlock(); // Dict now owns the object
+          }
         }
+        this._ReadVectorEnd();
       }
-      this._ReadVectorEnd();
+      else
+      {
+        throw new IRootReaderException("Error reading dict");
+      }
     }
-    else
+    finally
     {
-      throw new IRootReaderException("Error reading dict");
+      TelemetryZone.end(zone);
     }
   }
 
