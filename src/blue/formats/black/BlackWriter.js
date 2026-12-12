@@ -593,7 +593,7 @@ export class BlackWriter extends IRootWriter
    *
    * Modelled on: IRootWriter::WriteMembers's WriteIRoot of the embedded object (blue/src/IRootWriter.cpp:134)
    *
-   * @adapted the member holds our storage, so the wrapper gives its record (27 November ruling: the wrapper class is
+   * @adapted the member holds our storage, so the wrapper gives its record (the wrapper class is
    *   never instantiated)
    * @param {object} entry The wrapped member's row.
    * @param {*} member The member's storage.
@@ -615,7 +615,7 @@ export class BlackWriter extends IRootWriter
    *
    * Modelled on: BlackWriter::WriteIRoot (blue/src/BlackWriter.cpp:184-212)
    *
-   * @adapted the wrapper class is never instantiated (27 November ruling), so its record is written in place of
+   * @adapted the wrapper class is never instantiated, so its record is written in place of
    *   WriteIRoot of the embedded wrapper; each member is its row's, by exposed name, and its value is what the row's
    *   BlueVariable gives for the record's (`ConvertToCarbon`). The failure log names the class without a
    *   module, which a JavaScript class does not have

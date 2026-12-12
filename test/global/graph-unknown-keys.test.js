@@ -244,7 +244,7 @@ for (const target of [ "values", "json" ])
 
     test(`${target}: a member's second PERSIST name is known, and not read until the element-row step`, () =>
     {
-        // Values shape pending the element-row step (graph-methods-review :489): values carry a member's first name.
+        // Values shape pending the element-row step: values carry a member's first name.
         const owner = new KeyNode();
         assert.deepEqual(unknownWarnings(() => assert.equal(graph.SetValues(owner, { valueAlias: 3 }, options), false)), [],
             "a selected row takes it, so it is not unknown");

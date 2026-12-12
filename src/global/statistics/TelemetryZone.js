@@ -16,7 +16,7 @@ import { CcpColor } from "../consts/ccpColor.js";
  * Carbon: TelemetryZone (core/include/CcpTelemetry.h:91-113)
  *
  * @adapted a recorded zone is a `performance.mark` where it begins and a `performance.measure` from it where it ends,
- *   in place of Tracy's zone (projects/blue-statistics.md § 4, cppctamber's yes). Carbon's zone is a stack object that
+ *   in place of Tracy's zone. Carbon's zone is a stack object that
  *   costs nothing when inactive and ends at scope end; JavaScript has neither, so an inactive zone is null and the site
  *   ends it, in a `finally` where it returns early or throws between the two.
  */

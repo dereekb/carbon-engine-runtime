@@ -1100,7 +1100,7 @@ export class DictReader extends IRoot
    * chain for both modes.
    *
    * @adapted the member tables hold our imposter rows beside Carbon's, and both are found: Blue's readers accept
-   *   BLUE and BLUE_IMPOSTER rows (cppctamber, 2026-12-11). JavaScript rows use a member key in place of a native
+   *   BLUE and BLUE_IMPOSTER rows. JavaScript rows use a member key in place of a native
    *   offset.
    * @param {string} name The key.
    * @param {object} type The object's class.

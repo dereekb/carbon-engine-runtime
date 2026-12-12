@@ -176,7 +176,7 @@ export class Copier extends ICopier
    * @adapted Shared rows and their storage keys replace native member offsets. JavaScript references stand for
    *   interface offsets; every successful interface acquisition is balanced at the native smart-pointer scope.
    *   The rows walked are Carbon's and our imposter rows (`ClassInfo.valuesOrigins`): readers, writers and the
-   *   Copier accept only BLUE and BLUE_IMPOSTER rows (cppctamber, 2026-12-11).
+   *   Copier accept only BLUE and BLUE_IMPOSTER rows.
    * @param {object} source The source.
    * @param {object} dest The existing destination.
    * @returns {boolean} Whether all changed rows, custom assignment and initialization succeeded.

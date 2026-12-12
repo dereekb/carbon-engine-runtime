@@ -10,7 +10,7 @@ import { blue } from "../../npm/dist/blue/blue.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-// Composes Blue: a list or member that takes an object claims it through the desMan (scheduler step 11).
+// Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */

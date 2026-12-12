@@ -554,7 +554,7 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
 
   // A record is written in full: every field of the list's structure definition, and its item class.
   assert.deepEqual(bag, { _type: "DefaultRows", rows: [ { _type: "DefaultRow", value: 0 } ] });
-  // Quirk, reproduced (CE-240, cppctamber 2026-11-16): DictReader.cpp:533-654 appends, so the constructor's row stays
+  // Quirk, reproduced (CE-240): DictReader.cpp:533-654 appends, so the constructor's row stays
   // first and a bag of such a class does not round-trip. No class in the runtime fills a structure list this way.
   assert.deepEqual(blue.classes.graph.ClassFrom(Rows, bag).rows.map(row => row.value), [ 9, 0 ]);
 });

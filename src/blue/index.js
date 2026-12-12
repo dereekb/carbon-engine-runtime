@@ -166,7 +166,7 @@ import { BeCallbackMan } from "./services/BlueCallbackMan.js";
 blue.resMan = new BlueResMan();
 blue.callbackMan = BeCallbackMan;
 
-// resMan's budgets are settings on the one manager, its members as Carbon's are (settings plan § 2): no decorator fits
+// resMan's budgets are settings on the one manager, its members as Carbon's are: no decorator fits
 // an instance, so each is one registerSetting. Update applies a change that goes through a setter.
 import { registerSetting, SettingCategory } from "../global/blueexposure/meta.js";
 for (const [ name, key ] of [
@@ -190,13 +190,12 @@ blue.classes.graph.desMan = blue.desMan;
 blue.classes.graph.traversal = blue.traversal;
 blue.scheduler.traversal = blue.traversal;
 
-// The desMan's pass time is the scheduler's to set: a goal, not a rule (settings plan section 2; scheduler page
-// step 7). Carbon's default is 1 ms (BlueClasses.cpp:241).
+// The desMan's pass time is the scheduler's to set: a goal, not a rule. Carbon's default is 1 ms (BlueClasses.cpp:241).
 registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes", 1, 1), "slice",
   { name: "desManMaxTimeForPendingDeletes", category: SettingCategory.RESOURCES }, false);
 
-// resMan's job: the hidden keep-alive walk over the scenes, a slice a frame, a whole pass within half the purge window
-// (scheduler page step 8). Its slice is the scheduler's setting.
+// resMan's job: the hidden keep-alive walk over the scenes, a slice a frame, a whole pass within half the purge window.
+// Its slice is the scheduler's setting.
 registerSetting(blue.scheduler.AddWalk(blue.traversal.keepAliveHiddenPlan, blue.scenes, 1,
   blue.resMan.autoPurgeMaxIdleMilliseconds / 2, "keepAlive"), "slice",
 { name: "resManKeepAliveSlice", category: SettingCategory.RESOURCES }, false);

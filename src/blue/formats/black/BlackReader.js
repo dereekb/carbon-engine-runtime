@@ -1147,7 +1147,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Modelled on: IRootReaderBase::HandlePropertyIRoot's ReadIRoot of the embedded object (blue/src/IRootReader.cpp:184)
    *
-   * @adapted the member holds our storage, so the wrapper puts the record read into it (27 November ruling: the
+   * @adapted the member holds our storage, so the wrapper puts the record read into it (the
    *   wrapper class is never instantiated)
    * @param {object} entry The wrapped member's row.
    * @param {object} holder The member's holder.
@@ -1168,7 +1168,7 @@ export class BlackReader extends IBlueObjectBuilder
    * Modelled on: BlackReader::ReadIRoot (blue/src/BlackReader.cpp:617-639), BlackReader::ReadMembers (:411-440),
    * IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
    *
-   * @adapted 27 November ruling: the wrapper class (`entry.wrapped`) is never instantiated, so its record is read in
+   * @adapted the wrapper class (`entry.wrapped`) is never instantiated, so its record is read in
    *   place of Carbon's ReadIRoot into it, and `_ReadWrapped` gives it to the wrapper's `readWrapped`.
    *   With no object there is no INotify to tell, and no Initialize: Carbon's wrappers map no IInitialize (TriMatrix,
    *   trinity/trinity/TriMatrix_Blue.cpp:12-15)

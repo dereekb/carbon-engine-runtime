@@ -259,7 +259,7 @@ export class GraphUpdater
    * @adapted the rows are `GetEntries(PERSIST, mask)`, walked as BlueMemberIterator walks a table
    *   (`_IsInteresting`, SkipEquals through `_AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
    *   into the values under its row's exposed name, as Carbon's writers name it.
-   * @adapted values shape pending the element-row step (graph-methods-review :489): an array whose elements Carbon
+   * @adapted values shape pending the element-row step: an array whose elements Carbon
    *   names one by one is written whole under the member's JavaScript key, and a member with two PERSIST names is
    *   written under its first only. The default is the
    *   class's cached one (`ClassInfo.getDefaults`), made only when skipping defaults, where Carbon makes one per object
@@ -320,7 +320,7 @@ export class GraphUpdater
    *
    * Carbon's formats write each row under its exposed name, and so do values, by the rows this list keeps.
    *
-   * @adapted values shape pending the element-row step (graph-methods-review :489): one row per JavaScript key, so a
+   * @adapted values shape pending the element-row step: one row per JavaScript key, so a
    *   member with two PERSIST names keeps its first, and an element row stands for its whole array; Carbon writes
    *   every PERSIST row.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(PERSIST, mask)`.
@@ -458,7 +458,7 @@ export class GraphUpdater
 
   /**
    * Ours: a structure list's records through its owner's selected JSON or script converter, each carrying its item
-   * class as `_type`, as every object values write does (graph-methods-review.md § 7, rule 3).
+   * class as `_type`, as every object values write does.
    * Carbon's script form is BlueStructureList.cpp:352-394; its YamlWriter uses positional items instead.
    *
    * @param {BlueStructureList} list The structure list.
@@ -674,7 +674,7 @@ export class GraphUpdater
    * attribute set (BluePyWrap.cpp:944-950). An object without INotify is told nothing, as Carbon's cast finds none
    * (Copier.cpp:140-145, BluePyWrap.cpp:944-945). An object the walk made follows Carbon's reader: with IInitialize it
    * is told nothing per member and initializes when `_initialize` says; without it, it is told of its changed NOTIFY
-   * members (DictReader.cpp:143-168; graph-methods-review § 5, rule 5).
+   * members (DictReader.cpp:143-168).
    *
    * Copies keep notification off for an IInitialize destination, then call the source's
    * ICopierCustomAssignment::AssignTo and Initialize (Copier.cpp:141-146, :195-210). A false answer fails the copy.
@@ -683,7 +683,7 @@ export class GraphUpdater
    *   Outside copying there is no source object for custom assignment.
    * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
    *   A row's value is read under its exposed name, as Carbon's readers find a row by name.
-   * @adapted values shape pending the element-row step (graph-methods-review :489): an element row's whole array is
+   * @adapted values shape pending the element-row step: an element row's whole array is
    *   read under the member's JavaScript key.
    * @adapted graph changes notify one selected-key batch through the public root door.
    * @adapted List-population ancestry reaches embedded members separately from their existing initialization and notification behavior.

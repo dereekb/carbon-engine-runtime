@@ -129,7 +129,7 @@ test("an ended scene is dropped from the list before the walk", t =>
   assert.equal(lost.IsDestructed(), true, "the ended scene's member is not a claim");
 });
 
-test("a waiting object's claims walk runs through the scheduler, over the scene list (scheduler page step 7)", t =>
+test("a waiting object's claims walk runs through the scheduler, over the scene list", t =>
 {
   const lost = make("lost");
   addScene(t);

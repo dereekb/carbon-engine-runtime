@@ -119,7 +119,7 @@ export class CjsBlueTraversal
   });
 
   /**
-   * The hidden keep-alive plan, resMan's job over the scenes (scheduler page step 8): at an object whose `display` is
+   * The hidden keep-alive plan, resMan's job over the scenes: at an object whose `display` is
    * false it keeps that object's subtree alive with a whole `KeepGraphAlive` and skips its children; it renews nothing
    * else, as a drawn object renews its own resources when drawing asks `IsGood`. Resumable.
    * @type {CjsBlueTraversalPlan}

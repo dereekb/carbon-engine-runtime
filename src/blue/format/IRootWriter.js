@@ -251,7 +251,7 @@ export class IRootWriter extends IRoot
   /**
    * Ours: writes a wrapped math member, which holds our storage in place of Carbon's embedded wrapper object, as the
    * format holds it: Black and Red write the wrapper's record (`writeWrapped`) as an embedded object of the wrapper
-   * class; Graph writes the storage form through the type system (27 November ruling: the wrapper class is never
+   * class; Graph writes the storage form through the type system (the wrapper class is never
    * instantiated, and Graph writes matrices flat).
    *
    * @abstract
@@ -286,7 +286,7 @@ export class IRootWriter extends IRoot
    *
    * @adapted a value comes from the member's BlueVariable (`_ConvertToFormat`) where Carbon reads the member; an
    *   object member is the object itself, the same in every form; a wrapped math member, which holds our
-   *   storage in place of Carbon's embedded wrapper object, is written as its wrapper's record (27 November ruling).
+   *   storage in place of Carbon's embedded wrapper object, is written as its wrapper's record.
    *   The error log names the class without a module, which a JavaScript class does not have.
    * @param {object} instance The object.
    * @param {object|null} defaultInstance The object it is compared with, or null for a new instance of its class.
@@ -406,7 +406,7 @@ export class IRootWriter extends IRoot
                 else if (entry.wrapped !== null)
                 {
                   // A wrapped math member, which holds our storage in place of Carbon's embedded wrapper object: the
-                  // format writes it as it holds it (27 November ruling).
+                  // format writes it as it holds it.
                   this._WriteWrapped(entry, member, defaultHolder[key]);
                 }
                 else

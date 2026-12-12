@@ -13,7 +13,7 @@ import { getRegisteredClassName } from "../../src/global/blueexposure/className.
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { exposure as be } from "../../src/global/blueexposure/be.js";
-// Composes Blue: a list or member that takes an object claims it through the desMan (scheduler step 11).
+// Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../src/blue/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */

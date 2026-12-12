@@ -1,4 +1,4 @@
-// The name check (projects/blue-statistics.md § 2): every statistics entry the runtime declares is one Carbon declares,
+// The name check: every statistics entry the runtime declares is one Carbon declares,
 // under its name, with Carbon's reset rule, type and description, or one of ours that Carbon lacks, registered as an
 // extension. Carbon's list is generated from its source
 // (scripts/statistics/generate-carbon-statistics.mjs -> test/support/carbon-statistics.json).
@@ -36,7 +36,7 @@ const OURS = new Map([
     // Long animation frames (non-carbon-extensions).
     [ "Blue/longAnimationFrameCount", true ],
     [ "Blue/longAnimationFrameBlockingTime", true ],
-    // The scheduler's own costs (non-carbon-extensions; scheduler page step 10).
+    // The scheduler's own costs, which Carbon does not have.
     [ "Blue/scheduler/wholeWalkTime", true ],
     [ "Blue/scheduler/wholeWalks", true ],
     [ "Blue/scheduler/keepAlive/time", true ],

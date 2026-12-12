@@ -11,7 +11,7 @@ import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandle
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 import { CjsBlueScheduler } from "../../npm/dist/blue/services/CjsBlueScheduler.js";
 
-// A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan, scheduler step 11), so the
+// A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan), so the
 // manager a test drives is the door while it runs; Blue's own is put back after each test.
 function asDoor(manager)
 {

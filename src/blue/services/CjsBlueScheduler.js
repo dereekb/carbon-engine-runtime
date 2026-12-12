@@ -3,7 +3,7 @@ import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
-// The scheduler's own costs (ours; blue-statistics plan section 2, defined in scheduler step 10), reset each frame.
+// The scheduler's own costs (ours), reset each frame.
 const wholeWalkTime = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalkTime", true, CcpStatisticsType_t.CST_TIME,
   "Time spent this frame in whole walks: Run's (the desMan's claims) and queued keep-alive roots.");
 const wholeWalks = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalks", true, CcpStatisticsType_t.CST_COUNTER_LOW,
@@ -49,7 +49,7 @@ const wholeWalks = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalks", tru
  * Allocates frame time for managers and object walks. Carbon's BlueOS pump ticks managers that spend their own
  * time slices. The scheduler writes each registered manager's slice to its existing budget member at frame start
  * and counts reported time over that slice against the walks. Blue's Tick starts each frame with Tick. The desMan is
- * a manager, and its claims walks run through `Run` (scheduler page step 7); nothing reports usage yet. The walks
+ * a manager, and its claims walks run through `Run`; nothing reports usage yet. The walks
  * share a time allowance whose
  * initial value is `max(0, walks' slices - overrun so far this frame)`. Each walk can spend up to its remaining
  * slice from the shared balance. A whole walk runs when the root's last walk
@@ -132,8 +132,8 @@ export class CjsBlueScheduler
 
   /**
    * Walks a plan whole from each root, now. It is the one place a manager's walk runs: a manager hands the scheduler
-   * its walk and never walks the graph itself (scheduler page, Keep-alive, cppctamber 2026-12-03). Merging other due
-   * walks of the same root into it comes with keep-alive (step 8).
+   * its walk and never walks the graph itself. Merging other due
+   * walks of the same root into it comes with keep-alive.
    * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} plan The plan, such as the desMan's claims plan.
    * @param {Iterable<object>} roots The roots, such as the scene list.
    * @returns {void}
@@ -295,7 +295,7 @@ export class CjsBlueScheduler
 
   /**
    * Queues a whole keep-alive walk of a root for this frame's `RunWalks`: what `cjs.KeepGraphAlive` routes here, for
-   * a root held outside any scene (scheduler page step 9). A root asked for twice in a frame is walked once. It holds
+   * a root held outside any scene. A root asked for twice in a frame is walked once. It holds
    * nothing past the frame: when the asks stop, the root's resources fall back to resMan's cache.
    * @param {object} root The root.
    * @returns {void}

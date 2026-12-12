@@ -45,7 +45,7 @@ const ProfilerState = { Stopped: 0, StartRequested: 1, Started: 2, StopRequested
  * Modelled on: CcpTelemetry (core/include/CcpTelemetry.h:39-122)
  *
  * @adapted Carbon streams zones to a connected Tracy profiler; ours are the browser's User Timing marks and measures,
- *   which its performance panel records (projects/blue-statistics.md § 4, cppctamber's yes, 2026-12-12). There is
+ *   which its performance panel records. There is
  *   no server to start and no client to connect, so a requested capture starts at the next tick and stays connected.
  *   Locks, allocations, threads and fibers have no counterpart and are not ported.
  */

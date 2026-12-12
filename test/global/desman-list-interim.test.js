@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue, IRoot, BlueList } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 
-// Scheduler step 11, item 2, the interim until BlueList is an IRoot: a list hands each item it lets go to the
+// Interim until BlueList is an IRoot: a list hands each item it lets go to the
 // desMan with no parent, and the claims walk decides.
 
 class InterimLeaf extends IRoot

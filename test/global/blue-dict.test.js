@@ -1,4 +1,4 @@
-// The fresh Blue readers and writers, step 2: BlueDict (blueexposure/include/BlueDict.h), Carbon's dictionary of
+// BlueDict (blueexposure/include/BlueDict.h), Carbon's dictionary of
 // objects by name, registered as Dict. EveTransform stands for the objects it holds.
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 import assert from "node:assert/strict";

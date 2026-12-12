@@ -1086,7 +1086,7 @@ export class BlueResMan extends IBlueResMan
   Update(options = {}) {
     // BLUE_STATS_ZONE (BlueResMan.cpp:442).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::Update");
-    // Settings write these members directly (settings plan § 2); a change applies here, through its setter.
+    // Settings write these members directly; a change applies here, through its setter.
     if (this.maxConcurrentLoads !== this._loadingThreadCount) this.SetLoadingThreadCount(this.maxConcurrentLoads);
     if (this.cacheSize !== this.motherLode.GetCacheSize()) this.motherLode.SetCacheSize(this.cacheSize);
     if (this.loadObjectCacheSize !== this.loadObjectCache.GetCacheSize()) this.loadObjectCache.SetCacheSize(this.loadObjectCacheSize);

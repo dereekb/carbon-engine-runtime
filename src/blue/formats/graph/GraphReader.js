@@ -1382,7 +1382,7 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * Ours: a wrapped math member, read in its storage form, the flat array Graph writes (27 November ruling).
+   * Ours: a wrapped math member, read in its storage form, the flat array Graph writes.
    *
    * Modelled on: YamlReader._ReadWrapped (YamlReader.js)
    *

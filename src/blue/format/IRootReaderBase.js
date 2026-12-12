@@ -290,7 +290,7 @@ export class IRootReaderBase
    *
    * @adapted `BlueCastPtr` is `QueryThisInterface` on the member (class); a wrapped math member, which holds our storage
    *   in place of Carbon's embedded wrapper object, is read by the format as it holds it (`_ReadWrapped`)
-   *   (27 November ruling: the wrapper class is never instantiated)
+   *   (the wrapper class is never instantiated)
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -321,7 +321,7 @@ export class IRootReaderBase
         else if (entry.wrapped !== null)
         {
           // A wrapped math member, which holds our storage in place of Carbon's embedded wrapper object: the format
-          // reads it as it holds it (27 November ruling).
+          // reads it as it holds it.
           this._ReadWrapped(entry, holder, key);
           const storage = holder[key];
           for (let i = 0; i < storage.length; i++)
@@ -744,7 +744,7 @@ export class IRootReaderBase
   /**
    * Ours: reads a wrapped math member, which holds our storage in place of Carbon's embedded wrapper object, as the
    * format holds it: Black and Red read the embedded wrapper object's record and give it to the wrapper's
-   * `readWrapped`; Graph reads the storage form through the row's BlueVariable (27 November ruling: the wrapper class
+   * `readWrapped`; Graph reads the storage form through the row's BlueVariable (the wrapper class
    * is never instantiated, and Graph writes matrices flat).
    *
    * @abstract

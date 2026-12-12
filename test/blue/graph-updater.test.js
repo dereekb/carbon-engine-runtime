@@ -424,7 +424,7 @@ test("ClassFrom makes the known class and sets its members, initialized unless s
 
 // ---- CopyTo and CloneTo, reached through blue.classes.graph.Copy and Clone. The comparison is the maintained library Copier
 // (blue/exposure/Copier.js). Two differences are known and normalized by `asCopier`: a binary block, which Carbon's
-// Copier skips (CE-298) and ours copies through ICustomPersist, a departure approved by cppctamber 2026-12-02; and a
+// Copier skips (CE-298) and ours copies through ICustomPersist, a departure from Carbon; and a
 // float member holding a number float32 cannot, which the Copier copies as stored and values store as a float.
 
 /**

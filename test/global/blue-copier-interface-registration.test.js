@@ -106,7 +106,7 @@ test("raw Copier copies native pointer members without initializing BeClasses", 
 test("Copier retains configured list storage while IList registration changes", async () =>
 {
     // BlueList loads the facade; keep that import after the raw Copier callback checks. A list claims and releases its
-    // items through the desMan (scheduler step 11), so Blue is composed here too.
+    // items through the desMan, so Blue is composed here too.
     await import("../../src/blue/index.js");
     const { BlueList } = await import("../../src/blue/exposure/BlueList.js");
     const { IList } = await import("../../src/blue/exposure/IList.js");

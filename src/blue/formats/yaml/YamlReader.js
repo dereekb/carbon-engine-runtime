@@ -1388,7 +1388,7 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * Modelled on: IRootReaderBase::HandlePropertyIRoot's ReadIRoot of the embedded object (blue/src/IRootReader.cpp:184)
    *
-   * @adapted the member holds our storage, so the wrapper puts the record read into it (27 November ruling: the
+   * @adapted the member holds our storage, so the wrapper puts the record read into it (the
    *   wrapper class is never instantiated)
    * @param {object} entry The wrapped member's row.
    * @param {object} holder The member's holder.
@@ -1410,7 +1410,7 @@ export class YamlReader extends IBlueObjectBuilder
    * Bug (YamlReader.cpp:1366-1376; Carbon known defect CE-208): the value of a member the wrapper class does not
    * persist is not taken, as in ReadMembers.
    *
-   * @adapted the wrapper class is never instantiated (27 November ruling), so its record is read in place of
+   * @adapted the wrapper class is never instantiated, so its record is read in place of
    *   `ReadIRoot` into an instance of it: there is no object to Initialize or to notify; a leading `__bluemetadata__`
    *   is read as ReadMembers reads it and, with no object to hold it, kept nowhere, as Carbon keeps none for an
    *   object that cannot be held weakly (:1333-1336); and a member is read by the reader's method for its row's type

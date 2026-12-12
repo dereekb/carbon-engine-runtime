@@ -896,7 +896,7 @@ export class GraphWriter extends IRootWriter
    *
    * Modelled on: IRootWriter::WriteMembers, its IROOT case (blue/src/IRootWriter.cpp:108-139)
    *
-   * @adapted the wrapper is never instantiated (27 November ruling). Graph: Graph writes the wrapped (storage) form,
+   * @adapted the wrapper is never instantiated. Graph: Graph writes the wrapped (storage) form,
    *   never a TriMatrix record (Graph's shape: matrices are written flat), where Red writes the wrapper's record as an
    *   embedded object; the storage is written whole, as a FLOATARRAY member is, so skipDefaults leaves out the member
    *   or nothing of it
@@ -907,7 +907,7 @@ export class GraphWriter extends IRootWriter
    */
   _WriteWrapped(entry, member, defaultMember)
   {
-    // The FLOATARRAY variable is the type system's storage form for a wrapped row (27 November ruling).
+    // The FLOATARRAY variable is the type system's storage form for a wrapped row.
     this._AddScalarEvent(BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertToJSON(entry, member));
   }
 

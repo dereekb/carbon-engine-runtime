@@ -62,8 +62,7 @@ function TelemetryEventHandler(event)
  *
  * Carbon: BlueStatistics (blue/include/BlueStatistics.h:107-206)
  *
- * @adapted telemetry is the browser's User Timing, through `CcpTelemetry`, where Carbon's is Tracy
- *   (projects/blue-statistics.md § 4, cppctamber's yes, 2026-12-12).
+ * @adapted telemetry is the browser's User Timing, through `CcpTelemetry`, where Carbon's is Tracy.
  */
 @be.define({
   name: "BlueStatistics",
@@ -557,7 +556,7 @@ export class BlueStatistics extends IRoot
   /**
    * Begins a time span and answers its id (_Blue.cpp:723-745).
    * @adapted a span is a measure between its calls, which Carbon's are not, as Tracy has no spans (_Blue.cpp:719-766);
-   *   User Timing has measures (projects/blue-statistics.md § 4, cppctamber's yes, 2026-12-12).
+   *   User Timing has measures.
    * @param {string} _label The span's label, given again to `EndTimeSpan`.
    * @returns {number} The id.
    */

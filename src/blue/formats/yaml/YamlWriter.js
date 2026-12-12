@@ -976,7 +976,7 @@ export class YamlWriter extends IRootWriter
    *
    * Modelled on: IRootWriter::WriteMembers, its IROOT case (blue/src/IRootWriter.cpp:108-139)
    *
-   * @adapted the wrapper is never instantiated (27 November ruling): the member holds the storage, and the wrapper's
+   * @adapted the wrapper is never instantiated: the member holds the storage, and the wrapper's
    *   static `writeWrapped` gives the record of its members, less those equal to the default's when defaults are skipped
    * @param {object} entry The member's row (`entry.wrapped` is the wrapper class).
    * @param {*} member The member's storage.
@@ -998,7 +998,7 @@ export class YamlWriter extends IRootWriter
    *
    * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
    *
-   * @adapted the wrapper is never instantiated (27 November ruling): the record its `writeWrapped` gives stands for the
+   * @adapted the wrapper is never instantiated: the record its `writeWrapped` gives stands for the
    *   embedded object, its members less those equal to the default's when defaults are skipped, as WriteMembers skips
    *   them. The object has no metadata, and nothing refers to it, so it has no place in `_classEventMap`. A value
    *   comes from its row's BlueVariable (`ConvertToCarbon`), as WriteMembers' do. The failure log names the class

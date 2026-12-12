@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue, IRoot, BlueList, DictReader } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 
-// Scheduler step 11, item 3: a holder that takes an object claims it where it takes it, as Carbon locks it there.
+// A holder that takes an object claims it where it takes it, as Carbon locks it there.
 // An object let go and taken again before the claims walk is held, not ended. A copy holds only objects it made,
 // which are never pending, so the Copier claims nothing: a raw Copier works without Blue's services.
 

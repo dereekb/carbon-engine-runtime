@@ -1,4 +1,4 @@
-// Telemetry as User Timing (projects/blue-statistics.md § 4, step 7): Carbon's CcpTelemetry (core/CcpTelemetry.cpp)
+// Telemetry as User Timing: Carbon's CcpTelemetry (core/CcpTelemetry.cpp)
 // and the door's telemetry members (blue/src/BlueStatistics.cpp, BlueStatistics_Blue.cpp).
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -18,7 +18,7 @@ import {
 } from "../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
 
 // Not everyone can run workers, and a worker that fails must not fail the
-// load: the job runs on the main thread instead (cppctamber, 2026-11-16). These
+// load: the job runs on the main thread instead. These
 // cover each way a worker fails, for both dispatch paths - the resource
 // worker (CjsResManWorkerLoader: GR2, DDS and the other declared formats) and
 // BeCallbackMan (BlueCallbackMan: image decode, DXT/BC). Workers are faked

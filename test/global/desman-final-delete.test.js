@@ -13,7 +13,7 @@ import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 
-// A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan, scheduler step 11), so the
+// A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan), so the
 // manager a test drives is the door while it runs; Blue's own is put back after each test.
 function asDoor(manager)
 {
