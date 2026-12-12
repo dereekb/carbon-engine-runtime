@@ -7,13 +7,17 @@ import { Tr2MaterialStageInput } from "./Tr2MaterialStageInput.js";
 import { PassParametersOwner } from "./PassParametersOwner.js";
 
 /**
- * Collects one effect pass's per-stage inputs, rerouted parameters, used resources, and static bindings.
+ * Collects one effect pass's per-stage inputs, rerouted parameters, used resources, and static bindings. The
+ * rerouted parameters and used resources are borrowed from the effect and the variable store, which own them;
+ * Carbon's destructor only unlocks the reroutables (Tr2Material.cpp:125-132), so ending a binding does not hand them
+ * to the desMan.
  *
  * @carbon
  */
 @meta.define({
   name: "Tr2EffectPassParameters",
-  inherit: [ PassParametersOwner ]
+  inherit: [ PassParametersOwner ],
+  notOwned: [ "reroutedParameters", "usedResources" ]
 })
 export class Tr2EffectPassParameters extends PassParametersOwner
 {

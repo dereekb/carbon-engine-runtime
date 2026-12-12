@@ -67,8 +67,8 @@ test("pass teardown disconnects rerouted parameters and releases owned stage buf
     assert.equal(pass.stageInput, inputs);
     assert.deepEqual(inputs, [], "member release empties the embedded array");
     assert.equal(pass.reroutedParameters, rerouted);
-    assert.deepEqual(rerouted, [], "the rerouted parameters are let go");
-    assert.equal(parameter.IsPendingDestruct(), true, "a let-go parameter waits for the claims pass");
+    assert.deepEqual(rerouted, [ parameter ], "borrowed: member release leaves the rerouted parameters alone");
+    assert.equal(parameter.IsPendingDestruct(), false, "a borrowed parameter is not handed to the desMan");
   }
   finally
   {

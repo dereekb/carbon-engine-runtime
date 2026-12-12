@@ -27,17 +27,19 @@ const CASES = [
     "trinity/shader/material/Tr2EffectPassParameters.js",
     "Tr2EffectPassParameters",
     [
-      "reroutedParameters"
+      "reroutedParameters",
+      "usedResources"
     ],
-    false
+    true
   ],
   [
     "trinity/shader/material/Tr2EffectLibraryParameters.js",
     "Tr2EffectLibraryParameters",
     [
-      "reroutedParameters"
+      "reroutedParameters",
+      "usedResources"
     ],
-    false
+    true
   ],
   [
     "trinity/renderJob/step/TriStepRenderAtlas.js",
@@ -100,6 +102,14 @@ const CASES = [
     true
   ]
 ];
+// A binding, or a runtime link to an object others own, never owns its target (scheduler step 11 follow-up).
+CASES.push(
+  [ "trinity/shader/material/Tr2EffectParam.js", "Tr2EffectParam", [ "sourceValue" ], true ],
+  [ "trinity/eve/renderable/stretch/EveLocalPositionCurve.js", "EveLocalPositionCurve", [ "parent", "turretSetObject" ], true ],
+  [ "trinity/curves/key/Tr2ObjectFollowCurveKey.js", "Tr2ObjectFollowCurveKey", [ "object" ], true ],
+  [ "trinity/eve/scene/picking/EvePickingContext.js", "EvePickingContext", [ "lastPickedObject" ], true ],
+  [ "trinity/eve/instancedMeshManager/EveInstancedMeshManagerMeshGroup.js", "EveInstancedMeshManagerMeshGroup", [ "owner" ], true ]
+);
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 for (const [file, name, keys, borrowed] of CASES)
 {

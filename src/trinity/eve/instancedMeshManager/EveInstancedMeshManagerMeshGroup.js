@@ -17,7 +17,8 @@ import { type, meta } from "#schema";
  */
 @meta.define({
   notOwned: [
-    "handle"
+    "handle",
+    "owner"
   ],"name":"EveInstancedMeshManager::MeshGroup","carbon":"EveInstancedMeshManager::MeshGroup"})
 export class EveInstancedMeshManagerMeshGroup
 {

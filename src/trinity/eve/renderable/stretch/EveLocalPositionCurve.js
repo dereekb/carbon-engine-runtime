@@ -19,7 +19,9 @@ import { blue, ITriVectorFunction } from "#blue";
  */
 @be.define({
   notOwned: [
-    "parentRotationCurve"
+    "parentRotationCurve",
+    "parent",
+    "turretSetObject"
   ],
   name: "EveLocalPositionCurve",
   // EveLocalPositionCurve.h:17: the C++ base list, in Carbon's order.

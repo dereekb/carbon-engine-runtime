@@ -4,11 +4,12 @@ import { meta } from "#schema";
 import { type } from "#schema";
 
 /**
- * Maps a named effect value onto a contiguous shader-register span.
+ * Maps a named effect value onto a contiguous shader-register span. Its value is borrowed: the effect's parameter
+ * lists, or the variable store, own it (Tr2Effect.cpp:1930-1936), so ending a binding does not hand it to the desMan.
  *
  * @carbon
  */
-@meta.define("Tr2EffectParam")
+@meta.define({ name: "Tr2EffectParam", notOwned: [ "sourceValue" ] })
 export class Tr2EffectParam
 {
 

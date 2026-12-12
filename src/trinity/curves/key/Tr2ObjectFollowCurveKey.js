@@ -23,6 +23,8 @@ import { Tr2FollowCurveKeyInterpolation, RotationSetting } from "../enums.js";
  */
 @be.define({
   name: "Tr2ObjectFollowCurveKey",
+  // The followed object is a runtime link to an object others own (Tr2FollowCurveKey_Blue.cpp:49, not persisted).
+  notOwned: [ "object" ],
   // Tr2FollowCurveKey.h:35-38: the C++ base list, in Carbon's order.
   inherit: [ ITr2FollowCurveKey, INotify, IInitialize ],
   // Tr2FollowCurveKey_Blue.cpp:43-58, in Carbon's order.
