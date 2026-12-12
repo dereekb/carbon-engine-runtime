@@ -54,7 +54,7 @@ export class Tr2ControllerEventHandler extends IListNotify
   /** Ordered native interface vector, observed by this handler. */
 
   @type.list("ITr2ControllerAction")
-  actions = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+  actions = new BlueList();
 
   /**
    * Retained controller; native Unlink deliberately leaves this pointer intact.

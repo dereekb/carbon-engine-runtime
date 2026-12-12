@@ -120,11 +120,11 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
 
   /** m_background (PITr2SpriteObjectVector) [READ] */
   @type.list("ITr2SpriteObject")
-  background = new BlueList(ITr2SpriteObject, { className: null, listOps: 0 });
+  background = new BlueList();
 
   /** m_children (PITr2SpriteObjectVector) [READ] */
   @type.list("ITr2SpriteObject")
-  children = new BlueList(ITr2SpriteObject, { className: null, listOps: 0 });
+  children = new BlueList();
 
   /** m_opacity (float) [READWRITE, NOTIFY] */
 

@@ -62,7 +62,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
   /** m_generators (PITr2AttributeGeneratorVector) [READ, PERSIST] */
 
   @type.list("ITr2AttributeGenerator")
-  generators = new BlueList(ITr2AttributeGenerator);
+  generators = new BlueList();
 
   /** m_maxParticles (int32_t) [READWRITE, PERSIST] */
 

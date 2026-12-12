@@ -151,7 +151,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
   /** m_vertices (PTr2Sprite2dLineTraceVertexVector) [READ, NOTIFY] */
 
   @type.list("Tr2Sprite2dLineTraceVertex")
-  vertices = new BlueList(Tr2Sprite2dLineTraceVertex, { className: "Tr2Sprite2dLineTraceVertex" });
+  vertices = new BlueList();
 
   /** m_lineWidth (float) [READWRITE, NOTIFY] */
 

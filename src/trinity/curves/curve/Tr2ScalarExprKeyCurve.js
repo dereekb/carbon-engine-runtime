@@ -115,7 +115,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    */
 
   @type.list("Tr2ScalarExprKey")
-  keys = new BlueList(Tr2ScalarExprKey, { className: "Tr2ScalarExprKey", listOps: 0 });
+  keys = new BlueList();
 
   /**
    * Live difference between the last and first stored key times, in seconds; zero for an empty

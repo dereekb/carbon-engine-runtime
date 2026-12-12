@@ -89,11 +89,11 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
 
   /** m_triangles (PTr2Sprite2dTriangleVector) [READ] */
   @type.list("Tr2Sprite2dTriangle")
-  triangles = new BlueList(Tr2Sprite2dTriangle, { className: "Tr2Sprite2dTriangle" });
+  triangles = new BlueList();
 
   /** m_vertices (PTr2Sprite2dVertexVector) [READ] */
   @type.list("Tr2Sprite2dVertex")
-  vertices = new BlueList(Tr2Sprite2dVertex, { className: "Tr2Sprite2dVertex" });
+  vertices = new BlueList();
 
   /**
    * m_indices (std::vector<std::vector<unsigned short>>): one index batch per draw call.

@@ -201,7 +201,7 @@ export class Tr2Effect extends Tr2Material
 
 
   @type.list("ITriEffectParameter")
-  parameters = new BlueList(ITriEffectParameter);
+  parameters = new BlueList();
 
   /**
    * m_resources (PITriEffectResourceParameterVector) [READ, PERSIST]
@@ -211,7 +211,7 @@ export class Tr2Effect extends Tr2Material
 
 
   @type.list("ITriEffectResourceParameter")
-  resources = new BlueList(ITriEffectResourceParameter);
+  resources = new BlueList();
 
   /**
    * m_effectResource (Tr2EffectResPtr) [READ]

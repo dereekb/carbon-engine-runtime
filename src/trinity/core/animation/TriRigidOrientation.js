@@ -91,7 +91,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    */
 
   @type.list("TriTorque")
-  states = new BlueList(TriTorque, { className: "TriTorque" });
+  states = new BlueList();
 
   /**
    * Sorts torque keys, resets the sampling cursor and propagates initial states.

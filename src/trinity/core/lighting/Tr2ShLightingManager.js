@@ -116,7 +116,7 @@ export class Tr2ShLightingManager extends IRoot
   /** m_lights (PTr2PointLightVector) [READ, PERSIST] */
 
   @type.list("Tr2PointLight")
-  lights = new BlueList(Tr2PointLight, { className: "Tr2PointLight" });
+  lights = new BlueList();
 
   /** m_primaryIntensity (float) [READWRITE, PERSIST] */
 

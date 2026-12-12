@@ -41,7 +41,7 @@ export class Tr2Mesh extends Tr2MeshBase
   geometryResPath = "";
 
   @type.list("Tr2SerializedMorphAnimation")
-  serializedMorphAnimations = new BlueList(Tr2SerializedMorphAnimation, { className: "Tr2SerializedMorphAnimation" });
+  serializedMorphAnimations = new BlueList();
 
 
 

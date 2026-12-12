@@ -72,7 +72,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    */
 
   @type.list("ITriVectorFunction")
-  functions = new BlueList(ITriVectorFunction, { className: null, listOps: 0 });
+  functions = new BlueList();
 
   /**
    * Reusable JavaScript scratch vector for a child value or derivative during accumulation.

@@ -38,7 +38,7 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
   /** m_forces (PITr2ParticleForceVector) [READ, PERSIST] */
 
   @type.list("ITr2ParticleForce")
-  forces = new BlueList(ITr2ParticleForce);
+  forces = new BlueList();
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
 

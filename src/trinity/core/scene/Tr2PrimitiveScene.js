@@ -46,11 +46,11 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
 export class Tr2PrimitiveScene extends ITr2Scene
 {
   @type.list("Tr2PrimitiveSet")
-  primitives = new BlueList(Tr2PrimitiveSet, { className: "Tr2PrimitiveSet" });
+  primitives = new BlueList();
 
 
   @type.list("Tr2PrimitiveText")
-  textLabels = new BlueList(Tr2PrimitiveText, { className: "Tr2PrimitiveText" });
+  textLabels = new BlueList();
 
   @type.object.ref("Tr2ManipulationTool")
   manipulator = null;

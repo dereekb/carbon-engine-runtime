@@ -238,7 +238,7 @@ export class Tr2ParticleSystem extends IInitialize
   /** m_elements (PTr2ParticleElementDeclarationVector) [READ, PERSIST] */
 
   @type.list("Tr2ParticleElementDeclaration")
-  elements = new BlueList(Tr2ParticleElementDeclaration, { className: "Tr2ParticleElementDeclaration" });
+  elements = new BlueList();
 
   /** m_isValid (bool) [READ] */
   @type.boolean
@@ -252,12 +252,12 @@ export class Tr2ParticleSystem extends IInitialize
   /** m_constraints (PITr2GenericParticleConstraintVector) [READ, PERSIST] */
 
   @type.list("ITr2GenericParticleConstraint")
-  constraints = new BlueList(ITr2GenericParticleConstraint);
+  constraints = new BlueList();
 
   /** m_forces (PITr2ParticleForceVector) [READ, PERSIST] */
 
   @type.list("ITr2ParticleForce")
-  forces = new BlueList(ITr2ParticleForce);
+  forces = new BlueList();
 
   /** m_emissionOnDeathEmitter (ITr2GenericEmitterPtr) [READWRITE, NOTIFY, PERSIST] */
 

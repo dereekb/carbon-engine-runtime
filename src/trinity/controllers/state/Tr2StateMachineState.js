@@ -39,7 +39,7 @@ export class Tr2StateMachineState extends IListNotify
    */
 
   @type.list("ITr2ControllerAction")
-  actions = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+  actions = new BlueList();
 
   /**
    * Owned, ordered list of Tr2StateMachineTransition references evaluated
@@ -48,7 +48,7 @@ export class Tr2StateMachineState extends IListNotify
    */
 
   @type.list("Tr2StateMachineTransition")
-  transitions = new BlueList(Tr2StateMachineTransition, { className: "Tr2StateMachineTransition", listOps: 0 });
+  transitions = new BlueList();
 
   /**
    * Optional finalizer that can delay leaving this state after action stops

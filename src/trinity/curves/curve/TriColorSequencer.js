@@ -73,7 +73,7 @@ export class TriColorSequencer extends ITriColorFunction
    */
 
   @type.list("ITriColorFunction")
-  functions = new BlueList(ITriColorFunction, { className: null, listOps: 0 });
+  functions = new BlueList();
 
   /**
    * Reusable JavaScript RGBA scratch buffer holding each child's sampled color during

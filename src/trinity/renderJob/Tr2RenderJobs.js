@@ -38,19 +38,19 @@ export class Tr2RenderJobs extends IRoot
 {
 
   @type.list("TriRenderJob")
-  recurring = new BlueList(TriRenderJob, { className: "TriRenderJob" });
+  recurring = new BlueList();
 
 
   @type.list("TriRenderJob")
-  once = new BlueList(TriRenderJob, { className: "TriRenderJob" });
+  once = new BlueList();
 
 
   @type.list("TriRenderJob")
-  chained = new BlueList(TriRenderJob, { className: "TriRenderJob" });
+  chained = new BlueList();
 
 
   @type.list("TriRenderJob")
-  updateRecurring = new BlueList(TriRenderJob, { className: "TriRenderJob" });
+  updateRecurring = new BlueList();
 
   /**
    * Carbon Tr2RenderJobs::Run (cpp:23-98): runs every recurring job, then every one-off job keeping only those still RJ_IN_PROGRESS for the next frame, then chained jobs until one reports RJ_IN_PROGRESS, at which point that job and all remaining ones are carried over.

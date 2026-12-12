@@ -39,7 +39,7 @@ export class Tr2CurveCombiner extends ITriCurveLength
    */
 
   @type.list("ITriVectorFunction")
-  curves = new BlueList(ITriVectorFunction, { className: null, listOps: 0 });
+  curves = new BlueList();
 
   /**
    * Three-component sum committed after all child updates succeed (native Vector3 m_currentValue).

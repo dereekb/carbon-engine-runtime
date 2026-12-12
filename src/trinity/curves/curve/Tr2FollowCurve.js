@@ -57,7 +57,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    */
 
   @type.list("ITr2FollowCurveKey")
-  keys = new BlueList(ITr2FollowCurveKey, { className: null, listOps: 0 });
+  keys = new BlueList();
 
   /**
    * Cached three-component position from the latest UpdateValue or Update.

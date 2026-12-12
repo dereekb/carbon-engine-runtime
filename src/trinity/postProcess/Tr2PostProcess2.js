@@ -68,7 +68,7 @@ export class Tr2PostProcess2 extends IRoot
   fade = null;
 
   @type.list("Tr2PPLutEffect")
-  luts = new BlueList(Tr2PPLutEffect, { className: "Tr2PPLutEffect" });
+  luts = new BlueList();
 
   @type.object.ref("Tr2PPLutEffect")
   lut = null;

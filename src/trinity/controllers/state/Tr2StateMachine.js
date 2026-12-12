@@ -49,7 +49,7 @@ export class Tr2StateMachine extends IListNotify
    */
 
   @type.list("Tr2StateMachineState")
-  states = new BlueList(Tr2StateMachineState, { className: "Tr2StateMachineState", listOps: 0 });
+  states = new BlueList();
 
   /**
    * Runtime reference to the selected state, or null when none is running.

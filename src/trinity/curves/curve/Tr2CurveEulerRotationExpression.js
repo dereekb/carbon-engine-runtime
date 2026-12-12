@@ -144,7 +144,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    */
 
   @type.list("ITriScalarFunction")
-  inputs = new BlueList(ITriScalarFunction, { className: null, listOps: 0 });
+  inputs = new BlueList();
 
   /**
    * First authored scalar argument exposed to each rotation expression.

@@ -109,7 +109,7 @@ export class Tr2BoneMatrixCurve extends Tr2Curve
    * @type {Tr2MatrixKey[]}
    */
   @type.list("Tr2MatrixKey")
-  keys = new BlueList(Tr2MatrixKey, { className: "Tr2MatrixKey" });
+  keys = new BlueList();
 
   /**
    * Source of the tracked bone matrix and world transform (native Tr2SkinnedObjectPtr).

@@ -103,13 +103,13 @@ export class Tr2Controller extends ITr2ActionController
   }
 
   @type.list("Tr2StateMachine")
-  stateMachines = new BlueList(Tr2StateMachine, { className: "Tr2StateMachine", listOps: 0 });
+  stateMachines = new BlueList();
 
   @type.list("Tr2ControllerFloatVariable")
-  variables = new BlueList(Tr2ControllerFloatVariable, { className: "Tr2ControllerFloatVariable", listOps: 0 });
+  variables = new BlueList();
 
   @type.list("Tr2ControllerEventHandler")
-  eventHandlers = new BlueList(Tr2ControllerEventHandler, { className: "Tr2ControllerEventHandler", listOps: 0 });
+  eventHandlers = new BlueList();
 
   @type.boolean
   isPlaying = false;

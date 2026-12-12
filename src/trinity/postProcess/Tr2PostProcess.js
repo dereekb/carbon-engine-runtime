@@ -24,7 +24,7 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
 export class Tr2PostProcess extends IInitialize
 {
   @type.list("Tr2Effect")
-  stages = new BlueList(Tr2Effect, { className: "Tr2Effect" });
+  stages = new BlueList();
 
   /**
    * Accepts the authored stage graph; Carbon performs no additional setup.

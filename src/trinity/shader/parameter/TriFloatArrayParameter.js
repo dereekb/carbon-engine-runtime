@@ -30,7 +30,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
 {
 
   @type.list("TriVector4")
-  value = new BlueList(TriVector4, { className: "TriVector4" });
+  value = new BlueList();
 
   /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriFloatArrayParameter_Blue.cpp:30-31). */
   @type.boolean

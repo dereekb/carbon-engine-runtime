@@ -130,7 +130,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /** Owned scalar input functions in native declaration order. */
 
   @type.list("ITriScalarFunction")
-  inputs = new BlueList(ITriScalarFunction);
+  inputs = new BlueList();
 
   /** First authored scalar argument. */
 

@@ -63,12 +63,12 @@ export class TriCurveSet extends IInitialize
   /** Functions sampled in stored order before bindings are copied. */
 
   @type.list("ITriFunction")
-  curves = new BlueList(ITriFunction, { className: null, listOps: 0 });
+  curves = new BlueList();
 
   /** Bindings copied after all function samples. */
 
   @type.list("ITr2ValueBinding")
-  bindings = new BlueList(ITr2ValueBinding, { className: null, listOps: 0 });
+  bindings = new BlueList();
 
   /** Optional owner of the source-time conversion. */
 
@@ -78,7 +78,7 @@ export class TriCurveSet extends IInitialize
   /** Named playback intervals in scaled seconds. */
 
   @type.list("Tr2CurveSetRange")
-  ranges = new BlueList(Tr2CurveSetRange, { className: "Tr2CurveSetRange", listOps: 0 });
+  ranges = new BlueList();
 
   /** Multiplier applied to each source-time delta. */
 

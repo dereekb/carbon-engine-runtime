@@ -53,7 +53,7 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
   /** m_inputNodes (PITr2RenderNodeVector) [READ, PERSIST] */
 
   @type.list("ITr2RenderNode")
-  inputNodes = new BlueList(ITr2RenderNode);
+  inputNodes = new BlueList();
 
   /**
    * Carbon Tr2RenderNodeEffect::Validate (cpp:15-46).

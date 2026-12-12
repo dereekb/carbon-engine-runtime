@@ -542,7 +542,7 @@ export class Tr2Transform extends ITr2Renderable
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_useDistanceBasedScale (bool) [READWRITE, PERSIST] */
 

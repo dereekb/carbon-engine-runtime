@@ -49,7 +49,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
   /** m_objects (PIRootVector) [READ, PERSIST] */
 
   @type.list("IRoot")
-  objects = new BlueList(IRoot);
+  objects = new BlueList();
 
   /** m_outputResults (Tr2VisibilityResultsPtr) [READWRITE, PERSIST] */
 

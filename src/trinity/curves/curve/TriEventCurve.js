@@ -151,7 +151,7 @@ export class TriEventCurve extends ITriFunction
    * @type {BlueList<TriEventKey>}
    */
   @type.list("TriEventKey")
-  keys = new BlueList(TriEventKey, { className: "TriEventKey", listOps: 0 });
+  keys = new BlueList();
 
   /**
    * TRIEXTRAPOLATION time-wrapping mode; CYCLE repeats the track and other modes use incoming

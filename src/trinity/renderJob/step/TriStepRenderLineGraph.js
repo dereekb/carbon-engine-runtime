@@ -29,7 +29,7 @@ export class TriStepRenderLineGraph extends TriRenderStep
 
   /** m_lineGraphs (PTr2LineGraphVector) [READ] */
   @type.list("Tr2LineGraph")
-  lineGraphs = new BlueList(Tr2LineGraph, { className: "Tr2LineGraph" });
+  lineGraphs = new BlueList();
 
   /** m_scale (float) [READWRITE, PERSIST] */
 

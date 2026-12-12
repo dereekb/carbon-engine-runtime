@@ -100,43 +100,43 @@ export class Tr2MeshBase extends IListNotify
   _forcedRebind = false;
 
   @type.list("Tr2MeshArea")
-  opaqueAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  opaqueAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  decalAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  decalAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  depthAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  depthAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  transparentAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  transparentAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  additiveAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  additiveAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  pickableAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  pickableAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  mirrorAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  mirrorAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  decalNormalAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  decalNormalAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  depthNormalAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  depthNormalAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  opaquePrepassAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  opaquePrepassAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  decalPrepassAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  decalPrepassAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  geometryEraserAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  geometryEraserAreas = new BlueList();
 
   @type.list("Tr2MeshArea")
-  distortionAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  distortionAreas = new BlueList();
 
   // Carbon routes TRIBATCHTYPE_FLARE but does not expose this list to Blue, so
   // this list is typed without being read or persisted: the type declaration is
@@ -144,7 +144,7 @@ export class Tr2MeshBase extends IListNotify
 
   /** @carbon */
   @type.list("Tr2MeshArea")
-  flareAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
+  flareAreas = new BlueList();
 
   @type.float32
   maxVertexScale = 1;

@@ -215,11 +215,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   /** Owned sprites contained by this scene; no container-parent callback is installed by native Scene. @type {BlueList<ITr2SpriteObject>} */
   @type.list("ITr2SpriteObject")
-  children = new BlueList(ITr2SpriteObject, { className: null, listOps: 0 });
+  children = new BlueList();
 
   /** Owned non-pickable background sprites that fill the scene extent. @type {BlueList<ITr2SpriteObject>} */
   @type.list("ITr2SpriteObject")
-  background = new BlueList(ITr2SpriteObject, { className: null, listOps: 0 });
+  background = new BlueList();
 
   /** Removes stopped curve sets after all sets have received the current update. @type {boolean} */
   @type.boolean
@@ -227,7 +227,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   /** Owned curve sets updated with raw real and simulation clocks in list order. @type {BlueList<TriCurveSet>} */
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet", listOps: 0 });
+  curveSets = new BlueList();
 
   /** Carbon m_uberShader2d: the 2D UI effect, created by the constructor. @type {Tr2Effect|null} */
   @type.object.ref("Tr2Effect")

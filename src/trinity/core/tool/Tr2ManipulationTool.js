@@ -53,7 +53,7 @@ export class Tr2ManipulationTool extends IRoot
 
   /** m_primitives (PTr2PrimitiveSetVector) [READ] */
   @type.list("Tr2PrimitiveSet")
-  primitives = new BlueList(Tr2PrimitiveSet, { className: "Tr2PrimitiveSet" });
+  primitives = new BlueList();
 
   /** m_pythonUserData (PyObject*) [READWRITE]. Carbon: trinity/trinity/Tr2ManipulationTool.h:59. */
   @type.jsObject

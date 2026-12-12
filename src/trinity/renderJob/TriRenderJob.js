@@ -101,7 +101,7 @@ export class TriRenderJob extends IRoot
 
 
   @type.list("TriRenderStep")
-  steps = new BlueList(TriRenderStep, { className: "TriRenderStep" });
+  steps = new BlueList();
 
   /** @carbon */
   _currentStep = 0;

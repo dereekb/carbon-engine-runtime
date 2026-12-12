@@ -117,12 +117,12 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   /** m_onCollisionEmitters (PITr2GenericEmitterVector) [READ, PERSIST] */
 
   @type.list("ITr2GenericEmitter")
-  onCollisionEmitters = new BlueList(ITr2GenericEmitter);
+  onCollisionEmitters = new BlueList();
 
   /** m_generators (PITr2AttributeGeneratorVector) [READ, PERSIST] */
 
   @type.list("ITr2AttributeGenerator")
-  generators = new BlueList(ITr2AttributeGenerator);
+  generators = new BlueList();
 
   /** m_particleRadiusComponent (std::string) [READWRITE, PERSIST] */
 

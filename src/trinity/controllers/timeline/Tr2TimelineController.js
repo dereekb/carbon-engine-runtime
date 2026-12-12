@@ -94,7 +94,7 @@ export class Tr2TimelineController extends ITr2ActionController
   _nextUpdateTS = 0;
 
   @type.list("ITr2ControllerAction")
-  actions = new BlueList(ITr2ControllerAction);
+  actions = new BlueList();
 
   @type.structList("Tr2TimelineEntry")
   entries = new BlueStructureList(Tr2TimelineEntry);
@@ -103,10 +103,10 @@ export class Tr2TimelineController extends ITr2ActionController
   name = "";
 
   @type.list("Tr2ControllerFloatVariable")
-  variables = new BlueList(Tr2ControllerFloatVariable, { className: "Tr2ControllerFloatVariable" });
+  variables = new BlueList();
 
   @type.list("Tr2ControllerEventHandler")
-  eventHandlers = new BlueList(Tr2ControllerEventHandler, { className: "Tr2ControllerEventHandler" });
+  eventHandlers = new BlueList();
 
   @type.float32
   timeScale = 1;

@@ -92,7 +92,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   /** Owned scalar input functions in native declaration order. */
 
   @type.list("ITriScalarFunction")
-  inputs = new BlueList(ITriScalarFunction);
+  inputs = new BlueList();
 
   /** First authored scalar argument. */
 

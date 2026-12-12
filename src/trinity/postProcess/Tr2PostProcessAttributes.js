@@ -962,7 +962,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {BlueList<Tr2PPGenericEffect>}
    */
   @type.list("Tr2PPGenericEffect")
-  genericEffects = new BlueList(Tr2PPGenericEffect);
+  genericEffects = new BlueList();
 
   /**
    * Reserved runtime LUT-priority scratch set, cleared by Reset. Native stores weight/path pairs; the current JS merge instead uses local records and does not populate this set.
