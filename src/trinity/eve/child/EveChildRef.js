@@ -33,6 +33,10 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
  */
 @be.define({
   name: "EveChildRef",
+  // A fresh copy of resPath, loaded by this ref alone (EveChildRef.cpp:349; BlueResMan.cpp:766-775).
+  boundaries: [
+    "child"
+  ],
   // EveChildRef.h:18-28: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   // EveChildRef_Blue.cpp:11-68, in Carbon's order.
