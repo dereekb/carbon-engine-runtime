@@ -1314,7 +1314,7 @@ export class EveSOF extends IRoot
     const dna = await this.CreateDna(values.dna, options);
     if (!dna) return null;
 
-    // Interim until the values plan's forceWrite (graph-methods-review, 2026-12-11 and 2026-12-12): the children's
+    // Interim, until values can force a write through a setter: the children's
     // part tags and the instance data's layout and rows leave the values, which no reader takes them from, and are
     // set by Carbon's calls once the object exists.
     const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));

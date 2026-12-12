@@ -89,7 +89,7 @@ export function CopyChildPartTags(source, target)
 /**
  * A copy of SOF values without the `layout` and `rows` the SOF stores on each `Tr2RuntimeInstanceData`, and where
  * each came from. Carbon fills instance data by call (EveSOF.cpp:2334-2339: SetLayout, GetData, UpdateData) and has
- * no member for either, so the values hold them for now (interim, cppctamber, 2026-12-12) and the object build
+ * no member for either, so the values hold them for now (interim) and the object build
  * makes the calls (`ApplyInstanceData`). The copy shares every node it does not change.
  * @param {object} values SOF values.
  * @returns {{ values: object, taken: Array<{ path: Array<string|number>, layout: object[], rows: Array }> }}

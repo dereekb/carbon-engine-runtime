@@ -5471,7 +5471,7 @@ function assertValueKeys(values)
     const keys = new Set(info.GetEntries(EDITFLAGS.PERSIST, mask).map(row => row.index >= 0 ? row.key : row.name));
     for (const key of Object.keys(model))
     {
-      // Interim keys set by call once the object exists (graph-methods-review, 2026-12-11 and 2026-12-12): a child's
+      // Interim keys set by call once the object exists: a child's
       // partTag, and instance data's layout and rows.
       const interim = key === "partTag" || (model._type === "Tr2RuntimeInstanceData" && (key === "layout" || key === "rows"));
       assert.ok(VALUES_CONTROL_KEYS.has(key) || keys.has(key) || interim, `${model._type}.${key} is not a member key`);
