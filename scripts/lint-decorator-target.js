@@ -9,8 +9,8 @@ import { requireCarbonRoot } from "./lib/carbon-root.js";
 // Two checks against Carbon's headers and exposure blocks that no other lint makes:
 //
 // - carbon-origin-name: a Carbon method on a class with a Carbon identity that matches no method Carbon declares on that class
-//   or its bases. A method is Carbon's when it carries `@carbon` or is a `be` row; any other method is ours (graph plan
-//   § 2.1). lint-native-method-parity checks the other direction (Carbon methods we lack).
+//   or its bases. A method is Carbon's when it carries `@carbon` or is a `be` row; any other method is ours.
+//   lint-native-method-parity checks the other direction (Carbon methods we lack).
 // - property-field-body: a MAP_PROPERTY realised on a plain field (`be.mapProperty*__Field`, on the member or above the class)
 //   is faithful only where Carbon's getter and setter just read and write one member (lib/carbon-accessor-bodies.js). Needs
 //   CARBON_ROOT, since it reads the accessor bodies.

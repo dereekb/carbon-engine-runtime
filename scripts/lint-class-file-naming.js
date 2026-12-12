@@ -45,14 +45,11 @@
 // primitive already belongs. `CjsByteReader` is byte-level only, so the missing
 // sibling is a `CjsBitReader`, not a duplicate of it.
 //
-// THE SECOND RULE: ONE CLASS PER FILE. Six files were first accepted permanently
-// on the grounds that each mirrored one Carbon header declaring several small
-// types together - the HAL structures, the render-pass attachments, the
-// resource-set trio, the query stubs, the audio action records, the error pair.
-// That was overruled: we do not put multiple classes in one file, and
-// mirroring a donor header is not a reason to. So there are NO permanent
-// exemptions here. The 2026-09-11 clarification preserves those donor headers as
-// folders; their grouping was valid, their multi-class files needed splitting.
+// THE SECOND RULE: ONE CLASS PER FILE. A Carbon header that declares several
+// small types together - the HAL structures, the render-pass attachments, the
+// resource-set trio, the query stubs, the audio action records, the error pair -
+// is not a reason to put several classes in one file, so there are NO permanent
+// exemptions here. Such a donor header becomes a folder, one file per class.
 //
 // 50 files declare more than one class. The heaviest cases are not the big ones -
 // they are families of tiny types, like `EveSOFDataParameter.js` with a base and
