@@ -2606,6 +2606,16 @@ export class EveSOF extends IRoot
     try
     {
       const plan = planSofLayouts(dna, options ?? {});
+      // EveSOF.cpp:3896-3900, once per build: the collection pass does not log.
+      if (!this._collectingResources)
+      {
+        for (const skipped of plan.skipped)
+        {
+          if (skipped.reason !== "invalid-extension-dna") continue;
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"),
+            "Creating layout placement failed because extentionDNA is invalid (probably missing assets): %s", skipped.dna);
+        }
+      }
       if (plan.placements.length === 0) return plan;
 
       const layoutFields = targetFields ?? {

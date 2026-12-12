@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
+import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
 
 const base = "res:/dx9/model/spaceobjectfactory";
 const missing = base + "/hulls/missing.black";
@@ -90,4 +91,25 @@ test("a required caller sharing an optional layout read still receives its error
   const values = await optional;
   await required;
   assert.ok(JSON.stringify(values).includes("res:/after.gr2"));
+});
+
+test("a layout placement whose extension DNA is invalid is logged and skipped", async () =>
+{
+  const { sof } = (await fixture());
+  const errors = [];
+  const echo = (channel, type, userData, message) => errors.push(message);
+  RegisterLogEcho(echo, LogType.LOGTYPE_ERR);
+  let values;
+  try
+  {
+    values = await sof.BuildValuesFromDNA(dna);
+  }
+  finally { UnregisterLogEcho(echo); }
+  // EveSOF.cpp:3896-3900, once per build. The DNA string is empty: setup returns before composing it when a hull is
+  // missing (EveSOFDNA.cpp:347-354).
+  assert.deepEqual(errors.filter(message => message.includes("extentionDNA is invalid")), [
+    "Creating layout placement failed because extentionDNA is invalid (probably missing assets): "
+  ]);
+  const layouts = values.effectChildren.find(child => child.name === "layouts");
+  assert.deepEqual(layouts.objects.map(object => object.mesh.geometryResPath), ["res:/before.gr2", "res:/after.gr2"]);
 });

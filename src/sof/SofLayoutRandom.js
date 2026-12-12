@@ -275,7 +275,8 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, man
   if (placement.isInstanced) extensionDna.DisableAnimation();
   if (!extensionDna.IsValid())
   {
-    skip(context, layoutPlan, path, placement, "invalid-extension-dna");
+    // EveSOF.SetupLayout logs it with this DNA (EveSOF.cpp:3896-3900).
+    skip(context, layoutPlan, path, placement, "invalid-extension-dna").dna = extensionDna.GetDnaString();
     return;
   }
   if (locators.length === 0)
@@ -727,12 +728,14 @@ function cloneDescriptor(value)
 
 function skip(context, layoutPlan, path, placement, reason)
 {
-  context.plan.skipped.push({
+  const skipped = {
     layoutKey: layoutPlan.key,
     placementPath: path.slice(),
     name: String(placement?.name ?? ""),
     reason
-  });
+  };
+  context.plan.skipped.push(skipped);
+  return skipped;
 }
 
 function finiteVector(value, length, fallback, diagnostics, label)
