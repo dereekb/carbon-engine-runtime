@@ -786,8 +786,7 @@ async function templateMissile(name)
 
 /**
  * Flies a missile the way a scene frame drives it (EveSpaceScene: sync, async, then visibility) at 30 Hz in
- * Blue ticks until every warhead is DEAD. The ball is a constant curve-less adapter (no time unit involved:
- * see .agents escalation on ball-curve clocks), so the missile keeps Start's estimate (EveMissile.cpp:137-163).
+ * Blue ticks until every warhead is DEAD. The ball is a constant curve-less adapter (no time unit involved), so the missile keeps Start's estimate (EveMissile.cpp:137-163).
  */
 function fly(missile, target, ballPosition, estimated, maxSeconds = 30)
 {

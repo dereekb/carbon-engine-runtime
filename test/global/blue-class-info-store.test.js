@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { ImportAllDistModules, ImportDist } from "../support/allDistClasses.js";
 
 // Blue's class-info store (ClassInfo.exposeToBlue, BlueClasses.GetRtti) sits beside the schema's class record and is
-// built from the same decorator metadata (decorator-upgrade.md § 5 step 2). For every registered class it must answer
+// built from the same decorator metadata. For every registered class it must answer
 // what the schema answers, and its Blue view must be what PyGetTypeInfo reports.
 
 await ImportAllDistModules();

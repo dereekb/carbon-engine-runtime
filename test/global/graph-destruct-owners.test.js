@@ -6,10 +6,10 @@ import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 // All 86 maintained owner Destruct declarations at runtime089be93feed49cb892dcac51243f1930acab1d39.
-// The brief's91 was a stale count; a source AST audit of that revision found these86.
+// A source AST audit of that revision found these86.
 // The three old paper doll owners (character/application/) left with the old character code.
 // Keep this integration inventory: moving a body is insufficient if registration loses its hook.
-// Cleanup behavior is covered by the reviewed migration commits and owner-specific tests, not this inventory.
+// Cleanup behavior is covered by owner-specific tests, not this inventory.
 const owners = [
   ["ScopedThreadStatus", "blue/services/ScopedThreadStatus.js"],
   ["Tr2InteriorPlaceable", "character/trinity/interior/Tr2InteriorPlaceable.js"],

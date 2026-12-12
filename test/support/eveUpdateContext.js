@@ -34,7 +34,7 @@ export function UpdateContext({ time, frustum, visibilityThreshold, lowDetailThr
   if (frustum !== undefined)
   {
     context.SetFrustum(frustum);
-    // The context copies the frustum by value (ruling 16, EveUpdateContext.h:182-185),
+    // The context copies the frustum by value (EveUpdateContext.h:182-185),
     // which slices a FixedFrustum; keep its pinned answers on the context's copy.
     Object.setPrototypeOf(context.GetFrustum(), Object.getPrototypeOf(frustum));
   }

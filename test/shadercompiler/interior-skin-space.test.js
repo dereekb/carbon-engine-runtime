@@ -23,7 +23,7 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed_dxt5n and
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair (build 3759378), read with our own effect reader, but
-// for the six gamma BRDF inputs and the five plain hair inputs the avatar shaders plan's Q4 decodes as sRGB, and for
+// for the six gamma BRDF inputs and the five plain hair inputs our effect decodes as sRGB, and for
 // Picking's pixel stage, which is the shipped space V5 Picking's (SPACE_PICKING).
 //
 // A pass is named by its technique for pass 0 and by "technique/n" for pass n (the glass's "Main/1").
@@ -360,8 +360,8 @@ const LINEAR = {
     srgbPin: "MaterialSpecularColor"
 };
 
-// The gamma BRDF's shipped constants, but for Q4: the shipped container flags none sRGB, and the avatar shaders plan's
-// Q4 decodes MaterialDiffuseColor, MaterialSpecularColor and MaterialCubeReflectionColor as sRGB, as the linear BRDF
+// The gamma BRDF's shipped constants, but for the sRGB decode: the shipped container flags none sRGB, and our effect
+// decodes MaterialDiffuseColor, MaterialSpecularColor and MaterialCubeReflectionColor as sRGB, as the linear BRDF
 // flags them.
 const BRDF_CONSTANTS = {
     TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
@@ -389,7 +389,7 @@ const BRDF = {
     // Its Main pixel stage binds 15 texture units (7 maps, the environment map, the sun shadow and SSAO maps, and the
     // V5 lights' 3 textures and 2 buffers), within WebGL2's 16.
     constants: BRDF_CONSTANTS,
-    // The shipped annotations; Q4 adds Tr2sRGB to MaterialDiffuseColor, MaterialSpecularColor and
+    // The shipped annotations; the decode adds Tr2sRGB to MaterialDiffuseColor, MaterialSpecularColor and
     // MaterialCubeReflectionColor.
     annotations: {
         TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
@@ -408,7 +408,7 @@ const BRDF = {
         MaterialCubeReflectionColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The cube reflection color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
         DecalClip: [ [ "Group", "DecalClip" ], [ "SasUiDescription", "Decal clipping = 1.0, Opaque clipping = 0.0" ], [ "SasUiVisible", true ] ]
     },
-    // The shipped material textures; Q4 flags SpecularMap, DiffuseMap and ClothingReflectionCube sRGB, with Tr2sRGB.
+    // The shipped material textures; the decode flags SpecularMap, DiffuseMap and ClothingReflectionCube sRGB, with Tr2sRGB.
     // The shipped ShadowCubeMap0 and ShadowCubeMap1 are the interior shadows the V5 entry replaces.
     textures: {
         NormalMap: [ false, [ "SasUiVisible" ] ],
@@ -593,7 +593,7 @@ const GLASS_LIT_STATES = [ [ 14, 1 ], [ 19, 2 ], [ 20, 2 ], [ 27, 1 ], [ 206, 1 
 const GLASS = {
     name: "the space glass",
     effect: "/custom/interior/glassshader.fx",
-    // No Depth: the plan's transparent exception.
+    // No Depth: a transparent entry has none.
     techniques: [ "Main", "Picking", "Shadow" ],
     // Its lit pixel stage binds 12 texture units (5 maps, the environment map, the sun shadow map, and the V5 lights'
     // 3 textures and 2 buffers), within WebGL2's 16. No SSAO map: a transparent entry applies none.
@@ -662,7 +662,7 @@ const EYE_WETNESS_CONSTANTS = {
 const EYE_WETNESS = {
     name: "the space eye wetness",
     effect: "/custom/interior/eyewetnessshader.fx",
-    // No Shadow, as shipped; no Depth: the plan's transparent exception.
+    // No Shadow, as shipped; no Depth: a transparent entry has none.
     techniques: [ "Main", "Picking" ],
     // Its Main pixel stage binds 6 texture units (the sun shadow map, and the V5 lights' 3 textures and 2 buffers),
     // within WebGL2's 16.
@@ -724,8 +724,7 @@ const HAIR_CONSTANTS = {
 // What both Main pixel stages read: the shipped ones' ten constants.
 const HAIR_MAIN_NAMES = Object.keys(HAIR_CONSTANTS).filter(n => n !== "CutMaskInfluence" && n !== "DecalClip");
 
-// What both Main pixel stages bind: the four maps and the V5 Main pass's scene inputs, without SSAO (the plan's hair
-// exception).
+// What both Main pixel stages bind: the four maps and the V5 Main pass's scene inputs, without SSAO (hair applies none).
 const HAIR_MAIN_RESOURCES = [ "NormalMap", "SpecularMap", "DiffuseMap", "TangentMap", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ];
 
 // Both Main pixel stages' sampler records: the V5 lights' and the environment map's, then the material's.
@@ -807,8 +806,8 @@ const HAIR = {
 /** @type {SkinEffectTable} */
 const HAIR_DXT5N = { ...HAIR, name: "the space detailed hair dxt5n", effect: "/custom/interior/skinnedavatarhair_detailed_dxt5n.fx" };
 
-// The plain hair's shipped constants, but for Q4: the shipped container flags none sRGB, and the avatar shaders plan's
-// Q4 decodes MaterialDiffuseColor, HairSpecularColor1 and HairSpecularColor2 as sRGB, as the detailed hair flags them.
+// The plain hair's shipped constants, but for the sRGB decode: the shipped container flags none sRGB, and our effect
+// decodes MaterialDiffuseColor, HairSpecularColor1 and HairSpecularColor2 as sRGB, as the detailed hair flags them.
 const PLAIN_HAIR_CONSTANTS = {
     TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
     MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
@@ -830,7 +829,7 @@ const PLAIN_HAIR = {
     // Its Main pixel stage binds 11 texture units (3 maps, the environment map, the sun shadow and SSAO maps, and the
     // V5 lights' 3 textures and 2 buffers), within WebGL2's 16.
     constants: PLAIN_HAIR_CONSTANTS,
-    // The shipped annotations; Q4 adds Tr2sRGB to MaterialDiffuseColor, HairSpecularColor1 and HairSpecularColor2.
+    // The shipped annotations; the decode adds Tr2sRGB to MaterialDiffuseColor, HairSpecularColor1 and HairSpecularColor2.
     annotations: {
         TransformUV0: HAIR.annotations.TransformUV0,
         MaterialDiffuseColor: HAIR.annotations.MaterialDiffuseColor,
@@ -843,7 +842,7 @@ const PLAIN_HAIR = {
         HairSpecularColor2: HAIR.annotations.HairSpecularColor2,
         CutMaskInfluence: HAIR.annotations.CutMaskInfluence
     },
-    // The shipped material textures; Q4 flags SpecularMap and DiffuseMap sRGB, with Tr2sRGB. The shipped sm_hi and
+    // The shipped material textures; the decode flags SpecularMap and DiffuseMap sRGB, with Tr2sRGB. The shipped sm_hi and
     // sm_depth ShadowCubeMap0 and ShadowCubeMap1 are the interior shadows the V5 entry replaces.
     textures: {
         NormalMap: [ false, [ "SasUiVisible" ] ],

@@ -100,7 +100,7 @@ test("a palette's seven pattern items read into its pattern fields; another leng
     assert.throws(() => Builder(colors + "patternColors: []\n", "colorVariations").CreateObject(), /must list 7 item/u);
 });
 
-test("a light rig reads its scene's lights, makes no scene, and applies only the approved numeric boolean conversion", () =>
+test("a light rig reads its scene's lights, makes no scene, and applies only the numeric boolean conversion", () =>
 {
     const rig = Builder("type: Tr2InteriorScene\nlights:\n- type: Tr2InteriorLightSource\n  name: test\n  primaryLighting: 0\n  useKelvinColor: 1\n", "lights").CreateObject();
     assert.equal(Object.getPrototypeOf(rig), CjsCharacterLightRig.prototype);

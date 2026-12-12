@@ -1,4 +1,4 @@
-// The stage's doors on the avatar controller (cutover, step 4): the default light set and rig, the rig and backdrop
+// The stage's doors on the avatar controller: the default light set and rig, the rig and backdrop
 // menus with their labels, and the backdrop drawn behind a scene by its name. Graphene held all of it (the "creator"
 // set, the "default" rig, labels cut from paths and names, `CjsCharacterBackdrops` to apply); it is now catalogue data
 // (`avatarData.json` generic rows) read through `CjsAvatarFactory` and `CjsAvatarBackdrop`. Compared with today's

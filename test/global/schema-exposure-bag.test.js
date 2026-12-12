@@ -9,7 +9,7 @@ import { blue } from "../../npm/dist/blue/index.js";
 
 const { memberRows } = classRows(ClassInfo);
 
-// decorator-upgrade.md § 000a: be.define(bag) declares a class's whole exposure block once, in Carbon's order: its rows, its
+// be.define(bag) declares a class's whole exposure block once, in Carbon's order: its rows, its
 // MAP_INTERFACE list, its C++ bases and its EXPOSURE_CHAINTO.
 
 const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
@@ -63,7 +63,7 @@ test("several index rows on one member register in the bag's order", async () =>
 
 test("our ATTR row on the member and name of a Carbon row is a second row on that member, which the values path persists", async () =>
 {
-    // Two definitions on one member, as Carbon maps one member twice (ruled 2026-11-22): nothing merges.
+    // Two definitions on one member, as Carbon maps one member twice: nothing merges.
     const { OursOnBag } = await load(`
       @be.define({ name: "BagProbeOursOnBag", members: [ [ be.ATTR, "origin", be.READ ], [ meta.ATTR, "origin", meta.PERSIST ] ] })
       export class OursOnBag { @type.int32 origin = 0; }`);

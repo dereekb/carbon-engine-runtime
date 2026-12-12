@@ -320,7 +320,7 @@ test("device registry snapshots cannot mutate membership and retain their origin
   try
   {
     const before = TriDevice.GetResourcesRegistered();
-    assert.ok(Array.isArray(before), "approved snapshot contract for native TriDevice.cpp:1061-1065");
+    assert.ok(Array.isArray(before), "snapshot contract of native TriDevice.cpp:1061-1065");
     assert.ok(before.includes(resource));
     const independent = TriDevice.GetResourcesRegistered();
     independent.length = 0;

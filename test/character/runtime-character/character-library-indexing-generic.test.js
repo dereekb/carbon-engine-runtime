@@ -1,4 +1,4 @@
-// The character library's indexing configuration is generic data (plan step 12): CjsCharacterLibraryConfiguration reads
+// The character library's indexing configuration is generic data: CjsCharacterLibraryConfiguration reads
 // it from a generic's source members, the shipped generic's by default, and refuses what the library could not read.
 import test from "node:test";
 import assert from "node:assert/strict";

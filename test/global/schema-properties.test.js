@@ -40,7 +40,7 @@ meta.define(PropertyLeaf, { name: "SchemaPropertyLeaf", interfaces: [ PropertyLe
     [ be.ATTR, "value", 19 ]
   ] });
 
-/** The shape the ruling gives: Carbon's Get/Set methods, and accessors that only call them. */
+/** The property shape: Carbon's Get/Set methods, and accessors that only call them. */
 class PropertyProbe
 {
   _target = null;

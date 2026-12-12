@@ -99,14 +99,14 @@ test("component labels require valid explicit declarations; type.custom is gone"
   assert.equal(Object.hasOwn(meta.ui, "readOnly"), false, "editability is Blue WRITE; Carbon has no read-only annotation");
   assert.throws(() => VarEntryUI.normalizeComponents(["x", 2]), /string labels/);
   assert.throws(() => VarEntryUI.normalizeComponents(["a", "b", "c", "d", "e"]), /four/);
-  // A typed array has its trait's VARTYPE, ours from 100 where Carbon has none (graph plan 2.2); Blue's readers refuse ours.
+  // A typed array has its trait's VARTYPE, ours from 100 where Carbon has none; Blue's readers refuse ours.
   assert.equal(memberFacts({ kind: "typedArray", arrayType: "Uint32Array" }, "value").type, VARTYPE.UINT32ARRAY);
   assert.equal(memberFacts({ kind: "typedArray", arrayType: "Float32Array", length: 96 }, "value").length, 96);
 });
 
 test("abstract methods throw while subclass implementations are preserved", () =>
 {
-  // meta.requires is retired (ruling 2026-10-17): an abstract method is
+  // meta.requires is retired: an abstract method is
   // declared on its class and meta.abstract installs the throwing body.
   class Contract { Existing() { return "existing"; } Missing(_value) {} Second() {} }
   meta.decorateMethod(Contract, "Missing", meta.abstract);

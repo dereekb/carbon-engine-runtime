@@ -1,7 +1,6 @@
-// The hair, drape, accessory and beard length maps (character plan, layer 8 leftovers; the 10f edit gate's gaps A, B and
-// C): today's character composes a hair style's maps and scalp, a mesh dependant's own diffuse, an accessory's maps per
+// The hair, drape, accessory and beard length maps: today's character composes a hair style's maps and scalp, a mesh dependant's own diffuse, an accessory's maps per
 // region and a beard's fur length into targets of their own, and binds them to the built areas by region. The avatar
-// composes them as output rows and binds them by its binding table and each part type's area routing. For the gate's
+// composes them as output rows and binds them by its binding table and each part type's area routing. For the
 // tank top, hair and glasses, both sexes, every area's DiffuseMap, NormalMap and SpecularMap that today binds is bound,
 // to an output of today's target size drawing today's maps; and a male beard's fur takes its length output.
 //
@@ -34,7 +33,7 @@
 // a `Simple` of a flat colour; `CjsPaperDollHairSource.js:326, 329`, `CjsPaperDollInstance.js:2327`).
 // The hair's mesh comes before the accessories' in the model, as Carbon draws one skinned object's meshes in model
 // order (`Tr2IntSkinnedObject::GetBatches`, `Tr2IntSkinnedObject.cpp:195-230`); no shipped hair style lacks a hair
-// normal map, so the neutral normal is checked on the gate's style with its normal row taken out.
+// normal map, so the neutral normal is checked on the style with its normal row taken out.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -60,7 +59,7 @@ const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://12
 
 const SECOND = 10000000;
 
-/** The edit gate's options (`edit-capture.mjs` steps 2, 5 and 7), by sex and part type. */
+/** The edit options, by sex and part type. */
 const GATE = {
     female: { topMiddle: "tanktopf01_black", hair: "hair_bob_02", glasses: "glasses_01_red" },
     male: { topMiddle: "tanktopm01_black", hair: "hair_backcombed_01", glasses: "glasses_01_red" }
@@ -341,7 +340,7 @@ function Drawn(output)
     return output.layers.length === 0 ? null : { operation: output.layers[0].operation, textures: output.layers[0].textures };
 }
 
-test("the gate's tank top drape, hair and glasses bind today's maps, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("the tank top drape, hair and glasses bind today's maps, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const today = await Content(t);
     const gpu = Device(t);
@@ -489,7 +488,7 @@ test("a hair style with no hair normal map draws today's neutral normal over tod
 
     for (const sex of [ "female", "male" ])
     {
-        // The gate's style, its hair-region normal row taken out of the catalogue's answer: no shipped style lacks one.
+        // The style, its hair-region normal row taken out of the catalogue's answer: no shipped style lacks one.
         const { factory, mgr } = Factory(), generic = mgr.GetGenericData();
         const original = mgr.GetPartMapData;
         t.mock.method(mgr, "GetPartMapData", function (partName, option, variation)
@@ -595,7 +594,7 @@ test("a hair option set on the default doll is colourised in today's default pal
 
     for (const sex of [ "female", "male" ])
     {
-        // The gate's step 5: the default doll, then the controller's option edit and wear, as Graphene's glue calls them.
+        // The default doll, then the controller's option edit and wear, as Graphene's glue calls them.
         const { factory, mgr } = Factory();
         const controller = new CjsAvatarController();
         controller.SetFactory(factory);

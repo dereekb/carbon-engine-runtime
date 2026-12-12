@@ -2,7 +2,7 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf.sm_depth (its sm_hi tier's bytecode), translated
 // to WGSL by the format reader, on Dawn through support/skinSpaceDawn.js.
 //
-// - Q4: the shipped stage lights the values it is given, as stored (gamma); ours decodes six inputs as sRGB first,
+// - sRGB decode: the shipped stage lights the values it is given, as stored (gamma); ours decodes six inputs as sRGB first,
 //   its maps through sRGB views and its constants as Carbon's Tr2Vector4Parameter uploads an sRGB constant
 //   (TriGammaToLinear, the colour raised to 2.2). So the shipped side is fed the decoded values: the same 8-bit maps
 //   through sRGB views, and the decoded constants of the six; ours is fed the stored values, its
@@ -18,8 +18,8 @@
 //   intensity.
 // - Negative controls change one input of ours and must differ.
 // - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does.
-// - Ours against our linear BRDF (custom/interior/skinnedavatarbrdflinear.fx) fed the same stored inputs: the plan's
-//   Q4 makes the two compute the same colour.
+// - Ours against our linear BRDF (custom/interior/skinnedavatarbrdflinear.fx) fed the same stored inputs: the sRGB decode
+//   makes the two compute the same colour.
 // - The vertex stages are the skins' (SkinVertex.fxh), whose shipped bytecode is this effect's too, and the skin
 //   double's test covers them. Picking (SkinPicking.fxh) is the shipped space V5 Picking's; its own test covers it.
 //
@@ -100,7 +100,7 @@ function tapSaturate(pixel)
     return pixel.replace(write[0][0], `let swizzleWrite0 = ${write[0][1]};`);
 }
 
-// The six inputs Q4 decodes as sRGB: the shipped side is fed these decoded.
+// The six inputs decoded as sRGB: the shipped side is fed these decoded.
 const SRGB_CONSTANTS = [ "MaterialDiffuseColor", "MaterialSpecularColor", "MaterialCubeReflectionColor" ];
 const SRGB_MAPS = [ "DiffuseMap", "SpecularMap", "ClothingReflectionCube" ];
 
@@ -246,7 +246,7 @@ if (!skip)
 }
 
 /**
- * A case fed as Q4 asks: the shipped side the six inputs decoded by name; ours the stored constants, decoded where our
+ * A case fed with the sRGB decode: the shipped side the six inputs decoded by name; ours the stored constants, decoded where our
  * container flags them, and its overrides likewise.
  *
  * @param {import("./support/skinSpaceDawn.js").SkinCase} c The case, its material as stored.
@@ -315,7 +315,7 @@ async function againstLinear(c, b)
 }
 
 // ---------------------------------------------------------------- tests
-test("our container flags sRGB the six inputs Q4 decodes, and no other material input", { skip }, () =>
+test("our container flags sRGB the six inputs the decode covers, and no other material input", { skip }, () =>
 {
     assert.deepEqual([ ...ourSrgb.constants ].sort(), [ ...SRGB_CONSTANTS ].sort());
     assert.deepEqual(ourSrgb.maps.filter(name => name !== "EveSpaceSceneEnvMap").sort(), [ ...SRGB_MAPS ].sort());

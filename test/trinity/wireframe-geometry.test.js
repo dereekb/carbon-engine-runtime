@@ -9,7 +9,7 @@ import { ALResult } from "../../npm/dist/trinityal/index.js";
 
 // Carbon draws wireframe through the RS_FILLMODE override
 // (Tr2EffectStateManager.cpp:801-812). No browser backend has a fill mode, so
-// the ruling is route (a): a line list over a lazy per-LOD edge buffer, the
+// wireframe is drawn as a line list over a lazy per-LOD edge buffer, the
 // area (start, count) drawn at (start * 2, count * 2).
 
 const DECL = [ { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 3, offset: 0 } ];

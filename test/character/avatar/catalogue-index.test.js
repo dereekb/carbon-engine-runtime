@@ -1,4 +1,4 @@
-// The catalogue's index, decode and resource routes (review of the catalogue and factory, fix wave B): texels and Granny
+// The catalogue's index, decode and resource routes: texels and Granny
 // State graphs load as resMan resources on ex "raw" (Carbon's `GetResource(path, "raw")`, `Tr2Sprite2dPickingMask.cpp:29`,
 // `Tr2GStateAnimation.cpp:206`), not as bytes the catalogue decodes itself; a `.type` name two options share is told
 // apart; metadata paths and `.type` facts decode lower-case once; `SetData` resets the index and takes out the object

@@ -1,4 +1,4 @@
-// The avatar needs none of the old character code (cutover step 2): each sex's default avatar builds on real content
+// The avatar needs none of the old character code: each sex's default avatar builds on real content
 // with no character library service set (`blue.characterLibrary` stays null) and no module of the old folders loaded.
 // A module loader hook (`module.registerHooks`, in this thread) records every module this process loads, from before the
 // first runtime import; after both builds, no recorded module lies under `character/application/`, `character/library/`

@@ -5,8 +5,7 @@
 // atomic changes no memory, and a returning atomic then yields 0.
 //
 // These pin the emitted guards. The same fixtures were executed on a GPU
-// (runtime/_dev/cppc/compute-ops-gpu.local.mjs, 2026-09-28: 11/11, with a
-// guard-removed negative control failing as it must).
+// (11/11, with a guard-removed negative control failing as it must).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 

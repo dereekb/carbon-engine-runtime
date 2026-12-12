@@ -1,4 +1,4 @@
-// What in-place edits end and keep (character plan, layer 10 review fixes; Rules: Edits build only what they touch):
+// What in-place edits end and keep (edits build only what they touch):
 // every edit but a sex switch ends in one door, `CjsAvatarFactory.UpdateSlots`, a colour, sculpt, archetype or part
 // edit alike, and none builds a doll; an edit of values no record names (a part's own colours, the sculpt) loads no
 // records; the sculpt keys each morph in lower case, as its bake does; the controller clears the part flags only once

@@ -96,7 +96,7 @@ test("a metadata file without soundTag or wap reads 0 and false, a modifier with
     assert.deepEqual(CjsAvatarPartMetaData.from(values).GetValues({ skipGUIDs: true }), metadata.GetValues({ skipGUIDs: true }));
 });
 
-test("only the two reviewed light YAML flags accept numeric boolean normalization", () =>
+test("only the two light YAML flags accept numeric boolean normalization", () =>
 {
     const light = Read("!!python/object:Tr2InteriorLightSource\nprimaryLighting: 0\nuseKelvinColor: 1\n");
     assert.equal(Object.getPrototypeOf(light), Tr2InteriorLightSource.prototype);

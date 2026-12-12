@@ -1,4 +1,4 @@
-// The stage's catalogue doors (cutover, step 4): the light rigs (`ListLightNames`, `LoadLightData`, `GetLightData`)
+// The stage's catalogue doors: the light rigs (`ListLightNames`, `LoadLightData`, `GetLightData`)
 // and the character creator's backdrops (`ListBackdropNames`, `GetBackdropData`) move from today's library and
 // `CjsCharacterBackdrops.list` into `CjsAvatarDataMgr`. While both exist, every rig and backdrop the old side lists is
 // compared with the new door's answer on real content. Neither depends on the sex, so there is one comparison. Each

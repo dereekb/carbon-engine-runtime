@@ -18,7 +18,7 @@ import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { getSettings, registerSetting } from "../../npm/dist/global/blueexposure/meta.js";
 import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 
-// Import the platform owner so its three explicitly approved settings register.
+// Import the platform owner so its three extension settings register.
 import { Tr2PlatformInfo } from "../../npm/dist/core/platform/Tr2PlatformInfo.js";
 // And the paper doll, whose character texture quality is ours.
 import { CjsCharacterTextureRoles } from "../../npm/dist/character/avatar/data/CjsCharacterTextureRoles.js";
@@ -99,7 +99,7 @@ test("the registry records when a change applies, and a setting's enum", () =>
   assert.equal(settings.GetSettingInfo("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, blue.settings.eveReflectionSetting);
 });
 
-test("only approved extension names are exempt from Carbon setting-name checks", () =>
+test("only the extension names listed here are exempt from Carbon setting-name checks", () =>
 {
   const approved = [ "webgpuMaxBufferSize", "webgpuTextureCompressionBC", "webgpuTextureCompressionBCSliced3D", "webgpuTextureCompressionUnaligned", "webgpuFloat32Filterable", "webgpuTextureFormatsTier2" ];
   const ours = settings.GetNames().filter(name => !settings.GetSettingInfo(name).carbon);

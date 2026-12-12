@@ -283,7 +283,7 @@ test("EveProjectBracket callbacks take a BlueScriptCallback or a function; other
   assert.deepEqual(calls.map(([ name ]) => name), [ "display", "update" ]);
   assert.ok(calls.every(([, owner ]) => owner === bracket));
 
-  // No duck callback objects (callback convention ruling): BlueScriptCallback.from refuses them.
+  // No duck callback objects: BlueScriptCallback.from refuses them.
   bracket.bracketUpdateCallback = { CallVoid() {} };
   assert.throws(() => bracket.UpdateValue(0), /function or a BlueScriptCallback/u);
   bracket.bracketUpdateCallback = {};

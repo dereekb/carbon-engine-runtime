@@ -131,7 +131,7 @@ test("verified Trinity classes are exported from src/character/trinity with thei
   for (const [Constructor, className, family] of expectations)
   {
     assert.equal(getRegisteredClassName(Constructor), className, `${className} schema className`);
-    // Families are gone (ruling 2026-10-15); a Carbon class carries the blue stamp.
+    // A Carbon class carries the blue stamp.
     assert.equal(ClassInfo.exposeToBlue(Constructor).blue, true, `${className} is stamped Carbon's`);
     void family;
   }
@@ -214,7 +214,7 @@ test("character interior classes retain their source-backed inheritance and scal
 test("native skinned-object LOD helper selects whole models at exact thresholds", () =>
 {
   new Tr2SkinnedObjectLod();
-  // Every class registers its name (class-ownership.md, Class-shape rules), native helpers included.
+  // Every class registers its name, native helpers included.
   assert.equal(getRegisteredConstructor("Tr2SkinnedObjectLod"), Tr2SkinnedObjectLod);
   // Origin comes from the class (its define registers it); the method's own record carries its state.
   assert.equal(getRegisteredClassName(Tr2SkinnedObjectLod), "Tr2SkinnedObjectLod");

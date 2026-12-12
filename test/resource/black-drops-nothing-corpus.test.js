@@ -1,4 +1,4 @@
-// The Black reader drops nothing, over a real build (format-ownership.md § Readers and factories drop nothing).
+// The Black reader drops nothing, over a real build.
 //
 // A .black file names every attribute it stores. The reader finds the class's persisted member for each one or
 // throws "Invalid attribute", as Carbon's does (blue/src/IRootReader.cpp), so a file that reads has had every
@@ -9,7 +9,7 @@
 //
 // What this does not prove: that a value placed is a value kept. A handler that read an attribute and threw its
 // value away would pass here. A byte-exact round trip of the same files through the Black writer would catch
-// that; it is the next Black test of the plan's step 19, and until it exists this is the residual.
+// that; until such a test exists this is the residual.
 //
 // Game files are never committed (org rule). The files come from the tools-core service by res:/ path; the test
 // skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). It follows the build the service

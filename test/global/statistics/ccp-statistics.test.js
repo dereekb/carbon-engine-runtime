@@ -140,7 +140,7 @@ test("CanAddDoubleToTimeEntryValue; CanSetDoubleAsTimeEntryValue: a time keeps m
     assert.equal(set.GetPeak(), 123.1);
     assert.equal(set.GetValue(), 123.1);
 
-    // The integer form of a time is microseconds (CCP_STATS_ADD; the plan's note on BlueRemoteStream.cpp:678).
+    // The integer form of a time is microseconds (CCP_STATS_ADD; BlueRemoteStream.cpp:678).
     const micro = Entry(t, false, CST_TIME);
     micro.Add(1500000);
     micro.Capture();
