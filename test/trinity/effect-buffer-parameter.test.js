@@ -6,7 +6,7 @@ import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2RuntimeGpuBuffer } from "../../npm/dist/trinity/core/device/Tr2RuntimeGpuBuffer.js";
 import { StubBuffer, StubTarget } from "../support/stubContext.js";
 
-// Tr2Effect::SetParameter( name, const Tr2BufferAL& ) (Tr2Effect.cpp:2228-2255):
+// Tr2Effect::SetParameter( name, const Tr2BufferAL& ) (Tr2Effect.cpp:2258-2285):
 // a buffer lands in a geometry buffer parameter holding a runtime GPU buffer,
 // never in a texture slot, and a later set reuses both.
 test("SetParameter__BufferAL binds an AL buffer through a geometry buffer parameter", () =>
@@ -37,7 +37,7 @@ test("SetParameter__BufferAL binds an AL buffer through a geometry buffer parame
   assert.equal(held.GetGpuBuffer(0), null);
 });
 
-// Tr2Effect::SetParameter( name, const Tr2TextureAL& ) (Tr2Effect.cpp:2191-2226):
+// Tr2Effect::SetParameter( name, const Tr2TextureAL& ) (Tr2Effect.cpp:2221-2256):
 // a raw texture is wrapped in a Tr2TextureReference, because the slot binds
 // through a provider's GetTexture(). Passing the texture itself left a slot
 // whose provider had no GetTexture, and the first GPU draw threw.
@@ -63,4 +63,26 @@ test("SetParameter__TextureAL wraps an AL texture in a reused texture reference"
   effect.SetParameter__TextureAL("InputTexture", null);
   assert.equal(parameter.GetTextureProvider(), reference, "TEMP_PARAM's reset empties it");
   assert.equal(reference.GetTexture().IsValid(), false);
+});
+
+// Tr2Effect::SetParameter( name, const Tr2TextureAL& ) never rebuilds the effect (Tr2Effect.cpp:2221-2256): a new
+// slot rebuilds through its insertion (OnListModified, cpp:918-926), and nothing else does.
+test("SetParameter__TextureAL rebuilds the effect only when it adds the slot", t =>
+{
+  const effect = new Tr2Effect();
+  const rebuild = t.mock.method(effect, "RebuildCachedDataInternal");
+
+  effect.SetParameter__TextureAL("InputTexture", StubTarget());
+  assert.equal(rebuild.mock.callCount(), 1, "the new slot's insertion");
+
+  effect.SetParameter__TextureAL("InputTexture", StubTarget());
+  effect.SetParameter__TextureAL("InputTexture", null);
+  assert.equal(rebuild.mock.callCount(), 1, "the held reference takes the texture in place");
+
+  // A slot whose provider is not a reference gets a new one, still without a rebuild (cpp:2241-2248).
+  effect.SetParameter__TextureProvider("InputTexture", null);
+  effect.SetParameter__TextureAL("InputTexture", StubTarget());
+  assert.equal(rebuild.mock.callCount(), 1);
+  const reference = effect.GetResourceByName("InputTexture").GetTextureProvider();
+  assert.equal(getRegisteredClassName(reference.constructor), "Tr2TextureReference");
 });

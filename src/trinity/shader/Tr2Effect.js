@@ -1651,7 +1651,7 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Carbon's SetParameter( name, const Tr2TextureAL&, uavMipLevel = 0 )
-   * (Tr2Effect.cpp:2191-2226): the slot holds a Tr2TextureReference, reused
+   * (Tr2Effect.cpp:2221-2256): the slot holds a Tr2TextureReference, reused
    * while it exists, never the texture itself. Null is Carbon's empty
    * Tr2TextureAL{}, which TEMP_PARAM resets a slot with.
    *
@@ -1669,7 +1669,7 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Carbon's SetParameter( name, const Tr2BufferAL& ) (Tr2Effect.cpp:2228-2255):
+   * Carbon's SetParameter( name, const Tr2BufferAL& ) (Tr2Effect.cpp:2258-2285):
    * a named geometry buffer parameter holding a runtime GPU buffer. Null is
    * Carbon's empty Tr2BufferAL{}.
    *
@@ -1710,7 +1710,7 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Carbon's buffer overload (`Tr2Effect.cpp:2228-2255`): a named geometry
+   * Carbon's buffer overload (`Tr2Effect.cpp:2258-2285`): a named geometry
    * buffer parameter holding a runtime GPU buffer, reused when the slot exists.
    */
   _SetBufferParameter(parameterName, buffer)
@@ -1745,7 +1745,10 @@ export class Tr2Effect extends Tr2Material
     this._ownedProviders.set(created, { provider: runtimeBuffer, kind: "buffer" });
   }
 
-  /** Carbon's Tr2TextureAL overload (`Tr2Effect.cpp:2191-2226`). */
+  /**
+   * Carbon's Tr2TextureAL overload (Tr2Effect.cpp:2221-2256). It never rebuilds the effect: a new slot rebuilds
+   * through its insertion (OnListModified, cpp:918-926), and a new reference on an existing slot does not.
+   */
   _SetTextureALParameter(parameterName, texture, uavMipLevel)
   {
     const parameter = BeClasses.DynamicCast(this.GetResourceByName(parameterName), Tr2RuntimeTextureParameter);
@@ -1783,7 +1786,6 @@ export class Tr2Effect extends Tr2Material
       this.AddResource(created);
       this._ownedProviders.set(created, { provider: reference, kind: "texture" });
     }
-    this.RebuildCachedDataInternal();
   }
 
   /**
