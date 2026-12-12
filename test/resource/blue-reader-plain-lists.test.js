@@ -6,6 +6,7 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
+import { bindListMember } from "../support/listMembers.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
@@ -39,13 +40,13 @@ function Info(list)
 
 class Owner
 {
-  items = new BlueList(Item, { className: itemName, listOps: 0 });
+  items = new BlueList();
   name = "";
   events = [];
   initializeCount = 0;
   initialItems = this.items;
 
-  constructor() { this.items.SetNotify(this); }
+  constructor() { bindListMember(this.items, Owner, "items"); this.items.SetNotify(this); }
 
   OnListModified(event, key, key2, value, list)
   {

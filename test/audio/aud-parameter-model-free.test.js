@@ -7,7 +7,6 @@ import { AudManager } from "../../npm/dist/audio/trinity/audio/AudManager.js";
 import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
@@ -78,7 +77,7 @@ test("native parameter fields retain wide strings, float32, notification and non
 test("real BlueList admits the parameter through its native exposure and rejects lookalikes", () =>
 {
   const parameter = new AudParameter();
-  const list = new BlueList(AudParameter);
+  const list = new AudGameObjResource().parameters;
   assert.equal(list.Append(parameter), true);
   assert.strictEqual(list[0], parameter);
   assert.equal(list.Append({name: "lookalike", value: 1, OnModified() { return true; }}), false);

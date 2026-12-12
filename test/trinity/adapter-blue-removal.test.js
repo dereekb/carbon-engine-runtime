@@ -9,6 +9,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction } from "../../npm/dist/blue/index.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Tr2TranslationAdapter } from "../../npm/dist/trinity/curves/curve/Tr2TranslationAdapter.js";
@@ -18,6 +19,9 @@ import { Tr2CurveConstant } from "../../npm/dist/trinity/curves/curve/Tr2CurveCo
 import { TriValueBinding } from "../../npm/dist/trinity/core/binding/TriValueBinding.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { memberRows } = classRows(ClassInfo);
 
 const cases = [
@@ -38,11 +42,11 @@ for (const [name,Class,Base,table] of cases)
         assert.equal(instance.Reset(),undefined);
         for (const method of ["OnEvent","GetResources"])
             assert.equal(method in instance,false);
-        const typed = new BlueList(Base);
+        const typed = boundList(Base);
         assert.equal(typed.Append(instance),true);
         assert.equal(typed[0],instance);
         // Exact native QI omits ITriFunction even though JS inherits its methods.
-        const functions = new BlueList(ITriFunction);
+        const functions = boundList(ITriFunction);
         assert.equal(functions.Append(instance),false);
         assert.equal(functions.length,0);
         assert.deepEqual(blue.traversal.GetResources(instance, []),[]);

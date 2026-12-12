@@ -11,6 +11,7 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { bindListMember } from "../support/listMembers.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.js";
@@ -245,11 +246,11 @@ meta.define(ListItem, { name: itemName, interfaces: [ IInitialize ], members: [
 const Info = list => { const info = {}; list.GetInfo(info); return info; };
 class ListOwner
 {
-  items = new BlueList(ListItem, { className: itemName, listOps: 0 });
+  items = new BlueList();
   events = [];
   initializeCount = 0;
   initialItems = this.items;
-  constructor() { this.items.SetNotify(this); }
+  constructor() { bindListMember(this.items, ListOwner, "items"); this.items.SetNotify(this); }
   OnListModified(event, key, key2, value, list) { this.events.push({ event, list, notify: Info(list).notify, childInitializeCounts: Array.from(list, item => item.initializeCount) }); }
   Initialize() { this.initializeCount++; this.childInitializeCounts = Array.from(this.items, item => item.initializeCount); }
 }

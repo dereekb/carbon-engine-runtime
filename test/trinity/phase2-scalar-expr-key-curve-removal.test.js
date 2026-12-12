@@ -5,10 +5,14 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { BlueList, DictReader, Copier, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2ScalarExprKeyCurve } from "../../npm/dist/trinity/curves/curve/Tr2ScalarExprKeyCurve.js";
 import { Tr2ScalarExprKey } from "../../npm/dist/trinity/curves/key/Tr2ScalarExprKey.js";
 import { Tr2CurveInterpolation } from "../../npm/dist/trinity/curves/enums.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { memberRows } = classRows(ClassInfo);
 
 function Info(list) { const info = {}; list.GetInfo(info); return info; }
@@ -23,7 +27,7 @@ test("Scalar expression key curve declares its exact native interfaces and store
     ["name", "cycle", "reversed", "timeOffset", "timeScale", "currentValue", "interpolation", "keys"]);
   assert.equal(curve.length, 0);
   assert.equal(Object.getOwnPropertyDescriptor(Tr2ScalarExprKeyCurve.prototype, "length").set, undefined);
-  const list = new BlueList(ITriFunction, { className: null, listOps: 0 });
+  const list = boundList(ITriFunction);
   assert.equal(list.Append(curve), true);
 });
 

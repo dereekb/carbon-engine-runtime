@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot, BlueList } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { bindListMember } from "../support/listMembers.js";
 
 // Interim until BlueList is an IRoot: a list hands each item it lets go to the
 // desMan with no parent, and the claims walk decides.
@@ -16,7 +17,12 @@ be.define({ name: "ListInterimLeaf", inherit: [IRoot], chainTo: IRoot,
 
 class ListOwner extends IRoot
 {
-  items = new BlueList(InterimLeaf);
+  items = new BlueList();
+  constructor()
+  {
+    super();
+    bindListMember(this.items, ListOwner, "items");
+  }
 }
 meta.decorateField(ListOwner, "items", type.list("ListInterimLeaf"));
 be.define({ name: "ListInterimOwner", inherit: [IRoot], chainTo: IRoot,
@@ -24,7 +30,12 @@ be.define({ name: "ListInterimOwner", inherit: [IRoot], chainTo: IRoot,
 
 class BoundaryListOwner extends IRoot
 {
-  items = new BlueList(InterimLeaf);
+  items = new BlueList();
+  constructor()
+  {
+    super();
+    bindListMember(this.items, BoundaryListOwner, "items");
+  }
 }
 meta.decorateField(BoundaryListOwner, "items", type.list("ListInterimLeaf"));
 be.define({ name: "ListInterimBoundaryOwner", inherit: [IRoot], chainTo: IRoot, boundaries: ["items"],
@@ -37,7 +48,7 @@ const leaves = count => Array.from({ length: count }, (_, value) => Object.assig
 test("Remove, Clear and Replace hand each item they let go to the desMan, with no parent", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
-  const list = new BlueList(InterimLeaf), [ a, b, c, d ] = leaves(4);
+  const list = new ListOwner().items, [ a, b, c, d ] = leaves(4);
   for (const leaf of [ a, b, c ]) list.Append(leaf);
 
   list.Remove(0);

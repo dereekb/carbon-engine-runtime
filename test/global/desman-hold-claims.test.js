@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot, BlueList, DictReader } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
 
 // A holder that takes an object claims it where it takes it, as Carbon locks it there.
 // An object let go and taken again before the claims walk is held, not ended. A copy holds only objects it made,
@@ -61,14 +65,14 @@ test("each way an item enters a BlueList takes a pending item back (BlueListUtil
     splice: (list, leaf) => list.splice(0, 0, leaf),
     AssignFrom: (list, leaf) =>
     {
-      const other = new BlueList(HoldLeaf);
+      const other = boundList(HoldLeaf);
       Array.prototype.push.call(other, leaf);
       list.AssignFrom(other);
     }
   };
   for (const [ name, take ] of Object.entries(takes))
   {
-    const list = new BlueList(HoldLeaf), leaf = pendingLeaf();
+    const list = boundList(HoldLeaf), leaf = pendingLeaf();
     take(list, leaf);
     assert.equal(list[0], leaf, name);
     assertClaimed(leaf, name);

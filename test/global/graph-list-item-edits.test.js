@@ -3,6 +3,7 @@ import test from "node:test";
 import { blue, IRoot, INotify, IListNotify, BlueList } from "../../npm/dist/blue/index.js";
 import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { bindListMember } from "../support/listMembers.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 
 let leafConstructions = 0;
@@ -32,9 +33,14 @@ be.define({ name: "ListEditWrong", inherit: [IRoot], chainTo: IRoot })(WrongLeaf
 
 class ListOwner extends INotify
 {
-    items = new BlueList(EditLeaf);
+    items = new BlueList();
     other = 0;
     notices = [];
+    constructor()
+    {
+        super();
+        bindListMember(this.items, ListOwner, "items");
+    }
     _OnNotifyMember(key)
     {
         this.notices.push([key, Array.from(this.items), this.other]);

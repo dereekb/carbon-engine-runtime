@@ -118,7 +118,7 @@ test("a declaration applied after the fact has no initializer, so its list is no
 {
   class Later
   {
-    items = new BlueList(ListMemberLeaf, { className: "ListMemberLeaf" });
+    items = new BlueList();
   }
   assert.equal(type.list("ListMemberLeaf")(Later.prototype, "items"), undefined);
   assert.equal(new Later().items._ownerClass, null);

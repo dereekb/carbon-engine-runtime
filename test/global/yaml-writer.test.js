@@ -12,6 +12,7 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { bindListMember } from "../support/listMembers.js";
 
 
 let serial = 0;
@@ -125,7 +126,7 @@ test("wide strings stop at the native C-string boundary after their Unicode pref
 
 test("second sight anchors preserve sharing and cycles; fresh writes restart IDs", () => {
   class Leaf extends IRoot { value = 0; parent = null; }
-  class Root extends IRoot { left = null; right = null; items = new BlueList(IRoot); }
+  class Root extends IRoot { left = null; right = null; items = new BlueList(); constructor() { super(); bindListMember(this.items, Root, "items"); } }
   register(Leaf, { value: type.int32, parent: type.rootRef() });
   register(Root, { left: type.rootRef(), right: type.rootRef(), items: type.list("IRoot") });
   const root = new Root(), leaf = new Leaf();

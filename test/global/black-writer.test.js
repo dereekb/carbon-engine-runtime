@@ -11,6 +11,7 @@ import { BlueDict } from "../../npm/dist/blue/exposure/BlueDict.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { bindListMember } from "../support/listMembers.js";
 import { Fixture, concat, i32, u16 } from "../support/blackFixture.js";
 // Registers TriMatrix, whose statics translate a wrapped TriMatrix member.
 import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";
@@ -110,7 +111,7 @@ test("shared references, null pointers, nested lists and embedded parent default
 {
   class BlackWriterLeaf extends IRoot { value=1; }
   register(BlackWriterLeaf,{value:type.int32});
-  class BlackWriterTopology extends IRoot { left=null; right=null; nil=null; items=new BlueList(IRoot); embedded=Object.assign(new BlackWriterLeaf(),{value:7}); }
+  class BlackWriterTopology extends IRoot { left=null; right=null; nil=null; items=new BlueList(); constructor(){super();bindListMember(this.items,BlackWriterTopology,"items");} embedded=Object.assign(new BlackWriterLeaf(),{value:7}); }
   register(BlackWriterTopology,{left:type.rootRef(),right:type.rootRef(),nil:type.rootRef(),items:type.list("IRoot"),embedded:type.object.embed("BlackWriterLeaf")});
   const root=new BlackWriterTopology(),leaf=Object.assign(new BlackWriterLeaf(),{value:8});
   root.left=leaf;root.right=leaf;root.items.Append(leaf);root.items.Append(new BlackWriterLeaf());
@@ -229,7 +230,12 @@ test("dictionary identity and native list null omission survive the native encod
   class BlackWriterDict extends IRoot
   {
     values = new BlueDict();
-    nativeItems = new BlueList(IRoot);
+    nativeItems = new BlueList();
+    constructor()
+    {
+      super();
+      bindListMember(this.nativeItems, BlackWriterDict, "nativeItems");
+    }
   }
   register(BlackWriterDict,{values:type.object.embed("IBlueDict"),nativeItems:type.list("IRoot")});
   const root=new BlackWriterDict(),leaf=new BlackWriterDictLeaf();

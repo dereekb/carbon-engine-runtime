@@ -6,6 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { blue, DictReader, Copier, BlueList, ITriFunction, ITriScalarFunction, ITriCurveLength, IInitialize, INotify } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { TriPerlinCurve } from "../../npm/dist/trinity/curves/curve/TriPerlinCurve.js";
@@ -13,6 +14,9 @@ import { Tr2DistanceTracker } from "../../npm/dist/trinity/curves/curve/Tr2Dista
 import { Tr2BoneMatrixCurve } from "../../npm/dist/trinity/curves/curve/Tr2BoneMatrixCurve.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2SkinnedObject } from "../../npm/dist/character/index.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 for (const [Type, values, query] of [
@@ -30,7 +34,7 @@ for (const [Type, values, query] of [
   assert.ok(clone instanceof Type);
   const written = clone.GetValues();
   for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
-  const list = new BlueList(ITriFunction, { className: null, listOps: 0 });
+  const list = boundList(ITriFunction);
   assert.equal(list.Append(clone), true);
   assert.equal(list.GetAt(0), clone);
 });

@@ -14,6 +14,7 @@ import { IBlueObjectProxy } from "../../npm/dist/blue/interfaces/IBlueObjectProx
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { bindListMember } from "../support/listMembers.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
@@ -273,8 +274,8 @@ test("native IList drops null entries and restores its observer after successful
   meta.define(Observer, { name: "YamlReaderListObserver", interfaces: [ IListNotify ] });
   const observer = new Observer();
   class Root {
-    items = new BlueList(IRoot);
-    constructor() { this.items.SetNotify(observer); }
+    items = new BlueList();
+    constructor() { bindListMember(this.items, Root, "items"); this.items.SetNotify(observer); }
   }
   const root = register(Root, { items: type.list("IRoot") });
   const object = read(`type: ${root}\nitems: [null, {type: ${leaf}}, ~]`);

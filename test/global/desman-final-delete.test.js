@@ -12,6 +12,7 @@ import { BlueWeakHelper } from "../../npm/dist/global/blueexposure/BlueWeakHelpe
 import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { bindListMember } from "../support/listMembers.js";
 
 // A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan), so the
 // manager a test drives is the door while it runs; Blue's own is put back after each test.
@@ -100,7 +101,7 @@ test("FinalDelete also ends a registered non-root value once without adding root
 
 class ListedChild extends IRoot {}
 be.define({ name: "DesManListedChild" })(ListedChild);
-class ListOwner extends ICjsGraphRoot { children = new BlueList(IRoot); }
+class ListOwner extends ICjsGraphRoot { children = new BlueList(); constructor() { super(); bindListMember(this.children, ListOwner, "children"); } }
 meta.decorateField(ListOwner, "children", type.list(IRoot));
 meta.define({ name: "DesManListOwner" })(ListOwner);
 test("ending a BlueList preserves its release targets before the native clear", () =>

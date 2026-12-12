@@ -8,12 +8,16 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2ActionAnimateValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateValue.js";
 import { Tr2ActionAnimateCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateCurveSet.js";
 import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetExternalControllerVariable.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
 
 const cases = [
@@ -40,7 +44,7 @@ for (const [Type, values, extra] of cases)
     for (const [key, value] of Object.entries(values)) assert.equal(output[key], value);
     for (const key of ["isExpressionValid", "isBindingValid", "destinationIsValid", "_runtime", "_controller"])
       assert.equal(Object.hasOwn(output, key), false);
-    const actions = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+    const actions = boundList(ITr2ControllerAction);
     assert.equal(actions.Append(clone), true);
     assert.equal(actions.GetAt(0), clone);
     assert.equal(clone.CanTransition(), true);

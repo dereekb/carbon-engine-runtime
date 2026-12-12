@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot, IList, BlueList } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { bindListMember, listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
 
 class ListInferenceLeaf extends IRoot
 {
@@ -13,7 +17,12 @@ be.define({ name: "ListInferenceLeaf", inherit: [ IRoot ], chainTo: IRoot,
 
 class ListInferenceOwner extends IRoot
 {
-    items = new BlueList(ListInferenceLeaf);
+    items = new BlueList();
+    constructor()
+    {
+        super();
+        bindListMember(this.items, ListInferenceOwner, "items");
+    }
 }
 meta.decorateField(ListInferenceOwner, "items", type.list("ListInferenceLeaf"));
 be.define({ name: "ListInferenceOwner", inherit: [ IRoot ], chainTo: IRoot,
@@ -21,7 +30,8 @@ be.define({ name: "ListInferenceOwner", inherit: [ IRoot ], chainTo: IRoot,
 
 class ListInferenceEmbeddedOwner extends IRoot
 {
-    items = new BlueList(ListInferenceLeaf);
+    // The member is an embedded IList, not a list member, so the live list it holds is bound elsewhere.
+    items = boundList(ListInferenceLeaf);
 }
 meta.decorateField(ListInferenceEmbeddedOwner, "items", type.object.embed("IList"));
 be.define({ name: "ListInferenceEmbeddedOwner", inherit: [ IRoot ], chainTo: IRoot,
@@ -40,7 +50,12 @@ class ListInferenceDerived extends ListInferenceBase
 be.define({ name: "ListInferenceDerived", inherit: [ ListInferenceBase ], chainTo: ListInferenceBase })(ListInferenceDerived);
 class ListInferencePolymorphicOwner extends IRoot
 {
-    items = new BlueList(ListInferenceBase, { className: "ListInferenceBase" });
+    items = new BlueList();
+    constructor()
+    {
+        super();
+        bindListMember(this.items, ListInferencePolymorphicOwner, "items");
+    }
 }
 meta.decorateField(ListInferencePolymorphicOwner, "items", type.list("ListInferenceBase"));
 be.define({ name: "ListInferencePolymorphicOwner", inherit: [ IRoot ], chainTo: IRoot,
@@ -59,7 +74,12 @@ be.define({ name: "ListInferenceImplementation", inherit: [ IRoot ], chainTo: IR
     interfaces: [ ListInferenceInterface ], members: [[ be.ATTR, "value", be.PERSIST ]] })(ListInferenceImplementation);
 class ListInferenceInterfaceOwner extends IRoot
 {
-    items = new BlueList(ListInferenceInterface);
+    items = new BlueList();
+    constructor()
+    {
+        super();
+        bindListMember(this.items, ListInferenceInterfaceOwner, "items");
+    }
 }
 meta.decorateField(ListInferenceInterfaceOwner, "items", type.list("ListInferenceInterface"));
 be.define({ name: "ListInferenceInterfaceOwner", inherit: [ IRoot ], chainTo: IRoot,
@@ -114,7 +134,7 @@ for (const target of [ "values", "json" ])
     test(`${target}: matching explicit list CLSID keeps exact declared factory route`, () =>
     {
         const owner = new ListInferenceOwner();
-        owner.items = new BlueList(ListInferenceLeaf, { className: "ListInferenceLeaf" });
+        owner.items = boundList(ListInferenceLeaf);
         owner.SetValues({ items: [{ value: 5 }] }, options);
         assert.equal(owner.items[0].constructor, ListInferenceLeaf);
         assert.equal(owner.items[0].value, 5);
@@ -210,10 +230,10 @@ for (const target of [ "values", "json" ])
 {
     const options = { target, source: target, skipInitialize: true };
 
-    test(`${target}: live interface requires type despite concrete owning row and CLSID`, () =>
+    test(`${target}: live interface requires type despite a concrete owning row`, () =>
     {
         const owner = new ListInferenceOwner();
-        owner.items = new BlueList(ListInferenceInterface, { className: "ListInferenceImplementation" });
+        owner.items = boundList(ListInferenceInterface);
         assert.equal(owner.items.Append(new ListInferenceImplementation()), true);
         owner.items.Remove(-1);
         assert.throws(() => owner.SetValues({ items: [{ value: 31 }] }, options),
@@ -225,7 +245,7 @@ for (const target of [ "values", "json" ])
     {
         // Carbon's list is the member, so its admission is the member's type (QueryThisInterface).
         const owner = new ListInferenceOwner();
-        owner.items = new BlueList(ListInferenceInterface, { className: "ListInferenceImplementation" });
+        owner.items = boundList(ListInferenceInterface);
         assert.equal(owner.SetValues({ items: [{ _type: "ListInferenceImplementation", value: 32 }] }, options), false);
         assert.equal(owner.items.length, 0);
     });
@@ -233,7 +253,7 @@ for (const target of [ "values", "json" ])
     test(`${target}: a held list's own type does not admit what its member's type refuses`, () =>
     {
         const owner = new ListInferenceInterfaceOwner();
-        owner.items = new BlueList(ListInferenceLeaf);
+        owner.items = boundList(ListInferenceLeaf);
         assert.equal(owner.items.Append(new ListInferenceLeaf()), true);
         owner.items.Remove(-1);
         assert.equal(owner.SetValues({ items: [{ value: 33 }] }, options), false);

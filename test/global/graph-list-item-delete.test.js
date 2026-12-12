@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, INotify, BlueList } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { bindListMember } from "../support/listMembers.js";
 
 class DeleteLeaf extends INotify
 {
@@ -25,7 +26,7 @@ be.define({ name: "ListDeleteOtherLeaf", inherit: [DeleteLeaf], chainTo: DeleteL
 /** Each kind of object list, the plain array list filled at construction as a wrapper fills it at discovery. */
 class DeleteOwner extends INotify
 {
-    items = new BlueList(DeleteLeaf);
+    items = new BlueList();
     plain = [];
     refs = [];
     child = null;
@@ -35,6 +36,7 @@ class DeleteOwner extends INotify
     constructor()
     {
         super();
+        bindListMember(this.items, DeleteOwner, "items");
         for (const value of [1, 2])
         {
             const leaf = new DeleteLeaf();

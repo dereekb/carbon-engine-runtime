@@ -6,6 +6,7 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
@@ -13,6 +14,9 @@ import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitt
 import { Tr2ActionPlaySound } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlaySound.js";
 import { Tr2ActionSetAudioSwitch } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAudioSwitch.js";
 import { Tr2ActionBindRTPC } from "../../npm/dist/trinity/controllers/action/Tr2ActionBindRTPC.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
 
 for (const [Type, values, extra] of [
@@ -34,7 +38,7 @@ for (const [Type, values, extra] of [
     const written = clone.GetValues();
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     for (const key of ["_runtime", "_emitter", "isExpressionValid"]) assert.equal(Object.hasOwn(written, key), false);
-    const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+    const list = boundList(ITr2ControllerAction);
     assert.equal(list.Append(clone), true);
     assert.equal(list.GetAt(0), clone);
     assert.equal(clone.CanTransition(), true);

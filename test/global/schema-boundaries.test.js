@@ -4,6 +4,7 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { bindListMember } from "../support/listMembers.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 let sequence = 0;
@@ -12,7 +13,7 @@ const rows = Class => ClassInfo.exposeToBlue(Class).GetAllObjectMembers(ALL);
 
 test("boundaries marks ref and object BlueList aliases and physical storage without changing types or order", () =>
 {
-  class Holder extends IRoot { target = null; other = null; items = new BlueList(IRoot); hidden = null; }
+  class Holder extends IRoot { target = null; other = null; items = new BlueList(); hidden = null; constructor() { super(); bindListMember(this.items, Holder, "items"); } }
   for (const key of ["target", "other", "hidden"]) meta.decorateField(Holder, key, type.object.ref("IRoot"));
   meta.decorateField(Holder, "items", type.list("IRoot"));
   be.define({ name: unique("Holder"), boundaries: ["target", "items", "hidden"], members: [
@@ -40,7 +41,7 @@ test("boundaries marks ref and object BlueList aliases and physical storage with
 
 test("inherited and remapped boundaries retain their own-level declaration", () =>
 {
-  class Base extends IRoot { target = null; items = new BlueList(IRoot); }
+  class Base extends IRoot { target = null; items = new BlueList(); constructor() { super(); bindListMember(this.items, Base, "items"); } }
   meta.decorateField(Base, "target", type.object.ref("IRoot"));
   meta.decorateField(Base, "items", type.list("IRoot"));
   be.define({ name: unique("Base"), boundaries: ["target", "items"], members: [

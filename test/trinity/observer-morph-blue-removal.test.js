@@ -3,6 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
@@ -19,13 +20,16 @@ import { TriObserverLocal, SendEventToAudEmitter } from "../../npm/dist/trinity/
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 test("local observer has its native base, exact query and live mute declaration",()=>{
  const observer=new TriObserverLocal();assert.equal(Object.getPrototypeOf(TriObserverLocal.prototype),ITriObserverLocal.prototype);assert.deepEqual([...exposedInterfaces(TriObserverLocal)],[ExposureRoot, TriObserverLocal, ITriObserverLocal, IInitialize]);
  assert.deepEqual(memberRows(TriObserverLocal).map(field=>field.name),["name","position","front","observer"]);assert.deepEqual(propertyRows(TriObserverLocal).map(field=>field.name),["mute","observer"]);assert.equal(propertyRows(TriObserverLocal)[0].role,"property");
  for(const method of ["OnEvent","GetResources"])assert.equal(method in observer,false);
- const list=new BlueList(ITriObserverLocal);assert.equal(list.Append(observer),true);assert.equal(list.Append({GetObserver(){},SetObserver(){}}),false);
+ const list=boundList(ITriObserverLocal);assert.equal(list.Append(observer),true);assert.equal(list.Append({GetObserver(){},SetObserver(){}}),false);
  assert.equal(observer.Update(mat4.create()),false);observer.observer={};assert.throws(()=>observer.Update(mat4.create()),TypeError);
 });
 
@@ -77,7 +81,7 @@ test("morph record retains exact native identity and persistent-only declaration
  assert.deepEqual(rowsOf(Tr2SerializedMorphAnimation).map(field=>field.name),["name","weight"]);
  for(const key of ["name","weight"])assert.equal(((fieldRow(Tr2SerializedMorphAnimation,key).editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY),true);
  for(const name of ["OnEvent","GetResources"])assert.equal(name in value,false);
- const list=new BlueList(Tr2SerializedMorphAnimation);assert.equal(list.Append(value),true);assert.equal(list.Append({name:"x",weight:1}),false);
+ const list=boundList(Tr2SerializedMorphAnimation);assert.equal(list.Append(value),true);assert.equal(list.Append({name:"x",weight:1}),false);
 });
 
 test("morph record declared hydration, persistence and copy preserve values",()=>{

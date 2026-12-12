@@ -1,10 +1,12 @@
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwner.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
@@ -12,6 +14,9 @@ import { Tr2ActionPlayCurveSet } from "../../npm/dist/trinity/controllers/action
 import { Tr2ActionSetValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetValue.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 
 for (const [Type, values, interfaces] of [
   [Tr2ActionPlayCurveSet, { curveSetName: "warp", rangeName: "entry", syncToRange: true }, []],
@@ -34,7 +39,7 @@ for (const [Type, values, interfaces] of [
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     for (const key of ["_controller", "_bindingPoint", "_startTime", "isBindingValid", "isExpressionValid"])
       assert.equal(Object.hasOwn(written, key), false, key);
-    const actions = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+    const actions = boundList(ITr2ControllerAction);
     assert.equal(actions.Append(clone), true);
     assert.equal(actions.GetAt(0), clone);
   });
@@ -45,7 +50,7 @@ test("PlayCurveSet retains nominal updateability without adding a native query e
   const action = new Tr2ActionPlayCurveSet();
   assert.equal(BeClasses.DynamicCast(action, ITr2Updateable), action);
   assert.equal(exposedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
-  assert.equal(new BlueList(ITr2Updateable, { className: null, listOps: 0 }).Append(action), false);
+  assert.equal(boundList(ITr2Updateable).Append(action), false);
   assert.doesNotThrow(() => action.Link({}));
   assert.doesNotThrow(() => action.Unlink());
   assert.equal(Object.hasOwn(action, "_controller"), false);

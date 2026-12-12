@@ -9,6 +9,7 @@ import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureLis
 import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { bindListMember } from "../support/listMembers.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 
 function write(object)
@@ -39,7 +40,7 @@ test("independent Red and Graph inputs become the same Black scalar/reference by
   class BlackInputLeaf extends IRoot { name=""; value=0; }
   meta.decorateField(BlackInputLeaf,"name",type.string);meta.decorateField(BlackInputLeaf,"value",type.uint32);
   be.define({name:"BlackInputLeaf",inherit:[IRoot],members:[[be.ATTR,"name",be.PERSIST],[be.ATTR,"value",be.PERSIST]]})(BlackInputLeaf);
-  class BlackInputRoot extends IRoot { left=null; right=null; weight=0; items=new BlueList(BlackInputLeaf); }
+  class BlackInputRoot extends IRoot { left=null; right=null; weight=0; items=new BlueList(); constructor(){super();bindListMember(this.items,BlackInputRoot,"items");} }
   for(const [name,declaration] of Object.entries({left:type.rootRef(),right:type.rootRef(),weight:type.float32,items:type.list("BlackInputLeaf")}))meta.decorateField(BlackInputRoot,name,declaration);
   be.define({name:"BlackInputRoot",inherit:[IRoot],members:["left","right","weight","items"].map(name=>[be.ATTR,name,be.PERSIST])})(BlackInputRoot);
   compare("type: BlackInputRoot\nleft: &leaf\n  type: BlackInputLeaf\n  name: shared\n  value: 4294967295\nright: *leaf\nweight: 0.25\nitems: [*leaf]\n",

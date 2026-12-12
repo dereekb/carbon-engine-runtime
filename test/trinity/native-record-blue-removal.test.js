@@ -7,11 +7,15 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Tr2Sprite2dTriangle } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dTriangle.js";
 import { Tr2Sprite2dPolygon } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dPolygon.js";
 import { Tr2UpscalingTechniqueInfo } from "../../npm/dist/trinity/core/device/Tr2UpscalingTechniqueInfo.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
 
 for(const [Class,fields,types,defaults]of [
@@ -28,7 +32,7 @@ for(const [Class,fields,types,defaults]of [
 
 test("triangle native query table admits typed-list records without struct interface invention",()=>{
  assert.deepEqual([...exposedInterfaces(Tr2Sprite2dTriangle)],[ExposureRoot, Tr2Sprite2dTriangle]);assert.deepEqual([...exposedInterfaces(Tr2UpscalingTechniqueInfo)],[]);
- const list=new BlueList(Tr2Sprite2dTriangle),triangle=new Tr2Sprite2dTriangle();assert.equal(list.Append(triangle),true);assert.equal(list.Append({index0:0,index1:1,index2:2}),false);assert.equal(list[0],triangle);
+ const list=boundList(Tr2Sprite2dTriangle),triangle=new Tr2Sprite2dTriangle();assert.equal(list.Append(triangle),true);assert.equal(list.Append({index0:0,index1:1,index2:2}),false);assert.equal(list[0],triangle);
 });
 
 test("triangle declared readers, persistent writer and copier preserve indices",()=>{

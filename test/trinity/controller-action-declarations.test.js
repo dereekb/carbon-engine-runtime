@@ -8,7 +8,7 @@ import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { be } from "../../npm/dist/global/blueexposure/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
@@ -32,6 +32,9 @@ import { Tr2ActionSetShaderOption } from "../../npm/dist/trinity/controllers/act
 import { Tr2ActionSetValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetValue.js";
 import { Tr2ActionSpawnParticles } from "../../npm/dist/trinity/controllers/action/Tr2ActionSpawnParticles.js";
 import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -132,7 +135,7 @@ for (const { name, Type, nominal, query, modelFree = false } of cases)
   test(`${name} is admitted by the native action-interface list without replacement`, () =>
   {
     const item = new Type();
-    const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+    const list = boundList(ITr2ControllerAction);
     const info = {};
     list.GetInfo(info);
     assert.deepEqual(info, { iid: ITr2ControllerAction, clsid: null, listOps: 0, notify: null });
@@ -149,7 +152,7 @@ test("each concrete action exposes its own identity independently of action-inte
 {
   for (const { name, Type } of cases)
   {
-    const list = new BlueList(Type, { className: name, listOps: 0 });
+    const list = boundList(Type);
     const item = new Type();
     assert.equal(list.Append(item), true, name);
     assert.equal(list.GetAt(0), item);
@@ -168,7 +171,7 @@ test("the action-interface list rejects nominal-only, duck, null and wrong-child
   assert.equal(BeClasses.DynamicCast(nominalOnly, ITr2ControllerAction), nominalOnly);
   assert.deepEqual([...exposedInterfaces(UnexposedControllerAction)], [ExposureRoot, UnexposedControllerAction]);
 
-  const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+  const list = boundList(ITr2ControllerAction);
   const accepted = new Tr2ActionCallback();
   assert.equal(list.Append(accepted), true);
   for (const rejected of [nominalOnly, {
@@ -186,13 +189,13 @@ test("PlayCurveSet is nominally updateable without exposing the updateable query
   const item = new Tr2ActionPlayCurveSet();
   assert.equal(BeClasses.DynamicCast(item, ITr2Updateable), item);
   assert.equal(exposedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
-  const updates = new BlueList(ITr2Updateable, { className: null, listOps: 0 });
+  const updates = boundList(ITr2Updateable);
   const exposed = new Tr2ActionAnimateCurveSet();
   assert.equal(updates.Append(exposed), true);
   assert.equal(updates.Append(item), false);
   assert.equal(updates.GetSize(), 1);
   assert.equal(updates.GetAt(0), exposed);
-  const actions = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+  const actions = boundList(ITr2ControllerAction);
   assert.equal(actions.Append(item), true);
   assert.equal(actions.GetAt(0), item);
 });

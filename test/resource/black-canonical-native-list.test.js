@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { LIST_READONLY } from "../../npm/dist/blue/exposure/IList.js";
+import { bindListMember } from "../support/listMembers.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IList } from "../../npm/dist/blue/exposure/IList.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
@@ -40,7 +42,7 @@ meta.define(Item, { name: "BlackNativeListItem", interfaces: [ INotify ], member
   [ be.ATTR, "parent", 16 ]
 ] });
 meta.define(WrongItem, { name: "BlackNativeListWrongItem" , interfaces: [ WrongItem ]});
-meta.decorateField(Owner, "items", type.list("BlackNativeListItem"));
+meta.decorateField(Owner, "items", type.list("BlackNativeListItem", LIST_READONLY));
 meta.decorateField(Owner, "after", type.uint32);
 meta.decorateField(Owner, "ordinary", type.list("BlackNativeListItem"));
 meta.decorateField(Owner, "values", type.array("BlackNativeListItem"));
@@ -60,7 +62,9 @@ class Observer extends IListNotify {
 }
 function info(list) { const result = {}; list.GetInfo(result); return result; }
 function items(list) { return Array.from({length:list.GetSize()}, (_, i) => list.GetAt(i)); }
-function begin(list = new BlueList(Item, { className: "BlackNativeListItem", listOps: 7 }), populated = true) {
+/** A list bound to the owner's items member, which the read hands to the owner. */
+function ownerItems(list = new BlueList()) { bindListMember(list, Owner, "items"); return list; }
+function begin(list = ownerItems(), populated = true) {
     const old = new Item(); old.value = 99;
     if (populated) list.Append(old);
     const observer = new Observer(); list.SetNotify(observer);
@@ -156,7 +160,7 @@ test("native list clears before a truncated count is read", () => {
 
 // A mapped IList can use non-Array storage; the transport only knows its interface.
 class NonArrayList {
-    storage = new BlueList(Item);
+    storage = ownerItems();
     notify = null;
     GetInfo(out) { this.storage.GetInfo(out); out.notify = this.notify; }
     GetSize() { return this.storage.GetSize(); }
@@ -193,7 +197,7 @@ test("ordinary list and array retain their prior null and reference behavior", (
 class UnmappedList extends BlueList {}
 meta.define(UnmappedList, { name: "BlackNativeUnmappedList" , interfaces: [ UnmappedList ]});
 test("Array inheritance without an exact IList mapping keeps the ordinary population path", () => {
-    const list = new UnmappedList(Item);
+    const list = ownerItems(new UnmappedList());
     const { observer } = begin(list);
     list.Remove = () => { throw Error("unmapped Remove must not run"); };
     list.Append = () => { throw Error("unmapped Append must not run"); };

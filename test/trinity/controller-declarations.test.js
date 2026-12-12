@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
@@ -15,6 +16,9 @@ import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.
 import { ITr2ActionController } from "../../npm/dist/trinity/controllers/ITr2Controller/ITr2ActionController.js";
 import { ITr2Controller } from "../../npm/dist/trinity/controllers/ITr2Controller/ITr2Controller.js";
 import { EveThrottleable } from "../../npm/dist/trinity/eve/EveThrottleable.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
 test("controller callbackCount is a live READ uint64 property before construction", () =>
@@ -59,7 +63,7 @@ test("controller composes the native observer without replacing its own handler"
   assert.notEqual(controller.OnListModified, IListNotify.prototype.OnListModified);
 
   // This separate empty list checks observer admission, not controller list migration.
-  const list = new BlueList(ITr2Controller);
+  const list = boundList(ITr2Controller);
   list.SetNotify(controller);
   const info = {};
   list.GetInfo(info);

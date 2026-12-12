@@ -7,6 +7,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BlueList, DictReader, Copier, IInitialize, INotify } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { IWorldPosition } from "../../npm/dist/trinity/core/IWorldPosition.js";
@@ -20,6 +21,9 @@ import { EveRootTransform } from "../../npm/dist/trinity/eve/spaceObject/EveRoot
 import { Tr2FollowCurve } from "../../npm/dist/trinity/curves/curve/Tr2FollowCurve.js";
 import { ITr2ShLightingReceiver } from "../../npm/dist/trinity/core/lighting/ITr2ShLightingReceiver.js";
 import { ITr2SecondaryLightSource } from "../../npm/dist/trinity/core/lighting/ITr2SecondaryLightSource.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { memberRows } = classRows(ClassInfo);
 
 function Near(actual, expected)
@@ -60,7 +64,7 @@ test("ObjectFollow exposes only native contracts and separates authored from run
     assert.notEqual(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
     assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
-  const keys = new BlueList(ITr2FollowCurveKey, { className: null, listOps: 0 });
+  const keys = boundList(ITr2FollowCurveKey);
   assert.equal(keys.Append(key), true);
   assert.equal(keys.Append({ GetValue() {} }), false);
   const created = new DictReader().CreateObject({ _type: "Tr2ObjectFollowCurveKey", name: "follow", time: 2, offset: [1, 2, 3] });

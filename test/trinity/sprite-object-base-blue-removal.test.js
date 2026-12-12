@@ -2,6 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, INotify, IListNotify, BlueList, ClassInfo } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
@@ -17,6 +18,9 @@ import { Tr2Sprite2dRenderJob } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2
 import { Tr2SpriteObject } from "../../npm/dist/trinity/sprite2d/Tr2SpriteObject.js";
 import { Tr2Sprite2dContainer } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dContainer.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo);
 
 const descendants=[Tr2SpriteObjectBase,Tr2Sprite2dContainerBase,Tr2Sprite2dTransform,Tr2Sprite2dRenderJob,Tr2SpriteObject,Tr2Sprite2dContainer];
@@ -54,7 +58,7 @@ test("native six-verb sprite interface stays abstract and model-free",()=>{
 test("base and real descendants lose inherited model machinery while retaining exact native contracts",()=>{
  assert.equal(Object.getPrototypeOf(Tr2SpriteObjectBase.prototype),ITr2SpriteObject.prototype);
  for(const Class of descendants){const value=new Class();for(const name of ["GetResources","OnEvent"])assert.equal(name in value,false,Class.name+"."+name);assert.deepEqual([...exposedInterfaces(Class)],CARBON_TABLES.get(Class).length ? [ExposureRoot, ...CARBON_TABLES.get(Class)] : [],Class.name);assert.equal(BeClasses.DynamicCast(value,ITr2SpriteObject),value);assert.equal(BeClasses.DynamicCast(value,INotify),value);}
- const list=new BlueList(ITr2SpriteObject);assert.equal(list.Append(new Tr2Sprite2dRenderJob()),true);assert.equal(list.Append({SetDirty(){},GatherSprites(){}}),false);
+ const list=boundList(ITr2SpriteObject);assert.equal(list.Append(new Tr2Sprite2dRenderJob()),true);assert.equal(list.Append({SetDirty(){},GatherSprites(){}}),false);
 });
 
 test("base native members and live display retain defaults, order, types and flags",()=>{

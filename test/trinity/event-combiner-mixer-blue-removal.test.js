@@ -1,7 +1,7 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
@@ -16,6 +16,9 @@ import { Tr2CurveVector3 } from "../../npm/dist/trinity/curves/curve/Tr2CurveVec
 import { TriEventKey } from "../../npm/dist/trinity/curves/key/TriEventKey.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -32,7 +35,7 @@ for(const [name,Class,Base,table] of [
     const reset=t.mock.method(ITriFunction.prototype,"Reset");
     assert.equal(value.Reset(),undefined);
     assert.equal(reset.mock.calls.length,1);assert.equal(reset.mock.calls[0].this,value);
-    const list=new BlueList(ITriFunction);assert.equal(list.Append(value),true);assert.equal(list[0],value);
+    const list=boundList(ITriFunction);assert.equal(list.Append(value),true);assert.equal(list[0],value);
     assert.deepEqual(blue.traversal.GetResources(value, []),[]);
 });
 

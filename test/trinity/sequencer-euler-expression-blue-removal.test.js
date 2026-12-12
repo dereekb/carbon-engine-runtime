@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
@@ -21,6 +21,9 @@ import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { quat, fromYawPitchRollCarbon } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -35,7 +38,7 @@ for(const [Class,Base,table] of [
  assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
  for(const method of ["OnEvent","GetResources"])assert.equal(method in instance,false);
  assert.equal(instance.Reset,ITriFunction.prototype.Reset);
- const list=new BlueList(ITriFunction);assert.equal(list.Append(instance),true);
+ const list=boundList(ITriFunction);assert.equal(list.Append(instance),true);
 });
 
 for(const [Class,Base,math,n] of [[TriVectorSequencer,ITriVectorFunction,vec3,3],[TriColorSequencer,ITriColorFunction,vec4,4]])test(getRegisteredClassName(Class)+" commits successful sampling and releases failed output lease",()=>{

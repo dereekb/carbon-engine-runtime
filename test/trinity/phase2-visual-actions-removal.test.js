@@ -6,11 +6,15 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { Tr2ActionPlayMeshAnimation } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlayMeshAnimation.js";
 import { Tr2ActionSpawnParticles } from "../../npm/dist/trinity/controllers/action/Tr2ActionSpawnParticles.js";
 import { Tr2ActionOverlay } from "../../npm/dist/trinity/controllers/action/Tr2ActionOverlay.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { memberRows } = classRows(ClassInfo);
 
 for (const [Type, values, extra] of [
@@ -33,7 +37,7 @@ for (const [Type, values, extra] of [
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     for (const key of ["_controller", "_resolvedDestination", "_overlay", "isBindingValid"])
       assert.equal(Object.hasOwn(written, key), false);
-    const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+    const list = boundList(ITr2ControllerAction);
     assert.equal(list.Append(clone), true);
     assert.equal(list.GetAt(0), clone);
     assert.equal(clone.CanTransition(), true);

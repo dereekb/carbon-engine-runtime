@@ -6,6 +6,7 @@ import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
 import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { bindListMember } from "../support/listMembers.js";
 
 // Writers create comparison instances per written object (IRootWriter.cpp:25-30), including when defaults are
 // written. ClassInfo.getDefaults remains a separate values-service cache.
@@ -49,7 +50,7 @@ test("writers construct one comparison default per object, independently of the 
     }
   }
   register(CachedDefaultsItem, { value: type.int32, leaf: type.object.embed("CachedDefaultsLeaf") });
-  class CachedDefaultsRoot extends IRoot { items = new BlueList(IRoot); }
+  class CachedDefaultsRoot extends IRoot { items = new BlueList(); constructor() { super(); bindListMember(this.items, CachedDefaultsRoot, "items"); } }
   register(CachedDefaultsRoot, { items: type.list("IRoot") });
 
   const root = rootOf(CachedDefaultsItem, CachedDefaultsRoot, 100);
@@ -80,7 +81,7 @@ test("writers still construct comparison defaults when all members are written",
     }
   }
   register(UncachedDefaultsItem, { value: type.int32 });
-  class UncachedDefaultsRoot extends IRoot { items = new BlueList(IRoot); }
+  class UncachedDefaultsRoot extends IRoot { items = new BlueList(); constructor() { super(); bindListMember(this.items, UncachedDefaultsRoot, "items"); } }
   register(UncachedDefaultsRoot, { items: type.list("IRoot") });
 
   const root = rootOf(UncachedDefaultsItem, UncachedDefaultsRoot, 10);

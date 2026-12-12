@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { EveSocketParameterFloat, Tr2DynamicBinding, Tr2ExternalParameter, Tr2FloatParameter, TriValueBinding } from "../../npm/dist/trinity/index.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 
 function externalTo(destination, attribute = "scale")
 {
@@ -76,7 +82,7 @@ for (const method of ["GetSize", "GetAt"])
 {
   test(`dynamic list paths require ${method} on a nominal IList`, () =>
   {
-    const list = new BlueList(Tr2FloatParameter);
+    const list = boundList(Tr2FloatParameter);
     list.push(new Tr2FloatParameter());
     list[method] = undefined;
     assert.throws(() => Tr2DynamicBinding._resolveReference("Root[0]", { Root: list }), TypeError,
@@ -89,7 +95,7 @@ test("dynamic list paths reject structural lists and retain array indexing and n
   const value = Object.assign(new Tr2FloatParameter(), { name: "chosen" });
   const structural = { GetSize: () => 1, GetAt: () => value };
   assert.equal(Tr2DynamicBinding._resolveReference("Root[0]", { Root: structural }), null);
-  for (const list of [[value], new BlueList(Tr2FloatParameter)])
+  for (const list of [[value], boundList(Tr2FloatParameter)])
   {
     if (!list.length) list.push(value);
     for (const suffix of ["[0]", "[-1]", '["chosen"]'])

@@ -16,7 +16,7 @@ meta.struct.define({ size: 4 })(Record);
 meta.define({ name: "GraphCopyDelegationRecord" })(Record);
 
 for (const [ Constructor, create ] of [
-    [ BlueList, () => new BlueList(IRoot) ],
+    [ BlueList, () => new BlueList() ],
     [ BlueStructureList, () => new BlueStructureList(Record) ],
     [ BlackReader, () => new BlackReader() ],
     [ YamlReader, () => new YamlReader() ]

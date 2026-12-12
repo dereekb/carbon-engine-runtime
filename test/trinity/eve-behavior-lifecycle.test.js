@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
+import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import { Fixture, u32 } from "../support/blackFixture.js";
 import { readBlack } from "../support/blackReader.js";
@@ -25,6 +27,9 @@ import {
   SplineTunnelPoint,
   TunnelGroupType
 } from "../../npm/dist/trinity/index.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
 
 
@@ -281,7 +286,7 @@ test("BehaviorGroup hydrates notified behavior lists and regenerates authored ag
   const group = BehaviorGroup.from({
     count: 3, behaviors: [{ _type: "ProcessLifetime" }]
   });
-  group.behaviors = new BlueList(ProcessLifetime);
+  group.behaviors = boundList(ProcessLifetime);
   group.behaviors.SetNotify(group);
   // Populated as a reader fills a list, without notification; the load notification follows below.
   group.behaviors.SetNotify(null);

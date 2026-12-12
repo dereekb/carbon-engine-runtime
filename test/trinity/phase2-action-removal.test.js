@@ -10,6 +10,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { Tr2ActionCallback } from "../../npm/dist/trinity/controllers/action/Tr2ActionCallback.js";
@@ -20,6 +21,9 @@ import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpace
 import { Tr2ActionSetShaderOption } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetShaderOption.js";
 import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { ResetBehavior } from "../../npm/dist/trinity/controllers/enums.js";
+import { listHolders } from "../support/listMembers.js";
+
+const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
 
 const cases = [
@@ -40,7 +44,7 @@ for (const [Type, values] of cases)
     assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction]);
     for (const name of ["UpdateValues", "Initialize", "Dispose"])
       assert.equal(action[name], undefined, name);
-    const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
+    const list = boundList(ITr2ControllerAction);
     assert.equal(list.Append(action), true);
     assert.equal(list.GetAt(0), action);
     action.Link({});

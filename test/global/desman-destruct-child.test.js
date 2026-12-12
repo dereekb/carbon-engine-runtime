@@ -10,6 +10,7 @@ import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandle
 
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 import { CjsBlueScheduler } from "../../npm/dist/blue/services/CjsBlueScheduler.js";
+import { bindListMember } from "../support/listMembers.js";
 
 // A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan), so the
 // manager a test drives is the door while it runs; Blue's own is put back after each test.
@@ -40,7 +41,12 @@ class Holder extends ICjsGraphRoot
   borrowed = null;
   embedded = new Child();
   children = [];
-  list = new BlueList(IRoot);
+  list = new BlueList();
+  constructor()
+  {
+    super();
+    bindListMember(this.list, Holder, "list");
+  }
 }
 meta.decorateField(Holder, "child", type.object.ref(Child));
 meta.decorateField(Holder, "borrowed", type.object.ref(Child));
@@ -151,7 +157,7 @@ class TreeNode extends IRoot
 meta.decorateField(TreeNode, "child", type.object.ref(TreeNode));
 meta.decorateField(TreeNode, "borrowed", type.object.ref(TreeNode));
 be.define({ name: "DestructChildTreeNode", notOwned: ["borrowed"] })(TreeNode);
-class BoundaryOwner extends ICjsGraphRoot { roots = new BlueList(IRoot); }
+class BoundaryOwner extends ICjsGraphRoot { roots = new BlueList(); constructor() { super(); bindListMember(this.roots, BoundaryOwner, "roots"); } }
 meta.decorateField(BoundaryOwner, "roots", type.list(IRoot));
 meta.define({ name: "DestructChildBoundaryOwner", boundaries: ["roots"] })(BoundaryOwner);
 class ClaimsScope extends ICjsGraphRoot { first = null; second = null; }
