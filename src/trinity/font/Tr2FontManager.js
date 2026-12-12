@@ -50,6 +50,8 @@ import { type } from "#schema";
 import { trinity } from "../CjsTrinity.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /**
  * Carbon's `TR2_FONT_FALLBACK` (Tr2FontManager.h:23, value at
@@ -384,7 +386,15 @@ export class Tr2FontManager extends IRoot
 
   LookupFace(faceID)
   {
-    return this._IsValidFace(faceID) ? this._reverseFaceMap[faceID] : null;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontManager::LookupFace");
+    try
+    {
+      return this._IsValidFace(faceID) ? this._reverseFaceMap[faceID] : null;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -451,16 +461,24 @@ export class Tr2FontManager extends IRoot
    */
   LookupGlyphIndex(faceID, charCode)
   {
-    if (!Number.isInteger(faceID))
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontManager::LookupGlyphIndex");
+    try
     {
-      throw new TypeError("Tr2FontManager.LookupGlyphIndex takes a face ID; Blue \"LookupGlyphIndex\" (a font name) is LookupFaceIDAndGlyphIndex.");
+      if (!Number.isInteger(faceID))
+      {
+        throw new TypeError("Tr2FontManager.LookupGlyphIndex takes a face ID; Blue \"LookupGlyphIndex\" (a font name) is LookupFaceIDAndGlyphIndex.");
+      }
+      if (!this._IsValidFace(faceID)) return -1;
+
+      const font = this._GetParsedFont(faceID);
+      if (font) return font.cmap ? CjsOpenTypeFormat.lookupGlyphIndex(font, charCode) : -1;
+
+      return Number.isInteger(charCode) && charCode >= 0 && charCode <= 0x10ffff ? charCode : -1;
     }
-    if (!this._IsValidFace(faceID)) return -1;
-
-    const font = this._GetParsedFont(faceID);
-    if (font) return font.cmap ? CjsOpenTypeFormat.lookupGlyphIndex(font, charCode) : -1;
-
-    return Number.isInteger(charCode) && charCode >= 0 && charCode <= 0x10ffff ? charCode : -1;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -519,19 +537,27 @@ export class Tr2FontManager extends IRoot
    */
   LookupMetrics(faceID, width, height)
   {
-    const size = height || width;
-    if (!this._IsValidFace(faceID) || !(size > 0)) return { ascender: 0, descender: 0, height: 0 };
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontManager::LookupMetrics");
+    try
+    {
+      const size = height || width;
+      if (!this._IsValidFace(faceID) || !(size > 0)) return { ascender: 0, descender: 0, height: 0 };
 
-    const xPpem = width || height;
-    this._sizes.set(faceID, { xPpem, yPpem: size });
-    const font = this._GetParsedFont(faceID);
-    if (font) return CjsOpenTypeFormat.sizeMetrics(font, xPpem, size);
+      const xPpem = width || height;
+      this._sizes.set(faceID, { xPpem, yPpem: size });
+      const font = this._GetParsedFont(faceID);
+      if (font) return CjsOpenTypeFormat.sizeMetrics(font, xPpem, size);
 
-    const context = this._SetFont(faceID, size);
-    const metrics = context.measureText("Mg");
-    const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
-    const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
-    return { ascender: Math.round(ascent * 64), descender: -Math.round(descent * 64), height: Math.round((ascent + descent) * 64) };
+      const context = this._SetFont(faceID, size);
+      const metrics = context.measureText("Mg");
+      const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
+      const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
+      return { ascender: Math.round(ascent * 64), descender: -Math.round(descent * 64), height: Math.round((ascent + descent) * 64) };
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -570,15 +596,23 @@ export class Tr2FontManager extends IRoot
    */
   LookupKerningXP(faceID, leftIndex, rightIndex)
   {
-    if (!this._IsValidFace(faceID)) return INT_MAX;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontManager::LookupKerningXP");
+    try
+    {
+      if (!this._IsValidFace(faceID)) return INT_MAX;
 
-    const size = this._sizes.get(faceID);
-    const font = this._GetParsedFont(faceID);
-    if (font) return size ? CjsOpenTypeFormat.kerning(font, leftIndex, rightIndex, size.xPpem, size.yPpem) >> 6 : 0;
+      const size = this._sizes.get(faceID);
+      const font = this._GetParsedFont(faceID);
+      if (font) return size ? CjsOpenTypeFormat.kerning(font, leftIndex, rightIndex, size.xPpem, size.yPpem) >> 6 : 0;
 
-    const context = this._SetFont(faceID, size ? size.yPpem : 12);
-    const left = String.fromCodePoint(leftIndex), right = String.fromCodePoint(rightIndex);
-    return Math.round(context.measureText(left + right).width - context.measureText(left).width - context.measureText(right).width);
+      const context = this._SetFont(faceID, size ? size.yPpem : 12);
+      const left = String.fromCodePoint(leftIndex), right = String.fromCodePoint(rightIndex);
+      return Math.round(context.measureText(left + right).width - context.measureText(left).width - context.measureText(right).width);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -638,63 +672,71 @@ export class Tr2FontManager extends IRoot
    */
   LookupSBit(faceID, width, height, glyphIndex)
   {
-    const size = height || width;
-    if (!(size > 0) || !this._IsValidFace(faceID)) throw new RangeError("FTC_SBitCache_Lookup failed");
-
-    const font = this._GetParsedFont(faceID);
-    const validGlyph = font
-      ? Number.isInteger(glyphIndex) && glyphIndex >= 0 && glyphIndex < font.numGlyphs
-      : this.LookupGlyphIndex(faceID, glyphIndex) >= 0;
-    if (!validGlyph) throw new RangeError("FTC_SBitCache_Lookup failed");
-
-    const xPpem = width || height;
-    const key = `${faceID}:${width}:${height}:${glyphIndex}`;
-    let entry = this._glyphs.get(key);
-
-    if (entry)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontManager::LookupSBit");
+    try
     {
-      entry.lastFrameUsed = Tr2Renderer.GetCurrentFrameCounter();
-    }
-    else
-    {
-      let sbit;
-      if (font && font.cff)
+      const size = height || width;
+      if (!(size > 0) || !this._IsValidFace(faceID)) throw new RangeError("FTC_SBitCache_Lookup failed");
+
+      const font = this._GetParsedFont(faceID);
+      const validGlyph = font
+        ? Number.isInteger(glyphIndex) && glyphIndex >= 0 && glyphIndex < font.numGlyphs
+        : this.LookupGlyphIndex(faceID, glyphIndex) >= 0;
+      if (!validGlyph) throw new RangeError("FTC_SBitCache_Lookup failed");
+
+      const xPpem = width || height;
+      const key = `${faceID}:${width}:${height}:${glyphIndex}`;
+      let entry = this._glyphs.get(key);
+
+      if (entry)
       {
-        try
-        {
-          sbit = this._RasterizeCffGlyph(faceID, font, xPpem, size, glyphIndex, key);
-        }
-        catch (error)
-        {
-          if (error instanceof TypeError || error instanceof ReferenceError) throw error;
-          // FreeType's sbit cache ignores a glyph-load error and marks the sbit
-          // unavailable - width 255, height 0, no pixels, no advance
-          // (ftcsbits.c:197-207) - so a charstring this reader cannot run draws
-          // nothing instead of failing the text (Tr2FontMeasurer.cpp:818).
-          sbit = { width: 255, height: 0, left: 0, top: 0, xadvance: 0, yadvance: 0, pitch: 0, format: 2, max_grays: 255, buffer: new Uint8Array(0), key }; // alloc: empty glyph pixels
-        }
+        entry.lastFrameUsed = Tr2Renderer.GetCurrentFrameCounter();
       }
       else
       {
-        const codePoint = font ? this._GetGlyphCodePoint(faceID, font, glyphIndex) : glyphIndex;
-        sbit = codePoint === undefined
-          ? { width: 0, height: 0, left: 0, top: 0, xadvance: Math.round(font.advanceWidths[glyphIndex] * xPpem / font.unitsPerEm), yadvance: 0, pitch: 0, format: 2, max_grays: 255, buffer: new Uint8Array(0), key } // alloc: empty glyph pixels
-          : this._RasterizeText(faceID, width, height, size, String.fromCodePoint(codePoint), key);
+        let sbit;
+        if (font && font.cff)
+        {
+          try
+          {
+            sbit = this._RasterizeCffGlyph(faceID, font, xPpem, size, glyphIndex, key);
+          }
+          catch (error)
+          {
+            if (error instanceof TypeError || error instanceof ReferenceError) throw error;
+            // FreeType's sbit cache ignores a glyph-load error and marks the sbit
+            // unavailable - width 255, height 0, no pixels, no advance
+            // (ftcsbits.c:197-207) - so a charstring this reader cannot run draws
+            // nothing instead of failing the text (Tr2FontMeasurer.cpp:818).
+            sbit = { width: 255, height: 0, left: 0, top: 0, xadvance: 0, yadvance: 0, pitch: 0, format: 2, max_grays: 255, buffer: new Uint8Array(0), key }; // alloc: empty glyph pixels
+          }
+        }
+        else
+        {
+          const codePoint = font ? this._GetGlyphCodePoint(faceID, font, glyphIndex) : glyphIndex;
+          sbit = codePoint === undefined
+            ? { width: 0, height: 0, left: 0, top: 0, xadvance: Math.round(font.advanceWidths[glyphIndex] * xPpem / font.unitsPerEm), yadvance: 0, pitch: 0, format: 2, max_grays: 255, buffer: new Uint8Array(0), key } // alloc: empty glyph pixels
+            : this._RasterizeText(faceID, width, height, size, String.fromCodePoint(codePoint), key);
+        }
+
+        entry = { sbit, lastFrameUsed: Tr2Renderer.GetCurrentFrameCounter(), memoryUsage: sbit.buffer.byteLength };
+        this._glyphs.set(key, entry);
+        this.totalGlyphsCachedSize += entry.memoryUsage;
       }
+      this._sizes.set(faceID, { xPpem, yPpem: size });
 
-      entry = { sbit, lastFrameUsed: Tr2Renderer.GetCurrentFrameCounter(), memoryUsage: sbit.buffer.byteLength };
-      this._glyphs.set(key, entry);
-      this.totalGlyphsCachedSize += entry.memoryUsage;
+      const result = new Tr2SBitWrapper();
+      result.faceId = faceID;
+      result.fontSize = size;
+      result.sbit = entry.sbit;
+      result.x = 0;
+      result.y = 0;
+      return result;
     }
-    this._sizes.set(faceID, { xPpem, yPpem: size });
-
-    const result = new Tr2SBitWrapper();
-    result.faceId = faceID;
-    result.fontSize = size;
-    result.sbit = entry.sbit;
-    result.x = 0;
-    result.y = 0;
-    return result;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

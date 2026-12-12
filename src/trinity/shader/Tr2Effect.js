@@ -46,6 +46,8 @@ import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { BlueStructureList } from "../../blue/exposure/BlueStructureList.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /** Tr2Effect_Blue.cpp:93: a one-entry chooser whose description is the effect file-dialog filter. */
 const EffectFileChooser = Object.freeze({
@@ -331,11 +333,19 @@ export class Tr2Effect extends Tr2Material
       this.RebuildCachedDataInternal();
       return;
     }
-    if (resource !== this.effectResource) return;
-    const wasInsideStartUpdate = this.insideStartUpdate;
-    this.insideStartUpdate = false;
-    this.RebuildCachedDataInternal();
-    this.insideStartUpdate = wasInsideStartUpdate;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::RebuildCachedData");
+    try
+    {
+      if (resource !== this.effectResource) return;
+      const wasInsideStartUpdate = this.insideStartUpdate;
+      this.insideStartUpdate = false;
+      this.RebuildCachedDataInternal();
+      this.insideStartUpdate = wasInsideStartUpdate;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -450,43 +460,51 @@ export class Tr2Effect extends Tr2Material
    */
   PopulateParameters()
   {
-    if (!this.shader)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::PopulateParameters");
+    try
     {
-      return false;
+      if (!this.shader)
+      {
+        return false;
+      }
+      for (const stage of Tr2Effect.iterateShaderStages(this.shader))
+      {
+        for (const constant of stage.constants ?? [])
+        {
+          if (!Tr2Effect.getBool(this.shader, constant.name, "SasUiVisible", false) || this._hasParameterLike(constant.name))
+          {
+            continue;
+          }
+          const converted = Tr2Effect.convertEffectConstant(constant, stage.constantValues);
+          if (converted)
+          {
+            this.parameters.push(converted);
+          }
+        }
+        for (const resource of Tr2Effect.iterateResources(stage.resources))
+        {
+          if (!Tr2Effect.getBool(this.shader, resource.name, "SasUiVisible", false) || this._hasParameterLike(resource.name))
+          {
+            continue;
+          }
+          this.resources.push(Tr2Effect.convertEffectResource(resource));
+        }
+        for (const resource of Tr2Effect.iterateResources(stage.uavs))
+        {
+          if (!Tr2Effect.getBool(this.shader, resource.name, "SasUiVisible", false) || this._hasParameterLike(resource.name))
+          {
+            continue;
+          }
+          this.resources.push(Tr2Effect.convertEffectResource(resource));
+        }
+      }
+      this.RebuildCachedDataInternal();
+      return true;
     }
-    for (const stage of Tr2Effect.iterateShaderStages(this.shader))
+    finally
     {
-      for (const constant of stage.constants ?? [])
-      {
-        if (!Tr2Effect.getBool(this.shader, constant.name, "SasUiVisible", false) || this._hasParameterLike(constant.name))
-        {
-          continue;
-        }
-        const converted = Tr2Effect.convertEffectConstant(constant, stage.constantValues);
-        if (converted)
-        {
-          this.parameters.push(converted);
-        }
-      }
-      for (const resource of Tr2Effect.iterateResources(stage.resources))
-      {
-        if (!Tr2Effect.getBool(this.shader, resource.name, "SasUiVisible", false) || this._hasParameterLike(resource.name))
-        {
-          continue;
-        }
-        this.resources.push(Tr2Effect.convertEffectResource(resource));
-      }
-      for (const resource of Tr2Effect.iterateResources(stage.uavs))
-      {
-        if (!Tr2Effect.getBool(this.shader, resource.name, "SasUiVisible", false) || this._hasParameterLike(resource.name))
-        {
-          continue;
-        }
-        this.resources.push(Tr2Effect.convertEffectResource(resource));
-      }
+      TelemetryZone.end(zone);
     }
-    this.RebuildCachedDataInternal();
-    return true;
   }
 
   /**
@@ -510,28 +528,36 @@ export class Tr2Effect extends Tr2Material
    */
   PruneParameters()
   {
-    if (!this.shader)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::PruneParameters");
+    try
     {
-      return false;
+      if (!this.shader)
+      {
+        return false;
+      }
+      for (let y = 0; y < this.parameters.length;)
+      {
+        if (this._isShaderParameterVisible(getNamedValue(this.parameters[y]))) y++;
+        else this.parameters.Remove(y);
+      }
+      // Tr2Effect.cpp:1123-1141: remove each hidden constant in place.
+      for (let y = 0; y < this.constParameters.length;)
+      {
+        if (this._isShaderParameterVisible(this.constParameters[y].name)) y++;
+        else this.constParameters.Remove(y);
+      }
+      for (let y = 0; y < this.resources.length;)
+      {
+        if (this._isShaderParameterVisible(getNamedValue(this.resources[y]))) y++;
+        else this.resources.Remove(y);
+      }
+      this._PruneOwnedProviders();
+      return true;
     }
-    for (let y = 0; y < this.parameters.length;)
+    finally
     {
-      if (this._isShaderParameterVisible(getNamedValue(this.parameters[y]))) y++;
-      else this.parameters.Remove(y);
+      TelemetryZone.end(zone);
     }
-    // Tr2Effect.cpp:1123-1141: remove each hidden constant in place.
-    for (let y = 0; y < this.constParameters.length;)
-    {
-      if (this._isShaderParameterVisible(this.constParameters[y].name)) y++;
-      else this.constParameters.Remove(y);
-    }
-    for (let y = 0; y < this.resources.length;)
-    {
-      if (this._isShaderParameterVisible(getNamedValue(this.resources[y]))) y++;
-      else this.resources.Remove(y);
-    }
-    this._PruneOwnedProviders();
-    return true;
   }
 
   /**
@@ -560,18 +586,26 @@ export class Tr2Effect extends Tr2Material
 
   Render(callback, renderContext)
   {
-    if (!this.IsGood()) return;
-    const shader = this.GetShaderStateInterface();
-
-    if (!shader) return;
-
-    const passCount = shader.GetPassCount(0);
-
-    for (let passIndex = 0; passIndex < passCount; passIndex++)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::Render");
+    try
     {
-      shader.ApplyAllStateForPass(0, passIndex, renderContext);
-      this.ApplyMaterialDataForPass(0, passIndex, renderContext);
-      callback.SubmitGeometry(renderContext);
+      if (!this.IsGood()) return;
+      const shader = this.GetShaderStateInterface();
+
+      if (!shader) return;
+
+      const passCount = shader.GetPassCount(0);
+
+      for (let passIndex = 0; passIndex < passCount; passIndex++)
+      {
+        shader.ApplyAllStateForPass(0, passIndex, renderContext);
+        this.ApplyMaterialDataForPass(0, passIndex, renderContext);
+        callback.SubmitGeometry(renderContext);
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -594,6 +628,7 @@ export class Tr2Effect extends Tr2Material
 
   Initialize()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::Initialize");
     for (const resource of this.resources)
     {
       // Tr2Effect.cpp:378-381 calls straight through the typed list. A cast
@@ -606,6 +641,7 @@ export class Tr2Effect extends Tr2Material
     this.actualEffectFilePath = this.effectFilePath ? Tr2Effect.convertEffectPath(this.effectFilePath) : "";
     this._AcquireEffectResource();
     this.RebuildCachedDataInternal();
+    TelemetryZone.end(zone);
     return true;
   }
 
@@ -686,82 +722,90 @@ export class Tr2Effect extends Tr2Material
    */
   _MapPassParameters(stage, stageInput, passParameters)
   {
-    const constantSize = stage.GetConstantBufferSize();
-    const constants = stage.constants ?? [];
-    const constParameters = this.GetConstParameters();
-    const bound = new Map();
-    let hasVariableParams = false;
-
-    for (let index = 0; index < constants.length; index += 1)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::MapPassParameters");
+    try
     {
-      const constant = constants[index];
-      const name = constant?.name ?? "";
+      const constantSize = stage.GetConstantBufferSize();
+      const constants = stage.constants ?? [];
+      const constParameters = this.GetConstParameters();
+      const bound = new Map();
+      let hasVariableParams = false;
 
-      if (!name) continue;
-      // Authored constants are baked into the mirror rather than bound, so
-      // they do not make the stage variable.
-      if (constParameters.some(parameter => parameter?.name === name)) continue;
-
-      const value = this.FindParameterByName(name)
-        ?? this._ResolveResourceValue(name, passParameters)
-        ?? this.GetVariableStore().FindVariable(name)
-        ?? (constant.isAutoregister ? Tr2Effect._GlobalVariable(name) : null)
-        ?? null;
-
-      if (value)
+      for (let index = 0; index < constants.length; index += 1)
       {
-        bound.set(index, value);
-        hasVariableParams = true;
+        const constant = constants[index];
+        const name = constant?.name ?? "";
+
+        if (!name) continue;
+        // Authored constants are baked into the mirror rather than bound, so
+        // they do not make the stage variable.
+        if (constParameters.some(parameter => parameter?.name === name)) continue;
+
+        const value = this.FindParameterByName(name)
+          ?? this._ResolveResourceValue(name, passParameters)
+          ?? this.GetVariableStore().FindVariable(name)
+          ?? (constant.isAutoregister ? Tr2Effect._GlobalVariable(name) : null)
+          ?? null;
+
+        if (value)
+        {
+          bound.set(index, value);
+          hasVariableParams = true;
+        }
+      }
+
+      if (constantSize === 0) return;
+
+      const defaults = stage.constantValues ?? new Uint8Array(0);
+      const mirror = new Uint8Array(constantSize);
+
+      mirror.set(defaults.subarray(0, Math.min(defaults.length, constantSize)));
+      Tr2Effect._BakeConstantParameters(mirror, constants, constParameters);
+
+      if (!hasVariableParams)
+      {
+        // Fully static: Carbon takes a shared buffer keyed on the contents.
+        stageInput.GetSharedConstantBuffer(mirror, constantSize);
+        return;
+      }
+
+      stageInput.AllocateConstants(constantSize);
+      stageInput.constantMirror?.set(mirror.subarray(0, stageInput.constantMirror.length));
+
+      for (const [ index, value ] of bound)
+      {
+        const constant = constants[index];
+        const parameter = new Tr2EffectParam();
+
+        parameter.sourceName = constant.name;
+        parameter.sourceValue = value;
+        parameter.registerIndex = constant.offset;
+        parameter.registerCount = constant.size;
+
+        // Carbon casts the found value (Tr2Effect.cpp:1930-1936): a store
+        // variable is not an ITriEffectParameter and is neither rebuilt nor asked.
+        const effectParameter = BeClasses.DynamicCast(value, ITriEffectParameter);
+        let supportsDirtyNotification = false;
+
+        if (effectParameter !== null)
+        {
+          effectParameter.RebuildEffectHandles(this.shader);
+          supportsDirtyNotification = effectParameter.SupportsDirtyNotification();
+        }
+
+        if (supportsDirtyNotification)
+        {
+          stageInput.shaderParametersWithNotification.push(parameter);
+        }
+        else
+        {
+          stageInput.shaderParameters.push(parameter);
+        }
       }
     }
-
-    if (constantSize === 0) return;
-
-    const defaults = stage.constantValues ?? new Uint8Array(0);
-    const mirror = new Uint8Array(constantSize);
-
-    mirror.set(defaults.subarray(0, Math.min(defaults.length, constantSize)));
-    Tr2Effect._BakeConstantParameters(mirror, constants, constParameters);
-
-    if (!hasVariableParams)
+    finally
     {
-      // Fully static: Carbon takes a shared buffer keyed on the contents.
-      stageInput.GetSharedConstantBuffer(mirror, constantSize);
-      return;
-    }
-
-    stageInput.AllocateConstants(constantSize);
-    stageInput.constantMirror?.set(mirror.subarray(0, stageInput.constantMirror.length));
-
-    for (const [ index, value ] of bound)
-    {
-      const constant = constants[index];
-      const parameter = new Tr2EffectParam();
-
-      parameter.sourceName = constant.name;
-      parameter.sourceValue = value;
-      parameter.registerIndex = constant.offset;
-      parameter.registerCount = constant.size;
-
-      // Carbon casts the found value (Tr2Effect.cpp:1930-1936): a store
-      // variable is not an ITriEffectParameter and is neither rebuilt nor asked.
-      const effectParameter = BeClasses.DynamicCast(value, ITriEffectParameter);
-      let supportsDirtyNotification = false;
-
-      if (effectParameter !== null)
-      {
-        effectParameter.RebuildEffectHandles(this.shader);
-        supportsDirtyNotification = effectParameter.SupportsDirtyNotification();
-      }
-
-      if (supportsDirtyNotification)
-      {
-        stageInput.shaderParametersWithNotification.push(parameter);
-      }
-      else
-      {
-        stageInput.shaderParameters.push(parameter);
-      }
+      TelemetryZone.end(zone);
     }
   }
 
@@ -788,76 +832,84 @@ export class Tr2Effect extends Tr2Material
    */
   _MapPassResources(resources, into, passParameters)
   {
-    if (!resources || typeof resources.entries !== "function") return;
-
-    // Carbon iterates a register-ordered map; ours is unordered, so sort to
-    // keep the emitted order stable between runs.
-    const entries = [ ...resources.entries() ].sort((left, right) => Number(left[0]) - Number(right[0]));
-
-    for (const [ register, resource ] of entries)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::MapPassResources");
+    try
     {
-      const name = resource?.name ?? "";
+      if (!resources || typeof resources.entries !== "function") return;
 
-      if (!name) continue;
+      // Carbon iterates a register-ordered map; ours is unordered, so sort to
+      // keep the emitted order stable between runs.
+      const entries = [ ...resources.entries() ].sort((left, right) => Number(left[0]) - Number(right[0]));
 
-      // A browser container merged several maps into this register; the
-      // bridge binds the texture made from the named members (not Carbon, see
-      // CjsTextureArrayBridge).
-      let value = resource.arrayLayers
-        ? new CjsTextureArrayBridge(this, resource.arrayLayers, resource.packed)
-        : this.GetResourceByName(name) ?? null;
-
-      if (value)
+      for (const [ register, resource ] of entries)
       {
-        passParameters.compatibleWithGdr = false;
-      }
-      else
-      {
-        // Carbon's chain (Tr2Effect.cpp:1452-1475): a parameter of the name, then a variable of the name in the
-        // effect's store or a store it parents to (Tr2VariableStore::FindVariable, Tr2VariableStore.cpp:293-306), then
-        // an autoregistered name reserved in the effect's store. Each step that finds its name ends the search, bound
-        // or not.
-        const parameter = this.FindParameterByName(name);
+        const name = resource?.name ?? "";
 
-        if (parameter)
+        if (!name) continue;
+
+        // A browser container merged several maps into this register; the
+        // bridge binds the texture made from the named members (not Carbon, see
+        // CjsTextureArrayBridge).
+        let value = resource.arrayLayers
+          ? new CjsTextureArrayBridge(this, resource.arrayLayers, resource.packed)
+          : this.GetResourceByName(name) ?? null;
+
+        if (value)
         {
-          // The only parameter that can point to a resource is a variable parameter whose variable holds a texture or
-          // a buffer; RebuildCachedDataInternal has resolved its variable before the passes map.
-          const variableParameter = BeClasses.DynamicCast(parameter, TriVariableParameter);
-          const type = variableParameter && variableParameter.variable ? variableParameter.variable.GetType() : null;
-          if (type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER)
-          {
-            value = parameter;
-            passParameters.compatibleWithGdr = false;
-          }
+          passParameters.compatibleWithGdr = false;
         }
         else
         {
-          const variable = this.GetVariableStore().FindVariable(name);
-          if (variable)
+          // Carbon's chain (Tr2Effect.cpp:1452-1475): a parameter of the name, then a variable of the name in the
+          // effect's store or a store it parents to (Tr2VariableStore::FindVariable, Tr2VariableStore.cpp:293-306), then
+          // an autoregistered name reserved in the effect's store. Each step that finds its name ends the search, bound
+          // or not.
+          const parameter = this.FindParameterByName(name);
+
+          if (parameter)
           {
-            const type = variable.GetType();
-            if (type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER || resource.isAutoregister)
+            // The only parameter that can point to a resource is a variable parameter whose variable holds a texture or
+            // a buffer; RebuildCachedDataInternal has resolved its variable before the passes map.
+            const variableParameter = BeClasses.DynamicCast(parameter, TriVariableParameter);
+            const type = variableParameter && variableParameter.variable ? variableParameter.variable.GetType() : null;
+            if (type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER)
             {
-              value = variable;
+              value = parameter;
+              passParameters.compatibleWithGdr = false;
             }
           }
-          else if (resource.isAutoregister)
+          else
           {
-            value = this.GetVariableStore().GetVariable(name);
+            const variable = this.GetVariableStore().FindVariable(name);
+            if (variable)
+            {
+              const type = variable.GetType();
+              if (type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER || resource.isAutoregister)
+              {
+                value = variable;
+              }
+            }
+            else if (resource.isAutoregister)
+            {
+              value = this.GetVariableStore().GetVariable(name);
+            }
           }
         }
+
+        if (!value) continue;
+
+        const stored = new Tr2EffectParam();
+
+        stored.sourceName = name;
+        stored.sourceValue = value;
+        stored.registerIndex = Number(register);
+        stored.registerCount = resource.isSRGB ? ResourceFlags.RESOURCE_FLAG_SRGB : 0;
+        into.push(stored);
       }
-
-      if (!value) continue;
-
-      const stored = new Tr2EffectParam();
-
-      stored.sourceName = name;
-      stored.sourceValue = value;
-      stored.registerIndex = Number(register);
-      stored.registerCount = resource.isSRGB ? ResourceFlags.RESOURCE_FLAG_SRGB : 0;
-      into.push(stored);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -957,26 +1009,34 @@ export class Tr2Effect extends Tr2Material
    */
   OnListModified(event, _key, _key2, value)
   {
-    if (event & BLUELISTEVENT.BELIST_LOADING) return;
-    const kind = event & BLUELISTEVENT.BELIST_EVENTMASK;
-    // Tr2Effect.cpp:905-928 asks the value what it is rather than what it
-    // answers to: ITriReroutable for the destination clear, then
-    // ITriEffectResourceParameter for the material hooks.
-    const resource = BeClasses.DynamicCast(value, ITriEffectResourceParameter);
-    if (kind === BLUELISTEVENT.BELIST_REMOVED)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::OnListModified");
+    try
     {
-      const reroutable = BeClasses.DynamicCast(value, ITriReroutable);
-      if (reroutable) reroutable.SetDestination(null, 0);
-      if (resource) resource.OnRemovedFromMaterial(this);
+      if (event & BLUELISTEVENT.BELIST_LOADING) return;
+      const kind = event & BLUELISTEVENT.BELIST_EVENTMASK;
+      // Tr2Effect.cpp:905-928 asks the value what it is rather than what it
+      // answers to: ITriReroutable for the destination clear, then
+      // ITriEffectResourceParameter for the material hooks.
+      const resource = BeClasses.DynamicCast(value, ITriEffectResourceParameter);
+      if (kind === BLUELISTEVENT.BELIST_REMOVED)
+      {
+        const reroutable = BeClasses.DynamicCast(value, ITriReroutable);
+        if (reroutable) reroutable.SetDestination(null, 0);
+        if (resource) resource.OnRemovedFromMaterial(this);
+      }
+      if (resource && kind === BLUELISTEVENT.BELIST_INSERTED)
+      {
+        resource.OnAddedToMaterial(this);
+      }
+      if (kind === BLUELISTEVENT.BELIST_REMOVED || kind === BLUELISTEVENT.BELIST_INSERTED
+        || kind === BLUELISTEVENT.BELIST_SWAPPED || kind === BLUELISTEVENT.BELIST_MOVED)
+      {
+        this.RebuildCachedDataInternal();
+      }
     }
-    if (resource && kind === BLUELISTEVENT.BELIST_INSERTED)
+    finally
     {
-      resource.OnAddedToMaterial(this);
-    }
-    if (kind === BLUELISTEVENT.BELIST_REMOVED || kind === BLUELISTEVENT.BELIST_INSERTED
-      || kind === BLUELISTEVENT.BELIST_SWAPPED || kind === BLUELISTEVENT.BELIST_MOVED)
-    {
-      this.RebuildCachedDataInternal();
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1139,17 +1199,25 @@ export class Tr2Effect extends Tr2Material
 
   ReleaseCachedData(resource)
   {
-    if (resource !== undefined && resource !== this.effectResource) return;
-    this.shader = null;
-    for (const parameter of this.parameters)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::ReleaseCachedData");
+    try
     {
-      parameter?.RebuildEffectHandles(null);
+      if (resource !== undefined && resource !== this.effectResource) return;
+      this.shader = null;
+      for (const parameter of this.parameters)
+      {
+        parameter?.RebuildEffectHandles(null);
+      }
+      for (const resource of this.resources)
+      {
+        resource?.RebuildEffectHandles(null);
+      }
+      this.lodTextureParameters = [];
     }
-    for (const resource of this.resources)
+    finally
     {
-      resource?.RebuildEffectHandles(null);
+      TelemetryZone.end(zone);
     }
-    this.lodTextureParameters = [];
   }
 
   /**
@@ -2019,7 +2087,15 @@ export class Tr2Effect extends Tr2Material
 
   GetParameterByName(name)
   {
-    return this.FindParameterByName(name) ?? this.GetResourceByName(name);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::GetParameterByName");
+    try
+    {
+      return this.FindParameterByName(name) ?? this.GetResourceByName(name);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2031,7 +2107,15 @@ export class Tr2Effect extends Tr2Material
 
   FindParameterByName(name)
   {
-    return this.parameters.find(parameter => getNamedValue(parameter) === name) ?? null;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::FindParameterByName");
+    try
+    {
+      return this.parameters.find(parameter => getNamedValue(parameter) === name) ?? null;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2042,7 +2126,15 @@ export class Tr2Effect extends Tr2Material
 
   GetResourceByName(name)
   {
-    return this.resources.find(parameter => getNamedValue(parameter) === name) ?? null;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::GetResourceByName");
+    try
+    {
+      return this.resources.find(parameter => getNamedValue(parameter) === name) ?? null;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2053,7 +2145,15 @@ export class Tr2Effect extends Tr2Material
 
   HasSamplerOverride(name)
   {
-    return this.samplerOverrides.some(value => value?.name === name);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::HasSamplerOverride");
+    try
+    {
+      return this.samplerOverrides.some(value => value?.name === name);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2065,7 +2165,15 @@ export class Tr2Effect extends Tr2Material
 
   HasParameter(name)
   {
-    return this.constParameters.some(value => value?.name === name);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::HasParameter");
+    try
+    {
+      return this.constParameters.some(value => value?.name === name);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2118,24 +2226,32 @@ export class Tr2Effect extends Tr2Material
    */
   static convertEffectPath(path, options = {})
   {
-    const authored = String(path ?? "");
-
-    if (!authored) return "";
-
-    const installed = GetEffectPathDefaults();
-    const platformName = options.platformName || installed.platformName;
-    const shaderModel = options.shaderModel ?? installed.shaderModel ?? "high";
-    const normalized = NormalizeResourcePath(authored);
-    const authoredEffect = normalized.endsWith(".fx") && normalized.includes("/effect/");
-
-    const backend = Tr2EffectRes.GetBackend();
-    if (authoredEffect && options.platformName === undefined && backend !== null && backend.target !== platformName)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "ConvertEffectPath");
+    try
     {
-      const provided = ResolveEffectPath(normalized, { platformName: backend.target, shaderModel });
-      if (blue.paths.FileExists(provided)) return provided;
-    }
+      const authored = String(path ?? "");
 
-    return ResolveEffectPath(normalized, { platformName, shaderModel });
+      if (!authored) return "";
+
+      const installed = GetEffectPathDefaults();
+      const platformName = options.platformName || installed.platformName;
+      const shaderModel = options.shaderModel ?? installed.shaderModel ?? "high";
+      const normalized = NormalizeResourcePath(authored);
+      const authoredEffect = normalized.endsWith(".fx") && normalized.includes("/effect/");
+
+      const backend = Tr2EffectRes.GetBackend();
+      if (authoredEffect && options.platformName === undefined && backend !== null && backend.target !== platformName)
+      {
+        const provided = ResolveEffectPath(normalized, { platformName: backend.target, shaderModel });
+        if (blue.paths.FileExists(provided)) return provided;
+      }
+
+      return ResolveEffectPath(normalized, { platformName, shaderModel });
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2173,14 +2289,22 @@ export class Tr2Effect extends Tr2Material
    */
   static getBool(shader, parameterName, annotationName, defaultValue = false)
   {
-    const annotations = requireShader(shader).GetParameterAnnotations(parameterName);
-    const values = annotations instanceof Map ? [...annotations.values()] : Array.isArray(annotations) ? annotations : Object.values(annotations ?? {});
-    const annotation = values.find(value => value?.name === annotationName);
-    if (!annotation)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "GetBool");
+    try
     {
-      return defaultValue;
+      const annotations = requireShader(shader).GetParameterAnnotations(parameterName);
+      const values = annotations instanceof Map ? [...annotations.values()] : Array.isArray(annotations) ? annotations : Object.values(annotations ?? {});
+      const annotation = values.find(value => value?.name === annotationName);
+      if (!annotation)
+      {
+        return defaultValue;
+      }
+      return Boolean(annotation.boolValue ?? annotation.value ?? annotation.booleanValue ?? defaultValue);
     }
-    return Boolean(annotation.boolValue ?? annotation.value ?? annotation.booleanValue ?? defaultValue);
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

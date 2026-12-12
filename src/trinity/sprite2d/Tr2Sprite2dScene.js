@@ -40,6 +40,8 @@ import "./Tr2SpriteObjectBase.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IRenderCallback } from "../core/IRenderCallback.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /** Carbon's effect path for the 2D UI ubershader (Tr2Sprite2dScene.cpp:52). @type {string} */
 const EFFECT_UBERSHADER_RESPATH = "res:/Graphics/Effect/UI/UberShader.fx";
@@ -1060,47 +1062,55 @@ export class Tr2Sprite2dScene extends ITr2Scene
    */
   PrepareSpriteVerts(vertices, position, width, height, effect)
   {
-    if (!this._TexturesReady()) return false;
-
-    const uv = Array.from({ length: 2 }, () => Array.from({ length: 4 }, () => [0, 0]));
-    this.SetSpriteVerticesUVs(uv, width, height);
-    const initial = uv[0].map(value => value.slice());
-    const positions = [[position[0], position[1]], [position[0] + width, position[1]], [position[0] + width, position[1] + height], [position[0], position[1] + height]];
-    const effects = Tr2SpriteObjectEffect;
-    const blur = effect === effects.TR2_SFX_BLUR || effect === effects.TR2_SFX_GLOW;
-    if (blur)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::PrepareSpriteVerts");
+    try
     {
-      const reciprocalX = this._texture[0] ? 1 / this._texture[0].GetTextureWidth() : 1;
-      const reciprocalY = this._texture[0] ? 1 / this._texture[0].GetTextureHeight() : 1;
+      if (!this._TexturesReady()) return false;
+
+      const uv = Array.from({ length: 2 }, () => Array.from({ length: 4 }, () => [0, 0]));
+      this.SetSpriteVerticesUVs(uv, width, height);
+      const initial = uv[0].map(value => value.slice());
+      const positions = [[position[0], position[1]], [position[0] + width, position[1]], [position[0] + width, position[1] + height], [position[0], position[1] + height]];
+      const effects = Tr2SpriteObjectEffect;
+      const blur = effect === effects.TR2_SFX_BLUR || effect === effects.TR2_SFX_GLOW;
+      if (blur)
+      {
+        const reciprocalX = this._texture[0] ? 1 / this._texture[0].GetTextureWidth() : 1;
+        const reciprocalY = this._texture[0] ? 1 / this._texture[0].GetTextureHeight() : 1;
+        for (let i = 0; i < 4; i++)
+        {
+          const x = i === 0 || i === 3 ? -1 : 1, y = i < 2 ? -1 : 1;
+          positions[i][0] += x; positions[i][1] += y;
+          uv[0][i][0] += x * reciprocalX; uv[0][i][1] += y * reciprocalY;
+        }
+      }
+
       for (let i = 0; i < 4; i++)
       {
-        const x = i === 0 || i === 3 ? -1 : 1, y = i < 2 ? -1 : 1;
-        positions[i][0] += x; positions[i][1] += y;
-        uv[0][i][0] += x * reciprocalX; uv[0][i][1] += y * reciprocalY;
-      }
-    }
+        const vertex = vertices[i];
+        vec3.set(vertex.position, positions[i][0], positions[i][1], this._depth);
+        vec4.copy(vertex.color, this._color);
+        vec2.copy(vertex.texCoord[0], uv[0][i]);
+        vec2.copy(vertex.texCoord[1], blur || effect === effects.TR2_SFX_OUTLINE ? initial[(i + 2) % 4] : uv[1][i]);
+        if (effect === effects.TR2_SFX_OUTLINE)
+        {
+          vec4.copy(vertex.outlineColor, this._outlineColor);
+          vertex.outlineThreshold = this._outlineThreshold;
+        }
 
-    for (let i = 0; i < 4; i++)
+        vertex.glowBrightness = this._glowBrightness;
+        vertex.blendMode = this._blendMode | (this._spriteTarget << 3);
+        vertex.spriteEffect = this._spriteEffect;
+        vertex.transformIndex = 0;
+        vertex.tileMode = this._tileMode;
+      }
+
+      return true;
+    }
+    finally
     {
-      const vertex = vertices[i];
-      vec3.set(vertex.position, positions[i][0], positions[i][1], this._depth);
-      vec4.copy(vertex.color, this._color);
-      vec2.copy(vertex.texCoord[0], uv[0][i]);
-      vec2.copy(vertex.texCoord[1], blur || effect === effects.TR2_SFX_OUTLINE ? initial[(i + 2) % 4] : uv[1][i]);
-      if (effect === effects.TR2_SFX_OUTLINE)
-      {
-        vec4.copy(vertex.outlineColor, this._outlineColor);
-        vertex.outlineThreshold = this._outlineThreshold;
-      }
-
-      vertex.glowBrightness = this._glowBrightness;
-      vertex.blendMode = this._blendMode | (this._spriteTarget << 3);
-      vertex.spriteEffect = this._spriteEffect;
-      vertex.transformIndex = 0;
-      vertex.tileMode = this._tileMode;
+      TelemetryZone.end(zone);
     }
-
-    return true;
   }
 
   /**
@@ -1130,54 +1140,62 @@ export class Tr2Sprite2dScene extends ITr2Scene
    */
   PrepareTriangleVerts(destVerts, verts, _stride, vertexCount)
   {
-    if (!this._TexturesReady()) return false;
-
-    const color = this._color;
-    const blendMode = this._blendMode | (this._spriteTarget << 3);
-
-    for (let i = 0; i < vertexCount; i++)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::PrepareTriangleVerts");
+    try
     {
-      const source = verts[i], dest = destVerts[i];
+      if (!this._TexturesReady()) return false;
 
-      vec3.copy(dest.position, source.position);
+      const color = this._color;
+      const blendMode = this._blendMode | (this._spriteTarget << 3);
 
-      dest.color[0] = source.color[0] * color[0];
-      dest.color[1] = source.color[1] * color[1];
-      dest.color[2] = source.color[2] * color[2];
-      dest.color[3] = source.color[3] * color[3];
-
-      for (let ix = 0; ix < this._numTexturesUsed; ix++)
+      for (let i = 0; i < vertexCount; i++)
       {
-        const setting = this._textureSettings[ix], window = setting.textureWindow;
-        let x = source.texCoord[ix][0], y = source.texCoord[ix][1];
+        const source = verts[i], dest = destVerts[i];
 
-        // Transform( Vector4( x, y, 0, 1 ), transform ): the row-vector product, no divide.
-        if (setting.useTransform)
+        vec3.copy(dest.position, source.position);
+
+        dest.color[0] = source.color[0] * color[0];
+        dest.color[1] = source.color[1] * color[1];
+        dest.color[2] = source.color[2] * color[2];
+        dest.color[3] = source.color[3] * color[3];
+
+        for (let ix = 0; ix < this._numTexturesUsed; ix++)
         {
-          const matrix = setting.transform;
-          const transformedX = x * matrix[0] + y * matrix[4] + matrix[12];
-          y = x * matrix[1] + y * matrix[5] + matrix[13];
-          x = transformedX;
+          const setting = this._textureSettings[ix], window = setting.textureWindow;
+          let x = source.texCoord[ix][0], y = source.texCoord[ix][1];
+
+          // Transform( Vector4( x, y, 0, 1 ), transform ): the row-vector product, no divide.
+          if (setting.useTransform)
+          {
+            const matrix = setting.transform;
+            const transformedX = x * matrix[0] + y * matrix[4] + matrix[12];
+            y = x * matrix[1] + y * matrix[5] + matrix[13];
+            x = transformedX;
+          }
+
+          dest.texCoord[ix][0] = x * window[2] + window[0];
+          dest.texCoord[ix][1] = y * window[3] + window[1];
         }
 
-        dest.texCoord[ix][0] = x * window[2] + window[0];
-        dest.texCoord[ix][1] = y * window[3] + window[1];
+        if (this._isAntiAliased)
+        {
+          vec2.copy(dest.texCoord[0], source.texCoord[0]);
+          vec2.copy(dest.texCoord[1], source.texCoord[1]);
+        }
+
+        dest.glowBrightness = this._glowBrightness;
+        dest.blendMode = blendMode;
+        dest.spriteEffect = this._spriteEffect;
+        dest.tileMode = this._tileMode;
+        dest.transformIndex = 0;
       }
 
-      if (this._isAntiAliased)
-      {
-        vec2.copy(dest.texCoord[0], source.texCoord[0]);
-        vec2.copy(dest.texCoord[1], source.texCoord[1]);
-      }
-
-      dest.glowBrightness = this._glowBrightness;
-      dest.blendMode = blendMode;
-      dest.spriteEffect = this._spriteEffect;
-      dest.tileMode = this._tileMode;
-      dest.transformIndex = 0;
+      return true;
     }
-
-    return true;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1297,31 +1315,39 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   Update(realTime, simTime)
   {
-    this._realTime = realTime;
-    this._simTime = simTime;
-    if (!this.display) return;
-    const view = Tr2Renderer.GetViewTransform();
-    const direction = vec3.alloc();
-    const dot = this._dotVectorValue;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::Update");
     try
     {
-      // TriMath.cpp: q*v*conjugate(q), retaining the non-unit tweak's scale.
-      const [x, y, z, w] = Tr2Sprite2dScene._viewTweak;
-      const vx = view[2], vy = view[6], vz = view[10];
-      const ww = w * w, xx = x * x, yy = y * y, zz = z * z;
-      vec3.set(direction,
-        vx * (ww + xx - yy - zz) + 2 * (vy * (x * y - w * z) + vz * (x * z + w * y)),
-        vy * (ww - xx + yy - zz) + 2 * (vx * (x * y + w * z) + vz * (y * z - w * x)),
-        vz * (ww - xx - yy + zz) + 2 * (vx * (x * z - w * y) + vy * (y * z + w * x)));
-      vec4.set(dot, direction[0], direction[1], direction[2], 1);
-      if (this._dotVectorVar) this._dotVectorVar.SetValue(dot);
+      this._realTime = realTime;
+      this._simTime = simTime;
+      if (!this.display) return;
+      const view = Tr2Renderer.GetViewTransform();
+      const direction = vec3.alloc();
+      const dot = this._dotVectorValue;
+      try
+      {
+        // TriMath.cpp: q*v*conjugate(q), retaining the non-unit tweak's scale.
+        const [x, y, z, w] = Tr2Sprite2dScene._viewTweak;
+        const vx = view[2], vy = view[6], vz = view[10];
+        const ww = w * w, xx = x * x, yy = y * y, zz = z * z;
+        vec3.set(direction,
+          vx * (ww + xx - yy - zz) + 2 * (vy * (x * y - w * z) + vz * (x * z + w * y)),
+          vy * (ww - xx + yy - zz) + 2 * (vx * (x * y + w * z) + vz * (y * z - w * x)),
+          vz * (ww - xx - yy + zz) + 2 * (vx * (x * z - w * y) + vy * (y * z + w * x)));
+        vec4.set(dot, direction[0], direction[1], direction[2], 1);
+        if (this._dotVectorVar) this._dotVectorVar.SetValue(dot);
+      }
+      finally
+      {
+        vec3.unalloc(direction);
+      }
+      for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(realTime, simTime);
+      if (this.clearFinishedCurveSets) this._RemoveFinishedCurveSets();
     }
     finally
     {
-      vec3.unalloc(direction);
+      TelemetryZone.end(zone);
     }
-    for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(realTime, simTime);
-    if (this.clearFinishedCurveSets) this._RemoveFinishedCurveSets();
   }
 
   /**
@@ -1422,43 +1448,51 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   Render(renderContext)
   {
-    if (!this.display || !renderContext.IsValid()) return;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::Render");
+    try
+    {
+      if (!this.display || !renderContext.IsValid()) return;
 
-    const isReady = this._PrepareResourcesForRender();
-    if (!isReady) return;
+      const isReady = this._PrepareResourcesForRender();
+      if (!isReady) return;
 
-    renderContext.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::Render"); // __FUNCTION__
+      renderContext.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::Render"); // __FUNCTION__
 
-    if (this._useLinearColorSpace) renderContext.SetRenderState(RenderState.RS_SRGBWRITEENABLE, 1);
+      if (this._useLinearColorSpace) renderContext.SetRenderState(RenderState.RS_SRGBWRITEENABLE, 1);
 
-    // Flash default texture to make it easier to spot missing textures
-    this._FlashDefaultTexture();
+      // Flash default texture to make it easier to spot missing textures
+      this._FlashDefaultTexture();
 
-    this._DetermineWorldTransform();
-    this._DetermineViewportSize();
+      this._DetermineWorldTransform();
+      this._DetermineViewportSize();
 
-    renderContext.GetEffectStateManager().PushDepthStencilBuffer__TextureAL(new Tr2TextureAL());
-    this._PrepareRenderContextForRendering(renderContext);
-    this._PrepareStacksBeforeRender();
+      renderContext.GetEffectStateManager().PushDepthStencilBuffer__TextureAL(new Tr2TextureAL());
+      this._PrepareRenderContextForRendering(renderContext);
+      this._PrepareStacksBeforeRender();
 
-    this._itemsRendered = 0;
-    this._drawCallsRendered = 0;
+      this._itemsRendered = 0;
+      this._drawCallsRendered = 0;
 
-    for (let i = this.background.length - 1; i >= 0; i--) this.background[i].GatherSprites(this);
-    for (let i = this.children.length - 1; i >= 0; i--) this.children[i].GatherSprites(this);
+      for (let i = this.background.length - 1; i >= 0; i--) this.background[i].GatherSprites(this);
+      for (let i = this.children.length - 1; i >= 0; i--) this.children[i].GatherSprites(this);
 
-    // CCP_ASSERT( !m_captureDisplayList ) (cpp:275) is compiled out of the shipping build.
-    this._IssueDrawCall();
+      // CCP_ASSERT( !m_captureDisplayList ) (cpp:275) is compiled out of the shipping build.
+      this._IssueDrawCall();
 
-    this._PrepareRenderContextAfterRendering(renderContext);
-    this._CleanUpStacksAfterRender();
-    renderContext.GetEffectStateManager().PopDepthStencilBuffer();
+      this._PrepareRenderContextAfterRendering(renderContext);
+      this._CleanUpStacksAfterRender();
+      renderContext.GetEffectStateManager().PopDepthStencilBuffer();
 
-    this._is2dRenderContext = this.is2dRender;
+      this._is2dRenderContext = this.is2dRender;
 
-    renderContext.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::Render End");
+      renderContext.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::Render End");
 
-    if (this._useLinearColorSpace) renderContext.SetRenderState(RenderState.RS_SRGBWRITEENABLE, 0);
+      if (this._useLinearColorSpace) renderContext.SetRenderState(RenderState.RS_SRGBWRITEENABLE, 0);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1934,9 +1968,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   StartCapture(owner)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::StartCapture");
     this._IssueDrawCall();
     this._captureDisplayList = new Tr2Sprite2dDisplayList(owner);
     this._captureVertexDataSize = this._captureIndexDataSize = this._captureStartIndex = 0;
+    TelemetryZone.end(zone);
     return true;
   }
 
@@ -1949,10 +1985,12 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   _GrowCaptureVertexBuffer(vertexCount)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::GrowCaptureVertexBuffer");
     this._captureVertexDataCapacity = Math.max(this._captureVertexDataCapacity * 2, this._captureVertexDataSize + vertexCount);
     const data = new Uint8Array(this._captureVertexDataCapacity * 88); // alloc: retained geometry storage allocated only on preparation or capacity growth
     data.set(this._captureVertexData);
     this._captureVertexData = data;
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1964,10 +2002,12 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   _GrowCaptureIndexBuffer(indexCount)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::GrowCaptureIndexBuffer");
     this.captureIndexDataCapacity = Math.max(this.captureIndexDataCapacity * 2, this._captureIndexDataSize + indexCount);
     const data = new Uint32Array(this.captureIndexDataCapacity); // alloc: retained geometry storage allocated only on preparation or capacity growth
     data.set(this._captureIndexData);
     this._captureIndexData = data;
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1980,43 +2020,51 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   EndCapture(previousDisplayList)
   {
-    if (!this._captureDisplayList) return null;
-    this._IssueDrawCall();
-    const list = this._captureDisplayList, context = Tr2RenderContext_GetMainThreadRenderContext();
-    if (!this._captureVertexDataSize || !this._captureIndexDataSize)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::EndCapture");
+    try
     {
-      this._ResetCapture();
-      return null;
-    }
-
-    const sizes = [this._captureVertexDataSize * 88, this._captureIndexDataSize * 4];
-    const capacities = [this._captureVertexDataCapacity, this.captureIndexDataCapacity];
-    const counts = [this._captureVertexDataSize, this._captureIndexDataSize];
-    const data = [this._captureVertexData, this._captureIndexData];
-    const keys = ["vertexBuffer", "indexBuffer"];
-    for (let i = 0; i < 2; i++)
-    {
-      const key = keys[i], previous = previousDisplayList ? previousDisplayList[key] : null;
-      if (previous && previous.IsValid() && previous.GetSize() >= sizes[i] && previous.GetSize() / 2 <= sizes[i]
-        && !Failed(previous.UpdateBuffer(0, sizes[i], data[i], context)))
-      {
-        list[key] = previous;
-        previousDisplayList[key] = new Tr2BufferAL();
-        continue;
-      }
-
-      const capacity = Math.min(capacities[i], counts[i] + Math.floor(counts[i] / 4));
-      const description = Tr2BufferDescriptionAL.create__Stride(i ? 4 : 1, i ? capacity : capacity * 88,
-        i ? Tr2GpuUsage.INDEX_BUFFER : Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.WRITE);
-      if (Failed(list[key].Create(description, data[i], context)))
+      if (!this._captureDisplayList) return null;
+      this._IssueDrawCall();
+      const list = this._captureDisplayList, context = Tr2RenderContext_GetMainThreadRenderContext();
+      if (!this._captureVertexDataSize || !this._captureIndexDataSize)
       {
         this._ResetCapture();
         return null;
       }
+
+      const sizes = [this._captureVertexDataSize * 88, this._captureIndexDataSize * 4];
+      const capacities = [this._captureVertexDataCapacity, this.captureIndexDataCapacity];
+      const counts = [this._captureVertexDataSize, this._captureIndexDataSize];
+      const data = [this._captureVertexData, this._captureIndexData];
+      const keys = ["vertexBuffer", "indexBuffer"];
+      for (let i = 0; i < 2; i++)
+      {
+        const key = keys[i], previous = previousDisplayList ? previousDisplayList[key] : null;
+        if (previous && previous.IsValid() && previous.GetSize() >= sizes[i] && previous.GetSize() / 2 <= sizes[i]
+          && !Failed(previous.UpdateBuffer(0, sizes[i], data[i], context)))
+        {
+          list[key] = previous;
+          previousDisplayList[key] = new Tr2BufferAL();
+          continue;
+        }
+
+        const capacity = Math.min(capacities[i], counts[i] + Math.floor(counts[i] / 4));
+        const description = Tr2BufferDescriptionAL.create__Stride(i ? 4 : 1, i ? capacity : capacity * 88,
+          i ? Tr2GpuUsage.INDEX_BUFFER : Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.WRITE);
+        if (Failed(list[key].Create(description, data[i], context)))
+        {
+          this._ResetCapture();
+          return null;
+        }
+      }
+      this._captureDisplayList = null;
+      this._ResetCapture();
+      return list;
     }
-    this._captureDisplayList = null;
-    this._ResetCapture();
-    return list;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2050,43 +2098,51 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   ReplayCapture(list)
   {
-    const context = Tr2RenderContext_GetMainThreadRenderContext(), esm = context.GetEffectStateManager();
-
-    this._IssueDrawCall();
-
-    if (!list.vertexBuffer.IsValid() || !list.indexBuffer.IsValid() || !list.entries.length) return;
-
-    esm.ApplyIndexBuffer(list.indexBuffer);
-    esm.ApplyStreamSource(0, list.vertexBuffer, 0, 88);
-
-    for (let entryIndex = 0; entryIndex < list.entries.length; entryIndex++)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::ReplayCapture");
+    try
     {
-      const entry = list.entries[entryIndex];
-      if (++this._itemsRendered >= this.maxItemsToRender) continue;
+      const context = Tr2RenderContext_GetMainThreadRenderContext(), esm = context.GetEffectStateManager();
 
-      if (entry.job)
+      this._IssueDrawCall();
+
+      if (!list.vertexBuffer.IsValid() || !list.indexBuffer.IsValid() || !list.entries.length) return;
+
+      esm.ApplyIndexBuffer(list.indexBuffer);
+      esm.ApplyStreamSource(0, list.vertexBuffer, 0, 88);
+
+      for (let entryIndex = 0; entryIndex < list.entries.length; entryIndex++)
       {
-        this.RunJobHelper(entry.job);
+        const entry = list.entries[entryIndex];
+        if (++this._itemsRendered >= this.maxItemsToRender) continue;
 
-        esm.ApplyIndexBuffer(list.indexBuffer);
-        esm.ApplyStreamSource(0, list.vertexBuffer, 0, 88);
-        continue;
+        if (entry.job)
+        {
+          this.RunJobHelper(entry.job);
+
+          esm.ApplyIndexBuffer(list.indexBuffer);
+          esm.ApplyStreamSource(0, list.vertexBuffer, 0, 88);
+          continue;
+        }
+
+        this._texelSizeValues[0].set(entry.texelSize0);
+        this._texelSizeValues[1].set(entry.texelSize1);
+        this._texelSizeVar[0].SetValue(this._texelSizeValues[0]);
+        this._texelSizeVar[1].SetValue(this._texelSizeValues[1]);
+
+        entry.textureRegisters[0] = this._textureRegisters[0];
+        entry.textureRegisters[1] = this._textureRegisters[1];
+        entry.colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
+
+        entry.effect.Render(entry, context);
       }
 
-      this._texelSizeValues[0].set(entry.texelSize0);
-      this._texelSizeValues[1].set(entry.texelSize1);
-      this._texelSizeVar[0].SetValue(this._texelSizeValues[0]);
-      this._texelSizeVar[1].SetValue(this._texelSizeValues[1]);
-
-      entry.textureRegisters[0] = this._textureRegisters[0];
-      entry.textureRegisters[1] = this._textureRegisters[1];
-      entry.colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
-
-      entry.effect.Render(entry, context);
+      this._texture.fill(null);
+      esm.ApplyIndexBuffer(this._indexBuffer.GetBuffer());
     }
-
-    this._texture.fill(null);
-    esm.ApplyIndexBuffer(this._indexBuffer.GetBuffer());
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2101,23 +2157,31 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   RunJob(job)
   {
-    const context = Tr2RenderContext_GetMainThreadRenderContext();
-
-    this._IssueDrawCall();
-
-    if (this.IsCapturing())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::RunJob");
+    try
     {
-      const entry = new Tr2Sprite2dDisplayListEntry();
-      entry.job = job;
-      this._captureDisplayList.entries.push(entry);
-      return;
+      const context = Tr2RenderContext_GetMainThreadRenderContext();
+
+      this._IssueDrawCall();
+
+      if (this.IsCapturing())
+      {
+        const entry = new Tr2Sprite2dDisplayListEntry();
+        entry.job = job;
+        this._captureDisplayList.entries.push(entry);
+        return;
+      }
+
+      this.RunJobHelper(job);
+
+      // The render job may have set different textures - clear our state for texture settings
+      this._texture.fill(null);
+      context.GetEffectStateManager().ApplyIndexBuffer(this._indexBuffer.GetBuffer());
     }
-
-    this.RunJobHelper(job);
-
-    // The render job may have set different textures - clear our state for texture settings
-    this._texture.fill(null);
-    context.GetEffectStateManager().ApplyIndexBuffer(this._indexBuffer.GetBuffer());
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2175,6 +2239,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   StartLayer(rt)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::StartLayer");
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
     // Finish outstanding rendering before changing render target
@@ -2202,6 +2267,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
     // alloc: the layer's root clip entry, owned until EndLayer (Tr2Sprite2dScene.cpp:1629)
     const clip = Tr2Sprite2dClipRect.create__AllFields(0, 0, width, height);
     this._clipStack.push(clip);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -2230,6 +2296,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   EndLayer(x, y, width, height, secondaryTexture)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::EndLayer");
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
     // CCP_ASSERTs on the emptied stacks (cpp:1639, 1643) are compiled out of the shipping build.
@@ -2279,6 +2346,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
     if (!this._stackOfStacks.length) this._is2dRenderContext = this.is2dRender;
 
     this._DetermineViewportSize();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -2437,72 +2505,80 @@ export class Tr2Sprite2dScene extends ITr2Scene
   {
     const context = Tr2RenderContext_GetMainThreadRenderContext();
 
-    if (!this._indexCount) return;
-
-    const effectOK = this._SelectEffect();
-
-    if (this.IsCapturing())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::IssueDrawCall");
+    try
     {
-      if (effectOK)
+      if (!this._indexCount) return;
+
+      const effectOK = this._SelectEffect();
+
+      if (this.IsCapturing())
       {
-        context.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::IssueDrawCall Captured");
-
-        const entry = new Tr2Sprite2dDisplayListEntry();
-        for (let i = 0; i < 32; i++) mat4.copy(entry.transformArray[i], this._transformArray[i]);
-        entry.numVertices = this._captureVertexDataSize;
-        entry.primitiveCount = this._indexCount / 3;
-        entry.startIndex = this._captureStartIndex;
-        entry.texture0 = this._texture[0];
-        entry.texture1 = this._texture[1];
-        entry.effect = this._effect;
-        entry.texelSize0.set(this._texelSizeValues[0]);
-        entry.texelSize1.set(this._texelSizeValues[1]);
-        entry.uiTransformsCb = this._uiTransformsCb;
-        this._captureDisplayList.entries.push(entry);
-      }
-
-      this._vertexCount = this._indexCount = this._transformCurrent = 0;
-      this._captureStartIndex = this._captureIndexDataSize;
-      return;
-    }
-
-    ++this._drawCallsRendered;
-
-    if (effectOK && this._drawCallsRendered < this.maxDrawCallsToRender)
-    {
-      context.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::IssueDrawCall Direct");
-
-      const vertex = this._vertexBuffer.PutData(this._vertexBytes, this._vertexCount * 88, 4, context);
-      if (Failed(vertex.result))
-      {
-        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Failed to update stream vertex buffer for UI");
-      }
-      else
-      {
-        const index = this._indexBuffer.PutData(this._indexData, this._indexCount * 4, 4, context);
-        if (Failed(index.result))
+        if (effectOK)
         {
-          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Failed to update stream index buffer for UI");
+          context.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::IssueDrawCall Captured");
+
+          const entry = new Tr2Sprite2dDisplayListEntry();
+          for (let i = 0; i < 32; i++) mat4.copy(entry.transformArray[i], this._transformArray[i]);
+          entry.numVertices = this._captureVertexDataSize;
+          entry.primitiveCount = this._indexCount / 3;
+          entry.startIndex = this._captureStartIndex;
+          entry.texture0 = this._texture[0];
+          entry.texture1 = this._texture[1];
+          entry.effect = this._effect;
+          entry.texelSize0.set(this._texelSizeValues[0]);
+          entry.texelSize1.set(this._texelSizeValues[1]);
+          entry.uiTransformsCb = this._uiTransformsCb;
+          this._captureDisplayList.entries.push(entry);
+        }
+
+        this._vertexCount = this._indexCount = this._transformCurrent = 0;
+        this._captureStartIndex = this._captureIndexDataSize;
+        return;
+      }
+
+      ++this._drawCallsRendered;
+
+      if (effectOK && this._drawCallsRendered < this.maxDrawCallsToRender)
+      {
+        context.GetRenderContextAL().AddGpuMarker("Tr2Sprite2dScene::IssueDrawCall Direct");
+
+        const vertex = this._vertexBuffer.PutData(this._vertexBytes, this._vertexCount * 88, 4, context);
+        if (Failed(vertex.result))
+        {
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Failed to update stream vertex buffer for UI");
         }
         else
         {
-          this._drawCallStartIndex = index.offset / 4;
-          const esm = context.GetEffectStateManager();
-          esm.ApplyStreamSource(0, this._vertexBuffer.GetBuffer(), vertex.offset, 88);
-          esm.ApplyIndexBuffer(this._indexBuffer.GetBuffer());
-          this._effect.Render(this, context);
-          this._indexBuffer.DoneUsingData(context);
+          const index = this._indexBuffer.PutData(this._indexData, this._indexCount * 4, 4, context);
+          if (Failed(index.result))
+          {
+            CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Failed to update stream index buffer for UI");
+          }
+          else
+          {
+            this._drawCallStartIndex = index.offset / 4;
+            const esm = context.GetEffectStateManager();
+            esm.ApplyStreamSource(0, this._vertexBuffer.GetBuffer(), vertex.offset, 88);
+            esm.ApplyIndexBuffer(this._indexBuffer.GetBuffer());
+            this._effect.Render(this, context);
+            this._indexBuffer.DoneUsingData(context);
+          }
+
+          this._vertexBuffer.DoneUsingData(context);
         }
-
-        this._vertexBuffer.DoneUsingData(context);
       }
-    }
 
-    // Carbon quirk, Tr2Sprite2dScene.cpp:1135-1177, CE-125: Carbon calls ResetBufferPointers
-    // only inside the draw branch, so a skipped draw (effect not ready, or maxDrawCallsToRender)
-    // leaves the write pointers advanced. Write positions here are the counts, so they restart
-    // with them. This parity difference remains unresolved.
-    this._vertexCount = this._indexCount = this._transformCurrent = 0;
+      // Carbon quirk, Tr2Sprite2dScene.cpp:1135-1177, CE-125: Carbon calls ResetBufferPointers
+      // only inside the draw branch, so a skipped draw (effect not ready, or maxDrawCallsToRender)
+      // leaves the write pointers advanced. Write positions here are the counts, so they restart
+      // with them. This parity difference remains unresolved.
+      this._vertexCount = this._indexCount = this._transformCurrent = 0;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2517,6 +2593,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   SubmitGeometry(context)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::SubmitGeometry");
     for (let i = 0; i < 32; i++) mat4.transpose(this._transposedTransforms.subarray(i * 16, (i + 1) * 16), this._transformArray[i]);
     for (let i = 0; i < 2; i++)
     {
@@ -2528,6 +2605,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
     Tr2RenderUtils.fillAndSetConstants(this._uiTransformsCb, this._transposedTransforms, this._transposedTransforms.byteLength, 1 << ShaderType.VERTEX_SHADER, PER_OBJECT_VS_GUI, context);
     context.SetTopology(Topology.TOP_TRIANGLES);
     context.DrawIndexedPrimitive(this._indexCount, this._drawCallStartIndex, this._indexCount / 3);
+    TelemetryZone.end(zone);
   }
 
   /**

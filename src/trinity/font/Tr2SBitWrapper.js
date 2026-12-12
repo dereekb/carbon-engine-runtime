@@ -5,6 +5,8 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Font/Tr2Sbit_Blue.cpp
 // Maintained browser-font adapter; native interfaces retain their Carbon names.
 import { type } from "#schema";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /**
  * Carbon's `RGBA::BlendOverAlpha` (Tr2FontMeasurer.cpp:1427-1442), for the
@@ -258,6 +260,7 @@ export class Tr2SBitWrapper extends IRoot
    */
   static sBit_To_RGBABuffer(bytes, dWidth, dHeight, dPitch, sbit, left, top, col)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "SBit_To_RGBABuffer");
     left += sbit.left;
     top = dHeight - (top + sbit.top);
 
@@ -272,6 +275,7 @@ export class Tr2SBitWrapper extends IRoot
         blendOverAlpha(bytes, (top + row) * dPitch + (left + column) * 4, col, (alpha * (gray + 1)) >> 8);
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -293,6 +297,7 @@ export class Tr2SBitWrapper extends IRoot
    */
   static underline_To_RGBABuffer(bytes, dWidth, dHeight, dPitch, left, top, width, thickness, col)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Underline_To_RGBABuffer");
     top = dHeight - top;
 
     for (let line = 0; line < thickness; line++)
@@ -308,6 +313,7 @@ export class Tr2SBitWrapper extends IRoot
         blendOverAlpha(bytes, dLine * dPitch + dCol * 4, col, col >>> 24);
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**

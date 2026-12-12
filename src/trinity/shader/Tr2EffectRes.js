@@ -14,6 +14,8 @@ import { CjsCarbonEffectFormat } from "../../resource/formats/carbonEffect/index
 import { Tr2Shader } from "./Tr2Shader.js";
 import { EffectCarriesBackendBlock, EffectPlatformFromPath } from "#utils/effectPath";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 const globalEffectOptions = [];
 
@@ -109,6 +111,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    */
   _DoLoad()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2EffectRes::DoLoad");
     // WHAT KIND OF SHADER WAS THIS. The path names the tree the bytes came
     // from. A container in the committed source tree is translated here into
     // the committed target, so its bodies carry the target's backend block; a
@@ -144,6 +147,7 @@ export class Tr2EffectRes extends BlueAsyncRes
         type: axis.type
       }))
     };
+    TelemetryZone.end(zone);
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;
   }
 

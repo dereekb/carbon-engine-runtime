@@ -41,6 +41,8 @@ import { Tr2VertexUsageCode } from "../../core/vertex/usageCode.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { ConvertDataToVector3, GetMeshVertexPosition, GetVertexPositionOffsetAndType, GrannyGetTotalTypeSize } from "../../utilities/geometryUtils.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 import {
   assertResourcePayloadArray,
   assertResourcePayloadObject,
@@ -394,23 +396,31 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   SetupMeshes__CmfData(payload)
   {
-    if (this._raycastUsers !== 0) throw new Error("TriGeometryRes data cannot change during an active raycast session.");
-    assertResourcePayloadObject("TriGeometryRes", payload);
-    assertResourcePayloadArray("TriGeometryRes", payload, "meshes");
-    for (const field of [ "skeletons", "animations" ])
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::SetupMeshes");
+    try
     {
-      if (payload[field] !== undefined && !Array.isArray(payload[field]))
+      if (this._raycastUsers !== 0) throw new Error("TriGeometryRes data cannot change during an active raycast session.");
+      assertResourcePayloadObject("TriGeometryRes", payload);
+      assertResourcePayloadArray("TriGeometryRes", payload, "meshes");
+      for (const field of [ "skeletons", "animations" ])
       {
-        throw resourcePayloadError("TriGeometryRes", "Expected an array when provided.", field);
+        if (payload[field] !== undefined && !Array.isArray(payload[field]))
+        {
+          throw resourcePayloadError("TriGeometryRes", "Expected an array when provided.", field);
+        }
       }
-    }
-    this._OnShutdown();
-    this._raycastGeometry = null;
-    this._raycastPreparationFailed = false;
+      this._OnShutdown();
+      this._raycastGeometry = null;
+      this._raycastPreparationFailed = false;
 
-    this._cmfData = payload;
-    this._meshes = payload.meshes.map(cmfMesh => TriGeometryRes._BuildMeshRecord(cmfMesh));
-    return true;
+      this._cmfData = payload;
+      this._meshes = payload.meshes.map(cmfMesh => TriGeometryRes._BuildMeshRecord(cmfMesh));
+      return true;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -535,135 +545,143 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   SetupMeshes__GrannyFileInfo(gi)
   {
-    if (this._raycastUsers !== 0) throw new Error("TriGeometryRes data cannot change during an active raycast session.");
-    this._OnShutdown();
-    this._raycastGeometry = null;
-    this._raycastPreparationFailed = false;
-
-    const meshes = [];
-    // Used by LOD meshes to find the model they belong to.
-    const grannyMeshIndexToMeshMap = new Array(gi.Meshes.length).fill(null);
-
-    for (let meshIndex = 0; meshIndex < gi.Meshes.length; ++meshIndex)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::SetupMeshes");
+    try
     {
-      const grannyMesh = gi.Meshes[meshIndex];
+      if (this._raycastUsers !== 0) throw new Error("TriGeometryRes data cannot change during an active raycast session.");
+      this._OnShutdown();
+      this._raycastGeometry = null;
+      this._raycastPreparationFailed = false;
 
-      if (!grannyMesh || !grannyMesh.PrimaryVertexData || !grannyMesh.PrimaryTopology)
+      const meshes = [];
+      // Used by LOD meshes to find the model they belong to.
+      const grannyMeshIndexToMeshMap = new Array(gi.Meshes.length).fill(null);
+
+      for (let meshIndex = 0; meshIndex < gi.Meshes.length; ++meshIndex)
       {
-        CcpLog.CCP_LOGWARN("Trying to load geometry with no primary vertex data and/or topology");
-        return false;
-      }
+        const grannyMesh = gi.Meshes[meshIndex];
 
-      const vertexDefinition = BuildFromGrannyVertexDecl(grannyMesh.PrimaryVertexData.Vertices.type);
-      const vertexDeclarationHandle = Tr2EffectStateManager.getVertexDeclarationHandle(vertexDefinition);
-      const bytesPerVertex = vertexDefinition.nextOffset[0];
-
-      // Look for mesh bounds info in the Granny file.
-      const extended = grannyMesh.ExtendedData;
-      const mbi = extended && extended.typeName === "MeshBoundsInfo" ? extended : null;
-
-      // GrannyConvertTree zero-fills members an older MeshBoundsInfo lacks (cpp:986).
-      const mbiMaxScreenSize = mbi?.maxScreenSize ?? 0;
-      let mesh = null;
-      let maxScreenSize = Infinity;
-      const mainLod = !mbi || mbiMaxScreenSize <= 0;
-
-      if (!mainLod)
-      {
-        // We are an LOD of an existing mesh. Add ourselves to it.
-        mesh = grannyMeshIndexToMeshMap[mbi.sourceMeshIndex ?? 0];
-        if (mesh.vertexDeclarationHandle !== vertexDeclarationHandle || mesh.bytesPerVertex !== bytesPerVertex) continue;
-        maxScreenSize = mbiMaxScreenSize;
-      }
-      else
-      {
-        // We are the main LOD of a mesh, so we need to create a new mesh.
-        mesh = new TriGeometryResMeshData();
-        mesh.name = grannyMesh.Name ?? "";
-        vec3.set(mesh.minBounds, Infinity, Infinity, Infinity);
-        vec3.set(mesh.maxBounds, -Infinity, -Infinity, -Infinity);
-        vec4.set(mesh.boundingSphere, 0, 0, 0, 0);
-        mesh.vertexDeclarationHandle = vertexDeclarationHandle;
-        mesh.bytesPerVertex = bytesPerVertex;
-        mesh.jointBindings = (grannyMesh.BoneBindings ?? []).map(source =>
+        if (!grannyMesh || !grannyMesh.PrimaryVertexData || !grannyMesh.PrimaryTopology)
         {
-          const binding = new TriJointBinding();
-          binding.name = source.BoneName ?? "";
-          vec3.copy(binding.obbMin, source.OBBMin);
-          vec3.copy(binding.obbMax, source.OBBMax);
-          return binding;
-        });
-        mesh.lods = [];
-        meshes.push(mesh);
-      }
+          CcpLog.CCP_LOGWARN("Trying to load geometry with no primary vertex data and/or topology");
+          return false;
+        }
 
-      // A LOD mesh references the granny mesh index of its "parent" mesh.
-      grannyMeshIndexToMeshMap[meshIndex] = mesh;
+        const vertexDefinition = BuildFromGrannyVertexDecl(grannyMesh.PrimaryVertexData.Vertices.type);
+        const vertexDeclarationHandle = Tr2EffectStateManager.getVertexDeclarationHandle(vertexDefinition);
+        const bytesPerVertex = vertexDefinition.nextOffset[0];
 
-      const lod = new TriGeometryResLodData();
-      lod.mesh = mesh;
-      lod.grannyMeshIndex = meshIndex;
-      lod.name = grannyMesh.Name ?? "";
-      lod.maxScreenSize = maxScreenSize;
-      lod.vertexCount = grannyMesh.PrimaryVertexData.Vertices.count;
-      lod.primitiveCount = 0;
-      this._SetupGrannyMorphTables(lod, grannyMesh);
+        // Look for mesh bounds info in the Granny file.
+        const extended = grannyMesh.ExtendedData;
+        const mbi = extended && extended.typeName === "MeshBoundsInfo" ? extended : null;
 
-      if (mbi)
-      {
-        // The UV densities, if available, are used for texture streaming.
-        if (mbi.uvDensities?.length) lod.uvDensities = Array.from(mbi.uvDensities);
-        if (mainLod && mbi.bounds) TriGeometryRes._BoundingBoxUpdate(mesh.minBounds, mesh.maxBounds, mbi.bounds.min, mbi.bounds.max);
-      }
+        // GrannyConvertTree zero-fills members an older MeshBoundsInfo lacks (cpp:986).
+        const mbiMaxScreenSize = mbi?.maxScreenSize ?? 0;
+        let mesh = null;
+        let maxScreenSize = Infinity;
+        const mainLod = !mbi || mbiMaxScreenSize <= 0;
 
-      const topology = grannyMesh.PrimaryTopology;
-      lod.areas = topology.Groups.map((group, groupIndex) =>
-      {
-        const area = new TriGeometryResAreaData();
-        const binding = grannyMesh.MaterialBindings?.[group.MaterialIndex];
-        area.name = binding && binding.Material ? binding.Material.Name ?? "" : "";
-        area.firstIndex = group.TriFirst * 3;
-        area.primitiveCount = group.TriCount;
-        lod.primitiveCount += area.primitiveCount;
-        area.isSkinned = this.IsAreaSkinned(area, grannyMesh, gi, bytesPerVertex);
-        area.isMorphed = this.IsAreaMorphed(area, grannyMesh, gi);
-        // Carbon asserts the MeshBoundsInfo covers every area (cpp:1129); one that does not is read from the vertices.
-        const areaInfo = mbi?.areaInfo?.[groupIndex];
-        if (areaInfo)
+        if (!mainLod)
         {
-          vec3.copy(area.minBounds, areaInfo.bounds.min);
-          vec3.copy(area.maxBounds, areaInfo.bounds.max);
+          // We are an LOD of an existing mesh. Add ourselves to it.
+          mesh = grannyMeshIndexToMeshMap[mbi.sourceMeshIndex ?? 0];
+          if (mesh.vertexDeclarationHandle !== vertexDeclarationHandle || mesh.bytesPerVertex !== bytesPerVertex) continue;
+          maxScreenSize = mbiMaxScreenSize;
         }
         else
         {
-          this.DetermineAreaBoundsAndVertCount(area, grannyMesh, bytesPerVertex);
-          // An area without vertices has an invalid box, so it is not included.
-          if (mainLod && area.primitiveCount)
+          // We are the main LOD of a mesh, so we need to create a new mesh.
+          mesh = new TriGeometryResMeshData();
+          mesh.name = grannyMesh.Name ?? "";
+          vec3.set(mesh.minBounds, Infinity, Infinity, Infinity);
+          vec3.set(mesh.maxBounds, -Infinity, -Infinity, -Infinity);
+          vec4.set(mesh.boundingSphere, 0, 0, 0, 0);
+          mesh.vertexDeclarationHandle = vertexDeclarationHandle;
+          mesh.bytesPerVertex = bytesPerVertex;
+          mesh.jointBindings = (grannyMesh.BoneBindings ?? []).map(source =>
           {
-            TriGeometryRes._BoundingBoxUpdate(mesh.minBounds, mesh.maxBounds, area.minBounds, area.maxBounds);
-          }
+            const binding = new TriJointBinding();
+            binding.name = source.BoneName ?? "";
+            vec3.copy(binding.obbMin, source.OBBMin);
+            vec3.copy(binding.obbMax, source.OBBMax);
+            return binding;
+          });
+          mesh.lods = [];
+          meshes.push(mesh);
         }
-        return area;
-      });
 
-      mesh.lods.push(lod);
-    }
+        // A LOD mesh references the granny mesh index of its "parent" mesh.
+        grannyMeshIndexToMeshMap[meshIndex] = mesh;
 
-    for (const mesh of meshes)
-    {
-      mesh.lods.sort((a, b) => b.maxScreenSize - a.maxScreenSize);
-      let lodMask = 0;
-      mesh.lods.forEach((lod, index) =>
+        const lod = new TriGeometryResLodData();
+        lod.mesh = mesh;
+        lod.grannyMeshIndex = meshIndex;
+        lod.name = grannyMesh.Name ?? "";
+        lod.maxScreenSize = maxScreenSize;
+        lod.vertexCount = grannyMesh.PrimaryVertexData.Vertices.count;
+        lod.primitiveCount = 0;
+        this._SetupGrannyMorphTables(lod, grannyMesh);
+
+        if (mbi)
+        {
+          // The UV densities, if available, are used for texture streaming.
+          if (mbi.uvDensities?.length) lod.uvDensities = Array.from(mbi.uvDensities);
+          if (mainLod && mbi.bounds) TriGeometryRes._BoundingBoxUpdate(mesh.minBounds, mesh.maxBounds, mbi.bounds.min, mbi.bounds.max);
+        }
+
+        const topology = grannyMesh.PrimaryTopology;
+        lod.areas = topology.Groups.map((group, groupIndex) =>
+        {
+          const area = new TriGeometryResAreaData();
+          const binding = grannyMesh.MaterialBindings?.[group.MaterialIndex];
+          area.name = binding && binding.Material ? binding.Material.Name ?? "" : "";
+          area.firstIndex = group.TriFirst * 3;
+          area.primitiveCount = group.TriCount;
+          lod.primitiveCount += area.primitiveCount;
+          area.isSkinned = this.IsAreaSkinned(area, grannyMesh, gi, bytesPerVertex);
+          area.isMorphed = this.IsAreaMorphed(area, grannyMesh, gi);
+          // Carbon asserts the MeshBoundsInfo covers every area (cpp:1129); one that does not is read from the vertices.
+          const areaInfo = mbi?.areaInfo?.[groupIndex];
+          if (areaInfo)
+          {
+            vec3.copy(area.minBounds, areaInfo.bounds.min);
+            vec3.copy(area.maxBounds, areaInfo.bounds.max);
+          }
+          else
+          {
+            this.DetermineAreaBoundsAndVertCount(area, grannyMesh, bytesPerVertex);
+            // An area without vertices has an invalid box, so it is not included.
+            if (mainLod && area.primitiveCount)
+            {
+              TriGeometryRes._BoundingBoxUpdate(mesh.minBounds, mesh.maxBounds, area.minBounds, area.maxBounds);
+            }
+          }
+          return area;
+        });
+
+        mesh.lods.push(lod);
+      }
+
+      for (const mesh of meshes)
       {
-        lod.originalLodIndex = index;
-        lodMask |= 1 << index;
-      });
-      mesh.lodMask = lodMask >>> 0;
-    }
+        mesh.lods.sort((a, b) => b.maxScreenSize - a.maxScreenSize);
+        let lodMask = 0;
+        mesh.lods.forEach((lod, index) =>
+        {
+          lod.originalLodIndex = index;
+          lodMask |= 1 << index;
+        });
+        mesh.lodMask = lodMask >>> 0;
+      }
 
-    this._cmfData = null;
-    this._meshes = meshes;
-    return true;
+      this._cmfData = null;
+      this._meshes = meshes;
+      return true;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -782,6 +800,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   DetermineAreaBoundsAndVertCount(area, grannyMesh, bytesPerVertex)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::DetermineAreaBoundsAndVertCount");
     const { positionOffset, positionType } = GetVertexPositionOffsetAndType(grannyMesh);
     vec3.set(area.minBounds, Infinity, Infinity, Infinity);
     vec3.set(area.maxBounds, -Infinity, -Infinity, -Infinity);
@@ -792,6 +811,7 @@ export class TriGeometryRes extends BlueAsyncRes
       GetMeshVertexPosition(grannyMesh, indices[vIx + area.firstIndex], position, bytesPerVertex, positionOffset, positionType);
       TriGeometryRes._BoundingBoxUpdate(area.minBounds, area.maxBounds, position, position);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -808,36 +828,44 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   IsAreaSkinned(area, grannyMesh, gi, bytesPerVertex)
   {
-    const boneIndexOffset = this.GetVertexComponentOffset(grannyMesh, "BoneIndices");
-    // If there are no bone indices, we are done.
-    if (boneIndexOffset === -1) return false;
-
-    let rootBone = null;
-    for (const model of gi.Models ?? [])
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::IsAreaSkinned");
+    try
     {
-      if (model.Skeleton && model.Skeleton.Bones.length > 1 && model.MeshBindings.length > 0)
-      {
-        rootBone = model.Skeleton.Bones[0].Name;
-        break;
-      }
-    }
-    const rootBoneIndex = rootBone === null ? -1
-      : (grannyMesh.BoneBindings ?? []).findIndex(binding => binding.BoneName && binding.BoneName === rootBone);
-    if (rootBoneIndex < 0) return true;
+      const boneIndexOffset = this.GetVertexComponentOffset(grannyMesh, "BoneIndices");
+      // If there are no bone indices, we are done.
+      if (boneIndexOffset === -1) return false;
 
-    const bytes = grannyMesh.PrimaryVertexData.Vertices.bytes;
-    const indices = TriGeometryRes.grannyIndices(grannyMesh);
-    for (let vIx = 0; vIx < area.primitiveCount * 3; ++vIx)
-    {
-      const base = indices[vIx + area.firstIndex] * bytesPerVertex + boneIndexOffset;
-      for (let bone = 0; bone < 4; bone++)
+      let rootBone = null;
+      for (const model of gi.Models ?? [])
       {
-        // Found it attached to a bone, so return early.
-        if (bytes[base + bone] !== rootBoneIndex) return true;
+        if (model.Skeleton && model.Skeleton.Bones.length > 1 && model.MeshBindings.length > 0)
+        {
+          rootBone = model.Skeleton.Bones[0].Name;
+          break;
+        }
       }
+      const rootBoneIndex = rootBone === null ? -1
+        : (grannyMesh.BoneBindings ?? []).findIndex(binding => binding.BoneName && binding.BoneName === rootBone);
+      if (rootBoneIndex < 0) return true;
+
+      const bytes = grannyMesh.PrimaryVertexData.Vertices.bytes;
+      const indices = TriGeometryRes.grannyIndices(grannyMesh);
+      for (let vIx = 0; vIx < area.primitiveCount * 3; ++vIx)
+      {
+        const base = indices[vIx + area.firstIndex] * bytesPerVertex + boneIndexOffset;
+        for (let bone = 0; bone < 4; bone++)
+        {
+          // Found it attached to a bone, so return early.
+          if (bytes[base + bone] !== rootBoneIndex) return true;
+        }
+      }
+      // No vertex has a valid bone index.
+      return false;
     }
-    // No vertex has a valid bone index.
-    return false;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -856,37 +884,45 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   IsAreaMorphed(area, myMesh, _gi)
   {
-    const targets = myMesh.MorphTargets ?? [];
-    if (targets.length === 0) return false;
-
-    const EPSILON = Math.fround(0.001);
-    const baseData = TriGeometryRes._InitMorphToBaseData(BuildFromGrannyVertexDecl(myMesh.PrimaryVertexData.Vertices.type));
-    const morphData = TriGeometryRes._InitMorphToBaseData(BuildFromGrannyVertexDecl(targets[0].VertexData.Vertices.type));
-    const dataIsDeltas = Boolean(targets[0].DataIsDeltas);
-    const base = myMesh.PrimaryVertexData.Vertices.bytes;
-    const baseView = new DataView(base.buffer, base.byteOffset, base.byteLength);
-    const indices = TriGeometryRes.grannyIndices(myMesh);
-    const vertex = [ 0, 0, 0 ], morphVertex = [ 0, 0, 0 ];
-    for (const target of targets)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::IsAreaMorphed");
+    try
     {
-      const morph = target.VertexData.Vertices.bytes;
-      const morphView = new DataView(morph.buffer, morph.byteOffset, morph.byteLength);
-      for (let vIx = 0; vIx < area.primitiveCount * 3; ++vIx)
+      const targets = myMesh.MorphTargets ?? [];
+      if (targets.length === 0) return false;
+
+      const EPSILON = Math.fround(0.001);
+      const baseData = TriGeometryRes._InitMorphToBaseData(BuildFromGrannyVertexDecl(myMesh.PrimaryVertexData.Vertices.type));
+      const morphData = TriGeometryRes._InitMorphToBaseData(BuildFromGrannyVertexDecl(targets[0].VertexData.Vertices.type));
+      const dataIsDeltas = Boolean(targets[0].DataIsDeltas);
+      const base = myMesh.PrimaryVertexData.Vertices.bytes;
+      const baseView = new DataView(base.buffer, base.byteOffset, base.byteLength);
+      const indices = TriGeometryRes.grannyIndices(myMesh);
+      const vertex = [ 0, 0, 0 ], morphVertex = [ 0, 0, 0 ];
+      for (const target of targets)
       {
-        const index = indices[vIx + area.firstIndex];
-        ConvertDataToVector3(baseData.declType, baseView, baseData.positionByteOffset + index * baseData.bytesPerVertex, vertex);
-        ConvertDataToVector3(morphData.declType, morphView, morphData.positionByteOffset + index * morphData.bytesPerVertex, morphVertex);
-        let x = morphVertex[0], y = morphVertex[1], z = morphVertex[2];
-        if (!dataIsDeltas)
+        const morph = target.VertexData.Vertices.bytes;
+        const morphView = new DataView(morph.buffer, morph.byteOffset, morph.byteLength);
+        for (let vIx = 0; vIx < area.primitiveCount * 3; ++vIx)
         {
-          x -= vertex[0];
-          y -= vertex[1];
-          z -= vertex[2];
+          const index = indices[vIx + area.firstIndex];
+          ConvertDataToVector3(baseData.declType, baseView, baseData.positionByteOffset + index * baseData.bytesPerVertex, vertex);
+          ConvertDataToVector3(morphData.declType, morphView, morphData.positionByteOffset + index * morphData.bytesPerVertex, morphVertex);
+          let x = morphVertex[0], y = morphVertex[1], z = morphVertex[2];
+          if (!dataIsDeltas)
+          {
+            x -= vertex[0];
+            y -= vertex[1];
+            z -= vertex[2];
+          }
+          if (x * x + y * y + z * z > EPSILON) return true;
         }
-        if (x * x + y * y + z * z > EPSILON) return true;
       }
+      return false;
     }
-    return false;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -915,6 +951,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   SetupSkeletons__GrannyFileInfo(gi)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::SetupSkeletons");
     this._skeletons = (gi.Skeletons ?? []).map(skel =>
     {
       const record = new TriGeometryResSkeletonData();
@@ -930,6 +967,7 @@ export class TriGeometryRes extends BlueAsyncRes
       });
       return record;
     });
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1022,35 +1060,43 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   ReadGrannyFile(bytes)
   {
-    if (bytes?.grannyFileInfo)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::ReadGrannyFile");
+    try
     {
-      const gi = bytes.grannyFileInfo;
-      if (!this.SetupMeshes__GrannyFileInfo(gi)) return false;
-      this.SetupSkeletons__GrannyFileInfo(gi);
-      this._useCMF = false;
-      this._grannyFile = gi;
-      this._grannyVersion = bytes.version;
+      if (bytes?.grannyFileInfo)
+      {
+        const gi = bytes.grannyFileInfo;
+        if (!this.SetupMeshes__GrannyFileInfo(gi)) return false;
+        this.SetupSkeletons__GrannyFileInfo(gi);
+        this._useCMF = false;
+        this._grannyFile = gi;
+        this._grannyVersion = bytes.version;
+        return true;
+      }
+      // Bytes are read as the granny file info, as the geometry route reads them.
+      if (bytes?.grannyFileFormatRevision === undefined)
+      {
+        const raw = readGr2Raw(bytes, { rawArrays: true });
+        return this.ReadGrannyFile({ grannyFileInfo: raw.fileInfo, version: raw.version });
+      }
+      // A shared projection handed in (TriGrannyRes, which reads the gr2raw route as shared data) is
+      // still projected to CMF; TriGrannyRes does not keep the file info. The installed data is CMF,
+      // so the geometry reads as CMF: the device path and readers take the CMF branch. The
+      // projection is kept as the granny file for the animation sampler (GetGrannyInfo).
+      const granny = bytes;
+      const data = CjsCmfFormat.loadShared(granny);
+      if (!this.SetupMeshes__CmfData(data)) return false;
+      this.SetupSkeletons__CmfData(data);
+      this._useCMF = true;
+      this._grannyFile = granny;
+      // A shared projection read is already the shape GetGrannySharedInfo answers.
+      this._grannySharedInfo = granny;
       return true;
     }
-    // Bytes are read as the granny file info, as the geometry route reads them.
-    if (bytes?.grannyFileFormatRevision === undefined)
+    finally
     {
-      const raw = readGr2Raw(bytes, { rawArrays: true });
-      return this.ReadGrannyFile({ grannyFileInfo: raw.fileInfo, version: raw.version });
+      TelemetryZone.end(zone);
     }
-    // A shared projection handed in (TriGrannyRes, which reads the gr2raw route as shared data) is
-    // still projected to CMF; TriGrannyRes does not keep the file info. The installed data is CMF,
-    // so the geometry reads as CMF: the device path and readers take the CMF branch. The
-    // projection is kept as the granny file for the animation sampler (GetGrannyInfo).
-    const granny = bytes;
-    const data = CjsCmfFormat.loadShared(granny);
-    if (!this.SetupMeshes__CmfData(data)) return false;
-    this.SetupSkeletons__CmfData(data);
-    this._useCMF = true;
-    this._grannyFile = granny;
-    // A shared projection read is already the shape GetGrannySharedInfo answers.
-    this._grannySharedInfo = granny;
-    return true;
   }
 
   /**
@@ -1063,11 +1109,19 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   ReadCMFFile(bytes)
   {
-    const data = bytes?.meshes ? bytes : CjsCmfFormat.read(bytes);
-    if (!this.SetupMeshes__CmfData(data)) return false;
-    this.SetupSkeletons__CmfData(data);
-    this._useCMF = true;
-    return true;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::ReadCMFFile");
+    try
+    {
+      const data = bytes?.meshes ? bytes : CjsCmfFormat.read(bytes);
+      if (!this.SetupMeshes__CmfData(data)) return false;
+      this.SetupSkeletons__CmfData(data);
+      this._useCMF = true;
+      return true;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1709,6 +1763,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   RecalculateBoundingSphere()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::RecalculateBoundingSphere");
     let updated = false;
     const
       sphere = sph3.alloc(),
@@ -1735,6 +1790,7 @@ export class TriGeometryRes extends BlueAsyncRes
     {
       vec3.unalloc(point);
       sph3.unalloc(sphere);
+      TelemetryZone.end(zone);
     }
   }
 
@@ -2736,6 +2792,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   SetupSkeletons__CmfData(data)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::SetupSkeletons");
     const skeletons = data.skeletons || [];
     if (this._cmfData) this._cmfData.skeletons = skeletons;
     this._skeletons = skeletons.map(skel =>
@@ -2753,6 +2810,7 @@ export class TriGeometryRes extends BlueAsyncRes
       });
       return record;
     });
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -2810,7 +2868,15 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   _DoPrepare()
   {
-    return this._cmfData !== null || this._grannyFile !== null;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::DoPrepare");
+    try
+    {
+      return this._cmfData !== null || this._grannyFile !== null;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2832,17 +2898,25 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   PrepareFromGrannyRes(resource)
   {
-    const source = resource.GetGrannyFile();
-    if (source === null) return;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::PrepareFromGrannyRes");
+    try
+    {
+      const source = resource.GetGrannyFile();
+      if (source === null) return;
 
-    const data = TriGeometryRes.canonicalMorphSource(source);
-    this._useCMF = true;
-    this.SetupMeshes__CmfData(data);
-    this.SetupSkeletons__CmfData(data);
+      const data = TriGeometryRes.canonicalMorphSource(source);
+      this._useCMF = true;
+      this.SetupMeshes__CmfData(data);
+      this.SetupSkeletons__CmfData(data);
 
-    this._sourceGranny = resource;
-    this._SetPrepared(true);
-    this._SetGood(true);
+      this._sourceGranny = resource;
+      this._SetPrepared(true);
+      this._SetGood(true);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

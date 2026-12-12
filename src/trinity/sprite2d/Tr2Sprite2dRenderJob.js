@@ -8,6 +8,8 @@ import { type } from "#schema";
 import { ITr2SpriteObject } from "./ITr2SpriteObject.js";
 import { Tr2SpriteObjectPickState } from "../generated/sprite2d/enums.js";
 import { Tr2SpriteObjectBase } from "./Tr2SpriteObjectBase.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /** A Sprite2D leaf that executes an authored render job. */
 @be.define({
@@ -33,10 +35,12 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
 
   GatherSprites(renderer)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dRenderJob::GatherSprites");
     if (this.renderJob && this.display)
     {
       renderer.RunJob(this.renderJob);
     }
+    TelemetryZone.end(zone);
   }
 
   /**

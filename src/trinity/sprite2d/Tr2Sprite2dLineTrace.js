@@ -16,6 +16,8 @@ import { mat4 } from "#math/mat4";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /**
  * Carbon nested struct `Tr2Sprite2dLineTrace::DrawCall` (Tr2Sprite2dLineTrace.h:119-125).
@@ -222,132 +224,140 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    */
   GatherSprites(renderer)
   {
-    if (!this.display || this.vertices.length === 0 || this.end <= this.start || this.spriteEffect === Tr2SpriteObjectEffect.TR2_SFX_NONE)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dLineTrace::GatherSprites");
+    try
     {
-      if (this._renderVertices.length !== 0) this._ClearVertices();
-      return;
-    }
-
-    if (this.isDirty)
-    {
-      this._ClearVertices();
-      if (this.vertices.length < 2) return;
-      if (!this._ValidateAndSetTextures(renderer)) return;
-
-      renderer.SetSpriteEffect(this.spriteEffect);
-      renderer.SetTileMode(Tr2Sprite2dTextureSettings.S2D_TS_TILE_X | Tr2Sprite2dTextureSettings.S2D_TS_TILE_Y);
-      this._SetRegularRenderState(renderer);
-
-      this._drawCalls.push({ vertexOffset: 0, indexOffset: 0, vertexCount: 0, indexCount: 0 });
-
-      // Walk state (cpp:80-97).
-      this._length = this._CalcLength();
-      let lastRelativeLength = 0;
-      let length = 0;
-      let hasReachedStart = this.start === 0;
-      let hasReachedEnd = false;
-      // Carbon locals: vec2_1 = fromPos, vec4_1 = fromColor.
-      const { vec2_1, vec4_1 } = Tr2Sprite2dLineTrace.scratch;
-      vec2.copy(vec2_1, this.vertices[0].position);
-      vec4.copy(vec4_1, this.vertices[0].color);
-      let prevCapAngle = 0;
-      let end = this.end;
-      if (end > this.start + 1) end = this.start + 1;
-
-      let it = 1;
-      while (!hasReachedEnd)
+      if (!this.display || this.vertices.length === 0 || this.end <= this.start || this.spriteEffect === Tr2SpriteObjectEffect.TR2_SFX_NONE)
       {
-        const toPos = this.vertices[it].position;
-        const toColor = this.vertices[it].color;
+        if (this._renderVertices.length !== 0) this._ClearVertices();
+        return;
+      }
 
-        // Accumulate the segment length (cpp:105-108).
-        let d = [toPos[0] - vec2_1[0], toPos[1] - vec2_1[1]];
-        const curLength = Tr2Sprite2dLineTrace.length(d);
-        length += curLength;
-        const relativeLength = length / this._length;
+      if (this.isDirty)
+      {
+        this._ClearVertices();
+        if (this.vertices.length < 2) return;
+        if (!this._ValidateAndSetTextures(renderer)) return;
 
-        // Trim the segment start where the trace starts inside it (cpp:110-126).
-        let adjustedFromPos, adjustedFromColor;
-        if (!hasReachedStart && relativeLength > this.start)
-        {
-          const linePortionOfTotal = curLength / this._length;
-          const portionOfLineToRender = (this.start - lastRelativeLength) / linePortionOfTotal;
-          adjustedFromPos = Tr2Sprite2dLineTrace.mix(vec2_1, toPos, portionOfLineToRender, 2);
-          adjustedFromColor = Tr2Sprite2dLineTrace.mix(vec4_1, toColor, portionOfLineToRender, 4);
-          hasReachedStart = true;
-        }
-        else
-        {
-          adjustedFromPos = [vec2_1[0], vec2_1[1]];
-          adjustedFromColor = [vec4_1[0], vec4_1[1], vec4_1[2], vec4_1[3]];
-        }
+        renderer.SetSpriteEffect(this.spriteEffect);
+        renderer.SetTileMode(Tr2Sprite2dTextureSettings.S2D_TS_TILE_X | Tr2Sprite2dTextureSettings.S2D_TS_TILE_Y);
+        this._SetRegularRenderState(renderer);
 
-        // Emit the segment, trimmed at the end or with the joint toward the next one (cpp:128-165).
-        if (hasReachedStart)
+        this._drawCalls.push({ vertexOffset: 0, indexOffset: 0, vertexCount: 0, indexCount: 0 });
+
+        // Walk state (cpp:80-97).
+        this._length = this._CalcLength();
+        let lastRelativeLength = 0;
+        let length = 0;
+        let hasReachedStart = this.start === 0;
+        let hasReachedEnd = false;
+        // Carbon locals: vec2_1 = fromPos, vec4_1 = fromColor.
+        const { vec2_1, vec4_1 } = Tr2Sprite2dLineTrace.scratch;
+        vec2.copy(vec2_1, this.vertices[0].position);
+        vec4.copy(vec4_1, this.vertices[0].color);
+        let prevCapAngle = 0;
+        let end = this.end;
+        if (end > this.start + 1) end = this.start + 1;
+
+        let it = 1;
+        while (!hasReachedEnd)
         {
-          if (relativeLength > end)
+          const toPos = this.vertices[it].position;
+          const toColor = this.vertices[it].color;
+
+          // Accumulate the segment length (cpp:105-108).
+          let d = [toPos[0] - vec2_1[0], toPos[1] - vec2_1[1]];
+          const curLength = Tr2Sprite2dLineTrace.length(d);
+          length += curLength;
+          const relativeLength = length / this._length;
+
+          // Trim the segment start where the trace starts inside it (cpp:110-126).
+          let adjustedFromPos, adjustedFromColor;
+          if (!hasReachedStart && relativeLength > this.start)
           {
             const linePortionOfTotal = curLength / this._length;
-            const portionOfLineToRender = (this.end - lastRelativeLength) / linePortionOfTotal; // Carbon bug, CE-153: m_end, not end (cpp:134)
-            const adjustedToPos = Tr2Sprite2dLineTrace.mix(vec2_1, toPos, portionOfLineToRender, 2);
-            const adjustedToColor = Tr2Sprite2dLineTrace.mix(vec4_1, toColor, portionOfLineToRender, 4);
-            this._AddSegment(renderer, adjustedFromPos, adjustedFromColor, prevCapAngle, adjustedToPos, adjustedToColor, 0);
-            hasReachedEnd = true;
+            const portionOfLineToRender = (this.start - lastRelativeLength) / linePortionOfTotal;
+            adjustedFromPos = Tr2Sprite2dLineTrace.mix(vec2_1, toPos, portionOfLineToRender, 2);
+            adjustedFromColor = Tr2Sprite2dLineTrace.mix(vec4_1, toColor, portionOfLineToRender, 4);
+            hasReachedStart = true;
           }
           else
           {
-            let capAngleTo = 0;
-            if (this.lineWidth > 1)
-            {
-              let nextIt = it + 1;
-              if (nextIt === this.vertices.length && this.isLoop) nextIt = 0;
-
-              if (nextIt !== this.vertices.length)
-              {
-                const toPos2 = this.vertices[nextIt].position;
-                let d2 = [toPos2[0] - toPos[0], toPos2[1] - toPos[1]];
-                d = Tr2Sprite2dLineTrace.normalize(d);
-                d2 = Tr2Sprite2dLineTrace.normalize(d2);
-                capAngleTo = Math.atan2(d2[1], d2[0]) - Math.atan2(d[1], d[0]);
-              }
-            }
-            this._AddSegment(renderer, adjustedFromPos, adjustedFromColor, prevCapAngle, toPos, toColor, capAngleTo);
-            prevCapAngle = capAngleTo;
+            adjustedFromPos = [vec2_1[0], vec2_1[1]];
+            adjustedFromColor = [vec4_1[0], vec4_1[1], vec4_1[2], vec4_1[3]];
           }
+
+          // Emit the segment, trimmed at the end or with the joint toward the next one (cpp:128-165).
+          if (hasReachedStart)
+          {
+            if (relativeLength > end)
+            {
+              const linePortionOfTotal = curLength / this._length;
+              const portionOfLineToRender = (this.end - lastRelativeLength) / linePortionOfTotal; // Carbon bug, CE-153: m_end, not end (cpp:134)
+              const adjustedToPos = Tr2Sprite2dLineTrace.mix(vec2_1, toPos, portionOfLineToRender, 2);
+              const adjustedToColor = Tr2Sprite2dLineTrace.mix(vec4_1, toColor, portionOfLineToRender, 4);
+              this._AddSegment(renderer, adjustedFromPos, adjustedFromColor, prevCapAngle, adjustedToPos, adjustedToColor, 0);
+              hasReachedEnd = true;
+            }
+            else
+            {
+              let capAngleTo = 0;
+              if (this.lineWidth > 1)
+              {
+                let nextIt = it + 1;
+                if (nextIt === this.vertices.length && this.isLoop) nextIt = 0;
+
+                if (nextIt !== this.vertices.length)
+                {
+                  const toPos2 = this.vertices[nextIt].position;
+                  let d2 = [toPos2[0] - toPos[0], toPos2[1] - toPos[1]];
+                  d = Tr2Sprite2dLineTrace.normalize(d);
+                  d2 = Tr2Sprite2dLineTrace.normalize(d2);
+                  capAngleTo = Math.atan2(d2[1], d2[0]) - Math.atan2(d[1], d[0]);
+                }
+              }
+              this._AddSegment(renderer, adjustedFromPos, adjustedFromColor, prevCapAngle, toPos, toColor, capAngleTo);
+              prevCapAngle = capAngleTo;
+            }
+          }
+
+          // Advance, wrapping when looping (cpp:167-182).
+          ++it;
+          if (it === this.vertices.length)
+          {
+            if (this.isLoop) it = 0;
+            else hasReachedEnd = true;
+          }
+
+          vec2.copy(vec2_1, toPos);
+          vec4.copy(vec4_1, toColor);
+          lastRelativeLength = relativeLength;
         }
 
-        // Advance, wrapping when looping (cpp:167-182).
-        ++it;
-        if (it === this.vertices.length)
-        {
-          if (this.isLoop) it = 0;
-          else hasReachedEnd = true;
-        }
-
-        vec2.copy(vec2_1, toPos);
-        vec4.copy(vec4_1, toColor);
-        lastRelativeLength = relativeLength;
+        // Close the last draw call (cpp:188-191).
+        const last = this._drawCalls.at(-1);
+        last.vertexCount = (this._renderVertices.length - last.vertexOffset) & 0xffff;
+        last.indexCount = (this._renderIndices.length - last.indexOffset) & 0xffff;
+        this.isDirty = false;
       }
 
-      // Close the last draw call (cpp:188-191).
-      const last = this._drawCalls.at(-1);
-      last.vertexCount = (this._renderVertices.length - last.vertexOffset) & 0xffff;
-      last.indexCount = (this._renderIndices.length - last.indexOffset) & 0xffff;
-      this.isDirty = false;
+      // Submit every draw call under the translation (cpp:194-202).
+      renderer.PushTranslation([this.displayX, this.displayY]);
+      this._SetValidatedTextures(renderer);
+      for (const dc of this._drawCalls)
+      {
+        renderer.RenderTriangleVerts(
+          this._renderVertices.slice(dc.vertexOffset, dc.vertexOffset + dc.vertexCount),
+          dc.vertexCount,
+          this._renderIndices.slice(dc.indexOffset, dc.indexOffset + dc.indexCount),
+          dc.indexCount);
+      }
+      renderer.PopTranslation();
     }
-
-    // Submit every draw call under the translation (cpp:194-202).
-    renderer.PushTranslation([this.displayX, this.displayY]);
-    this._SetValidatedTextures(renderer);
-    for (const dc of this._drawCalls)
+    finally
     {
-      renderer.RenderTriangleVerts(
-        this._renderVertices.slice(dc.vertexOffset, dc.vertexOffset + dc.vertexCount),
-        dc.vertexCount,
-        this._renderIndices.slice(dc.indexOffset, dc.indexOffset + dc.indexCount),
-        dc.indexCount);
+      TelemetryZone.end(zone);
     }
-    renderer.PopTranslation();
   }
 
   /**

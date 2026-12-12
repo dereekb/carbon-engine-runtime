@@ -37,6 +37,8 @@ import {
 } from "../resourceBoundary.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 // TriTextureRes.cpp:24: the memory textures hold, the sum of their `_memoryUse`.
 const textureResBytes = new CcpStaticStatisticsEntry("Trinity/textureResBytes", false, CcpStatisticsType_t.CST_MEMORY, "Size of memory occupied by textures.");
@@ -377,18 +379,26 @@ export class TriTextureRes extends BlueAsyncRes
    */
   _RasterizeProceduralTexture(rasterize)
   {
-    blueService.resMan._StartResourceLoad(this);
-    const bitmap = rasterize(this.GetPath());
-    if (!bitmap)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriTextureRes::RasterizeProceduralTexture");
+    try
     {
-      const error = new Error("Failed to parse " + this.GetPath() + " texture path");
-      error.code = "CJS_TEXTURE_PROCEDURAL_PATH_INVALID";
-      blueService.resMan._FailResourceLoad(this, error);
-      return;
+      blueService.resMan._StartResourceLoad(this);
+      const bitmap = rasterize(this.GetPath());
+      if (!bitmap)
+      {
+        const error = new Error("Failed to parse " + this.GetPath() + " texture path");
+        error.code = "CJS_TEXTURE_PROCEDURAL_PATH_INVALID";
+        blueService.resMan._FailResourceLoad(this, error);
+        return;
+      }
+      this.CreateFromHostBitmap(bitmap);
+      blueService.resMan._FinishResourceLoad(this);
+      this._NotifyRebuildCachedData();
     }
-    this.CreateFromHostBitmap(bitmap);
-    blueService.resMan._FinishResourceLoad(this);
-    this._NotifyRebuildCachedData();
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1220,7 +1230,15 @@ export class TriTextureRes extends BlueAsyncRes
    */
   _DoPrepare()
   {
-    return this.CreateFromHostBitmap(this.loadedBitmap);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriTextureRes::DoPrepare");
+    try
+    {
+      return this.CreateFromHostBitmap(this.loadedBitmap);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

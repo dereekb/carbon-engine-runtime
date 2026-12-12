@@ -11,6 +11,8 @@ import { Tr2SpriteObjectEffect } from "../generated/sprite2d/enums.js";
 import { Tr2Sprite2dD3DVertex } from "./Tr2Sprite2dD3DVertex.js";
 import { Tr2Sprite2dVertexBase } from "./Tr2Sprite2dVertexBase.js";
 import { Tr2SpriteObject } from "./Tr2SpriteObject.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /**
  * Element stride handed to `Tr2Sprite2dScene.PrepareTriangleVerts`. Carbon passes
@@ -300,164 +302,172 @@ export class Tr2Sprite2dArc extends Tr2SpriteObject
 
   GatherSprites(renderer)
   {
-    const effects = Tr2SpriteObjectEffect;
-
-    if (!this.display || this.spriteEffect === effects.TR2_SFX_NONE || this.radius === 0 || this.startAngle >= this.endAngle)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dArc::GatherSprites");
+    try
     {
-      if (this._renderVertices) this._ClearVertices();
-      return;
-    }
+      const effects = Tr2SpriteObjectEffect;
 
-    if (this.isDirty)
-    {
-      this._ClearVertices();
-
-      if (this.spriteEffect >= effects.TR2_SFX_ONE_TEXTURE)
+      if (!this.display || this.spriteEffect === effects.TR2_SFX_NONE || this.radius === 0 || this.startAngle >= this.endAngle)
       {
-        // Don't draw if no texture is set, or it is still loading (or failed).
-        const primaryGood = this.texturePrimary ? this.texturePrimary.IsGood() : false;
-        const needsSecondary = this.spriteEffect >= effects.TR2_SFX_TWO_TEXTURES;
-        const secondaryGood = needsSecondary && this.textureSecondary ? this.textureSecondary.IsGood() : false;
-        if (!primaryGood) return;
-        this.texturePrimary.Apply(renderer, 0);
-
-        if (this.spriteEffect >= effects.TR2_SFX_TWO_TEXTURES)
-        {
-          if (!secondaryGood) return;
-          this.textureSecondary.Apply(renderer, 1);
-        }
+        if (this._renderVertices) this._ClearVertices();
+        return;
       }
 
-      // Anti-aliased lines use a larger quad; the pixel shader turns the extra pixels into alpha.
-      const isAA = this.spriteEffect === effects.TR2_SFX_FILL_AA;
-      renderer.SetSpriteEffect(this.spriteEffect);
-      renderer.SetTileMode(0);
-
-      this._SetRegularRenderState(renderer);
-
-      this._renderVertexCapacity = this.GetVertexCount();
-      this._renderVertices = Array.from({ length: this._renderVertexCapacity }, () => new Tr2Sprite2dD3DVertex()); // alloc: Carbon CCP_MALLOC on the dirty path
-      this._renderVertexCount = 0;
-
-      let arcLength = (this.endAngle - this.startAngle) * this.radius;
-      let numSteps = stepCount(arcLength);
-      let stepSize = (this.endAngle - this.startAngle) / numSteps;
-      ++numSteps;
-
-      if (this.lineWidth > 0)
+      if (this.isDirty)
       {
-        const halfWidth = this.lineWidth * 0.5;
-        let outerRadius = this.radius + halfWidth;
-        let innerRadius = this.radius - halfWidth;
-        let pixelWidthInTexels = 0;
-        if (isAA)
+        this._ClearVertices();
+
+        if (this.spriteEffect >= effects.TR2_SFX_ONE_TEXTURE)
         {
-          innerRadius -= 2;
-          outerRadius += 2;
-          pixelWidthInTexels = 1 / (this.lineWidth + 4);
+          // Don't draw if no texture is set, or it is still loading (or failed).
+          const primaryGood = this.texturePrimary ? this.texturePrimary.IsGood() : false;
+          const needsSecondary = this.spriteEffect >= effects.TR2_SFX_TWO_TEXTURES;
+          const secondaryGood = needsSecondary && this.textureSecondary ? this.textureSecondary.IsGood() : false;
+          if (!primaryGood) return;
+          this.texturePrimary.Apply(renderer, 0);
+
+          if (this.spriteEffect >= effects.TR2_SFX_TWO_TEXTURES)
+          {
+            if (!secondaryGood) return;
+            this.textureSecondary.Apply(renderer, 1);
+          }
         }
 
-        const [v0, v1] = lineVerts;
-        clearTexCoords(v0);
-        clearTexCoords(v1);
+        // Anti-aliased lines use a larger quad; the pixel shader turns the extra pixels into alpha.
+        const isAA = this.spriteEffect === effects.TR2_SFX_FILL_AA;
+        renderer.SetSpriteEffect(this.spriteEffect);
+        renderer.SetTileMode(0);
 
-        let a = this.startAngle;
-        for (let i = 0; i < numSteps; ++i)
+        this._SetRegularRenderState(renderer);
+
+        this._renderVertexCapacity = this.GetVertexCount();
+        this._renderVertices = Array.from({ length: this._renderVertexCapacity }, () => new Tr2Sprite2dD3DVertex()); // alloc: Carbon CCP_MALLOC on the dirty path
+        this._renderVertexCount = 0;
+
+        let arcLength = (this.endAngle - this.startAngle) * this.radius;
+        let numSteps = stepCount(arcLength);
+        let stepSize = (this.endAngle - this.startAngle) / numSteps;
+        ++numSteps;
+
+        if (this.lineWidth > 0)
         {
-          vec3.set(v0.position, Math.cos(a) * outerRadius + this.displayX, Math.sin(a) * outerRadius + this.displayY, this.depth);
-          vec4.copy(v0.color, this.lineColor);
+          const halfWidth = this.lineWidth * 0.5;
+          let outerRadius = this.radius + halfWidth;
+          let innerRadius = this.radius - halfWidth;
+          let pixelWidthInTexels = 0;
+          if (isAA)
+          {
+            innerRadius -= 2;
+            outerRadius += 2;
+            pixelWidthInTexels = 1 / (this.lineWidth + 4);
+          }
 
-          vec3.set(v1.position, Math.cos(a) * innerRadius + this.displayX, Math.sin(a) * innerRadius + this.displayY, this.depth);
-          vec4.copy(v1.color, this.lineColor);
+          const [v0, v1] = lineVerts;
+          clearTexCoords(v0);
+          clearTexCoords(v1);
+
+          let a = this.startAngle;
+          for (let i = 0; i < numSteps; ++i)
+          {
+            vec3.set(v0.position, Math.cos(a) * outerRadius + this.displayX, Math.sin(a) * outerRadius + this.displayY, this.depth);
+            vec4.copy(v0.color, this.lineColor);
+
+            vec3.set(v1.position, Math.cos(a) * innerRadius + this.displayX, Math.sin(a) * innerRadius + this.displayY, this.depth);
+            vec4.copy(v1.color, this.lineColor);
+
+            if (isAA)
+            {
+              vec2.set(v0.texCoord[1], 1 + pixelWidthInTexels, this.lineWidth);
+              vec2.set(v1.texCoord[1], -pixelWidthInTexels, this.lineWidth);
+            }
+
+            lineDestination[0] = this._renderVertices[this._renderVertexCount];
+            lineDestination[1] = this._renderVertices[this._renderVertexCount + 1];
+            renderer.PrepareTriangleVerts(lineDestination, lineVerts, vertexBaseStride, 2);
+
+            if (i < numSteps - 1)
+            {
+              const n = this._renderVertexCount;
+              pushTriangle(this._renderIndices, 0 + n, 1 + n, 2 + n);
+              pushTriangle(this._renderIndices, 2 + n, 3 + n, 1 + n);
+            }
+
+            this._renderVertexCount += 2;
+            a += stepSize;
+          }
+
+          lineDestination[0] = lineDestination[1] = null;
+        }
+
+        if (this.fill)
+        {
+          const halfWidth = this.lineWidth * 0.5;
+          let innerRadius = this.radius - halfWidth;
+
+          let startAngle = this.startAngle;
+          let endAngle = this.endAngle;
+
+          let pixelWidthInTexels = 0;
+          if (isAA)
+          {
+            innerRadius += 2;
+            pixelWidthInTexels = 1 / (innerRadius + 4);
+
+            const angleDelta = 0.5 / this.radius;
+            startAngle += angleDelta * 0.5;
+            endAngle -= angleDelta * 0.5;
+            arcLength = (endAngle - startAngle) * this.radius;
+            numSteps = stepCount(arcLength);
+            stepSize = (endAngle - startAngle) / numSteps;
+            ++numSteps;
+          }
+
+          let fillVertCount = 1 + numSteps;
+          if (isAA) fillVertCount += 8;
+          const verts = Array.from({ length: fillVertCount }, () => new Tr2Sprite2dVertexBase()); // alloc: Carbon CCP_MALLOC on the dirty path
+
+          const centerPointIx = this._renderVertexCount;
+          let current = 0;
+
+          // Centre point.
+          const center = verts[current++];
+          vec3.set(center.position, this.displayX, this.displayY, this.depth);
+          vec4.copy(center.color, this.color);
+          if (isAA) vec2.set(center.texCoord[1], 0, this.radius - halfWidth);
+          this._renderVertexCount += 1;
 
           if (isAA)
           {
-            vec2.set(v0.texCoord[1], 1 + pixelWidthInTexels, this.lineWidth);
-            vec2.set(v1.texCoord[1], -pixelWidthInTexels, this.lineWidth);
+            current = prepareEdgeQuad(this, verts, current, this.startAngle, innerRadius);
+            current = prepareEdgeQuad(this, verts, current, this.endAngle, innerRadius);
           }
 
-          lineDestination[0] = this._renderVertices[this._renderVertexCount];
-          lineDestination[1] = this._renderVertices[this._renderVertexCount + 1];
-          renderer.PrepareTriangleVerts(lineDestination, lineVerts, vertexBaseStride, 2);
-
-          if (i < numSteps - 1)
+          let a = startAngle;
+          for (let i = 0; i < numSteps; ++i)
           {
-            const n = this._renderVertexCount;
-            pushTriangle(this._renderIndices, 0 + n, 1 + n, 2 + n);
-            pushTriangle(this._renderIndices, 2 + n, 3 + n, 1 + n);
+            const v = verts[current++];
+            vec3.set(v.position, Math.cos(a) * innerRadius + this.displayX, Math.sin(a) * innerRadius + this.displayY, this.depth);
+            vec4.copy(v.color, this.color);
+            if (isAA) vec2.set(v.texCoord[1], 1 + pixelWidthInTexels, this.radius - halfWidth);
+
+            if (i > 0) pushTriangle(this._renderIndices, -1 + this._renderVertexCount, 0 + this._renderVertexCount, centerPointIx);
+
+            this._renderVertexCount += 1;
+            a += stepSize;
           }
 
-          this._renderVertexCount += 2;
-          a += stepSize;
+          renderer.PrepareTriangleVerts(this._renderVertices.slice(centerPointIx), verts, vertexBaseStride, fillVertCount); // alloc: dirty-path view standing in for m_renderVertices + centerPointIx
         }
 
-        lineDestination[0] = lineDestination[1] = null;
+        this.isDirty = false;
       }
 
-      if (this.fill)
-      {
-        const halfWidth = this.lineWidth * 0.5;
-        let innerRadius = this.radius - halfWidth;
-
-        let startAngle = this.startAngle;
-        let endAngle = this.endAngle;
-
-        let pixelWidthInTexels = 0;
-        if (isAA)
-        {
-          innerRadius += 2;
-          pixelWidthInTexels = 1 / (innerRadius + 4);
-
-          const angleDelta = 0.5 / this.radius;
-          startAngle += angleDelta * 0.5;
-          endAngle -= angleDelta * 0.5;
-          arcLength = (endAngle - startAngle) * this.radius;
-          numSteps = stepCount(arcLength);
-          stepSize = (endAngle - startAngle) / numSteps;
-          ++numSteps;
-        }
-
-        let fillVertCount = 1 + numSteps;
-        if (isAA) fillVertCount += 8;
-        const verts = Array.from({ length: fillVertCount }, () => new Tr2Sprite2dVertexBase()); // alloc: Carbon CCP_MALLOC on the dirty path
-
-        const centerPointIx = this._renderVertexCount;
-        let current = 0;
-
-        // Centre point.
-        const center = verts[current++];
-        vec3.set(center.position, this.displayX, this.displayY, this.depth);
-        vec4.copy(center.color, this.color);
-        if (isAA) vec2.set(center.texCoord[1], 0, this.radius - halfWidth);
-        this._renderVertexCount += 1;
-
-        if (isAA)
-        {
-          current = prepareEdgeQuad(this, verts, current, this.startAngle, innerRadius);
-          current = prepareEdgeQuad(this, verts, current, this.endAngle, innerRadius);
-        }
-
-        let a = startAngle;
-        for (let i = 0; i < numSteps; ++i)
-        {
-          const v = verts[current++];
-          vec3.set(v.position, Math.cos(a) * innerRadius + this.displayX, Math.sin(a) * innerRadius + this.displayY, this.depth);
-          vec4.copy(v.color, this.color);
-          if (isAA) vec2.set(v.texCoord[1], 1 + pixelWidthInTexels, this.radius - halfWidth);
-
-          if (i > 0) pushTriangle(this._renderIndices, -1 + this._renderVertexCount, 0 + this._renderVertexCount, centerPointIx);
-
-          this._renderVertexCount += 1;
-          a += stepSize;
-        }
-
-        renderer.PrepareTriangleVerts(this._renderVertices.slice(centerPointIx), verts, vertexBaseStride, fillVertCount); // alloc: dirty-path view standing in for m_renderVertices + centerPointIx
-      }
-
-      this.isDirty = false;
+      renderer.RenderTriangleVerts(this._renderVertices, this._renderVertexCount, this._renderIndices, this._renderIndices.length & 0xFFFF);
     }
-
-    renderer.RenderTriangleVerts(this._renderVertices, this._renderVertexCount, this._renderIndices, this._renderIndices.length & 0xFFFF);
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

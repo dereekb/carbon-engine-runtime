@@ -12,6 +12,8 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2
 import { Tr2Sprite2dD3DVertex } from "../sprite2d/Tr2Sprite2dD3DVertex.js";
 import { Tr2SpriteObjectEffect } from "../generated/sprite2d/enums.js";
 import { type } from "#schema";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /** Accumulates cursor position, vertical metrics, spacing, limits, and decoration bounds while measuring laid-out text. */
 @be.define({
@@ -295,86 +297,94 @@ export class Tr2FontMeasurer extends IRoot
    */
   AddText(text)
   {
-    // Carbon's font manager exists from InitializeTrinity on (trinity.cpp:290).
-    if (trinity.fontManager === null) throw new Error("Tr2FontMeasurer.AddText: there is no font manager; call trinity.Initialize first.");
-    // Resolve the face once per font and size, falling back when it does not work.
-    let font = this._font || TR2_FONT_FALLBACK;
-    while (!this._currentFace)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::AddText");
+    try
     {
-      this._currentFace = trinity.fontManager.GetFaceID(font);
-
-      if (trinity.fontManager.LookupFace(this._currentFace) === null)
+      // Carbon's font manager exists from InitializeTrinity on (trinity.cpp:290).
+      if (trinity.fontManager === null) throw new Error("Tr2FontMeasurer.AddText: there is no font manager; call trinity.Initialize first.");
+      // Resolve the face once per font and size, falling back when it does not work.
+      let font = this._font || TR2_FONT_FALLBACK;
+      while (!this._currentFace)
       {
-        if (font === TR2_FONT_FALLBACK)
+        this._currentFace = trinity.fontManager.GetFaceID(font);
+
+        if (trinity.fontManager.LookupFace(this._currentFace) === null)
         {
-          console.error(`Tr2FontMeasurer.AddText: fallback font ${font} not found - check your installation`);
-          this._currentFace = 0;
-          return 0;
-        }
-
-        console.error(`Tr2FontMeasurer.AddText: font ${font} not found`);
-        font = TR2_FONT_FALLBACK;
-        this._currentFace = 0;
-        continue;
-      }
-
-      const metrics = trinity.fontManager.LookupMetricsFromScript(this._currentFace, this._fontSize, this._fontSize);
-      if (metrics[0] > this.ascender) this.ascender = metrics[0];
-      this._currentAscender = metrics[0];
-      if (metrics[1] < this.descender) this.descender = metrics[1];
-      this._currentDescender = metrics[1];
-    }
-    const face = this._currentFace;
-
-    const segment = { prevCursorX: this.cursorX, bitmaps: [], color: this._color, underline: this.underline,
-      underlinePosition: -Math.max(1, Math.round(this._fontSize / 10)), underlineThickness: Math.max(1, Math.round(this._fontSize / 14)) };
-    this._renderData.push(segment);
-
-    for (const character of text)
-    {
-      const code = character.codePointAt(0);
-      if (code === 0) break;
-
-      // Carbon tests `if( glyphIndex )` on FTC_CMapCache_Lookup, which returns 0
-      // for a missing glyph; LookupGlyphIndex adds -1 for an unusable face.
-      let bitmap = null;
-      let glyphIndex = trinity.fontManager.LookupGlyphIndex(face, code);
-      if (glyphIndex > 0) bitmap = this._LookupSBit(face, this._fontSize, glyphIndex);
-
-      if (!bitmap)
-      {
-        // Set up the fallback once, for the measurer's lifetime (CE-167).
-        if (!this._fallbackFace)
-        {
-          this._fallbackFace = trinity.fontManager.GetFaceID(TR2_FONT_FALLBACK);
-          if (trinity.fontManager.LookupFace(this._fallbackFace) === null)
+          if (font === TR2_FONT_FALLBACK)
           {
-            console.error(`Tr2FontMeasurer.AddText: fallback font ${TR2_FONT_FALLBACK} not found - check your installation`);
-            break;
+            console.error(`Tr2FontMeasurer.AddText: fallback font ${font} not found - check your installation`);
+            this._currentFace = 0;
+            return 0;
           }
-          this._fallbackFontSize = this._fontSize;
+
+          console.error(`Tr2FontMeasurer.AddText: font ${font} not found`);
+          font = TR2_FONT_FALLBACK;
+          this._currentFace = 0;
+          continue;
         }
 
-        glyphIndex = trinity.fontManager.LookupGlyphIndex(this._fallbackFace, code);
-        if (glyphIndex > 0) bitmap = this._LookupSBit(this._fallbackFace, this._fallbackFontSize, glyphIndex);
+        const metrics = trinity.fontManager.LookupMetricsFromScript(this._currentFace, this._fontSize, this._fontSize);
+        if (metrics[0] > this.ascender) this.ascender = metrics[0];
+        this._currentAscender = metrics[0];
+        if (metrics[1] < this.descender) this.descender = metrics[1];
+        this._currentDescender = metrics[1];
       }
+      const face = this._currentFace;
 
-      if (!bitmap)
+      const segment = { prevCursorX: this.cursorX, bitmaps: [], color: this._color, underline: this.underline,
+        underlinePosition: -Math.max(1, Math.round(this._fontSize / 10)), underlineThickness: Math.max(1, Math.round(this._fontSize / 14)) };
+      this._renderData.push(segment);
+
+      for (const character of text)
       {
-        glyphIndex = trinity.fontManager.LookupGlyphIndex(this._fallbackFace, 0x25a1);
-        if (glyphIndex > 0) bitmap = this._LookupSBit(this._fallbackFace, this._fallbackFontSize, glyphIndex);
+        const code = character.codePointAt(0);
+        if (code === 0) break;
+
+        // Carbon tests `if( glyphIndex )` on FTC_CMapCache_Lookup, which returns 0
+        // for a missing glyph; LookupGlyphIndex adds -1 for an unusable face.
+        let bitmap = null;
+        let glyphIndex = trinity.fontManager.LookupGlyphIndex(face, code);
+        if (glyphIndex > 0) bitmap = this._LookupSBit(face, this._fontSize, glyphIndex);
+
+        if (!bitmap)
+        {
+          // Set up the fallback once, for the measurer's lifetime (CE-167).
+          if (!this._fallbackFace)
+          {
+            this._fallbackFace = trinity.fontManager.GetFaceID(TR2_FONT_FALLBACK);
+            if (trinity.fontManager.LookupFace(this._fallbackFace) === null)
+            {
+              console.error(`Tr2FontMeasurer.AddText: fallback font ${TR2_FONT_FALLBACK} not found - check your installation`);
+              break;
+            }
+            this._fallbackFontSize = this._fontSize;
+          }
+
+          glyphIndex = trinity.fontManager.LookupGlyphIndex(this._fallbackFace, code);
+          if (glyphIndex > 0) bitmap = this._LookupSBit(this._fallbackFace, this._fallbackFontSize, glyphIndex);
+        }
+
+        if (!bitmap)
+        {
+          glyphIndex = trinity.fontManager.LookupGlyphIndex(this._fallbackFace, 0x25a1);
+          if (glyphIndex > 0) bitmap = this._LookupSBit(this._fallbackFace, this._fallbackFontSize, glyphIndex);
+        }
+
+        if (!bitmap) break;
+
+        const next = this.cursorX + bitmap.GetXAdvance() + this.letterSpace;
+        if (this.limit && next > this.limit) break;
+        bitmap.x = this.cursorX; bitmap.y = this.cursorY;
+        segment.bitmaps.push(bitmap);
+        this.cursorX = next;
       }
 
-      if (!bitmap) break;
-
-      const next = this.cursorX + bitmap.GetXAdvance() + this.letterSpace;
-      if (this.limit && next > this.limit) break;
-      bitmap.x = this.cursorX; bitmap.y = this.cursorY;
-      segment.bitmaps.push(bitmap);
-      this.cursorX = next;
+      return segment.bitmaps.length;
     }
-
-    return segment.bitmaps.length;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -407,6 +417,7 @@ export class Tr2FontMeasurer extends IRoot
    */
   CommitText(shiftX, shiftY)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::CommitText");
     for (const segment of this._renderData)
     {
       for (const bitmap of segment.bitmaps) { bitmap.x += shiftX; bitmap.y += shiftY; }
@@ -416,6 +427,7 @@ export class Tr2FontMeasurer extends IRoot
     this._renderData.length = 0;
     this.ascender = this._currentAscender; this.descender = this._currentDescender;
     this._NotifyListenersOfChange();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -425,8 +437,10 @@ export class Tr2FontMeasurer extends IRoot
    */
   CancelLastText()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::CancelLastText");
     const segment = this._renderData.pop();
     if (segment) this.cursorX = segment.prevCursorX;
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -456,11 +470,13 @@ export class Tr2FontMeasurer extends IRoot
    */
   Reset()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::Reset");
     this.ClearSprites();
     this.cursorX = this.cursorY = this.ascender = this.descender = 0;
     this._currentFace = 0;
     this._renderData.length = this._committedRenderData.length = 0;
     this._NotifyListenersOfChange();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -511,10 +527,18 @@ export class Tr2FontMeasurer extends IRoot
 
   GetVertexCount()
   {
-    if (this._vertices) return this._vertices.length;
-    let count = 0;
-    for (const segment of this._committedRenderData) count += segment.bitmaps.length + (segment.underline ? 1 : 0);
-    return count * 4;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::GetVertexCount");
+    try
+    {
+      if (this._vertices) return this._vertices.length;
+      let count = 0;
+      for (const segment of this._committedRenderData) count += segment.bitmaps.length + (segment.underline ? 1 : 0);
+      return count * 4;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -562,6 +586,7 @@ export class Tr2FontMeasurer extends IRoot
 
   _DrawToBuffer(width, height, buffer, pitch)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::DrawToBuffer");
     trinity.fontManager.ClearBuffer(buffer, width, height, pitch);
     const bytes = new Uint8Array(buffer.buffer ?? buffer, buffer.byteOffset ?? 0, buffer.byteLength); // alloc: byte view of caller-owned bitmap storage; does not copy pixels
     const output = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -590,6 +615,7 @@ export class Tr2FontMeasurer extends IRoot
           bitmap.sbit.xadvance, segment.underlineThickness, segment.color);
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -599,8 +625,16 @@ export class Tr2FontMeasurer extends IRoot
    */
   DrawToHostBitmap(bitmap)
   {
-    if (!bitmap || !bitmap.IsValid() || GetBytesPerPixel(bitmap.GetFormat()) !== 4) return;
-    this._DrawToBuffer(bitmap.GetWidth(), bitmap.GetHeight(), bitmap.GetRawData(), bitmap.GetPitch());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::DrawToHostBitmap");
+    try
+    {
+      if (!bitmap || !bitmap.IsValid() || GetBytesPerPixel(bitmap.GetFormat()) !== 4) return;
+      this._DrawToBuffer(bitmap.GetWidth(), bitmap.GetHeight(), bitmap.GetRawData(), bitmap.GetPitch());
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -610,14 +644,22 @@ export class Tr2FontMeasurer extends IRoot
    */
   DrawToTexture(resource)
   {
-    if (!resource) return;
-    const texture = resource.GetTexture();
-    if (!texture || !texture.IsValid() || GetBytesPerPixel(texture.GetFormat()) !== 4) return;
-    const context = Tr2RenderContext_GetMainThreadRenderContext();
-    const mapping = texture.MapForWriting(Tr2TextureSubresource.create__MipLevel(0), context);
-    if (Failed(mapping.result)) return;
-    try { this._DrawToBuffer(resource.GetWidth(), resource.GetHeight(), mapping.data, mapping.pitch); }
-    finally { texture.UnmapForWriting(context); }
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::DrawToTexture");
+    try
+    {
+      if (!resource) return;
+      const texture = resource.GetTexture();
+      if (!texture || !texture.IsValid() || GetBytesPerPixel(texture.GetFormat()) !== 4) return;
+      const context = Tr2RenderContext_GetMainThreadRenderContext();
+      const mapping = texture.MapForWriting(Tr2TextureSubresource.create__MipLevel(0), context);
+      if (Failed(mapping.result)) return;
+      try { this._DrawToBuffer(resource.GetWidth(), resource.GetHeight(), mapping.data, mapping.pitch); }
+      finally { texture.UnmapForWriting(context); }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -627,11 +669,19 @@ export class Tr2FontMeasurer extends IRoot
    */
   DrawToAtlasTexture(texture)
   {
-    if (!texture) return;
-    const mapping = texture.LockBuffer();
-    if (!mapping) return;
-    try { this._DrawToBuffer(texture.GetWidth(), texture.GetHeight(), mapping.data, mapping.pitch); }
-    finally { texture.UnlockBuffer(); }
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::DrawToAtlasTexture");
+    try
+    {
+      if (!texture) return;
+      const mapping = texture.LockBuffer();
+      if (!mapping) return;
+      try { this._DrawToBuffer(texture.GetWidth(), texture.GetHeight(), mapping.data, mapping.pitch); }
+      finally { texture.UnlockBuffer(); }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /** @carbon */
@@ -1021,6 +1071,7 @@ export class Tr2FontMeasurer extends IRoot
 
   PrepareSprites(renderer, translation, color, sfx, blendMode, target, glowBrightness, dropShadow, shadowOffset, shadowColor, shadowSfx)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::PrepareSprites");
     this._vertices = [];
     this._indices = [];
     this._drawCalls.length = 0;
@@ -1104,6 +1155,7 @@ export class Tr2FontMeasurer extends IRoot
     if (dropShadow) addSprites(shadowOffset, shadowColor, shadowSfx);
     addSprites([0, 0], color, sfx);
     finishRun();
+    TelemetryZone.end(zone);
   }
 
   /**
