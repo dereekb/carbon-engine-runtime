@@ -299,6 +299,9 @@ export class CcpTelemetry
    *
    * Carbon: CcpStartTelemetry( const CcpTelemetryConfig& )
    *
+   * Quirk (CcpTelemetry.cpp:564-598; Carbon known defect CE-323): only a started or pending start is refused, so a
+   * start before the next tick overwrites a requested stop, and the stopped event handlers never run.
+   *
    * @adapted there are no fibers to reset.
    * @param {CcpTelemetryConfig} config The capture's configuration.
    * @returns {boolean} Whether the request was taken.
@@ -321,6 +324,9 @@ export class CcpTelemetry
    * Requests the capture stop: it stops at the next tick (cpp:589-598).
    *
    * Carbon: CcpStopTelemetry
+   *
+   * Quirk (CcpTelemetry.cpp:564-598; Carbon known defect CE-323): the request is only recorded, so a start before
+   * the next tick replaces it and the stop never happens.
    *
    * @returns {void}
    */

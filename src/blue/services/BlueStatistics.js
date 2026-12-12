@@ -34,6 +34,9 @@ const s_timespans = new Map();
  * TelemetryEventHandler (cpp:214-239): when a capture stops, the zones scripts left open end, and the handler takes
  * itself out; the next start registers it again.
  *
+ * Quirk (CcpTelemetry.cpp:564-598; Carbon known defect CE-323): a start before the next tick replaces a requested
+ * stop, so this handler is not called, and the zones left open stay open.
+ *
  * @adapted Python's profiler, which a start installs while `isPythonCaptureEnabled`, has no counterpart.
  * @param {number} event A `CcpTelemetry.CcpTelemetryEvent` value.
  * @returns {void}
