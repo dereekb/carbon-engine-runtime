@@ -2,6 +2,8 @@ import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { transformSync } from "@babel/core";
+import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "../../npm/dist/blue/index.js";
 import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -30,15 +32,14 @@ be.define({ name: "TestBlueListItem", members: [
 class UnexposedItem extends Item {}
 meta.define(UnexposedItem, { name: "TestBlueListUnexposedItem" , interfaces: [ UnexposedItem ]});
 
-// This test class fixes the generic constructor arguments. Production generic
+// A specialization fixes its template's facts, as SliceList does. Production generic
 // dispatch and stored-list preservation need their explicit Copier integration;
 // these outer calls do not rely on unregistered null class names matching.
 class ItemList extends BlueList
 {
-  constructor()
-  {
-    super(Item, { className: "TestBlueListItem" });
-  }
+  _itemType = Item;
+
+  _className = "TestBlueListItem";
 }
 // Each BlueList_Impl instantiation is exposed by its own block: IRoot, the list, IList and ICopierCustomAssignment
 // (BlueListUtil.h:236-242). A JavaScript parent's table is not the specialization's, so it declares its own.
@@ -61,9 +62,32 @@ function MakeItem(value)
   return item;
 }
 
+const blueUrl = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
+const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
+const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
+
+/** Compiles decorated source as the build does (2023-11 decorators) and imports it. */
+function load(source)
+{
+  const header = `import { IRoot, BlueList } from ${JSON.stringify(blueUrl)};
+import { exposure as be } from ${JSON.stringify(beUrl)}; import { type } from ${JSON.stringify(schemaUrl)};\n`;
+  const code = transformSync(header + source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
+  return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+}
+
+// A list takes its item type, class name and flags from the member that holds it.
+const { ItemHolder } = await load(`
+  @be.define({ name: "TestBlueListHolder", inherit: [ IRoot ], chainTo: IRoot, members: [] })
+  export class ItemHolder extends IRoot
+  {
+    @type.list("TestBlueListItem")
+    items = new BlueList();
+  }
+`);
+
 function MakeList(items = [])
 {
-  const list = new BlueList(Item, { className: "TestBlueListItem" });
+  const list = new ItemHolder().items;
   for (const item of items) list.push(item);
   return list;
 }
