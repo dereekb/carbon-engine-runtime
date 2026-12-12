@@ -23,6 +23,8 @@ import { CjsStretchRuntime } from "./CjsStretchRuntime.js";
 import { sph3 } from "#math/sph3";
 import { Tr2Light } from "../../lights/Tr2Light.js";
 import { TriCurveSet } from "../../../curves/TriCurveSet.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 
 /**
@@ -207,7 +209,15 @@ export class EveStretch extends IEveFiringEffectElement
 
   UpdateSyncronous(context)
   {
-    return this.UpdateSynchronous(context);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveStretch::UpdateSyncronous");
+    try
+    {
+      return this.UpdateSynchronous(context);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

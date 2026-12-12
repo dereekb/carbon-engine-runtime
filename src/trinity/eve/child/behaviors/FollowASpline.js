@@ -17,6 +17,8 @@ import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TunnelGroupType } from "./enums.js";
 import { BLUELISTEVENT } from "#consts/blue";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const DIST = vec3.create();
@@ -244,120 +246,128 @@ export class FollowASpline extends IBehavior
 
   CalculateBehavior(agents, scratchData, _deltaTime, group, system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "FollowASpline::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    if (this._frameCounter >= this._framesBetweenUpdates)
-    {
-      this._frameCounter = 0;
-    }
-    else
-    {
-      this._frameCounter++;
-    }
-
-    const forceVectors = this._returnForces;
-    forceVectors.length = 0;
-
-    if (this._frameCounter === 0)
-    {
-      if (this.shouldReassignTunnelIDs)
+      if (!this.enabled)
       {
-        this._ReassignTunnelIDsAndAddSystemTunnels(system);
-        group.InitializeGeometryResource(); // reset all agents
-        return forceVectors;
+        return NO_FORCES;
       }
 
-      this._targetPointVector.length = 0;
-
-      let pullCount = 0;
-      for (let c = 0; c < agents.length; c++)
+      if (this._frameCounter >= this._framesBetweenUpdates)
       {
-        const drone = agents[c];
-        const data = scratchData?.[c];
-        if (!data)
+        this._frameCounter = 0;
+      }
+      else
+      {
+        this._frameCounter++;
+      }
+
+      const forceVectors = this._returnForces;
+      forceVectors.length = 0;
+
+      if (this._frameCounter === 0)
+      {
+        if (this.shouldReassignTunnelIDs)
         {
-          continue;
+          this._ReassignTunnelIDsAndAddSystemTunnels(system);
+          group.InitializeGeometryResource(); // reset all agents
+          return forceVectors;
         }
 
-        vec3.set(this._desiredVector, 0, 0, 0);
-        let rampingForce = 1;
+        this._targetPointVector.length = 0;
 
-        if (data.tunnelLock === -1)
+        let pullCount = 0;
+        for (let c = 0; c < agents.length; c++)
         {
-          rampingForce = this._ProcessTunnelEntrances(drone, this.privateTunnels, data);
-        }
-
-        // tunnelLock can change in ProcessTunnelEntrances so if->else is not
-        // equivalent
-        if (data.tunnelLock !== -1)
-        {
-          if (this._ProcessAssignedTunnel(drone, this.privateTunnels, group, data))
+          const drone = agents[c];
+          const data = scratchData?.[c];
+          if (!data)
           {
-            // If process returns true we update all the drones as a unit and
-            // skip if they are in a Formation
-            if (this._CheckForAndUpdateFormation(agents, group, scratchData, data.tunnelLock, data.tunnelPoint))
+            continue;
+          }
+
+          vec3.set(this._desiredVector, 0, 0, 0);
+          let rampingForce = 1;
+
+          if (data.tunnelLock === -1)
+          {
+            rampingForce = this._ProcessTunnelEntrances(drone, this.privateTunnels, data);
+          }
+
+          // tunnelLock can change in ProcessTunnelEntrances so if->else is not
+          // equivalent
+          if (data.tunnelLock !== -1)
+          {
+            if (this._ProcessAssignedTunnel(drone, this.privateTunnels, group, data))
             {
-              // all drones have been updated so we break
-              break;
+              // If process returns true we update all the drones as a unit and
+              // skip if they are in a Formation
+              if (this._CheckForAndUpdateFormation(agents, group, scratchData, data.tunnelLock, data.tunnelPoint))
+              {
+                // all drones have been updated so we break
+                break;
+              }
             }
           }
-        }
 
-        const pullForce = this._PullForceAt(pullCount);
-        pullCount++;
+          const pullForce = this._PullForceAt(pullCount);
+          pullCount++;
 
-        if (vec3.squaredLength(this._desiredVector) === 0)
-        {
-          vec3.set(pullForce, 0, 0, 0);
-          continue;
-        }
+          if (vec3.squaredLength(this._desiredVector) === 0)
+          {
+            vec3.set(pullForce, 0, 0, 0);
+            continue;
+          }
 
-        vec3.normalize(PULL_FORCE, this._desiredVector);
-        if (group.collectForces)
-        {
-          vec3.scale(FORCE_OFFSET, PULL_FORCE, group.GetBoundingSphereRadius());
-          forceVectors.push(vec3.add(vec3.create(), drone.position, FORCE_OFFSET));
+          vec3.normalize(PULL_FORCE, this._desiredVector);
+          if (group.collectForces)
+          {
+            vec3.scale(FORCE_OFFSET, PULL_FORCE, group.GetBoundingSphereRadius());
+            forceVectors.push(vec3.add(vec3.create(), drone.position, FORCE_OFFSET));
+          }
+          vec3.scale(PULL_FORCE, PULL_FORCE, this.behaviorWeight * rampingForce);
+          if (group.collectForces)
+          {
+            forceVectors.push(vec3.clone(PULL_FORCE));
+          }
+          vec3.add(drone.acceleration, drone.acceleration, PULL_FORCE);
+          vec3.copy(pullForce, PULL_FORCE);
         }
-        vec3.scale(PULL_FORCE, PULL_FORCE, this.behaviorWeight * rampingForce);
-        if (group.collectForces)
-        {
-          forceVectors.push(vec3.clone(PULL_FORCE));
-        }
-        vec3.add(drone.acceleration, drone.acceleration, PULL_FORCE);
-        vec3.copy(pullForce, PULL_FORCE);
+        this._lastPullForces.length = pullCount;
       }
-      this._lastPullForces.length = pullCount;
+      else
+      {
+        if (this._lastPullForces.length === 0)
+        {
+          return forceVectors;
+        }
+        let c = 0;
+        for (const agent of agents)
+        {
+          if (c >= this._lastPullForces.length)
+          {
+            break;
+          }
+          const pullForce = this._lastPullForces[c];
+          vec3.add(agent.acceleration, agent.acceleration, pullForce);
+
+          if (group.collectForces && vec3.squaredLength(pullForce) > 0)
+          {
+            vec3.normalize(FORCE_OFFSET, pullForce);
+            vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
+            forceVectors.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
+            forceVectors.push(vec3.clone(pullForce));
+          }
+          c++;
+        }
+      }
+      return forceVectors;
     }
-    else
+    finally
     {
-      if (this._lastPullForces.length === 0)
-      {
-        return forceVectors;
-      }
-      let c = 0;
-      for (const agent of agents)
-      {
-        if (c >= this._lastPullForces.length)
-        {
-          break;
-        }
-        const pullForce = this._lastPullForces[c];
-        vec3.add(agent.acceleration, agent.acceleration, pullForce);
-
-        if (group.collectForces && vec3.squaredLength(pullForce) > 0)
-        {
-          vec3.normalize(FORCE_OFFSET, pullForce);
-          vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
-          forceVectors.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
-          forceVectors.push(vec3.clone(pullForce));
-        }
-        c++;
-      }
+      TelemetryZone.end(zone);
     }
-    return forceVectors;
   }
 
   /**

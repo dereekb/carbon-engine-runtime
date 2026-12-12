@@ -11,6 +11,8 @@ import { vec3 } from "#math/vec3";
 import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Debug-draw scratch (debug drawing runs sequentially).
 const DEBUG_TRANSFORM = mat4.create();
@@ -219,68 +221,76 @@ export class Formation extends IBehavior
 
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Formation::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    if (this._frameCounter >= this.framesBetweenUpdates)
-    {
-      // we'll do a check
-      if (this._CheckIfFormalizing(agents, scratchData))
+      if (!this.enabled)
       {
-        // we only enable formation if the check passes a few times in a row
-        if (!this.inFormation && this._stubbornnessCounter >= this.stubbornness)
+        return NO_FORCES;
+      }
+
+      if (this._frameCounter >= this.framesBetweenUpdates)
+      {
+        // we'll do a check
+        if (this._CheckIfFormalizing(agents, scratchData))
         {
-          this._InitializeFormation(agents, scratchData, group.GetBoundingSphereRadius());
-        }
-        else
-        {
-          if (this._isFormalizing === true)
+          // we only enable formation if the check passes a few times in a row
+          if (!this.inFormation && this._stubbornnessCounter >= this.stubbornness)
           {
-            this._stubbornnessCounter++;
+            this._InitializeFormation(agents, scratchData, group.GetBoundingSphereRadius());
           }
           else
           {
-            this._stubbornnessCounter = 0;
-          }
+            if (this._isFormalizing === true)
+            {
+              this._stubbornnessCounter++;
+            }
+            else
+            {
+              this._stubbornnessCounter = 0;
+            }
 
-          this._isFormalizing = true;
+            this._isFormalizing = true;
+          }
+        }
+        else
+        {
+          if (this.inFormation && this._stubbornnessCounter >= this.stubbornness)
+          {
+            this._BreakFormation();
+          }
+          else
+          {
+            if (this._isFormalizing === true)
+            {
+              this._stubbornnessCounter++;
+            }
+            else
+            {
+              this._stubbornnessCounter = 0;
+            }
+
+            this._isFormalizing = false;
+          }
         }
       }
       else
       {
-        if (this.inFormation && this._stubbornnessCounter >= this.stubbornness)
-        {
-          this._BreakFormation();
-        }
-        else
-        {
-          if (this._isFormalizing === true)
-          {
-            this._stubbornnessCounter++;
-          }
-          else
-          {
-            this._stubbornnessCounter = 0;
-          }
-
-          this._isFormalizing = false;
-        }
+        this._frameCounter++;
       }
-    }
-    else
-    {
-      this._frameCounter++;
-    }
 
-    if (this.inFormation)
-    {
-      this._UpdateFormation(deltaTime, group);
-      this._UpdateAgents(agents, scratchData, group.GetBoundingSphereRadius());
-    }
+      if (this.inFormation)
+      {
+        this._UpdateFormation(deltaTime, group);
+        this._UpdateAgents(agents, scratchData, group.GetBoundingSphereRadius());
+      }
 
-    return NO_FORCES;
+      return NO_FORCES;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   // Tests whether the agents are being dragged the same way, only accounting

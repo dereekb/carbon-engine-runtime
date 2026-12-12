@@ -989,99 +989,113 @@ export class EveSpaceScene extends ITr2Scene
 
   Update(realTime, simTime)
   {
-    // Carbon cpp:441-444, first thing: fence the rings by the main-thread
-    // context's frames, so uploads the GPU has finished with are reclaimed.
-    const mainContext = Tr2RenderContext_GetMainThreadRenderContext();
-    Tr2RingBuffer.setInstanceFrameNumbers(mainContext.GetRecordingFrameNumber(), mainContext.GetRenderedFrameNumber());
-
-    if (!this.update)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::Update");
+    try
     {
-      return;
+      // Carbon cpp:441-444, first thing: fence the rings by the main-thread
+      // context's frames, so uploads the GPU has finished with are reclaimed.
+      const mainContext = Tr2RenderContext_GetMainThreadRenderContext();
+      Tr2RingBuffer.setInstanceFrameNumbers(mainContext.GetRecordingFrameNumber(), mainContext.GetRenderedFrameNumber());
+
+      if (!this.update)
+      {
+        return;
+      }
+
+      const context = this.updateContext;
+      context.SetTime(simTime);
+      context.UpdateOrigin(this.ballpark);
+      context.SetDataTextureManager(this.dataTextureMgr);
+
+      const updateBackgroundObjectsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateBackgroundObjects");
+      for (const object of this.backgroundObjects)
+      {
+        object?.UpdateSyncronous(context);
+      }
+      for (const object of this.backgroundObjects)
+      {
+        object?.UpdateAsyncronous(context);
+      }
+      TelemetryZone.end(updateBackgroundObjectsZone);
+
+      if (this.warpTunnel)
+      {
+        this.warpTunnel.UpdateSyncronous(context);
+        this.warpTunnel.UpdateAsyncronous(context);
+      }
+
+      this.UpdatePlanets(context);
+
+      if (this.starfield) this.starfield.Update(simTime);
+
+      for (const staticParticles of this.staticParticles)
+      {
+        staticParticles?.Update(context);
+      }
+
+      this.dataTextureMgr?.Update(context);
+
+      for (const distanceField of this.distanceFields)
+      {
+        distanceField?.Update(context);
+      }
+
+      for (const lensflare of this.lensflares)
+      {
+        lensflare?.Update(realTime, simTime);
+      }
+
+      this.virtualCameraSystem?.Update(realTime);
+
+      for (const curveSet of this.curveSets)
+      {
+        curveSet.Update__RealTimeSimTime(realTime, simTime);
+      }
+
+      const updateSyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateSyncronous");
+      for (const object of this.objects)
+      {
+        object?.UpdateSyncronous(context);
+      }
+      for (const object of this.uiObjects)
+      {
+        object?.UpdateSyncronous(context);
+      }
+      TelemetryZone.end(updateSyncronousZone);
+
+      const updateAsyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateAsyncronous");
+      for (const object of this.objects)
+      {
+        object?.UpdateAsyncronous(context);
+      }
+      for (const object of this.uiObjects)
+      {
+        object?.UpdateAsyncronous(context);
+      }
+      TelemetryZone.end(updateAsyncronousZone);
+
+      // Drain the actions the updates queued (EveSpaceScene.cpp:624), after the
+      // async pass and before the post-process combine and the sun read.
+      ExecuteMainThreadActions();
+
+      // Combine the post-process attributes (Carbon cpp:587).
+      this.UpdatePostProcessAttributes();
+
+      // Sun direction from the sun ball: the normalized sun position, negated
+      // (Carbon: m_sunData.DirWorld = -Normalize(sunDirection)).
+      if (this.sunBall)
+      {
+        this.sunBall.Update__Ticks(simTime, sunDirectionScratch);
+        vec3.normalize(sunDirectionScratch, sunDirectionScratch);
+        vec3.negate(this.sunDirection, sunDirectionScratch);
+      }
+
+      this.updateTime = simTime;
     }
-
-    const context = this.updateContext;
-    context.SetTime(simTime);
-    context.UpdateOrigin(this.ballpark);
-    context.SetDataTextureManager(this.dataTextureMgr);
-
-    for (const object of this.backgroundObjects)
+    finally
     {
-      object?.UpdateSyncronous(context);
+      TelemetryZone.end(zone);
     }
-    for (const object of this.backgroundObjects)
-    {
-      object?.UpdateAsyncronous(context);
-    }
-
-    if (this.warpTunnel)
-    {
-      this.warpTunnel.UpdateSyncronous(context);
-      this.warpTunnel.UpdateAsyncronous(context);
-    }
-
-    this.UpdatePlanets(context);
-
-    if (this.starfield) this.starfield.Update(simTime);
-
-    for (const staticParticles of this.staticParticles)
-    {
-      staticParticles?.Update(context);
-    }
-
-    this.dataTextureMgr?.Update(context);
-
-    for (const distanceField of this.distanceFields)
-    {
-      distanceField?.Update(context);
-    }
-
-    for (const lensflare of this.lensflares)
-    {
-      lensflare?.Update(realTime, simTime);
-    }
-
-    this.virtualCameraSystem?.Update(realTime);
-
-    for (const curveSet of this.curveSets)
-    {
-      curveSet.Update__RealTimeSimTime(realTime, simTime);
-    }
-
-    for (const object of this.objects)
-    {
-      object?.UpdateSyncronous(context);
-    }
-    for (const object of this.uiObjects)
-    {
-      object?.UpdateSyncronous(context);
-    }
-
-    for (const object of this.objects)
-    {
-      object?.UpdateAsyncronous(context);
-    }
-    for (const object of this.uiObjects)
-    {
-      object?.UpdateAsyncronous(context);
-    }
-
-    // Drain the actions the updates queued (EveSpaceScene.cpp:624), after the
-    // async pass and before the post-process combine and the sun read.
-    ExecuteMainThreadActions();
-
-    // Combine the post-process attributes (Carbon cpp:587).
-    this.UpdatePostProcessAttributes();
-
-    // Sun direction from the sun ball: the normalized sun position, negated
-    // (Carbon: m_sunData.DirWorld = -Normalize(sunDirection)).
-    if (this.sunBall)
-    {
-      this.sunBall.Update__Ticks(simTime, sunDirectionScratch);
-      vec3.normalize(sunDirectionScratch, sunDirectionScratch);
-      vec3.negate(this.sunDirection, sunDirectionScratch);
-    }
-
-    this.updateTime = simTime;
   }
 
   /**
@@ -2641,11 +2655,13 @@ export class EveSpaceScene extends ITr2Scene
    */
   UpdateQuadRenderer(frustum, objects, renderContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::UpdateQuadRenderer");
     const quadRenderer = Tr2QuadRenderer.Instance();
 
     for (const object of objects) object?.AddQuadsToQuadRenderer(frustum, quadRenderer);
 
     quadRenderer.BeginRendering(renderContext);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -2767,80 +2783,88 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderBackgroundPass(depthMap, distortionMap, velocityMap, renderContext, renderer)
   {
-    let hasBackgroundDistortionBatches = false;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderBackgroundPass");
+    try
+    {
+      let hasBackgroundDistortionBatches = false;
 
-    if (!this.backgroundRenderingEnabled)
-    {
-      return hasBackgroundDistortionBatches;
-    }
-    if (!this.display)
-    {
-      return hasBackgroundDistortionBatches;
-    }
-
-    // Carbon cpp:2023-2048: LOD uses the previous estimate, then visibility
-    // records the next one. Only the view and child frustum change here.
-    if (this.planets.length)
-    {
-      Tr2Renderer.PushViewTransform();
-      // Carbon: auto normalFrustum = m_updateContext.GetFrustum() copies (cpp:1830).
-      const normalFrustum = new TriFrustum().Copy(this.updateContext.GetFrustum());
-      const planetView = mat4.alloc();
-      const planetProjection = mat4.alloc();
-      try
+      if (!this.backgroundRenderingEnabled)
       {
-        this.CreatePlanetViewMatrix(Tr2Renderer.GetViewTransform(), planetView);
-        Tr2Renderer.SetViewTransform(planetView);
-        EveCamera.ModifyClipPlanes(Tr2Renderer.GetProjectionTransform(), 0.01, 1e5, planetProjection);
-        this._planetFrustum.DeriveFrustum(planetView, Tr2Renderer.GetViewPosition(), planetProjection, renderContext.GetViewport());
-        this.updateContext.SetFrustum(this._planetFrustum);
-        for (const planet of this.planets)
+        return hasBackgroundDistortionBatches;
+      }
+      if (!this.display)
+      {
+        return hasBackgroundDistortionBatches;
+      }
+
+      // Carbon cpp:2023-2048: LOD uses the previous estimate, then visibility
+      // records the next one. Only the view and child frustum change here.
+      if (this.planets.length)
+      {
+        Tr2Renderer.PushViewTransform();
+        // Carbon: auto normalFrustum = m_updateContext.GetFrustum() copies (cpp:1830).
+        const normalFrustum = new TriFrustum().Copy(this.updateContext.GetFrustum());
+        const planetView = mat4.alloc();
+        const planetProjection = mat4.alloc();
+        try
         {
-          planet.SetRenderScale(this.planetScale);
-          planet.UpdateLOD();
+          this.CreatePlanetViewMatrix(Tr2Renderer.GetViewTransform(), planetView);
+          Tr2Renderer.SetViewTransform(planetView);
+          EveCamera.ModifyClipPlanes(Tr2Renderer.GetProjectionTransform(), 0.01, 1e5, planetProjection);
+          this._planetFrustum.DeriveFrustum(planetView, Tr2Renderer.GetViewPosition(), planetProjection, renderContext.GetViewport());
+          this.updateContext.SetFrustum(this._planetFrustum);
+          for (const planet of this.planets)
+          {
+            planet.SetRenderScale(this.planetScale);
+            planet.UpdateLOD();
+          }
+          for (const planet of this.planets) planet.UpdatePlanetVisibility(this.updateContext, this.planetScale);
         }
-        for (const planet of this.planets) planet.UpdatePlanetVisibility(this.updateContext, this.planetScale);
+        finally
+        {
+          this.updateContext.SetFrustum(normalFrustum);
+          Tr2Renderer.PopViewTransform();
+          mat4.unalloc(planetProjection);
+          mat4.unalloc(planetView);
+        }
       }
-      finally
-      {
-        this.updateContext.SetFrustum(normalFrustum);
-        Tr2Renderer.PopViewTransform();
-        mat4.unalloc(planetProjection);
-        mat4.unalloc(planetView);
-      }
-    }
 
-    const esm = renderContext.GetEffectStateManager();
-    if (velocityMap)
-    {
-      esm.PushRenderTarget__TextureAL(velocityMap, 1);
-      try
+      const esm = renderContext.GetEffectStateManager();
+      if (velocityMap)
+      {
+        esm.PushRenderTarget__TextureAL(velocityMap, 1);
+        try
+        {
+          renderContext.RenderPassHint(
+            new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE),
+            new Tr2ColorAttachment(this._velocityMapDirty ? Tr2LoadAction.LOAD : Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0),
+            new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
+          );
+          hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
+          this._velocityMapDirty = true;
+        }
+        finally
+        {
+          esm.PopRenderTarget(1);
+        }
+      }
+      else
       {
         renderContext.RenderPassHint(
           new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE),
-          new Tr2ColorAttachment(this._velocityMapDirty ? Tr2LoadAction.LOAD : Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0),
           new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
         );
         hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
-        this._velocityMapDirty = true;
       }
-      finally
-      {
-        esm.PopRenderTarget(1);
-      }
-    }
-    else
-    {
-      renderContext.RenderPassHint(
-        new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE),
-        new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
-      );
-      hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
-    }
 
-    if (this.planets.length) renderContext.Clear({ clearDepth: true, depth: 0 });
-    esm.EndManagedRendering();
-    return hasBackgroundDistortionBatches;
+      if (this.planets.length) renderContext.Clear({ clearDepth: true, depth: 0 });
+      esm.EndManagedRendering();
+      return hasBackgroundDistortionBatches;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -2864,6 +2888,7 @@ export class EveSpaceScene extends ITr2Scene
     const manager = this.impostorManager;
     if (!manager || manager.GetRenderQueueLength() === 0) return;
 
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::UpdateImpostors");
     const esm = renderContext.GetEffectStateManager();
     Tr2Renderer.PushViewTransform();
     Tr2Renderer.PushProjection();
@@ -2899,6 +2924,7 @@ export class EveSpaceScene extends ITr2Scene
       Tr2Renderer.PopProjection();
       Tr2Renderer.PopViewTransform();
     }
+    TelemetryZone.end(zone);
   }
 
   /** The per-impostor loop of Carbon UpdateImpostors (cpp:1636-1683). */
@@ -3238,6 +3264,7 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, reason)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderBackgroundPassObjects");
     const hasBackgroundDistortionBatches = false;
 
     if (this.backgroundEffect)
@@ -3284,6 +3311,7 @@ export class EveSpaceScene extends ITr2Scene
     if (this.warpTunnel) this._WarnBackgroundPart("warpTunnel", "the warp tunnel in the background pass");
 
     renderContext.GetEffectStateManager().EndManagedRendering();
+    TelemetryZone.end(zone);
     return hasBackgroundDistortionBatches;
   }
 
@@ -3378,6 +3406,7 @@ export class EveSpaceScene extends ITr2Scene
 
   PrepareTransparentBatch(transparent, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::PrepareTransparentBatch");
     transparent.sort((a, b) => a.distance - b.distance);
     const batch = batches.get(TriBatchType.TRIBATCHTYPE_TRANSPARENT);
     for (let index = transparent.length - 1; index >= 0; index--)
@@ -3385,6 +3414,7 @@ export class EveSpaceScene extends ITr2Scene
       const item = transparent[index].object;
       item.GetBatches(batch, TriBatchType.TRIBATCHTYPE_TRANSPARENT, item.GetPerObjectData(batch), reason);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3396,7 +3426,9 @@ export class EveSpaceScene extends ITr2Scene
 
   FinalizeBatches(batches)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::FinalizeBatches");
     for (const batch of batches.values()) batch.Finalize();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3421,6 +3453,7 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderOpaqueBatches(batches, context)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderOpaqueBatches");
     const visualizerEffect = this._visualizerEffects[this.visualizeMethod];
     const esm = context.GetEffectStateManager();
 
@@ -3441,6 +3474,7 @@ export class EveSpaceScene extends ITr2Scene
       default:
         break;
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3453,6 +3487,7 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderTransparentBatches(batches, context)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderTransparentBatches");
     const visualizerEffect = this._visualizerEffects[this.visualizeMethod];
     const esm = context.GetEffectStateManager();
 
@@ -3473,6 +3508,7 @@ export class EveSpaceScene extends ITr2Scene
       default:
         break;
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3596,114 +3632,122 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderDepthPass(depthMap, normalMap, customStencil, renderContext, techniqueName, batchMap)
   {
-    if (!this.display) return;
-
-    const esm = renderContext.GetEffectStateManager();
-    const clearAndStore = () => new Tr2ColorAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE);
-    const clearDepth = new Tr2DepthAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0);
-    let renderingMode;
-
-    esm.BeginManagedRendering();
-    esm.SetRenderTarget(1, customStencil);
-    esm.PushRenderTarget__Current();
-
-    if (normalMap)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderDepthPass");
+    try
     {
-      esm.SetRenderTarget(0, normalMap);
-      if (customStencil)
+      if (!this.display) return;
+
+      const esm = renderContext.GetEffectStateManager();
+      const clearAndStore = () => new Tr2ColorAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE);
+      const clearDepth = new Tr2DepthAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0);
+      let renderingMode;
+
+      esm.BeginManagedRendering();
+      esm.SetRenderTarget(1, customStencil);
+      esm.PushRenderTarget__Current();
+
+      if (normalMap)
       {
-        renderContext.RenderPassHint(clearAndStore(), clearAndStore(), clearDepth);
-        renderContext.Clear({ clearColor: true, color: [ 0, 0, 0, 0 ], slot: 1 });
-      }
-      else
-      {
-        renderContext.RenderPassHint(clearAndStore(), clearDepth);
-      }
-      renderContext.Clear({ clearColor: true, clearDepth: true, color: [ 0, 0, 0, 0 ], depth: 0 });
-      renderingMode = RenderingMode.RM_OPAQUE;
-    }
-    else
-    {
-      esm.SetRenderTarget(0, null);
-      if (customStencil)
-      {
-        renderContext.RenderPassHint(new Tr2ColorAttachment(), clearAndStore(), clearDepth);
-        renderContext.Clear({ clearColor: true, color: [ 0, 0, 0, 0 ], slot: 1 });
+        esm.SetRenderTarget(0, normalMap);
+        if (customStencil)
+        {
+          renderContext.RenderPassHint(clearAndStore(), clearAndStore(), clearDepth);
+          renderContext.Clear({ clearColor: true, color: [ 0, 0, 0, 0 ], slot: 1 });
+        }
+        else
+        {
+          renderContext.RenderPassHint(clearAndStore(), clearDepth);
+        }
+        renderContext.Clear({ clearColor: true, clearDepth: true, color: [ 0, 0, 0, 0 ], depth: 0 });
         renderingMode = RenderingMode.RM_OPAQUE;
       }
       else
       {
-        renderContext.RenderPassHint(new Tr2ColorAttachment(), clearDepth);
-        renderingMode = RenderingMode.RM_DEPTH_ONLY;
-      }
-      renderContext.Clear({ clearDepth: true, depth: 0 });
-    }
-
-    this.ApplyPerFrameData(renderContext);
-
-    for (const batchType of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH ])
-    {
-      esm.ApplyStandardStates(renderingMode);
-
-      const accumulator = batchMap.GetAccumulator(batchType);
-
-      if (accumulator) renderContext.RenderBatches(accumulator, techniqueName);
-    }
-
-    const planetDepth = [];
-    for (const planet of this.planets) planet.GetZOnlyRenderables(planetDepth);
-    if (planetDepth.length)
-    {
-      // Carbon cpp:2285-2308: collect the ordinary-world proxy in the main depth space.
-      for (const type of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH ])
-      {
-        const batch = this._secondaryBatches.get(type);
-        batch.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
-        try
+        esm.SetRenderTarget(0, null);
+        if (customStencil)
         {
-          for (const item of planetDepth) item.GetBatches(batch, type, item.GetPerObjectData(batch), Tr2RenderReason.TR2RENDERREASON_NORMAL);
-          batch.Finalize();
-          esm.ApplyStandardStates(renderingMode);
-          renderContext.RenderBatches(batch, techniqueName);
+          renderContext.RenderPassHint(new Tr2ColorAttachment(), clearAndStore(), clearDepth);
+          renderContext.Clear({ clearColor: true, color: [ 0, 0, 0, 0 ], slot: 1 });
+          renderingMode = RenderingMode.RM_OPAQUE;
         }
-        finally
+        else
         {
-          batch.Clear();
+          renderContext.RenderPassHint(new Tr2ColorAttachment(), clearDepth);
+          renderingMode = RenderingMode.RM_DEPTH_ONLY;
         }
+        renderContext.Clear({ clearDepth: true, depth: 0 });
       }
-    }
 
-    // Metal supports render-pass hints, so the hinted pass ends here
-    // (cpp:2310-2314); without a normal map Carbon's Metal branch only pops.
-    if (normalMap) renderContext.EndRenderPassHint();
+      this.ApplyPerFrameData(renderContext);
 
-    esm.PopRenderTarget();
-    esm.SetRenderTarget(1, null);
-    esm.EndManagedRendering();
-    if (this.volumetricsRenderer)
-    {
-      // Carbon cpp:2328-2355: identity of the shared translation curve selects the sun.
-      let angle = 0;
-      for (const planet of this.planets)
+      for (const batchType of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH ])
       {
-        if (planet.GetTranslationCurve() !== null && planet.GetTranslationCurve() === this.sunBall)
+        esm.ApplyStandardStates(renderingMode);
+
+        const accumulator = batchMap.GetAccumulator(batchType);
+
+        if (accumulator) renderContext.RenderBatches(accumulator, techniqueName);
+      }
+
+      const planetDepth = [];
+      for (const planet of this.planets) planet.GetZOnlyRenderables(planetDepth);
+      if (planetDepth.length)
+      {
+        // Carbon cpp:2285-2308: collect the ordinary-world proxy in the main depth space.
+        for (const type of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH ])
         {
-          const position = vec3.alloc();
+          const batch = this._secondaryBatches.get(type);
+          batch.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
           try
           {
-            planet.GetWorldPosition(position);
-            const distance = vec3.length(position);
-            const radius = planet.GetRadius() * 0.5;
-            // Native quirk: distance < radius or distance == 0 is not guarded; keep its NaN behavior.
-            angle = Math.acos(Math.sqrt(distance * distance - radius * radius) / distance);
+            for (const item of planetDepth) item.GetBatches(batch, type, item.GetPerObjectData(batch), Tr2RenderReason.TR2RENDERREASON_NORMAL);
+            batch.Finalize();
+            esm.ApplyStandardStates(renderingMode);
+            renderContext.RenderBatches(batch, techniqueName);
           }
-          finally { vec3.unalloc(position); }
-          break;
+          finally
+          {
+            batch.Clear();
+          }
         }
       }
-      this.volumetricsRenderer.SetSunAngle(angle);
-      this.SetupPlanetsAsShadowCaster__Planets(this._planetShadowSpheres, 2);
-      this.volumetricsRenderer.SetPlanets(this._planetShadowSpheres);
+
+      // Metal supports render-pass hints, so the hinted pass ends here
+      // (cpp:2310-2314); without a normal map Carbon's Metal branch only pops.
+      if (normalMap) renderContext.EndRenderPassHint();
+
+      esm.PopRenderTarget();
+      esm.SetRenderTarget(1, null);
+      esm.EndManagedRendering();
+      if (this.volumetricsRenderer)
+      {
+        // Carbon cpp:2328-2355: identity of the shared translation curve selects the sun.
+        let angle = 0;
+        for (const planet of this.planets)
+        {
+          if (planet.GetTranslationCurve() !== null && planet.GetTranslationCurve() === this.sunBall)
+          {
+            const position = vec3.alloc();
+            try
+            {
+              planet.GetWorldPosition(position);
+              const distance = vec3.length(position);
+              const radius = planet.GetRadius() * 0.5;
+              // Native quirk: distance < radius or distance == 0 is not guarded; keep its NaN behavior.
+              angle = Math.acos(Math.sqrt(distance * distance - radius * radius) / distance);
+            }
+            finally { vec3.unalloc(position); }
+            break;
+          }
+        }
+        this.volumetricsRenderer.SetSunAngle(angle);
+        this.SetupPlanetsAsShadowCaster__Planets(this._planetShadowSpheres, 2);
+        this.volumetricsRenderer.SetPlanets(this._planetShadowSpheres);
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -3806,29 +3850,37 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderDistortionBatches(batches, distortionMap, depthMap, renderContext)
   {
-    const accumulator = batches.GetAccumulator(TriBatchType.TRIBATCHTYPE_DISTORTION);
-    if (!accumulator.GetBatchCount()) return false;
-
-    const esm = renderContext.GetEffectStateManager();
-    esm.PushRenderTarget__TextureAL(distortionMap);
-    esm.PushDepthStencilBuffer__Current();
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderDistortionBatches");
     try
     {
-      if (depthMap) esm.SetDepthStencilBuffer(depthMap);
+      const accumulator = batches.GetAccumulator(TriBatchType.TRIBATCHTYPE_DISTORTION);
+      if (!accumulator.GetBatchCount()) return false;
 
-      renderContext.Clear({ clearColor: true, color: [ 0x7f / 255, 0x7f / 255, 0, 0 ] });
+      const esm = renderContext.GetEffectStateManager();
+      esm.PushRenderTarget__TextureAL(distortionMap);
+      esm.PushDepthStencilBuffer__Current();
+      try
+      {
+        if (depthMap) esm.SetDepthStencilBuffer(depthMap);
 
-      this.ApplyPerFrameData(renderContext);
+        renderContext.Clear({ clearColor: true, color: [ 0x7f / 255, 0x7f / 255, 0, 0 ] });
 
-      esm.ApplyStandardStates(RenderingMode.RM_ALPHA_ADDITIVE);
-      renderContext.RenderBatches(accumulator);
+        this.ApplyPerFrameData(renderContext);
+
+        esm.ApplyStandardStates(RenderingMode.RM_ALPHA_ADDITIVE);
+        renderContext.RenderBatches(accumulator);
+      }
+      finally
+      {
+        esm.PopDepthStencilBuffer();
+        esm.PopRenderTarget();
+      }
+      return true;
     }
     finally
     {
-      esm.PopDepthStencilBuffer();
-      esm.PopRenderTarget();
+      TelemetryZone.end(zone);
     }
-    return true;
   }
 
   /**
@@ -3944,160 +3996,172 @@ export class EveSpaceScene extends ITr2Scene
 
   SetupCascadedShadows(renderReason, shadowMap, viewFrustum, depthMap, gpuResourcePool, renderContext, renderer)
   {
-    if (!this.componentRegistry) return EmptyShadowResources();
-
-    const shadowCasters = this.componentRegistry.GetComponents(EveComponentType.ShadowCaster);
-    const volumetricCount = this.componentRegistry.ComponentCount(EveComponentType.VolumetricRenderable);
-    const fogCount = this.componentRegistry.ComponentCount(EveComponentType.FroxelFogSettings);
-
-    if (shadowCasters.length + volumetricCount + fogCount === 0) return EmptyShadowResources();
-
-    shadowMap.UpdateSplitValues(Tr2Renderer.GetFrontClip(), Tr2Renderer.GetBackClip());
-
-    const shadowMapSize = shadowMap.GetShadowMapSize();
-    const splitCount = CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT;
-
-    // The frustum's left, right, top and bottom over the near plane, from the
-    // projection (cpp:633-644); Carbon's _11, _22, _31 and _32 are 0, 5, 8, 9.
-    const projection = Tr2Renderer.GetProjectionTransform();
-    const rightMinusLeft = 2 / projection[0];
-    const bottomMinusTop = 2 / -projection[5];
-    const left = (projection[8] - 1) / 2 * rightMinusLeft;
-    const top = (-projection[9] - 1) / 2 * bottomMinusTop;
-    const right = rightMinusLeft + left;
-    const bottom = bottomMinusTop + top;
-    const sunDir = this.sunDirection;
-    const cameraFrustums = [];
-    const shadowFrustums = [];
-    const splitSetups = [];
-
-    for (let splitIndex = 0; splitIndex < splitCount; ++splitIndex)
-    {
-      const splitSetup = shadowMap.SetupShadowSplit(splitIndex, Tr2Renderer.GetInverseViewTransform(), sunDir, viewFrustum.zNear, left, right, top, bottom);
-
-      // The split's slice of the camera frustum, for half-space culling of
-      // casters: a copy of the update context's frustum with its planes
-      // replaced (cpp:660-663). The instanced mesh manager also reads its
-      // view position and projection for instance pixel sizes.
-      const cameraFrustum = new TriFrustum().Copy(this.updateContext.GetFrustum());
-      // Carbon's Inverse returns its input when the determinant is zero
-      // (Matrix.cpp:13-16), as it is for a split the near clip has passed;
-      // gl-matrix returns null there.
-      const viewProj = mat4.invert(mat4.create(), splitSetup.invViewProj) ?? mat4.clone(splitSetup.invViewProj);
-
-      cameraFrustum.ExtractFrustum(viewProj);
-      cameraFrustums.push(cameraFrustum);
-      shadowFrustums.push(TriShadowOrthoFrustum.create__AllFields(splitSetup.shadowFrustum, shadowMapSize, sunDir));
-      splitSetups.push(splitSetup);
-    }
-
-    // Without the atlas there is nothing to draw into (cpp:661-665).
-    const cascadedShadowDepth = shadowMap.PrepareShadowRendering(gpuResourcePool, renderContext);
-
-    if (!cascadedShadowDepth || !cascadedShadowDepth.IsValid()) return EmptyShadowResources();
-
-    const allocator = renderContext.GetTriPoolAllocator();
-
-    for (let frustumIndex = 0; frustumIndex < splitCount; ++frustumIndex)
-    {
-      const batches = this._shadowBatches[frustumIndex];
-      const shadowCasterInfo = [];
-
-      if (allocator) batches.SetTriPoolAllocator(allocator);
-
-      for (const caster of shadowCasters)
-      {
-        const radius = [ 0 ];
-
-        if (caster.IsCastingShadow__ShadowFrustum(cameraFrustums[frustumIndex], shadowFrustums[frustumIndex], renderReason, radius))
-        {
-          shadowCasterInfo.push({ radius: radius[0], caster, perObjectData: null });
-        }
-      }
-
-      for (const info of shadowCasterInfo) info.perObjectData = info.caster.GetShadowPerObjectData(batches);
-      for (const info of shadowCasterInfo) info.caster.GetShadowBatches(batches, info.perObjectData, info.radius);
-
-      // Carbon cpp:741-745: the shared instanced meshes' casters for this split.
-      this.instancedMeshManager.GetShadowBatches(cameraFrustums[frustumIndex], shadowFrustums[frustumIndex], this.updateContext.GetInvLodFactor(),
-        [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ], renderReason);
-      batches.Finalize();
-    }
-
-    const esm = renderContext.GetEffectStateManager();
-    const shaderTypeMask = renderContext.GetRenderContextAL().constructor.SHADER_TYPE_MASK;
-    const perFrameVsMask = (1 << ShaderType.VERTEX_SHADER) | (shaderTypeMask & (
-      (1 << ShaderType.COMPUTE_SHADER)
-      | (1 << ShaderType.GEOMETRY_SHADER)
-      | (1 << ShaderType.HULL_SHADER)
-      | (1 << ShaderType.DOMAIN_SHADER)
-    ));
-
-    renderContext.SetRenderState(RenderState.RS_DEPTH_CLIP_ENABLE, 0);
-
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::SetupCascadedShadows");
     try
     {
+      if (!this.componentRegistry) return EmptyShadowResources();
+
+      const shadowCasters = this.componentRegistry.GetComponents(EveComponentType.ShadowCaster);
+      const volumetricCount = this.componentRegistry.ComponentCount(EveComponentType.VolumetricRenderable);
+      const fogCount = this.componentRegistry.ComponentCount(EveComponentType.FroxelFogSettings);
+
+      if (shadowCasters.length + volumetricCount + fogCount === 0) return EmptyShadowResources();
+
+      shadowMap.UpdateSplitValues(Tr2Renderer.GetFrontClip(), Tr2Renderer.GetBackClip());
+
+      const shadowMapSize = shadowMap.GetShadowMapSize();
+      const splitCount = CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT;
+
+      // The frustum's left, right, top and bottom over the near plane, from the
+      // projection (cpp:633-644); Carbon's _11, _22, _31 and _32 are 0, 5, 8, 9.
+      const projection = Tr2Renderer.GetProjectionTransform();
+      const rightMinusLeft = 2 / projection[0];
+      const bottomMinusTop = 2 / -projection[5];
+      const left = (projection[8] - 1) / 2 * rightMinusLeft;
+      const top = (-projection[9] - 1) / 2 * bottomMinusTop;
+      const right = rightMinusLeft + left;
+      const bottom = bottomMinusTop + top;
+      const sunDir = this.sunDirection;
+      const cameraFrustums = [];
+      const shadowFrustums = [];
+      const splitSetups = [];
+
       for (let splitIndex = 0; splitIndex < splitCount; ++splitIndex)
       {
-        const batches = this._shadowBatches[splitIndex];
+        const splitSetup = shadowMap.SetupShadowSplit(splitIndex, Tr2Renderer.GetInverseViewTransform(), sunDir, viewFrustum.zNear, left, right, top, bottom);
 
-        if (batches.GetBatchCount() === 0)
-        {
-          batches.Clear();
-          continue;
-        }
+        // The split's slice of the camera frustum, for half-space culling of
+        // casters: a copy of the update context's frustum with its planes
+        // replaced (cpp:660-663). The instanced mesh manager also reads its
+        // view position and projection for instance pixel sizes.
+        const cameraFrustum = new TriFrustum().Copy(this.updateContext.GetFrustum());
+        // Carbon's Inverse returns its input when the determinant is zero
+        // (Matrix.cpp:13-16), as it is for a split the near clip has passed;
+        // gl-matrix returns null there.
+        const viewProj = mat4.invert(mat4.create(), splitSetup.invViewProj) ?? mat4.clone(splitSetup.invViewProj);
 
-        shadowMap.BeginShadowRendering(renderContext, splitIndex);
-
-        // column_major for shaders: Carbon stores Transpose(lightViewProjection).
-        this._shadowPerFrameVS.SetAndTranspose("ViewProjectionMat", splitSetups[splitIndex].lightViewProjection);
-
-        const data = this._shadowPerFrameVS.GetData();
-
-        Tr2RenderUtils.fillAndSetConstants(this._shadowPerFrameVSBuffer, data, data.byteLength, perFrameVsMask, PER_FRAME_VS, renderContext);
-
-        // The atlas is a forward-depth surface cleared to 1 (PrepareShadowRendering).
-        esm.SetInvertedDepthTest(false);
-
-        try
-        {
-          esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
-          renderContext.RenderBatches(batches, "Shadow");
-        }
-        finally
-        {
-          esm.SetInvertedDepthTest(true);
-        }
-
-        batches.Clear();
+        cameraFrustum.ExtractFrustum(viewProj);
+        cameraFrustums.push(cameraFrustum);
+        shadowFrustums.push(TriShadowOrthoFrustum.create__AllFields(splitSetup.shadowFrustum, shadowMapSize, sunDir));
+        splitSetups.push(splitSetup);
       }
 
-      shadowMap.EndShadowRendering(renderContext);
+      // Without the atlas there is nothing to draw into (cpp:661-665).
+      const cascadedShadowDepth = shadowMap.PrepareShadowRendering(gpuResourcePool, renderContext);
+
+      if (!cascadedShadowDepth || !cascadedShadowDepth.IsValid()) return EmptyShadowResources();
+
+      const getBatchesZone = TelemetryZone.begin(TrinityTelemetryCategory(), "GetBatches");
+      const allocator = renderContext.GetTriPoolAllocator();
+
+      for (let frustumIndex = 0; frustumIndex < splitCount; ++frustumIndex)
+      {
+        const batches = this._shadowBatches[frustumIndex];
+        const shadowCasterInfo = [];
+
+        if (allocator) batches.SetTriPoolAllocator(allocator);
+
+        for (const caster of shadowCasters)
+        {
+          const radius = [ 0 ];
+
+          if (caster.IsCastingShadow__ShadowFrustum(cameraFrustums[frustumIndex], shadowFrustums[frustumIndex], renderReason, radius))
+          {
+            shadowCasterInfo.push({ radius: radius[0], caster, perObjectData: null });
+          }
+        }
+
+        for (const info of shadowCasterInfo) info.perObjectData = info.caster.GetShadowPerObjectData(batches);
+        for (const info of shadowCasterInfo) info.caster.GetShadowBatches(batches, info.perObjectData, info.radius);
+
+        // Carbon cpp:741-745: the shared instanced meshes' casters for this split.
+        this.instancedMeshManager.GetShadowBatches(cameraFrustums[frustumIndex], shadowFrustums[frustumIndex], this.updateContext.GetInvLodFactor(),
+          [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ], renderReason);
+        batches.Finalize();
+      }
+      TelemetryZone.end(getBatchesZone);
+
+      const esm = renderContext.GetEffectStateManager();
+      const shaderTypeMask = renderContext.GetRenderContextAL().constructor.SHADER_TYPE_MASK;
+      const perFrameVsMask = (1 << ShaderType.VERTEX_SHADER) | (shaderTypeMask & (
+        (1 << ShaderType.COMPUTE_SHADER)
+        | (1 << ShaderType.GEOMETRY_SHADER)
+        | (1 << ShaderType.HULL_SHADER)
+        | (1 << ShaderType.DOMAIN_SHADER)
+      ));
+
+      renderContext.SetRenderState(RenderState.RS_DEPTH_CLIP_ENABLE, 0);
+
+      try
+      {
+        for (let splitIndex = 0; splitIndex < splitCount; ++splitIndex)
+        {
+          const batches = this._shadowBatches[splitIndex];
+
+          if (batches.GetBatchCount() === 0)
+          {
+            batches.Clear();
+            continue;
+          }
+
+          shadowMap.BeginShadowRendering(renderContext, splitIndex);
+
+          // column_major for shaders: Carbon stores Transpose(lightViewProjection).
+          this._shadowPerFrameVS.SetAndTranspose("ViewProjectionMat", splitSetups[splitIndex].lightViewProjection);
+
+          const data = this._shadowPerFrameVS.GetData();
+
+          Tr2RenderUtils.fillAndSetConstants(this._shadowPerFrameVSBuffer, data, data.byteLength, perFrameVsMask, PER_FRAME_VS, renderContext);
+
+          const shadowRenderingZone = TelemetryZone.begin(TrinityTelemetryCategory(), "ShadowRendering");
+          // The atlas is a forward-depth surface cleared to 1 (PrepareShadowRendering).
+          esm.SetInvertedDepthTest(false);
+
+          try
+          {
+            esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
+            renderContext.RenderBatches(batches, "Shadow");
+          }
+          finally
+          {
+            esm.SetInvertedDepthTest(true);
+          }
+          TelemetryZone.end(shadowRenderingZone);
+
+          batches.Clear();
+        }
+
+        shadowMap.EndShadowRendering(renderContext);
+      }
+      finally
+      {
+        renderContext.SetRenderState(RenderState.RS_DEPTH_CLIP_ENABLE, 1);
+      }
+
+      this.PopulatePerFramePSData__ShadowMap(this._perFramePS, shadowMap, renderContext);
+      this.ApplyPerFrameData(renderContext);
+
+      this.SetupPlanetsAsShadowCaster__RenderContext(renderContext);
+
+      const result = shadowMap.DrawToShadowMapResult(renderContext, gpuResourcePool, depthMap, cascadedShadowDepth.Get(), this.upscalingAmount, renderer);
+      if (renderReason === Tr2RenderReason.TR2RENDERREASON_NORMAL
+        && this.componentRegistry && this.volumetricsRenderer && volumetricCount > 0)
+      {
+        this.volumetricsRenderer.RenderShadows(this.componentRegistry, result.Get(), renderContext);
+      }
+
+
+      return {
+        shadowMap: result ?? new GpuResourceHandle(),
+        cascadedShadowDepth,
+        pointLightShadowMap: new GpuResourceHandle(),
+        pointLightShadowDepth: new GpuResourceHandle()
+      };
     }
     finally
     {
-      renderContext.SetRenderState(RenderState.RS_DEPTH_CLIP_ENABLE, 1);
+      TelemetryZone.end(zone);
     }
-
-    this.PopulatePerFramePSData__ShadowMap(this._perFramePS, shadowMap, renderContext);
-    this.ApplyPerFrameData(renderContext);
-
-    this.SetupPlanetsAsShadowCaster__RenderContext(renderContext);
-
-    const result = shadowMap.DrawToShadowMapResult(renderContext, gpuResourcePool, depthMap, cascadedShadowDepth.Get(), this.upscalingAmount, renderer);
-    if (renderReason === Tr2RenderReason.TR2RENDERREASON_NORMAL
-      && this.componentRegistry && this.volumetricsRenderer && volumetricCount > 0)
-    {
-      this.volumetricsRenderer.RenderShadows(this.componentRegistry, result.Get(), renderContext);
-    }
-
-
-    return {
-      shadowMap: result ?? new GpuResourceHandle(),
-      cascadedShadowDepth,
-      pointLightShadowMap: new GpuResourceHandle(),
-      pointLightShadowDepth: new GpuResourceHandle()
-    };
   }
 
   /**
@@ -4121,6 +4185,7 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderVolumetricShadowMap(renderContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderVolumetricShadowMap");
     const shadowCasters = this.componentRegistry.GetComponents(EveComponentType.ShadowCaster);
 
     this.componentRegistry.ProcessComponents(EveComponentType.VolumetricRenderable, volumetric =>
@@ -4135,6 +4200,7 @@ export class EveSpaceScene extends ITr2Scene
         volumetric.SetCloudShadowMapHandle();
       }
     });
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -4161,6 +4227,7 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderIntoCloudShadowMap(renderContext, cloudShadowInformation, shadowCasters)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderIntoCloudShadowMap");
     const scratch = shadowPassScratch;
 
     // Get distance from camera to zFar (cpp:2391-2393).
@@ -4192,6 +4259,7 @@ export class EveSpaceScene extends ITr2Scene
 
     if (allocator) batches.SetTriPoolAllocator(allocator);
 
+    const shadowbatchesZone = TelemetryZone.begin(TrinityTelemetryCategory(), "get shadowbatches for volumetrics");
     const shadowFrustum = TriShadowOrthoFrustum.create__AllFields(cloudShadowInformation.shadowFrustum, cloudShadowInformation.shadowMapSize, this.sunDirection);
 
     const sizeInShadow = [ 0 ];
@@ -4218,6 +4286,7 @@ export class EveSpaceScene extends ITr2Scene
     // As Carbon has it: the instanced meshes take the update context's frustum (cpp:2416), the casters the cloud-clipped one (cpp:2408).
     this.instancedMeshManager.GetShadowBatches(this.updateContext.GetFrustum(), shadowFrustum, this.updateContext.GetInvLodFactor(),
       [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ]);
+    TelemetryZone.end(shadowbatchesZone);
 
     batches.Finalize();
 
@@ -4261,6 +4330,7 @@ export class EveSpaceScene extends ITr2Scene
     esm.PopRenderTarget();
     esm.PopDepthStencilBuffer();
     esm.PopViewport();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -4281,6 +4351,7 @@ export class EveSpaceScene extends ITr2Scene
 
   PrepareShadowMapForLights(renderContext, shadowMap)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::PrepareShadowMapForLights");
     const esm = renderContext.GetEffectStateManager();
 
     // Using depth stencil as shadow map
@@ -4291,6 +4362,7 @@ export class EveSpaceScene extends ITr2Scene
     renderContext.SetReadOnlyDepth(false);
     renderContext.Clear({ clearDepth: true, color: 0, depth: 0, stencil: 0 });
 
+    TelemetryZone.end(zone);
     return true;
   }
 
@@ -4321,6 +4393,7 @@ export class EveSpaceScene extends ITr2Scene
    */
   RenderShadowMapForSpotLight(renderContext, shadowCasters, shadowMapScale, shadowMapOffsetX, shadowMapOffsetY, lightPosition, view, projection, shadowMap)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderShadowMapForSpotLight");
     const scratch = shadowPassScratch;
     const esm = renderContext.GetEffectStateManager();
 
@@ -4349,6 +4422,7 @@ export class EveSpaceScene extends ITr2Scene
 
     if (allocator) batches.SetTriPoolAllocator(allocator);
 
+    const shadowbatchesZone = TelemetryZone.begin(TrinityTelemetryCategory(), "get shadowbatches for light");
     const casterShadowFrustum = TriShadowFrustum.create__Shadow(shadowFrustum);
 
     const sizeInShadow = [ 0 ];
@@ -4372,6 +4446,7 @@ export class EveSpaceScene extends ITr2Scene
 
     this.instancedMeshManager.GetShadowBatches(this.updateContext.GetFrustum(), TriShadowFrustum.create__Shadow(shadowFrustum), this.updateContext.GetInvLodFactor(),
       [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ]);
+    TelemetryZone.end(shadowbatchesZone);
 
     batches.Finalize();
 
@@ -4409,6 +4484,7 @@ export class EveSpaceScene extends ITr2Scene
 
     batches.Clear();
     esm.PopViewport();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -4432,6 +4508,7 @@ export class EveSpaceScene extends ITr2Scene
 
   RenderShadowMapForLight(renderContext, shadowCasters, lightData, shadowMap)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderShadowMapForLight");
     const scratch = shadowPassScratch;
     const lightManager = Tr2LightManager.getInstance();
 
@@ -4471,6 +4548,7 @@ export class EveSpaceScene extends ITr2Scene
       this.RenderShadowMapForSpotLight(renderContext, shadowCasters, cell.shadowMapScale, cell.shadowMapOffsetX, cell.shadowMapOffsetY,
         lightData.position, matrices.view, matrices.projection, shadowMap);
     }
+    TelemetryZone.end(zone);
   }
 
   /**

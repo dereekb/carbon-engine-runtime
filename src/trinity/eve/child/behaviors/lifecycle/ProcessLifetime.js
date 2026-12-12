@@ -15,6 +15,8 @@ import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { BLUELISTEVENT } from "#consts/blue";
 import { ProcessLifetimeData } from "./ProcessLifetimeData.js";
+import { TelemetryZone } from "../../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../../trinityTelemetryCategory.js";
 import { ProcessPriority, TunnelGroupType } from "../enums.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
@@ -271,6 +273,7 @@ export class ProcessLifetime extends IBehavior
 
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "ProcessLifetime::CalculateBehavior");
     if (this._shouldReassignTunnelIDs)
     {
       this._ReassignTunnelIDsAndAddSystemTunnels(system);
@@ -391,6 +394,7 @@ export class ProcessLifetime extends IBehavior
       this.firstAgentLifetime = agents[0].lifetime;
     }
 
+    TelemetryZone.end(zone);
     return forceVectors;
   }
 

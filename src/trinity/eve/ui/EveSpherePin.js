@@ -29,6 +29,8 @@ import { Tr2BufferDescriptionAL } from "../../../trinityal/Tr2BufferAL/Tr2Buffer
 import { Failed } from "../../../trinityal/ALResult.js";
 import { EveSpherePinIndexTree } from "./EveSpherePinIndexTree/index.js";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 // Native s_treeMap shares one index per source resource. Weak keys replace
 // its process-lifetime owning map so retired resources can be collected.
@@ -403,6 +405,7 @@ export class EveSpherePin extends IInitialize
 
   UpdateSyncronous(_updateContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpherePin::UpdateSyncronous");
     if (!this._tree && this.geometryResPath)
     {
       const geometry = this._geometryResource
@@ -419,6 +422,7 @@ export class EveSpherePin extends IInitialize
     {
       if (this._tree.IsInitialized() || this._tree.Initialize()) this.CreateIndexBuffer();
     }
+    TelemetryZone.end(zone);
   }
 
   /**

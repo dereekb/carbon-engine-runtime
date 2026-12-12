@@ -24,6 +24,8 @@ import { EveSwarmRenderable } from "./EveSwarmRenderable.js";
 import { SwarmVehicle } from "./SwarmVehicle.js";
 import { SwarmVehicleDebug } from "./SwarmVehicleDebug.js";
 import { BlueList } from "#blue";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 /** Carbon BoundingBoxInitialize's FLT_MAX (Utilities/BoundingBox.cpp:118-127). */
 const FLT_MAX = 3.4028234663852886e38;
@@ -622,161 +624,169 @@ export class EveSwarm extends EveShip2
 
   UpdateSwarm(t)
   {
-    if (t === this._timeLast)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSwarm::UpdateSwarm");
+    try
     {
-      return;
-    }
-    if (!this._timeLast)
-    {
-      this._timeLast = t;
-    }
-
-    // vec3_10 is worldTransformLast (the previous world position), vec3_11 the movement or originShift, vec3_12 the
-    // squad centre, vec3_13 alignment, vec3_14 formationDirection, vec3_15 formationSide, vec3_16 followPosition,
-    // vec3_17 the force, vec3_18 d, vec3_19 the up axis; vec3d_0 is originNow.
-    const { vec3_10, vec3_11, vec3_12, vec3_13, vec3_14, vec3_15, vec3_16, vec3_17, vec3_18, vec3_19, vec3d_0 } = EveSwarm.scratch;
-    vec3.copy(vec3_10, this.worldPosition);
-    this.UpdateWorldTransform(t);
-
-    if (!this._started)
-    {
-      // Set initial position
-      for (const vehicle of this.vehicles)
+      if (t === this._timeLast)
       {
-        vec3.copy(vehicle.position, this.worldPosition);
+        return;
       }
-    }
+      if (!this._timeLast)
+      {
+        this._timeLast = t;
+      }
 
-    const timeDelta = CcpTime.timeAsFloat(t - this._timeLast);
-    let timeSeconds = CcpTime.timeAsFloat(t - this._timeLast) * this.timeMultiplier;
-    if (timeSeconds > this.maxTime)
-    {
-      timeSeconds = this.maxTime;
-    }
+      // vec3_10 is worldTransformLast (the previous world position), vec3_11 the movement or originShift, vec3_12 the
+      // squad centre, vec3_13 alignment, vec3_14 formationDirection, vec3_15 formationSide, vec3_16 followPosition,
+      // vec3_17 the force, vec3_18 d, vec3_19 the up axis; vec3d_0 is originNow.
+      const { vec3_10, vec3_11, vec3_12, vec3_13, vec3_14, vec3_15, vec3_16, vec3_17, vec3_18, vec3_19, vec3d_0 } = EveSwarm.scratch;
+      vec3.copy(vec3_10, this.worldPosition);
+      this.UpdateWorldTransform(t);
 
-    this._timeSinceUpdate += timeDelta;
-    this._timeLast = t;
+      if (!this._started)
+      {
+        // Set initial position
+        for (const vehicle of this.vehicles)
+        {
+          vec3.copy(vehicle.position, this.worldPosition);
+        }
+      }
 
-    const updateNow = this.isVisible || this._timeSinceUpdate >= this._lodUpdateTime;
-    if (!updateNow)
-    {
+      const timeDelta = CcpTime.timeAsFloat(t - this._timeLast);
+      let timeSeconds = CcpTime.timeAsFloat(t - this._timeLast) * this.timeMultiplier;
+      if (timeSeconds > this.maxTime)
+      {
+        timeSeconds = this.maxTime;
+      }
+
+      this._timeSinceUpdate += timeDelta;
+      this._timeLast = t;
+
+      const updateNow = this.isVisible || this._timeSinceUpdate >= this._lodUpdateTime;
+      if (!updateNow)
+      {
+        if (this._started)
+        {
+          vec3.subtract(vec3_11, this.worldPosition, vec3_10);
+          for (const vehicle of this.vehicles)
+          {
+            vec3.add(vehicle.position, vehicle.position, vec3_11);
+          }
+          vec3.add(this.squadBoundsMax, this.squadBoundsMax, vec3_11);
+          vec3.add(this.squadBoundsMin, this.squadBoundsMin, vec3_11);
+        }
+        this._started = true;
+        return;
+      }
+      this._timeSinceUpdate = 0;
+
+      vec3.set(vec3_11, 0, 0, 0);
+      const refObject = BeClasses.DynamicCast(this.translationCurve, IEveReferencePoint);
+      if (refObject)
+      {
+        refObject.GetReferencePoint(t, vec3d_0);
+        if (this._origin[0] !== Infinity)
+        {
+          vec3_11[0] = this._origin[0] - vec3d_0[0];
+          vec3_11[1] = this._origin[1] - vec3d_0[1];
+          vec3_11[2] = this._origin[2] - vec3d_0[2];
+        }
+        this._origin.set(vec3d_0);
+      }
+
       if (this._started)
       {
-        vec3.subtract(vec3_11, this.worldPosition, vec3_10);
         for (const vehicle of this.vehicles)
         {
           vec3.add(vehicle.position, vehicle.position, vec3_11);
         }
-        vec3.add(this.squadBoundsMax, this.squadBoundsMax, vec3_11);
-        vec3.add(this.squadBoundsMin, this.squadBoundsMin, vec3_11);
       }
-      this._started = true;
-      return;
-    }
-    this._timeSinceUpdate = 0;
-
-    vec3.set(vec3_11, 0, 0, 0);
-    const refObject = BeClasses.DynamicCast(this.translationCurve, IEveReferencePoint);
-    if (refObject)
-    {
-      refObject.GetReferencePoint(t, vec3d_0);
-      if (this._origin[0] !== Infinity)
+      else
       {
-        vec3_11[0] = this._origin[0] - vec3d_0[0];
-        vec3_11[1] = this._origin[1] - vec3d_0[1];
-        vec3_11[2] = this._origin[2] - vec3d_0[2];
+        this._started = true;
       }
-      this._origin.set(vec3d_0);
-    }
 
-    if (this._started)
-    {
+      vec3.set(vec3_12, 0, 0, 0);
+      vec3.set(vec3_13, 0, 0, 0);
+      vec3.set(this.squadBoundsMin, FLT_MAX, FLT_MAX, FLT_MAX);
+      vec3.set(this.squadBoundsMax, -FLT_MAX, -FLT_MAX, -FLT_MAX);
+      // Calculate average velocity direction (alignment) and center position (pre update)
       for (const vehicle of this.vehicles)
       {
-        vec3.add(vehicle.position, vehicle.position, vec3_11);
+        vec3.add(vec3_12, vec3_12, vehicle.position);
+        vec3.add(vec3_13, vec3_13, vehicle.velocity);
       }
-    }
-    else
-    {
-      this._started = true;
-    }
+      if (this.vehicles.length > 0)
+      {
+        vec3.scale(vec3_12, vec3_12, 1 / this.vehicles.length);
+        vec3.normalize(vec3_13, vec3_13);
+      }
 
-    vec3.set(vec3_12, 0, 0, 0);
-    vec3.set(vec3_13, 0, 0, 0);
-    vec3.set(this.squadBoundsMin, FLT_MAX, FLT_MAX, FLT_MAX);
-    vec3.set(this.squadBoundsMax, -FLT_MAX, -FLT_MAX, -FLT_MAX);
-    // Calculate average velocity direction (alignment) and center position (pre update)
-    for (const vehicle of this.vehicles)
-    {
-      vec3.add(vec3_12, vec3_12, vehicle.position);
-      vec3.add(vec3_13, vec3_13, vehicle.velocity);
-    }
-    if (this.vehicles.length > 0)
-    {
-      vec3.scale(vec3_12, vec3_12, 1 / this.vehicles.length);
-      vec3.normalize(vec3_13, vec3_13);
-    }
+      // Max speed is based of the ball speed + a minimum allowed speed
+      let maxSpeed = this.speedMinimum;
+      if (this.speed)
+      {
+        maxSpeed += this.speedMultiplier * this.speed.value;
+      }
+      const maxAcceleration = maxSpeed;
 
-    // Max speed is based of the ball speed + a minimum allowed speed
-    let maxSpeed = this.speedMinimum;
-    if (this.speed)
-    {
-      maxSpeed += this.speedMultiplier * this.speed.value;
-    }
-    const maxAcceleration = maxSpeed;
+      // Calculate formation directions
+      vec3.set(vec3_14, 0, 0, 0);
+      if (this.vehicles.length > 0)
+      {
+        vec3.normalize(vec3_14, this.vehicles[0].velocity);
+      }
+      vec3.set(vec3_19, 0, 1, 0);
+      vec3.cross(vec3_15, vec3_14, vec3_19);
 
-    // Calculate formation directions
-    vec3.set(vec3_14, 0, 0, 0);
-    if (this.vehicles.length > 0)
-    {
-      vec3.normalize(vec3_14, this.vehicles[0].velocity);
-    }
-    vec3.set(vec3_19, 0, 1, 0);
-    vec3.cross(vec3_15, vec3_14, vec3_19);
+      // followPosition = worldPosition + (worldVelocity + worldAcceleration * timeDelta) * timeDelta
+      vec3.scaleAndAdd(vec3_16, this.worldVelocity, this._worldAcceleration, timeDelta);
+      vec3.scaleAndAdd(vec3_16, this.worldPosition, vec3_16, timeDelta);
 
-    // followPosition = worldPosition + (worldVelocity + worldAcceleration * timeDelta) * timeDelta
-    vec3.scaleAndAdd(vec3_16, this.worldVelocity, this._worldAcceleration, timeDelta);
-    vec3.scaleAndAdd(vec3_16, this.worldPosition, vec3_16, timeDelta);
+      // Calculate forces and acceleration
+      for (let i = 0; i < this.vehicles.length; i++)
+      {
+        this.CalculateForces(i, this.vehicles, vec3_16, vec3_12, vec3_13, vec3_14, vec3_15, timeSeconds, vec3_17);
+        const vehicle = this.vehicles[i];
+        vec3.scale(vehicle.acceleration, vec3_17, 1 / this.mass);
+        vec3.clampLengthCarbon(vehicle.acceleration, vehicle.acceleration, maxAcceleration);
+      }
 
-    // Calculate forces and acceleration
-    for (let i = 0; i < this.vehicles.length; i++)
-    {
-      this.CalculateForces(i, this.vehicles, vec3_16, vec3_12, vec3_13, vec3_14, vec3_15, timeSeconds, vec3_17);
-      const vehicle = this.vehicles[i];
-      vec3.scale(vehicle.acceleration, vec3_17, 1 / this.mass);
-      vec3.clampLengthCarbon(vehicle.acceleration, vehicle.acceleration, maxAcceleration);
-    }
-
-    // Update velocities and positions
-    for (const vehicle of this.vehicles)
-    {
-      vec3.scaleAndAdd(vehicle.velocity, vehicle.velocity, vehicle.acceleration, timeSeconds);
-      vec3.clampLengthCarbon(vehicle.velocity, vehicle.velocity, maxSpeed);
-      vec3.scaleAndAdd(vehicle.position, vehicle.position, vehicle.velocity, timeSeconds);
-      this.UpdateOrientation(vehicle, timeSeconds);
-      vec3.min(this.squadBoundsMin, this.squadBoundsMin, vehicle.position);
-      vec3.max(this.squadBoundsMax, this.squadBoundsMax, vehicle.position);
-    }
-
-    // Never let the center of the squadron get more than maxDistance from the world position (client hangs for a
-    // while, for example)
-    vec3.add(vec3_12, this.squadBoundsMin, this.squadBoundsMax);
-    vec3.scale(vec3_12, vec3_12, 0.5);
-    vec3.subtract(vec3_18, this.worldPosition, vec3_12);
-    const distance = vec3.length(vec3_18);
-    const blend = num.triLinearizeCarbon(this.speed0, this.speed1, vec3.length(this.worldVelocity));
-    const maxDistance = this.maxDistance0 + (this.maxDistance1 - this.maxDistance0) * blend;
-    if (distance > maxDistance)
-    {
-      // Move the center of the squad to maxDistance away from the world position
-      vec3.normalize(vec3_18, vec3_18);
-      vec3.scale(vec3_18, vec3_18, distance - maxDistance);
+      // Update velocities and positions
       for (const vehicle of this.vehicles)
       {
-        vec3.add(vehicle.position, vehicle.position, vec3_18);
+        vec3.scaleAndAdd(vehicle.velocity, vehicle.velocity, vehicle.acceleration, timeSeconds);
+        vec3.clampLengthCarbon(vehicle.velocity, vehicle.velocity, maxSpeed);
+        vec3.scaleAndAdd(vehicle.position, vehicle.position, vehicle.velocity, timeSeconds);
+        this.UpdateOrientation(vehicle, timeSeconds);
+        vec3.min(this.squadBoundsMin, this.squadBoundsMin, vehicle.position);
+        vec3.max(this.squadBoundsMax, this.squadBoundsMax, vehicle.position);
       }
-      vec3.add(this.squadBoundsMax, this.squadBoundsMax, vec3_18);
-      vec3.add(this.squadBoundsMin, this.squadBoundsMin, vec3_18);
+
+      // Never let the center of the squadron get more than maxDistance from the world position (client hangs for a
+      // while, for example)
+      vec3.add(vec3_12, this.squadBoundsMin, this.squadBoundsMax);
+      vec3.scale(vec3_12, vec3_12, 0.5);
+      vec3.subtract(vec3_18, this.worldPosition, vec3_12);
+      const distance = vec3.length(vec3_18);
+      const blend = num.triLinearizeCarbon(this.speed0, this.speed1, vec3.length(this.worldVelocity));
+      const maxDistance = this.maxDistance0 + (this.maxDistance1 - this.maxDistance0) * blend;
+      if (distance > maxDistance)
+      {
+        // Move the center of the squad to maxDistance away from the world position
+        vec3.normalize(vec3_18, vec3_18);
+        vec3.scale(vec3_18, vec3_18, distance - maxDistance);
+        for (const vehicle of this.vehicles)
+        {
+          vec3.add(vehicle.position, vehicle.position, vec3_18);
+        }
+        vec3.add(this.squadBoundsMax, this.squadBoundsMax, vec3_18);
+        vec3.add(this.squadBoundsMin, this.squadBoundsMin, vec3_18);
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 

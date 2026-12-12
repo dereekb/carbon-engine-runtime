@@ -7,6 +7,8 @@ import { type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { perlin1DCarbon } from "#math/noise";
 import { ProcessPriority } from "./enums.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const FORCE = vec3.create();
@@ -109,42 +111,50 @@ export class Wander extends IBehavior
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Wander::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    const returnForces = this._returnForces;
-    returnForces.length = 0;
-
-    for (const agent of agents)
-    {
-      const seed = agent.lifetime + agent.id;
-
-      vec3.set(
-        FORCE,
-        perlin1DCarbon(seed * this.rand1 * this.freq, 2, 1, 1),
-        perlin1DCarbon(seed * this.rand2 * this.freq, 2, 1, 1),
-        perlin1DCarbon(seed * this.rand3 * this.freq, 2, 1, 1)
-      );
-
-      if (group.collectForces)
+      if (!this.enabled)
       {
-        vec3.normalize(FORCE_OFFSET, FORCE);
-        vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
-        returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
+        return NO_FORCES;
       }
 
-      vec3.scale(FORCE, FORCE, this.weightWander);
+      const returnForces = this._returnForces;
+      returnForces.length = 0;
 
-      if (group.collectForces)
+      for (const agent of agents)
       {
-        returnForces.push(vec3.clone(FORCE));
-      }
+        const seed = agent.lifetime + agent.id;
 
-      vec3.add(agent.acceleration, agent.acceleration, FORCE);
+        vec3.set(
+          FORCE,
+          perlin1DCarbon(seed * this.rand1 * this.freq, 2, 1, 1),
+          perlin1DCarbon(seed * this.rand2 * this.freq, 2, 1, 1),
+          perlin1DCarbon(seed * this.rand3 * this.freq, 2, 1, 1)
+        );
+
+        if (group.collectForces)
+        {
+          vec3.normalize(FORCE_OFFSET, FORCE);
+          vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
+          returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
+        }
+
+        vec3.scale(FORCE, FORCE, this.weightWander);
+
+        if (group.collectForces)
+        {
+          returnForces.push(vec3.clone(FORCE));
+        }
+
+        vec3.add(agent.acceleration, agent.acceleration, FORCE);
+      }
+      return returnForces;
     }
-    return returnForces;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
 }

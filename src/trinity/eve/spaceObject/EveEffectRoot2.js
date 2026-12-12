@@ -43,6 +43,8 @@ import { Tr2Light } from "../lights/Tr2Light.js";
 import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /**
@@ -349,6 +351,7 @@ export class EveEffectRoot2 extends IWorldPosition
 
   UpdateSyncronous(updateContext = null)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveEffectRoot2::UpdateSyncronous");
     const time = updateContext.GetTime();
     this.UpdateWorldTransform(time);
     mat4.fromRotationTranslationScale(this._localTransform, this.rotation, this.translation, this.scaling);
@@ -369,6 +372,7 @@ export class EveEffectRoot2 extends IWorldPosition
       const params = this._FillChildUpdateParams(this._syncParams);
       for (const child of this.effectChildren) child.UpdateSyncronous(updateContext, params);
     }
+    TelemetryZone.end(zone);
     return true;
   }
 

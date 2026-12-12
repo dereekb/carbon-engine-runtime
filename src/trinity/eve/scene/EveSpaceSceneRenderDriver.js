@@ -1455,6 +1455,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     // EveSpaceScene::RenderMainPass's managed-rendering span (cpp:2713, :2789),
     // around the whole main pass as Carbon's is.
+    const renderMainPassZone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderMainPass");
     esm.BeginManagedRendering();
     try
     {
@@ -1570,6 +1571,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     finally
     {
       esm.EndManagedRendering();
+      TelemetryZone.end(renderMainPassZone);
     }
     EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.mainPass, mainPassSection, renderContext);
 

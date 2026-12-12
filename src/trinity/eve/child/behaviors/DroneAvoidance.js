@@ -11,6 +11,8 @@ import { color } from "#math/color";
 import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const AVOIDANCE_DIRECTION = vec3.create();
@@ -110,118 +112,126 @@ export class DroneAvoidance extends IBehavior
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "DroneAvoidance::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    const returnForces = this._returnForces;
-    returnForces.length = 0;
-
-    if (this._frameCounter === 0)
-    {
-      let c = 0;
-      for (const agent of agents)
+      if (!this.enabled)
       {
-        const pullForce = this._PullForceAt(c);
+        return NO_FORCES;
+      }
 
-        if (dronesInSearchRadius.length <= c)
+      const returnForces = this._returnForces;
+      returnForces.length = 0;
+
+      if (this._frameCounter === 0)
+      {
+        let c = 0;
+        for (const agent of agents)
         {
-          vec3.set(pullForce, 0, 0, 0);
-          c++;
-          continue;
-        }
+          const pullForce = this._PullForceAt(c);
 
-        if (dronesInSearchRadius.length === 0)
-        {
-          vec3.set(pullForce, 0, 0, 0);
-          this._lastPullForces.length = c + 1;
-          return returnForces;
-        }
-
-        const neighbours = dronesInSearchRadius[c];
-        c++;
-
-        if (neighbours.length === 0 || neighbours.length === 1)
-        {
-          vec3.set(pullForce, 0, 0, 0);
-          continue;
-        }
-
-        vec3.set(AVOIDANCE_DIRECTION, 0, 0, 0);
-        for (const other of neighbours)
-        {
-          if (other.id === agent.id)
+          if (dronesInSearchRadius.length <= c)
           {
+            vec3.set(pullForce, 0, 0, 0);
+            c++;
             continue;
           }
 
-          AVOIDANCE_DIRECTION[0] += agent.position[0] - other.position[0];
-          AVOIDANCE_DIRECTION[1] += agent.position[1] - other.position[1];
-          AVOIDANCE_DIRECTION[2] += agent.position[2] - other.position[2];
+          if (dronesInSearchRadius.length === 0)
+          {
+            vec3.set(pullForce, 0, 0, 0);
+            this._lastPullForces.length = c + 1;
+            return returnForces;
+          }
+
+          const neighbours = dronesInSearchRadius[c];
+          c++;
+
+          if (neighbours.length === 0 || neighbours.length === 1)
+          {
+            vec3.set(pullForce, 0, 0, 0);
+            continue;
+          }
+
+          vec3.set(AVOIDANCE_DIRECTION, 0, 0, 0);
+          for (const other of neighbours)
+          {
+            if (other.id === agent.id)
+            {
+              continue;
+            }
+
+            AVOIDANCE_DIRECTION[0] += agent.position[0] - other.position[0];
+            AVOIDANCE_DIRECTION[1] += agent.position[1] - other.position[1];
+            AVOIDANCE_DIRECTION[2] += agent.position[2] - other.position[2];
+          }
+
+          if (vec3.squaredLength(AVOIDANCE_DIRECTION) === 0)
+          {
+            vec3.set(pullForce, 0, 0, 0);
+            continue;
+          }
+
+          vec3.normalize(AVOIDANCE_DIRECTION, AVOIDANCE_DIRECTION);
+          vec3.normalize(VELOCITY_NORMALIZED, agent.velocity);
+          vec3.scale(pullForce, AVOIDANCE_DIRECTION, 0.5);
+          vec3.scaleAndAdd(pullForce, pullForce, VELOCITY_NORMALIZED, 0.5);
+          vec3.scale(pullForce, pullForce, this.behaviorWeight);
+
+          if (vec3.squaredLength(pullForce) > 0)
+          {
+            vec3.add(agent.acceleration, agent.acceleration, pullForce);
+          }
+          else
+          {
+            vec3.set(pullForce, 0, 0, 0);
+          }
+
+          if (group.collectForces)
+          {
+            vec3.normalize(FORCE_OFFSET, pullForce);
+            vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
+            returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
+            returnForces.push(vec3.clone(pullForce));
+          }
+        }
+        this._lastPullForces.length = c;
+      }
+      else
+      {
+        if (this._lastPullForces.length === 0)
+        {
+          return returnForces;
         }
 
-        if (vec3.squaredLength(AVOIDANCE_DIRECTION) === 0)
+        let c = 0;
+        for (const agent of agents)
         {
-          vec3.set(pullForce, 0, 0, 0);
-          continue;
-        }
+          if (c >= this._lastPullForces.length)
+          {
+            break;
+          }
 
-        vec3.normalize(AVOIDANCE_DIRECTION, AVOIDANCE_DIRECTION);
-        vec3.normalize(VELOCITY_NORMALIZED, agent.velocity);
-        vec3.scale(pullForce, AVOIDANCE_DIRECTION, 0.5);
-        vec3.scaleAndAdd(pullForce, pullForce, VELOCITY_NORMALIZED, 0.5);
-        vec3.scale(pullForce, pullForce, this.behaviorWeight);
-
-        if (vec3.squaredLength(pullForce) > 0)
-        {
+          const pullForce = this._lastPullForces[c];
           vec3.add(agent.acceleration, agent.acceleration, pullForce);
-        }
-        else
-        {
-          vec3.set(pullForce, 0, 0, 0);
-        }
 
-        if (group.collectForces)
-        {
-          vec3.normalize(FORCE_OFFSET, pullForce);
-          vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
-          returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
-          returnForces.push(vec3.clone(pullForce));
+          if (group.collectForces && vec3.squaredLength(pullForce) > 0)
+          {
+            vec3.normalize(FORCE_OFFSET, pullForce);
+            vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
+            returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
+            returnForces.push(vec3.clone(pullForce));
+          }
+          c++;
         }
       }
-      this._lastPullForces.length = c;
+
+      return returnForces;
     }
-    else
+    finally
     {
-      if (this._lastPullForces.length === 0)
-      {
-        return returnForces;
-      }
-
-      let c = 0;
-      for (const agent of agents)
-      {
-        if (c >= this._lastPullForces.length)
-        {
-          break;
-        }
-
-        const pullForce = this._lastPullForces[c];
-        vec3.add(agent.acceleration, agent.acceleration, pullForce);
-
-        if (group.collectForces && vec3.squaredLength(pullForce) > 0)
-        {
-          vec3.normalize(FORCE_OFFSET, pullForce);
-          vec3.scale(FORCE_OFFSET, FORCE_OFFSET, group.GetBoundingSphereRadius());
-          returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
-          returnForces.push(vec3.clone(pullForce));
-        }
-        c++;
-      }
+      TelemetryZone.end(zone);
     }
-
-    return returnForces;
   }
 
   /**

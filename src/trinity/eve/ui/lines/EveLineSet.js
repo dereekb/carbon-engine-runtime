@@ -27,6 +27,8 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../core/context/Tr2RenderContext.js";
 import { Tr2RenderBatch } from "../../../core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { EveLineData } from "../../EveLineData.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 
 /** EveLineData (EveLineSet.h:22-28): position1, color1, position2, color2, two 28-byte vertices. */
@@ -250,6 +252,7 @@ export class EveLineSet extends IInitialize
 
   UpdateSyncronous(updateContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveLineSet::UpdateSyncronous");
     const { vec3_0, quat_0 } = EveLineSet.scratch;
     vec3.zero(vec3_0);
     quat.identity(quat_0);
@@ -259,6 +262,7 @@ export class EveLineSet extends IInitialize
     if (this.rotationCurve) this.rotationCurve.Update__Ticks(time, quat_0);
 
     mat4.fromRotationTranslationScale(this.worldTransform, quat_0, vec3_0, this.scaling);
+    TelemetryZone.end(zone);
   }
 
   /**

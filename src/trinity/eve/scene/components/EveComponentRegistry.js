@@ -11,6 +11,8 @@ import { ITr2FroxelFogSettings } from "../../child/ITr2FroxelFogSettings.js";
 import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
 import { ITr2VolumetricRenderable } from "../../../core/ITr2VolumetricRenderable.js";
 import { ITr2PostProcessOwner } from "../../../postProcess/ITr2PostProcessOwner.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 /** Indexes Eve entities and their component collections for scene processing. */
 @be.define({
@@ -53,6 +55,7 @@ export class EveComponentRegistry extends IRoot
 
   Clear()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::Clear");
     for (const collection of this._componentCollections)
     {
       collection.Clear();
@@ -68,6 +71,7 @@ export class EveComponentRegistry extends IRoot
       }
     }
     this.registeredEntities.length = 0;
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -107,8 +111,10 @@ export class EveComponentRegistry extends IRoot
 
   ReRegister(entity)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::ReRegister");
     entity.UnRegister(this);
     entity.Register(this);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -170,10 +176,12 @@ export class EveComponentRegistry extends IRoot
 
   UnRegisterAllComponents(entity)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::UnRegisterAllComponents");
     for (const collection of this._componentCollections)
     {
       this.RemoveFromCollection(collection, entity);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -186,7 +194,15 @@ export class EveComponentRegistry extends IRoot
 
   GetComponentCollection(componentName)
   {
-    return this._componentCollections.find(collection => collection.name === componentName) ?? null;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::GetComponentCollection");
+    try
+    {
+      return this._componentCollections.find(collection => collection.name === componentName) ?? null;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -308,13 +324,21 @@ export class EveComponentRegistry extends IRoot
 
   AddToCollection(collection, entity)
   {
-    if (entity.GetComponentIndex(collection.GetBit()) !== undefined)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::AddToCollection");
+    try
     {
-      return false;
+      if (entity.GetComponentIndex(collection.GetBit()) !== undefined)
+      {
+        return false;
+      }
+      const index = collection.Add(entity);
+      entity.SetComponentState(collection.GetBit(), index);
+      return true;
     }
-    const index = collection.Add(entity);
-    entity.SetComponentState(collection.GetBit(), index);
-    return true;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -328,19 +352,27 @@ export class EveComponentRegistry extends IRoot
 
   RemoveFromCollection(collection, entity)
   {
-    const bit = collection.GetBit();
-    const index = entity.GetComponentIndex(bit);
-    if (index === undefined)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::RemoveFromCollection");
+    try
     {
-      return false;
+      const bit = collection.GetBit();
+      const index = entity.GetComponentIndex(bit);
+      if (index === undefined)
+      {
+        return false;
+      }
+      const swappedEntity = collection.SwapWithBack(index);
+      if (swappedEntity)
+      {
+        swappedEntity.SetComponentState(bit, index);
+      }
+      entity.RemoveComponentState(bit);
+      return true;
     }
-    const swappedEntity = collection.SwapWithBack(index);
-    if (swappedEntity)
+    finally
     {
-      swappedEntity.SetComponentState(bit, index);
+      TelemetryZone.end(zone);
     }
-    entity.RemoveComponentState(bit);
-    return true;
   }
 
   /**

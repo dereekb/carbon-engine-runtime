@@ -82,6 +82,8 @@ import { IEveTransform } from "../IEveTransform.js";
 import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 // Static scratch for the sorted-transparent area pass (allocation rules: hot
 // per-frame path, copy-into, never allocate per call).
@@ -2130,125 +2132,133 @@ export class EveSpaceObject2 extends IInitialize
    */
   UpdateVisibility(updateContext = null, _parentTransform = EveSpaceObject2._identityTransform)
   {
-    this.isVisible = false;
-    this._isMeshVisible = false;
-    this._isInFrustum = false;
-    if (!this.display)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::UpdateVisibility");
+    try
     {
-      return false;
-    }
+      this.isVisible = false;
+      this._isMeshVisible = false;
+      this._isInFrustum = false;
+      if (!this.display)
+      {
+        return false;
+      }
 
-    this.lodLevel = Tr2Lod.TR2_LOD_LOW;
-    this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
-    this._impostorMode = false;
+      this.lodLevel = Tr2Lod.TR2_LOD_LOW;
+      this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
+      this._impostorMode = false;
 
-    const frustum = updateContext.GetFrustum();
-    const lowThreshold = updateContext.GetLowDetailThreshold();
-    const mediumThreshold = updateContext.GetMediumDetailThreshold();
-    const visibilityThreshold = updateContext.GetVisibilityThreshold();
-    const invLodFactor = updateContext.GetInvLodFactor();
+      const frustum = updateContext.GetFrustum();
+      const lowThreshold = updateContext.GetLowDetailThreshold();
+      const mediumThreshold = updateContext.GetMediumDetailThreshold();
+      const visibilityThreshold = updateContext.GetVisibilityThreshold();
+      const invLodFactor = updateContext.GetInvLodFactor();
 
-    if (this.boundingSphereRadius > 0 && this._boundingSphereWorldRadius > 0)
-    {
+      if (this.boundingSphereRadius > 0 && this._boundingSphereWorldRadius > 0)
+      {
+        EveSpaceObject2._SetSphere(
+          EveSpaceObject2._worldSphere,
+          this.modelWorldPosition,
+          this._boundingSphereWorldRadius
+        );
+        if (frustum.IsSphereVisible(EveSpaceObject2._worldSphere))
+        {
+          this.EstimatePixelDiameter(frustum);
+          this._isMeshVisible = true;
+        }
+      }
+
+      // Bones so a bone-parented attachment's bounds follow its bone, which is
+      // what drives the per-bone AABB union (Carbon BoundingBox.cpp:815-833).
+      const { bones, boneCount } = getBoneList(this.animationUpdater);
+
+      for (const attachment of this.attachments)
+      {
+        if (!attachment) continue;
+        if (attachment.UpdateVisibility(updateContext, this.worldTransform, bones, boneCount))
+        {
+          this._isMeshVisible = true;
+          this.isVisible = true;
+        }
+      }
+
+      if (this.DisplayChildren())
+      {
+        for (const child of this.children)
+        {
+          child.UpdateVisibility(updateContext, this.worldTransform);
+        }
+      }
+
+      if (this.GetBoundingSphere(EveSpaceObject2._worldSphere, 1))
+      {
+        this._isInFrustum = frustum.IsSphereVisible(EveSpaceObject2._worldSphere);
+        this.estimatedPixelDiameterWithChildren = frustum.GetPixelSizeAccrossEst(EveSpaceObject2._worldSphere);
+        if (this._isInFrustum && this.estimatedPixelDiameterWithChildren >= visibilityThreshold)
+        {
+          this.isVisible = true;
+        }
+      }
+
+      if (this.isVisible)
+      {
+        if (this.estimatedPixelDiameter > mediumThreshold) this.lodLevel = Tr2Lod.TR2_LOD_HIGH;
+        else if (this.estimatedPixelDiameter > lowThreshold) this.lodLevel = Tr2Lod.TR2_LOD_MEDIUM;
+
+        if (this.estimatedPixelDiameterWithChildren > mediumThreshold) this._lodLevelWithChildren = Tr2Lod.TR2_LOD_HIGH;
+        else if (this.estimatedPixelDiameterWithChildren > lowThreshold) this._lodLevelWithChildren = Tr2Lod.TR2_LOD_MEDIUM;
+        else if (this.estimatedPixelDiameterWithChildren > lowThreshold * 0.5) this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
+        else
+        {
+          // The smallest objects become impostors when LOD selection allows it (cpp:1676-1683).
+          this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
+          this._impostorMode = this._allowLodSelection;
+        }
+      }
+
+      const emitterType = getRegisteredConstructor("ITr2AudEmitter");
+      for (const observer of this.observers)
+      {
+        // Carbon dynamic_cast<ITr2AudEmitter*>( observer->GetObserver() ) (cpp UpdateVisibility); the
+        // audio layer registers the interface, so it is resolved by name.
+        const emitter = emitterType ? BeClasses.DynamicCast(observer.GetObserver(), emitterType) : null;
+        if (emitter) emitter.SetVisibility(this.isVisible);
+      }
+      for (const child of this.effectChildren)
+      {
+        child.UpdateVisibility(updateContext, this.worldTransform, this._lodLevelWithChildren);
+      }
+
+      // Carbon cpp:1694-1706: the decals take one ParentData built for the pass,
+      // after the mesh bone palette when the updater has one.
+      if (this._isMeshVisible)
+      {
+        const parentData = this.GetParentData(this._decalParentData);
+        for (const decal of this.decals)
+        {
+          if (boneCount) decal.SetBoneMatrix(bones, boneCount);
+          decal.UpdateVisibility(updateContext, parentData);
+        }
+      }
+
+      // Carbon EveSpaceObject2.cpp:1723-1724 sizes EVERY object, mesh or not: a
+      // mesh-less modular object still draws its impacts at this LOD.
       EveSpaceObject2._SetSphere(
         EveSpaceObject2._worldSphere,
         this.modelWorldPosition,
         this._boundingSphereWorldRadius
       );
-      if (frustum.IsSphereVisible(EveSpaceObject2._worldSphere))
+      this._meshScreenSize = frustum.GetPixelSizeAccrossEst(EveSpaceObject2._worldSphere) * invLodFactor;
+      if (!this._allowLodSelection) this._meshScreenSize = FLOAT_MAX;
+      if (this.mesh)
       {
-        this.EstimatePixelDiameter(frustum);
-        this._isMeshVisible = true;
+        this.mesh.UseWithScreenSize(this._meshScreenSize, this._boundingSphereWorldRadius);
       }
+      return this.isVisible;
     }
-
-    // Bones so a bone-parented attachment's bounds follow its bone, which is
-    // what drives the per-bone AABB union (Carbon BoundingBox.cpp:815-833).
-    const { bones, boneCount } = getBoneList(this.animationUpdater);
-
-    for (const attachment of this.attachments)
+    finally
     {
-      if (!attachment) continue;
-      if (attachment.UpdateVisibility(updateContext, this.worldTransform, bones, boneCount))
-      {
-        this._isMeshVisible = true;
-        this.isVisible = true;
-      }
+      TelemetryZone.end(zone);
     }
-
-    if (this.DisplayChildren())
-    {
-      for (const child of this.children)
-      {
-        child.UpdateVisibility(updateContext, this.worldTransform);
-      }
-    }
-
-    if (this.GetBoundingSphere(EveSpaceObject2._worldSphere, 1))
-    {
-      this._isInFrustum = frustum.IsSphereVisible(EveSpaceObject2._worldSphere);
-      this.estimatedPixelDiameterWithChildren = frustum.GetPixelSizeAccrossEst(EveSpaceObject2._worldSphere);
-      if (this._isInFrustum && this.estimatedPixelDiameterWithChildren >= visibilityThreshold)
-      {
-        this.isVisible = true;
-      }
-    }
-
-    if (this.isVisible)
-    {
-      if (this.estimatedPixelDiameter > mediumThreshold) this.lodLevel = Tr2Lod.TR2_LOD_HIGH;
-      else if (this.estimatedPixelDiameter > lowThreshold) this.lodLevel = Tr2Lod.TR2_LOD_MEDIUM;
-
-      if (this.estimatedPixelDiameterWithChildren > mediumThreshold) this._lodLevelWithChildren = Tr2Lod.TR2_LOD_HIGH;
-      else if (this.estimatedPixelDiameterWithChildren > lowThreshold) this._lodLevelWithChildren = Tr2Lod.TR2_LOD_MEDIUM;
-      else if (this.estimatedPixelDiameterWithChildren > lowThreshold * 0.5) this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
-      else
-      {
-        // The smallest objects become impostors when LOD selection allows it (cpp:1676-1683).
-        this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
-        this._impostorMode = this._allowLodSelection;
-      }
-    }
-
-    const emitterType = getRegisteredConstructor("ITr2AudEmitter");
-    for (const observer of this.observers)
-    {
-      // Carbon dynamic_cast<ITr2AudEmitter*>( observer->GetObserver() ) (cpp UpdateVisibility); the
-      // audio layer registers the interface, so it is resolved by name.
-      const emitter = emitterType ? BeClasses.DynamicCast(observer.GetObserver(), emitterType) : null;
-      if (emitter) emitter.SetVisibility(this.isVisible);
-    }
-    for (const child of this.effectChildren)
-    {
-      child.UpdateVisibility(updateContext, this.worldTransform, this._lodLevelWithChildren);
-    }
-
-    // Carbon cpp:1694-1706: the decals take one ParentData built for the pass,
-    // after the mesh bone palette when the updater has one.
-    if (this._isMeshVisible)
-    {
-      const parentData = this.GetParentData(this._decalParentData);
-      for (const decal of this.decals)
-      {
-        if (boneCount) decal.SetBoneMatrix(bones, boneCount);
-        decal.UpdateVisibility(updateContext, parentData);
-      }
-    }
-
-    // Carbon EveSpaceObject2.cpp:1723-1724 sizes EVERY object, mesh or not: a
-    // mesh-less modular object still draws its impacts at this LOD.
-    EveSpaceObject2._SetSphere(
-      EveSpaceObject2._worldSphere,
-      this.modelWorldPosition,
-      this._boundingSphereWorldRadius
-    );
-    this._meshScreenSize = frustum.GetPixelSizeAccrossEst(EveSpaceObject2._worldSphere) * invLodFactor;
-    if (!this._allowLodSelection) this._meshScreenSize = FLOAT_MAX;
-    if (this.mesh)
-    {
-      this.mesh.UseWithScreenSize(this._meshScreenSize, this._boundingSphereWorldRadius);
-    }
-    return this.isVisible;
   }
 
   /**
@@ -3390,84 +3400,100 @@ export class EveSpaceObject2 extends IInitialize
    */
   _CollectDamageFilterOccluders()
   {
-    this._damageFilterOccluders.length = 0;
-    this._damageFilterAreas.length = 0;
-    if (this.mesh)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::CollectOccluders");
+    try
     {
-      const geometry = this.mesh.GetGeometryResource();
-      if (geometry)
+      this._damageFilterOccluders.length = 0;
+      this._damageFilterAreas.length = 0;
+      if (this.mesh)
       {
-        if (!geometry.IsPrepared())
+        const geometry = this.mesh.GetGeometryResource();
+        if (geometry)
         {
-          return false;
-        }
-        if (geometry.IsGood())
-        {
-          const areaStart = this._damageFilterAreas.length;
-          EveCollectAreas(TriBatchType.TRIBATCHTYPE_OPAQUE, this.mesh, this._damageFilterAreas);
-          const areaCount = this._damageFilterAreas.length - areaStart;
-          if (areaCount !== 0)
+          if (!geometry.IsPrepared())
           {
-            this._damageFilterOccluders.push({
-              geometry,
-              fromObject: mat4.create(),
-              areaStart,
-              areaCount
-            });
+            return false;
+          }
+          if (geometry.IsGood())
+          {
+            const areaStart = this._damageFilterAreas.length;
+            EveCollectAreas(TriBatchType.TRIBATCHTYPE_OPAQUE, this.mesh, this._damageFilterAreas);
+            const areaCount = this._damageFilterAreas.length - areaStart;
+            if (areaCount !== 0)
+            {
+              this._damageFilterOccluders.push({
+                geometry,
+                fromObject: mat4.create(),
+                areaStart,
+                areaCount
+              });
+            }
           }
         }
       }
-    }
 
-    const childGeometry = [];
-    const identity = mat4.create();
-    for (const child of this.effectChildren)
-    {
-      child.CollectOwnedGeometry(
-        TriBatchType.TRIBATCHTYPE_OPAQUE, identity, childGeometry, this._damageFilterAreas);
-    }
-
-    for (const source of childGeometry)
-    {
-      if (source.areaCount === 0) continue;
-      if (!source.geometry.IsPrepared())
+      const childGeometry = [];
+      const identity = mat4.create();
+      for (const child of this.effectChildren)
       {
-        this._damageFilterOccluders.length = 0;
-        this._damageFilterAreas.length = 0;
-        return false;
+        child.CollectOwnedGeometry(
+          TriBatchType.TRIBATCHTYPE_OPAQUE, identity, childGeometry, this._damageFilterAreas);
       }
-      if (!source.geometry.IsGood()) continue;
 
-      const fromObject = mat4.create();
-      if (!mat4.invert(fromObject, source.childToObject)) mat4.identity(fromObject);
-      this._damageFilterOccluders.push({
-        geometry: source.geometry,
-        fromObject,
-        areaStart: source.areaStart,
-        areaCount: source.areaCount
-      });
+      for (const source of childGeometry)
+      {
+        if (source.areaCount === 0) continue;
+        if (!source.geometry.IsPrepared())
+        {
+          this._damageFilterOccluders.length = 0;
+          this._damageFilterAreas.length = 0;
+          return false;
+        }
+        if (!source.geometry.IsGood()) continue;
+
+        const fromObject = mat4.create();
+        if (!mat4.invert(fromObject, source.childToObject)) mat4.identity(fromObject);
+        this._damageFilterOccluders.push({
+          geometry: source.geometry,
+          fromObject,
+          areaStart: source.areaStart,
+          areaCount: source.areaCount
+        });
+      }
+
+      for (const occluder of this._damageFilterOccluders) occluder.geometry.PrepareRayCaster();
+      return true;
     }
-
-    for (const occluder of this._damageFilterOccluders) occluder.geometry.PrepareRayCaster();
-    return true;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /** Reports whether all pending raycast sessions are ready or failed. */
   _AreDamageFilterOccludersReady()
   {
-    for (let index = 0; index < this._damageFilterOccluders.length;)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::AreOccludersReadyForRaycasts");
+    try
     {
-      const occluder = this._damageFilterOccluders[index];
-      if (occluder.geometry.HasRayCasterPreparationFailed())
+      for (let index = 0; index < this._damageFilterOccluders.length;)
       {
-        occluder.geometry.ResetRayCaster();
-        this._damageFilterOccluders.splice(index, 1);
-        continue;
+        const occluder = this._damageFilterOccluders[index];
+        if (occluder.geometry.HasRayCasterPreparationFailed())
+        {
+          occluder.geometry.ResetRayCaster();
+          this._damageFilterOccluders.splice(index, 1);
+          continue;
+        }
+        if (!occluder.geometry.IsRayCasterReady()) return false;
+        index++;
       }
-      if (!occluder.geometry.IsRayCasterReady()) return false;
-      index++;
+      return true;
     }
-    return true;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -3477,6 +3503,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   _RefreshDamageLocatorMask(damageLocators)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::RefreshDamageLocatorMask");
     this._damageLocatorEnabled = damageLocators.map(locator =>
     {
       const direction = vec3.transformQuat(vec3.create(), EveSpaceObject2._unitY, locator.direction);
@@ -3524,6 +3551,7 @@ export class EveSpaceObject2 extends IInitialize
       }
       return !occluded && !backfacing;
     });
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3535,42 +3563,50 @@ export class EveSpaceObject2 extends IInitialize
   UpdateDamageLocatorFilter()
   {
     if (this._damageFilterState === 0) return;
-    if (!this.damageLocatorAutoFilterEnabled && !this._damageLocatorFilterRequested)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::UpdateDamageLocatorFilter");
+    try
     {
-      this._damageLocatorEnabled.length = 0;
-      this._ReleaseDamageFilterSessions();
-      this._damageFilterState = 0;
-      return;
-    }
+      if (!this.damageLocatorAutoFilterEnabled && !this._damageLocatorFilterRequested)
+      {
+        this._damageLocatorEnabled.length = 0;
+        this._ReleaseDamageFilterSessions();
+        this._damageFilterState = 0;
+        return;
+      }
 
-    const damageLocators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
-    if (!damageLocators?.length)
-    {
-      this._damageLocatorEnabled.length = 0;
+      const damageLocators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
+      if (!damageLocators?.length)
+      {
+        this._damageLocatorEnabled.length = 0;
+        this._ReleaseDamageFilterSessions();
+        this._damageFilterState = 0;
+        this._damageLocatorFilterRequested = false;
+        return;
+      }
+      this._damageLocatorEnabled = Array.from({ length: damageLocators.length }, () => true);
+
+      if (this._damageFilterState === 1)
+      {
+        if (!this._CollectDamageFilterOccluders()) return;
+        this._damageFilterState = 2;
+      }
+      if (!this._AreDamageFilterOccludersReady()) return;
+
+      this._RefreshDamageLocatorMask(damageLocators);
       this._ReleaseDamageFilterSessions();
       this._damageFilterState = 0;
       this._damageLocatorFilterRequested = false;
-      return;
+
+      if (this.impactOverlay && this.impactOverlay.GetArmorImpactGoalCount() > 0)
+      {
+        const last = this.impactOverlay.GetLastDamageState(EveSpaceObject2._lastDamageState);
+        this.ClearImpactDamage();
+        this.SetImpactDamageState(last[0], last[1], last[2], true);
+      }
     }
-    this._damageLocatorEnabled = Array.from({ length: damageLocators.length }, () => true);
-
-    if (this._damageFilterState === 1)
+    finally
     {
-      if (!this._CollectDamageFilterOccluders()) return;
-      this._damageFilterState = 2;
-    }
-    if (!this._AreDamageFilterOccludersReady()) return;
-
-    this._RefreshDamageLocatorMask(damageLocators);
-    this._ReleaseDamageFilterSessions();
-    this._damageFilterState = 0;
-    this._damageLocatorFilterRequested = false;
-
-    if (this.impactOverlay && this.impactOverlay.GetArmorImpactGoalCount() > 0)
-    {
-      const last = this.impactOverlay.GetLastDamageState(EveSpaceObject2._lastDamageState);
-      this.ClearImpactDamage();
-      this.SetImpactDamageState(last[0], last[1], last[2], true);
+      TelemetryZone.end(zone);
     }
   }
 
@@ -4171,14 +4207,22 @@ export class EveSpaceObject2 extends IInitialize
    */
   GetTransformedDamageLocator(index, out)
   {
-    const locators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
-    if (!locators || !(index >= 0 && index < locators.length))
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::GetTransformedDamageLocator");
+    try
     {
-      return vec3.set(out, 0, 0, 0);
+      const locators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
+      if (!locators || !(index >= 0 && index < locators.length))
+      {
+        return vec3.set(out, 0, 0, 0);
+      }
+      const direction = vec3.create();
+      this.GetLocatorInObjectSpace(out, direction, locators[index], index);
+      return vec3.transformMat4(out, out, this.worldTransform);
     }
-    const direction = vec3.create();
-    this.GetLocatorInObjectSpace(out, direction, locators[index], index);
-    return vec3.transformMat4(out, out, this.worldTransform);
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

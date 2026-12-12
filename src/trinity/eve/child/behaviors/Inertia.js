@@ -7,6 +7,8 @@ import { IBehavior } from "./IBehavior.js";
 import { type } from "#schema";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const LAST_ACCEL_NORMALIZED = vec3.create();
@@ -135,65 +137,73 @@ export class Inertia extends IBehavior
 
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Inertia::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    const returnForces = this._returnForces;
-    returnForces.length = 0;
-
-    for (let c = 0; c < agents.length; c++)
-    {
-      const agent = agents[c];
-      const data = scratchData?.[c];
-      if (!data)
+      if (!this.enabled)
       {
-        continue;
+        return NO_FORCES;
       }
 
-      vec3.normalize(LAST_ACCEL_NORMALIZED, data.agentAccel);
-      const lastAccelLength = vec3.length(data.agentAccel);
-      vec3.normalize(ACCEL_NORMALIZED, agent.acceleration);
-      const accelLength = vec3.length(agent.acceleration);
+      const returnForces = this._returnForces;
+      returnForces.length = 0;
 
-      if (vec3.squaredLength(LAST_ACCEL_NORMALIZED) !== 0 && this.maxRotationSpeed > 0)
+      for (let c = 0; c < agents.length; c++)
       {
-        vec3.cross(ROTATION_AXIS, LAST_ACCEL_NORMALIZED, ACCEL_NORMALIZED);
-        vec3.normalize(ROTATION_AXIS, ROTATION_AXIS);
-        if (vec3.length(ROTATION_AXIS) === 0)
+        const agent = agents[c];
+        const data = scratchData?.[c];
+        if (!data)
         {
-          vec3.set(ROTATION_AXIS, 0, 1, 0);
-        }
-        let angle = vec3.angle(LAST_ACCEL_NORMALIZED, ACCEL_NORMALIZED);
-        const step = this.maxRotationSpeed * deltaTime;
-        angle = Math.min(angle, step);
-        if (angle > 0)
-        {
-          quat.setAxisAngle(ROTATION_QUAT, ROTATION_AXIS, angle);
-          // Carbon rotates last frame's unit acceleration into the agent's
-          // acceleration (TriVectorRotateQuaternion, cpp:65-67).
-          vec3.transformQuat(agent.acceleration, LAST_ACCEL_NORMALIZED, ROTATION_QUAT);
+          continue;
         }
 
-        const agentVelocityLength = vec3.length(agent.velocity);
+        vec3.normalize(LAST_ACCEL_NORMALIZED, data.agentAccel);
+        const lastAccelLength = vec3.length(data.agentAccel);
+        vec3.normalize(ACCEL_NORMALIZED, agent.acceleration);
+        const accelLength = vec3.length(agent.acceleration);
 
-        data.inertiaWeight = group.GetMaxVelocity() - agentVelocityLength;
-        data.inertiaWeight = Math.min(Math.max(data.inertiaWeight, 0.1), group.GetMaxVelocity());
-
-        const blended = lastAccelLength + (accelLength - lastAccelLength) * (data.inertiaWeight * deltaTime);
-        vec3.normalize(agent.acceleration, agent.acceleration);
-        vec3.scale(agent.acceleration, agent.acceleration, blended);
-        ClampLength(agent.acceleration, this.maxAcceleration);
-
-        if (group.collectForces)
+        if (vec3.squaredLength(LAST_ACCEL_NORMALIZED) !== 0 && this.maxRotationSpeed > 0)
         {
-          returnForces.push(vec3.clone(agent.acceleration));
+          vec3.cross(ROTATION_AXIS, LAST_ACCEL_NORMALIZED, ACCEL_NORMALIZED);
+          vec3.normalize(ROTATION_AXIS, ROTATION_AXIS);
+          if (vec3.length(ROTATION_AXIS) === 0)
+          {
+            vec3.set(ROTATION_AXIS, 0, 1, 0);
+          }
+          let angle = vec3.angle(LAST_ACCEL_NORMALIZED, ACCEL_NORMALIZED);
+          const step = this.maxRotationSpeed * deltaTime;
+          angle = Math.min(angle, step);
+          if (angle > 0)
+          {
+            quat.setAxisAngle(ROTATION_QUAT, ROTATION_AXIS, angle);
+            // Carbon rotates last frame's unit acceleration into the agent's
+            // acceleration (TriVectorRotateQuaternion, cpp:65-67).
+            vec3.transformQuat(agent.acceleration, LAST_ACCEL_NORMALIZED, ROTATION_QUAT);
+          }
+
+          const agentVelocityLength = vec3.length(agent.velocity);
+
+          data.inertiaWeight = group.GetMaxVelocity() - agentVelocityLength;
+          data.inertiaWeight = Math.min(Math.max(data.inertiaWeight, 0.1), group.GetMaxVelocity());
+
+          const blended = lastAccelLength + (accelLength - lastAccelLength) * (data.inertiaWeight * deltaTime);
+          vec3.normalize(agent.acceleration, agent.acceleration);
+          vec3.scale(agent.acceleration, agent.acceleration, blended);
+          ClampLength(agent.acceleration, this.maxAcceleration);
+
+          if (group.collectForces)
+          {
+            returnForces.push(vec3.clone(agent.acceleration));
+          }
         }
+        vec3.copy(data.agentAccel, agent.acceleration);
       }
-      vec3.copy(data.agentAccel, agent.acceleration);
+      return returnForces;
     }
-    return returnForces;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

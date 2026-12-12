@@ -16,6 +16,8 @@ import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRendere
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { EveLocatorSets } from "../../locator/EveLocatorSets.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const Z_AXIS = vec3.fromValues(0, 0, 1);
@@ -216,148 +218,156 @@ export class BackAndForth extends IBehavior
 
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BackAndForth::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    if (this.fxBehavior === null)
-    {
-      this.fxBehavior = group.GetBehaviorByName("PlayFX");
-    }
-
-    const worldTransform = system.GetWorldTransform();
-
-    for (let c = 0; c < agents.length; c++)
-    {
-      const agent = agents[c];
-      const data = scratchData?.[c];
-      if (!data)
+      if (!this.enabled)
       {
-        continue;
+        return NO_FORCES;
       }
 
-      if (this.locatorType === BackAndForth.LocatorType.LOCAL_LOCATORS)
+      if (this.fxBehavior === null)
       {
-        if (data.arrived)
+        this.fxBehavior = group.GetBehaviorByName("PlayFX");
+      }
+
+      const worldTransform = system.GetWorldTransform();
+
+      for (let c = 0; c < agents.length; c++)
+      {
+        const agent = agents[c];
+        const data = scratchData?.[c];
+        if (!data)
         {
-          if (data.seek)
+          continue;
+        }
+
+        if (this.locatorType === BackAndForth.LocatorType.LOCAL_LOCATORS)
+        {
+          if (data.arrived)
           {
-            const seekLocators = this._GetLocatorsForSet("seek");
-            if (seekLocators !== null && seekLocators.length > 0)
+            if (data.seek)
             {
-              const index = carbonRandom.triRandInt(seekLocators.length);
-              vec3.copy(data.locatorTarget, seekLocators[index].position);
-              vec3.transformQuat(data.locatorDirection, UP_AXIS, seekLocators[index].direction);
+              const seekLocators = this._GetLocatorsForSet("seek");
+              if (seekLocators !== null && seekLocators.length > 0)
+              {
+                const index = carbonRandom.triRandInt(seekLocators.length);
+                vec3.copy(data.locatorTarget, seekLocators[index].position);
+                vec3.transformQuat(data.locatorDirection, UP_AXIS, seekLocators[index].direction);
+              }
             }
+            else if (data.deliver)
+            {
+              const deliverLocators = this._GetLocatorsForSet("deliver");
+              if (deliverLocators !== null && deliverLocators.length > 0)
+              {
+                const index = carbonRandom.triRandInt(deliverLocators.length);
+                vec3.copy(data.locatorTarget, deliverLocators[index].position);
+                vec3.transformQuat(data.locatorDirection, UP_AXIS, deliverLocators[index].direction);
+              }
+            }
+            data.arrived = false;
           }
-          else if (data.deliver)
+        }
+        else if (this.locatorType === BackAndForth.LocatorType.PARENT_LOCATORS)
+        {
+          if (this.parent === null)
           {
-            const deliverLocators = this._GetLocatorsForSet("deliver");
-            if (deliverLocators !== null && deliverLocators.length > 0)
-            {
-              const index = carbonRandom.triRandInt(deliverLocators.length);
-              vec3.copy(data.locatorTarget, deliverLocators[index].position);
-              vec3.transformQuat(data.locatorDirection, UP_AXIS, deliverLocators[index].direction);
-            }
+            this.parent = group.GetParent();
           }
+
+          if (data.arrived && this.parent)
+          {
+            // Pick a new locator to go to
+            const count = this.parent.GetLocatorCount(this.locatorSetName);
+            data.locatorIndex = carbonRandom.triRandInt(Math.max(count, 1));
+          }
+
+          this._GetOwnerLocatorPosition(this.parent, data);
           data.arrived = false;
         }
-      }
-      else if (this.locatorType === BackAndForth.LocatorType.PARENT_LOCATORS)
-      {
-        if (this.parent === null)
+        else if (this.locatorType === BackAndForth.LocatorType.TARGET_LOCATORS)
         {
-          this.parent = group.GetParent();
+          if (data.arrived && this.target)
+          {
+            // Pick a new locator to go to
+            const count = this.target.GetLocatorCount(this.locatorSetName);
+            data.locatorIndex = carbonRandom.triRandInt(Math.max(count, 1));
+          }
+
+          this._GetOwnerLocatorPosition(this.target, data);
+          data.arrived = false;
         }
 
-        if (data.arrived && this.parent)
+        vec3.copy(agent.target, data.locatorTarget);
+
+        // If the direction is (0,0,0) it points up, but then the slow-down
+        // radius won't work
+        if (vec3.squaredLength(data.locatorDirection) === 0)
         {
-          // Pick a new locator to go to
-          const count = this.parent.GetLocatorCount(this.locatorSetName);
-          data.locatorIndex = carbonRandom.triRandInt(Math.max(count, 1));
+          vec3.set(data.locatorDirection, 0, 1, 0);
         }
 
-        this._GetOwnerLocatorPosition(this.parent, data);
-        data.arrived = false;
-      }
-      else if (this.locatorType === BackAndForth.LocatorType.TARGET_LOCATORS)
-      {
-        if (data.arrived && this.target)
+        vec3.normalize(TARGET_POINT, data.locatorDirection);
+        vec3.scale(TARGET_POINT, TARGET_POINT, this.distFromOrigin);
+        vec3.add(TARGET_POINT, TARGET_POINT, data.locatorTarget);
+
+        // For debugging
+        vec3.copy(this._arrivalPoint, TARGET_POINT);
+
+        vec3.transformMat4(AGENT_POSITION_WS, agent.position, worldTransform);
+
+        vec3.subtract(DESIRED_VELOCITY, TARGET_POINT, AGENT_POSITION_WS);
+        const distance = vec3.length(DESIRED_VELOCITY);
+        vec3.normalize(DESIRED_VELOCITY, DESIRED_VELOCITY);
+
+        // If we are approaching the target
+        if (distance < this.slowDownRadius)
         {
-          // Pick a new locator to go to
-          const count = this.target.GetLocatorCount(this.locatorSetName);
-          data.locatorIndex = carbonRandom.triRandInt(Math.max(count, 1));
+          // make the agent slow down before arriving at target
+          vec3.scale(DESIRED_VELOCITY, DESIRED_VELOCITY, this.backAndForthWeight * (distance / this.slowDownRadius));
+
+          // Set the rotation of the drone
+          vec3.subtract(INV_DIR, data.locatorTarget, AGENT_POSITION_WS);
+          vec3.normalize(INV_DIR, INV_DIR);
+          // Carbon TriQuaternionRotationArc(&newRotation, &zAxis, &invDir)
+          // (BackAndForth.cpp:165); a zero direction yields identity.
+          quat.rotationArcCarbon(agent.rotation, Z_AXIS, INV_DIR);
+          data.timePassed = 0;
+
+          // Start playing fx when slowing down
+          if (!agent.playFX && this.fxBehavior !== null)
+          {
+            agent.fxStartTime = blue.os.GetActualTime(); // BackAndForth.cpp:172
+            agent.playFX = true;
+          }
+
+          // If the agent has arrived at the target, switch targets
+          if (distance < this.arrivedRadius)
+          {
+            const seek = data.seek;
+            data.seek = data.deliver;
+            data.deliver = seek;
+            data.arrived = true;
+          }
         }
-
-        this._GetOwnerLocatorPosition(this.target, data);
-        data.arrived = false;
-      }
-
-      vec3.copy(agent.target, data.locatorTarget);
-
-      // If the direction is (0,0,0) it points up, but then the slow-down
-      // radius won't work
-      if (vec3.squaredLength(data.locatorDirection) === 0)
-      {
-        vec3.set(data.locatorDirection, 0, 1, 0);
-      }
-
-      vec3.normalize(TARGET_POINT, data.locatorDirection);
-      vec3.scale(TARGET_POINT, TARGET_POINT, this.distFromOrigin);
-      vec3.add(TARGET_POINT, TARGET_POINT, data.locatorTarget);
-
-      // For debugging
-      vec3.copy(this._arrivalPoint, TARGET_POINT);
-
-      vec3.transformMat4(AGENT_POSITION_WS, agent.position, worldTransform);
-
-      vec3.subtract(DESIRED_VELOCITY, TARGET_POINT, AGENT_POSITION_WS);
-      const distance = vec3.length(DESIRED_VELOCITY);
-      vec3.normalize(DESIRED_VELOCITY, DESIRED_VELOCITY);
-
-      // If we are approaching the target
-      if (distance < this.slowDownRadius)
-      {
-        // make the agent slow down before arriving at target
-        vec3.scale(DESIRED_VELOCITY, DESIRED_VELOCITY, this.backAndForthWeight * (distance / this.slowDownRadius));
-
-        // Set the rotation of the drone
-        vec3.subtract(INV_DIR, data.locatorTarget, AGENT_POSITION_WS);
-        vec3.normalize(INV_DIR, INV_DIR);
-        // Carbon TriQuaternionRotationArc(&newRotation, &zAxis, &invDir)
-        // (BackAndForth.cpp:165); a zero direction yields identity.
-        quat.rotationArcCarbon(agent.rotation, Z_AXIS, INV_DIR);
-        data.timePassed = 0;
-
-        // Start playing fx when slowing down
-        if (!agent.playFX && this.fxBehavior !== null)
+        else
         {
-          agent.fxStartTime = blue.os.GetActualTime(); // BackAndForth.cpp:172
-          agent.playFX = true;
+          // Have the drone slowly start moving based on time passed
+          data.timePassed += deltaTime;
+          data.timePassed = Math.max(data.timePassed, this.secondsToTurn);
+          vec3.scale(DESIRED_VELOCITY, DESIRED_VELOCITY, Math.max(data.timePassed, this.secondsToTurn) / this.secondsToTurn);
         }
+        vec3.add(agent.acceleration, agent.acceleration, DESIRED_VELOCITY);
+        vec3.subtract(agent.acceleration, agent.acceleration, agent.velocity);
+      }
 
-        // If the agent has arrived at the target, switch targets
-        if (distance < this.arrivedRadius)
-        {
-          const seek = data.seek;
-          data.seek = data.deliver;
-          data.deliver = seek;
-          data.arrived = true;
-        }
-      }
-      else
-      {
-        // Have the drone slowly start moving based on time passed
-        data.timePassed += deltaTime;
-        data.timePassed = Math.max(data.timePassed, this.secondsToTurn);
-        vec3.scale(DESIRED_VELOCITY, DESIRED_VELOCITY, Math.max(data.timePassed, this.secondsToTurn) / this.secondsToTurn);
-      }
-      vec3.add(agent.acceleration, agent.acceleration, DESIRED_VELOCITY);
-      vec3.subtract(agent.acceleration, agent.acceleration, agent.velocity);
+      return NO_FORCES;
     }
-
-    return NO_FORCES;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

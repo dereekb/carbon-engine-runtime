@@ -22,6 +22,8 @@ import { ITr2PostProcessOwner } from "../../postProcess/ITr2PostProcessOwner.js"
 import { EveComponentType } from "../EntityComponents.js";
 import { BlueList } from "#blue";
 import { IEveVolume } from "../volume/IEveVolume.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /** A child that unions a set of inclusion and exclusion volumes into a bounding sphere and drives a post-process effect's intensity from the camera's position relative to them. */
 @be.define({
@@ -159,6 +161,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
 
   RebuildBoundingSphere()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildPostProcessVolume::RebuildBoundingSphere");
     const sphere = this._boundingSphere;
     vec4.set(sphere, 0, 0, 0, 0);
     for (const volume of this.volumes)
@@ -196,6 +199,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
       sphere[3] = 0.5 * (sphere[3] + radius + deltaLen);
     }
     this._MirrorBoundingSphere();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -246,6 +250,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
 
   UpdateAsyncronous(updateContext, params)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildPostProcessVolume::UpdateAsyncronous");
     this._UpdateTransformFromParent(params);
     this.RebuildBoundingSphere();
     const attributes = this._EnsureAttributes();
@@ -327,6 +332,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
       diff = -maxDiff < upper ? upper : -maxDiff;
       attributes.intensity += diff;
     }
+    TelemetryZone.end(zone);
   }
 
   /**

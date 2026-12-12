@@ -28,6 +28,8 @@ import { CarbonVertexElements } from "../../../core/vertex/vertexUsage.js";
 import { Tr2VertexDefinition } from "../../../core/vertex/Tr2VertexDefinition/index.js";
 import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js";
 import { EveComponentType } from "../../EntityComponents.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent integration and visibility loops (child
 // updates run sequentially; non-reentrant by design).
@@ -671,102 +673,110 @@ export class BehaviorGroup extends IInitialize
 
   UpdateAgents(dt, system)
   {
-    // make sure the update isn't too big when e.g. a player resizes his window
-    const deltaTime = Math.min(Math.max(Number(dt) || 0, 0), 0.1);
-
-    // JS has no Blue list notify: keep the priority order and scratch shells
-    // in sync with the behavior list before the frame body runs (Carbon's
-    // OnListModified seam).
-    if (this._sortedBehaviorIndexes.length !== this.behaviors.length)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::UpdateAgents");
+    try
     {
-      this.SortBehaviorIndexes();
-    }
-    this._EnsureScratchArrays();
-    this._SyncScratchRecords();
+      // make sure the update isn't too big when e.g. a player resizes his window
+      const deltaTime = Math.min(Math.max(Number(dt) || 0, 0), 0.1);
 
-    if (this._updatedOnce)
-    {
-      if (!this.display || !this.update)
+      // JS has no Blue list notify: keep the priority order and scratch shells
+      // in sync with the behavior list before the frame body runs (Carbon's
+      // OnListModified seam).
+      if (this._sortedBehaviorIndexes.length !== this.behaviors.length)
       {
-        this._tree = null;
-        return;
+        this.SortBehaviorIndexes();
       }
-      if (this._agents.length === 0)
+      this._EnsureScratchArrays();
+      this._SyncScratchRecords();
+
+      if (this._updatedOnce)
+      {
+        if (!this.display || !this.update)
+        {
+          this._tree = null;
+          return;
+        }
+        if (this._agents.length === 0)
+        {
+          for (let i = 0; i < this.behaviors.length; i++)
+          {
+            const index = this._sortedBehaviorIndexes[i];
+            this.behaviors[index].CalculateBehavior(this._agents, this._scratchData[index], deltaTime, this, system, EMPTY_SEARCH_TREE);
+          }
+          return;
+        }
+      }
+      if (this._tree === null)
+      {
+        this.CreateAgentTree();
+      }
+
+      const ranges = this._ranges;
+      ranges.length = 0;
+      const boundingRadius = this.boundingSphereRadius * this.scale;
+      for (const behavior of this.behaviors)
+      {
+        const searchRadius = behavior.GetBehaviorSearchRadius();
+        ranges.push(searchRadius === -1 ? -1 : searchRadius + boundingRadius);
+      }
+
+      const dronesInRange = this._tree.FindDronesInRange(this._agents, ranges, boundingRadius);
+
+      // Calculate the behaviors
+      if (this.collectForces)
+      {
+        this._forces.length = 0;
+        for (let i = 0; i < this.behaviors.length; i++)
+        {
+          const index = this._sortedBehaviorIndexes[i];
+          const forces = this.behaviors[index].CalculateBehavior(this._agents, this._scratchData[index], deltaTime, this, system, dronesInRange[index] ?? EMPTY_SEARCH_TREE);
+          for (const force of forces)
+          {
+            this._forces.push(force);
+          }
+        }
+      }
+      else
       {
         for (let i = 0; i < this.behaviors.length; i++)
         {
           const index = this._sortedBehaviorIndexes[i];
-          this.behaviors[index].CalculateBehavior(this._agents, this._scratchData[index], deltaTime, this, system, EMPTY_SEARCH_TREE);
-        }
-        return;
-      }
-    }
-    if (this._tree === null)
-    {
-      this.CreateAgentTree();
-    }
-
-    const ranges = this._ranges;
-    ranges.length = 0;
-    const boundingRadius = this.boundingSphereRadius * this.scale;
-    for (const behavior of this.behaviors)
-    {
-      const searchRadius = behavior.GetBehaviorSearchRadius();
-      ranges.push(searchRadius === -1 ? -1 : searchRadius + boundingRadius);
-    }
-
-    const dronesInRange = this._tree.FindDronesInRange(this._agents, ranges, boundingRadius);
-
-    // Calculate the behaviors
-    if (this.collectForces)
-    {
-      this._forces.length = 0;
-      for (let i = 0; i < this.behaviors.length; i++)
-      {
-        const index = this._sortedBehaviorIndexes[i];
-        const forces = this.behaviors[index].CalculateBehavior(this._agents, this._scratchData[index], deltaTime, this, system, dronesInRange[index] ?? EMPTY_SEARCH_TREE);
-        for (const force of forces)
-        {
-          this._forces.push(force);
+          this.behaviors[index].CalculateBehavior(this._agents, this._scratchData[index], deltaTime, this, system, dronesInRange[index] ?? EMPTY_SEARCH_TREE);
         }
       }
-    }
-    else
-    {
-      for (let i = 0; i < this.behaviors.length; i++)
+
+      // Move the agents based on the behaviors
+      const maxVelocitySq = Math.max(1, this.maxVelocity * this.maxVelocity);
+      for (const agent of this._agents)
       {
-        const index = this._sortedBehaviorIndexes[i];
-        this.behaviors[index].CalculateBehavior(this._agents, this._scratchData[index], deltaTime, this, system, dronesInRange[index] ?? EMPTY_SEARCH_TREE);
+        agent.lifetime += deltaTime;
+
+        vec3.scaleAndAdd(agent.velocity, agent.velocity, agent.acceleration, deltaTime);
+
+        vec3.transformQuat(INTEREST_POINT, Z_AXIS, agent.rotation);
+        vec3.lerp(ACTUAL_FACING, INTEREST_POINT, agent.velocity, vec3.squaredLength(agent.velocity) / maxVelocitySq);
+
+        // Carbon TriQuaternionRotationArc(&rotation, &zAxis, &actualFacingDir)
+        // (BehaviorGroup.cpp:611); it normalizes internally, and a zero facing
+        // yields identity as in Carbon.
+        quat.rotationArcCarbon(agent.rotation, Z_AXIS, ACTUAL_FACING);
+        vec3.copy(agent.targetDirection, ACTUAL_FACING);
+
+        ClampLength(agent.velocity, this.maxVelocity);
+        vec3.scaleAndAdd(agent.position, agent.position, agent.velocity, deltaTime);
+        vec3.set(agent.acceleration, 0, 0, 0);
       }
-    }
 
-    // Move the agents based on the behaviors
-    const maxVelocitySq = Math.max(1, this.maxVelocity * this.maxVelocity);
-    for (const agent of this._agents)
+      this._tree.UpdateTree(deltaTime);
+
+      // we always want to update the behaviors at least once, otherwise
+      // behaviors like SpawnDrones won't get to spawn the drones
+      this._updatedOnce = true;
+    }
+    finally
     {
-      agent.lifetime += deltaTime;
-
-      vec3.scaleAndAdd(agent.velocity, agent.velocity, agent.acceleration, deltaTime);
-
-      vec3.transformQuat(INTEREST_POINT, Z_AXIS, agent.rotation);
-      vec3.lerp(ACTUAL_FACING, INTEREST_POINT, agent.velocity, vec3.squaredLength(agent.velocity) / maxVelocitySq);
-
-      // Carbon TriQuaternionRotationArc(&rotation, &zAxis, &actualFacingDir)
-      // (BehaviorGroup.cpp:611); it normalizes internally, and a zero facing
-      // yields identity as in Carbon.
-      quat.rotationArcCarbon(agent.rotation, Z_AXIS, ACTUAL_FACING);
-      vec3.copy(agent.targetDirection, ACTUAL_FACING);
-
-      ClampLength(agent.velocity, this.maxVelocity);
-      vec3.scaleAndAdd(agent.position, agent.position, agent.velocity, deltaTime);
-      vec3.set(agent.acceleration, 0, 0, 0);
+      TelemetryZone.end(zone);
     }
-
-    this._tree.UpdateTree(deltaTime);
-
-    // we always want to update the behaviors at least once, otherwise
-    // behaviors like SpawnDrones won't get to spawn the drones
-    this._updatedOnce = true;
   }
 
   /**
@@ -781,6 +791,7 @@ export class BehaviorGroup extends IInitialize
 
   UpdateVisibility(updateContext, worldTransform)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::UpdateVisibility");
     this.currentScreenSize = 0;
     let worldRadius = 1;
 
@@ -820,6 +831,7 @@ export class BehaviorGroup extends IInitialize
     this.mesh.UseWithScreenSize(this.currentScreenSize, worldRadius);
 
     mat4.copy(this._parentTransform, worldTransform);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -870,31 +882,39 @@ export class BehaviorGroup extends IInitialize
 
   GetShipInfoForBuffer(data, _parentWorldLocation, offset = 0)
   {
-    this._lightInfo.clear();
-    data.fill(0, offset, offset + this._agents.length * 24);
-    if (this.currentScreenSize === 0) return;
-    for (const agent of this._agents)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::GetShipInfoForBuffer");
+    try
     {
-      const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
-      mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
-      if (agent.isVisible && this.display && lod < 0.75)
+      this._lightInfo.clear();
+      data.fill(0, offset, offset + this._agents.length * 24);
+      if (this.currentScreenSize === 0) return;
+      for (const agent of this._agents)
       {
-        const scale = this.scale * (1 - lod) * (0.5 + (1 - lod) * 0.5);
-        // Carbon Transpose(ScalingMatrix(scale) * pose): scale first;
-        // gl-matrix's equivalent is pose * scale, packed column-stride.
-        for (let row = 0; row < 3; row++)
+        const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
+        mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
+        if (agent.isVisible && this.display && lod < 0.75)
         {
-          for (let column = 0; column < 3; column++)
+          const scale = this.scale * (1 - lod) * (0.5 + (1 - lod) * 0.5);
+          // Carbon Transpose(ScalingMatrix(scale) * pose): scale first;
+          // gl-matrix's equivalent is pose * scale, packed column-stride.
+          for (let row = 0; row < 3; row++)
           {
-            data[offset + row * 4 + column] = INSTANCE_POSE[column * 4 + row] * scale;
-            data[offset + 12 + row * 4 + column] = agent.lastTransform[column * 4 + row] * scale;
+            for (let column = 0; column < 3; column++)
+            {
+              data[offset + row * 4 + column] = INSTANCE_POSE[column * 4 + row] * scale;
+              data[offset + 12 + row * 4 + column] = agent.lastTransform[column * 4 + row] * scale;
+            }
+            data[offset + row * 4 + 3] = INSTANCE_POSE[12 + row];
+            data[offset + 12 + row * 4 + 3] = agent.lastTransform[12 + row];
           }
-          data[offset + row * 4 + 3] = INSTANCE_POSE[12 + row];
-          data[offset + 12 + row * 4 + 3] = agent.lastTransform[12 + row];
         }
+        mat4.copy(agent.lastTransform, INSTANCE_POSE);
+        offset += 24;
       }
-      mat4.copy(agent.lastTransform, INSTANCE_POSE);
-      offset += 24;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -910,45 +930,53 @@ export class BehaviorGroup extends IInitialize
 
   GetBoosterInfoForBuffer(data, parentWorldLocation, offset = 0)
   {
-    this._lightInfo.clear();
-    data.fill(0, offset, offset + this._agents.length * 12);
-    if (this.currentScreenSize === 0) return;
-    for (let index = 0; index < this._agents.length; index++, offset += 12)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::GetBoosterInfoForBuffer");
+    try
     {
-      const agent = this._agents[index];
-      if (!agent.isVisible || !this.display)
+      this._lightInfo.clear();
+      data.fill(0, offset, offset + this._agents.length * 12);
+      if (this.currentScreenSize === 0) return;
+      for (let index = 0; index < this._agents.length; index++, offset += 12)
       {
-        if (this.boosters && this.display) this.boosters.AddFlare(IDENTITY, 0, 0, index, 0, 0);
-        continue;
-      }
-      // Carbon writes an identity quaternion even when no booster is authored.
-      data[offset + 7] = 1;
-      if (!this.boosters) continue;
-      const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
-      mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
-      vec3.copy(BOOSTER_POSITION, agent.position);
-      const intensity = this.debugMode ? this.debugIntensity : vec3.length(agent.velocity) / Math.max(1, this.maxVelocity);
-      if (lod < 0.3)
-      {
-        vec3.scale(BOOSTER_POSITION, this.boosters.GetOffset(), this.scale);
-        vec3.transformMat4(BOOSTER_POSITION, BOOSTER_POSITION, INSTANCE_POSE);
-        data[offset + 8] = intensity;
-        carbonRandom.crtSrand(agent.id);
-        data[offset + 9] = carbonRandom.triFloatRandom01();
-        data[offset + 10] = this.boosters.GetAtlasIndex0();
-        data[offset + 11] = this.boosters.GetAtlasIndex1();
-        if (lod < 0.25)
+        const agent = this._agents[index];
+        if (!agent.isVisible || !this.display)
         {
-          const lightScale = intensity * (1 - 4 * lod) * (2 * lod + 1) * this.scale;
-          this._lightInfo.set(index, vec4.fromValues(...BOOSTER_POSITION, lightScale)); // alloc: native light-map value survives packing until light collection.
+          if (this.boosters && this.display) this.boosters.AddFlare(IDENTITY, 0, 0, index, 0, 0);
+          continue;
         }
+        // Carbon writes an identity quaternion even when no booster is authored.
+        data[offset + 7] = 1;
+        if (!this.boosters) continue;
+        const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
+        mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
+        vec3.copy(BOOSTER_POSITION, agent.position);
+        const intensity = this.debugMode ? this.debugIntensity : vec3.length(agent.velocity) / Math.max(1, this.maxVelocity);
+        if (lod < 0.3)
+        {
+          vec3.scale(BOOSTER_POSITION, this.boosters.GetOffset(), this.scale);
+          vec3.transformMat4(BOOSTER_POSITION, BOOSTER_POSITION, INSTANCE_POSE);
+          data[offset + 8] = intensity;
+          carbonRandom.crtSrand(agent.id);
+          data[offset + 9] = carbonRandom.triFloatRandom01();
+          data[offset + 10] = this.boosters.GetAtlasIndex0();
+          data[offset + 11] = this.boosters.GetAtlasIndex1();
+          if (lod < 0.25)
+          {
+            const lightScale = intensity * (1 - 4 * lod) * (2 * lod + 1) * this.scale;
+            this._lightInfo.set(index, vec4.fromValues(...BOOSTER_POSITION, lightScale)); // alloc: native light-map value survives packing until light collection.
+          }
+        }
+        data.set(BOOSTER_POSITION, offset);
+        data[offset + 3] = this.scale;
+        data.set(agent.rotation, offset + 4);
+        // Carbon agentTransform * parentWorldLocation: agent first, reverse in gl.
+        mat4.multiply(AGENT_WORLD, parentWorldLocation, INSTANCE_POSE);
+        this.boosters.AddFlare(AGENT_WORLD, lod, intensity, index, this.boundingSphereRadius, this.scale);
       }
-      data.set(BOOSTER_POSITION, offset);
-      data[offset + 3] = this.scale;
-      data.set(agent.rotation, offset + 4);
-      // Carbon agentTransform * parentWorldLocation: agent first, reverse in gl.
-      mat4.multiply(AGENT_WORLD, parentWorldLocation, INSTANCE_POSE);
-      this.boosters.AddFlare(AGENT_WORLD, lod, intensity, index, this.boundingSphereRadius, this.scale);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1281,6 +1309,7 @@ export class BehaviorGroup extends IInitialize
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::AddQuadsToQuadRenderer");
     if (this.display && this.IsGroupVisible())
     {
       if (this.boosters && this.boosters.GetDisplay())
@@ -1293,6 +1322,7 @@ export class BehaviorGroup extends IInitialize
         this._playFXBehavior.AddQuadsToQuadRenderer(frustum, quadRenderer);
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**

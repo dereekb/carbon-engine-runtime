@@ -19,6 +19,8 @@ import { Tr2DebugObjectReference } from "../../blue/interfaces/Tr2DebugObjectRef
 import { BlueList } from "#blue";
 import { IEveVolume } from "./volume/IEveVolume.js";
 import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 const WORLD_CENTER_SCRATCH = vec3.create();
 const TRACKED_POSITION_SCRATCH = vec3.create();
@@ -204,6 +206,7 @@ export class EveTriggerVolume extends IWorldPosition
    */
   _RebuildBoundingSphere()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveTriggerVolume::RebuildBoundingSphere");
     this._boundingSphereInitialized = false;
     vec3.set(this._boundingSphereCenter, 0, 0, 0);
     this._boundingSphereRadius = 0;
@@ -242,6 +245,7 @@ export class EveTriggerVolume extends IWorldPosition
       this._boundingSphereRadius =
         0.5 * (this._boundingSphereRadius + volumeSphere.radius + deltaLength);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -316,10 +320,12 @@ export class EveTriggerVolume extends IWorldPosition
    */
   UpdateSyncronous(updateContext = null)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveTriggerVolume::UpdateSyncronous");
     const time = updateContext.GetTime();
     this._UpdateWorldTransform(time);
     this._RebuildBoundingSphere();
     this._UpdateTriggerState(time);
+    TelemetryZone.end(zone);
   }
 
   /**

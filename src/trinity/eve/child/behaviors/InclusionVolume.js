@@ -8,6 +8,8 @@ import { vec3 } from "#math/vec3";
 import { ProcessPriority } from "./enums.js";
 import { BlueList } from "#blue";
 import { IEveVolume } from "../../volume/IEveVolume.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const FORCE = vec3.create();
@@ -104,54 +106,62 @@ export class InclusionVolume extends IBehavior
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "InclusionVolume::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    const returnForces = this._returnForces;
-    returnForces.length = 0;
-
-    const centers = this._volumeCenters;
-    centers.length = 0;
-    for (const volume of this.inclusionVolumes)
-    {
-      centers.push(volume.GetBoundingSphere().center);
-    }
-
-    for (const agent of agents)
-    {
-      vec3.set(FORCE, 0, 0, 0);
-      vec3.set(NORMALIZED_FORCE, 0, 0, 0);
-
-      for (let i = 0; i < this.inclusionVolumes.length; i++)
+      if (!this.enabled)
       {
-        const status = Number(this.inclusionVolumes[i].GetIntensity(agent.position));
-
-        if (status === 1)
-        {
-          vec3.set(FORCE, 0, 0, 0);
-          vec3.set(NORMALIZED_FORCE, 0, 0, 0);
-          break;
-        }
-        else if (status > 0 && centers[i])
-        {
-          vec3.subtract(NORMALIZED_FORCE, centers[i], agent.position);
-          vec3.normalize(NORMALIZED_FORCE, NORMALIZED_FORCE);
-          vec3.scale(FORCE, NORMALIZED_FORCE, this.behaviorWeight);
-        }
+        return NO_FORCES;
       }
 
-      vec3.add(agent.acceleration, agent.acceleration, FORCE);
+      const returnForces = this._returnForces;
+      returnForces.length = 0;
 
-      if (group.collectForces)
+      const centers = this._volumeCenters;
+      centers.length = 0;
+      for (const volume of this.inclusionVolumes)
       {
-        vec3.scale(FORCE_OFFSET, NORMALIZED_FORCE, group.GetBoundingSphereRadius());
-        returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
-        returnForces.push(vec3.clone(FORCE));
+        centers.push(volume.GetBoundingSphere().center);
       }
+
+      for (const agent of agents)
+      {
+        vec3.set(FORCE, 0, 0, 0);
+        vec3.set(NORMALIZED_FORCE, 0, 0, 0);
+
+        for (let i = 0; i < this.inclusionVolumes.length; i++)
+        {
+          const status = Number(this.inclusionVolumes[i].GetIntensity(agent.position));
+
+          if (status === 1)
+          {
+            vec3.set(FORCE, 0, 0, 0);
+            vec3.set(NORMALIZED_FORCE, 0, 0, 0);
+            break;
+          }
+          else if (status > 0 && centers[i])
+          {
+            vec3.subtract(NORMALIZED_FORCE, centers[i], agent.position);
+            vec3.normalize(NORMALIZED_FORCE, NORMALIZED_FORCE);
+            vec3.scale(FORCE, NORMALIZED_FORCE, this.behaviorWeight);
+          }
+        }
+
+        vec3.add(agent.acceleration, agent.acceleration, FORCE);
+
+        if (group.collectForces)
+        {
+          vec3.scale(FORCE_OFFSET, NORMALIZED_FORCE, group.GetBoundingSphereRadius());
+          returnForces.push(vec3.add(vec3.create(), agent.position, FORCE_OFFSET));
+          returnForces.push(vec3.clone(FORCE));
+        }
+      }
+      return returnForces;
     }
-    return returnForces;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

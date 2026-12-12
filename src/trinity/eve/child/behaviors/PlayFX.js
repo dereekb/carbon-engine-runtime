@@ -10,6 +10,8 @@ import { IBehavior } from "./IBehavior.js";
 import { type } from "#schema";
 import { blue } from "#blue";
 import { EveEntity } from "../../EveEntity.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 import { vec3 } from "#math/vec3";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
@@ -215,103 +217,111 @@ export class PlayFX extends IBehavior
 
   CalculateBehavior(agents, scratchData, _deltaTime, group, system, _dronesInSearchRadius)
   {
-    if (this.behaviorWeight <= 0 || !this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "PlayFX::CalculateBehavior");
+    try
     {
-      for (const fx of this.generatedFiringEffects)
+      if (this.behaviorWeight <= 0 || !this.enabled)
       {
-        fx.StopFiring();
-      }
-      return NO_FORCES;
-    }
-
-    if (this.firingEffect === null)
-    {
-      return NO_FORCES;
-    }
-
-    // If the drone count is 0 the count is not updated so this is needed
-    if (this.generatedFiringEffects.length === 0)
-    {
-      this._count = 0;
-    }
-
-    if (this._count !== agents.length)
-    {
-      this._CheckCount(agents.length);
-    }
-
-    const worldTransform = system.GetWorldTransform();
-    const limit = Math.min(agents.length, this.generatedFiringEffects.length);
-
-    // This behavior activates when the drone has arrived near its locator
-    for (let c = 0; c < limit; c++)
-    {
-      const agent = agents[c];
-      const firingEffect = this.generatedFiringEffects[c];
-      const data = scratchData?.[c];
-      if (!data)
-      {
-        continue;
+        for (const fx of this.generatedFiringEffects)
+        {
+          fx.StopFiring();
+        }
+        return NO_FORCES;
       }
 
-      if (this._stop)
+      if (this.firingEffect === null)
       {
-        data.droneArrived = false;
+        return NO_FORCES;
       }
 
-      // Make sure the effect isn't showing when loading everything up
-      if (data.droneArrived === false)
+      // If the drone count is 0 the count is not updated so this is needed
+      if (this.generatedFiringEffects.length === 0)
       {
-        firingEffect.SetDisplay(false);
+        this._count = 0;
       }
 
-      // Drone has arrived at its target so play the effect
-      if (agent.playFX && !data.effectPlaying)
+      if (this._count !== agents.length)
       {
+        this._CheckCount(agents.length);
+      }
+
+      const worldTransform = system.GetWorldTransform();
+      const limit = Math.min(agents.length, this.generatedFiringEffects.length);
+
+      // This behavior activates when the drone has arrived near its locator
+      for (let c = 0; c < limit; c++)
+      {
+        const agent = agents[c];
+        const firingEffect = this.generatedFiringEffects[c];
+        const data = scratchData?.[c];
+        if (!data)
+        {
+          continue;
+        }
+
+        if (this._stop)
+        {
+          data.droneArrived = false;
+        }
+
+        // Make sure the effect isn't showing when loading everything up
         if (data.droneArrived === false)
         {
-          data.droneArrived = true;
-          firingEffect.SetDisplay(true);
+          firingEffect.SetDisplay(false);
         }
 
-        firingEffect.StartFiring(0);
-        data.effectPlaying = true;
-      }
-
-      vec3.normalize(OFFSET_EFFECT, agent.targetDirection);
-      vec3.scale(OFFSET_EFFECT, OFFSET_EFFECT, group.GetBoundingSphereRadius());
-      vec3.add(OFFSET_EFFECT, OFFSET_EFFECT, agent.position);
-
-      // Set the effect's pos to world space
-      vec3.transformMat4(OFFSET_EFFECT_WS, OFFSET_EFFECT, worldTransform);
-
-      // Without this the drone would start shooting at the new target because
-      // of the cooldown of the effect
-      if (vec3.squaredLength(data.oldTarget) !== 0)
-      {
-        firingEffect.SetFiringTransform(OFFSET_EFFECT_WS, data.oldTarget);
-      }
-
-      if (data.effectPlaying)
-      {
-        vec3.transformMat4(AGENT_TARGET_WS, agent.target, worldTransform);
-        firingEffect.SetFiringTransform(OFFSET_EFFECT_WS, AGENT_TARGET_WS);
-
-        // PlayFX.cpp:125-128: Be::Time ticks against m_sec seconds.
-        const diff = blue.os.GetActualTime() - agent.fxStartTime;
-        const duration = this.sec * 10000000;
-        if (diff > duration)
+        // Drone has arrived at its target so play the effect
+        if (agent.playFX && !data.effectPlaying)
         {
-          firingEffect.StopFiring();
-          data.effectPlaying = false;
-          agent.playFX = false;
-          vec3.copy(data.oldTarget, AGENT_TARGET_WS);
-          vec3.set(agent.target, 0, 0, 0);
+          if (data.droneArrived === false)
+          {
+            data.droneArrived = true;
+            firingEffect.SetDisplay(true);
+          }
+
+          firingEffect.StartFiring(0);
+          data.effectPlaying = true;
+        }
+
+        vec3.normalize(OFFSET_EFFECT, agent.targetDirection);
+        vec3.scale(OFFSET_EFFECT, OFFSET_EFFECT, group.GetBoundingSphereRadius());
+        vec3.add(OFFSET_EFFECT, OFFSET_EFFECT, agent.position);
+
+        // Set the effect's pos to world space
+        vec3.transformMat4(OFFSET_EFFECT_WS, OFFSET_EFFECT, worldTransform);
+
+        // Without this the drone would start shooting at the new target because
+        // of the cooldown of the effect
+        if (vec3.squaredLength(data.oldTarget) !== 0)
+        {
+          firingEffect.SetFiringTransform(OFFSET_EFFECT_WS, data.oldTarget);
+        }
+
+        if (data.effectPlaying)
+        {
+          vec3.transformMat4(AGENT_TARGET_WS, agent.target, worldTransform);
+          firingEffect.SetFiringTransform(OFFSET_EFFECT_WS, AGENT_TARGET_WS);
+
+          // PlayFX.cpp:125-128: Be::Time ticks against m_sec seconds.
+          const diff = blue.os.GetActualTime() - agent.fxStartTime;
+          const duration = this.sec * 10000000;
+          if (diff > duration)
+          {
+            firingEffect.StopFiring();
+            data.effectPlaying = false;
+            agent.playFX = false;
+            vec3.copy(data.oldTarget, AGENT_TARGET_WS);
+            vec3.set(agent.target, 0, 0, 0);
+          }
         }
       }
-    }
 
-    return NO_FORCES;
+      return NO_FORCES;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

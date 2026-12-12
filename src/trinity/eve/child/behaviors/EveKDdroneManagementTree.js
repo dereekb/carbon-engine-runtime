@@ -11,6 +11,8 @@ import { color } from "#math/color";
 import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Debug-draw scratch (debug drawing runs sequentially). Each primitive's
 // endpoints are consumed by the renderer before the next one is built.
@@ -156,25 +158,33 @@ export class EveKDdroneManagementTree extends IRoot
 
   CreateTree(agents, numberOfBehaviors)
   {
-    if (agents.length === 0)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveKDdroneManagementTree::CreateTree");
+    try
     {
-      return;
-    }
-
-    this._ChangeAgentsIntoAgentRefs(agents);
-    // AgentRef tree = *SplitSort( ... ); m_tree = tree; (cpp:28-29).
-    Object.assign(this.tree, this._SplitSort(0, agents.length - 1, EveKDdroneManagementTree.PlaneType.Z));
-
-    const infoBlock = this.groupSearchReturnInfoBlock;
-    infoBlock.length = 0;
-    for (let j = 0; j < numberOfBehaviors; j++)
-    {
-      const perAgentData = [];
-      for (let i = 0; i < agents.length; i++)
+      if (agents.length === 0)
       {
-        perAgentData.push([]);
+        return;
       }
-      infoBlock.push(perAgentData);
+
+      this._ChangeAgentsIntoAgentRefs(agents);
+      // AgentRef tree = *SplitSort( ... ); m_tree = tree; (cpp:28-29).
+      Object.assign(this.tree, this._SplitSort(0, agents.length - 1, EveKDdroneManagementTree.PlaneType.Z));
+
+      const infoBlock = this.groupSearchReturnInfoBlock;
+      infoBlock.length = 0;
+      for (let j = 0; j < numberOfBehaviors; j++)
+      {
+        const perAgentData = [];
+        for (let i = 0; i < agents.length; i++)
+        {
+          perAgentData.push([]);
+        }
+        infoBlock.push(perAgentData);
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -244,42 +254,50 @@ export class EveKDdroneManagementTree extends IRoot
    */
   FindDronesInRange(agents, ranges, behaviorGroupBoundingSphereRadius)
   {
-    const searchRanges = this._searchRanges;
-    searchRanges.length = 0;
-    for (let behaviorNumber = 0; behaviorNumber < ranges.length; behaviorNumber++)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveKDdroneManagementTree::FindDronesInRange");
+    try
     {
-      const radius = ranges[behaviorNumber];
-      searchRanges.push({
-        behaviorNbr: behaviorNumber,
-        radius: radius === -1 ? -1 : radius + behaviorGroupBoundingSphereRadius
-      });
-    }
-    searchRanges.sort(EveKDdroneManagementTree._CompareSearchRanges);
-
-    const infoBlock = this.groupSearchReturnInfoBlock;
-    if (infoBlock.length)
-    {
-      for (let j = 0; j < ranges.length && j < infoBlock.length; j++)
+      const searchRanges = this._searchRanges;
+      searchRanges.length = 0;
+      for (let behaviorNumber = 0; behaviorNumber < ranges.length; behaviorNumber++)
       {
-        for (let i = 0; i < agents.length && i < infoBlock[j].length; i++)
+        const radius = ranges[behaviorNumber];
+        searchRanges.push({
+          behaviorNbr: behaviorNumber,
+          radius: radius === -1 ? -1 : radius + behaviorGroupBoundingSphereRadius
+        });
+      }
+      searchRanges.sort(EveKDdroneManagementTree._CompareSearchRanges);
+
+      const infoBlock = this.groupSearchReturnInfoBlock;
+      if (infoBlock.length)
+      {
+        for (let j = 0; j < ranges.length && j < infoBlock.length; j++)
         {
-          infoBlock[j][i].length = 0;
+          for (let i = 0; i < agents.length && i < infoBlock[j].length; i++)
+          {
+            infoBlock[j][i].length = 0;
+          }
         }
       }
-    }
 
-    if (searchRanges.length === 0)
-    {
+      if (searchRanges.length === 0)
+      {
+        return infoBlock;
+      }
+      if (searchRanges[0].radius === -1)
+      {
+        return infoBlock;
+      }
+
+      this._SearchThroughTree(infoBlock, this.tree, agents, searchRanges);
+
       return infoBlock;
     }
-    if (searchRanges[0].radius === -1)
+    finally
     {
-      return infoBlock;
+      TelemetryZone.end(zone);
     }
-
-    this._SearchThroughTree(infoBlock, this.tree, agents, searchRanges);
-
-    return infoBlock;
   }
 
   /**

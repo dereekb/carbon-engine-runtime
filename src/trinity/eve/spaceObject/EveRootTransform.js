@@ -13,6 +13,8 @@ import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 import { ITr2BoundingBox } from "../../core/ITr2BoundingBox.js";
 import { IWorldPosition } from "../../core/IWorldPosition.js";
 import { ITriTargetable } from "../../core/ITriTargetable.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /**
@@ -78,6 +80,7 @@ export class EveRootTransform extends EveTransform
 
   UpdateSyncronous(updateContext = null)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveRootTransform::UpdateSyncronous");
     const time = updateContext.GetTime();
     if (this.translationCurve) this.translationCurve.Update__Ticks(time, EveRootTransform._translation);
     else vec3.copy(EveRootTransform._translation, EveRootTransform._zero);
@@ -102,6 +105,7 @@ export class EveRootTransform extends EveTransform
 
     super.UpdateSyncronous(updateContext);
     super.UpdateAsyncronous(updateContext);
+    TelemetryZone.end(zone);
     return true;
   }
 

@@ -35,6 +35,8 @@ import { EveInstancedMeshManagerMeshData } from "./EveInstancedMeshManagerMeshDa
 import { EveInstancedMeshManagerKeyHasher } from "./EveInstancedMeshManagerKeyHasher.js";
 import { EveInstancedMeshManagerSphereGroup } from "./EveInstancedMeshManagerSphereGroup.js";
 import { EveInstancedMeshManagerPickingPerObjectData } from "./EveInstancedMeshManagerPickingPerObjectData.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /** SLOTS_PER_LOD (cpp:43): each LOD bins plain and mirrored instances separately. */
@@ -398,6 +400,7 @@ export class EveInstancedMeshManager
    */
   CollectMeshes(registry)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::CollectMeshes");
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     const renderedFrame = renderContext.GetRenderedFrameNumber();
     this._staticInstanceBuffer.TrimRegions(renderedFrame);
@@ -439,6 +442,7 @@ export class EveInstancedMeshManager
     }
 
     Tr2VariableStore.globalStore().RegisterVariableInternal("InstancedPerObjectBuffer", TriVariableContentType.TRIVARIABLE_GPUBUFFER, this._perObjectDataBuffer);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1000,6 +1004,7 @@ export class EveInstancedMeshManager
    */
   _PerformFrustumCulling(cameraFrustum, invLodFactor, filter)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::PerformFrustumCulling");
     for (const group of this._sphereGroups)
     {
       if (group.flags.MatchesFilter(filter))
@@ -1037,6 +1042,7 @@ export class EveInstancedMeshManager
         group.lastTestResult = TriFrustumTestResult.Outside;
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1053,6 +1059,7 @@ export class EveInstancedMeshManager
    */
   _PerformFrustumCulling__PickingFrustum(cameraFrustum, pickingFrustum, invLodFactor, filter)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::PerformFrustumCulling");
     for (const group of this._sphereGroups)
     {
       if (group.flags.MatchesFilter(filter))
@@ -1090,6 +1097,7 @@ export class EveInstancedMeshManager
         group.lastTestResult = TriFrustumTestResult.Outside;
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1108,6 +1116,7 @@ export class EveInstancedMeshManager
    */
   _PerformFrustumCulling__ShadowFrustum(cameraFrustum, shadowFrustum, invLodFactor, filter)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::PerformFrustumCulling");
     const packed = PACKED_SPHERE_SCRATCH;
     for (const group of this._sphereGroups)
     {
@@ -1155,6 +1164,7 @@ export class EveInstancedMeshManager
         group.lastTestResult = TriFrustumTestResult.Outside;
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1250,6 +1260,7 @@ export class EveInstancedMeshManager
    */
   _BinVisibleInstances__Batches(batches)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::BinVisibleInstances");
     for (const [ mesh, meshInfo ] of this._meshInstances.values())
     {
       if (!FindBatchAccumulator(batches, mesh.batchType))
@@ -1262,6 +1273,7 @@ export class EveInstancedMeshManager
       meshInfo.maxScreenSize = maxScreenSize;
       meshInfo.totalVisibleInstances = instanceCount;
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1281,6 +1293,7 @@ export class EveInstancedMeshManager
    */
   _GetBatches(batches)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::GetBatches");
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
     this._BinVisibleInstances__Batches(batches);
@@ -1360,6 +1373,7 @@ export class EveInstancedMeshManager
     }
     this._staticInstanceBuffer.DoneCopying();
     this._dynamicInstanceBuffer.DoneCopying();
+    TelemetryZone.end(zone);
     return totalBatches;
   }
 
@@ -1381,6 +1395,7 @@ export class EveInstancedMeshManager
    */
   _GetPickingBatches(readback, batches)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::GetPickingBatches");
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
     for (const [ mesh, meshInfo ] of this._meshInstances.values())
@@ -1441,6 +1456,7 @@ export class EveInstancedMeshManager
     }
     this._staticInstanceBuffer.DoneCopying();
     this._dynamicInstanceBuffer.DoneCopying();
+    TelemetryZone.end(zone);
   }
 
   /**

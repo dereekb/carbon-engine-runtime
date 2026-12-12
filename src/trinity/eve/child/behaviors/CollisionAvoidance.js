@@ -8,6 +8,8 @@ import { vec3 } from "#math/vec3";
 import { ProcessPriority } from "./enums.js";
 import { BlueList } from "#blue";
 import { IEveVolume } from "../../volume/IEveVolume.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).
 const FROM_TARGET = vec3.create();
@@ -92,33 +94,41 @@ export class CollisionAvoidance extends IBehavior
 
   CalculateBehavior(agents, _scratchData, _deltaTime, _group, _system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "CollisionAvoidance::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    const centers = this._volumeCenters;
-    centers.length = 0;
-    for (const volume of this.exclusionVolumes)
-    {
-      centers.push(volume.GetBoundingSphere().center);
-    }
-
-    for (const agent of agents)
-    {
-      for (let i = 0; i < this.exclusionVolumes.length; i++)
+      if (!this.enabled)
       {
-        const intensity = Number(this.exclusionVolumes[i].GetIntensity(agent.position));
-        // we only want to continue if we are inside the outer radius
-        if (intensity > 0 && centers[i])
+        return NO_FORCES;
+      }
+
+      const centers = this._volumeCenters;
+      centers.length = 0;
+      for (const volume of this.exclusionVolumes)
+      {
+        centers.push(volume.GetBoundingSphere().center);
+      }
+
+      for (const agent of agents)
+      {
+        for (let i = 0; i < this.exclusionVolumes.length; i++)
         {
-          // get the direction AWAY from the center of the exclusion volume
-          vec3.subtract(FROM_TARGET, agent.position, centers[i]);
-          vec3.scaleAndAdd(agent.acceleration, agent.acceleration, FROM_TARGET, intensity * this.avoidanceScalar);
+          const intensity = Number(this.exclusionVolumes[i].GetIntensity(agent.position));
+          // we only want to continue if we are inside the outer radius
+          if (intensity > 0 && centers[i])
+          {
+            // get the direction AWAY from the center of the exclusion volume
+            vec3.subtract(FROM_TARGET, agent.position, centers[i]);
+            vec3.scaleAndAdd(agent.acceleration, agent.acceleration, FROM_TARGET, intensity * this.avoidanceScalar);
+          }
         }
       }
+      return NO_FORCES;
     }
-    return NO_FORCES;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

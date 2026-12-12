@@ -18,6 +18,8 @@ import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../curves/enums.js";
 import { Tr2CurveScalar } from "../curves/curve/Tr2CurveScalar.js";
 import { TriCurveSet } from "../curves/TriCurveSet.js";
 import { ITriVectorFunction } from "../../blue/interfaces/ITriVectorFunction.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 
 /**
@@ -178,6 +180,7 @@ export class EveDistanceField extends IListNotify
 
   Update(updateContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveDistanceField::Update");
     // posRef: the camera view's translation, or the origin without one (cpp:112-116).
     const cameraPosition = vec3.set(EveDistanceField._cameraPosition, 0, 0, 0);
     if (this.cameraView)
@@ -243,6 +246,7 @@ export class EveDistanceField extends IListNotify
       }
       this._debug = false;
     }
+    TelemetryZone.end(zone);
   }
 
   /**

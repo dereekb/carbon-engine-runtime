@@ -10,6 +10,8 @@ import { type } from "#schema";
 import { ProcessLifetime } from "./lifecycle/ProcessLifetime.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 const NO_FORCES = [];
 
@@ -107,6 +109,7 @@ export class SpawnDrones extends IBehavior
 
   UpdateGrid(group)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "SpawnDrones::UpdateGrid");
     // for behaviors to work we always have to add one decoy drone; delete it
     // so it doesn't mess up the cube
     for (let i = 0; i < group.GetCount(); i++)
@@ -163,6 +166,7 @@ export class SpawnDrones extends IBehavior
     // reset the spawn position to zero because otherwise it will offset
     // every group on the next spawn
     vec3.set(group.spawnPosition, 0, 0, 0);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -187,52 +191,60 @@ export class SpawnDrones extends IBehavior
 
   CalculateBehavior(_agents, _scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
-    if (!this.enabled)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "SpawnDrones::CalculateBehavior");
+    try
     {
-      return NO_FORCES;
-    }
-
-    if (this.addOnGrid && this.regenerateDrones)
-    {
-      this.UpdateGrid(group);
-      return NO_FORCES;
-    }
-
-    // If m_addByCount is toggled on the behavior adds agents by count
-    if (this.addByCount === true)
-    {
-      group.AddAgents(this._MakeSpawnPoints(group.spawnPosition));
-      this.addByCount = false;
-    }
-
-    if (this.seconds <= 0)
-    {
-      return NO_FORCES;
-    }
-
-    this.time += deltaTime;
-
-    if (this.time > this.seconds && this.seconds >= 0)
-    {
-      const behavior = BeClasses.DynamicCast(group.GetBehaviorByName("ProcessLifetime"), ProcessLifetime);
-      if (behavior)
+      if (!this.enabled)
       {
-        const spawnPoints = behavior.GetEntrancePoints();
-        if (spawnPoints.length !== 0)
-        {
-          const randomNbr = (carbonRandom.crtRand() % spawnPoints.length);
-          vec3.copy(this.spawnPosition, spawnPoints[randomNbr]);
-        }
+        return NO_FORCES;
       }
 
-      vec3.copy(group.spawnPosition, this.spawnPosition);
+      if (this.addOnGrid && this.regenerateDrones)
+      {
+        this.UpdateGrid(group);
+        return NO_FORCES;
+      }
 
-      group.AddAgents(this._MakeSpawnPoints(group.spawnPosition));
+      // If m_addByCount is toggled on the behavior adds agents by count
+      if (this.addByCount === true)
+      {
+        group.AddAgents(this._MakeSpawnPoints(group.spawnPosition));
+        this.addByCount = false;
+      }
 
-      this.time = 0;
+      if (this.seconds <= 0)
+      {
+        return NO_FORCES;
+      }
+
+      this.time += deltaTime;
+
+      if (this.time > this.seconds && this.seconds >= 0)
+      {
+        const behavior = BeClasses.DynamicCast(group.GetBehaviorByName("ProcessLifetime"), ProcessLifetime);
+        if (behavior)
+        {
+          const spawnPoints = behavior.GetEntrancePoints();
+          if (spawnPoints.length !== 0)
+          {
+            const randomNbr = (carbonRandom.crtRand() % spawnPoints.length);
+            vec3.copy(this.spawnPosition, spawnPoints[randomNbr]);
+          }
+        }
+
+        vec3.copy(group.spawnPosition, this.spawnPosition);
+
+        group.AddAgents(this._MakeSpawnPoints(group.spawnPosition));
+
+        this.time = 0;
+      }
+
+      return NO_FORCES;
     }
-
-    return NO_FORCES;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

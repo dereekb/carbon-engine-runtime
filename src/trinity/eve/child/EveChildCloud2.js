@@ -47,6 +47,8 @@ import { ITr2VolumetricRenderable } from "../../core/ITr2VolumetricRenderable.js
 import "../../core/volumetrics/Tr2VolumetricsRenderer.js";
 import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 // Carbon std::numeric_limits<float>::max() (cpp:916). The renderable-side sort
 // value is a finite float32, NOT Infinity - downstream distance sums must stay
@@ -1392,23 +1394,31 @@ export class EveChildCloud2 extends EveSpaceObjectChild
 
   PrepareCloudShadowMap(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
-    if (!this.receiveShadows) return false;
-    if (!this.shadowMapDS) this.shadowMapDS = new Tr2DepthStencil();
-    if (!this.shadowMapDS.IsValid())
-      this.shadowMapDS.Create(this.shadowMapSize, this.shadowMapSize,
-        DepthStencilFormat.DSFMT_D32F, 1, 0, ExFlag.EX_NONE, renderContext);
-    const esm = renderContext.GetEffectStateManager();
-    esm.PushViewport();
-    esm.PushRenderTarget__TextureAL(null);
-    esm.PushDepthStencilBuffer__TextureAL(this.shadowMapDS.GetTexture());
-    esm.UpdateRenderTargetViewport(this.shadowMapDS.GetWidth(), this.shadowMapDS.GetHeight());
-    // Depth is writable before the clear (EveChildCloud2.cpp:800).
-    renderContext.SetReadOnlyDepth(false);
-    // Carbon: Clear( CLEARFLAGS_ZBUFFER, 0xffffffff, 1, 0 ) (EveChildCloud2.cpp:803).
-    renderContext.Clear({ clearDepth: true, color: 0xffffffff, depth: 1 });
-    esm.SetViewport({ width: this.shadowMapDS.GetWidth(), height: this.shadowMapDS.GetHeight(),
-      x: 0, y: 0, minZ: 0, maxZ: 1 });
-    return true;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildCloud2::PrepareCloudShadowMap");
+    try
+    {
+      if (!this.receiveShadows) return false;
+      if (!this.shadowMapDS) this.shadowMapDS = new Tr2DepthStencil();
+      if (!this.shadowMapDS.IsValid())
+        this.shadowMapDS.Create(this.shadowMapSize, this.shadowMapSize,
+          DepthStencilFormat.DSFMT_D32F, 1, 0, ExFlag.EX_NONE, renderContext);
+      const esm = renderContext.GetEffectStateManager();
+      esm.PushViewport();
+      esm.PushRenderTarget__TextureAL(null);
+      esm.PushDepthStencilBuffer__TextureAL(this.shadowMapDS.GetTexture());
+      esm.UpdateRenderTargetViewport(this.shadowMapDS.GetWidth(), this.shadowMapDS.GetHeight());
+      // Depth is writable before the clear (EveChildCloud2.cpp:800).
+      renderContext.SetReadOnlyDepth(false);
+      // Carbon: Clear( CLEARFLAGS_ZBUFFER, 0xffffffff, 1, 0 ) (EveChildCloud2.cpp:803).
+      renderContext.Clear({ clearDepth: true, color: 0xffffffff, depth: 1 });
+      esm.SetViewport({ width: this.shadowMapDS.GetWidth(), height: this.shadowMapDS.GetHeight(),
+        x: 0, y: 0, minZ: 0, maxZ: 1 });
+      return true;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

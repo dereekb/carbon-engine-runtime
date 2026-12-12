@@ -16,6 +16,8 @@ import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRendere
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { EveLocatorSets } from "../../locator/EveLocatorSets.js";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 const Z_AXIS = vec3.fromValues(0, 0, 1);
 const UP_AXIS = vec3.fromValues(0, 1, 0);
@@ -460,157 +462,165 @@ export class SeekTarget extends IBehavior
 
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
-    // Carbon m_arrivalPoints.resize( agents.size() ) (cpp:56): keeps existing points, zero-fills new ones.
-    const arrivalPoints = this._arrivalPoints;
-    while (arrivalPoints.length < agents.length) arrivalPoints.push(vec3.create());
-    arrivalPoints.length = agents.length;
-
-    const forces = this._returnForces;
-    forces.length = 0;
-    let pooled = 0;
-    if (this._parent === null) this._parent = group.GetParent();
-    if (this.behaviorWeight <= 0 || !this.enabled) return forces;
-
-    if (this.exit && this._counter >= 1)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "SeekTarget::CalculateBehavior");
+    try
     {
-      this._doneRepairing = true;
-      this.exit = false;
-      this._counter = 0;
-    }
+      // Carbon m_arrivalPoints.resize( agents.size() ) (cpp:56): keeps existing points, zero-fills new ones.
+      const arrivalPoints = this._arrivalPoints;
+      while (arrivalPoints.length < agents.length) arrivalPoints.push(vec3.create());
+      arrivalPoints.length = agents.length;
 
-    const repairing = this.repair === true && this.target !== null;
-    for (let index = 0; index < agents.length; index++)
+      const forces = this._returnForces;
+      forces.length = 0;
+      let pooled = 0;
+      if (this._parent === null) this._parent = group.GetParent();
+      if (this.behaviorWeight <= 0 || !this.enabled) return forces;
+
+      if (this.exit && this._counter >= 1)
+      {
+        this._doneRepairing = true;
+        this.exit = false;
+        this._counter = 0;
+      }
+
+      const repairing = this.repair === true && this.target !== null;
+      for (let index = 0; index < agents.length; index++)
+      {
+        const agent = agents[index], data = scratchData[index];
+
+        if (!data.hasSpawned && this.firstSpawnAtRandomPlaces)
+        {
+          const spawnPosition = this._FindSpawnPoint(SPAWN_POINT);
+          vec3.copy(group.spawnPosition, spawnPosition);
+          vec3.copy(agent.position, spawnPosition);
+          data.hasSpawned = true;
+        }
+
+        if (this.totalRepairTime !== -1 && this._repairTimePassed >= this.totalRepairTime)
+        {
+          this.SetExit(true);
+          this.repair = false;
+          this._repairTimePassed = 0;
+        }
+
+        if (this._doneRepairing) data.arrived = true;
+
+        if (this.repair === true && this.target !== null)
+        {
+          if (vec3.exactEquals(agent.target, ORIGIN) || data.locatorIndex === -1)
+          {
+            if (this._sortedLocators)
+            {
+              data.bucketId = agent.id % this._boundingBoxes.length;
+              data.locatorIndex = carbonRandom.triRandInt(this._locatorBucketIndices[data.bucketId].length);
+            }
+            else
+            {
+              data.locatorIndex = carbonRandom.triRandInt(this.target.GetLocatorCount(this.locatorSetName));
+            }
+          }
+          const locatorIndex = this._sortedLocators ? this._locatorBucketIndices[data.bucketId][data.locatorIndex] : data.locatorIndex;
+          this.target.GetLocatorPosition(data.position, locatorIndex, false, this.locatorSetName);
+          this.target.GetLocatorDirection(data.direction, locatorIndex, false, this.locatorSetName);
+        }
+        else if (data.arrived && vec3.exactEquals(agent.target, ORIGIN))
+        {
+          const seekLocators = this._GetLocatorsForSet(this.locatorSetName);
+          if (seekLocators !== null && seekLocators.length > 0)
+          {
+            const locator = seekLocators[carbonRandom.triRandInt(seekLocators.length)];
+            vec3.copy(data.position, locator.position);
+            vec3.transformQuat(data.direction, UP_AXIS, locator.direction);
+          }
+          else if (this._parent !== null)
+          {
+            const locatorIndex = carbonRandom.triRandInt(this._parent.GetLocatorCount(this.locatorSetName));
+            vec3.copy(data.position, this._parent.GetLocatorPositionFromSet(locatorIndex, false, this.locatorSetName));
+            this._parent.GetLocatorDirection(data.direction, locatorIndex, false, this.locatorSetName);
+          }
+          data.arrived = false;
+        }
+
+        vec3.copy(agent.target, data.position);
+
+        // A zero direction would put the target point on the locator itself and defeat the slow-down radius.
+        if (vec3.exactEquals(data.direction, ORIGIN)) vec3.set(data.direction, 0, 1, 0);
+
+        const fakePoint = vec3.normalize(FAKE_POINT, data.direction);
+        if (repairing)
+        {
+          this.target.GetShapeEllipsoid(ELLIPSOID_CENTER, ELLIPSOID_RADII);
+          vec3.multiply(fakePoint, fakePoint, vec3.scale(ELLIPSOID_RADII, ELLIPSOID_RADII, 1.2));
+        }
+        else
+        {
+          vec3.scale(fakePoint, fakePoint, this.distFromOrigin);
+        }
+        vec3.add(fakePoint, fakePoint, agent.target);
+
+        // For debugging (Carbon m_arrivalPoints[agentCount] = fakePoint, cpp:190-191).
+        vec3.copy(arrivalPoints[index], fakePoint);
+
+        const desiredVelocity = vec3.subtract(DESIRED_VELOCITY, fakePoint, agent.position);
+        const distance = vec3.length(desiredVelocity);
+        vec3.normalize(desiredVelocity, desiredVelocity);
+
+        if (distance < this.slowDownRadius)
+        {
+          vec3.scale(desiredVelocity, desiredVelocity, distance / this.slowDownRadius);
+
+          if (!this._droneArrived && this.onFirstDroneArrivedCallback)
+          {
+            BlueScriptCallback.from(this.onFirstDroneArrivedCallback).CallVoid();
+            this._droneArrived = true;
+            this._doneRepairing = false;
+            if (this.repair) this._startTimer = true;
+          }
+
+          const inverseDirection = vec3.normalize(INVERSE_DIRECTION, vec3.subtract(INVERSE_DIRECTION, data.position, agent.position));
+          quat.rotationArcCarbon(agent.rotation, Z_AXIS, inverseDirection);
+          data.timePassed = 0;
+
+          if (!agent.playFX)
+          {
+            agent.fxStartTime = blue.os.GetActualTime();
+            agent.playFX = true;
+          }
+
+          if (distance < this.arrivedRadius) data.arrived = true;
+        }
+        else
+        {
+          data.timePassed = Math.max(data.timePassed + deltaTime, this.secondsToTurn);
+          const value = this.behaviorWeight * (Math.max(data.timePassed, this.secondsToTurn) / this.secondsToTurn);
+          vec3.scale(desiredVelocity, desiredVelocity, value);
+        }
+
+        if (this.exit)
+        {
+          agent.playFX = false;
+          this.repair = false;
+          data.locatorIndex = -1;
+          this._droneArrived = false;
+          this._counter++;
+          this._startTimer = false;
+        }
+
+        const offset = this._PooledForce(pooled++);
+        const force = this._PooledForce(pooled++);
+        vec3.subtract(force, vec3.scale(FORCE_SCRATCH, desiredVelocity, this.behaviorWeight), agent.velocity);
+        vec3.add(agent.acceleration, agent.acceleration, vec3.subtract(FORCE_SCRATCH, desiredVelocity, agent.velocity));
+        forces.push(vec3.scaleAndAdd(offset, agent.position, force, group.GetBoundingSphereRadius()), force);
+      }
+
+      this._doneRepairing = false;
+      if (this._startTimer) this._repairTimePassed += deltaTime;
+      return forces;
+    }
+    finally
     {
-      const agent = agents[index], data = scratchData[index];
-
-      if (!data.hasSpawned && this.firstSpawnAtRandomPlaces)
-      {
-        const spawnPosition = this._FindSpawnPoint(SPAWN_POINT);
-        vec3.copy(group.spawnPosition, spawnPosition);
-        vec3.copy(agent.position, spawnPosition);
-        data.hasSpawned = true;
-      }
-
-      if (this.totalRepairTime !== -1 && this._repairTimePassed >= this.totalRepairTime)
-      {
-        this.SetExit(true);
-        this.repair = false;
-        this._repairTimePassed = 0;
-      }
-
-      if (this._doneRepairing) data.arrived = true;
-
-      if (this.repair === true && this.target !== null)
-      {
-        if (vec3.exactEquals(agent.target, ORIGIN) || data.locatorIndex === -1)
-        {
-          if (this._sortedLocators)
-          {
-            data.bucketId = agent.id % this._boundingBoxes.length;
-            data.locatorIndex = carbonRandom.triRandInt(this._locatorBucketIndices[data.bucketId].length);
-          }
-          else
-          {
-            data.locatorIndex = carbonRandom.triRandInt(this.target.GetLocatorCount(this.locatorSetName));
-          }
-        }
-        const locatorIndex = this._sortedLocators ? this._locatorBucketIndices[data.bucketId][data.locatorIndex] : data.locatorIndex;
-        this.target.GetLocatorPosition(data.position, locatorIndex, false, this.locatorSetName);
-        this.target.GetLocatorDirection(data.direction, locatorIndex, false, this.locatorSetName);
-      }
-      else if (data.arrived && vec3.exactEquals(agent.target, ORIGIN))
-      {
-        const seekLocators = this._GetLocatorsForSet(this.locatorSetName);
-        if (seekLocators !== null && seekLocators.length > 0)
-        {
-          const locator = seekLocators[carbonRandom.triRandInt(seekLocators.length)];
-          vec3.copy(data.position, locator.position);
-          vec3.transformQuat(data.direction, UP_AXIS, locator.direction);
-        }
-        else if (this._parent !== null)
-        {
-          const locatorIndex = carbonRandom.triRandInt(this._parent.GetLocatorCount(this.locatorSetName));
-          vec3.copy(data.position, this._parent.GetLocatorPositionFromSet(locatorIndex, false, this.locatorSetName));
-          this._parent.GetLocatorDirection(data.direction, locatorIndex, false, this.locatorSetName);
-        }
-        data.arrived = false;
-      }
-
-      vec3.copy(agent.target, data.position);
-
-      // A zero direction would put the target point on the locator itself and defeat the slow-down radius.
-      if (vec3.exactEquals(data.direction, ORIGIN)) vec3.set(data.direction, 0, 1, 0);
-
-      const fakePoint = vec3.normalize(FAKE_POINT, data.direction);
-      if (repairing)
-      {
-        this.target.GetShapeEllipsoid(ELLIPSOID_CENTER, ELLIPSOID_RADII);
-        vec3.multiply(fakePoint, fakePoint, vec3.scale(ELLIPSOID_RADII, ELLIPSOID_RADII, 1.2));
-      }
-      else
-      {
-        vec3.scale(fakePoint, fakePoint, this.distFromOrigin);
-      }
-      vec3.add(fakePoint, fakePoint, agent.target);
-
-      // For debugging (Carbon m_arrivalPoints[agentCount] = fakePoint, cpp:190-191).
-      vec3.copy(arrivalPoints[index], fakePoint);
-
-      const desiredVelocity = vec3.subtract(DESIRED_VELOCITY, fakePoint, agent.position);
-      const distance = vec3.length(desiredVelocity);
-      vec3.normalize(desiredVelocity, desiredVelocity);
-
-      if (distance < this.slowDownRadius)
-      {
-        vec3.scale(desiredVelocity, desiredVelocity, distance / this.slowDownRadius);
-
-        if (!this._droneArrived && this.onFirstDroneArrivedCallback)
-        {
-          BlueScriptCallback.from(this.onFirstDroneArrivedCallback).CallVoid();
-          this._droneArrived = true;
-          this._doneRepairing = false;
-          if (this.repair) this._startTimer = true;
-        }
-
-        const inverseDirection = vec3.normalize(INVERSE_DIRECTION, vec3.subtract(INVERSE_DIRECTION, data.position, agent.position));
-        quat.rotationArcCarbon(agent.rotation, Z_AXIS, inverseDirection);
-        data.timePassed = 0;
-
-        if (!agent.playFX)
-        {
-          agent.fxStartTime = blue.os.GetActualTime();
-          agent.playFX = true;
-        }
-
-        if (distance < this.arrivedRadius) data.arrived = true;
-      }
-      else
-      {
-        data.timePassed = Math.max(data.timePassed + deltaTime, this.secondsToTurn);
-        const value = this.behaviorWeight * (Math.max(data.timePassed, this.secondsToTurn) / this.secondsToTurn);
-        vec3.scale(desiredVelocity, desiredVelocity, value);
-      }
-
-      if (this.exit)
-      {
-        agent.playFX = false;
-        this.repair = false;
-        data.locatorIndex = -1;
-        this._droneArrived = false;
-        this._counter++;
-        this._startTimer = false;
-      }
-
-      const offset = this._PooledForce(pooled++);
-      const force = this._PooledForce(pooled++);
-      vec3.subtract(force, vec3.scale(FORCE_SCRATCH, desiredVelocity, this.behaviorWeight), agent.velocity);
-      vec3.add(agent.acceleration, agent.acceleration, vec3.subtract(FORCE_SCRATCH, desiredVelocity, agent.velocity));
-      forces.push(vec3.scaleAndAdd(offset, agent.position, force, group.GetBoundingSphereRadius()), force);
+      TelemetryZone.end(zone);
     }
-
-    this._doneRepairing = false;
-    if (this._startTimer) this._repairTimePassed += deltaTime;
-    return forces;
   }
 
   /**
