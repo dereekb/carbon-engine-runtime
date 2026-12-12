@@ -2,6 +2,8 @@
 // Source: trinity/trinity/Tr2SkinnedObjectLOD.cpp
 import { blue, CcpTime, IsMatch } from "#blue";
 import { meta } from "#schema";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinity/trinityTelemetryCategory.js";
 
 const LOW_DETAIL_THRESHOLD = 150;
 const MEDIUM_DETAIL_THRESHOLD = 500;
@@ -103,66 +105,74 @@ export class Tr2SkinnedObjectLod
    */
   SetLOD(_frustum, estimatedPixelDiameter)
   {
-    if (!this._allowLodSelection)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2SkinnedObjectLod::SetLOD");
+    try
     {
-      return null;
-    }
-
-    const proxies = [
-      this.highDetailProxy,
-      this.mediumDetailProxy,
-      this.lowDetailProxy
-    ];
-    let stickyLod = -1;
-
-    for (const proxy of proxies)
-    {
-      if (proxy?.IsTemporary())
+      if (!this._allowLodSelection)
       {
-        stickyLod = this._currentLod;
+        return null;
       }
-    }
 
-    let choices = [ 0, 1, 2 ];
-    if (stickyLod === 2
-      || (this._currentLod >= 2
-        && estimatedPixelDiameter <= LOW_DETAIL_THRESHOLD + MEDIUM_LOW_MARGIN)
-      || (this._currentLod < 2
-        && estimatedPixelDiameter <= LOW_DETAIL_THRESHOLD - MEDIUM_LOW_MARGIN))
-    {
-      choices = [ 2, 1, 0 ];
-    }
-    else if (stickyLod === 1
-      || (this._currentLod >= 1
-        && estimatedPixelDiameter <= MEDIUM_DETAIL_THRESHOLD + HIGH_MEDIUM_MARGIN)
-      || (this._currentLod < 1
-        && estimatedPixelDiameter <= MEDIUM_DETAIL_THRESHOLD - HIGH_MEDIUM_MARGIN))
-    {
-      choices = [ 1, 2, 0 ];
-    }
+      const proxies = [
+        this.highDetailProxy,
+        this.mediumDetailProxy,
+        this.lowDetailProxy
+      ];
+      let stickyLod = -1;
 
-    let selectedLod = -1;
-    let model = null;
-    let modelIsTemporary = true;
-
-    for (const lod of choices)
-    {
-      const proxy = proxies[lod];
-      if (proxy && (!model || (modelIsTemporary && proxy.IsResident())))
+      for (const proxy of proxies)
       {
-        model = proxy.GetObject();
-        selectedLod = lod;
-        modelIsTemporary = proxy.IsTemporary();
+        if (proxy?.IsTemporary())
+        {
+          stickyLod = this._currentLod;
+        }
       }
-    }
 
-    if (model && this._currentLod !== selectedLod && selectedLod !== -1)
+      let choices = [ 0, 1, 2 ];
+      if (stickyLod === 2
+        || (this._currentLod >= 2
+          && estimatedPixelDiameter <= LOW_DETAIL_THRESHOLD + MEDIUM_LOW_MARGIN)
+        || (this._currentLod < 2
+          && estimatedPixelDiameter <= LOW_DETAIL_THRESHOLD - MEDIUM_LOW_MARGIN))
+      {
+        choices = [ 2, 1, 0 ];
+      }
+      else if (stickyLod === 1
+        || (this._currentLod >= 1
+          && estimatedPixelDiameter <= MEDIUM_DETAIL_THRESHOLD + HIGH_MEDIUM_MARGIN)
+        || (this._currentLod < 1
+          && estimatedPixelDiameter <= MEDIUM_DETAIL_THRESHOLD - HIGH_MEDIUM_MARGIN))
+      {
+        choices = [ 1, 2, 0 ];
+      }
+
+      let selectedLod = -1;
+      let model = null;
+      let modelIsTemporary = true;
+
+      for (const lod of choices)
+      {
+        const proxy = proxies[lod];
+        if (proxy && (!model || (modelIsTemporary && proxy.IsResident())))
+        {
+          model = proxy.GetObject();
+          selectedLod = lod;
+          modelIsTemporary = proxy.IsTemporary();
+        }
+      }
+
+      if (model && this._currentLod !== selectedLod && selectedLod !== -1)
+      {
+        this._currentLod = selectedLod;
+        proxies[this._currentLod].OnSelected();
+      }
+
+      return model;
+    }
+    finally
     {
-      this._currentLod = selectedLod;
-      proxies[this._currentLod].OnSelected();
+      TelemetryZone.end(zone);
     }
-
-    return model;
   }
 
   /**

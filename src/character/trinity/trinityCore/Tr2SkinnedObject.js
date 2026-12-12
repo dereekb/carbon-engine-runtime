@@ -21,6 +21,8 @@ import { Obb } from "../../../trinity/utilities/Obb.js";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 import { BlueList } from "#blue";
 import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinity/trinityTelemetryCategory.js";
 // The transform member is Carbon's PTriMatrix, whose class translates it on read and write.
 import "./TriMatrix.js";
 
@@ -689,10 +691,18 @@ export class Tr2SkinnedObject extends IRoot
    */
   PrePhysicsUpdate(time)
   {
-    const deltaTime = time - this._lastUpdateTime;
-    if (CcpTime.timeAsFloat(deltaTime) < this.updatePeriod) return;
-    if (!this.visualModel || !this.visualModel.GetSkeleton()) return;
-    if (this.animationUpdater) this.animationUpdater.PrePhysicsAnimation(time, this.transform);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2SkinnedObject::PrePhysicsUpdate");
+    try
+    {
+      const deltaTime = time - this._lastUpdateTime;
+      if (CcpTime.timeAsFloat(deltaTime) < this.updatePeriod) return;
+      if (!this.visualModel || !this.visualModel.GetSkeleton()) return;
+      if (this.animationUpdater) this.animationUpdater.PrePhysicsAnimation(time, this.transform);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -708,21 +718,29 @@ export class Tr2SkinnedObject extends IRoot
    */
   PostPhysicsUpdate(time, apexScene)
   {
-    const deltaTime = time - this._lastUpdateTime;
-    if (CcpTime.timeAsFloat(deltaTime) < this.updatePeriod) return;
-    this._lastUpdateTime = time;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2SkinnedObject::PostPhysicsUpdate");
+    try
+    {
+      const deltaTime = time - this._lastUpdateTime;
+      if (CcpTime.timeAsFloat(deltaTime) < this.updatePeriod) return;
+      this._lastUpdateTime = time;
 
-    for (let i = 0; i < this.curveSets.length; i++) this.curveSets[i].Update(CcpTime.timeAsDouble(time));
+      for (let i = 0; i < this.curveSets.length; i++) this.curveSets[i].Update(CcpTime.timeAsDouble(time));
 
-    if (!this.visualModel || !this.visualModel.GetSkeleton()) return;
-    if (this.animationUpdater) this.animationUpdater.PostPhysicsAnimation(time, this.transform);
-    this.UpdateBones(time, apexScene);
+      if (!this.visualModel || !this.visualModel.GetSkeleton()) return;
+      if (this.animationUpdater) this.animationUpdater.PostPhysicsAnimation(time, this.transform);
+      this.UpdateBones(time, apexScene);
 
-    // cpp:112-115.
-    if (this.worldTransformUpdater) this.worldTransformUpdater.UpdateTransform(time, this.transform);
+      // cpp:112-115.
+      if (this.worldTransformUpdater) this.worldTransformUpdater.UpdateTransform(time, this.transform);
 
-    // cpp:120-123.
-    if (this.lod.UnloadLodIfNeeded(time, deltaTime)) this.visualModel = null;
+      // cpp:120-123.
+      if (this.lod.UnloadLodIfNeeded(time, deltaTime)) this.visualModel = null;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -737,71 +755,79 @@ export class Tr2SkinnedObject extends IRoot
 
   UpdateBones(_time = 0, _apexScene = null)
   {
-    this._hasDynamicBounds = false;
-
-    const model = this.visualModel;
-    const skeleton = model?.GetSkeleton();
-
-    if (!model || !skeleton)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2SkinnedObject::UpdateBones");
+    try
     {
-      return;
-    }
+      this._hasDynamicBounds = false;
 
-    const renderJoints = ReadRenderJoints(skeleton);
-    const updaterBoneList = this.animationUpdater?.GetAnimationBoneList();
-    const usesAnimationRig = Array.isArray(updaterBoneList);
-    let boneNames;
+      const model = this.visualModel;
+      const skeleton = model?.GetSkeleton();
 
-    if (usesAnimationRig)
-    {
-      boneNames = ReadBoneNames(updaterBoneList, "animation rig");
-      this.renderRigBoneCount = renderJoints.length;
-    }
-    else
-    {
-      boneNames = renderJoints.map(joint => joint.name);
-      this.renderRigBoneCount = renderJoints.length;
-
-      if (!boneNames.length)
+      if (!model || !skeleton)
       {
-        boneNames = [ "Render_rig_missing" ];
-        this.renderRigBoneCount = 1;
+        return;
       }
+
+      const renderJoints = ReadRenderJoints(skeleton);
+      const updaterBoneList = this.animationUpdater?.GetAnimationBoneList();
+      const usesAnimationRig = Array.isArray(updaterBoneList);
+      let boneNames;
+
+      if (usesAnimationRig)
+      {
+        boneNames = ReadBoneNames(updaterBoneList, "animation rig");
+        this.renderRigBoneCount = renderJoints.length;
+      }
+      else
+      {
+        boneNames = renderJoints.map(joint => joint.name);
+        this.renderRigBoneCount = renderJoints.length;
+
+        if (!boneNames.length)
+        {
+          boneNames = [ "Render_rig_missing" ];
+          this.renderRigBoneCount = 1;
+        }
+      }
+
+      const source = usesAnimationRig ? "animation" : "render";
+      const sourceChanged = source !== this._boneListSource;
+
+      if (sourceChanged || !NamesEqual(this._boneList, boneNames))
+      {
+        this._boneList = boneNames;
+        this._boneListSource = source;
+      }
+      else
+      {
+        boneNames = this._boneList;
+      }
+
+      const countChanged = this.skinningMatrixCount !== boneNames.length;
+      const bindingChanged = this._rigBinding.Bind(renderJoints, boneNames);
+      const rebuildMapping = sourceChanged || countChanged || bindingChanged;
+
+      model.BindToRig(boneNames, boneNames.length, rebuildMapping);
+
+      if (rebuildMapping)
+      {
+        this._skeletonTag = (this._skeletonTag + 1) >>> 0;
+        this.skinningMatrixCount = boneNames.length;
+        model.ResetBindings();
+      }
+
+      const animationTransforms = this.animationUpdater ? this.animationUpdater.GetAnimationTransforms() : null;
+      if (animationTransforms)
+      {
+        this._hasDynamicBounds = model.GetDynamicBoundingBox(animationTransforms, this._minDynamicBounds, this._maxDynamicBounds);
+      }
+
+      this._rigBinding.Update(usesAnimationRig ? animationTransforms : null);
     }
-
-    const source = usesAnimationRig ? "animation" : "render";
-    const sourceChanged = source !== this._boneListSource;
-
-    if (sourceChanged || !NamesEqual(this._boneList, boneNames))
+    finally
     {
-      this._boneList = boneNames;
-      this._boneListSource = source;
+      TelemetryZone.end(zone);
     }
-    else
-    {
-      boneNames = this._boneList;
-    }
-
-    const countChanged = this.skinningMatrixCount !== boneNames.length;
-    const bindingChanged = this._rigBinding.Bind(renderJoints, boneNames);
-    const rebuildMapping = sourceChanged || countChanged || bindingChanged;
-
-    model.BindToRig(boneNames, boneNames.length, rebuildMapping);
-
-    if (rebuildMapping)
-    {
-      this._skeletonTag = (this._skeletonTag + 1) >>> 0;
-      this.skinningMatrixCount = boneNames.length;
-      model.ResetBindings();
-    }
-
-    const animationTransforms = this.animationUpdater ? this.animationUpdater.GetAnimationTransforms() : null;
-    if (animationTransforms)
-    {
-      this._hasDynamicBounds = model.GetDynamicBoundingBox(animationTransforms, this._minDynamicBounds, this._maxDynamicBounds);
-    }
-
-    this._rigBinding.Update(usesAnimationRig ? animationTransforms : null);
   }
 
   /**
