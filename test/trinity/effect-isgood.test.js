@@ -77,7 +77,7 @@ test("a texture that failed or is still loading does not make the effect bad; it
 });
 
 
-test("KeepAlive renews the effect's own link to its effect resource, and only that", t =>
+test("KeepAlive renews the effect's resource and its own link to it, once each", t =>
 {
   const effect = makeGood(new Tr2Effect());
   const resource = effect.effectResource;
@@ -89,7 +89,7 @@ test("KeepAlive renews the effect's own link to its effect resource, and only th
 
   effect.KeepAlive();
   assert.deepEqual(links, [ [ effect, resource ] ], "the link belongs to the owner, so the owner renews it");
-  assert.equal(resourceRenewals, 0, "the resource itself is renewed by whoever reaches it, not by the effect's KeepAlive");
+  assert.equal(resourceRenewals, 1, "IsGood(owner) keeps the resource alive as well as renewing the owner's link");
 
   new Tr2Effect().KeepAlive();
   assert.equal(links.length, 1, "an effect with no resource has no link to renew");
