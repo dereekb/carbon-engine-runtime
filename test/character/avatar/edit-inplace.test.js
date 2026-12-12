@@ -494,6 +494,7 @@ test("an eyebrow swap builds the brow carrier again, its specular on the new map
             if (option === "" || option === worn || swaps.includes(option)) continue;
 
             const oldTarget = doll.GetTarget(previous), oldJob = doll.GetJob(previous), oldEffect = effect;
+            const oldMeshes = doll.model.GetMeshes().filter(mesh => mesh.GetAllAreas().some(area => area.effect === oldEffect));
             definition.SetPart("eyebrows", CjsAvatarPart.from({ enabled: true, option }));
             assert.equal(await factory.LoadRecords(definition), true);
             assert.equal(await factory.LoadModels(definition), true);
@@ -503,7 +504,11 @@ test("an eyebrow swap builds the brow carrier again, its specular on the new map
             await ComposeUntilDone(doll, context, jobs);
             effect = brow();
             parameter = effect.GetResourceByName(map);
-            assert.ok(effect !== oldEffect && oldEffect.IsDestructed(), sex + ": " + option + " builds the brow carrier again; the old one ended");
+            assert.notEqual(effect, oldEffect, sex + ": " + option + " builds the brow carrier again");
+            // The old carrier's meshes left the model, which released them: the desMan's passes end each mesh, its areas
+            // and then their effect.
+            assert.ok(oldMeshes.length > 0 && oldMeshes.every(mesh => mesh.IsPendingDestruct() && !doll.model.GetMeshes().includes(mesh)),
+                sex + ": the old carrier's meshes left the model, released");
             const path = parameter.resourcePath;
             if (path === previous) continue;
             swaps.push(option);

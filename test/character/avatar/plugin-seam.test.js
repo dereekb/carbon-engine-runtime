@@ -529,10 +529,12 @@ test("ending the avatar empties both lists, leaves the updater with no modifier 
         const updater = avatar.animationUpdater, modifier = avatar.poseModifier;
         scene.RemoveDynamic(avatar);
         assert.equal(avatar.Destruct(), true);
-        assert.equal(updater.GetPoseModifier(), null, sex + ": unhooked");
-        assert.ok(SameItems(modifier.producers, []), sex + ": no producers");
         assert.ok(SameItems(avatar._updateables, []), sex + ": no updateables");
         assert.equal(avatar.poseModifier, null);
+        // The desMan's passes end what the avatar released, the pose modifier before the updater.
+        while (updater.IsPendingDestruct()) blue.desMan.Tick();
+        assert.equal(updater.GetPoseModifier(), null, sex + ": unhooked");
+        assert.ok(SameItems(modifier.producers, []), sex + ": no producers");
         assert.equal(modifier.Destruct(), false, sex + ": the pose modifier ended with the avatar");
         avatar.RemovePoseModifier(plugin);
         avatar.UnRegisterUpdateable(plugin);

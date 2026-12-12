@@ -7,7 +7,6 @@ import { BeClasses } from "../../global/blueexposure/registry.js";
 import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
-import { TriGeometryRes } from "../../trinity/resources/geometry/TriGeometryRes.js";
 import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTexture.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -676,19 +675,22 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * Ends what a slot that left this doll built, as Carbon's last reference to each dropping would
-     * (`RootRefLock::FinalDelete`, `BlueClass.h:157-161`): a mesh leaves the model's mesh list through the list's own
-     * remove (Carbon's `Tr2Model` has `AddMesh` and no `RemoveMesh`, `Tr2Model.h:35-49`) and ends with its areas' effects, whose
-     * parameters no full-colour copy binds any more; an area leaves each mesh it is in, for every batch type, as
-     * Carbon's loops over `TRIBATCHTYPE_COUNT_OF_BATCH_TYPES`; and every other object it built (an effect, the geometry a
-     * morph bake made) ends, and each ended effect leaves its consumer group (`consumers`). Nothing else holds them: the
-     * doll's slots hold what the build classes made. A full-colour copy no parameter samples any more is released
-     * (`_ReleaseExpansion`). The debug draw lets go of what it kept for the ended effects' parameters
-     * (`_debugSaved`), and finds the drawn areas again.
+     * Lets go of what a slot that left this doll built, as Carbon's last reference to each dropping would
+     * (`RootRefLock::FinalDelete`, `BlueClass.h:157-161`): a joined mesh leaves the model's mesh list through the list's
+     * own remove (Carbon's `Tr2Model` has `AddMesh` and no `RemoveMesh`, `Tr2Model.h:35-49`), which releases it to the
+     * desMan, as the model owns its meshes; an area leaves each mesh it is in, for every batch type, as Carbon's loops
+     * over `TRIBATCHTYPE_COUNT_OF_BATCH_TYPES`, each list releasing it; an effect ends with its areas
+     * (`Tr2MeshArea.effect`); the geometry a morph bake made is resMan's and is only dropped. A pending slot's meshes
+     * were never joined (`AddMeshes` during an update, `CjsAvatarDollSlot.joined`) and nothing else holds them, so they
+     * end here. Each of the slot's effects leaves its consumer group (`consumers`), and a full-colour copy no parameter
+     * samples any more is released (`_ReleaseExpansion`). The debug draw lets go of what it kept for the effects'
+     * parameters (`_debugSaved`), and finds the drawn areas again.
+     *
+     * `CjsAvatarDollSlot.built` is an owned list, as a pending slot's meshes are its alone; once joined, a mesh is owned by
+     * `model.meshes` too, whose remove is the one that releases it.
      *
      * A mesh that leaves a model this doll's avatar shows needs its rig bindings reset, which is the caller's
-     * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`). A pending slot's meshes were never
-     * joined (`AddMeshes` during an update), so they only end (`CjsAvatarDollSlot.joined`).
+     * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`).
      * @param {CjsAvatarDollSlot} slot The slot.
      * @returns {void}
      * @throws {Error} For a mesh a joined slot built that is not in the doll's model.
@@ -701,6 +703,19 @@ export class CjsAvatarDoll extends IRoot
             const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null)
             {
+                for (const area of mesh.GetAllAreas())
+                {
+                    if (area.effect === null) continue;
+                    effects.add(area.effect);
+                    // An effect that ended with areas released before has let go of its members.
+                    if (area.effect.IsDestructed()) continue;
+                    for (const parameter of area.effect.resources)
+                    {
+                        parameters.add(parameter);
+                        this._debugSaved.delete(parameter);
+                    }
+                }
+
                 if (slot.joined)
                 {
                     const index = this.model.meshes.FindKey(mesh);
@@ -708,20 +723,7 @@ export class CjsAvatarDoll extends IRoot
                     if (index === -1) throw new Error("Avatar doll: the slot's mesh " + mesh.name + " is not in the doll's model");
                     this.model.meshes.Remove(index);
                 }
-                for (const area of mesh.GetAllAreas())
-                {
-                    if (area.effect === null) continue;
-                    effects.add(area.effect);
-                    // Areas share effects, and the slot's other items end some first; an ended effect has let go of
-                    // its members, as a holder outside finds on use.
-                    if (area.effect.IsDestructed()) continue;
-                    for (const parameter of area.effect.resources)
-                    {
-                        parameters.add(parameter);
-                        this._debugSaved.delete(parameter);
-                    }
-                    area.effect.Destruct();
-                }
+                else mesh.Destruct();
             }
 
             const area = BeClasses.DynamicCast(item, Tr2MeshArea);
@@ -737,10 +739,6 @@ export class CjsAvatarDoll extends IRoot
                     for (let type = 0; type < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; type++) owner.RemoveArea(type, area);
                 }
             }
-
-            // A resource is resMan's and is only dropped here: a holder keeps one by asking IsGood, and its GPU buffers
-            // are Trinity's device resources, released by TriDevice.resources. Everything else the slot made ends.
-            if (BeClasses.DynamicCast(item, TriGeometryRes) === null) item.Destruct();
         }
 
         this._debugBinds = null;
@@ -1080,7 +1078,8 @@ export class CjsAvatarDoll extends IRoot
 
         const unused = [];
         for (const entry of this._debugTextures) if (!entries.has(entry.path)) unused.push(entry);
-        this._debugTextures = Array.from(entries.values());
+        this._debugTextures.length = 0;
+        for (const entry of entries.values()) this._debugTextures.push(entry);
         this._UnlinkEntries(unused);
         return binds;
     }
@@ -1596,8 +1595,8 @@ export class CjsAvatarDoll extends IRoot
     /**
      * What graph `Destruct` does for the doll: ends its debug draw (`_EndDebugMode`), drops its composition and its
      * composed outputs' targets, drops its notify link to every resource its slots hold, as a Carbon owner removes
-     * itself as a notify target when it ends, ends what its slots built, so their own links go too, then empties the
-     * slots. Its model is the avatar's (`visualModel`), which ends it: the doll only drops its reference. The doll performs this teardown in `OnDestruct`.
+     * itself as a notify target when it ends, lets go of what its slots built (`_EndSlot`), then empties the slots.
+     * Its model is the avatar's (`visualModel`), which ends it: the doll only drops its reference.
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
      */
@@ -1610,9 +1609,8 @@ export class CjsAvatarDoll extends IRoot
         this._materialExpansions.clear();
         this.consumers.clear();
 
-        // What each slot built ends with it (`_EndSlot`): the meshes and their effects, the areas, the geometry a morph
-        // bake made. Nothing else holds them, so they end here, as Carbon's last reference dropping would
-        // (`RootRefLock::FinalDelete`). A pending slot's meshes were never joined to the model.
+        // Each slot lets go of what it built (`_EndSlot`): a joined mesh leaves the model, which ends it, and a pending
+        // slot's meshes, never joined, end.
         for (const slots of [ this._slots, this._pending ])
         {
             for (const slot of slots)

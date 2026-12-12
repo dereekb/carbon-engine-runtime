@@ -8,6 +8,7 @@ import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2Grann
 import { ITr2ControllerOwner } from "../../trinity/controllers/ITr2ControllerOwner.js";
 import { Tr2TimelineController } from "../../trinity/controllers/timeline/Tr2TimelineController.js";
 import { ITr2Controller } from "../../trinity/controllers/ITr2Controller/ITr2Controller.js";
+import { UnlinkReason } from "../../trinity/controllers/enums.js";
 import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
 import "./CjsAvatarSculptOverlay.js";
 import "./animation/CjsAvatarPoseModifier.js";
@@ -122,7 +123,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * The pose modifier that runs the host's pose producers on the updater's sampled pose, which the avatar factory
-     * makes (`CjsAvatarFactory.SetupAnimation`) and the avatar ends; null before. It becomes the updater's modifier at
+     * makes (`CjsAvatarFactory.SetupAnimation`) and the avatar owns; null before. It becomes the updater's modifier at
      * the first producer (`AddPoseModifier`) and stays hooked until the avatar ends, so an avatar that never had one
      * samples as an updater with no modifier does. A described member, so a walk over the avatar reaches it.
      * @type {CjsAvatarPoseModifier|null}
@@ -195,7 +196,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
      * (`Tr2SkinnedObject.cpp:792-805`): a changed model invalidates the rig bindings, and the bones are posed now so
-     * no frame draws the model in its rest pose.
+     * no frame draws the model in its rest pose. A doll shown before is released to the desMan, then the model it
+     * showed, as writing `m_visualModel` releases the model it held (cpp:797); the desMan's passes end them in that
+     * order, so the doll's meshes leave its model before the model ends.
      *
      * @adapted the model comes from a doll, not the LOD helper; a doll with no model yet shows none
      * @param {CjsAvatarDoll} doll The doll to show.
@@ -203,10 +206,12 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     SetFrontDoll(doll)
     {
+        if (this._front !== doll) blue.desMan.DestructChild({ parent: this, member: "_front", child: this._front });
         this._front = doll;
 
         if (doll.model !== this.visualModel)
         {
+            blue.desMan.DestructChild({ parent: this, member: "visualModel", child: this.visualModel });
             this.visualModel = doll.model;
             this.skinningMatrixCount = 0;
             this.UpdateBones(this._lastUpdateTime, null);
@@ -755,41 +760,27 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * What graph `Destruct` does for the avatar: unlinks its controllers, which stops them and lets
-     * their actions leave the avatar (`Tr2Controller::Unlink`, `Tr2Controller.cpp:158-195`); empties its updateables and its pose
-     * modifier's producers, which are the plugins' and are not ended, and ends the pose modifier, which unhooks it
-     * from the updater (`CjsAvatarPoseModifier.OnDestruct`); then its animation updater, once the avatar is
-     * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
-     * instances. The avatar holds the only reference to the updater and the graph instances the factory hands it, and Carbon's
-     * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar releases these owned instances in `OnDestruct`.
-     * The sculpt zone highlight and the doll are owned members (`_sculptOverlay`, `_front`): after this body, member
-     * release hands both to the desMan, the highlight first, as members release in reverse declaration order. The
-     * desMan's passes end them in that order, so the highlight takes its copies off the doll before the doll ends,
-     * which drops its notify links.
+     * What graph `Destruct` does for the avatar: unlinks its controllers as an owner going away, so they let go of it
+     * without stopping, as `EveSpaceObject2`'s destructor does its own (`EveSpaceObject2.cpp:244-247`,
+     * `Tr2Controller.cpp:158-185`); leaves its animation updater's notify targets; and empties its plain lists, which
+     * hold the plugins and the factory's tables and end nothing.
+     * What it owns ends through member release after this body, in reverse declaration order: the sculpt zone
+     * highlight, the controllers, the pose modifier, the graph instances and the doll, then the base levels' members,
+     * among them the model (`visualModel`) and the animation updater, which Carbon holds as counted references
+     * (`Tr2SkinnedObject.h:153,172`). The desMan's passes end them in that order: the highlight takes its copies off the
+     * doll, the doll's meshes leave the model, and the pose modifier unhooks itself from the updater
+     * (`CjsAvatarPoseModifier.OnDestruct`), each before what it leaves ends.
      * @param {object} [options] The graph's destruct options, handed on.
      * @returns {boolean} The base's answer.
      */
     OnDestruct(options)
     {
-        for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Unlink();
-        this.controllers.Remove(-1);
+        for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Unlink(UnlinkReason.DELETING);
+        if (this.animationUpdater !== null) this.animationUpdater.RemoveNotifyTarget(this);
 
-        // The plugins are not the avatar's: both lists are emptied, and the pose modifier ends, unhooked.
         this._updateables = [];
-        if (this.poseModifier) this.poseModifier.Destruct();
-        this.poseModifier = null;
-
-        if (this.animationUpdater)
-        {
-            this.animationUpdater.RemoveNotifyTarget(this);
-            this.animationUpdater.Destruct();
-        }
-        this.animationUpdater = null;
         this._animationLayers = [];
         this._animationNames = [];
-
-        for (const animation of this.gStateAnimations) animation.Destruct();
-        this.gStateAnimations.Remove(-1);
         this._layerParameters = [];
         return super.OnDestruct(options);
     }

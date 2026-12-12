@@ -643,10 +643,12 @@ test("a sex switch returns a new avatar: another rig and updater; the old avatar
     scene.AddDynamic(avatar);
     assert.equal(old.Destruct(), true);
     assert.equal(oldDoll.IsPendingDestruct(), true, "ending the old avatar releases its doll");
-    assert.equal(oldUpdater.IsDestructed(), true, "and ends its updater");
-    // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the doll.
-    while (oldDoll.IsPendingDestruct()) blue.desMan.Tick();
+    assert.equal(oldUpdater.IsPendingDestruct(), true, "and its updater");
+    // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the updater, which
+    // the base class releases after the doll.
+    while (oldUpdater.IsPendingDestruct()) blue.desMan.Tick();
     assert.equal(oldDoll.IsDestructed(), true, "the desMan's pass ends the old doll, which nothing holds");
+    assert.equal(oldUpdater.IsDestructed(), true, "then the updater");
     for (let frame = 1; frame <= 3; frame++) await Frame(gpu, scene, frame);
     assert.equal(avatar.visualModel, avatar.GetFrontDoll().model);
     assert.ok(avatar.skinningMatrixCount > 0, "the new avatar is bound to its rig");

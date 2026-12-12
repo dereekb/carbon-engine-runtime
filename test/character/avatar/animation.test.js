@@ -338,12 +338,15 @@ test("a skeleton reload keeps each layer's mask, clip and base: the avatar, a no
     for (let i = 1; i < layers.length; i++) assert.ok(updater.GetAnimationLayer(layers[i]).baseAnimation !== null, layers[i] + " has its base again");
     assert.ok(MaxDifference(after[2], after[1]) > 1e-5, "the bones move after the reload");
 
-    // The avatar owns its updater: ending the avatar ends it, which drops its links to the skeleton and clips.
+    // The avatar owns its updater: ending the avatar releases it, and the desMan's pass ends it, which drops its links
+    // to the skeleton and clips.
     scene.RemoveDynamic(avatar);
     assert.equal(avatar.Destruct(), true);
-    assert.equal(updater.IsDestructed(), true);
     assert.equal(avatar.animationUpdater, null);
     assert.equal(updater._notifyTargets.length, 0, "the avatar is no longer its updater's notify target");
+    assert.equal(updater.IsPendingDestruct(), true);
+    while (updater.IsPendingDestruct()) blue.desMan.Tick();
+    assert.equal(updater.IsDestructed(), true);
 });
 
 test("a secondary reload keeps each layer's clip and base: the avatar plays the names it resolved at setup, queued while the clips load", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
