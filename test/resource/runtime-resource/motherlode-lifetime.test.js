@@ -306,6 +306,31 @@ test("MotherLode caches only expired ICacheable entries that fit, and use takes 
   assert.equal(motherLode.Lookup(renewed.key), renewed.resource);
 });
 
+test("Lookup__Result answers Carbon's LookupResult and takes a cached entry back out (MotherLode.cpp:122-165)", () =>
+{
+  const motherLode = new MotherLode({ cacheSize: 30, now: () => 10 });
+  const { LOOKUP_SUCCESS, LOOKUP_CACHED } = MotherLode.LookupResult;
+  const found = { value: "stale" };
+
+  // A missing key is LOOKUP_SUCCESS with nothing (MotherLode.cpp:132-140).
+  assert.equal(motherLode.Lookup__Result(getMotherLodeKey("res:/data/absent.bin"), found), LOOKUP_SUCCESS);
+  assert.equal(found.value, null);
+
+  // In use, an entry is shared, and the lookup renews it.
+  const entry = insertSized(motherLode, "found", 20);
+  assert.equal(motherLode.Lookup__Result(entry.key, found), LOOKUP_SUCCESS);
+  assert.equal(found.value, entry.resource);
+  assert.deepEqual(expire(motherLode).cachedKeys, []);
+
+  // Found in the cache, it is LOOKUP_CACHED and in use again (MotherLode.cpp:150-158, :164).
+  assert.deepEqual(motherLode.PurgeInactive({ time: 100, maxIdleMilliseconds: 5 }).cachedKeys, [ entry.key ]);
+  assert.equal(motherLode.GetStats().cacheBytes, 20);
+  assert.equal(motherLode.Lookup__Result(entry.key, found), LOOKUP_CACHED);
+  assert.equal(found.value, entry.resource);
+  assert.deepEqual([ motherLode.GetStats().cached, motherLode.GetStats().cacheBytes ], [ 0, 0 ]);
+  assert.equal(motherLode.Lookup__Result(entry.key, found), LOOKUP_SUCCESS);
+});
+
 test("MotherLode keeps an entry whose size is unknown pending until it is known", () =>
 {
   const motherLode = new MotherLode({ cacheSize: 100 });

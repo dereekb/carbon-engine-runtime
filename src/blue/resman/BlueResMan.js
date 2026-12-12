@@ -8,6 +8,7 @@ import { StreamType } from "#consts/media";
 // Consumer interface: blue/include/IBlueResMan.h (see IBlueResMan.js).
 import { assertNonNegativeInteger, assertNonNegativeNumber, assertPositiveInteger } from "#utils/validation";
 import { MotherLode, getMotherLodeKey } from "./MotherLode.js";
+import { IMotherLode } from "../interfaces/IMotherLode.js";
 import { BlueOS } from "../services/BlueOS.js";
 import { blue as blueService } from "../blue.js";
 import { CjsBlueResManNotify } from "./CjsBlueResManNotify.js";
@@ -55,11 +56,10 @@ const resManCancelCount = new CcpStaticStatisticsEntry("Blue/resMan/CancelCount"
 const resManPendingLoads = new CcpStaticStatisticsEntry("Blue/resMan/PendingLoads", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Pending loads in the resource manager");
 const resManPendingPrepares = new CcpStaticStatisticsEntry("Blue/resMan/PendingPrepares", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Pending prepares in the resource manager");
 const resManLoadObjectCalls = new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectCalls", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of calls to LoadObject");
-// @notImplemented resManLoadObjectCacheHit and resManLoadObjectShared count LOOKUP_CACHED and LOOKUP_SUCCESS (:735-742); our MotherLode has no strong/weak entries to tell them apart, so they read 0.
-new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectCacheHit", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of cache hits in LoadObject");
-new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectShared", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of times LoadObject results in a shared builder");
+const resManLoadObjectCacheHit = new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectCacheHit", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of cache hits in LoadObject");
+const resManLoadObjectShared = new CcpStaticStatisticsEntry("Blue/resMan/LoadObjectShared", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of times LoadObject results in a shared builder");
 const resManGetResourceCalls = new CcpStaticStatisticsEntry("Blue/resMan/GetResourceCalls", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of calls to GetResource");
-// @notImplemented resManGetResourceCacheHit and resManGetResourceShared count LOOKUP_CACHED and LOOKUP_SUCCESS (:189-211); our MotherLode has no strong/weak entries to tell them apart, so they read 0.
+// @notImplemented resManGetResourceCacheHit and resManGetResourceShared count LOOKUP_CACHED and LOOKUP_SUCCESS (:189-211); GetResource still looks up with Lookup, which cannot tell them apart (Lookup__Result can), so they read 0.
 new CcpStaticStatisticsEntry("Blue/resMan/GetResourceCacheHit", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of cache hits in GetResource");
 new CcpStaticStatisticsEntry("Blue/resMan/GetResourceShared", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of times GetResource results in a shared resource");
 const resManLoadObject = new CcpStaticStatisticsEntry("Blue/resMan/LoadObject", false, CcpStatisticsType_t.CST_TIME, "Accumulated time in LoadObject");
@@ -1765,10 +1765,11 @@ export class BlueResMan extends IBlueResMan
     const key = normalizeResourcePath(path);
     const ex = this.GetResourceVariant(options);
     const cacheKey = getMotherLodeKey(key, ex);
-    const existing = this.loadObjectCache.Lookup(cacheKey);
+    const found = { value: null };
+    const lookup = this.loadObjectCache.Lookup__Result(cacheKey, found);
+    const existing = found.value;
     if (existing && this._objectLoads.has(existing))
     {
-      this.loadObjectCache.KeepAlive(cacheKey);
       if (options.reload === true)
       {
         existing._request = BlueResMan._mergeResourceLoaderOptions(existing._request, options);
@@ -1780,7 +1781,9 @@ export class BlueResMan extends IBlueResMan
     {
       if (options.reload !== true)
       {
-        this.loadObjectCache.KeepAlive(cacheKey);
+        // Carbon (BlueResMan.cpp:732-744): a builder found in the cache is a cache hit; one in use, a shared one.
+        if (lookup === IMotherLode.LookupResult.LOOKUP_CACHED) resManLoadObjectCacheHit.Inc();
+        else resManLoadObjectShared.Inc();
         return existing;
       }
       this.loadObjectCache.Delete(cacheKey);

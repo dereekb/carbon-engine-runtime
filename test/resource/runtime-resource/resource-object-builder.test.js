@@ -1,5 +1,5 @@
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
-import { blue, IRootReader } from "../../../npm/dist/blue/index.js";
+import { blue, IRootReader, g_statistics } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 import { meta, type, be } from "../../../npm/dist/global/blueexposure/index.js";
@@ -386,6 +386,47 @@ test("LoadObject caches the reader itself: idle it stays at its size, a later ca
   assert.equal((await resMan.LoadObject(large)).text, "l".repeat(400));
   assert.equal((await resMan.LoadObject(small)).text, "s".repeat(100));
   assert.deepEqual(reads, [ small, large, small ]);
+});
+
+test("LoadObject counts a builder found in the cache and one found in use, as Carbon's (BlueResMan.cpp:732-744)", async () =>
+{
+  let time = 0;
+  const path = "res:/data/counted.black";
+  const resMan = new BlueResMan({
+    motherLode: new MotherLode({ now: () => time }),
+    source: { Read() { return recordFile("counted"); } }
+  });
+  blue.resMan = resMan;
+  const cacheHit = g_statistics.Find("Blue/resMan/LoadObjectCacheHit");
+  const shared = g_statistics.Find("Blue/resMan/LoadObjectShared");
+  g_statistics.Update();
+  const start = [ cacheHit.value, shared.value ];
+  const counted = () =>
+  {
+    g_statistics.Update();
+    return [ cacheHit.value - start[0], shared.value - start[1] ];
+  };
+
+  // The first call finds nothing, and the one asking while the file is read finds the loading object, which Carbon's
+  // cache never holds: neither counts.
+  await Promise.all([ resMan.LoadObject(path), resMan.LoadObject(path) ]);
+  assert.deepEqual(counted(), [ 0, 0 ]);
+
+  // In use, the builder is shared (LOOKUP_SUCCESS).
+  await resMan.LoadObject(path);
+  assert.deepEqual(counted(), [ 0, 1 ]);
+
+  // Idle, the cache holds it; the next call finds it there (LOOKUP_CACHED) and it is in use again.
+  time = 2000;
+  resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000 });
+  await resMan.LoadObject(path);
+  assert.deepEqual(counted(), [ 1, 1 ]);
+  await resMan.LoadObject(path);
+  assert.deepEqual(counted(), [ 1, 2 ]);
+
+  // ReloadObject is ours, and reads the file again: no hit.
+  await resMan.ReloadObject(path);
+  assert.deepEqual(counted(), [ 1, 2 ]);
 });
 
 test("explicit extension selects a cached builder for extensionless object names", async () =>

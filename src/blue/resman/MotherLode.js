@@ -351,6 +351,35 @@ export class MotherLode extends IMotherLode
   }
 
   /**
+   * Carbon's `MotherLode::Lookup` (MotherLode.cpp:122-165): the entry under the key, through `ppv`, and whether it
+   * came from the cache. An entry found in the cache is in use again: it leaves the cache, as Carbon's strong
+   * reference becomes a weak one (`Uncache`, `Register`, :150-158). A missing key answers LOOKUP_SUCCESS with null,
+   * as Carbon's does (:132-140).
+   *
+   * @adapted no riid or LOOKUP_FAILED: while a file is read, resMan's loadObjectCache holds the loading object, which maps no IBlueObjectBuilder; the found entry's activity is renewed, our stand-in for the reference Carbon's caller takes.
+   * @param {string} key Canonical resolved key.
+   * @param {{value: (object|Function|null)}} ppv Carbon's out-parameter: receives the entry, or null when absent.
+   * @returns {number} `IMotherLode.LookupResult`: LOOKUP_CACHED for an entry found in the cache, else LOOKUP_SUCCESS.
+   * @throws {TypeError} If the key cannot be normalized.
+   */
+  Lookup__Result(key, ppv)
+  {
+    // BLUE_STATS_ZONE (MotherLode.cpp:129).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "MotherLode::Lookup");
+    const record = this._entries.get(MotherLode._normalizeLookupKey(key)) || null;
+    ppv.value = record === null ? null : record.resource;
+
+    const fromCache = record !== null && record.cached;
+    if (record !== null)
+    {
+      MotherLode._Uncache(record);
+      this._TouchRecord(record, EMPTY_ACTIVITY);
+    }
+    TelemetryZone.end(zone);
+    return fromCache ? IMotherLode.LookupResult.LOOKUP_CACHED : IMotherLode.LookupResult.LOOKUP_SUCCESS;
+  }
+
+  /**
    * Remove one canonical identity and clean its manager-owned payloads.
    *
    * `Delete(path, variant)` remains accepted for compatibility.
