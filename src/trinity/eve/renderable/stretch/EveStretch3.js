@@ -48,6 +48,9 @@ import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityT
     "destSpaceObject"
   ],
   name: "EveStretch3",
+  boundaries: [
+    "controllers"
+  ],
   // EveStretch3.h:33-44: the C++ base list, in Carbon's order.
   inherit: [ IEveFiringEffectElement, ITr2DebugRenderable, ITr2DynamicBindingOwner, IEveSpaceObject2, ITr2ControllerOwner, INotify, IListNotify, IInitialize, ITr2CurveSetOwner, ITr2SoundEmitterOwner, EveEntity ],
   // EveStretch3_Blue.cpp:11-189, in Carbon's order.

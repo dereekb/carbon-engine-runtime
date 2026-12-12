@@ -68,6 +68,9 @@ import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
     "animationOwner"
   ],
   name: "EveChildContainer",
+  boundaries: [
+    "controllers"
+  ],
   // EveChildContainer.h:33-49: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2Renderable, ITr2CurveSetOwner, IInitialize, INotify, IListNotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, IEveInheritPropertiesOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, EveEntity ],
   // EveChildContainer_Blue.cpp:32-112, in Carbon's order.

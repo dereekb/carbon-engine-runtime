@@ -103,7 +103,8 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
 @be.define({
   name: "EveSpaceObject2",
   boundaries: [
-    "effectChildren"
+    "effectChildren",
+    "controllers"
   ],
   abstract: true,
   // Carbon's native bases, in declaration order (EveSpaceObject2.h:221-246).

@@ -32,6 +32,9 @@ import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 /** A child that instantiates a source template across a list of authored or locator-driven transforms, forwarding controller and registration calls to the instances. */
 @be.define({
   name: "EveChildInstanceContainer",
+  boundaries: [
+    "instances"
+  ],
   // EveChildInstanceContainer.h:34-45: the C++ base list, in Carbon's order, less IBlueStructureListNotify (h:43). That
   // interface is ported (blue/exposure), but this class does not implement its OnStructureListModified: listing it would
   // install the interface's abstract thrower and make a cast to it succeed.

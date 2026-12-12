@@ -74,6 +74,9 @@ import "./animation/CjsAvatarPoseModifier.js";
  */
 @meta.define({
     name: "CjsAvatar",
+    boundaries: [
+        "controllers"
+    ],
     inherit: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner, IBlueAsyncResNotifyTarget ],
     chainTo: Tr2IntSkinnedObject
 })

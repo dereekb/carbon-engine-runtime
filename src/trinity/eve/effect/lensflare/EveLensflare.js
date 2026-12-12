@@ -36,6 +36,9 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
     "translationCurve"
   ],
   name: "EveLensflare",
+  boundaries: [
+    "controllers"
+  ],
   // EveLensflare.h:39-43: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable, ITr2CurveSetOwner, ITr2ControllerOwner, IInitialize, IListNotify ],
   // EveLensflare_Blue.cpp:10-73, in Carbon's order.
