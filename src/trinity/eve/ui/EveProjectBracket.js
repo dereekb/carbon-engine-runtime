@@ -57,6 +57,12 @@ function bicylindricProjection(out, source, projection, viewport, scratch)
   inherit: [ ITriFunction ],
   // EveProjectBracket_Blue.cpp:11-152, in Carbon's order.
   interfaces: [ ITriFunction ],
+  // Counted pointers to the tracked ball and transform (ITriVectorFunctionPtr m_trackBall, IWorldPositionPtr
+  // m_trackTransform, EveProjectBracket.h:37-41), which the 3D scene owns: ending a bracket leaves them alive.
+  notOwned: [
+    "trackBall",
+    "trackTransform"
+  ],
   members: [
     [ be.ATTR, "name", be.READWRITE ],
     [ be.ATTR, "trackBall", be.READWRITE ],

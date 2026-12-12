@@ -316,3 +316,23 @@ test("EveProjectBracket preserves outer projection scratch across a reentrant vi
   assert.deepEqual(Array.from(bracket.projectedPosition), [ 0, 100 ],
     "the outer docking calculation retains its own view-space position");
 });
+
+test("ending a bracket leaves its tracked ball and transform alive (counted pointers, EveProjectBracket.h:37-41)", () =>
+{
+  const bracket = new eve.EveProjectBracket();
+  const ball = new trinity.Tr2CurveVector3();
+  const transform = new trinity.EveEffectRoot2();
+  bracket.trackBall = ball;
+  bracket.trackTransform = transform;
+
+  bracket.Destruct();
+
+  assert.equal(bracket.IsDestructed(), true);
+  for (const [ name, tracked ] of [ [ "trackBall", ball ], [ "trackTransform", transform ] ])
+  {
+    assert.equal(tracked.IsDestructed(), false, name);
+    assert.equal(tracked.IsPendingDestruct(), false, name);
+  }
+  ball.Destruct();
+  transform.Destruct();
+});
