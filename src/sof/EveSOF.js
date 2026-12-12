@@ -378,7 +378,7 @@ export class EveSOF extends IRoot
 
   /**
    * Custom promise-capable existence probe the asynchronous builds ask for texture inserts, and the lazy
-   * builder for absent materials, or null. Catalogue files and the documents a build inlines load through resMan.
+   * builder for absent SOF data, or null. Catalogue files and the documents a build inlines load through resMan.
    * @type {Function|null}
    */
   _asyncExists = null;
@@ -443,7 +443,7 @@ export class EveSOF extends IRoot
    * - `lazyData`: `true` installs a `CjsSofLibraryBuilder` reading each record
    *   file through resMan; an options object may supply its own `source`
    *   returning the objects resMan built (bytes are refused), for a host serving
-   *   several builds. The builder uses resources.exists for absent materials unless
+   *   several builds. The builder uses resources.exists for absent SOF data unless
    *   lazyData supplies its own exists probe (or null to disable it). An existing
    *   `CjsSofLibraryBuilder` is installed as is (it must update this
    *   factory's data manager); `false`/`null` removes it.

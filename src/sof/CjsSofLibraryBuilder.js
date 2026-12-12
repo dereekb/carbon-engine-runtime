@@ -76,18 +76,19 @@ const CATALOGS = {
  * installed. A failed or rejected record rejects the request; no guessed or
  * empty value is installed in its place.
  *
- * A MATERIAL THE FILE INDEX DOES NOT LIST is absent, not an error. Carbon reads
- * every material from the monolithic data.black and asks for one by name,
- * and an unknown name is simply nullptr (EveSOFDataMgr::GetMaterialData,
- * EveSOFDataMgr.cpp:273-281); shipped factions name materials that do not
- * exist (`lavatiger` names `rock_lightgray_sand`, the file is
- * `rock_lightgrey_sand`). Reading per file, that name would be a failed fetch.
- * So with an `exists` probe (the host's file index: BePaths FileExists) a
- * material the index lacks resolves to null, logged once per name. A listed
- * material whose fetch fails still rejects, and without a probe nothing
- * changes. The probe may be asynchronous, like EveSOF resources.exists.
- * The once-per-name warning is a custom lazy-fetch diagnostic; Carbon
- * GetMaterialData itself is silent.
+ * SOF DATA THE FILE INDEX DOES NOT LIST is absent, not an error. Carbon reads
+ * all its SOF data from the monolithic data.black and asks for each object by
+ * name, and an unknown name is simply nullptr (EveSOFDataMgr::GetHullData and
+ * its siblings, EveSOFDataMgr.cpp:201-333). Shipped SOF data names objects
+ * that do not exist: the faction `lavatiger` names the material
+ * `rock_lightgray_sand` (the file is `rock_lightgrey_sand`), and a layout can
+ * name a hull its build lacks (`deathless_hangar` names `mmipr_xl_01a`).
+ * Reading per file, such a name would be a failed fetch. So with an `exists`
+ * probe (the host's file index: BePaths FileExists) SOF data the index lacks
+ * resolves to null without a read, logged once per name. A listed object
+ * whose fetch fails still rejects, and without a probe nothing changes. The
+ * probe may be asynchronous, like EveSOF resources.exists. The once-per-name
+ * warning is a custom lazy-fetch diagnostic; Carbon's lookups are silent.
  *
  * A FILE CAN HOLD A RECORD OF ANOTHER NAME (hulls/shoe01_t1.black holds
  * shoe_t1). Carbon keys each record by its own name (EveSOFDataMgr::
@@ -130,7 +131,7 @@ export class CjsSofLibraryBuilder
   /** The host's file-existence probe, or null (no absence rule). */
   _exists = null;
 
-  /** Material names already reported absent, so each is logged once. */
+  /** SOF data already reported absent, keyed `kind:name`, so each name is logged once. */
   _absentReported = new Set();
 
   /** The paths service ListRecordNames lists through, or null for `blue.paths`. */
@@ -148,7 +149,7 @@ export class CjsSofLibraryBuilder
    * @param {Function|null} [options.source=null] `(path, context) => Promise<object>` answering the object a file
    *   holds; null reads through `blue.resMan.LoadObject`.
    * @param {string} [options.basePath] The space-object-factory folder.
-   * @param {Function|null} [options.exists=null] The material existence probe (see the class comment).
+   * @param {Function|null} [options.exists=null] The SOF data existence probe (see the class comment).
    * @param {object|null} [options.paths=null] The paths service ListRecordNames lists folders through; null is `blue.paths`.
    */
   constructor({
@@ -489,8 +490,9 @@ export class CjsSofLibraryBuilder
   /**
    * Loads, normalizes, and publishes one named catalog record.
    * Custom: per-file async loading and its once-per-name absence warning replace
-   * a monolithic catalog; Carbon EveSOFDataMgr.cpp:273-281 returns null silently.
-   * Missing materials stay absent, so native parameter fallback still applies.
+   * a monolithic catalog; Carbon EveSOFDataMgr.cpp:201-333 returns null silently.
+   * Missing SOF data stays absent: a material falls back to the effect's own parameters, and a layout placement
+   * whose hull is absent is skipped (EveSOF.cpp:3896-3900).
    * A name the manager holds but this builder does not (installed by `LoadData` or an `Update*` call of its own)
    * is not read again and answers null: the builder answers only its own records.
    *
@@ -519,13 +521,13 @@ export class CjsSofLibraryBuilder
 
     const operation = (async () =>
     {
-      // Carbon's GetMaterialData nullptr: a material the index does not list.
-      if (kind === "material" && this._exists !== null && !await this._exists(request.path))
+      // Carbon's Get*Data nullptr: SOF data the index does not list.
+      if (this._exists !== null && !await this._exists(request.path))
       {
-        if (!this._absentReported.has(request.name))
+        if (!this._absentReported.has(key))
         {
-          this._absentReported.add(request.name);
-          CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "SOF material %s is not in the file index; it is absent", request.name);
+          this._absentReported.add(key);
+          CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "SOF %s %s is not in the file index; it is absent", kind, request.name);
         }
         return null;
       }

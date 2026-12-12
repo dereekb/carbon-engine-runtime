@@ -7,7 +7,7 @@ const base = "res:/dx9/model/spaceobjectfactory";
 const missing = base + "/hulls/missing.black";
 const dna = "root:faction:race:layout?hangar";
 
-async function fixture()
+async function fixture({ indexed = false } = {})
 {
   const hull = name => ({ name, buildClass: 0, geometryResFilePath: "res:/" + name + ".gr2", opaqueAreas: [] });
   const records = new Map([
@@ -23,15 +23,34 @@ async function fixture()
       ["before", "missing", "after"].map(name => ({ name, locatorSetName: "spots", descriptor: { hull: name }, isInstanced: false, isShared: false })) }]
   ]);
   const failures = new Map();
+  const reads = [];
   const sof = new EveSOF();
-  (await sof.Register({ lazyData: { source: async path => {
+  (await sof.Register({ lazyData: { exists: indexed ? path => records.has(path) : null, source: async path => {
+    reads.push(path);
     if (records.has(path)) return records.get(path);
     const error = failures.get(path) ?? new Error("Unavailable: " + path);
     failures.set(path, error);
     throw error;
   } } }));
-  return { sof, records, failures, hull };
+  return { sof, records, failures, reads, hull };
 }
+
+test("a layout naming a hull the file index does not list reads nothing for it and skips its placement", async () =>
+{
+  // The index is the files present: `missing` is not listed.
+  const { sof, reads } = (await fixture({ indexed: true }));
+  const values = await sof.BuildValuesFromDNA(dna);
+  assert.equal(values._type, "EveShip2");
+  assert.equal(reads.includes(missing), false, "no request for a hull the index does not list");
+  const library = (await sof.GetSofLibraryBuilder());
+  assert.deepEqual(library.GetLoadErrors(), []);
+  assert.equal(sof.dataMgr.HasHullData("missing"), false);
+  assert.equal(await library.FetchHull("missing"), null);
+  assert.equal(reads.includes(missing), false);
+  // EveSOF.cpp:3896-3900: the placement with the invalid extension DNA is skipped; its siblings are placed.
+  const layouts = values.effectChildren.find(child => child.name === "layouts");
+  assert.deepEqual(layouts.objects.map(object => object.mesh.geometryResPath), ["res:/before.gr2", "res:/after.gr2"]);
+});
 
 test("optional layout failure preserves the path error and builds both siblings", async () =>
 {
