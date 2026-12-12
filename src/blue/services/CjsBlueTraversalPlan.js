@@ -28,7 +28,9 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 /**
  * Compiles which member rows a walk follows, which classes it visits or enters, and which states stop it. A plan can
  * also merge several plans so they share one walk. It compiles each class on first encounter, indexing the result by
- * `ClassInfo.index`, and drops the cache when `ClassInfo._revision` changes.
+ * `ClassInfo.index`, and drops the cache when `ClassInfo._revision` changes. A plan follows only the rows that can
+ * lead its walk to a class it visits (`_ComputeReach`), so a walk never enters a subtree where its visit has nothing
+ * to do.
  *
  * Carbon's EnumerateChildren picks the rows that hold children: IROOT and IROOTPTR attributes with a size, and the
  * list and dict interfaces.
@@ -130,6 +132,15 @@ export class CjsBlueTraversalPlan
   _revision = -1;
 
   /**
+   * The classes whose objects can lead the walk to an object of a class it visits, and the declared types a row may
+   * name to lead there, by registered name, worked out once per `ClassInfo._revision` (`_ComputeReach`); null until a
+   * part is compiled.
+   *
+   * @type {{ classes: Set<string>, types: Set<string> }|null}
+   */
+  _reach = null;
+
+  /**
    * Makes a plan.
    *
    * @param {object} [options] The plan.
@@ -217,6 +228,7 @@ export class CjsBlueTraversalPlan
     if (this._revision !== ClassInfo._revision)
     {
       this._parts.length = 0;
+      this._reach = null;
       this._revision = ClassInfo._revision;
     }
     if (this.plans[0] !== this) for (const plan of this.plans) plan.Refresh();
@@ -247,10 +259,10 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * A plan's own part: the class's rows the walk follows (`_FollowedRows`), each key and element once, and its match;
-   * no members for a class the plan does not enter. A struct, in a structure list or a raw struct row, is entered only
-   * when its class is visited or has followed rows of its own. The check reads the struct class's rows directly,
-   * so its result is independent of the order in which class parts are compiled.
+   * A plan's own part: the class's rows the walk follows (`_FollowedRows`) that can lead it to a class it visits
+   * (`_RowReaches`), each key and element once, and its match; no members for a class the plan does not enter. The
+   * answer comes from every registered class at once (`_ComputeReach`), so it is independent of the order in which
+   * class parts are compiled.
    *
    * @param {ClassInfo} info The class.
    * @returns {CjsBlueTraversalPart} The part.
@@ -259,15 +271,11 @@ export class CjsBlueTraversalPlan
   {
     const members = [];
     if (!this.enter(info)) return { members, matches: this.match(info) ? 1 : 0 };
+    const reach = this._reach ??= this._ComputeReach();
     for (const row of this._FollowedRows(info))
     {
       if (members.some(member => member.key === row.key && member.index === row.index)) continue;
-      const struct = row.structClass ?? (row.type === VARTYPE.RAWSTRUCT ? row.edgeType[0] : null);
-      if (struct !== null)
-      {
-        const record = CjsBlueTraversalPlan._resolve(struct);
-        if (!this.match(record) && this._FollowedRows(record).length === 0) continue;
-      }
+      if (!CjsBlueTraversalPlan._RowReaches(row, reach)) continue;
       members.push({
         row,
         key: row.key,
@@ -291,6 +299,129 @@ export class CjsBlueTraversalPlan
   {
     return info.GetAllObjectMembers(this.mask).filter(row => row.notOwned !== true && row.edgeKind !== "weak"
       && (this._edgeBits & CjsBlueTraversalPlan.Edge[row.edgeKind]) !== 0);
+  }
+
+  /**
+   * The plan's reach table (`ComputeReach`) over every registered class, with its own match, entered classes and
+   * followed rows.
+   *
+   * @returns {{ classes: Set<string>, types: Set<string> }} The table.
+   */
+  _ComputeReach()
+  {
+    const records = Array.from(ClassInfo._byName.values(), info => ClassInfo.ready(info));
+    return CjsBlueTraversalPlan.ComputeReach(records, info => this.match(info), info => this.enter(info), info => this._FollowedRows(info));
+  }
+
+  /**
+   * Which classes can lead a walk to a class it visits, by registered name: one it matches, or one it enters with a
+   * followed row whose declared types (`_RowTypes`) an object of a reaching class may sit in (`_StandsFor`). A row with
+   * no declared type admits any exposed class, so it reaches when any class does. Breadth first, backwards from the
+   * matched classes. A pure function of the class records (their names, rows and types) and the plan's three
+   * questions: no object and no walk state, so the table can be made ahead of time.
+   *
+   * @param {ClassInfo[]} records Every registered class, built.
+   * @param {(info: ClassInfo) => boolean} match Whether the plan visits a class.
+   * @param {(info: ClassInfo) => boolean} enter Whether the plan reads a class's members.
+   * @param {(info: ClassInfo) => Array<import("../../global/blueexposure/VarEntry.js").VarEntry>} rows The rows the
+   *   plan follows on a class.
+   * @returns {{ classes: Set<string>, types: Set<string> }} The names of the reaching classes, and of the declared
+   *   types a row may name to reach one.
+   */
+  static ComputeReach(records, match, enter, rows)
+  {
+    // Each declared type's name, the classes holding a followed row that names it; and the classes with an untyped row.
+    const holders = new Map(), untyped = [];
+    for (const holder of records)
+    {
+      if (!enter(holder)) continue;
+      for (const row of rows(holder))
+      {
+        const types = CjsBlueTraversalPlan._RowTypes(row);
+        if (types.length === 0) untyped.push(holder);
+        for (const type of types)
+        {
+          const name = CjsBlueTraversalPlan._TypeName(type);
+          if (!holders.has(name)) holders.set(name, []);
+          holders.get(name).push(holder);
+        }
+      }
+    }
+
+    const classes = new Set(), types = new Set(), queue = records.filter(match);
+    for (let i = 0; i < queue.length; i++)
+    {
+      const info = queue[i];
+      if (classes.has(info.classId)) continue;
+      classes.add(info.classId);
+      if (classes.size === 1) queue.push(...untyped);
+      for (const name of CjsBlueTraversalPlan._StandsFor(info))
+      {
+        if (types.has(name)) continue;
+        types.add(name);
+        const held = holders.get(name);
+        if (held !== undefined) queue.push(...held);
+      }
+    }
+    return { classes, types };
+  }
+
+  /**
+   * Whether a followed row can lead the walk to a class the plan visits: one of its declared types (`_RowTypes`) is in
+   * the table's types, or it declares none and any class reaches.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row.
+   * @param {{ classes: Set<string>, types: Set<string> }} reach The plan's table (`ComputeReach`).
+   * @returns {boolean} Whether to follow it.
+   */
+  static _RowReaches(row, reach)
+  {
+    const types = CjsBlueTraversalPlan._RowTypes(row);
+    if (types.length === 0) return reach.classes.size !== 0;
+    return types.some(type => reach.types.has(CjsBlueTraversalPlan._TypeName(type)));
+  }
+
+  /**
+   * A declared type's registered name: a row names a class by name or by constructor. A constructor with no record in
+   * its ancestry has none: the walk admits nothing in its row (`IsAssignable`), so that row reaches nothing. The table
+   * reads every class's rows, not only those a walk meets, so it meets such a row where a walk never would.
+   *
+   * @param {string|Function} type The declared type.
+   * @returns {string|null} Its registered name, or null for a constructor with no record.
+   */
+  static _TypeName(type)
+  {
+    if (typeof type === "string") return type;
+    const info = CjsBlueTraversalPlan._resolve(type);
+    return info === null ? null : info.classId;
+  }
+
+  /**
+   * The types a row declares for what it holds: a struct row's struct class (in a structure list or a raw struct
+   * row), otherwise its `edgeType`.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row.
+   * @returns {Array<string|Function>} The declared types; empty for a row that declares none.
+   */
+  static _RowTypes(row)
+  {
+    const struct = row.structClass ?? (row.type === VARTYPE.RAWSTRUCT ? row.edgeType[0] : null);
+    return struct !== null ? [ struct ] : row.edgeType;
+  }
+
+  /**
+   * The declared types an object of a class may sit in, as the walk admits it (`IsAssignable`,
+   * CjsBlueTraversalWalk.js): the class itself, each interface it has, and each class that is not an interface on its
+   * exposure chain.
+   *
+   * @param {ClassInfo} info The class, built.
+   * @returns {string[]} The declared types' registered names.
+   */
+  static _StandsFor(info)
+  {
+    const out = [ info.classId, ...info.compiled.interfaces ];
+    for (const parent of info.compiled.chain) if (!parent.compiled.interfaces.has(parent.classId)) out.push(parent.classId);
+    return out;
   }
 
   /**

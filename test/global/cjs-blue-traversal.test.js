@@ -219,7 +219,8 @@ test("every walk visits a resource and never enters it; claims and keep-alive st
   const claimed = [];
   const claims = traversal.CreateClaimsPlan(object => { claimed.push(object); });
   assert.throws(() => CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, claims ]), TypeError);
-  assert.equal(traversal.Walk(root, claims), 2);
+  // The claims plan never visits a resource, so its walk does not step onto one.
+  assert.equal(traversal.Walk(root, claims), 1);
   assert.deepEqual(claimed, [ root ]);
 });
 
@@ -282,11 +283,11 @@ test("GetResources collects each resource once; the claims plan visits what carr
   assert.deepEqual(new Set(out), new Set([ a, b ]));
   assert.equal(out.length, 2);
 
-  // The claims plan visits only what carries graph state: the three nodes, not the resources.
+  // The claims plan visits only what carries graph state: the three nodes; it does not step onto the resources.
   const claimed = [];
   const claims = traversal.CreateClaimsPlan(object => { claimed.push(object); });
   assert.equal(claims.resumable, false);
-  assert.equal(traversal.Walk(root, claims), 5);
+  assert.equal(traversal.Walk(root, claims), 3);
   assert.deepEqual(new Set(claimed), new Set([ root, root.child, root.items[0] ]));
   assert.equal(claimed.length, 3);
 });
@@ -437,7 +438,8 @@ test("a walk walks anything that can hold objects: a raw struct of a class with 
   assert.equal(traversal.Traverse(root, object => { reached.push(object); }, { mask: ALL }), 5);
   assert.deepEqual(new Set(reached), new Set([ root, root.holder, root.holder.child, root._held, root.plain ]));
   // A struct with no child objects is not walked unless the plan visits its class.
-  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false })), 4);
+  const nodes = new CjsBlueTraversalPlan({ mask: ALL, match: info => info.classId === "CjsTravNode", visit: () => {} });
+  assert.equal(traversal.Walk(root, nodes), 4);
 });
 
 test("a plan's stop states are its own", () =>
@@ -447,8 +449,8 @@ test("a plan's stop states are its own", () =>
   root.child.child = new TravNode("grandchild");
   new CjsBlueDesMan().SetIndestructible(root.child);
   const traversal = new CjsBlueTraversal();
-  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false })), 1);
-  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false, stopStates: [] })), 3);
+  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => true, visit: () => {} })), 1);
+  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => true, visit: () => {}, stopStates: [] })), 3);
 });
 
 test("the claims walk neither visits nor enters a resource, and the desMan never takes one", () =>
@@ -646,4 +648,64 @@ test("a walk meeting a value its member does not admit throws, naming the value,
   root.child = new TravNode("child");
   root.child.resource = new TravResource();
   assert.deepEqual(traversal.GetResources(root, []), [ root.child.resource ]);
+});
+
+/** A subtree with nothing to keep alive: no class in it has KeepAlive or leads to one. */
+class PruneBare
+{
+  next = null;
+}
+meta.decorateField(PruneBare, "next", type.object.ref("CjsPruneBare"));
+meta.define(PruneBare, { name: "CjsPruneBare", blue: true });
+
+/** A base class without KeepAlive, and a subclass on its exposure chain with it. */
+class PruneBase {}
+meta.define(PruneBase, { name: "CjsPruneBase", blue: true });
+class PruneDerived extends PruneBase
+{
+  KeepAlive() { PruneDerived.renewed.push(this); }
+  static renewed = [];
+}
+meta.define(PruneDerived, { name: "CjsPruneDerived", chainTo: PruneBase });
+
+/** An interface without KeepAlive, and a class that has it and the interface. */
+class IPruneSource {}
+meta.define(IPruneSource, { name: "ICjsPruneSource" });
+class PruneSource
+{
+  KeepAlive() { PruneSource.renewed.push(this); }
+  static renewed = [];
+}
+meta.define(PruneSource, { name: "CjsPruneSource", interfaces: [ IPruneSource ] });
+
+/** Holds the bare subtree, a base-class row and an interface row. */
+class PruneHolder
+{
+  bare = null;
+  base = null;
+  source = null;
+}
+meta.decorateField(PruneHolder, "bare", type.object.ref("CjsPruneBare"));
+meta.decorateField(PruneHolder, "base", type.object.ref("CjsPruneBase"));
+meta.decorateField(PruneHolder, "source", type.object.ref("ICjsPruneSource"));
+meta.define(PruneHolder, { name: "CjsPruneHolder", blue: true });
+
+test("keep-alive never enters a subtree that cannot lead to a class with KeepAlive, and reaches one under a base-class or an interface row", () =>
+{
+  const traversal = new CjsBlueTraversal();
+  const holder = new PruneHolder();
+  holder.bare = new PruneBare();
+  holder.bare.next = new PruneBare();
+  holder.base = new PruneDerived();
+  holder.source = new PruneSource();
+
+  PruneDerived.renewed.length = 0;
+  PruneSource.renewed.length = 0;
+  assert.equal(traversal.KeepGraphAlive(holder), 3, "the holder and the two it renews; the bare subtree is never entered");
+  assert.deepEqual(PruneDerived.renewed, [ holder.base ], "a subclass under a base-class row is reached");
+  assert.deepEqual(PruneSource.renewed, [ holder.source ], "an implementer under an interface row is reached");
+  assert.deepEqual(traversal.keepAlivePlan.GetPart(ClassInfo.exposeToBlue(PruneHolder)).members.map(member => member.key), [ "base", "source" ]);
+
+  // A plan that visits every class follows every row.
+  assert.equal(traversal.Traverse(holder, () => {}), 5);
 });
