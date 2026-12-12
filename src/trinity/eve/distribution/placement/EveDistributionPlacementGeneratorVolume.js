@@ -242,7 +242,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   /**
    * Carbon OnModified (cpp:106-110): any authored change requests regeneration.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

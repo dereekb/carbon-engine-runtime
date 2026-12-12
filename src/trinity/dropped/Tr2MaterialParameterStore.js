@@ -78,7 +78,6 @@ export class Tr2MaterialParameterStore extends IInitialize
   /**
    * Reloads only when the notified native parentPath member changes.
    *
-   * @implemented
    * @param {string|null} propertyName Changed declaration name.
    * @returns {boolean} True after handling the notification.
    * @carbon

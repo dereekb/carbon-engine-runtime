@@ -86,7 +86,6 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * Re-evaluates the active state when the `value` property is written directly
    * rather than through a controller.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

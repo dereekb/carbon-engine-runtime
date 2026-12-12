@@ -1052,7 +1052,6 @@ export class EveSwarm extends EveShip2
   /**
    * Carbon OnModified (EveSwarm.cpp:897-906): the base, then debugShowForces resizes the force record.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

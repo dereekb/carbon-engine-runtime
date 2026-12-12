@@ -664,7 +664,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * Carbon OnModified (cpp:244-288): an effect slot that changed gets the
    * local store; a changed capacity is applied.
    *
-   * @implemented
    * @param {string} propertyName The Blue name that changed.
    * @returns {boolean} True.
    * @carbon

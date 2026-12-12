@@ -445,7 +445,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * a glow or halo field changes; other members (flareLodEnabled) rebuild
    * nothing.
    *
-   * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon

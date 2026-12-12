@@ -331,7 +331,6 @@ export class Tr2Denoiser extends INotify
    * Carbon `OnModified` (`cpp:164-168`): any authored change re-sends the
    * weights on the next Apply.
    *
-   * @implemented
    * @returns {boolean} True, as Carbon's does.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.

@@ -547,7 +547,6 @@ export class EveTurretFiringFX extends IInitialize
    * when it is non-negative and the longest element curve otherwise.
    * JS identifies the changed native member by its exposed name.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

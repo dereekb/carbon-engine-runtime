@@ -158,7 +158,6 @@ export class FollowASpline extends IBehavior
   /**
    * Carbon FollowASpline::OnModified (cpp:26-30).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

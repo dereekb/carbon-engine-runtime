@@ -389,7 +389,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * Carbon OnModified (EveEllipseSet.cpp:183-187): any notifying member - the
    * segment count - marks the ribbon geometry for rebuild.
    *
-   * @implemented
    * @param {*} [_value] The modified member.
    * @returns {boolean} Always true.
    * @carbon

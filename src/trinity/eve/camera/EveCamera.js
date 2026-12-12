@@ -1006,7 +1006,6 @@ export class EveCamera extends INotify
    * and re-evaluates interest tracking (clearing the interest orbit speeds) when
    * the interest object changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

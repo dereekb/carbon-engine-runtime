@@ -87,7 +87,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
   /**
    * display edits re-register the shared groups (EveSmartLightColorShareGroup.cpp:17-24).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

@@ -187,7 +187,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * Carbon EveChildPlug::OnModified (EveChildPlug.cpp:111-118): a display change
    * re-registers with the scene component registry.
    *
-   * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon

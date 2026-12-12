@@ -354,7 +354,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * changes re-register with the scene component registry; a mute notification
    * fans out to children and observers.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

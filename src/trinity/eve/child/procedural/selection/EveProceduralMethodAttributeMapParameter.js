@@ -58,7 +58,6 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
    * a child assignment blocks its auto-load until the map selects it. The
    * value argument follows the repo's OnModified duck.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

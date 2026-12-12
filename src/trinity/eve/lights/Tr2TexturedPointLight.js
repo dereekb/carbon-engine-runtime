@@ -124,7 +124,6 @@ export class Tr2TexturedPointLight extends Tr2PointLight
   /**
    * Carbon OnModified (cpp:42–49): texture changes refetch, then forward base.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

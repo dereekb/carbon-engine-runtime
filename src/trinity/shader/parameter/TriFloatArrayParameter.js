@@ -87,7 +87,6 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * Re-resolves effect handles against the cached shader after any notified
    * field changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

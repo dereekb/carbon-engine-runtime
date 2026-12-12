@@ -294,7 +294,6 @@ export class Tr2ShadowMap extends INotify
    * shadow effect's debug option; a split-mode change applies the static splits
    * or resets the dynamic clip range; every notification refreshes the split count.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

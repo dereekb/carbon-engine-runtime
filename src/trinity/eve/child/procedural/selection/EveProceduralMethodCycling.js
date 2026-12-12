@@ -117,7 +117,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodCycling::OnModified (cpp:23-26) is an
    * intentional no-op notify.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

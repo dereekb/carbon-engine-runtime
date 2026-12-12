@@ -87,7 +87,6 @@ export class Tr2TextureAnimation extends IInitialize
   /**
    * Reloads after a notification, matching Carbon's unconditional reload hook.
    *
-   * @implemented
    * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.

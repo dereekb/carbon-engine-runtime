@@ -138,7 +138,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   /**
    * Carbon EvePlaneSet.cpp:116: only the pick buffer change rebuilds.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

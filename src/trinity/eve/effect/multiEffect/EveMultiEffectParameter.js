@@ -138,7 +138,6 @@ export class EveMultiEffectParameter extends INotify
    * Rebinds the owning effect after a model update, since the bound object is
    * the slot's only notifying field.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

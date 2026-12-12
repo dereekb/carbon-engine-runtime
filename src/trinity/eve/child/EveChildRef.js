@@ -215,7 +215,6 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::OnModified (cpp:62-76).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

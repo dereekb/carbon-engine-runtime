@@ -302,7 +302,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * Rebuilds the decal matrix and its inverse after an authored placement
    * change.
    *
-   * @implemented
    * @carbon
    * @invalidates _decalGeometry
    * @adapted the graph root's OnModified dispatches to this per-member body.

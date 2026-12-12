@@ -311,7 +311,6 @@ export class BehaviorGroup extends IInitialize
    * Carbon BehaviorGroup::OnModified (cpp:59-71): a mesh change refreshes the vertex declaration and a booster change
    * re-syncs the flare count.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

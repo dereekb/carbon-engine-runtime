@@ -118,7 +118,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * Consumes the `resource` dirty flag by re-initializing and re-resolving
    * handles against the cached shader.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

@@ -78,7 +78,6 @@ export class Tr2PyValueBinding extends INotify
   /**
    * Re-validates the binding after any field change.
    *
-   * @implemented
    * @param {string|null} [_value=null] Changed member name.
    * @returns {boolean} True after revalidation.
    * @carbon

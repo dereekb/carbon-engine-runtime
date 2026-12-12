@@ -283,7 +283,6 @@ export class EveSpherePin extends IInitialize
    * Applies native notification branches in order. JS coalesces changed names
    * into one call, so independent branches handle every field in that call.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

@@ -206,7 +206,6 @@ export class EveStarfield extends INotify
   /**
    * All notified changes request a regenerated seeded stream (cpp:176-181).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

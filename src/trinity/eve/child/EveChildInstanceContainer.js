@@ -312,7 +312,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * locator set recreates the instances on the next update; a display change
    * re-registers with the scene component registry.
    *
-   * @implemented
    * @param {*} [value=null] The modified member, by JavaScript key.
    * @returns {boolean} Always true.
    * @carbon

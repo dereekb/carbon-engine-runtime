@@ -79,7 +79,6 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * flag is edited, then defers to the base active-edit handling
    * (EveSmartLightAttributeModifierControllerVariableListener.cpp:23-39).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

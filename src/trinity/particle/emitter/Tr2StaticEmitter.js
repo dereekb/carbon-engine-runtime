@@ -219,7 +219,6 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * INotify.OnModified (Tr2StaticEmitter.cpp:60-76): a new geometry path
    * starts loading it; a new particle system takes the thread-safe flag.
    *
-   * @implemented
    * @param {string|null} [propertyName=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon

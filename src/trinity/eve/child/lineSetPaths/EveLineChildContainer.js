@@ -113,7 +113,6 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Carbon invalidates generated points and bounds for every authored change.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

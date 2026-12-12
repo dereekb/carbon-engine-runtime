@@ -259,7 +259,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    * A lightProfilePath edit re-resolves the profile
    * (EveSmartLightPointLight.cpp:29-41).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

@@ -198,7 +198,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * stops and unlinks the action, instantiates the new class, then relinks and
    * restarts it. Queued work keeps its old host.
    *
-   * @implemented
    * @param {string} propertyName Modified authored member name.
    * @returns {boolean} True after successful notification.
    * @carbon

@@ -276,7 +276,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   /**
    * Carbon INotify callback.
    *
-   * @implemented
    * @param {string|null} _value Changed declaration name.
    * @returns {boolean} Always true.
    * @carbon

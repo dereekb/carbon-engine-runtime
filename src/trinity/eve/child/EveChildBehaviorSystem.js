@@ -330,7 +330,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::OnModified (cpp:79-86): a display change re-registers the components.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

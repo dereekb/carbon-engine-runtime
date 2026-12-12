@@ -1529,7 +1529,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * ignores its argument and reads m_mute (cpp:1010-1020), so the written value
    * is passed here.
    *
-   * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon

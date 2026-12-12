@@ -184,7 +184,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
   /**
    * Rebinds the attribute generators and re-propagates the thread-safe flag whenever the particle-system reference changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

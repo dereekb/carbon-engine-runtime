@@ -288,7 +288,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * Carbon OnModified (EveEllipsoidVolume.cpp:148-152): re-runs Setup, which
    * also notifies every registered listener.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

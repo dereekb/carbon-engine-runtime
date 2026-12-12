@@ -2213,7 +2213,6 @@ export class EveSpaceScene extends ITr2Scene
   /**
    * Updates only the notified scene property (EveSpaceScene.cpp:3279-3366).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

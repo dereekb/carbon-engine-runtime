@@ -200,7 +200,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * display/distribution edits re-register the entity components
    * (EveChildSmartLightSet.cpp:102-109).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

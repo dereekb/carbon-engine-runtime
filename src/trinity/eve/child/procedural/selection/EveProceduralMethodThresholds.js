@@ -92,7 +92,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodThresholds::OnModified (cpp:26-34): a seed
    * change reselects.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

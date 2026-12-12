@@ -403,7 +403,6 @@ export class Tr2SolidSet extends IInitialize
    * Carbon Tr2PrimitiveSet::OnModified (Tr2PrimitiveSet.cpp:170-178): an
    * edited color goes through the virtual SetCurrentColor.
    *
-   * @implemented
    * @param {string|string[]|null} names The changed member's name.
    * @returns {boolean} True.
    * @delegates Tr2PrimitiveSet#OnModified

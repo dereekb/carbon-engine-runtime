@@ -148,7 +148,6 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
   /**
    * softQuad edits swap the flare-quad effect path (EveSmartLightQuad.cpp:36-54).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

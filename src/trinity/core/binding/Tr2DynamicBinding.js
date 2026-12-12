@@ -348,7 +348,6 @@ export class Tr2DynamicBinding extends INotify
   /**
    * Relinks on notification when an owner is present; otherwise unlinks.
    *
-   * @implemented
    * @param {string|null} propertyName Changed member name.
    * @returns {boolean} Binding result.
    * @carbon

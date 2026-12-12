@@ -105,7 +105,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   /**
    * Notifies attached materials when the texture provider changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

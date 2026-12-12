@@ -263,7 +263,6 @@ export class SplineTunnelGroup extends IListNotify
    * Carbon SplineTunnelGroup::OnModified (cpp:112-117): any property change
    * rebuilds the tunnels.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

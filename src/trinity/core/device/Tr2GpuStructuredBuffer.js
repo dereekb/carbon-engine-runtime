@@ -67,7 +67,6 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon ignores the AL result here; failed creation follows CreateBuffer's ownership rules.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

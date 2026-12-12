@@ -131,7 +131,6 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * Invalidates the resolved locator set after an authored change so the next
    * update re-reads it.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

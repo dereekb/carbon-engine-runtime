@@ -1372,7 +1372,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Carbon OnModified (Tr2Sprite2dScene.cpp:2193-2205): clamps maxSpriteCount to
    * SPRITE_COUNT_MAX and releases the scene resources.
    *
-   * @implemented
    * @param {*} value The modified Blue value.
    * @returns {boolean} Always true.
    * @carbon

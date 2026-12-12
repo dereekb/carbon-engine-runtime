@@ -365,7 +365,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * the playTime re-anchor on frequency changes. The value argument follows
    * the repo's OnModified duck (field name or field value).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

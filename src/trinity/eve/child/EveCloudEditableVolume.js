@@ -143,7 +143,6 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Any notified volume property schedules regeneration (cpp:70-74).
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

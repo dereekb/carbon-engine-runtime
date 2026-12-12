@@ -171,7 +171,6 @@ export class EveCircle extends IEveLineSetPath
    * Clamps completeness to 0..2 and numSegments to 1..128, wraps startPoint into
    * one turn, then marks the point chain dirty.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

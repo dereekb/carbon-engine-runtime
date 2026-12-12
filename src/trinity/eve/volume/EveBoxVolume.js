@@ -359,7 +359,6 @@ export class EveBoxVolume extends IEveVolume
    * Re-runs Setup after an authored change to position, scaling, rotation or
    * inner scaling, then notifies every registered listener.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

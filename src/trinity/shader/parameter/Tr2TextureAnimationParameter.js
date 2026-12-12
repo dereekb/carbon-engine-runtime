@@ -73,7 +73,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   /**
    * Notifies each registered material when the animation changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

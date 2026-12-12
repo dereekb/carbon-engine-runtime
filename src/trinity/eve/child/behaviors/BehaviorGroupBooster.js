@@ -496,7 +496,6 @@ export class BehaviorGroupBooster extends IInitialize
    * ambient flare effect is registered (InitializeHaloFlare /
    * InitializeAmbientFlare) and the templates rebuilt; a removed one clears its
    * flare list; any other member rebuilds the templates.
-   * @implemented
    * @param {string} value The modified member.
    * @returns {boolean} True.
    * @carbon

@@ -162,7 +162,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
   /**
    * Reattaches only effect references that changed since the prior settle.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

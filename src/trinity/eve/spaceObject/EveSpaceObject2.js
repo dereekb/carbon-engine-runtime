@@ -5101,7 +5101,6 @@ export class EveSpaceObject2 extends IInitialize
    * SPACE_OBJECT_CLIPPING option, so the hull only clips (a cloak dissolving
    * it) once a clip factor turns non-zero.
    *
-   * @implemented
    * @param {string|null} [propertyName] The changed member's exposed name.
    * @returns {boolean} Always true.
    * @carbon

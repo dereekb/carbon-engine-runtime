@@ -159,7 +159,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * Carbon EveChildProceduralContainer::OnModified (cpp:306-313): a display
    * change re-registers with the scene component registry.
    *
-   * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon

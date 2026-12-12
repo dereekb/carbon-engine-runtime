@@ -26,7 +26,6 @@ export class Tr2BoundingLineSet extends Tr2LineSet
   /**
    * Carbon Tr2BoundingLineSet.cpp:15: rebuild bounds, then apply base notifications.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

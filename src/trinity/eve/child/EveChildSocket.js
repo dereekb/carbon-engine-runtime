@@ -422,7 +422,6 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket.cpp:194-206 reacts to path and display changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

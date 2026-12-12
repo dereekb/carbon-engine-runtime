@@ -581,7 +581,6 @@ export class EveStretch3 extends IEveFiringEffectElement
   /**
    * Refreshes modifier or registration; JS notifications name the exposed native member.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

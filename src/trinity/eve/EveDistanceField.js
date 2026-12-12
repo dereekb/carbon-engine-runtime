@@ -253,7 +253,6 @@ export class EveDistanceField extends IListNotify
    * Defers a distance-curve rebuild to the next update when the minimum or
    * maximum distance changed.
    *
-   * @implemented
    * @carbon
    * @invalidates _updateDistanceCurve
    * @adapted the graph root's OnModified dispatches to this per-member body.

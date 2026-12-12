@@ -63,7 +63,6 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    * Re-applies the current name after a field change, which propagates it to any
    * owned curves through the subclass SetName override.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

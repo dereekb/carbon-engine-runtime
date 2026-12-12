@@ -561,7 +561,6 @@ export class EveBoosterSet2 extends IInitialize
    * Carbon OnModified (cpp:660-685): a flare member rebuilds the flares, and
    * staticTrailLength respaces the static trail offsets; both only with glows.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

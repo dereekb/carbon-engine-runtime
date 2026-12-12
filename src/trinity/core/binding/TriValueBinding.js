@@ -496,7 +496,6 @@ export class TriValueBinding extends INotify
   /**
    * Re-resolves the endpoints and copy plan after any field change.
    *
-   * @implemented
    * @param {string|null} [_value] Changed member name.
    * @returns {boolean} Binding result.
    * @carbon

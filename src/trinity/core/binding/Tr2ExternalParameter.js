@@ -202,7 +202,6 @@ export class Tr2ExternalParameter extends IInitialize
   /**
    * Re-resolves the cached destination entry after any field change.
    *
-   * @implemented
    * @param {string|null} [_value=null] Changed member name.
    * @returns {boolean} True after resolving the destination.
    * @carbon

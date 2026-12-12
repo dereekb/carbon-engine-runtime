@@ -107,7 +107,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm.cpp:70: only instance-source edits rebuild the swarm.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

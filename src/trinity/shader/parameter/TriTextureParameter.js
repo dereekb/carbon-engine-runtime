@@ -413,7 +413,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * subscriptions and resources on every notification, then reinitializes
    * and rebuilds effect handles.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

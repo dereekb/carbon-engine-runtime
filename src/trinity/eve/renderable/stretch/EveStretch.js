@@ -92,7 +92,6 @@ export class EveStretch extends IEveFiringEffectElement
   /**
    * Carbon EveStretch.cpp:43: display controls component registry membership.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

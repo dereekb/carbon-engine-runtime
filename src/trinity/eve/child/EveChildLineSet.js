@@ -309,7 +309,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Updates additive selection immediately and defers regeneration until collection.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

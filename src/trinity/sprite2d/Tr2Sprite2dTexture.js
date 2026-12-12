@@ -131,7 +131,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
   /**
    * Every mapped transform edit invalidates listeners, regardless of its name.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
