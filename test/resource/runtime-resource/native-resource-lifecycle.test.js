@@ -217,10 +217,10 @@ test("automatic identity purge follows the configured cadence", async t =>
   });
   manager.RegisterObjectLoader("plain", () => 1);
   manager.RegisterExtension("plain", ValueResource);
-  // On by default: a second's cadence and 30 s of identity idleness, with no payload release.
+  // On by default: a second's cadence and five minutes of identity idleness, with no payload release.
   assert.equal(manager.IsAutoPurgeEnabled(), true);
   assert.equal(manager.GetAutoPurgePolicy().intervalMilliseconds, 1000);
-  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 30000);
+  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 300000);
   assert.equal(manager.GetAutoPurgePolicy().payloadMaxIdleMilliseconds, undefined);
   manager.SetAutoPurgePolicy({ intervalMilliseconds: 10, maxIdleMilliseconds: 20,
     payloadMaxIdleMilliseconds: 5, now: () => time });
@@ -252,7 +252,7 @@ test("the sweep reads the manager's interval and idle-limit members at each swee
     motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
   });
   assert.equal(manager.autoPurgeIntervalMilliseconds, 1000);
-  assert.equal(manager.autoPurgeMaxIdleMilliseconds, 30000);
+  assert.equal(manager.autoPurgeMaxIdleMilliseconds, 300000);
   manager.RegisterObjectLoader("plain", () => 1);
   manager.RegisterExtension("plain", ValueResource);
   const resource = manager.GetResource("res:/live.plain");
@@ -285,9 +285,9 @@ test("an automatic purge policy naming no limit takes the default identity limit
 {
   const manager = managerFor(t, () => new Uint8Array([1]));
   manager.SetAutoPurgePolicy({ intervalMilliseconds: 50 });
-  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 30000);
+  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 300000);
   manager.SetAutoPurgePolicy({ payloadMaxIdleMilliseconds: 500 });
-  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 30000, "a payload-only policy keeps the current idle value");
+  assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 300000, "a payload-only policy keeps the current idle value");
   assert.equal(manager.GetAutoPurgePolicy().payloadMaxIdleMilliseconds, 500);
   manager.SetAutoPurgePolicy(null);
   assert.equal(manager.IsAutoPurgeEnabled(), false);
