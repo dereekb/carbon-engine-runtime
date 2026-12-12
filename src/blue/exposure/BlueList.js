@@ -52,6 +52,15 @@ export class BlueList extends Array
   /** The single IListNotify observer, or null (SetNotify). */
   _notify = null;
 
+  /** Ours: the class of the object whose member holds this list, or null when no member has told it (SetMember). */
+  _ownerClass = null;
+
+  /** Ours: that member's JavaScript key, or null (SetMember). */
+  _memberKey = null;
+
+  /** Ours: that member's row, found on first use (_GetRow). @type {?import("../../global/blueexposure/VarEntry.js").VarEntry} */
+  _row = null;
+
   /**
    * Creates an empty list with an exact element-interface identity.
    * Adapted: className explicitly supplies the optional native element CLSID;
@@ -83,6 +92,37 @@ export class BlueList extends Array
   {
     this._notify = null;
     this.Remove(-1);
+  }
+
+  /**
+   * Ours: tells the list which member holds it, by its owner's class and the member's key, so it finds its member row
+   * on first use. `type.list`'s field initializer calls it as the owner is made. Carbon's list takes its owner and
+   * ignores it (BlueListUtil.h:463-466); its facts come from its template, which a JavaScript list reads from its row.
+   *
+   * @param {Function} ownerClass The owner's class.
+   * @param {string} key The member's JavaScript key.
+   * @returns {void}
+   */
+  SetMember(ownerClass, key)
+  {
+    this._ownerClass = ownerClass;
+    this._memberKey = key;
+  }
+
+  /**
+   * Ours: the row of the member that holds this list, found once: its owner class's object rows, unexposed (CJS)
+   * rows included, by the member's key.
+   *
+   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry} The row.
+   */
+  _GetRow()
+  {
+    if (this._row === null)
+    {
+      const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+      this._row = ClassInfo.exposeToBlue(this._ownerClass).GetAllObjectMembers(mask).find(row => row.key === this._memberKey && row.index === -1);
+    }
+    return this._row;
   }
 
   /**

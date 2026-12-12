@@ -136,6 +136,12 @@ export class IList extends IRoot
   });
 }
 
+/**
+ * Carbon's `LISTOPS` names (IList.h:16-25), for `type.list`'s flags. `LIST_FORCELONG` only widens the C++ enum and is
+ * left on `IList.LISTOPS`.
+ */
+export const { LIST_NOINSERT, LIST_NOREMOVE, LIST_NOSWAP, LIST_READONLY } = IList.LISTOPS;
+
 for (const name of [ "GetSize", "GetInfo", "Insert", "Remove", "Append", "GetAt", "FindKey", "Swap", "Sort", "SetNotify", "Move", "GetAllItems" ])
 {
   meta.decorateMethod(IList, name, meta.abstract);

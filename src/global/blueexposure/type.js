@@ -72,9 +72,11 @@ export const type = {
      */
     jsObject: fieldDecorator("type", { kind: "jsObject" }),
     /**
-     * Declares list item types; native struct layout belongs to the item class.
+     * Declares a list member: its item type, whose class owns any struct layout, and `listOps`, Carbon's `ops`
+     * template argument, the `LISTOPS` flags (IList.h:16-25), 0 when not given as `BlueList<T, long ops = 0>`
+     * (BlueListUtil.h:455-458). Each new BlueList the field makes is told its owner's class and key: see `listDecorator`.
      */
-    list: (itemType, options) => collectionDecorator("list", itemType, options),
+    list: (itemType, listOps = 0) => listDecorator(itemType, listOps),
     mat3: valueTypeDecorator("mat3"),
     mat4: wrappableTypeDecorator("mat4"),
     /**
@@ -297,6 +299,36 @@ function objectTypeTarget(className)
         if (!accepts.includes(entry)) accepts.push(entry);
     }
     return { className: accepts[0], accepts };
+}
+
+/**
+ * `type.list`: declares the member, and in decorator syntax gives each new BlueList the field makes its owner's class
+ * and its key (`BlueList.SetMember`), so the list finds its member row. A field decorator's initializer runs as the
+ * owner is made, with the owner as `this`. A list member that holds a plain array takes nothing: 172 `@type.list`
+ * members still hold one, and the skip goes once they are BlueLists. A declaration applied to a class after the fact
+ * (`meta.decorateField`) has no initializer, so its lists are not told.
+ *
+ * Ours: Carbon's list has its facts from its template, and takes its owner but ignores it (BlueListUtil.h:455-469).
+ *
+ * @param {*} itemType The item type.
+ * @param {number} listOps The `LISTOPS` flags.
+ * @returns {Function} The decorator.
+ */
+function listDecorator(itemType, listOps)
+{
+    const declare = fieldDecorator("type", { kind: "list", itemType, listOps });
+    return function listFieldDecorator(targetOrValue, contextOrFieldName)
+    {
+        declare(targetOrValue, contextOrFieldName);
+        if (typeof contextOrFieldName !== "object" || contextOrFieldName.kind !== "field") return undefined;
+
+        const key = contextOrFieldName.name;
+        return function setListMember(list)
+        {
+            if (list.constructor !== Array) list.SetMember(this.constructor, key);
+            return list;
+        };
+    };
 }
 
 /** Collection layouts are owned by the registered item class. */
@@ -843,7 +875,8 @@ function rowIid(type, declared)
 /**
  * A member's VarEntry values from its declared type, worked out when its decorator is applied: Carbon's member type
  * (VARTYPE, sign, IID, what an IROOT holds) and the graph's (the value conversion, count, width, typed-array class,
- * check, item row, options, edge and collection), with FLAGS in `flags` for `type.flags`. The key matters only for a
+ * check, item row, options, edge and collection), with FLAGS in `flags` for `type.flags` and a list's `listOps`. The
+ * key matters only for a
  * private field, which holds no graph edge, and names an item row.
  *
  * Carbon reads all of these from the C++ member type (BlueTypeTraits.h:64-74, 376-411).
@@ -863,5 +896,6 @@ export function memberFacts(declared, key)
     setGraphType(facts, member.graph);
     delete facts.name;
     if (type?.flags === true) facts.flags = EDITFLAGS.FLAGS;
+    if (type?.kind === "list") facts.listOps = type.listOps;
     return facts;
 }

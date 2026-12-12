@@ -300,6 +300,15 @@ export class VarEntry
   collection = null;
 
   /**
+   * A list member's `LISTOPS` flags (IList.h:16-25), from `type.list`; 0 for any other member.
+   *
+   * Carbon's are the list's template argument (`BlueList<T, long ops = 0>`, BlueListUtil.h:455-458).
+   *
+   * @type {number}
+   */
+  listOps = 0;
+
+  /**
    * The class record that declares this row; null on an item row.
    *
    * Carbon's row sits in its class's own table and needs no pointer back.
@@ -815,7 +824,7 @@ export class VarEntry
 
   /** Ours: the fields a row takes from its member's type, which two rows on one member share. */
   static _memberFacts = [ "type", "signed", "keepsNulls", "structClass", "wrappedClass", "iid", "variable", "direct", "length", "bits", "ctor",
-    "check", "item", "options", "edgeKind", "edgeType", "collection", "enumType" ];
+    "check", "item", "options", "edgeKind", "edgeType", "collection", "enumType", "listOps" ];
 
   /**
    * Ours: a bag row's flags, checked: an unsigned 32-bit Be::EDITFLAGS mask.
