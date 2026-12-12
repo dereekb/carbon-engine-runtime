@@ -211,9 +211,9 @@ test("the desMan's pass time is the scheduler's setting desManMaxTimeForPendingD
   assert.equal(desMan.maxTimeForPendingDeletes, 3);
 });
 
-test("resMan's hidden keep-alive walk runs over the scenes each frame, its slice the setting resManKeepAliveSlice", t =>
+test("resMan's keep-alive walk runs over the scenes each frame, its slice the setting resManKeepAliveSlice", t =>
 {
-  const entry = blue.scheduler._walks.find(walk => walk.plan === blue.traversal.keepAliveHiddenPlan);
+  const entry = blue.scheduler._walks.find(walk => walk.plan === blue.traversal.keepAlivePlan);
   assert.equal(entry.roots, blue.scenes);
   assert.equal(entry.deadline, blue.resMan.autoPurgeMaxIdleMilliseconds / 2, "a pass within half the purge window");
   assert.equal(blue.settings.GetValues().resources.resManKeepAliveSlice, 1);

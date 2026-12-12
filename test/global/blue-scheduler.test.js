@@ -235,7 +235,7 @@ test("RunWalks runs a resumable walk root by root within its slice, resuming nex
   const visited = [], roots = [ { name: "a" }, { name: "b" } ];
   const scheduler = new CjsBlueScheduler(), traversal = new CjsBlueTraversal();
   scheduler.traversal = traversal;
-  const plan = traversal.keepAliveHiddenPlan;
+  const plan = traversal.keepAlivePlan;
   const entry = scheduler.AddWalk(plan, roots, 5, 100);
   const ended = [];
   const original = scheduler.EndPass.bind(scheduler);
@@ -257,15 +257,14 @@ test("RunWalks runs a resumable walk root by root within its slice, resuming nex
   assert.deepEqual(visited, [ "a", "b", "a" ], "the next pass reads the roots again");
 });
 
-test("the hidden keep-alive plan keeps a hidden object's subtree alive and skips a drawn one", () =>
+test("the keep-alive plan renews an object whatever its display", () =>
 {
-  const traversal = new CjsBlueTraversal(), kept = [];
-  traversal.KeepGraphAlive = object => kept.push(object);
-  const visit = traversal.keepAliveHiddenPlan.visit;
-  const hidden = { display: false }, drawn = { display: true };
-  assert.equal(visit(hidden), false, "its children are left to the subtree walk");
-  assert.equal(visit(drawn), true);
-  assert.deepEqual(kept, [ hidden ]);
+  const visit = new CjsBlueTraversal().keepAlivePlan.visit, renewed = [];
+  const hidden = { display: false, KeepAlive() { renewed.push(this); } };
+  const drawn = { display: true, KeepAlive() { renewed.push(this); } };
+  visit(hidden);
+  visit(drawn);
+  assert.deepEqual(renewed, [ hidden, drawn ], "display is only the object's own flag");
 });
 
 test("a root queued for keep-alive is walked once, whole, at this frame's RunWalks, and not again unless asked", () =>

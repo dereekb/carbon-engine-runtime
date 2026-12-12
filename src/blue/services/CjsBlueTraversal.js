@@ -38,16 +38,6 @@ function KeepAlive(object)
 const KEEP_ALIVE_STOP_STATES = [ CjsGraphState.State.DESTRUCTED ];
 
 /**
- * Whether a class declares a `display` row: what the hidden keep-alive plan visits.
- * @param {ClassInfo} info The class.
- * @returns {boolean} Whether it has the row.
- */
-function HasDisplay(info)
-{
-  return info.GetEntry("display") !== null;
-}
-
-/**
  * Whether a class's instances are resources: what the GetResources plan visits.
  *
  * @param {ClassInfo} info The class.
@@ -106,7 +96,8 @@ export class CjsBlueTraversal
 {
   /**
    * The keep-alive plan: calls `KeepAlive()` on each object reached whose class has it, reading every kind of row,
-   * structures included; resumable.
+   * structures included; resumable. resMan's keep-alive job walks it over the scenes, drawn objects included: an
+   * object's `display` is only its own flag, not whether it is drawn.
    *
    * @type {CjsBlueTraversalPlan}
    */
@@ -116,25 +107,6 @@ export class CjsBlueTraversal
     stopStates: KEEP_ALIVE_STOP_STATES,
     match: HasKeepAlive,
     visit: KeepAlive
-  });
-
-  /**
-   * The hidden keep-alive plan, resMan's job over the scenes: at an object whose `display` is
-   * false it keeps that object's subtree alive with a whole `KeepGraphAlive` and skips its children; it renews nothing
-   * else, as a drawn object renews its own resources when drawing asks `IsGood`. Resumable.
-   * @type {CjsBlueTraversalPlan}
-   */
-  keepAliveHiddenPlan = new CjsBlueTraversalPlan({
-    mask: ALL_ROWS,
-    resumable: true,
-    stopStates: KEEP_ALIVE_STOP_STATES,
-    match: HasDisplay,
-    visit: object =>
-    {
-      if (object.display !== false) return true;
-      this.KeepGraphAlive(object);
-      return false;
-    }
   });
 
   /**

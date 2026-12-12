@@ -194,9 +194,9 @@ blue.scheduler.traversal = blue.traversal;
 registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes", 1, 1), "slice",
   { name: "desManMaxTimeForPendingDeletes", category: SettingCategory.RESOURCES }, false);
 
-// resMan's job: the hidden keep-alive walk over the scenes, a slice a frame, a whole pass within half the purge window.
-// Its slice is the scheduler's setting.
-registerSetting(blue.scheduler.AddWalk(blue.traversal.keepAliveHiddenPlan, blue.scenes, 1,
+// resMan's job: the keep-alive walk over the scenes, drawn or not, a slice a frame, a whole pass within half the purge
+// window. Its slice is the scheduler's setting.
+registerSetting(blue.scheduler.AddWalk(blue.traversal.keepAlivePlan, blue.scenes, 1,
   blue.resMan.autoPurgeMaxIdleMilliseconds / 2, "keepAlive"), "slice",
 { name: "resManKeepAliveSlice", category: SettingCategory.RESOURCES }, false);
 export * from "./interfaces/Tr2DebugColor.js";
