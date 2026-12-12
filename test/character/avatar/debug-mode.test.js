@@ -4,7 +4,7 @@
 // maps. An edit while the mode is on draws in debug colours from the frame it goes in. Off, every parameter binds again
 // what it bound. Nothing is built either way, and nothing the mode bound or kept outlives it or the avatar. The modes,
 // colours, scales and flat maps are the catalogue's (the generic's `debug*` rows). The flat textures, and what the mode
-// keeps to put back, follow the doll's owner contract (resource-lifecycle.md § resMan owns resource-owner links): a
+// keeps to put back, follow the doll's owner contract: a
 // hidden avatar lets them go, and once shown again the doll's IsGood requests them again and its RebuildCachedData binds
 // them, so off gives every area its live original back.
 //

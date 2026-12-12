@@ -8,7 +8,7 @@ import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 
-// decorator-upgrade.md § 000a: a class declared with an exposure bag writes, copies and lists its members in Carbon's order.
+// A class declared with an exposure bag writes, copies and lists its members in Carbon's order.
 
 /** The class's own transported members, in the order the writers visit them: a property row only when it persists. */
 function ownOrder(Class)

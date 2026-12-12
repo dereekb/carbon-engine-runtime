@@ -29,7 +29,7 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     for (const name of ["types", "edit", "impl", "carbon", "lifecycle", "jessica", "compose", "components", "CjsSchema", "schema"])
         assert.equal(Object.hasOwn(schemaExports, name), false, "removed export: " + name);
     assert.equal(schemaExports.be, be, "#schema's be is #be's");
-    // Ruling 2026-10-15: meta (generic), type (vocabulary), be (Carbon's exposure, from #be).
+    // meta (generic), type (vocabulary), be (Carbon's exposure, from #be).
     assert.equal(schemaExports.type, type);
     for (const name of ["blue", "type"]) assert.equal(Object.hasOwn(meta, name), false, "alias dropped: meta." + name);
     assert.equal(Object.hasOwn(schemaExports, "blue"), false, "be comes from #be; blue is the service");
@@ -53,16 +53,16 @@ test("the public decorator surface has one namespace per vocabulary and preserve
         assert.equal(Object.hasOwn(meta, name), false, "removed meta alias: " + name);
     for (const name of ["none", "enum"])
         assert.equal(Object.hasOwn(be, name), false, "removed Blue alias: " + name);
-    // Carbon's TRI_REGISTER_SETTING, as a bag (decorator-upgrade.md § 00, 2026-11-21).
+    // Carbon's TRI_REGISTER_SETTING, as a bag.
     assert.equal(typeof be.setting, "function", "Carbon setting: be.setting");
     for (const name of ["define", "hideInherited"])
         assert.equal(Object.hasOwn(type, name), false, "class declaration is flat: " + name);
     // The target class-origin vocabulary coexists with the legacy Blue stamps.
     for (const name of ["interface", "notUsed"]) assert.equal(typeof meta[name], "function");
-    // Status-only markers are JSDoc tags (decorator-upgrade.md § 00, 2026-10-30).
+    // Status-only markers are JSDoc tags.
     for (const name of ["implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs"]) assert.equal(Object.hasOwn(meta, name), false, "tag, not decorator: " + name);
     assert.equal(Object.hasOwn(meta, "ours"), false);
-    // A row is a line of the bag (decorator-upgrade.md § 000a): no per-member row decorator.
+    // A row is a line of the bag: no per-member row decorator.
     assert.equal(Object.hasOwn(meta, "mapAttribute"), false, "removed: meta.mapAttribute");
     assert.equal(Object.hasOwn(meta, "member"), false, "removed: meta.member");
     class Types {}

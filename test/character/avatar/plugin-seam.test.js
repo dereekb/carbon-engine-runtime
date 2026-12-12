@@ -8,7 +8,7 @@
 // (mesh/include/cmf/v1.h:329-336). When the avatar ends it empties both lists and the pose modifier unhooks.
 //
 // A plugin is a plain class with a stable name that implements Carbon's two interfaces' methods. It is not on the
-// graph, so it carries no declaration (class-ownership.md § Class-shape rules).
+// graph, so it carries no declaration.
 //
 // Driven as Carbon drives it: the device tick advances the animation clock (`TriDevice::OnTick`) and the interior
 // scene's update runs the avatar's update (`Tr2InteriorScene.cpp:452-472`, `Tr2SkinnedObject.cpp:60-128`), at 30

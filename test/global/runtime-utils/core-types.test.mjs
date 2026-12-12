@@ -247,7 +247,7 @@ test("schema constructor registration keeps the first name", () => {
 
 test("method provenance and implementation notes are JSDoc tags or bag rows, not decorators", () => {
     assert.equal(Object.hasOwn(meta, "reason"), false, "reason decorators are retired");
-    // Status-only markers are JSDoc tags (decorator-upgrade.md § 00, 2026-10-30).
+    // Status-only markers are JSDoc tags.
     for (const name of [ "implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs", "note", "invalidates", "hideInherited" ])
         assert.equal(Object.hasOwn(meta, name), false, `meta.${name} is not a decorator`);
     // A Blue-exposed method is a bag row (be.METHOD); an unexposed Carbon method carries a @carbon tag.
@@ -255,7 +255,7 @@ test("method provenance and implementation notes are JSDoc tags or bag rows, not
 });
 
 test("renamed Carbon method provenance is a JSDoc tag, not a decorator", () => {
-    // `@renamed Original reason` (decorator-upgrade.md § 00); lint-native-method-parity reads it from source.
+    // `@renamed Original reason`; lint-native-method-parity reads it from source.
     assert.equal(Object.hasOwn(meta, "renamed"), false);
 });
 

@@ -6,7 +6,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { classRows } from "../support/classRows.js";
 const { methodRow } = classRows(ClassInfo);
 
-// decorator-upgrade.md § 00 rare macros: Carbon's MAP_ICACHEABLE_METHODS() (ICacheable.h:21) is one line that
+// Carbon's MAP_ICACHEABLE_METHODS() (ICacheable.h:21) is one line that
 // registers MAP_METHOD_AND_WRAP rows for IsMemoryUsageKnown and GetMemoryUsage. In a bag it is one row.
 test("an ICACHEABLE_METHODS row registers both ICacheable rows", () =>
 {

@@ -11,7 +11,7 @@ import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
-// decorator-upgrade.md § 00 "One member under two Carbon names": each row of the bag on a member registers its own exposed name over
+// One member under two Carbon names: each row of the bag on a member registers its own exposed name over
 // the same key with its own flags, in the bag's order.
 
 const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;

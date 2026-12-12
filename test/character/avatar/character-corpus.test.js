@@ -1,4 +1,4 @@
-// The character readers drop nothing, over a real build (format-ownership.md § Readers and factories drop nothing).
+// The character readers drop nothing, over a real build.
 // Every key of every shipped `metadata.yaml`, `.type`, `.proj` and `.prs` under `res:/graphics/character/` is
 // compared, read independently of our reader, with the record our reader gives: the avatar catalogue's
 // (`CjsAvatarDataMgr.loadRecord`, with the builders its index registers) and, for a recipe, the avatar factory's

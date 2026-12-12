@@ -1,4 +1,4 @@
-// The doll's inputs across resMan's idle sweep (resource-lifecycle.md § resMan owns resource-owner links). An avatar
+// The doll's inputs across resMan's idle sweep. An avatar
 // the scene updates asks its doll's IsGood once a frame (`CjsAvatar.PrePhysicsUpdate`), never while the scene collects
 // its batches, which renews every slot texture, every compose effect and what its parameters bind, and the doll's
 // links, so the sweep takes none of them. An avatar taken out of the scene is not updated: its links expire, the doll's

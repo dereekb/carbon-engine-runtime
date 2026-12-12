@@ -12,7 +12,7 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { getClassRegistration } from "../../src/blue/exposure/classes/registry.js";
 const { memberRows, methodRow, propertyRows } = classRows(ClassInfo);
 
-// decorator-upgrade.md § 00 "Inherited members mapped by a subclass": a row in a subclass's bag may name a member
+// Inherited members mapped by a subclass: a row in a subclass's bag may name a member
 // the class inherits. The row lands in the subclass's own table, and the base's table keeps what it had.
 // The member's facts come from a record the bag relates the class to (chainTo, interfaces, inherit: Carbon's C++ base
 // list, first base included), never from `extends`; so each subclass bag names its base in `inherit`.

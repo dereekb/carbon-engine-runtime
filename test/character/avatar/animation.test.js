@@ -38,7 +38,7 @@ const FRAME = TICKS / 30;
 /** The mouth layers, one per viseme blend of the graph's `Visemes` container, in its `Into` order (S4); `x` has none. */
 const MOUTH = Array.from({ length: 16 }, (_, i) => "3mouth" + String(i).padStart(2, "0"));
 
-/** Each sex's named layers, in name order, and the bones each one's mask weighs 1 (layer9b-prep.md § 4). */
+/** Each sex's named layers, in name order, and the bones each one's mask weighs 1. */
 const MASKS = {
     female: { "1face": 45, "2breath": 110, ...Object.fromEntries(MOUTH.map(name => [ name, 28 ])) },
     male: { "1face": 45, "2breath": 129, ...Object.fromEntries(MOUTH.map(name => [ name, 28 ])) }
