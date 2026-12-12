@@ -1,5 +1,5 @@
-// The long animation frame counter (projects/blue-statistics.md § 4, an extension): the browser's long frames and
-// their blocking time, counted into two entries reset every frame.
+// The long animation frame counter, an extension: the browser's long frames and their blocking time, counted into two
+// entries reset every frame.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { g_statistics } from "../../../npm/dist/blue/index.js";

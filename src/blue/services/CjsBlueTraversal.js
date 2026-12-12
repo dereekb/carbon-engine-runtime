@@ -32,7 +32,7 @@ function KeepAlive(object)
 
 /**
  * The states that stop a keep-alive walk: only an ended object. Keep-alive renews what must live, so it passes an
- * INDESTRUCTIBLE object and its tree; only destruction walks stop there (blue-lifetime-plan, cppctamber 2026-12-12).
+ * INDESTRUCTIBLE object and its tree; only destruction walks stop there.
  * @type {number[]}
  */
 const KEEP_ALIVE_STOP_STATES = [ CjsGraphState.State.DESTRUCTED ];

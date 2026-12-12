@@ -10,10 +10,9 @@ const longAnimationFrameBlockingTime = new CcpStaticStatisticsEntry("Blue/longAn
  * Counts the long animation frames the browser reports, and their blocking time, into two statistics entries reset
  * every frame. The browser's frame is longer than Blue's pump: it holds rendering, input and every task between
  * pumps, so a long frame is time Carbon's frame cannot see. Chromium reports long animation frames only to the
- * top-level document, so a library running in a frame is handed the top window to observe (cppctamber, 2026-12-12).
+ * top-level document, so a library running in a frame is handed the top window to observe.
  *
- * Ours, an extension (projects/blue-statistics.md § 4, cppctamber's yes, 2026-12-12). Carbon has no frame outside
- * its pump to observe; Tracy shows a frame's whole timeline instead.
+ * Ours, an extension. Carbon has no frame outside its pump to observe; Tracy shows a frame's whole timeline instead.
  */
 export class CjsLongAnimationFrames
 {
