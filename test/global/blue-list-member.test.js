@@ -22,7 +22,7 @@ import { exposure as be } from ${JSON.stringify(beUrl)}; import { type } from ${
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 }
 
-const { ListMemberLeaf, ListMemberOwner, ListMemberDerived } = await load(`
+const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained } = await load(`
   @be.define({ name: "ListMemberLeaf", inherit: [ IRoot ], chainTo: IRoot, members: [] })
   export class ListMemberLeaf extends IRoot {}
 
@@ -42,6 +42,9 @@ const { ListMemberLeaf, ListMemberOwner, ListMemberDerived } = await load(`
 
   @be.define({ name: "ListMemberDerived", inherit: [ ListMemberOwner ], chainTo: ListMemberOwner, members: [] })
   export class ListMemberDerived extends ListMemberOwner {}
+
+  @be.define({ name: "ListMemberUnchained", inherit: [ ListMemberOwner ], members: [] })
+  export class ListMemberUnchained extends ListMemberOwner {}
 `);
 
 test("Carbon's LISTOPS names are exported beside BlueList", () =>
@@ -72,12 +75,21 @@ test("a list member with no exposure finds its unexposed (CJS) row; listOps defa
   assert.equal(row.listOps, 0);
 });
 
-test("a derived owner tells its lists its own class", () =>
+test("a derived owner tells its lists the class that declares them", () =>
 {
   const owner = new ListMemberDerived();
 
-  assert.equal(owner.items._ownerClass, ListMemberDerived);
+  assert.equal(owner.items._ownerClass, ListMemberOwner);
   assert.equal(owner.items._GetRow().key, "items");
+});
+
+test("a list declared by a class the owner's define does not chain to still finds its row", () =>
+{
+  const owner = new ListMemberUnchained();
+
+  assert.equal(owner.items._ownerClass, ListMemberOwner);
+  assert.equal(owner.items._GetRow().name, "shown");
+  assert.equal(owner._hidden._GetRow().origin, ClassInfo.Origin.CJS);
 });
 
 test("a list member held as a plain array takes nothing", () =>

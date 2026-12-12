@@ -169,13 +169,17 @@ export class CjsBlueDesMan
       if (position === -1) return false;
       if (nativeList)
       {
-        // BlueList erases before notifying. Notification failure cannot restore the released slot. Remove hands the
-        // item over without this removal's member, boundary or options (ReleaseListItem); take that back first.
+        // BlueList erases, notifies, then releases the item itself, without this removal's boundary or options.
+        // An item left waiting for claims is taken back and released with them; one that ended at once (a boundary
+        // member), or was left alone, is not released twice.
         try { held.Remove(position); }
         finally
         {
-          this.Claim(child);
-          this.ReleaseChild(row, child, boundary, options);
+          if (CjsBlueDesMan._isPending(child))
+          {
+            this.Claim(child);
+            this.ReleaseChild(row, child, boundary, options);
+          }
         }
         return true;
       }
@@ -212,17 +216,26 @@ export class CjsBlueDesMan
   }
 
   /**
-   * Hands over an item a BlueList let go. It takes no parent, so the item waits for the scene-wide claims walk,
-   * which decides; a boundary list's item waits too, where its parent would end it at once.
-   * Temporary (scheduler page step 11, cppctamber 2026-12-12): it goes when BlueList is an IRoot (graph-methods-review
-   * item 8), and a list removal then reaches ReleaseChild with the list as the item's parent, as Carbon's IList is an
-   * IRoot (IList.h:69).
+   * Hands over an item a BlueList let go when no member has told the list which member holds it
+   * (`BlueList.SetMember`). With no row, the item waits for the scene-wide claims walk, which decides; a boundary
+   * member's item waits too. A list a member has told releases through `ReleaseChild` and that member's row.
+   * Temporary: it goes once every list is told its member.
    * @param {object} item The item the list let go.
    * @returns {void}
    */
   ReleaseListItem(item)
   {
     this._QueueDelete(item, null);
+  }
+
+  /**
+   * Whether an object waits for claims: a list item released without its holder's context is, until taken back.
+   * @param {object} object The object.
+   * @returns {boolean} Whether it is pending.
+   */
+  static _isPending(object)
+  {
+    return object.__cjs != null && object.__cjs.state === CjsGraphState.State.PENDING;
   }
 
   /**
@@ -267,9 +280,9 @@ export class CjsBlueDesMan
     for (const level of teardown.levels)
     {
       // These two native templates store their vector in the JavaScript Array itself, not a field.
-      // BlueList_Impl's body clears it through Remove(-1), which hands each item over without this ending's
-      // context (ReleaseListItem). Capture at this level, after derived bodies, take those back, and release the
-      // items with this ending's context before its bases.
+      // BlueList_Impl's body clears it through Remove(-1), which releases each item without this ending's context.
+      // Capture at this level, after derived bodies; take back each item left waiting for claims, and release it
+      // with this ending's context before its bases. An item that ended at once, or was left alone, stays so.
       const listItems = level.owner.ctor === BlueList ? Array.from(object) : null;
       if (level.destructor !== null) level.destructor.call(object);
       for (const row of level.members) this._ReleaseMember(object, row, immediate, boundary);
@@ -277,7 +290,7 @@ export class CjsBlueDesMan
       if (listItems !== null)
         for (let i = listItems.length - 1; i >= 0; i--)
         {
-          if (listItems[i] === null) continue;
+          if (listItems[i] === null || !CjsBlueDesMan._isPending(listItems[i])) continue;
           this.Claim(listItems[i]);
           this._ReleaseValue(listItems[i], "ref", immediate, boundary);
         }

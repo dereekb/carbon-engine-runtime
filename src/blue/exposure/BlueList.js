@@ -52,7 +52,7 @@ export class BlueList extends Array
   /** The single IListNotify observer, or null (SetNotify). */
   _notify = null;
 
-  /** Ours: the class of the object whose member holds this list, or null when no member has told it (SetMember). */
+  /** Ours: the owner's class that declares the member holding this list, or null when no member has told it (SetMember). */
   _ownerClass = null;
 
   /** Ours: that member's JavaScript key, or null (SetMember). */
@@ -95,11 +95,11 @@ export class BlueList extends Array
   }
 
   /**
-   * Ours: tells the list which member holds it, by its owner's class and the member's key, so it finds its member row
-   * on first use. `type.list`'s field initializer calls it as the owner is made. Carbon's list takes its owner and
+   * Ours: tells the list which member holds it, by the owner's class that declares the member and the member's key, so
+   * it finds its member row on first use. `type.list`'s field initializer calls it as the owner is made. Carbon's list takes its owner and
    * ignores it (BlueListUtil.h:463-466); its facts come from its template, which a JavaScript list reads from its row.
    *
-   * @param {Function} ownerClass The owner's class.
+   * @param {Function} ownerClass The owner's class that declares the member.
    * @param {string} key The member's JavaScript key.
    * @returns {void}
    */
@@ -223,8 +223,8 @@ export class BlueList extends Array
    * Keys failing RangeCheck return false without mutation (BlueListUtil.h:643-646).
    *
    * @carbon
-   * @adapted JavaScript storage replaces the native vector. Where Carbon unlocks an item, it goes to the desMan's
-   *   ReleaseListItem, which needs no parent: the interim until BlueList is an IRoot (scheduler page step 11).
+   * @adapted JavaScript storage replaces the native vector. Where Carbon unlocks an item, it goes to the desMan
+   *   (`_release`). A JavaScript observer may throw, so a removed item is released in a `finally`.
    * @param {number} key Item index or -1 to clear.
    * @returns {boolean} Whether the index was valid.
    */
@@ -234,7 +234,7 @@ export class BlueList extends Array
     {
       if (!this.length) return true;
       if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_UNLOADSTART, 0, 0, null, this);
-      while (this.length) BeClasses.graph.desMan.ReleaseListItem(Array.prototype.pop.call(this));
+      while (this.length) BlueList._release(this, Array.prototype.pop.call(this));
       return true;
     }
     if (!BlueList._RangeCheck(key, this.length, false)) return false;
@@ -243,8 +243,14 @@ export class BlueList extends Array
     this.length--;
     if (value)
     {
-      if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
-      BeClasses.graph.desMan.ReleaseListItem(value);
+      try
+      {
+        if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
+      }
+      finally
+      {
+        BlueList._release(this, value);
+      }
     }
     return true;
   }
@@ -644,6 +650,18 @@ export class BlueList extends Array
     for (let i = list.length; i > index; i--) list[i] = list[i - 1];
     list[index] = value;
     if (value && list._notify) list._notify.OnListModified(BLUELISTEVENT.BELIST_INSERTED, index, 0, value, list);
+  }
+
+  /**
+   * Hands an item the list let go to the desMan, where Carbon's Remove unlocks it (BlueListUtil.h:637, 656): through
+   * the row of the member that holds the list (`ReleaseChild`), which decides whether it waits for claims, ends now
+   * (a boundary member) or is left alone (a weak or not-owned member). A list no member has told goes to
+   * `ReleaseListItem`, the interim that queues it.
+   */
+  static _release(list, value)
+  {
+    if (list._ownerClass === null) BeClasses.graph.desMan.ReleaseListItem(value);
+    else BeClasses.graph.desMan.ReleaseChild(list._GetRow(), value);
   }
 
   /** Admission for Append and Insert: a refused item is logged, so a drop is never silent. */

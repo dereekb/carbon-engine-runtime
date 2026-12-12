@@ -1,7 +1,7 @@
 import { EDITFLAGS, VARTYPE } from "../consts/blue.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { BlueVariable } from "./BlueVariable.js";
-import { ClassInfo } from "./ClassInfo.js";
+import { ClassInfo, DECORATOR_METADATA_KEY } from "./ClassInfo.js";
 import { getOwnClassName } from "./className.js";
 import { GRAPH_TRAITS } from "./graphTraits.js";
 import { VarEntry } from "./VarEntry.js";
@@ -302,11 +302,14 @@ function objectTypeTarget(className)
 }
 
 /**
- * `type.list`: declares the member, and in decorator syntax gives each new BlueList the field makes its owner's class
- * and its key (`BlueList.SetMember`), so the list finds its member row. A field decorator's initializer runs as the
- * owner is made, with the owner as `this`. A list member that holds a plain array takes nothing: 172 `@type.list`
- * members still hold one, and the skip goes once they are BlueLists. A declaration applied to a class after the fact
- * (`meta.decorateField`) has no initializer, so its lists are not told.
+ * `type.list`: declares the member, and in decorator syntax gives each new BlueList the field makes the class that
+ * declares the field and its key (`BlueList.SetMember`), so the list finds its member row: the declaring class's define
+ * holds that row, and a subclass whose define does not chain to it has none (EveChildExplosion's `objects`, declared by
+ * EveChildContainer). A field decorator's initializer runs as the owner is made, with the owner as `this`; the
+ * declaring class is the one in the owner's class chain whose decorator metadata is this field's, found once. A list
+ * member that holds a plain array takes nothing: 172 `@type.list` members still hold one, and the skip goes once they
+ * are BlueLists. A declaration applied to a class after the fact (`meta.decorateField`) has no initializer, so its
+ * lists are not told.
  *
  * Ours: Carbon's list has its facts from its template, and takes its owner but ignores it (BlueListUtil.h:455-469).
  *
@@ -322,10 +325,18 @@ function listDecorator(itemType, listOps)
         declare(targetOrValue, contextOrFieldName);
         if (typeof contextOrFieldName !== "object" || contextOrFieldName.kind !== "field") return undefined;
 
-        const key = contextOrFieldName.name;
+        const { name: key, metadata } = contextOrFieldName;
+        let declaringClass = null;
         return function setListMember(list)
         {
-            if (list.constructor !== Array) list.SetMember(this.constructor, key);
+            if (list.constructor === Array) return list;
+            if (declaringClass === null)
+            {
+                declaringClass = this.constructor;
+                while (!Object.hasOwn(declaringClass, DECORATOR_METADATA_KEY) || declaringClass[DECORATOR_METADATA_KEY] !== metadata)
+                    declaringClass = Object.getPrototypeOf(declaringClass);
+            }
+            list.SetMember(declaringClass, key);
             return list;
         };
     };

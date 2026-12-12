@@ -80,7 +80,9 @@ function countedSystem(counter)
   return system;
 }
 
-test("a particle system the owner ship also holds through an owned member is retained", async t =>
+// effectChildren is a boundary member: a child removed from it ends with its whole tree at once, with no claims walk,
+// so a system a sibling also holds ends with it. Loaded content shares only resources across such children.
+test("a child removed from the ship's effectChildren ends its whole tree at once, a shared system included", async t =>
 {
   const shared = { destroyed: 0 }, own = { destroyed: 0 };
   const sharedSystem = countedSystem(shared);
@@ -99,9 +101,10 @@ test("a particle system the owner ship also holds through an owned member is ret
   assert.equal(ship.effectChildren.includes(child), true);
   action.Stop(controller);
   assert.equal(ship.effectChildren.includes(child), false);
-  assert.equal(own.destroyed, 1, "the child's own system is released");
-  assert.equal(shared.destroyed, 0, "the ship's system is retained");
-  assert.equal(sharedSystem.IsDestructed(), false);
+  assert.equal(child.IsDestructed(), true, "the child ends at once");
+  assert.equal(own.destroyed, 1, "the child's own system ends once");
+  assert.equal(shared.destroyed, 1, "the shared system ends with the child's tree");
+  assert.equal(sharedSystem.IsDestructed(), true);
 });
 
 test("a particle system the child reaches only through its animation owner is left to that owner", async t =>
