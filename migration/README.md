@@ -11,7 +11,7 @@ future donor import:
 - never copy a donor tree into the destination without its Git history;
 - never squash a donor subtree import;
 - import in the manifest order so dependency-floor identities settle first;
-- keep one operator responsible for moves and import rewrites in the shared
+- keep one person responsible for moves and import rewrites in the shared
   worktree;
 - run the layer check after every source move;
 - keep the package private and consumers unchanged until the atomic cutover;
@@ -24,6 +24,6 @@ package allow-list excludes them from npm artifacts.
 ## Later additions
 
 - 2026-10-08: tools-shader (the shader compiler port, now
-  `src/shadercompiler`) was copied in without its Git history, by operator
-  decision: it was days old, never pushed, and its history was not worth
-  importing. Its last revision before the copy was tools-shader `8e4e524`.
+  `src/shadercompiler`) was copied in without its Git history: it was days old,
+  never pushed, and its history was not worth importing. Its last revision before
+  the copy was tools-shader `8e4e524`.
