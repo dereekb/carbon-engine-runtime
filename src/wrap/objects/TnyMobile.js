@@ -23,7 +23,7 @@ export class TnyMobile extends TnySpaceObject
      * @type {BlueList}
      */
     @type.list("TnySlot")
-    slots = new BlueList(TnySlot, { className: "TnySlot" });
+    slots = new BlueList();
 
     /**
      * Finds the slots once, then the rest.

@@ -87,7 +87,7 @@ export class AudEventCurve extends ITriFunction
 
   /** m_keys (PAudEventKeyVector) [PERSISTONLY] */
   @type.list("AudEventKey")
-  keys = new BlueList(AudEventKey, { className: "AudEventKey" });
+  keys = new BlueList();
 
   /** m_audioEmitter (AudEmitterPtr) [READ] */
   @type.object.ref("AudEmitter")

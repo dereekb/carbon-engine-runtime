@@ -141,7 +141,7 @@ export class AudGameObjResource extends IInitialize
   /** m_parameters (PAudParameterVector) [READ, PERSIST] */
 
   @type.list("AudParameter")
-  parameters = new BlueList(AudParameter);
+  parameters = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST, NOTIFY] */
 

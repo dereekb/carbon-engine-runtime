@@ -208,7 +208,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {TnyExternalParameter[]}
      */
     @type.list("TnyExternalParameter")
-    externalParameters = new BlueList(TnyExternalParameter, { className: "TnyExternalParameter" });
+    externalParameters = new BlueList();
 
     /**
      * The controller variables the object's content declares, one item per name, found at discovery from the
@@ -222,7 +222,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {TnyControllerVariable[]}
      */
     @type.list("TnyControllerVariable")
-    controllerVariables = new BlueList(TnyControllerVariable, { className: "TnyControllerVariable" });
+    controllerVariables = new BlueList();
 
     /**
      * The borrowed native object; a UI never reads it.
