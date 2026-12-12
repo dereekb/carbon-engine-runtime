@@ -1720,7 +1720,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * g_newBloom (cpp:23-24): the bloom a new renderer starts with.
    *
    * @adapted Carbon's is the setting "newBloom", default true; ours is fixed false and not a setting, because EVE's
-   *   shaders support only the old bloom (cppctamber, 2026-12-06; the setting removed 2026-12-12).
+   *   shaders support only the old bloom (the setting is removed).
    */
   static newBloom = false;
 

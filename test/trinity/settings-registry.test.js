@@ -88,7 +88,7 @@ test("the scene stamps its thresholds from the settings, over the upscaling amou
 
 test("newBloom is not a setting, and a new post-process renderer takes the old bloom (cpp:525)", () =>
 {
-  // EVE's shaders support only the old bloom, so it cannot be turned on (cppctamber, 2026-12-12).
+  // EVE's shaders support only the old bloom, so it cannot be turned on.
   assert.equal(settings.FindSetting("newBloom"), null);
   assert.equal(new Tr2PostProcessRenderer().useNewBloom, false);
 });
@@ -104,7 +104,7 @@ test("only approved extension names are exempt from Carbon setting-name checks",
   const approved = [ "webgpuMaxBufferSize", "webgpuTextureCompressionBC", "webgpuTextureCompressionBCSliced3D", "webgpuTextureCompressionUnaligned", "webgpuFloat32Filterable", "webgpuTextureFormatsTier2" ];
   const ours = settings.GetNames().filter(name => !settings.GetSettingInfo(name).carbon);
   assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging",
-    // The managers' budgets, settings on their owners or the scheduler (settings plan section 2; scheduler page steps 7-8).
+    // The managers' budgets, settings on their owners or the scheduler.
     "callbackManMainThreadTimeSlice", "callbackManThreadCount", "callbackManUseWorkers",
     "resManCacheSize", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",
     "resManMaxPrepareTime", "resManUrgentResourceLoads", "resManUseWorkerLoading", "resManKeepAliveSlice",

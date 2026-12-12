@@ -1,6 +1,6 @@
 // Backend buffers and textures count their bytes on Tr2MemoryCounterAL, as Carbon's dx11 backend does
 // (Tr2BufferALDx11.cpp:176, 185; Tr2TextureALDx11.cpp:539, 833). The device-resource lifecycle's budget reads
-// these totals (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 7).
+// these totals.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";

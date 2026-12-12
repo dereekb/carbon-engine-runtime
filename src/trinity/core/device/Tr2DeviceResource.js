@@ -85,7 +85,7 @@ export class Tr2DeviceResource
     if (TriDevice.Tr2Renderer.IsResourceCreationAllowed())
     {
       const prepared = this._OnPrepareResources() === true;
-      // Ours: the state IsGood answers from (Revised lifecycle § 3).
+      // Ours: the state IsGood answers from.
       this._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
       if (!prepared)
       {

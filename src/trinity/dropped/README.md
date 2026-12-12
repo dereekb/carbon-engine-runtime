@@ -42,19 +42,19 @@ Every quarantined file has an explicit disposition:
 The 2026-07-19 generated-source placement audit added four groups that the
 scanner had incorrectly promoted to constructible `CjsModel` classes:
 
-- The pure interfaces `ITriEffectTextureParameter` and `ITriDevice`, both since
-  REVIVED: the emitted shells were wrong, but the interfaces are used.
-  `ITriEffectTextureParameter` (2026-09-18): `TriTextureParameter_Blue.cpp:17`
+- The pure interfaces `ITriEffectTextureParameter` and `ITriDevice`, both now
+  live: the emitted shells were wrong, but the interfaces are used.
+  `ITriEffectTextureParameter`: `TriTextureParameter_Blue.cpp:17`
   maps it, so Carbon casts to it; `Tr2Material` declares a list of it; and
   `TriTextureParameter` implements all three of its methods. It now lives at
-  `src/trinity/shader/parameter/ITriEffectTextureParameter.js`. `ITriDevice`
-  (2026-12-01): TriDevice's first base, mapped by `TriDevice_Blue.cpp:210`; its
+  `src/trinity/shader/parameter/ITriEffectTextureParameter.js`. `ITriDevice`:
+  TriDevice's first base, mapped by `TriDevice_Blue.cpp:210`; its
   emitted `adapter` member came from a nested declaration. It now lives at
   `src/trinity/core/device/ITriDevice.js`. Both are hand-written against the
   donor rather than emitted. The disposition had judged the emitted shell, not
   the interface - worth remembering for the rest of this file.
-- Generic C++ templates `Tr2CurveBase` and `Tr2Key`, both since REVIVED
-  (2026-12-01): `Tr2Key` as the second base of Tr2MatrixKey and
+- Generic C++ templates `Tr2CurveBase` and `Tr2Key`, both now live:
+  `Tr2Key` as the second base of Tr2MatrixKey and
   Tr2ScalarExprKey, at `src/trinity/curves/key/Tr2Key.js`; `Tr2CurveBase`,
   with `Tr2Curve`, as Tr2BoneMatrixCurve's first base, at
   `src/trinity/curves/curve/`. The template's KeyValue is a constructor
@@ -64,7 +64,7 @@ scanner had incorrectly promoted to constructible `CjsModel` classes:
   ordinary JavaScript records rather than registered constructors.
 - Native utility records `Point` and `TriPerlinNoise`. They are not persisted Blue
   model classes and their generated static/member shapes are misleading.
-  `Tr2Rect` was grouped here too and has been REVIVED (2026-12-01) as TriRect's
+  `Tr2Rect` was grouped here too and is now live as TriRect's
   second base, at `src/trinity/core/view/Tr2Rect.js`.
 - Native Granny extended-data records `BoundingBox`, `AreaBoundsInfo`, and
   `MeshBoundsInfo`, plus the native double-precision value structs `Vector3d`
@@ -211,7 +211,7 @@ stride against its Carbon header cite, which is what the retired
 
 ## Resource helpers (moved from `src/resource/dropped`)
 
-`Tr2AsyncSave` was here too and has been REVIVED (2026-12-01) as Tr2HostBitmap's
+`Tr2AsyncSave` was here too and is now live as Tr2HostBitmap's
 third base, at `src/trinity/resources/Tr2AsyncSave.js`.
 
 ### Tr2LoadPrepareFence
