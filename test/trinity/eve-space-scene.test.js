@@ -185,6 +185,10 @@ test("EveSpaceScene.Update tracks the origin and the sun direction", () =>
 
   scene.ballpark = new TestBallpark();
   scene.sunBall = {
+    IsDestructed()
+    {
+      return false;
+    },
     Update__Ticks(_time, out)
     {
       out[0] = 0;

@@ -253,16 +253,19 @@ function EmptyShadowResources()
 
 /** Owns and updates an Eve space scene's entities, component registry, lighting, fog, post-process state, culling, and per-frame shader data. */
 @be.define({
+  // sunBall: the ball belongs to the object it moves, which Carbon's counted m_sunBall shares (EveSpaceScene.h:521).
   notOwned: [
     "debugRenderer",
-    "quadRenderer"
+    "quadRenderer",
+    "sunBall"
   ],
   name: "EveSpaceScene",
-  // lensflares: m_lensflares (EveSpaceScene.h:422, EveSpaceScene_Blue.cpp:158-161), which nothing else holds; a
-  // lensflare's translationCurve, set to a ball outside, is notOwned.
+  // lensflares and planets: m_lensflares and m_planets (EveSpaceScene.h:417-422, EveSpaceScene_Blue.cpp:106-110,
+  // :158-161), which nothing else holds; a lensflare's translationCurve and sunBall, balls outside, are notOwned.
   boundaries: [
     "objects",
-    "lensflares"
+    "lensflares",
+    "planets"
   ],
   // EveSpaceScene.h:101-106: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene, IInitialize, INotify, Tr2DeviceResource, IListNotify ],
@@ -984,7 +987,7 @@ export class EveSpaceScene extends ITr2Scene
    * frustum/threshold/LOD/raytracing stamping (now the driver's job via
    * StampFrameContext, called BEFORE Update), and main-thread action flush (N/A).
    *
-   * @adapted
+   * @adapted sunBall is notOwned: a ball that ended with the object it moves reads as none (Carbon's keeps it)
    * @param {Number} realTime
    * @param {Number} simTime
    * @carbon
@@ -1086,9 +1089,10 @@ export class EveSpaceScene extends ITr2Scene
 
       // Sun direction from the sun ball: the normalized sun position, negated
       // (Carbon: m_sunData.DirWorld = -Normalize(sunDirection)).
-      if (this.sunBall)
+      const sunBall = this.sunBall !== null && !this.sunBall.IsDestructed() ? this.sunBall : null;
+      if (sunBall !== null)
       {
-        this.sunBall.Update__Ticks(simTime, sunDirectionScratch);
+        sunBall.Update__Ticks(simTime, sunDirectionScratch);
         vec3.normalize(sunDirectionScratch, sunDirectionScratch);
         vec3.negate(this.sunDirection, sunDirectionScratch);
       }
@@ -3795,7 +3799,7 @@ export class EveSpaceScene extends ITr2Scene
    * Selects the largest on-screen planets, excluding the sun and bodies behind it
    * (cpp:3930-3980). Adapted: caller-owned vec4 values represent native spheres.
    *
-   * @adapted
+   * @adapted caller-owned vec4 spheres; a sunBall that ended with the object it moves reads as none (Carbon's keeps it)
    * @carbon
    */
   SetupPlanetsAsShadowCaster__Planets(planets, maxPlanets)
@@ -3806,14 +3810,15 @@ export class EveSpaceScene extends ITr2Scene
     const visible = [];
     try
     {
-      if (this.sunBall) this.sunBall.GetValueAt__Ticks(this.updateContext.GetTime(), sun);
+      const sunBall = this.sunBall !== null && !this.sunBall.IsDestructed() ? this.sunBall : null;
+      if (sunBall !== null) sunBall.GetValueAt__Ticks(this.updateContext.GetTime(), sun);
       for (const planet of this.planets)
       {
         const size = planet.GetEstimatedPixelDiameter();
         if (!(size > 50)) continue;
         const curve = planet.GetTranslationCurve();
-        if (curve !== null && curve === this.sunBall) continue;
-        if (curve && this.sunBall)
+        if (curve !== null && curve === sunBall) continue;
+        if (curve && sunBall !== null)
         {
           curve.GetValueAt__Ticks(this.updateContext.GetTime(), position);
           if ((position[0] - sun[0]) * -sun[0] + (position[1] - sun[1]) * -sun[1] + (position[2] - sun[2]) * -sun[2] < 0) continue;

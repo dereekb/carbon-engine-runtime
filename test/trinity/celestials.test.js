@@ -187,7 +187,7 @@ test('transparent batches preserve native reversed stable sort at equal distance
 test('shadow spheres exclude the sun by curve identity and planets behind it; keep largest two', () =>
 {
   const scene = new EveSpaceScene();
-  const curve = x => ({ GetValueAt__Ticks: (_time, out) => out.set([x,0,0]) });
+  const curve = x => ({ IsDestructed: () => false, GetValueAt__Ticks: (_time, out) => out.set([x,0,0]) });
   scene.sunBall = curve(100);
   const planet = (size, ball, x, radius) => ({
     GetEstimatedPixelDiameter: () => size, GetTranslationCurve: () => ball,
@@ -207,7 +207,7 @@ test('depth pass uses the identified sun half-radius and preserves the native in
   const scene=new EveSpaceScene();
   const {context}=camera();
   let distance=10, angle;
-  scene.sunBall={GetValueAt__Ticks:(_time,out)=>out.set([distance,0,0])};
+  scene.sunBall={IsDestructed:()=>false,GetValueAt__Ticks:(_time,out)=>out.set([distance,0,0])};
   scene.planets.push({
     GetZOnlyRenderables(){}, GetTranslationCurve:()=>scene.sunBall,
     GetWorldPosition:out=>out.set([distance,0,0]), GetRadius:()=>10,

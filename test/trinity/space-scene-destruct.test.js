@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { EveSpaceScene, EveEffectRoot2, Tr2RenderBatch, TriTextureRes } from "../../npm/dist/trinity/index.js";
+import { EveSpaceScene, EveEffectRoot2, EvePlanet, Tr2RenderBatch, Tr2TranslationAdapter, TriTextureRes } from "../../npm/dist/trinity/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("space-scene teardown clears owned batches, publications and component registry without retiring content", () =>
 {
@@ -57,4 +58,27 @@ test("retained space-scene lists stop notifying their retired owner", t =>
     list.ReplaceItems([]);
   }
   assert.equal(notifications.mock.callCount(), lists.length);
+});
+
+test("removing the star planet ends its ball with it, and the scene reads the ended sunBall as none", t =>
+{
+  const scene = new EveSpaceScene(), planet = new EvePlanet(), ball = new Tr2TranslationAdapter();
+  planet.translationCurve = ball;
+  assert.equal(scene.planets.Append(planet), true);
+  scene.sunBall = ball;
+  const update = t.mock.method(ball, "Update__Ticks"), value = t.mock.method(ball, "GetValueAt__Ticks");
+
+  // planets is a boundary member: the removed planet ends at once, its ball with it; sunBall only points at the ball.
+  assert.equal(blue.desMan.DestructChild({ parent: scene, member: "planets", child: planet }), true);
+  assert.equal(planet.IsDestructed(), true);
+  assert.equal(ball.IsDestructed(), true);
+  assert.equal(scene.sunBall, ball);
+
+  const sunDirection = Array.from(scene.sunDirection);
+  scene.Update(0, 1);
+  scene.SetupPlanetsAsShadowCaster__Planets([ new Float32Array(4), new Float32Array(4) ], 2);
+  assert.equal(update.mock.callCount(), 0, "the update reads no ended ball");
+  assert.equal(value.mock.callCount(), 0, "the shadow pass reads no ended ball");
+  assert.deepEqual(Array.from(scene.sunDirection), sunDirection);
+  scene.Destruct();
 });
