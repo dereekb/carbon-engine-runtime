@@ -25,8 +25,7 @@ export class CjsAvatarDollSlot
     @type.string
     name = "";
 
-    // Plain lists, as `built` is: the slot and its entries are ours, not Carbon classes, so they are not Blue lists
-    // (bluelist-conversion-survey: the ruling does not reach a class Carbon lacks).
+    // Plain lists, as `built` is: the slot and its entries are ours, not Carbon classes, so they are not Blue lists.
 
     /** @type {CjsAvatarDollSlotResource[]} The textures, each named by its res path (`GetTextureByPath`). */
     @type.list("CjsAvatarDollSlotResource")

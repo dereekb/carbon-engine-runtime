@@ -51,7 +51,7 @@ export class ICjsGraphRoot
    * @carbon
    * @notImplemented no reference count: Carbon locks temporaries too, and a temporary Lock on a pending object would
    *   take it off the desMan's queue with nothing to put it back. A holder claims what it takes where it takes it
-   *   (`blue.desMan.Claim`, scheduler page step 11).
+   *   (`blue.desMan.Claim`).
    * @returns {void}
    */
   Lock()
@@ -64,8 +64,7 @@ export class ICjsGraphRoot
    *
    * @carbon
    * @notImplemented no reference count: without one, a release cannot tell a holder letting go from a temporary
-   *   ending. A holder hands what it lets go to the desMan where it lets go (`DestructChild`, `ReleaseChild`,
-   *   scheduler page step 11).
+   *   ending. A holder hands what it lets go to the desMan where it lets go (`DestructChild`, `ReleaseChild`).
    * @returns {void}
    */
   Unlock()

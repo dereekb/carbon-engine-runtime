@@ -326,7 +326,7 @@ test("the sections, ranges, shape controls, sculpt groups and sexes equal Graphe
     assert.deepEqual(mgr.GetGenericData().sections.map(section => ({
         name: section.name, title: section.title, neutral: section.neutral, availableOnly: section.availableOnly, colors: section.colors
     })), LITERALS.sections.map(section => ({ ...section, title: creatorTitles[section.name] ?? section.title })));
-    // Graphene's strength range was 0 to 2; the data's is 0 to 1 (cppctamber ruling, runtime 4d49b5a18), so it is compared
+    // Graphene's strength range was 0 to 2; the data's is 0 to 1, so it is compared
     // apart, as the sculpt range is below.
     const ranges = LITERALS.ranges.filter(range => range.name !== "strength").map(range => ({ ...range, step: Math.fround(range.step) }));
     const partRanges = controller.GetValueRangeData().filter(range => ranges.some(row => row.name === range.name));

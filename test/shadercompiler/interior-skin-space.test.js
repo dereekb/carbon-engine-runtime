@@ -106,7 +106,7 @@ const CASTER_STATES = {
 
 // WebGL2's Main pixel stage binds 17 texture units (the skin's 9 maps, the environment map, the sun shadow and SSAO
 // maps, and the V5 lights' 3 textures and 2 buffers), over its 16.
-const WEBGL2_MAIN_TODO = "plan item 3, shared texture packing: WebGL2's Main pixel stage needs 17 texture units";
+const WEBGL2_MAIN_TODO = "shared texture packing: WebGL2's Main pixel stage needs 17 texture units";
 
 // The shipped constants of the double. MaterialDiffuseColor is the Shadow stage's.
 const DOUBLE_CONSTANTS = {

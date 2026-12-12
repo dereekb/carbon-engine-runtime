@@ -1,9 +1,9 @@
-// Characters in a space scene, step 1 (avatar shaders plan, item 6.5): `CjsSpaceInterior` is an `IEveSpaceObject2` an
+// Characters in a space scene: `CjsSpaceInterior` is an `IEveSpaceObject2` an
 // `EveSpaceScene` holds in `objects`. It updates the avatars it holds as the interior scene does, culls them against the
 // space scene's frustum, and hands the visible ones to the scene as renderables, so the space batch lists
 // (`createSpaceSceneDriver`'s) collect their batches.
 //
-// Not tested here: the Depth prepass, which needs the avatar routed to the space entries (plan item 6.6); cells, which
+// Not tested here: the Depth prepass, which needs the avatar routed to the space entries; cells, which
 // wait for our own cell class.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the avatar test reads the character content

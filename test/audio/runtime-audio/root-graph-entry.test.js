@@ -12,7 +12,7 @@ test("root constructs audio graphs without activating services", () =>
         arg === "--import" ? [ arg, args[index + 1] ]
             : arg.startsWith("--import=") ? [ arg ] : []);
     // The library's audio and character roots (a CjsAudMan, a CjsAvatarFactory) are root dependencies: the
-    // library creates them (rulings 2026-12-05, #6 and #8). Constructing them creates no AudioContext and loads
+    // library creates them. Constructing them creates no AudioContext and loads
     // nothing; the probe checks that the graph stays inert.
     const child = spawnSync(process.execPath, [
         ...imports,

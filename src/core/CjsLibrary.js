@@ -106,7 +106,7 @@ export class CjsLibrary
    *
    * `library` is the startup orchestration, each section over `DefaultConfiguration`'s, and is never read back.
    * Every other key is a setting, as `blue.settings.SetValues` takes them: a category holding `{ <name>: value }`, or
-   * a name directly (settings plan § 2).
+   * a name directly.
    *
    * @adapted Browser backend selection and the browser's configuration precede Carbon-shaped Blue startup.
    * @param {object} [options={}] The library section and the settings.
@@ -345,7 +345,7 @@ export class CjsLibrary
 
   /**
    * Keeps a root the caller holds outside any scene alive for this frame, such as a scene it is preparing: Blue's
-   * scheduler walks it once, renewing what it reaches (scheduler page, Keep-alive). It holds nothing: call it again
+   * scheduler walks it once, renewing what it reaches. It holds nothing: call it again
    * within resMan's purge window to keep the root's resources, or stop, and they fall back to the cache.
    * Ours: Carbon keeps what is referenced (non-carbon-extensions, `cjs.KeepGraphAlive`).
    * @param {object} root The root.

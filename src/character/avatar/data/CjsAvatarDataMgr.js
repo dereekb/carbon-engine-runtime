@@ -2263,7 +2263,7 @@ export class CjsAvatarDataMgr extends IRoot
 
     /**
      * A loaded model, for the avatar factory: a new object built from its authored values and initialized, as every
-     * object made new is (graph-methods-review § 5, rule 5). Null for a model that did not load. Made as resMan makes an
+     * object made new is. Null for a model that did not load. Made as resMan makes an
      * object from the builder it keeps (`BlueResMan.cpp:722-794`): the class its values name, created afresh.
      * @adapted Carbon answers a const pointer into its map (`EveSOFDataMgr.cpp:201-209`); JavaScript has no const, so
      *   the answer is a new object.

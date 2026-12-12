@@ -12,7 +12,7 @@ import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { GetEffectPathDefaults, SetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
 import "../../support/frameLoop.js";
 
-// The library keeps no copy of its configuration (settings plan § 2): each start applies what it is given to
+// The library keeps no copy of its configuration: each start applies what it is given to
 // the owners, and these tests read the owners. Restarting the one library is test setup; a host starts it once.
 
 let previousServices;

@@ -1,4 +1,4 @@
-// Picking an avatar through the space scene (avatar shaders plan, item 6.5): an avatar a `CjsSpaceInterior` holds in an
+// Picking an avatar through the space scene: an avatar a `CjsSpaceInterior` holds in an
 // `EveSpaceScene` is a candidate of the scene's pick in the default objectId framework.
 //
 // The stub AL runs no shader, so the test stops at what it can see: the objectId and areaId constants the picking walk
@@ -12,7 +12,7 @@
 // neither the shipped space effects nor ours write, so its decode here would be of a value no shader writes.
 //
 // Not tested here: the avatar's draws use the effects its doll carries, the shipped interior ones until the catalogue
-// names the space entries (plan item 6.6), so no space entry runs in this pick.
+// names the space entries, so no space entry runs in this pick.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads the character content through
 // tools-core's service and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Its setup is

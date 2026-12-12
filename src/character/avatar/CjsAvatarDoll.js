@@ -170,7 +170,7 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * @type {CjsAvatarDollSlot[]} The drawn slots, each named (`CjsAvatarDollSlot.name`, `GetSlot`). A plain list, as the
-     *   slot's own are: the slot is ours, which the BlueList ruling does not reach.
+     *   slot's own are: the slot is ours, not a Carbon class, so its list is not a BlueList.
      */
     @type.list("CjsAvatarDollSlot")
     _slots = [];
@@ -779,7 +779,7 @@ export class CjsAvatarDoll extends IRoot
                     if (area.effect === null) continue;
                     effects.add(area.effect);
                     // Areas share effects, and the slot's other items end some first; an ended effect has let go of
-                    // its members, as a holder outside finds on use (blue-lifetime-plan, round 3 point 10).
+                    // its members, as a holder outside finds on use.
                     if (area.effect.IsDestructed()) continue;
                     for (const parameter of area.effect.resources)
                     {
