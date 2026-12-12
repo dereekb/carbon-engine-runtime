@@ -213,10 +213,12 @@ export class CjsBlueDesMan
   }
 
   /**
-   * Hands over an item a BlueList let go when no member has told the list which member holds it
-   * (`BlueList.SetMember`). With no row, the item waits for the scene-wide claims walk, which decides; a boundary
-   * member's item waits too. A list a member has told releases through `ReleaseChild` and that member's row.
-   * Temporary: it goes once every list is told its member.
+   * Hands over an item let go by a BlueList that no member holds: a subclass that fixes its template's item type, such
+   * as `SliceList` (`BlueList<IRoot>`, blueexposure/BluePyWrap.cpp:1186). Carbon's list releases the item through its
+   * smart pointer, which queues the item once its count reaches zero (RootRefLock::destroy,
+   * blueexposure/include/BlueClass.h:147-155); here the item waits for the claims walk, which decides. A list a member
+   * holds releases through `ReleaseChild` and that member's row.
+   * Modelled on: RootRefLock::destroy (blueexposure/include/BlueClass.h:147-155)
    * @param {object} item The item the list let go.
    * @returns {void}
    */

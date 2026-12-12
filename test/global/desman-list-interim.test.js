@@ -4,8 +4,8 @@ import { blue, IRoot, BlueList } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { bindListMember } from "../support/listMembers.js";
 
-// Interim until BlueList is an IRoot: a list hands each item it lets go to the
-// desMan with no parent, and the claims walk decides.
+// A list hands each item it lets go to the desMan through the row of the member
+// that holds it, with no parent; for an owned member the claims walk decides.
 
 class InterimLeaf extends IRoot
 {

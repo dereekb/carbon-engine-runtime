@@ -676,8 +676,8 @@ export class BlueList extends Array
   /**
    * Hands an item the list let go to the desMan, where Carbon's Remove unlocks it (BlueListUtil.h:637, 656): through
    * the row of the member that holds the list (`ReleaseChild`), which decides whether it waits for claims, ends now
-   * (a boundary member) or is left alone (a weak or not-owned member). A list no member has told goes to
-   * `ReleaseListItem`, the interim that queues it.
+   * (a boundary member) or is left alone (a weak or not-owned member). A list no member holds, a subclass that fixes
+   * its template's item type such as `SliceList`, goes to `ReleaseListItem`, which queues it for claims.
    */
   static _release(list, value)
   {
