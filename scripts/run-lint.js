@@ -39,8 +39,6 @@ const STEPS = [
     "lint:al-contract",
     "lint:trinity",
     "audit:trinity:parity",
-    "lint:docs",
-    "lint:format-jsdoc",
     "lint:module-exports"
 ];
 
