@@ -6,7 +6,7 @@ import { type } from "../../npm/dist/global/blueexposure/index.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { exposure as be } from "#be";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 class Effect
 {

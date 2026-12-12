@@ -1,15 +1,15 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
-import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "@carbonenginejs/runtime/blue";
-import { type, meta } from "@carbonenginejs/runtime/schema";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
+import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "../../npm/dist/blue/index.js";
+import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { exposure as be } from "#be";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "#blue";
-import { be, type, meta } from "#schema";
-import { getEnumName } from "../../src/global/blueexposure/type.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "../../npm/dist/blue/index.js";
+import { be, type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { getEnumName } from "../../npm/dist/global/blueexposure/type.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { MarkerTag } from "../support/markerTags.js";

@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { ICurveSetDriver, blue } from "@carbonenginejs/runtime/blue";
-import { meta } from "@carbonenginejs/runtime/schema";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ICurveSetDriver, blue } from "../../npm/dist/blue/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { ICurveSetDriver as DirectDriver } from "../../src/blue/interfaces/ICurveSetDriver.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { ICurveSetDriver as DirectDriver } from "../../npm/dist/blue/interfaces/ICurveSetDriver.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
 
@@ -87,8 +87,8 @@ test("ICurveSetDriver imports and registers without domain evaluation or operati
       {
         globalThis[name] = () => { throw new Error("Blue interface import started " + name); };
       }
-      const shared = await import("@carbonenginejs/runtime/blue");
-      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
+      const shared = await import("./npm/dist/blue/index.js");
+      const { blue: probeBlue } = await import("./npm/dist/blue/index.js");
       assert.equal(probeBlue.classes.GetClassRegistration("ICurveSetDriver")?.type ?? null, shared.ICurveSetDriver);
       assert.equal(shared.blue.classes.GetClassRegistration("ICurveSetDriver").type, shared.ICurveSetDriver);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);

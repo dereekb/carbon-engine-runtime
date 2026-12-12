@@ -1,16 +1,16 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ITr2DebugRenderable } from "@carbonenginejs/runtime/blue";
-import { ITr2DebugRenderer2 } from "@carbonenginejs/runtime/blue";
+import { ITr2DebugRenderable } from "../../npm/dist/blue/index.js";
+import { ITr2DebugRenderer2 } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
-import { vec3 } from "@carbonenginejs/runtime/math/vec3";
-import { vec4 } from "@carbonenginejs/runtime/math/vec4";
+import { vec3 } from "../../npm/dist/global/math/vec3.js";
+import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { ITr2DebugRenderable as DirectDebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2DebugRenderer2 as DirectDebugRenderer } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../npm/dist/blue/interfaces/Tr2DebugColor.js";

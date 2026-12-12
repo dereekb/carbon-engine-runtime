@@ -1,4 +1,4 @@
-import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
@@ -6,24 +6,24 @@ import { fileURLToPath } from "node:url";
 import {
   ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction,
   ITriColorFunction, ITriCurveLength, blue
-} from "@carbonenginejs/runtime/blue";
-import { meta } from "@carbonenginejs/runtime/schema";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+} from "../../npm/dist/blue/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { ITriFunction as DirectFunction } from "../../src/blue/interfaces/ITriFunction.js";
-import { ITriScalarFunction as DirectScalar } from "../../src/blue/interfaces/ITriScalarFunction.js";
-import { ITriVectorFunction as DirectVector } from "../../src/blue/interfaces/ITriVectorFunction.js";
-import { ITriQuaternionFunction as DirectQuaternion } from "../../src/blue/interfaces/ITriQuaternionFunction.js";
-import { ITriColorFunction as DirectColor } from "../../src/blue/interfaces/ITriColorFunction.js";
-import { ITriCurveLength as DirectLength } from "../../src/blue/interfaces/ITriCurveLength.js";
-import { ITriDuration } from "../../src/trinity/curves/ITriDuration.js";
-import { ITr2ValueBinding } from "../../src/trinity/curves/ITr2ValueBinding.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { ITriFunction as DirectFunction } from "../../npm/dist/blue/interfaces/ITriFunction.js";
+import { ITriScalarFunction as DirectScalar } from "../../npm/dist/blue/interfaces/ITriScalarFunction.js";
+import { ITriVectorFunction as DirectVector } from "../../npm/dist/blue/interfaces/ITriVectorFunction.js";
+import { ITriQuaternionFunction as DirectQuaternion } from "../../npm/dist/blue/interfaces/ITriQuaternionFunction.js";
+import { ITriColorFunction as DirectColor } from "../../npm/dist/blue/interfaces/ITriColorFunction.js";
+import { ITriCurveLength as DirectLength } from "../../npm/dist/blue/interfaces/ITriCurveLength.js";
+import { ITriDuration } from "../../npm/dist/trinity/curves/ITriDuration.js";
+import { ITr2ValueBinding } from "../../npm/dist/trinity/curves/ITr2ValueBinding.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo);
@@ -272,8 +272,8 @@ test("curve interfaces import inertly without pulling domain consumers or model 
       {
         globalThis[name] = () => { throw new Error("Curve interface import started " + name); };
       }
-      const shared = await import("@carbonenginejs/runtime/blue");
-      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
+      const shared = await import("./npm/dist/blue/index.js");
+      const { blue: probeBlue } = await import("./npm/dist/blue/index.js");
       assert.deepEqual(Array.from(trinityModules), []);
       for (const name of ["ITriFunction", "ITriScalarFunction", "ITriVectorFunction", "ITriQuaternionFunction", "ITriColorFunction", "ITriCurveLength"])
       {
@@ -281,8 +281,8 @@ test("curve interfaces import inertly without pulling domain consumers or model 
         assert.equal(probeBlue.classes.GetClassRegistration(name)?.type ?? null, shared[name]);
         assert.equal(shared.blue.classes.GetClassRegistration(name).type, shared[name]);
       }
-      const { ITriDuration } = await import("./src/trinity/curves/ITriDuration.js");
-      const { ITr2ValueBinding } = await import("./src/trinity/curves/ITr2ValueBinding.js");
+      const { ITriDuration } = await import("./npm/dist/trinity/curves/ITriDuration.js");
+      const { ITr2ValueBinding } = await import("./npm/dist/trinity/curves/ITr2ValueBinding.js");
       for (const [name, Contract] of [["ITriDuration", ITriDuration], ["ITr2ValueBinding", ITr2ValueBinding]])
       {
         assert.equal(probeBlue.classes.GetClassRegistration(name)?.type ?? null, Contract);
