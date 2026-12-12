@@ -9,6 +9,8 @@ import { getRegisteredClassName } from "../../global/blueexposure/className.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { BlueResManQueue } from "../interfaces/IBlueResMan.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../services/BlueStatistics.js";
 
 /**
  * A resource loaded on the manager's background queue and prepared on its main
@@ -215,12 +217,15 @@ export class BlueAsyncRes extends IBlueResource
    */
   Shutdown()
   {
+    // BLUE_STATS_ZONE (BlueAsyncRes.cpp:50).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueAsyncRes::Shutdown");
     if (this._isLoading)
     {
       this.CancelPendingLoad();
     }
 
     this._OnShutdown();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -242,6 +247,8 @@ export class BlueAsyncRes extends IBlueResource
    */
   CancelPendingLoad()
   {
+    // BLUE_STATS_ZONE (BlueAsyncRes.cpp:236).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueAsyncRes/CancelPendingLoad");
     blue.resMan._CancelResourceLoad(this);
     if (this._loadCbId)
     {
@@ -256,6 +263,7 @@ export class BlueAsyncRes extends IBlueResource
     this._isLoading = false;
     this._CleanupLoadData();
     this._CloseStream();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -419,27 +427,36 @@ export class BlueAsyncRes extends IBlueResource
    */
   _InitializeImpl(name, ext)
   {
-    this._queryArguments = [];
-    const query = name.indexOf("?");
-    if (query !== -1) this._ParseQuery(name.substring(query + 1));
-    this._path = name;
-    this._ext = ext;
-    this._isPrepared = false;
-    this._isGood = false;
-    if (!name.length) return;
+    // BLUE_STATS_ZONE (BlueAsyncRes.cpp:194).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueAsyncRes/Initialize");
+    try
+    {
+      this._queryArguments = [];
+      const query = name.indexOf("?");
+      if (query !== -1) this._ParseQuery(name.substring(query + 1));
+      this._path = name;
+      this._ext = ext;
+      this._isPrepared = false;
+      this._isGood = false;
+      if (!name.length) return;
 
-    this._isLoading = true;
-    this._loadSucceeded = false;
-    if (!this._isForcedSynchronous) this._isUrgent = blue.resMan.IsUrgentResourceLoads();
-    blue.resMan._StartResourceLoad(this);
-    if (this._isForcedSynchronous)
-    {
-      this._LoadAsync();
+      this._isLoading = true;
+      this._loadSucceeded = false;
+      if (!this._isForcedSynchronous) this._isUrgent = blue.resMan.IsUrgentResourceLoads();
+      blue.resMan._StartResourceLoad(this);
+      if (this._isForcedSynchronous)
+      {
+        this._LoadAsync();
+      }
+      else
+      {
+        const flags = this._isUrgent ? IBlueCallbackMan.BCBF_URGENT : 0;
+        this._loadCbId = blue.resMan.AddToQueue(BlueResManQueue.BRMQ_BACKGROUND, BlueAsyncRes._staticLoadAsync, this, flags);
+      }
     }
-    else
+    finally
     {
-      const flags = this._isUrgent ? IBlueCallbackMan.BCBF_URGENT : 0;
-      this._loadCbId = blue.resMan.AddToQueue(BlueResManQueue.BRMQ_BACKGROUND, BlueAsyncRes._staticLoadAsync, this, flags);
+      TelemetryZone.end(zone);
     }
   }
 
@@ -546,37 +563,46 @@ export class BlueAsyncRes extends IBlueResource
    */
   async _LoadAsync()
   {
-    const attempt = blue.resMan._GetResourceLoad(this);
-    let result = BlueAsyncRes.LoadingResult.LR_FAILED;
-    let failure = null;
+    // BLUE_STATS_ZONE (BlueAsyncRes.cpp:81).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueAsyncRes/LoadAsync");
     try
     {
-      if (await this._DoOpenStream())
+      const attempt = blue.resMan._GetResourceLoad(this);
+      let result = BlueAsyncRes.LoadingResult.LR_FAILED;
+      let failure = null;
+      try
       {
-        blue.resMan._AssertResourceLoad(this, attempt);
-        this._reservedMemory = this._dataStream?.data?.byteLength || 0;
-        blue.resMan.ReserveBackgroundLoadMemory(this._reservedMemory);
-        result = await this._DoLoad();
-        blue.resMan._AssertResourceLoad(this, attempt);
+        if (await this._DoOpenStream())
+        {
+          blue.resMan._AssertResourceLoad(this, attempt);
+          this._reservedMemory = this._dataStream?.data?.byteLength || 0;
+          blue.resMan.ReserveBackgroundLoadMemory(this._reservedMemory);
+          result = await this._DoLoad();
+          blue.resMan._AssertResourceLoad(this, attempt);
+        }
       }
-    }
-    catch (error)
-    {
-      failure = error;
-    }
-    if (!blue.resMan._IsResourceLoadCurrent(this, attempt)) return;
+      catch (error)
+      {
+        failure = error;
+      }
+      if (!blue.resMan._IsResourceLoadCurrent(this, attempt)) return;
 
-    this._CloseStream();
-    this._loadCbId = 0;
-    this._loadSucceeded = result !== BlueAsyncRes.LoadingResult.LR_FAILED && !failure;
-    this._notify = result !== BlueAsyncRes.LoadingResult.LR_SUCCESS_DONTNOTIFY;
-    if (!this._loadSucceeded) blue.resMan._RecordResourceFailure(this, failure || new Error(
-      "Failed to load resource: " + this.GetPath()));
-    else blue.resMan._LogResourceEvent(this, "decoded", "Decoded %s", this.GetPath());
-    const flags = this._isUrgent ? IBlueCallbackMan.BCBF_URGENT : 0;
-    this._prepareCbId = blue.resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN,
-      this._loadSucceeded ? BlueAsyncRes._staticPrepareAsync : BlueAsyncRes._staticFailedLoadNotify,
-      this, flags);
+      this._CloseStream();
+      this._loadCbId = 0;
+      this._loadSucceeded = result !== BlueAsyncRes.LoadingResult.LR_FAILED && !failure;
+      this._notify = result !== BlueAsyncRes.LoadingResult.LR_SUCCESS_DONTNOTIFY;
+      if (!this._loadSucceeded) blue.resMan._RecordResourceFailure(this, failure || new Error(
+        "Failed to load resource: " + this.GetPath()));
+      else blue.resMan._LogResourceEvent(this, "decoded", "Decoded %s", this.GetPath());
+      const flags = this._isUrgent ? IBlueCallbackMan.BCBF_URGENT : 0;
+      this._prepareCbId = blue.resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN,
+        this._loadSucceeded ? BlueAsyncRes._staticPrepareAsync : BlueAsyncRes._staticFailedLoadNotify,
+        this, flags);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -599,28 +625,37 @@ export class BlueAsyncRes extends IBlueResource
    */
   _PrepareAsync()
   {
-    const attempt = blue.resMan._GetResourceLoad(this);
-    if (!blue.resMan._IsResourceLoadCurrent(this, attempt)) return;
-    let good = false;
+    // BLUE_STATS_ZONE (BlueAsyncRes.cpp:148).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueAsyncRes/PrepareAsync");
     try
     {
-      good = this._DoPrepare();
-      if (typeof good !== "boolean") throw new TypeError("Resource prepare must return a boolean.");
-      this._CleanupLoadData();
+      const attempt = blue.resMan._GetResourceLoad(this);
+      if (!blue.resMan._IsResourceLoadCurrent(this, attempt)) return;
+      let good = false;
+      try
+      {
+        good = this._DoPrepare();
+        if (typeof good !== "boolean") throw new TypeError("Resource prepare must return a boolean.");
+        this._CleanupLoadData();
+      }
+      catch (error)
+      {
+        blue.resMan._RecordResourceFailure(this, error);
+        good = false;
+      }
+      if (!blue.resMan._IsResourceLoadCurrent(this, attempt)) return;
+      this._prepareCbId = 0;
+      this._isPrepared = true;
+      this._isLoading = false;
+      this._isGood = good;
+      blue.resMan._FinishResourceLoad(this);
+      if (!good) blue.resMan.notify.ReleaseCachedData(this);
+      else if (this._notify) this._NotifyRebuildCachedData();
     }
-    catch (error)
+    finally
     {
-      blue.resMan._RecordResourceFailure(this, error);
-      good = false;
+      TelemetryZone.end(zone);
     }
-    if (!blue.resMan._IsResourceLoadCurrent(this, attempt)) return;
-    this._prepareCbId = 0;
-    this._isPrepared = true;
-    this._isLoading = false;
-    this._isGood = good;
-    blue.resMan._FinishResourceLoad(this);
-    if (!good) blue.resMan.notify.ReleaseCachedData(this);
-    else if (this._notify) this._NotifyRebuildCachedData();
   }
 
     /**

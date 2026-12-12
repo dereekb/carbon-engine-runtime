@@ -25,6 +25,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../services/BlueStatistics.js";
 import { hasOwnThen } from "#utils/object";
 import {
   getResourceExtension,
@@ -787,8 +789,11 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   CancelFromQueue(queue, id) {
+    // BLUE_STATS_ZONE (BlueResMan.cpp:349).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::CancelFromQueue");
     resManCancelCount.Inc();
     this._threadQueues[queue].Cancel(id);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1077,6 +1082,8 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   Update(options = {}) {
+    // BLUE_STATS_ZONE (BlueResMan.cpp:442).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::Update");
     // Settings write these members directly (settings plan § 2); a change applies here, through its setter.
     if (this.maxConcurrentLoads !== this._loadingThreadCount) this.SetLoadingThreadCount(this.maxConcurrentLoads);
     if (this.cacheSize !== this.motherLode.GetCacheSize()) this.motherLode.SetCacheSize(this.cacheSize);
@@ -1107,7 +1114,9 @@ export class BlueResMan extends IBlueResMan
     const purged = Boolean(purgeResult
       && (purgeResult.purged > 0 || purgeResult.payloadsReleased > 0));
     const watched = this.UpdateWatched(options.watch || {}) > 0;
-    return loaded || prepared || trimmed || purged || watched;
+    const result = loaded || prepared || trimmed || purged || watched;
+    TelemetryZone.end(zone);
+    return result;
   }
 
   /**
@@ -1169,31 +1178,40 @@ export class BlueResMan extends IBlueResMan
    */
   async Wait(options = {})
   {
-    if (!options || typeof options !== "object" || Array.isArray(options))
+    // BLUE_STATS_ZONE (BlueResMan.cpp:938).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::Wait");
+    try
     {
-      throw new TypeError("BlueResMan.Wait options must be an object.");
-    }
-    if (options.pump !== undefined && typeof options.pump !== "boolean")
-    {
-      throw new TypeError("BlueResMan.Wait pump must be a boolean when supplied.");
-    }
-    if (options.yield !== undefined && typeof options.yield !== "function")
-    {
-      throw new TypeError("BlueResMan.Wait yield must be a function when supplied.");
-    }
-
-    const yieldQueue = options.yield || BlueResMan._defaultQueueYield;
-    while (this.GetPendingLoads() + this.GetPendingPrepares() > 0)
-    {
-      if (options.pump !== false)
+      if (!options || typeof options !== "object" || Array.isArray(options))
       {
-        this.PumpBackgroundQueue();
-        this._UpdateStatistics(this._RunMainThreadQueue());
-        if (this.GetPendingLoads() + this.GetPendingPrepares() === 0) break;
+        throw new TypeError("BlueResMan.Wait options must be an object.");
       }
-      await yieldQueue();
+      if (options.pump !== undefined && typeof options.pump !== "boolean")
+      {
+        throw new TypeError("BlueResMan.Wait pump must be a boolean when supplied.");
+      }
+      if (options.yield !== undefined && typeof options.yield !== "function")
+      {
+        throw new TypeError("BlueResMan.Wait yield must be a function when supplied.");
+      }
+
+      const yieldQueue = options.yield || BlueResMan._defaultQueueYield;
+      while (this.GetPendingLoads() + this.GetPendingPrepares() > 0)
+      {
+        if (options.pump !== false)
+        {
+          this.PumpBackgroundQueue();
+          this._UpdateStatistics(this._RunMainThreadQueue());
+          if (this.GetPendingLoads() + this.GetPendingPrepares() === 0) break;
+        }
+        await yieldQueue();
+      }
+      return this;
     }
-    return this;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1501,11 +1519,15 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   GetResource(path, options = {}, notifications = null) {
+    // BLUE_STATS_ZONE (BlueResMan.cpp:146).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::GetResourceW");
     const resource = this._GetResource(path, options, notifications);
     // Carbon: BlueResMan::GetResourceW (blue/src/BlueResMan.cpp:144-164).
     // The requested interface validates the selected resource; it never selects
     // another factory or changes MotherLode identity.
-    return resource ? IRoot.prototype.QueryInterface.call(resource, options.iid || IBlueResource, BEQI_SILENT) : null;
+    const result = resource ? IRoot.prototype.QueryInterface.call(resource, options.iid || IBlueResource, BEQI_SILENT) : null;
+    TelemetryZone.end(zone);
+    return result;
   }
 
   /**
@@ -1520,8 +1542,12 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   GetResourceW(path, options = {}, notifications = null) {
+    // BLUE_STATS_ZONE (BlueResMan.cpp:133).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::GetResource");
     // Carbon (BlueResMan.cpp:131-142): GetResource widens its strings and calls GetResourceW; a JS string is both.
-    return this.GetResource(path, options, notifications);
+    const resource = this.GetResource(path, options, notifications);
+    TelemetryZone.end(zone);
+    return resource;
   }
 
   /**
@@ -1536,47 +1562,56 @@ export class BlueResMan extends IBlueResMan
    */
   _GetResource(path, options = {}, notifications = null)
   {
-    if (typeof path !== "string" || !path) throw new TypeError("Resource path must be non-empty.");
-    resManGetResourceCalls.Inc();
-    const key = normalizeResourcePath(path);
-    const ex = this.GetResourceVariant(options);
-    const cacheKey = getMotherLodeKey(key, ex);
-    const existing = this.motherLode.Lookup(cacheKey);
-    if (existing)
+    // BLUE_STATS_ZONE (BlueResMan.cpp:169).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::GetResourceHelper");
+    try
     {
-      this.motherLode.KeepAlive(cacheKey);
-      // Carbon (BlueResMan.cpp:189-211): LOOKUP_CACHED and LOOKUP_SUCCESS both
-      // report the hit; our Lookup does not tell them apart.
-      if (notifications) notifications.OnResourceFromCache(existing);
-      if (options.reload === true)
+      if (typeof path !== "string" || !path) throw new TypeError("Resource path must be non-empty.");
+      resManGetResourceCalls.Inc();
+      const key = normalizeResourcePath(path);
+      const ex = this.GetResourceVariant(options);
+      const cacheKey = getMotherLodeKey(key, ex);
+      const existing = this.motherLode.Lookup(cacheKey);
+      if (existing)
       {
-        existing._request = BlueResMan._mergeResourceLoaderOptions(existing._request, options);
+        this.motherLode.KeepAlive(cacheKey);
+        // Carbon (BlueResMan.cpp:189-211): LOOKUP_CACHED and LOOKUP_SUCCESS both
+        // report the hit; our Lookup does not tell them apart.
+        if (notifications) notifications.OnResourceFromCache(existing);
+        if (options.reload === true)
+        {
+          existing._request = BlueResMan._mergeResourceLoaderOptions(existing._request, options);
 
-        existing.Reload();
+          existing.Reload();
+        }
+        return existing;
       }
-      return existing;
-    }
-    if (BlueResMan._isDynamicResourcePath(key)) return this._CreateDynamicResource(key, cacheKey, notifications);
+      if (BlueResMan._isDynamicResourcePath(key)) return this._CreateDynamicResource(key, cacheKey, notifications);
 
-    const ext = normalizeResourceExtension((options.ext || getResourceExtension(key)) + ex);
-    const route = this.GetExtensionRoute(ext);
-    const Constructor = route?.resourceHandlerMode === ResourceHandlerMode.RESOURCE ? route.Handler : null;
-    if (!Constructor)
-    {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "No factory found for extension (%s, %s)", path, ex);
-      return null;
+      const ext = normalizeResourceExtension((options.ext || getResourceExtension(key)) + ex);
+      const route = this.GetExtensionRoute(ext);
+      const Constructor = route?.resourceHandlerMode === ResourceHandlerMode.RESOURCE ? route.Handler : null;
+      if (!Constructor)
+      {
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "No factory found for extension (%s, %s)", path, ex);
+        return null;
+      }
+      const resource = this.CreateResource(Constructor, key, ex, options, route, notifications);
+      this.motherLode.Insert(cacheKey, resource);
+      this._LogResourceEvent(resource, "requested", "Requested %s", path);
+      const operation = this._GetResourceLoad(resource);
+      if (operation && !operation.locked)
+      {
+        this.LockResource(resource);
+        operation.locked = true;
+      }
+      this.motherLode.KeepAlive(cacheKey);
+      return resource;
     }
-    const resource = this.CreateResource(Constructor, key, ex, options, route, notifications);
-    this.motherLode.Insert(cacheKey, resource);
-    this._LogResourceEvent(resource, "requested", "Requested %s", path);
-    const operation = this._GetResourceLoad(resource);
-    if (operation && !operation.locked)
+    finally
     {
-      this.LockResource(resource);
-      operation.locked = true;
+      TelemetryZone.end(zone);
     }
-    this.motherLode.KeepAlive(cacheKey);
-    return resource;
   }
 
   /**

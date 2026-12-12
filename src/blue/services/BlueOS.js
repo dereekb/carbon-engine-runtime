@@ -10,7 +10,8 @@ import { CcpTime } from "../CcpTime.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR } from "../../global/logging/ccpLog.js";
-import { g_statistics } from "./BlueStatistics.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics, g_statistics } from "./BlueStatistics.js";
 
 // BlueOS.cpp:61-64: the log counts, which CaptureLogCountsToStats adds every frame.
 const logInfo = new CcpStaticStatisticsEntry("Blue/logInfo", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of info logs");
@@ -213,49 +214,58 @@ export class BlueOS extends IBlueOS
    */
   PumpOS()
   {
-    const activeSample = BlueOS.monotonic();
-    if (this._activeClockSample !== null)
+    // BLUE_STATS_ZONE (BlueOS.cpp:649).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueOS/PumpOS");
+    try
     {
-      // Browser suspension is not resource disuse. A resumed frame contributes
-      // at most 100 ms, never the whole hidden/breakpoint/loading interval.
-      BlueOS.activeTime += Math.min(100, Math.max(0, activeSample - this._activeClockSample))
-        * TICKS_PER_MILLISECOND;
-    }
-    this._activeClockSample = activeSample;
-
-    this._pumpTicks++;
-    this.ComputeTimeValues();
-
-    const realTime = this._realTime;
-    const simTime = this._simTime;
-    const activeTime = BlueOS.activeTime;
-    let failure = null;
-
-    // Snapshot entries remain eligible even if removed during an earlier callback.
-    const tickers = this._tickers.slice();
-    for (let i = 0; i < tickers.length; i++)
-    {
-      const entry = tickers[i];
-
-      try
+      const activeSample = BlueOS.monotonic();
+      if (this._activeClockSample !== null)
       {
-        entry.cb.OnTick(realTime, simTime, entry.cookie, activeTime);
+        // Browser suspension is not resource disuse. A resumed frame contributes
+        // at most 100 ms, never the whole hidden/breakpoint/loading interval.
+        BlueOS.activeTime += Math.min(100, Math.max(0, activeSample - this._activeClockSample))
+          * TICKS_PER_MILLISECOND;
       }
-      catch (error)
+      this._activeClockSample = activeSample;
+
+      this._pumpTicks++;
+      this.ComputeTimeValues();
+
+      const realTime = this._realTime;
+      const simTime = this._simTime;
+      const activeTime = BlueOS.activeTime;
+      let failure = null;
+
+      // Snapshot entries remain eligible even if removed during an earlier callback.
+      const tickers = this._tickers.slice();
+      for (let i = 0; i < tickers.length; i++)
       {
-        failure ??= error;
+        const entry = tickers[i];
+
+        try
+        {
+          entry.cb.OnTick(realTime, simTime, entry.cookie, activeTime);
+        }
+        catch (error)
+        {
+          failure ??= error;
+        }
       }
+
+      this.CaptureLogCountsToStats();
+      g_statistics.Update();
+
+      if (failure)
+      {
+        throw failure;
+      }
+
+      return this;
     }
-
-    this.CaptureLogCountsToStats();
-    g_statistics.Update();
-
-    if (failure)
+    finally
     {
-      throw failure;
+      TelemetryZone.end(zone);
     }
-
-    return this;
   }
 
 
@@ -272,6 +282,8 @@ export class BlueOS extends IBlueOS
    */
   ComputeTimeValues()
   {
+    // BLUE_STATS_ZONE (BlueOS.cpp:481).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueOS/ComputeTimeValues");
     const actualTime = this.GetActualTime();
     this._prevActualTime ??= actualTime;
     let actualDeltaT = actualTime - this._prevActualTime;
@@ -309,6 +321,7 @@ export class BlueOS extends IBlueOS
 
     STAT_usedDeltaT.Set(Math.trunc(deltaT_sec * 1000));
 
+    TelemetryZone.end(zone);
     return { actualTime, deltaT_sec };
   }
 

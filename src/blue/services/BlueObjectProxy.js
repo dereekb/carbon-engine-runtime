@@ -22,6 +22,8 @@ import { type, meta } from "#schema";
 import { blue } from "../blue.js";
 import { IBlueObjectProxy } from "../interfaces/IBlueObjectProxy.js";
 import { IUnloadable } from "../interfaces/IUnloadable.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "./BlueStatistics.js";
 
 
 /**
@@ -170,14 +172,20 @@ export class BlueObjectProxy extends IBlueObjectProxy
   {
     if (this._isUnloaded && this._object)
     {
+      // BLUE_STATS_ZONE (BlueObjectProxy.cpp:45).
+      const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueObjectProxy::GetObjectReloadWhenReferenced");
       // m_isUnloaded only becomes true when the object supports IUnloadable.
       BeClasses.DynamicCast(this._object, IUnloadable).ReloadWhenReferenced();
       this._isUnloaded = false;
+      TelemetryZone.end(zone);
     }
 
     if (!this._object && this.builder)
     {
+      // BLUE_STATS_ZONE (BlueObjectProxy.cpp:55).
+      const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueObjectProxy::GetObjectCreateObject");
       this._object = this.builder.CreateObject(this.objectMarker, this);
+      TelemetryZone.end(zone);
     }
 
     this._lastTimeUsed = blue.os.GetInfo().realTime;
@@ -226,8 +234,11 @@ export class BlueObjectProxy extends IBlueObjectProxy
         const objectAsUnloadable = BeClasses.DynamicCast(this._object, IUnloadable);
         if (objectAsUnloadable)
         {
+          // BLUE_STATS_ZONE (BlueObjectProxy.cpp:92).
+          const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueObjectProxy::UpdateUnloadWhenUnreferenced");
           objectAsUnloadable.UnloadWhenUnreferenced();
           this._isUnloaded = true;
+          TelemetryZone.end(zone);
         }
         else
         {

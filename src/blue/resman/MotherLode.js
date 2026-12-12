@@ -13,6 +13,8 @@ import { IBlueResource } from "../interfaces/IBlueResource.js";
 import { IRoot } from "../exposure/IRoot.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IMotherLode } from "../interfaces/IMotherLode.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../services/BlueStatistics.js";
 
 /** Bytes in one megabyte, for the cache sizes below. */
 const MEGABYTE = 1024 * 1024;
@@ -271,38 +273,47 @@ export class MotherLode extends IMotherLode
    */
   Insert(key, resource, insertOptions = {})
   {
-    if (!this._active)
+    // BLUE_STATS_ZONE (MotherLode.cpp:65).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "MotherLode::Insert");
+    try
     {
-      throw MotherLode._motherLodeInactiveError();
+      if (!this._active)
+      {
+        throw MotherLode._motherLodeInactiveError();
+      }
+
+      key = MotherLode._normalizeResolvedKey(key);
+      const options = MotherLode._normalizeOptions(insertOptions, "insert");
+      MotherLode._assertResource(resource);
+
+      const existing = this._entries.get(key) || null;
+      if (existing && existing.resource === resource)
+      {
+        const updated = { ...existing };
+        this._UpdateRecord(updated, options);
+        this._TouchRecord(updated, options);
+        Object.assign(existing, updated);
+        return MotherLode._createInsertResult(key, resource, false, false, null);
+      }
+      if (existing && options.replace === false)
+      {
+        return MotherLode._createInsertResult(key, existing.resource, false, false, null);
+      }
+
+      const record = this._CreateRecord(key, resource, options);
+
+      if (existing)
+      {
+        this._CleanupRecord(existing, "replace");
+      }
+      this._entries.set(key, record);
+
+      return MotherLode._createInsertResult(key, resource, true, Boolean(existing), existing?.resource || null);
     }
-
-    key = MotherLode._normalizeResolvedKey(key);
-    const options = MotherLode._normalizeOptions(insertOptions, "insert");
-    MotherLode._assertResource(resource);
-
-    const existing = this._entries.get(key) || null;
-    if (existing && existing.resource === resource)
+    finally
     {
-      const updated = { ...existing };
-      this._UpdateRecord(updated, options);
-      this._TouchRecord(updated, options);
-      Object.assign(existing, updated);
-      return MotherLode._createInsertResult(key, resource, false, false, null);
+      TelemetryZone.end(zone);
     }
-    if (existing && options.replace === false)
-    {
-      return MotherLode._createInsertResult(key, existing.resource, false, false, null);
-    }
-
-    const record = this._CreateRecord(key, resource, options);
-
-    if (existing)
-    {
-      this._CleanupRecord(existing, "replace");
-    }
-    this._entries.set(key, record);
-
-    return MotherLode._createInsertResult(key, resource, true, Boolean(existing), existing?.resource || null);
   }
 
   /**
@@ -332,7 +343,11 @@ export class MotherLode extends IMotherLode
    */
   Lookup(key, variant = undefined)
   {
-    return this._entries.get(MotherLode._normalizeLookupKey(key, variant))?.resource || null;
+    // BLUE_STATS_ZONE (MotherLode.cpp:129).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "MotherLode::Lookup");
+    const resource = this._entries.get(MotherLode._normalizeLookupKey(key, variant))?.resource || null;
+    TelemetryZone.end(zone);
+    return resource;
   }
 
   /**

@@ -28,6 +28,8 @@ import { IRoot } from "../exposure/IRoot.js";
 import { AllReferencesReference } from "./AllReferencesReference.js";
 import { AllReferencesReferences } from "./AllReferencesReferences.js";
 import { BlueOS } from "./BlueOS.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "./BlueStatistics.js";
 
 /** Carbon's two-argument EnumerateChildren passes no filter (Find.h:140-147): every row. */
 const ACCEPT_EVERY_ROW = () => true;
@@ -154,148 +156,157 @@ export class AllReferences extends IRoot
    */
   Update(sec)
   {
-    if (!this._root)
+    // BLUE_STATS_ZONE (AllReferences.cpp:27).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "AllReferences::Update");
+    try
     {
-      return true;
-    }
-
-    const startTime = BlueOS.monotonic();
-    const endTime = startTime + Math.fround(sec) * 1000;
-
-    if (this._stack.length === 0 && !this._cleaningReferences)
-    {
-      this._stack.push(this._root);
-    }
-
-    // Carbon's per-child lambda (AllReferences.cpp:61-121), made once per call rather than per object. `walk` is
-    // false for an array, which is not an object of the graph and is not pushed.
-    const reference = new AllReferencesReference();
-    let obj = null;
-    const onChild = (parent, child, entry, index, walk) =>
-    {
-      // child = child->GetRootObject(): the object itself here.
-      reference.parent = parent;
-      reference.generation = this._generation;
-      if (entry)
+      if (!this._root)
       {
-        reference.isAttribute = true;
-        reference.attr = entry;
-        reference.index = 0;
-      }
-      else
-      {
-        reference.isAttribute = false;
-        reference.attr = null;
-        reference.index = index;
+        return true;
       }
 
-      // m_references[child] default-constructs a missing record.
-      let refs = this._references.get(child);
-      if (refs === undefined)
+      const startTime = BlueOS.monotonic();
+      const endTime = startTime + Math.fround(sec) * 1000;
+
+      if (this._stack.length === 0 && !this._cleaningReferences)
       {
-        refs = new AllReferencesReferences();
-        this._references.set(child, refs);
+        this._stack.push(this._root);
       }
 
-      if (!refs.first.parent)
+      // Carbon's per-child lambda (AllReferences.cpp:61-121), made once per call rather than per object. `walk` is
+      // false for an array, which is not an object of the graph and is not pushed.
+      const reference = new AllReferencesReference();
+      let obj = null;
+      const onChild = (parent, child, entry, index, walk) =>
       {
-        // child->Lock() is not called: IRoot.Lock is not supported; this Map's key holds the child (head comment).
-        refs.first.Copy(reference);
-        refs.generation = this._generation;
-        if (walk && child !== this._root)
+        // child = child->GetRootObject(): the object itself here.
+        reference.parent = parent;
+        reference.generation = this._generation;
+        if (entry)
         {
-          this._stack.push(child);
+          reference.isAttribute = true;
+          reference.attr = entry;
+          reference.index = 0;
         }
-      }
-      else
-      {
-        if (refs.generation !== this._generation)
+        else
         {
+          reference.isAttribute = false;
+          reference.attr = null;
+          reference.index = index;
+        }
+
+        // m_references[child] default-constructs a missing record.
+        let refs = this._references.get(child);
+        if (refs === undefined)
+        {
+          refs = new AllReferencesReferences();
+          this._references.set(child, refs);
+        }
+
+        if (!refs.first.parent)
+        {
+          // child->Lock() is not called: IRoot.Lock is not supported; this Map's key holds the child (head comment).
+          refs.first.Copy(reference);
           refs.generation = this._generation;
           if (walk && child !== this._root)
           {
             this._stack.push(child);
           }
         }
-        if (refs.first.NotEquals(reference))
+        else
         {
-          const rest = refs.rest;
-          let found = 0;
-          while (found < rest.length && rest[found].NotEquals(reference)) found++;
-          if (found === rest.length)
+          if (refs.generation !== this._generation)
           {
-            rest.push(new AllReferencesReference().Copy(reference));
+            refs.generation = this._generation;
+            if (walk && child !== this._root)
+            {
+              this._stack.push(child);
+            }
+          }
+          if (refs.first.NotEquals(reference))
+          {
+            const rest = refs.rest;
+            let found = 0;
+            while (found < rest.length && rest[found].NotEquals(reference)) found++;
+            if (found === rest.length)
+            {
+              rest.push(new AllReferencesReference().Copy(reference));
+            }
+            else
+            {
+              rest[found].generation = this._generation;
+            }
           }
           else
           {
-            rest[found].generation = this._generation;
+            refs.first.generation = this._generation;
           }
         }
-        else
-        {
-          refs.first.generation = this._generation;
-        }
-      }
-    };
-    const onAttribute = (child, _type, entry) => onChild(obj, child, entry, 0, true);
-    const onItem = (child, index, entry, collection) =>
-    {
-      onChild(obj, collection, entry, 0, false);
-      onChild(collection, child, null, index, true);
-    };
+      };
+      const onAttribute = (child, _type, entry) => onChild(obj, child, entry, 0, true);
+      const onItem = (child, index, entry, collection) =>
+      {
+        onChild(obj, collection, entry, 0, false);
+        onChild(collection, child, null, index, true);
+      };
 
-    while (this._stack.length !== 0)
-    {
-      if (BlueOS.monotonic() > endTime)
+      while (this._stack.length !== 0)
+      {
+        if (BlueOS.monotonic() > endTime)
+        {
+          return false;
+        }
+        obj = this._stack.pop();
+
+        // Carbon quirk, reproduced (bug, AllReferences.cpp:52-58): the loop walks the parent classes (`other`) but
+        // reads the object's own class's `mInterfaceTable` every time, so the object is recorded under its own class's
+        // interfaces once per class in its exposure chain, and never under an interface only a parent maps.
+        const type = ClassInfo.exposeToBlue(obj.constructor);
+        for (let other = type; other; other = other.parentClassInfo)
+        {
+          for (const iid of type.interfaceTable)
+          {
+            let objects = this._newByType.get(iid);
+            if (objects === undefined)
+            {
+              objects = [];
+              this._newByType.set(iid, objects);
+            }
+            objects.push(obj);
+          }
+        }
+
+        BlueClasses.EnumerateChildren(obj, onAttribute, onItem, onItem, ACCEPT_EVERY_ROW);
+      }
+      obj = null;
+
+      if (!this._cleaningReferences)
+      {
+        const swap = this._newByType;
+        this._newByType = this._currentByType;
+        this._currentByType = swap;
+        for (const objects of this._newByType.values())
+        {
+          objects.length = 0;
+        }
+        this._clearReferencesIt = this._references.entries();
+        this._clearReferencesAt = this._clearReferencesIt.next();
+        this._cleaningReferences = true;
+      }
+
+      if (!this._CleanReferences(endTime))
       {
         return false;
       }
-      obj = this._stack.pop();
+      this._cleaningReferences = false;
+      ++this._generation;
 
-      // Carbon quirk, reproduced (bug, AllReferences.cpp:52-58): the loop walks the parent classes (`other`) but
-      // reads the object's own class's `mInterfaceTable` every time, so the object is recorded under its own class's
-      // interfaces once per class in its exposure chain, and never under an interface only a parent maps.
-      const type = ClassInfo.exposeToBlue(obj.constructor);
-      for (let other = type; other; other = other.parentClassInfo)
-      {
-        for (const iid of type.interfaceTable)
-        {
-          let objects = this._newByType.get(iid);
-          if (objects === undefined)
-          {
-            objects = [];
-            this._newByType.set(iid, objects);
-          }
-          objects.push(obj);
-        }
-      }
-
-      BlueClasses.EnumerateChildren(obj, onAttribute, onItem, onItem, ACCEPT_EVERY_ROW);
+      return true;
     }
-    obj = null;
-
-    if (!this._cleaningReferences)
+    finally
     {
-      const swap = this._newByType;
-      this._newByType = this._currentByType;
-      this._currentByType = swap;
-      for (const objects of this._newByType.values())
-      {
-        objects.length = 0;
-      }
-      this._clearReferencesIt = this._references.entries();
-      this._clearReferencesAt = this._clearReferencesIt.next();
-      this._cleaningReferences = true;
+      TelemetryZone.end(zone);
     }
-
-    if (!this._CleanReferences(endTime))
-    {
-      return false;
-    }
-    this._cleaningReferences = false;
-    ++this._generation;
-
-    return true;
   }
 
   /**
@@ -429,46 +440,55 @@ export class AllReferences extends IRoot
    */
   _CleanReferences(endTime)
   {
-    let count = 0;
-    while (!this._clearReferencesAt.done)
+    // BLUE_STATS_ZONE (AllReferences.cpp:143).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "AllReferences::CleanReferences");
+    try
     {
-      if (++count === 100)
+      let count = 0;
+      while (!this._clearReferencesAt.done)
       {
-        if (BlueOS.monotonic() > endTime)
+        if (++count === 100)
         {
-          return false;
+          if (BlueOS.monotonic() > endTime)
+          {
+            return false;
+          }
+          count = 0;
         }
-        count = 0;
-      }
-      const [ object, refs ] = this._clearReferencesAt.value;
-      const generation = this._generation;
+        const [ object, refs ] = this._clearReferencesAt.value;
+        const generation = this._generation;
 
-      // remove_if, in place.
-      const rest = refs.rest;
-      let kept = 0;
-      for (let i = 0; i < rest.length; i++)
-      {
-        if (rest[i].generation === generation) rest[kept++] = rest[i];
-      }
-      rest.length = kept;
+        // remove_if, in place.
+        const rest = refs.rest;
+        let kept = 0;
+        for (let i = 0; i < rest.length; i++)
+        {
+          if (rest[i].generation === generation) rest[kept++] = rest[i];
+        }
+        rest.length = kept;
 
-      if (refs.first.generation !== generation)
-      {
-        if (rest.length === 0)
+        if (refs.first.generation !== generation)
         {
-          this._references.delete(object);
-          this._clearReferencesAt = this._clearReferencesIt.next();
-          continue;
+          if (rest.length === 0)
+          {
+            this._references.delete(object);
+            this._clearReferencesAt = this._clearReferencesIt.next();
+            continue;
+          }
+          else
+          {
+            refs.first.Copy(rest[rest.length - 1]);
+            rest.pop();
+          }
         }
-        else
-        {
-          refs.first.Copy(rest[rest.length - 1]);
-          rest.pop();
-        }
+        this._clearReferencesAt = this._clearReferencesIt.next();
       }
-      this._clearReferencesAt = this._clearReferencesIt.next();
+      return true;
     }
-    return true;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

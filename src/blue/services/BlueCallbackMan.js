@@ -31,6 +31,8 @@ import { IBlueThreadMonitor } from "../interfaces/IBlueThreadMonitor.js";
 import { BeThreadMonitor, BlueThreadMonitor } from "./BlueThreadMonitor.js";
 import { ScopedThreadStatus } from "./ScopedThreadStatus.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "./BlueStatistics.js";
 
 /**
  * @typedef {object} BlueCallbackEntry
@@ -370,6 +372,8 @@ export class BlueCallbackMan extends IBlueCallbackMan
    */
   _AddHelper(callback, name, context, transfer, flags, id, completion)
   {
+    // BLUE_STATS_ZONE (CallbackMan.cpp:99).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueCallbackMan::Add");
     if (id) id.value = this._nextId;
 
     /** @type {BlueCallbackEntry} */
@@ -401,7 +405,14 @@ export class BlueCallbackMan extends IBlueCallbackMan
     this._nextId = (this._nextId + 1) >>> 0;
     ++this._size;
 
-    if (this._isRunningOwnThreads) this._Alarm();
+    if (this._isRunningOwnThreads)
+    {
+      // BLUE_STATS_ZONE (CallbackMan.cpp:143).
+      const telemetryZone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueCallbackMan::Add signal");
+      this._Alarm();
+      TelemetryZone.end(telemetryZone);
+    }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -417,33 +428,42 @@ export class BlueCallbackMan extends IBlueCallbackMan
    */
   Cancel(id)
   {
-    for (const td of this._threads)
+    // BLUE_STATS_ZONE (CallbackMan.cpp:153).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueCallbackMan::Cancel");
+    try
     {
-      if (id !== td.currentId) continue;
+      for (const td of this._threads)
+      {
+        if (id !== td.currentId) continue;
 
-      // Callback being canceled is already in progress - wait for it to finish
-      this._Report(id, null, "cancelling", {}, "Cancel waiting for callback to finish");
-      td.currentId = 0;
-      const pending = this._workerEntries.get(id);
-      if (pending)
-      {
-        td.worker.postMessage({ kind: "cancel", id });
-        pending.completion.reject(BlueCallbackMan._createCancelledError(id));
+        // Callback being canceled is already in progress - wait for it to finish
+        this._Report(id, null, "cancelling", {}, "Cancel waiting for callback to finish");
+        td.currentId = 0;
+        const pending = this._workerEntries.get(id);
+        if (pending)
+        {
+          td.worker.postMessage({ kind: "cancel", id });
+          pending.completion.reject(BlueCallbackMan._createCancelledError(id));
+        }
+        const local = this._localEntries.get(id);
+        if (local)
+        {
+          local.controller.abort();
+          local.completion.reject(BlueCallbackMan._createCancelledError(id));
+        }
+        return td.inProgress ? td.inProgress.then(() => {}, () => {}) : Promise.resolve();
       }
-      const local = this._localEntries.get(id);
-      if (local)
-      {
-        local.controller.abort();
-        local.completion.reject(BlueCallbackMan._createCancelledError(id));
-      }
-      return td.inProgress ? td.inProgress.then(() => {}, () => {}) : Promise.resolve();
+
+      const entry = this._RemoveFromQueue(this._urgentQueue, id)
+        || this._RemoveFromQueue(this._queue, id)
+        || this._RemoveFromQueue(this._fenceQueue, id);
+      if (entry && entry.completion) entry.completion.reject(BlueCallbackMan._createCancelledError(id));
+      return Promise.resolve();
     }
-
-    const entry = this._RemoveFromQueue(this._urgentQueue, id)
-      || this._RemoveFromQueue(this._queue, id)
-      || this._RemoveFromQueue(this._fenceQueue, id);
-    if (entry && entry.completion) entry.completion.reject(BlueCallbackMan._createCancelledError(id));
-    return Promise.resolve();
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -767,78 +787,87 @@ export class BlueCallbackMan extends IBlueCallbackMan
    */
   _UpdateThread(td)
   {
-    let entry = null;
-    let processedFenceEntry = false;
-
-    if (this._fenceQueue.length)
+    // BLUE_STATS_ZONE (CallbackMan.cpp:323).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueCallbackMan::UpdateThread");
+    try
     {
-      const fencedEntry = this._fenceQueue[0];
-      const maskBefore = fencedEntry.fenceMask;
-      fencedEntry.fenceMask &= ~(1 << td.threadIndex);
+      let entry = null;
+      let processedFenceEntry = false;
 
-      if (fencedEntry.fenceMask && !this._urgentQueue.length && !this._queue.length)
+      if (this._fenceQueue.length)
       {
-        for (let i = 0; i < this._threadCount; ++i)
+        const fencedEntry = this._fenceQueue[0];
+        const maskBefore = fencedEntry.fenceMask;
+        fencedEntry.fenceMask &= ~(1 << td.threadIndex);
+
+        if (fencedEntry.fenceMask && !this._urgentQueue.length && !this._queue.length)
         {
-          const otherThreadData = this._threads[i];
-          if (otherThreadData !== td && otherThreadData.currentId === 0) fencedEntry.fenceMask &= ~(1 << i);
+          for (let i = 0; i < this._threadCount; ++i)
+          {
+            const otherThreadData = this._threads[i];
+            if (otherThreadData !== td && otherThreadData.currentId === 0) fencedEntry.fenceMask &= ~(1 << i);
+          }
+        }
+
+        this._Report(fencedEntry.id, fencedEntry, "front", { maskBefore, mask: fencedEntry.fenceMask },
+          "Front of fenced queue - %x - %x", maskBefore, fencedEntry.fenceMask);
+
+        // A surplus slot left by a lowered thread count has no fence bit; the fence waits for it too.
+        if (fencedEntry.fenceMask === 0 && !this._threads.some(other => other.threadIndex >= this._threadCount && other.inProgress !== null))
+        {
+          entry = this._fenceQueue.shift();
+          processedFenceEntry = true;
         }
       }
 
-      this._Report(fencedEntry.id, fencedEntry, "front", { maskBefore, mask: fencedEntry.fenceMask },
-        "Front of fenced queue - %x - %x", maskBefore, fencedEntry.fenceMask);
-
-      // A surplus slot left by a lowered thread count has no fence bit; the fence waits for it too.
-      if (fencedEntry.fenceMask === 0 && !this._threads.some(other => other.threadIndex >= this._threadCount && other.inProgress !== null))
+      // Note that size of queue is not decreased until after processing callback.
+      let kind = "fenced";
+      if (!entry)
       {
-        entry = this._fenceQueue.shift();
-        processedFenceEntry = true;
+        entry = this._ExtractFromQueue(this._urgentQueue, td.threadIndex);
+        kind = "urgent";
       }
-    }
+      if (!entry)
+      {
+        entry = this._ExtractFromQueue(this._queue, td.threadIndex);
+        kind = "regular";
+      }
 
-    // Note that size of queue is not decreased until after processing callback.
-    let kind = "fenced";
-    if (!entry)
-    {
-      entry = this._ExtractFromQueue(this._urgentQueue, td.threadIndex);
-      kind = "urgent";
-    }
-    if (!entry)
-    {
-      entry = this._ExtractFromQueue(this._queue, td.threadIndex);
-      kind = "regular";
-    }
+      if (!entry)
+      {
+        if (processedFenceEntry) this._Alarm();
+        return false;
+      }
 
-    if (!entry)
-    {
-      if (processedFenceEntry) this._Alarm();
-      return false;
-    }
+      td.currentId = entry.id;
+      const started = BlueOS.monotonic();
+      const threadName = this._isRunningOwnThreads ? td.name : BlueThreadMonitor.MAIN_THREAD;
+      this._Report(entry.id, entry, "started",
+        { kind, thread: threadName, waited: Number(BlueCallbackMan._timestampTicks() - entry.timeStamp) / 1e9 },
+        "Processing %s entry %d on thread %d", kind, entry.id, td.threadIndex);
 
-    td.currentId = entry.id;
-    const started = BlueOS.monotonic();
-    const threadName = this._isRunningOwnThreads ? td.name : BlueThreadMonitor.MAIN_THREAD;
-    this._Report(entry.id, entry, "started",
-      { kind, thread: threadName, waited: Number(BlueCallbackMan._timestampTicks() - entry.timeStamp) / 1e9 },
-      "Processing %s entry %d on thread %d", kind, entry.id, td.threadIndex);
-
-    // The thread works for the entry (CallbackMan.cpp:322, ScopedThreadStatus).
-    // A worker's entry runs until its answer arrives, so its status is
-    // reported for it by name and restored in `finish`; an Update entry marks
-    // this thread for the synchronous part, as Carbon's scope does.
-    if (this._isRunningOwnThreads)
-    {
-      const previousStatus = BeThreadMonitor.SetThreadStatus__Thread(td.name, IBlueThreadMonitor.BTS_WORKING);
-      return this._ProcessEntry(td, entry, processedFenceEntry, td.name, previousStatus, started, threadName);
-    }
-    const threadStatus = new ScopedThreadStatus(IBlueThreadMonitor.BTS_WORKING);
-    try
-    {
-      return this._ProcessEntry(td, entry, processedFenceEntry, null, 0, started, threadName);
+      // The thread works for the entry (CallbackMan.cpp:322, ScopedThreadStatus).
+      // A worker's entry runs until its answer arrives, so its status is
+      // reported for it by name and restored in `finish`; an Update entry marks
+      // this thread for the synchronous part, as Carbon's scope does.
+      if (this._isRunningOwnThreads)
+      {
+        const previousStatus = BeThreadMonitor.SetThreadStatus__Thread(td.name, IBlueThreadMonitor.BTS_WORKING);
+        return this._ProcessEntry(td, entry, processedFenceEntry, td.name, previousStatus, started, threadName);
+      }
+      const threadStatus = new ScopedThreadStatus(IBlueThreadMonitor.BTS_WORKING);
+      try
+      {
+        return this._ProcessEntry(td, entry, processedFenceEntry, null, 0, started, threadName);
+      }
+      finally
+      {
+        threadStatus.Destruct();
+      }
     }
     finally
     {
-      threadStatus.Destruct();
+      TelemetryZone.end(zone);
     }
   }
 

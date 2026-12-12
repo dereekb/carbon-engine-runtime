@@ -38,6 +38,8 @@ import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../global/statistics/CcpStatisticsStopwatch.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../services/BlueStatistics.js";
 
 // RemoteFileCache.cpp:18-23: the remote file cache's statistics.
 const remoteFileCacheGetStream = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/GetStreamFromPath", false, CcpStatisticsType_t.CST_TIME, "Total time spent in RemoteFileCache::GetStreamFromPathW");
@@ -508,16 +510,25 @@ export class RemoteFileCache extends IRoot
    */
   async _CreateFileStreamForCachedFile(cachedName, checksum)
   {
-    const result = await this._localFileSystem.GetStreamFromPath(cachedName, { form: BlueResFileSystemForm.BYTES, signal: null });
-    if (result === null) return null;
-    const bytes = result.data;
-    if (checksum !== "" && this._Md5(bytes) !== checksum)
+    // BLUE_STATS_ZONE (RemoteFileCache.cpp:256).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "RemoteFileCache::CreateFileStreamForCachedFile");
+    try
     {
-      remoteFileCacheCorruptFiles.Inc();
-      throw new Error("File is corrupt");
+      const result = await this._localFileSystem.GetStreamFromPath(cachedName, { form: BlueResFileSystemForm.BYTES, signal: null });
+      if (result === null) return null;
+      const bytes = result.data;
+      if (checksum !== "" && this._Md5(bytes) !== checksum)
+      {
+        remoteFileCacheCorruptFiles.Inc();
+        throw new Error("File is corrupt");
+      }
+      ++this.filesUsedFromCache;
+      return bytes;
     }
-    ++this.filesUsedFromCache;
-    return bytes;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -609,11 +620,20 @@ export class RemoteFileCache extends IRoot
    */
   async _CacheContentsOfRemoteStream(bytes, cachedName, _resPath)
   {
-    if (this._localFileSystem.FileExists(cachedName)) return;
-    if (await this._localFileSystem.WriteFile(cachedName, bytes))
+    // BLUE_STATS_ZONE (RemoteFileCache.cpp:506).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "RemoteFileCache::CacheContentsOfRemoteStream");
+    try
     {
-      ++this.filesCached;
-      this.bytesCached += bytes.byteLength;
+      if (this._localFileSystem.FileExists(cachedName)) return;
+      if (await this._localFileSystem.WriteFile(cachedName, bytes))
+      {
+        ++this.filesCached;
+        this.bytesCached += bytes.byteLength;
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
