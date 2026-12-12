@@ -79,7 +79,7 @@ test("GetEntries keeps a row carrying any of the edit flags; every bit is no fla
   assert.deepEqual(info.GetEntries(EDITFLAGS.PERSIST, CJS), []);
 });
 
-test("GetEntries and GetEntry pick from one list of every row, kept until a definition", () =>
+test("GetEntries and GetEntry pick from one list of every row, kept until a built record changes", () =>
 {
   class GetEntriesCached { value = 0; }
   meta.decorateField(GetEntriesCached, "value", type.int32);
@@ -99,12 +99,13 @@ test("GetEntries and GetEntry pick from one list of every row, kept until a defi
 
   class GetEntriesOther {}
   meta.define(GetEntriesOther, { name: "GetEntriesOther" });
-  assert.equal(info._rows, null, "any class's definition drops it, as the class may be a parent");
-  assert.notEqual(info.GetEntries(EDITFLAGS.PERSIST), persisted, "and the answers made from it");
+  assert.equal(info.GetEntries(EDITFLAGS.PERSIST), persisted, "a class defined before its first build changes no built record's answers");
+  assert.equal(info._rows, rows, "nor its rows");
   assert.equal(info.GetEntry("value", EDITFLAGS.PERSIST).key, "value");
 
   ClassInfo.setData(GetEntriesCached, {});
-  assert.equal(info._rows, null, "its own definition drops it");
+  assert.notEqual(info.GetEntries(EDITFLAGS.PERSIST), persisted, "its own change makes its answers again on the next read");
+  assert.notEqual(info._rows, rows, "and its rows");
   assert.equal(info.GetEntry("value", EDITFLAGS.PERSIST).key, "value");
 });
 
@@ -253,4 +254,27 @@ test("GetAllObjectMembers keeps nonpersistent properties, in walk order, with th
     "ObjectPropertiesChild.pair", "ObjectPropertiesChild.pair", "ObjectPropertiesChild.shadowed",
     "ObjectPropertiesBase.kept", "ObjectPropertiesBase.inherited"
   ]);
+});
+
+test("a record makes its rows again on its next read after a built record changes; a new class changes none", () =>
+{
+  class CacheParent { first = null; }
+  meta.decorateField(CacheParent, "first", type.object.ref("CjsCacheParent"));
+  meta.define(CacheParent, { name: "CjsCacheParent", members: [ [ be.ATTR, "first", 3 ] ] });
+  class CacheChild extends CacheParent {}
+  meta.define(CacheChild, { name: "CjsCacheChild", chainTo: CacheParent });
+  const child = ClassInfo.exposeToBlue(CacheChild);
+  assert.deepEqual(child.GetEntries().map(row => row.key), [ "first" ]);
+  assert.equal(child.GetEntry("first").key, "first");
+
+  const revision = ClassInfo._revision;
+  class CacheLater {}
+  meta.define({ name: "CjsCacheLater" })(CacheLater);
+  assert.equal(ClassInfo._revision, revision, "a class defined before its first build changes no built record");
+  assert.deepEqual(child.GetEntries().map(row => row.key), [ "first" ]);
+
+  ClassInfo.setData(CacheParent, { memberTable: [] });
+  assert.equal(ClassInfo._revision, revision + 1, "a built record's change moves the revision");
+  assert.deepEqual(child.GetEntries().map(row => row.key), [], "the subclass makes its rows again on its next read");
+  assert.equal(child.GetEntry("first"), null);
 });

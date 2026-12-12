@@ -555,7 +555,7 @@ test("merge refuses plans that read different rows, so no plan's visit sees what
 
 for (const refreshSharedPlan of [ false, true ])
 {
-  test(`a paused walk refuses changed definitions (shared plan refreshed: ${refreshSharedPlan})`, () =>
+  test(`a paused walk starts its pass again on changed definitions (shared plan refreshed: ${refreshSharedPlan})`, () =>
   {
     class RevisionNode extends ICjsGraphRoot { child = null; }
     const name = "CjsTravPausedRevision" + refreshSharedPlan;
@@ -585,18 +585,9 @@ for (const refreshSharedPlan of [ false, true ])
         assert.equal(other.count, 1);
       }
       seen.length = 0;
-      assert.throws(() => walk.Run(), /class definitions changed; restart the walk/);
-      assert.deepEqual(seen, [], "no child is visited through obsolete rows");
-      assert.equal(walk.count, 1);
-      assert.equal(walk._stack.length, 0);
-      assert.equal(walk._seen.size, 0);
-      assert.equal(walk._visits.length, 0);
-      assert.equal(walk._plan, null);
-      assert.equal(walk._parts, null);
-      assert.equal(walk._root, null);
-      walk.Start(root, plan);
       assert.equal(walk.Run(), true);
-      assert.deepEqual(seen, [ root ], "a fresh start uses the current definition");
+      assert.deepEqual(seen, [ root ], "the pass starts again from its root, and no child is visited through obsolete rows");
+      assert.equal(walk._stack.length, 0);
     }
     finally
     {

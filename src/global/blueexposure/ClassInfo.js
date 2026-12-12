@@ -346,8 +346,8 @@ export class ClassInfo
 
   /**
    * Ours: every row of the class's chain in walk order, unfiltered, which `GetEntries` and `GetEntry` pick from.
-   * Made by `ClassInfo._buildRows` on the first ask, null until then and again after any class's definition
-   * (`ClassInfo._dropCaches`), which may be one in its chain.
+   * Made by `ClassInfo._buildRows` on the first ask, and made again on the first ask after `ClassInfo._revision` has
+   * moved (`_GetRows`); null until then.
    *
    * Carbon walks its member tables on each iteration.
    *
@@ -356,8 +356,15 @@ export class ClassInfo
   _rows = null;
 
   /**
+   * Ours: the `ClassInfo._revision` `_rows` and `_entryLists` were made under.
+   *
+   * @type {number}
+   */
+  _rowsRevision = -1;
+
+  /**
    * Ours: `GetEntries`' answers, each made from `_rows` on the first ask of its (editFlags, rowMask), by the number
-   * `editFlags * 8 + rowMask` (`rowMask` holds three bits), and emptied with `_rows`.
+   * `editFlags * 8 + rowMask` (`rowMask` holds three bits), and emptied when `_rows` is made again.
    *
    * Carbon walks its member tables on each iteration.
    *
@@ -424,11 +431,11 @@ export class ClassInfo
    */
   GetEntries(editFlags = ClassInfo.allEditFlags, rowMask = ClassInfo.RowMask.BLUE)
   {
+    const all = this._GetRows();
     const cacheKey = editFlags * 8 + rowMask;
     let rows = this._entryLists.get(cacheKey);
     if (rows !== undefined) return rows;
 
-    const all = this._rows ?? ClassInfo._buildRows(this);
     const testFlags = (editFlags & ClassInfo.allEditFlags) !== ClassInfo.allEditFlags;
     rows = [];
     for (const row of all)
@@ -442,8 +449,24 @@ export class ClassInfo
   }
 
   /**
+   * Ours: `_rows`, made again with `_entryLists` emptied when `ClassInfo._revision` has moved since they were made.
+   *
+   * @returns {import("./VarEntry.js").VarEntry[]} The rows.
+   */
+  _GetRows()
+  {
+    if (this._rowsRevision !== ClassInfo._revision)
+    {
+      this._entryLists.clear();
+      ClassInfo._buildRows(this);
+    }
+    return this._rows;
+  }
+
+  /**
    * Ours: fills `_rows`, every row of the class's chain in walk order: the class's own table, then each parent's along
-   * `parentClassInfo`, each in declaration order (`ClassInfoCompile.ownMembers`). Nothing is left out.
+   * `parentClassInfo`, each in declaration order (`ClassInfoCompile.ownMembers`), under the current `ClassInfo._revision`.
+   * Nothing is left out.
    *
    * @param {ClassInfo} ci The class information.
    * @returns {import("./VarEntry.js").VarEntry[]} The rows.
@@ -455,6 +478,7 @@ export class ClassInfo
     // A parent redefined since this class was built is built again here; this class's own build does not reach it.
     for (const owner of ci.compiled.chain) for (const row of ClassInfo.ready(owner).compiled.ownMembers) rows.push(row);
     ci._rows = rows;
+    ci._rowsRevision = ClassInfo._revision;
     return rows;
   }
 
@@ -492,7 +516,7 @@ export class ClassInfo
    */
   GetEntry(name, editFlags = ClassInfo.allEditFlags, rowMask = ClassInfo.RowMask.BLUE)
   {
-    const all = this._rows ?? ClassInfo._buildRows(this);
+    const all = this._GetRows();
     const testFlags = (editFlags & ClassInfo.allEditFlags) !== ClassInfo.allEditFlags;
     for (const row of all)
     {
@@ -527,8 +551,15 @@ export class ClassInfo
   static _byName = new Map();
 
   /**
-   * Counts definitions (`define`, `setData`), for the graph: a walk or selection that started before one is rebuilt or
-   * refused.
+   * Counts changes to built records (`define` or `setData` of a record already built), for the graph: a walk or
+   * selection that started before one is rebuilt. A record defined before its first build does not move it: no record's
+   * rows hold a record that has never been built (`_buildRows` builds each one it reads), and the registry's revision
+   * tells a plan that a class was added.
+   *
+   * One count for every record: a change to one built record makes every record make its rows again on its next read
+   * (`_GetRows`), with no walk of the chains that hold it. That is enough while no production path changes a built
+   * record: a second define throws (define.js `openClassInfo`) and nothing in the source calls `setData`; tests do. If
+   * built records come to change in production, count the change on the changed record and its chain instead.
    *
    * Carbon builds its tables once.
    *
@@ -690,31 +721,14 @@ export class ClassInfo
   {
     const info = this.getData(type);
     if (info === null) throw new TypeError("ClassInfo.setData requires an existing class definition.");
+    const built = !this.unbuilt.has(info);
     if (Object.hasOwn(data, "classId") || Object.hasOwn(data, "ctor") || Object.hasOwn(data, "iid"))
       throw new TypeError("ClassInfo identity is established by its constructor.");
     Object.assign(info, data);
     if ("interfaceTable" in data) info.exposed = true;
-    ClassInfo._dropCaches();
     this.unbuilt.add(info);
-    this._revision++;
+    if (built) this._revision++;
     return info;
-  }
-
-  /**
-   * Ours: drops every record's row caches (`_rows`, `_entryLists`), for a definition: a class's lists hold its
-   * parents' rows, so a parent's definition changes them too. Definitions are rare.
-   *
-   * Carbon builds its tables once.
-   *
-   * @returns {void}
-   */
-  static _dropCaches()
-  {
-    for (const info of ClassInfo._byType.values())
-    {
-      info._rows = null;
-      info._entryLists.clear();
-    }
   }
 
   /**
@@ -797,8 +811,6 @@ export class ClassInfo
     const compiled = ClassInfoCompile.compile(info);
     ClassInfo._rejectInvalidBinaryRows(info, compiled);
     info.compiled = compiled;
-    info._rows = null;
-    info._entryLists.clear();
     this.unbuilt.delete(info);
     building.delete(info);
   }
@@ -950,6 +962,7 @@ export class ClassInfo
   static define(Constructor, bag, input)
   {
     const ci = ClassInfo.getData(Constructor);
+    const built = !ClassInfo.unbuilt.has(ci);
     ClassInfo._checkRelations(ci, bag);
     ci.exposed = true;
     ci.interface = bag.interface === true;
@@ -1044,10 +1057,9 @@ export class ClassInfo
       if (members[key].ui !== undefined && !ci.memberTable.some(row => row.key === key)) throw new TypeError(`${ci.classId}.${key}: meta.ui on a field with no row; expose it, or drop the bag.`);
     ClassInfoUI.setData(Constructor, { members: ui });
 
-    ClassInfo._dropCaches();
     ci.rtti = null;
     ClassInfo.unbuilt.add(ci);
-    ClassInfo._revision++;
+    if (built) ClassInfo._revision++;
     return ci;
   }
 

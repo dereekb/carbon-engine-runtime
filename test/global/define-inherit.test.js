@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { meta, be } from "#schema";
 import { blue } from "../../npm/dist/blue/index.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getClassRegistrationRevision } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
@@ -36,12 +36,13 @@ test("casting during a walk preserves its revision, but a definition invalidates
   class Other {}
   meta.define({ name: "LiveCastTraversalRoot" })(Root);
   meta.define({ name: "LiveCastTraversalParent", inherit: [ First ] })(Parent);
-  const child = new Child(), root = new Root(), revision = ClassInfo._revision;
+  const child = new Child(), root = new Root(), revision = ClassInfo._revision, registrations = getClassRegistrationRevision();
   assert.equal(blue.traversal.Traverse(root, () => { assert.equal(BeClasses.DynamicCast(child, First), child); }), 1);
   assert.equal(ClassInfo._revision, revision);
   assert.equal(ClassInfo.getData(Child), null, "a lookup never makes a record for the undeclared subclass");
   meta.define({ name: "LiveCastTraversalOther" })(Other);
-  assert.ok(ClassInfo._revision > revision);
+  assert.equal(ClassInfo._revision, revision, "a new class changes no built record");
+  assert.ok(getClassRegistrationRevision() > registrations, "its registration moves the registry's revision, which plans read");
 });
 
 class Contract
