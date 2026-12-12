@@ -13,6 +13,8 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { BuildFromGrannyVertexDecl, CarbonUsageFromChannel, CarbonUsageFromCmf } from "../../core/vertex/vertexUsage.js";
 import { Tr2VertexUsageCode } from "../../core/vertex/usageCode.js";
 import { Tr2VertexDefinition } from "../../core/vertex/Tr2VertexDefinition/Tr2VertexDefinition.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /**
  * One particle element's source in the geometry: Carbon's DeclarationMapping
@@ -141,48 +143,56 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    */
   DoSpawn()
   {
-    const system = this.particleSystem;
-    const geometry = this.geometryResource;
-    if (!system || !system.IsValid() || !geometry || !geometry.IsGood() || !Tr2Renderer.IsResourceCreationAllowed())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2StaticEmitter::DoSpawn");
+    try
     {
-      return;
-    }
-
-    this.hasSpawnedParticles = true;
-
-    // Carbon's Granny branch counts and indexes the file's meshes (TriGrannyRes, cpp:229-237).
-    const grannyMeshes = geometry.IsUsingCMF() ? null : geometry.GetGrannyInfo().Meshes;
-    if (this.meshIndex >= (grannyMeshes ? grannyMeshes.length : geometry.GetMeshCount()))
-    {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Invalid mesh index for Tr2StaticEmitter with geometry path %s", this.geometryResourcePath);
-      return;
-    }
-
-    const mesh = grannyMeshes
-      ? Tr2StaticEmitter.DecodeGrannyMesh(grannyMeshes[this.meshIndex], this.geometryResourcePath)
-      : geometry.GetCMFData().meshes[this.meshIndex];
-    if (!mesh) return;
-    const mappings = Tr2StaticEmitter.CreateDeclarationMap(mesh, system.GetElementDeclaration(), this.geometryResourcePath);
-    if (!mappings) return;
-
-    system.ClearParticles();
-
-    const vertexCount = Tr2StaticEmitter.GetVertexCount(mesh);
-    const particle = [];
-    for (let vertex = 0; vertex < vertexCount; vertex++)
-    {
-      if (!system.InsertParticle(particle)) continue;
-      for (const mapping of mappings)
+      const system = this.particleSystem;
+      const geometry = this.geometryResource;
+      if (!system || !system.IsValid() || !geometry || !geometry.IsGood() || !Tr2Renderer.IsResourceCreationAllowed())
       {
-        const target = particle[mapping.buffer];
-        const available = mapping.isEmpty ? 0 : Math.min(mapping.length, mapping.components);
-        const start = vertex * mapping.components;
-        for (let i = 0; i < mapping.length; i++)
-        {
-          target[mapping.offset + i] = i < available ? mapping.channel[start + i] : 0;
-        }
+        return;
       }
-      system.DoneInsertingParticle();
+
+      this.hasSpawnedParticles = true;
+
+      // Carbon's Granny branch counts and indexes the file's meshes (TriGrannyRes, cpp:229-237).
+      const grannyMeshes = geometry.IsUsingCMF() ? null : geometry.GetGrannyInfo().Meshes;
+      if (this.meshIndex >= (grannyMeshes ? grannyMeshes.length : geometry.GetMeshCount()))
+      {
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Invalid mesh index for Tr2StaticEmitter with geometry path %s", this.geometryResourcePath);
+        return;
+      }
+
+      const mesh = grannyMeshes
+        ? Tr2StaticEmitter.DecodeGrannyMesh(grannyMeshes[this.meshIndex], this.geometryResourcePath)
+        : geometry.GetCMFData().meshes[this.meshIndex];
+      if (!mesh) return;
+      const mappings = Tr2StaticEmitter.CreateDeclarationMap(mesh, system.GetElementDeclaration(), this.geometryResourcePath);
+      if (!mappings) return;
+
+      system.ClearParticles();
+
+      const vertexCount = Tr2StaticEmitter.GetVertexCount(mesh);
+      const particle = [];
+      for (let vertex = 0; vertex < vertexCount; vertex++)
+      {
+        if (!system.InsertParticle(particle)) continue;
+        for (const mapping of mappings)
+        {
+          const target = particle[mapping.buffer];
+          const available = mapping.isEmpty ? 0 : Math.min(mapping.length, mapping.components);
+          const start = vertex * mapping.components;
+          for (let i = 0; i < mapping.length; i++)
+          {
+            target[mapping.offset + i] = i < available ? mapping.channel[start + i] : 0;
+          }
+        }
+        system.DoneInsertingParticle();
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 

@@ -13,6 +13,8 @@ import { CjsVtaFormat } from "../../../resource/formats/vta/CjsVtaFormat.js";
 import { Tr2SubresourceData } from "../../../trinityal/Tr2HalHelperStructures/Tr2SubresourceData.js";
 import { Tr2TextureSubresource } from "../../../trinityal/Tr2HalHelperStructures/Tr2TextureSubresource.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /** Advances a multi-channel texture flipbook, tracking frame and restart state per channel. */
 @be.define({
@@ -210,20 +212,28 @@ export class Tr2TextureAnimation extends IInitialize
       this.time = Math.fround(this.time + Math.fround(Math.fround(dt) * Math.fround(this.fps)));
       if (this.time > 1 && state.bitmapsReady)
       {
-        this.frame++;
-        if (this.frame >= state.frameData.frameCount)
+        const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TextureAnimation::AdvanceTime");
+        try
         {
-          if (!this.looped)
+          this.frame++;
+          if (this.frame >= state.frameData.frameCount)
           {
-            this.frame--;
-            this.time = 1;
-            return;
+            if (!this.looped)
+            {
+              this.frame--;
+              this.time = 1;
+              return;
+            }
+            this.frame = 0;
           }
-          this.frame = 0;
+          this.time %= 1;
+          this.UpdateGrids();
+          this._queue(Tr2TextureAnimation.decodeNextFrame);
         }
-        this.time %= 1;
-        this.UpdateGrids();
-        this._queue(Tr2TextureAnimation.decodeNextFrame);
+        finally
+        {
+          TelemetryZone.end(zone);
+        }
       }
     }
   }
@@ -241,6 +251,7 @@ export class Tr2TextureAnimation extends IInitialize
     const context = Tr2RenderContext_GetMainThreadRenderContext();
     for (let i = 0; i < this._grids.length; i++)
     {
+      const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateSubresource");
       const grid = this._asyncState.frameData.grids[i];
       const texture = this._grids[i].frame;
       if (texture)
@@ -248,6 +259,7 @@ export class Tr2TextureAnimation extends IInitialize
         const pitch = grid.width * GetBytesPerPixel(this._gridPixelFormat(grid));
         texture.UpdateSubresource(Tr2TextureSubresource.create__MipLevel(0), grid.frames[0], pitch, pitch * grid.height, context);
       }
+      TelemetryZone.end(zone);
     }
   }
 

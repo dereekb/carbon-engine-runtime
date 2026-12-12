@@ -12,6 +12,8 @@ import { ITriDuration } from "./ITriDuration.js";
 import { ITr2ValueBinding } from "./ITr2ValueBinding.js";
 import { Tr2CurveSetRange } from "./Tr2CurveSetRange.js";
 import { TriCurveSetTime } from "./TriCurveSetTime.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /**
  * Playable group of curves and value bindings sharing one scaled playhead,
@@ -191,6 +193,7 @@ export class TriCurveSet extends IInitialize
    */
   Update(time)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriCurveSet::Update");
     if (this.driver)
     {
       time = this.driver.GetCurveSetTime(time);
@@ -223,6 +226,7 @@ export class TriCurveSet extends IInitialize
       this.isPlaying = false;
       this._stopOnNextFrame = false;
     }
+    TelemetryZone.end(zone);
   }
 
   /**

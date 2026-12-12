@@ -25,6 +25,8 @@ import { Tr2PickType, TR2_PICK_TYPE_DEFAULT } from "#consts/graphics/tr2PickType
 import { ITr2Renderable } from "../ITr2Renderable.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 const LINE_STRIDE = 80;
@@ -673,125 +675,133 @@ export class Tr2CurveLineSet extends ITr2Renderable
 
   FillVertexBuffer()
   {
-    this.currentSubmittedLineCount = 0;
-    vec4.set(this.boundingSphere, 0, 0, 0, 0);
-    this.minBounds.fill(FLOAT_MAX);
-    this.maxBounds.fill(-FLOAT_MAX);
-    this.boundsDirty = true;
-    if (!this.lines.length) return true;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2CurveLineSet::FillVertexBuffer");
+    try
+    {
+      this.currentSubmittedLineCount = 0;
+      vec4.set(this.boundingSphere, 0, 0, 0, 0);
+      this.minBounds.fill(FLOAT_MAX);
+      this.maxBounds.fill(-FLOAT_MAX);
+      this.boundsDirty = true;
+      if (!this.lines.length) return true;
 
-    const context = Tr2RenderContext_GetMainThreadRenderContext();
-    const count = this.GetNumOfLines();
-    if (!this._vertexBuffer.IsValid() || count > this._vertexBufferSize)
-    {
-      const result = this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(
-        LINE_STRIDE, count * 6, Tr2GpuUsage.VERTEX_BUFFER,
-        this.dynamic ? Tr2CpuUsage.WRITE_OFTEN : Tr2CpuUsage.WRITE
-      ), null, context);
-      if (Failed(result)) return false;
-      this._vertexBufferSize = count;
-    }
-    const byteSize = this._vertexBufferSize * 6 * LINE_STRIDE;
-    if (!this._vertexBytes || this._vertexBytes.length !== byteSize)
-    {
-      this._vertexBytes = new Uint8Array(byteSize); // alloc: retained staging capacity, resized only with the owned buffer
-      this._vertexView = new DataView(this._vertexBytes.buffer);
-    }
-    const buffer = this._vertexView;
-    const { vec3_0, vec3_1, vec3_2, vec3_3, vec3_4, vec3_5, vec3_6, vec4_0, vec4_1 } = Tr2CurveLineSet.scratch;
-    const segmentPoints = Tr2CurveLineSet._segmentPoints;
-    const absolutePoints = Tr2CurveLineSet._absolutePoints;
-    const types = Tr2CurveLineSet.LineType;
-    for (let id = 0; id < this.lines.length; id++)
-    {
-      const line = this.lines[id], segments = line.numOfSegments;
-      let offset = this.currentSubmittedLineCount * 6 * LINE_STRIDE;
-      if (line.type === types.LINETYPE_STRAIGHT)
+      const context = Tr2RenderContext_GetMainThreadRenderContext();
+      const count = this.GetNumOfLines();
+      if (!this._vertexBuffer.IsValid() || count > this._vertexBufferSize)
       {
-        vec3.scale(vec3_3, line.position1, 2);
-        vec3.subtract(vec3_3, vec3_3, line.position2);
-        vec3.scale(vec3_6, line.position2, 2);
-        vec3.subtract(vec3_6, vec3_6, line.position1);
-        this.WriteLineVerticesToBuffer(line.position1, line.color1, 0, line.position2,
-          line.color2, 1, vec3_3, vec3_6, id, buffer, offset);
-        includePoint(this.boundingSphere, line.position1);
-        includePoint(this.boundingSphere, line.position2);
-        includeBox(this.minBounds, this.maxBounds, line.position1);
-        includeBox(this.minBounds, this.maxBounds, line.position2);
-        this.currentSubmittedLineCount++;
+        const result = this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(
+          LINE_STRIDE, count * 6, Tr2GpuUsage.VERTEX_BUFFER,
+          this.dynamic ? Tr2CpuUsage.WRITE_OFTEN : Tr2CpuUsage.WRITE
+        ), null, context);
+        if (Failed(result)) return false;
+        this._vertexBufferSize = count;
       }
-      else if (line.type === types.LINETYPE_CURVED || line.type === types.LINETYPE_SPHERED)
+      const byteSize = this._vertexBufferSize * 6 * LINE_STRIDE;
+      if (!this._vertexBytes || this._vertexBytes.length !== byteSize)
       {
-        const curved = line.type === types.LINETYPE_CURVED;
-        let angle = 0;
-        if (curved)
+        this._vertexBytes = new Uint8Array(byteSize); // alloc: retained staging capacity, resized only with the owned buffer
+        this._vertexView = new DataView(this._vertexBytes.buffer);
+      }
+      const buffer = this._vertexView;
+      const { vec3_0, vec3_1, vec3_2, vec3_3, vec3_4, vec3_5, vec3_6, vec4_0, vec4_1 } = Tr2CurveLineSet.scratch;
+      const segmentPoints = Tr2CurveLineSet._segmentPoints;
+      const absolutePoints = Tr2CurveLineSet._absolutePoints;
+      const types = Tr2CurveLineSet.LineType;
+      for (let id = 0; id < this.lines.length; id++)
+      {
+        const line = this.lines[id], segments = line.numOfSegments;
+        let offset = this.currentSubmittedLineCount * 6 * LINE_STRIDE;
+        if (line.type === types.LINETYPE_STRAIGHT)
         {
-          vec3.subtract(vec3_1, line.intermediatePosition, line.position1);
-          vec3.subtract(vec3_2, line.position2, line.intermediatePosition);
-          hermite(vec3_3, line.position1, vec3_1, line.position2, vec3_2, -1 / segments);
-          vec3.copy(vec3_4, line.position1);
-          hermite(vec3_5, line.position1, vec3_1, line.position2, vec3_2, 1 / segments);
+          vec3.scale(vec3_3, line.position1, 2);
+          vec3.subtract(vec3_3, vec3_3, line.position2);
+          vec3.scale(vec3_6, line.position2, 2);
+          vec3.subtract(vec3_6, vec3_6, line.position1);
+          this.WriteLineVerticesToBuffer(line.position1, line.color1, 0, line.position2,
+            line.color2, 1, vec3_3, vec3_6, id, buffer, offset);
+          includePoint(this.boundingSphere, line.position1);
+          includePoint(this.boundingSphere, line.position2);
+          includeBox(this.minBounds, this.maxBounds, line.position1);
+          includeBox(this.minBounds, this.maxBounds, line.position2);
+          this.currentSubmittedLineCount++;
         }
-        else
+        else if (line.type === types.LINETYPE_CURVED || line.type === types.LINETYPE_SPHERED)
         {
-          vec3.subtract(vec3_4, line.position1, line.intermediatePosition);
-          vec3.subtract(vec3_5, line.position2, line.intermediatePosition);
-          vec3.cross(vec3_0, vec3_4, vec3_5);
-          vec3.normalize(vec3_1, vec3_4);
-          vec3.normalize(vec3_2, vec3_5);
-          angle = Math.acos(vec3.dot(vec3_1, vec3_2)) / segments;
-          rotateAroundAxis(vec3_3, vec3_4, vec3_0, -angle);
-          rotateAroundAxis(vec3_5, vec3_4, vec3_0, angle);
-        }
-        vec4.copy(vec4_0, line.color1);
-        for (let segment = 0; segment < segments; segment++)
-        {
-          const fraction = (segment + 1) / segments;
-          if (curved) hermite(vec3_6, line.position1, vec3_1, line.position2, vec3_2, (segment + 2) / segments);
-          else rotateAroundAxis(vec3_6, vec3_5, vec3_0, angle);
-          vec4.lerp(vec4_1, line.color1, line.color2, fraction);
-          // Native temporary sums leave the relative directions untouched.
-          // Translating float32 directions back would lose low bits each step.
-          const points = curved ? segmentPoints : absolutePoints;
-          if (!curved)
+          const curved = line.type === types.LINETYPE_CURVED;
+          let angle = 0;
+          if (curved)
           {
-            for (let index = 0; index < 4; index++) vec3.add(points[index], segmentPoints[index], line.intermediatePosition);
+            vec3.subtract(vec3_1, line.intermediatePosition, line.position1);
+            vec3.subtract(vec3_2, line.position2, line.intermediatePosition);
+            hermite(vec3_3, line.position1, vec3_1, line.position2, vec3_2, -1 / segments);
+            vec3.copy(vec3_4, line.position1);
+            hermite(vec3_5, line.position1, vec3_1, line.position2, vec3_2, 1 / segments);
           }
-          this.WriteLineVerticesToBuffer(points[1], vec4_0, segment / segments, points[2],
-            vec4_1, fraction, points[0], points[3], id, buffer, offset);
-          offset += 6 * LINE_STRIDE;
-          includePoint(this.boundingSphere, points[1]);
-          includePoint(this.boundingSphere, points[2]);
-          // Native quirk cpp:489-491: sphere-line AABB includes only the center.
-          includeBox(this.minBounds, this.maxBounds, curved ? vec3_4 : line.intermediatePosition);
-          includeBox(this.minBounds, this.maxBounds, curved ? vec3_5 : line.intermediatePosition);
-          vec3.copy(vec3_3, vec3_4);
-          vec3.copy(vec3_4, vec3_5);
-          vec3.copy(vec3_5, vec3_6);
-          vec4.copy(vec4_0, vec4_1);
+          else
+          {
+            vec3.subtract(vec3_4, line.position1, line.intermediatePosition);
+            vec3.subtract(vec3_5, line.position2, line.intermediatePosition);
+            vec3.cross(vec3_0, vec3_4, vec3_5);
+            vec3.normalize(vec3_1, vec3_4);
+            vec3.normalize(vec3_2, vec3_5);
+            angle = Math.acos(vec3.dot(vec3_1, vec3_2)) / segments;
+            rotateAroundAxis(vec3_3, vec3_4, vec3_0, -angle);
+            rotateAroundAxis(vec3_5, vec3_4, vec3_0, angle);
+          }
+          vec4.copy(vec4_0, line.color1);
+          for (let segment = 0; segment < segments; segment++)
+          {
+            const fraction = (segment + 1) / segments;
+            if (curved) hermite(vec3_6, line.position1, vec3_1, line.position2, vec3_2, (segment + 2) / segments);
+            else rotateAroundAxis(vec3_6, vec3_5, vec3_0, angle);
+            vec4.lerp(vec4_1, line.color1, line.color2, fraction);
+            // Native temporary sums leave the relative directions untouched.
+            // Translating float32 directions back would lose low bits each step.
+            const points = curved ? segmentPoints : absolutePoints;
+            if (!curved)
+            {
+              for (let index = 0; index < 4; index++) vec3.add(points[index], segmentPoints[index], line.intermediatePosition);
+            }
+            this.WriteLineVerticesToBuffer(points[1], vec4_0, segment / segments, points[2],
+              vec4_1, fraction, points[0], points[3], id, buffer, offset);
+            offset += 6 * LINE_STRIDE;
+            includePoint(this.boundingSphere, points[1]);
+            includePoint(this.boundingSphere, points[2]);
+            // Native quirk cpp:489-491: sphere-line AABB includes only the center.
+            includeBox(this.minBounds, this.maxBounds, curved ? vec3_4 : line.intermediatePosition);
+            includeBox(this.minBounds, this.maxBounds, curved ? vec3_5 : line.intermediatePosition);
+            vec3.copy(vec3_3, vec3_4);
+            vec3.copy(vec3_4, vec3_5);
+            vec3.copy(vec3_5, vec3_6);
+            vec4.copy(vec4_0, vec4_1);
+          }
+          this.currentSubmittedLineCount += segments;
         }
-        this.currentSubmittedLineCount += segments;
-      }
-      else if (line.type === types.LINETYPE_PARTICLE)
-      {
-        for (let segment = 0; segment < segments; segment++)
+        else if (line.type === types.LINETYPE_PARTICLE)
         {
-          this.WriteParticleVerticesToBuffer(line.position1, line.color1, segment / segments,
-            line.position2, line.color2, segment / segments, id, buffer, offset);
-          offset += 6 * LINE_STRIDE;
+          for (let segment = 0; segment < segments; segment++)
+          {
+            this.WriteParticleVerticesToBuffer(line.position1, line.color1, segment / segments,
+              line.position2, line.color2, segment / segments, id, buffer, offset);
+            offset += 6 * LINE_STRIDE;
+          }
+          includePoint(this.boundingSphere, line.position1);
+          includePoint(this.boundingSphere, line.position2);
+          includeBox(this.minBounds, this.maxBounds, line.position1);
+          includeBox(this.minBounds, this.maxBounds, line.position2);
+          this.currentSubmittedLineCount += segments;
         }
-        includePoint(this.boundingSphere, line.position1);
-        includePoint(this.boundingSphere, line.position2);
-        includeBox(this.minBounds, this.maxBounds, line.position1);
-        includeBox(this.minBounds, this.maxBounds, line.position2);
-        this.currentSubmittedLineCount += segments;
       }
+      const mapped = this._vertexBuffer.MapForWriting(context);
+      if (Failed(mapped.result)) return false;
+      mapped.data.set(this._vertexBytes);
+      this._vertexBuffer.UnmapForWriting(context);
+      return true;
     }
-    const mapped = this._vertexBuffer.MapForWriting(context);
-    if (Failed(mapped.result)) return false;
-    mapped.data.set(this._vertexBytes);
-    this._vertexBuffer.UnmapForWriting(context);
-    return true;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

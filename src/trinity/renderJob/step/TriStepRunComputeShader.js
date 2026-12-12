@@ -4,6 +4,8 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /** A render step that dispatches a compute shader over its configured group dimensions. */
 @be.define({
@@ -75,6 +77,7 @@ export class TriStepRunComputeShader extends TriRenderStep
 
   Execute(_realTime, _simTime, renderContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriStepRunComputeShader::Execute");
     if (this.indirectionBuffer)
     {
       const buffer = this.indirectionBuffer.GetGpuBuffer(0);
@@ -87,6 +90,7 @@ export class TriStepRunComputeShader extends TriRenderStep
     {
       Tr2Renderer.runComputeShader(this.effect, this.groupDimX, this.groupDimY, this.groupDimZ, renderContext);
     }
+    TelemetryZone.end(zone);
     return TriRenderStep.Result.RS_OK;
   }
 

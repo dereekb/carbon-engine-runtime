@@ -5,6 +5,8 @@ import { type } from "#schema";
 import { TriRenderJob } from "../TriRenderJob.js";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { Failed } from "#trinityal";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /**
@@ -61,16 +63,24 @@ export class TriStepResolve extends TriRenderStep
 
   Execute(_realTime, _simTime, renderContext)
   {
-    if (!this.source || !this.destination
-      || !this.source.GetRenderTarget()?.IsValid() || !this.destination.GetRenderTarget()?.IsValid())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriStepResolve::Execute");
+    try
     {
+      if (!this.source || !this.destination
+        || !this.source.GetRenderTarget()?.IsValid() || !this.destination.GetRenderTarget()?.IsValid())
+      {
+        return TriRenderJob.StepResult.RS_OK;
+      }
+      if (Failed(this.source.GetRenderTarget().Resolve(this.destination.GetRenderTarget(), renderContext)))
+      {
+        return TriRenderJob.StepResult.RS_FAILED;
+      }
+      if (this.generateMipmap) this.destination.GetRenderTarget().GenerateMipMaps(renderContext);
       return TriRenderJob.StepResult.RS_OK;
     }
-    if (Failed(this.source.GetRenderTarget().Resolve(this.destination.GetRenderTarget(), renderContext)))
+    finally
     {
-      return TriRenderJob.StepResult.RS_FAILED;
+      TelemetryZone.end(zone);
     }
-    if (this.generateMipmap) this.destination.GetRenderTarget().GenerateMipMaps(renderContext);
-    return TriRenderJob.StepResult.RS_OK;
   }
 }

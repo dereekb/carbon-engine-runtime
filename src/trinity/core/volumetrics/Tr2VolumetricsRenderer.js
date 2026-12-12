@@ -30,6 +30,8 @@ import { Tr2TextureAL } from "../../../trinityal/Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2SubresourceData } from "../../../trinityal/Tr2HalHelperStructures/Tr2SubresourceData.js";
 import { ShadowQuality, TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 const FROXEL_FOG_COMPONENT = "FroxelFogSettings";
@@ -518,6 +520,7 @@ export class Tr2VolumetricsRenderer extends IRoot
         gpuResourcePool.Free(gpuResourcePool.GetTempTexture("VolumetricSlices", description, slicesUsage));
       return Tr2VolumetricsRenderer.getEmptyVolumetricTexture(gpuResourcePool);
     }
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2VolumetricsRenderer::RenderVolumetrics");
     const store = Tr2VariableStore.globalStore();
     store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", froxelFog);
     const sceneInformation = { quality: this.quality, depthSlices, targetWidth: width,
@@ -624,6 +627,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       if (volumetricDepth) gpuResourcePool.Free(volumetricDepth);
       if (blurScratch) gpuResourcePool.Free(blurScratch);
       store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
+      TelemetryZone.end(zone);
     }
   }
 

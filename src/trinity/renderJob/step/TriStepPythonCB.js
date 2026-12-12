@@ -5,6 +5,8 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { BlueScriptCallback } from "#blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /** A render step that invokes a host-supplied callback at its point in the job order. */
 @be.define({
@@ -66,6 +68,7 @@ export class TriStepPythonCB extends TriRenderStep
 
   Execute(_realTime, _simTime, renderContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriStepPythonCB::Execute");
     try
     {
       this.callback?.CallVoid();
@@ -75,6 +78,7 @@ export class TriStepPythonCB extends TriRenderStep
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s %s", "TriStepPythonCB: Callback failed!", error instanceof Error ? error.stack : error);
       renderContext.AddDiagnostic({ type: "callback-error", step: this, error });
     }
+    TelemetryZone.end(zone);
     return TriRenderStep.Result.RS_OK;
   }
 

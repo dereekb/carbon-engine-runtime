@@ -11,6 +11,9 @@
 //
 // Module state mirrors the donor's anonymous namespace (ContinueOnMainThread.cpp:8-13).
 
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
+
 /** `mainThreadActions` - actions queued since the last swap. */
 let mainThreadActions = [];
 
@@ -43,30 +46,38 @@ export function ContinueOnMainThread(action)
  */
 export function ExecuteMainThreadActions()
 {
-  invocations++;
-  if (invocations > 1)
-  {
-    return;
-  }
-
+  const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "ExecuteMainThreadActions");
   try
   {
-    while (invocations > 0)
+    invocations++;
+    if (invocations > 1)
     {
-      const swapped = actionsToProcess;
-      actionsToProcess = mainThreadActions;
-      mainThreadActions = swapped;
-      for (const action of actionsToProcess)
+      return;
+    }
+
+    try
+    {
+      while (invocations > 0)
       {
-        action();
+        const swapped = actionsToProcess;
+        actionsToProcess = mainThreadActions;
+        mainThreadActions = swapped;
+        for (const action of actionsToProcess)
+        {
+          action();
+        }
+        actionsToProcess.length = 0;
+        invocations--;
       }
+    }
+    finally
+    {
+      invocations = 0;
       actionsToProcess.length = 0;
-      invocations--;
     }
   }
   finally
   {
-    invocations = 0;
-    actionsToProcess.length = 0;
+    TelemetryZone.end(zone);
   }
 }

@@ -16,6 +16,8 @@ import { CarbonVertexElements } from "../vertex/vertexUsage.js";
 import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /**
@@ -245,71 +247,79 @@ export class Tr2MeshBase extends IListNotify
    */
   BindToRig(boneList, numBones, renderRig, forceRebind = false)
   {
-    forceRebind ||= this._forcedRebind;
-    this._forcedRebind = false;
-
-    const geometry = this.GetGeometryResource();
-    if (!geometry || !geometry.IsPrepared())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Mesh::BindToRig");
+    try
     {
-      return false;
-    }
+      forceRebind ||= this._forcedRebind;
+      this._forcedRebind = false;
 
-    if (this._boneList === boneList && this._renderRig === renderRig && this._numBones === numBones && !forceRebind)
-    {
+      const geometry = this.GetGeometryResource();
+      if (!geometry || !geometry.IsPrepared())
+      {
+        return false;
+      }
+
+      if (this._boneList === boneList && this._renderRig === renderRig && this._numBones === numBones && !forceRebind)
+      {
+        return true;
+      }
+
+      const meshData = geometry.GetMeshData(this.meshIndex);
+      if (!meshData)
+      {
+        // resource is prepared but mesh doesn't exist, this can happen for ragdoll dummy boxshapes.
+        // don't trigger continuous rebindings, return true.
+        return true;
+      }
+
+      const bindings = meshData.jointBindings;
+      const n = bindings.length;
+      this._jointMappingAnimRig = new Uint32Array(n); // alloc: the binding table the areas share until the next bind
+
+      for (let j = 0; j < n; ++j)
+      {
+        let name = bindings[j].name;
+
+        this._jointMappingAnimRig[j] = this.FindJoint(boneList, numBones, name);
+
+        while (this._jointMappingAnimRig[j] === 0xffffffff)
+        {
+          const renderIndex = renderRig.FindJoint(name);
+          if (renderIndex === 0xffffffff)
+          {
+            break;
+          }
+          const parentIndex = renderRig.joints[renderIndex].parentJoint;
+          if (parentIndex === 0xffffffff)
+          {
+            break;
+          }
+          const parentName = renderRig.joints[parentIndex].name;
+          this._jointMappingAnimRig[j] = this.FindJoint(boneList, numBones, parentName);
+          name = parentName;
+        }
+      }
+
+      for (const property of Tr2MeshBase._areaProperties)
+      {
+        for (const area of this[property])
+        {
+          area.SetJointMappingAnimRig(this._jointMappingAnimRig);
+          area.SetJointCount(n);
+        }
+      }
+
+      // set this so we only do this once!
+      this._boneList = boneList;
+      this._renderRig = renderRig;
+      this._numBones = numBones;
+
       return true;
     }
-
-    const meshData = geometry.GetMeshData(this.meshIndex);
-    if (!meshData)
+    finally
     {
-      // resource is prepared but mesh doesn't exist, this can happen for ragdoll dummy boxshapes.
-      // don't trigger continuous rebindings, return true.
-      return true;
+      TelemetryZone.end(zone);
     }
-
-    const bindings = meshData.jointBindings;
-    const n = bindings.length;
-    this._jointMappingAnimRig = new Uint32Array(n); // alloc: the binding table the areas share until the next bind
-
-    for (let j = 0; j < n; ++j)
-    {
-      let name = bindings[j].name;
-
-      this._jointMappingAnimRig[j] = this.FindJoint(boneList, numBones, name);
-
-      while (this._jointMappingAnimRig[j] === 0xffffffff)
-      {
-        const renderIndex = renderRig.FindJoint(name);
-        if (renderIndex === 0xffffffff)
-        {
-          break;
-        }
-        const parentIndex = renderRig.joints[renderIndex].parentJoint;
-        if (parentIndex === 0xffffffff)
-        {
-          break;
-        }
-        const parentName = renderRig.joints[parentIndex].name;
-        this._jointMappingAnimRig[j] = this.FindJoint(boneList, numBones, parentName);
-        name = parentName;
-      }
-    }
-
-    for (const property of Tr2MeshBase._areaProperties)
-    {
-      for (const area of this[property])
-      {
-        area.SetJointMappingAnimRig(this._jointMappingAnimRig);
-        area.SetJointCount(n);
-      }
-    }
-
-    // set this so we only do this once!
-    this._boneList = boneList;
-    this._renderRig = renderRig;
-    this._numBones = numBones;
-
-    return true;
   }
 
   /**

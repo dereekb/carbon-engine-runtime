@@ -39,6 +39,8 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2Render
 import { trinity } from "../CjsTrinity.js";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 
 /**
@@ -619,37 +621,45 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    */
   _DoPrepare(tex)
   {
-    const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TextureAtlas::DoPrepare");
+    try
+    {
+      const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
-    const width = tex._loadedBitmap.GetWidth();
-    const height = tex._loadedBitmap.GetHeight();
-    const areaWidth = width + this.margin * 2;
-    const areaHeight = height + this.margin * 2;
+      const width = tex._loadedBitmap.GetWidth();
+      const height = tex._loadedBitmap.GetHeight();
+      const areaWidth = width + this.margin * 2;
+      const areaHeight = height + this.margin * 2;
 
-    // Large textures are not good for atlassing, end up with a lot of small outsiders
-    if (areaWidth * areaHeight > this._maxTextureArea) return false;
+      // Large textures are not good for atlassing, end up with a lot of small outsiders
+      if (areaWidth * areaHeight > this._maxTextureArea) return false;
 
-    const area = this._GetFreeArea(areaWidth, areaHeight);
-    if (!area) return false;
+      const area = this._GetFreeArea(areaWidth, areaHeight);
+      if (!area) return false;
 
-    area.type = Tr2TextureAtlasArea.Type.IN_USE;
-    area.tex = tex._selfRef;
-    tex._atlasArea = area;
+      area.type = Tr2TextureAtlasArea.Type.IN_USE;
+      area.tex = tex._selfRef;
+      tex._atlasArea = area;
 
-    tex.x = area.rect.left + this.margin;
-    tex.y = area.rect.top + this.margin;
-    tex.width = width;
-    tex.height = height;
-    tex.atlasWidth = this.width;
-    tex.atlasHeight = this.height;
+      tex.x = area.rect.left + this.margin;
+      tex.y = area.rect.top + this.margin;
+      tex.width = width;
+      tex.height = height;
+      tex.atlasWidth = this.width;
+      tex.atlasHeight = this.height;
 
-    CopyToTexture(tex._loadedBitmap, this._texture, area.rect.left, area.rect.top, this.margin, renderContext);
+      CopyToTexture(tex._loadedBitmap, this._texture, area.rect.left, area.rect.top, this.margin, renderContext);
 
-    if (this._hasMipMaps) this._dirtyMipRegions.push(CopyRect(area.rect));
+      if (this._hasMipMaps) this._dirtyMipRegions.push(CopyRect(area.rect));
 
-    this._RegisterInsider(tex);
+      this._RegisterInsider(tex);
 
-    return true;
+      return true;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -731,184 +741,192 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    */
   ConsolidateFreeAreas()
   {
-    this._ReleasePendingFreeAreas();
-
-    if (this._freeAreas.length < 2) return;
-
-    let restartLoop = true;
-
-    while (restartLoop)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TextureAtlas::ConsolidateFreeAreas");
+    try
     {
-      restartLoop = false;
-      for (let i = 0; i < this._freeAreas.length; ++i)
+      this._ReleasePendingFreeAreas();
+
+      if (this._freeAreas.length < 2) return;
+
+      let restartLoop = true;
+
+      while (restartLoop)
       {
-        const rect_i = this._freeAreas[i].rect;
-        const square_i = SquarenessMetric(rect_i);
-
-        for (let j = i + 1; j < this._freeAreas.length; ++j)
+        restartLoop = false;
+        for (let i = 0; i < this._freeAreas.length; ++i)
         {
-          const rect_j = this._freeAreas[j].rect;
-          const square_j = SquarenessMetric(rect_j);
-          const squareStart = Math.fround(square_i + square_j);
+          const rect_i = this._freeAreas[i].rect;
+          const square_i = SquarenessMetric(rect_i);
 
-          // quirk, CE-142: rect_i.bottom == rect_i.top (Tr2TextureAtlas.cpp:264).
-          if (rect_i.bottom === rect_i.top || rect_i.top === rect_j.bottom)
+          for (let j = i + 1; j < this._freeAreas.length; ++j)
           {
-            if (rect_i.right === rect_j.right && rect_i.left === rect_j.left)
+            const rect_j = this._freeAreas[j].rect;
+            const square_j = SquarenessMetric(rect_j);
+            const squareStart = Math.fround(square_i + square_j);
+
+            // quirk, CE-142: rect_i.bottom == rect_i.top (Tr2TextureAtlas.cpp:264).
+            if (rect_i.bottom === rect_i.top || rect_i.top === rect_j.bottom)
             {
-              const sum = new Tr2Rect();
-              sum.left = rect_i.left;
-              sum.right = rect_i.right;
-              sum.top = Math.min(rect_i.top, rect_j.top);
-              sum.bottom = Math.max(rect_i.bottom, rect_j.bottom);
-
-              // quirk, CE-145: erase then ++j skips the next area (Tr2TextureAtlas.cpp:279).
-              this._freeAreas.splice(j, 1);
-              // ( *i )->rect = sum is a value copy (Tr2TextureAtlas.cpp:280).
-              Object.assign(rect_i, sum);
-
-              this._PaintEmptyArea(this._freeAreas[i]);
-
-              restartLoop = true;
-            }
-            else if (rect_i.right === rect_j.right)
-            {
-              const l = new Tr2Rect();
-              const r = new Tr2Rect();
-              l.left = Math.min(rect_i.left, rect_j.left);
-              l.right = Math.max(rect_i.left, rect_j.left);
-              r.left = l.right;
-              r.right = rect_i.right;
-              r.top = Math.min(rect_i.top, rect_j.top);
-              r.bottom = Math.max(rect_i.bottom, rect_j.bottom);
-              if (rect_i.left < rect_j.left)
+              if (rect_i.right === rect_j.right && rect_i.left === rect_j.left)
               {
-                l.top = rect_i.top;
-                l.bottom = rect_i.bottom;
-              }
-              else
-              {
-                l.top = rect_j.top;
-                l.bottom = rect_j.bottom;
-              }
+                const sum = new Tr2Rect();
+                sum.left = rect_i.left;
+                sum.right = rect_i.right;
+                sum.top = Math.min(rect_i.top, rect_j.top);
+                sum.bottom = Math.max(rect_i.bottom, rect_j.bottom);
 
-              const squareNew = Math.fround(SquarenessMetric(l) + SquarenessMetric(r));
+                // quirk, CE-145: erase then ++j skips the next area (Tr2TextureAtlas.cpp:279).
+                this._freeAreas.splice(j, 1);
+                // ( *i )->rect = sum is a value copy (Tr2TextureAtlas.cpp:280).
+                Object.assign(rect_i, sum);
 
-              if (squareNew < squareStart)
-              {
-                restartLoop = true;
-                Object.assign(rect_i, l);
-                Object.assign(rect_j, r);
                 this._PaintEmptyArea(this._freeAreas[i]);
-                this._PaintEmptyArea(this._freeAreas[j]);
-              }
-            }
-            else if (rect_i.left === rect_j.left)
-            {
-              const l = new Tr2Rect();
-              const r = new Tr2Rect();
-              r.left = Math.min(rect_i.right, rect_j.right);
-              r.right = Math.max(rect_i.right, rect_j.right);
-              l.left = rect_i.left;
-              l.right = r.left;
-              l.top = Math.min(rect_i.top, rect_j.top);
-              l.bottom = Math.max(rect_i.bottom, rect_j.bottom);
-              if (rect_i.right > rect_j.right)
-              {
-                r.top = rect_i.top;
-                r.bottom = rect_i.bottom;
-              }
-              else
-              {
-                r.top = rect_j.top;
-                r.bottom = rect_j.bottom;
-              }
 
-              const squareNew = Math.fround(SquarenessMetric(l) + SquarenessMetric(r));
-
-              if (squareNew < squareStart)
-              {
                 restartLoop = true;
-                Object.assign(rect_i, l);
-                Object.assign(rect_j, r);
-                this._PaintEmptyArea(this._freeAreas[i]);
-                this._PaintEmptyArea(this._freeAreas[j]);
               }
-            }
-          }
-          else if (rect_i.left === rect_j.right || rect_i.right === rect_j.left)
-          {
-            if (rect_i.top === rect_j.top)
-            {
-              const t = new Tr2Rect();
-              const b = new Tr2Rect();
-              t.top = rect_i.top;
-              t.bottom = Math.min(rect_i.bottom, rect_j.bottom);
-              // bug, CE-143: rect_i.bottom where rect_j.left is meant (Tr2TextureAtlas.cpp:370).
-              t.left = Math.min(rect_i.left, rect_i.bottom);
-              t.right = Math.max(rect_i.right, rect_j.right);
-              b.top = t.bottom;
-              b.bottom = Math.max(rect_i.bottom, rect_j.bottom);
-
-              if (rect_i.bottom > rect_j.bottom)
+              else if (rect_i.right === rect_j.right)
               {
-                b.left = rect_i.left;
-                b.right = rect_i.right;
+                const l = new Tr2Rect();
+                const r = new Tr2Rect();
+                l.left = Math.min(rect_i.left, rect_j.left);
+                l.right = Math.max(rect_i.left, rect_j.left);
+                r.left = l.right;
+                r.right = rect_i.right;
+                r.top = Math.min(rect_i.top, rect_j.top);
+                r.bottom = Math.max(rect_i.bottom, rect_j.bottom);
+                if (rect_i.left < rect_j.left)
+                {
+                  l.top = rect_i.top;
+                  l.bottom = rect_i.bottom;
+                }
+                else
+                {
+                  l.top = rect_j.top;
+                  l.bottom = rect_j.bottom;
+                }
+
+                const squareNew = Math.fround(SquarenessMetric(l) + SquarenessMetric(r));
+
+                if (squareNew < squareStart)
+                {
+                  restartLoop = true;
+                  Object.assign(rect_i, l);
+                  Object.assign(rect_j, r);
+                  this._PaintEmptyArea(this._freeAreas[i]);
+                  this._PaintEmptyArea(this._freeAreas[j]);
+                }
               }
-              else
+              else if (rect_i.left === rect_j.left)
               {
-                b.left = rect_j.left;
-                b.right = rect_j.right;
-              }
+                const l = new Tr2Rect();
+                const r = new Tr2Rect();
+                r.left = Math.min(rect_i.right, rect_j.right);
+                r.right = Math.max(rect_i.right, rect_j.right);
+                l.left = rect_i.left;
+                l.right = r.left;
+                l.top = Math.min(rect_i.top, rect_j.top);
+                l.bottom = Math.max(rect_i.bottom, rect_j.bottom);
+                if (rect_i.right > rect_j.right)
+                {
+                  r.top = rect_i.top;
+                  r.bottom = rect_i.bottom;
+                }
+                else
+                {
+                  r.top = rect_j.top;
+                  r.bottom = rect_j.bottom;
+                }
 
-              const squareNew = Math.fround(SquarenessMetric(t) + SquarenessMetric(b));
+                const squareNew = Math.fround(SquarenessMetric(l) + SquarenessMetric(r));
 
-              if (squareNew < squareStart)
-              {
-                restartLoop = true;
-                Object.assign(rect_i, t);
-                Object.assign(rect_j, b);
-                this._PaintEmptyArea(this._freeAreas[i]);
-                this._PaintEmptyArea(this._freeAreas[j]);
+                if (squareNew < squareStart)
+                {
+                  restartLoop = true;
+                  Object.assign(rect_i, l);
+                  Object.assign(rect_j, r);
+                  this._PaintEmptyArea(this._freeAreas[i]);
+                  this._PaintEmptyArea(this._freeAreas[j]);
+                }
               }
             }
-            else if (rect_i.bottom === rect_j.bottom)
+            else if (rect_i.left === rect_j.right || rect_i.right === rect_j.left)
             {
-              const t = new Tr2Rect();
-              const b = new Tr2Rect();
-              t.top = Math.min(rect_i.top, rect_j.top);
-              t.bottom = Math.max(rect_i.top, rect_j.top);
-              // bug, CE-143: rect_i.bottom where rect_j.left is meant (Tr2TextureAtlas.cpp:405).
-              b.left = Math.min(rect_i.left, rect_i.bottom);
-              b.right = Math.max(rect_i.right, rect_j.right);
-              b.top = t.bottom;
-              b.bottom = rect_i.bottom;
-
-              if (rect_i.top < rect_j.top)
+              if (rect_i.top === rect_j.top)
               {
-                t.left = rect_i.left;
-                t.right = rect_i.right;
+                const t = new Tr2Rect();
+                const b = new Tr2Rect();
+                t.top = rect_i.top;
+                t.bottom = Math.min(rect_i.bottom, rect_j.bottom);
+                // bug, CE-143: rect_i.bottom where rect_j.left is meant (Tr2TextureAtlas.cpp:370).
+                t.left = Math.min(rect_i.left, rect_i.bottom);
+                t.right = Math.max(rect_i.right, rect_j.right);
+                b.top = t.bottom;
+                b.bottom = Math.max(rect_i.bottom, rect_j.bottom);
+
+                if (rect_i.bottom > rect_j.bottom)
+                {
+                  b.left = rect_i.left;
+                  b.right = rect_i.right;
+                }
+                else
+                {
+                  b.left = rect_j.left;
+                  b.right = rect_j.right;
+                }
+
+                const squareNew = Math.fround(SquarenessMetric(t) + SquarenessMetric(b));
+
+                if (squareNew < squareStart)
+                {
+                  restartLoop = true;
+                  Object.assign(rect_i, t);
+                  Object.assign(rect_j, b);
+                  this._PaintEmptyArea(this._freeAreas[i]);
+                  this._PaintEmptyArea(this._freeAreas[j]);
+                }
               }
-              else
+              else if (rect_i.bottom === rect_j.bottom)
               {
-                t.left = rect_j.left;
-                t.right = rect_j.right;
-              }
+                const t = new Tr2Rect();
+                const b = new Tr2Rect();
+                t.top = Math.min(rect_i.top, rect_j.top);
+                t.bottom = Math.max(rect_i.top, rect_j.top);
+                // bug, CE-143: rect_i.bottom where rect_j.left is meant (Tr2TextureAtlas.cpp:405).
+                b.left = Math.min(rect_i.left, rect_i.bottom);
+                b.right = Math.max(rect_i.right, rect_j.right);
+                b.top = t.bottom;
+                b.bottom = rect_i.bottom;
 
-              const squareNew = Math.fround(SquarenessMetric(t) + SquarenessMetric(b));
+                if (rect_i.top < rect_j.top)
+                {
+                  t.left = rect_i.left;
+                  t.right = rect_i.right;
+                }
+                else
+                {
+                  t.left = rect_j.left;
+                  t.right = rect_j.right;
+                }
 
-              if (squareNew < squareStart)
-              {
-                restartLoop = true;
-                Object.assign(rect_i, t);
-                Object.assign(rect_j, b);
-                this._PaintEmptyArea(this._freeAreas[i]);
-                this._PaintEmptyArea(this._freeAreas[j]);
+                const squareNew = Math.fround(SquarenessMetric(t) + SquarenessMetric(b));
+
+                if (squareNew < squareStart)
+                {
+                  restartLoop = true;
+                  Object.assign(rect_i, t);
+                  Object.assign(rect_j, b);
+                  this._PaintEmptyArea(this._freeAreas[i]);
+                  this._PaintEmptyArea(this._freeAreas[j]);
+                }
               }
             }
           }
         }
       }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -924,135 +942,143 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    */
   CollapseFreeAreas()
   {
-    this._ReleasePendingFreeAreas();
-
-    if (this._freeAreas.length < 2) return;
-
-    this._optimizationWarranted = false;
-    this._areasFreedSinceLastCollapse = 0;
-
-    let restartLoop = true;
-
-    while (restartLoop)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TextureAtlas::CollapseFreeAreas");
+    try
     {
-      restartLoop = false;
+      this._ReleasePendingFreeAreas();
 
-      // FreeAreasLeftToRight (Tr2TextureAtlas.cpp:444-463); std::list::sort is stable, as is Array.sort.
-      this._freeAreas.sort((a, b) => (a.rect.left - b.rect.left) || (a.rect.right - b.rect.right));
+      if (this._freeAreas.length < 2) return;
 
-      for (let outer = 0; outer < this._freeAreas.length; ++outer)
+      this._optimizationWarranted = false;
+      this._areasFreedSinceLastCollapse = 0;
+
+      let restartLoop = true;
+
+      while (restartLoop)
       {
-        const area1 = this._freeAreas[outer];
+        restartLoop = false;
 
-        for (let candidate = outer + 1; candidate < this._freeAreas.length;)
+        // FreeAreasLeftToRight (Tr2TextureAtlas.cpp:444-463); std::list::sort is stable, as is Array.sort.
+        this._freeAreas.sort((a, b) => (a.rect.left - b.rect.left) || (a.rect.right - b.rect.right));
+
+        for (let outer = 0; outer < this._freeAreas.length; ++outer)
         {
-          const area2 = this._freeAreas[candidate];
+          const area1 = this._freeAreas[outer];
 
-          if (area1.rect.right > area2.rect.left)
+          for (let candidate = outer + 1; candidate < this._freeAreas.length;)
           {
-            ++candidate;
-            continue;
-          }
+            const area2 = this._freeAreas[candidate];
 
-          if (area1.rect.right < area2.rect.left) break;
-
-          const newRect = s_newRect;
-          let isAdjacent = false;
-          if (area1.rect.top === area2.rect.top && area1.rect.bottom === area2.rect.bottom)
-          {
-            // Top/bottom matches, see if areas are adjacent left or right
-            if (area1.rect.right === area2.rect.left)
+            if (area1.rect.right > area2.rect.left)
             {
-              newRect.left = area1.rect.left;
-              newRect.right = area2.rect.right;
-              newRect.top = area1.rect.top;
-              newRect.bottom = area1.rect.bottom;
-              isAdjacent = true;
+              ++candidate;
+              continue;
             }
-            else if (area1.rect.left === area2.rect.right)
+
+            if (area1.rect.right < area2.rect.left) break;
+
+            const newRect = s_newRect;
+            let isAdjacent = false;
+            if (area1.rect.top === area2.rect.top && area1.rect.bottom === area2.rect.bottom)
             {
-              newRect.left = area2.rect.left;
-              newRect.right = area1.rect.right;
-              newRect.top = area1.rect.top;
-              newRect.bottom = area1.rect.bottom;
-              isAdjacent = true;
+              // Top/bottom matches, see if areas are adjacent left or right
+              if (area1.rect.right === area2.rect.left)
+              {
+                newRect.left = area1.rect.left;
+                newRect.right = area2.rect.right;
+                newRect.top = area1.rect.top;
+                newRect.bottom = area1.rect.bottom;
+                isAdjacent = true;
+              }
+              else if (area1.rect.left === area2.rect.right)
+              {
+                newRect.left = area2.rect.left;
+                newRect.right = area1.rect.right;
+                newRect.top = area1.rect.top;
+                newRect.bottom = area1.rect.bottom;
+                isAdjacent = true;
+              }
+            }
+
+            if (isAdjacent)
+            {
+              // area1->rect = newRect is a value copy (Tr2TextureAtlas.cpp:555).
+              Object.assign(area1.rect, newRect);
+              this._freeAreas.splice(candidate, 1);
+
+              restartLoop = true;
+            }
+            else
+            {
+              ++candidate;
             }
           }
+        }
 
-          if (isAdjacent)
-          {
-            // area1->rect = newRect is a value copy (Tr2TextureAtlas.cpp:555).
-            Object.assign(area1.rect, newRect);
-            this._freeAreas.splice(candidate, 1);
+        // FreeAreasTopToBottom (Tr2TextureAtlas.cpp:465-484).
+        this._freeAreas.sort((a, b) => (a.rect.top - b.rect.top) || (a.rect.bottom - b.rect.bottom));
 
-            restartLoop = true;
-          }
-          else
+        for (let outer = 0; outer < this._freeAreas.length; ++outer)
+        {
+          const area1 = this._freeAreas[outer];
+
+          for (let candidate = outer + 1; candidate < this._freeAreas.length;)
           {
-            ++candidate;
+            const area2 = this._freeAreas[candidate];
+
+            if (area1.rect.bottom > area2.rect.top)
+            {
+              ++candidate;
+              continue;
+            }
+
+            if (area1.rect.bottom < area2.rect.top) break;
+
+            const newRect = s_newRect;
+            let isAdjacent = false;
+            if (area1.rect.left === area2.rect.left && area1.rect.right === area2.rect.right)
+            {
+              // Left/right matches, see if areas are adjacent top or bottom
+              if (area1.rect.bottom === area2.rect.top)
+              {
+                newRect.left = area1.rect.left;
+                newRect.right = area1.rect.right;
+                newRect.top = area1.rect.top;
+                newRect.bottom = area2.rect.bottom;
+                isAdjacent = true;
+              }
+              else if (area1.rect.top === area2.rect.bottom)
+              {
+                newRect.left = area1.rect.left;
+                newRect.right = area1.rect.right;
+                newRect.top = area2.rect.top;
+                newRect.bottom = area1.rect.bottom;
+                isAdjacent = true;
+              }
+            }
+
+            if (isAdjacent)
+            {
+              // area1->rect = newRect is a value copy (Tr2TextureAtlas.cpp:616).
+              Object.assign(area1.rect, newRect);
+              this._freeAreas.splice(candidate, 1);
+
+              restartLoop = true;
+            }
+            else
+            {
+              ++candidate;
+            }
           }
         }
       }
 
-      // FreeAreasTopToBottom (Tr2TextureAtlas.cpp:465-484).
-      this._freeAreas.sort((a, b) => (a.rect.top - b.rect.top) || (a.rect.bottom - b.rect.bottom));
-
-      for (let outer = 0; outer < this._freeAreas.length; ++outer)
-      {
-        const area1 = this._freeAreas[outer];
-
-        for (let candidate = outer + 1; candidate < this._freeAreas.length;)
-        {
-          const area2 = this._freeAreas[candidate];
-
-          if (area1.rect.bottom > area2.rect.top)
-          {
-            ++candidate;
-            continue;
-          }
-
-          if (area1.rect.bottom < area2.rect.top) break;
-
-          const newRect = s_newRect;
-          let isAdjacent = false;
-          if (area1.rect.left === area2.rect.left && area1.rect.right === area2.rect.right)
-          {
-            // Left/right matches, see if areas are adjacent top or bottom
-            if (area1.rect.bottom === area2.rect.top)
-            {
-              newRect.left = area1.rect.left;
-              newRect.right = area1.rect.right;
-              newRect.top = area1.rect.top;
-              newRect.bottom = area2.rect.bottom;
-              isAdjacent = true;
-            }
-            else if (area1.rect.top === area2.rect.bottom)
-            {
-              newRect.left = area1.rect.left;
-              newRect.right = area1.rect.right;
-              newRect.top = area2.rect.top;
-              newRect.bottom = area1.rect.bottom;
-              isAdjacent = true;
-            }
-          }
-
-          if (isAdjacent)
-          {
-            // area1->rect = newRect is a value copy (Tr2TextureAtlas.cpp:616).
-            Object.assign(area1.rect, newRect);
-            this._freeAreas.splice(candidate, 1);
-
-            restartLoop = true;
-          }
-          else
-          {
-            ++candidate;
-          }
-        }
-      }
+      this._UpdateFreeMaxima();
     }
-
-    this._UpdateFreeMaxima();
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1144,142 +1170,150 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    */
   _GetFreeArea(width, height)
   {
-    if (this._IsLargeTexture(width, height)) return null;
-
-    this._ReleasePendingFreeAreas();
-    this._ReclaimCollectedTextures();
-
-    // Align to 8pixels to prevent thin slivers as free areas
-    width = (width + 7) & ~7;
-    height = (height + 7) & ~7;
-
-    let anyFit = -1;
-    let perfectFit = -1;
-    let bestPrimaryMetric = this.width + this.height;
-    let bestSecondaryMetric = this.width + this.height;
-    for (let it = 0; it < this._freeAreas.length; ++it)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TextureAtlas::GetFreeArea");
+    try
     {
-      const area = this._freeAreas[it];
-      const candidateWidth = area.rect.right - area.rect.left;
-      const candidateHeight = area.rect.bottom - area.rect.top;
+      if (this._IsLargeTexture(width, height)) return null;
 
-      if (width === candidateWidth && height === candidateHeight)
-      {
-        perfectFit = it;
-        break;
-      }
+      this._ReleasePendingFreeAreas();
+      this._ReclaimCollectedTextures();
 
-      if (width <= candidateWidth && height <= candidateHeight)
+      // Align to 8pixels to prevent thin slivers as free areas
+      width = (width + 7) & ~7;
+      height = (height + 7) & ~7;
+
+      let anyFit = -1;
+      let perfectFit = -1;
+      let bestPrimaryMetric = this.width + this.height;
+      let bestSecondaryMetric = this.width + this.height;
+      for (let it = 0; it < this._freeAreas.length; ++it)
       {
-        const metric = Math.min(candidateWidth - width, candidateHeight - height);
-        const altMetric = Math.max(candidateWidth - width, candidateHeight - height);
-        if (metric < bestPrimaryMetric || (bestPrimaryMetric === metric && altMetric < bestSecondaryMetric))
+        const area = this._freeAreas[it];
+        const candidateWidth = area.rect.right - area.rect.left;
+        const candidateHeight = area.rect.bottom - area.rect.top;
+
+        if (width === candidateWidth && height === candidateHeight)
         {
-          bestPrimaryMetric = metric;
-          bestSecondaryMetric = altMetric;
-          anyFit = it;
+          perfectFit = it;
+          break;
+        }
+
+        if (width <= candidateWidth && height <= candidateHeight)
+        {
+          const metric = Math.min(candidateWidth - width, candidateHeight - height);
+          const altMetric = Math.max(candidateWidth - width, candidateHeight - height);
+          if (metric < bestPrimaryMetric || (bestPrimaryMetric === metric && altMetric < bestSecondaryMetric))
+          {
+            bestPrimaryMetric = metric;
+            bestSecondaryMetric = altMetric;
+            anyFit = it;
+          }
         }
       }
-    }
 
-    if (perfectFit !== -1)
-    {
-      const freeArea = this._freeAreas[perfectFit];
-      this._freeTexels -= (freeArea.rect.bottom - freeArea.rect.top) * (freeArea.rect.right - freeArea.rect.left);
-      this._freeAreas.splice(perfectFit, 1);
-
-      if ((freeArea.rect.right - freeArea.rect.left) >= this._freeMaxWidth ||
-        (freeArea.rect.bottom - freeArea.rect.top) >= this._freeMaxHeight)
+      if (perfectFit !== -1)
       {
-        this._UpdateFreeMaxima();
+        const freeArea = this._freeAreas[perfectFit];
+        this._freeTexels -= (freeArea.rect.bottom - freeArea.rect.top) * (freeArea.rect.right - freeArea.rect.left);
+        this._freeAreas.splice(perfectFit, 1);
+
+        if ((freeArea.rect.right - freeArea.rect.left) >= this._freeMaxWidth ||
+          (freeArea.rect.bottom - freeArea.rect.top) >= this._freeMaxHeight)
+        {
+          this._UpdateFreeMaxima();
+        }
+
+        return freeArea;
       }
 
-      return freeArea;
-    }
-
-    if (anyFit !== -1)
-    {
-      const freeArea = this._freeAreas[anyFit];
-      this._freeAreas.splice(anyFit, 1);
-
-      // CE-135: taken before the pre-split below and still used after it.
-      const candidateWidth = freeArea.rect.right - freeArea.rect.left;
-      const candidateHeight = freeArea.rect.bottom - freeArea.rect.top;
-
-      // if we're allocating a small bit out of a large area, first split it into squares
-      const minNewRegion = 128 + this.margin * 4;
-
-      if (height < minNewRegion && width < minNewRegion)
+      if (anyFit !== -1)
       {
-        // vertical split
-        if (candidateHeight > minNewRegion)
+        const freeArea = this._freeAreas[anyFit];
+        this._freeAreas.splice(anyFit, 1);
+
+        // CE-135: taken before the pre-split below and still used after it.
+        const candidateWidth = freeArea.rect.right - freeArea.rect.left;
+        const candidateHeight = freeArea.rect.bottom - freeArea.rect.top;
+
+        // if we're allocating a small bit out of a large area, first split it into squares
+        const minNewRegion = 128 + this.margin * 4;
+
+        if (height < minNewRegion && width < minNewRegion)
         {
-          const newArea = new Tr2TextureAtlasArea(freeArea.rect.left, freeArea.rect.top + minNewRegion, freeArea.rect.right, freeArea.rect.bottom);
+          // vertical split
+          if (candidateHeight > minNewRegion)
+          {
+            const newArea = new Tr2TextureAtlasArea(freeArea.rect.left, freeArea.rect.top + minNewRegion, freeArea.rect.right, freeArea.rect.bottom);
+            this._PaintEmptyArea(newArea);
+
+            this._FreeArea(newArea);
+            freeArea.rect.bottom = freeArea.rect.top + minNewRegion;
+          }
+
+          // horizontal split
+          if (candidateWidth > minNewRegion)
+          {
+            const newArea = new Tr2TextureAtlasArea(freeArea.rect.left + minNewRegion, freeArea.rect.top, freeArea.rect.right, freeArea.rect.bottom);
+            this._PaintEmptyArea(newArea);
+
+            this._FreeArea(newArea);
+            freeArea.rect.right = freeArea.rect.left + minNewRegion;
+          }
+        }
+
+        // Must split the area. CE-135: stale candidateWidth/candidateHeight.
+        if (candidateWidth === width)
+        {
+          // Split area vertically
+          const newArea = new Tr2TextureAtlasArea(freeArea.rect.left, freeArea.rect.top + height, freeArea.rect.right, freeArea.rect.bottom);
           this._PaintEmptyArea(newArea);
 
           this._FreeArea(newArea);
-          freeArea.rect.bottom = freeArea.rect.top + minNewRegion;
         }
-
-        // horizontal split
-        if (candidateWidth > minNewRegion)
+        else if (candidateHeight === height)
         {
-          const newArea = new Tr2TextureAtlasArea(freeArea.rect.left + minNewRegion, freeArea.rect.top, freeArea.rect.right, freeArea.rect.bottom);
+          // Split area horizontally
+          const newArea = new Tr2TextureAtlasArea(freeArea.rect.left + width, freeArea.rect.top, freeArea.rect.right, freeArea.rect.bottom);
           this._PaintEmptyArea(newArea);
 
           this._FreeArea(newArea);
-          freeArea.rect.right = freeArea.rect.left + minNewRegion;
         }
+        else
+        {
+          // Need two new areas
+          let newArea = new Tr2TextureAtlasArea(freeArea.rect.left + width, freeArea.rect.top, freeArea.rect.right, freeArea.rect.top + height);
+          this._PaintEmptyArea(newArea);
+
+          this._FreeArea(newArea);
+
+          newArea = new Tr2TextureAtlasArea(freeArea.rect.left, freeArea.rect.top + height, freeArea.rect.right, freeArea.rect.bottom);
+          this._PaintEmptyArea(newArea);
+
+          this._FreeArea(newArea);
+        }
+
+        // update cached largest free area (freeArea not yet resized but has been erased from free list)
+        // quirk, CE-146: after the pre-split freeArea is already cut down, so the cache can stay stale (cpp:842-847).
+        if ((freeArea.rect.right - freeArea.rect.left) >= this._freeMaxWidth ||
+          (freeArea.rect.bottom - freeArea.rect.top) >= this._freeMaxHeight)
+        {
+          this._UpdateFreeMaxima();
+        }
+
+        freeArea.rect.right = freeArea.rect.left + width;
+        freeArea.rect.bottom = freeArea.rect.top + height;
+
+        this._freeTexels -= (freeArea.rect.bottom - freeArea.rect.top) * (freeArea.rect.right - freeArea.rect.left);
+
+        return freeArea;
       }
 
-      // Must split the area. CE-135: stale candidateWidth/candidateHeight.
-      if (candidateWidth === width)
-      {
-        // Split area vertically
-        const newArea = new Tr2TextureAtlasArea(freeArea.rect.left, freeArea.rect.top + height, freeArea.rect.right, freeArea.rect.bottom);
-        this._PaintEmptyArea(newArea);
-
-        this._FreeArea(newArea);
-      }
-      else if (candidateHeight === height)
-      {
-        // Split area horizontally
-        const newArea = new Tr2TextureAtlasArea(freeArea.rect.left + width, freeArea.rect.top, freeArea.rect.right, freeArea.rect.bottom);
-        this._PaintEmptyArea(newArea);
-
-        this._FreeArea(newArea);
-      }
-      else
-      {
-        // Need two new areas
-        let newArea = new Tr2TextureAtlasArea(freeArea.rect.left + width, freeArea.rect.top, freeArea.rect.right, freeArea.rect.top + height);
-        this._PaintEmptyArea(newArea);
-
-        this._FreeArea(newArea);
-
-        newArea = new Tr2TextureAtlasArea(freeArea.rect.left, freeArea.rect.top + height, freeArea.rect.right, freeArea.rect.bottom);
-        this._PaintEmptyArea(newArea);
-
-        this._FreeArea(newArea);
-      }
-
-      // update cached largest free area (freeArea not yet resized but has been erased from free list)
-      // quirk, CE-146: after the pre-split freeArea is already cut down, so the cache can stay stale (cpp:842-847).
-      if ((freeArea.rect.right - freeArea.rect.left) >= this._freeMaxWidth ||
-        (freeArea.rect.bottom - freeArea.rect.top) >= this._freeMaxHeight)
-      {
-        this._UpdateFreeMaxima();
-      }
-
-      freeArea.rect.right = freeArea.rect.left + width;
-      freeArea.rect.bottom = freeArea.rect.top + height;
-
-      this._freeTexels -= (freeArea.rect.bottom - freeArea.rect.top) * (freeArea.rect.right - freeArea.rect.left);
-
-      return freeArea;
+      return null;
     }
-
-    return null;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1529,42 +1563,50 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    */
   _CopyTextureIntoAtlas(tex)
   {
-    const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
-
-    if (!this._texture.IsValid() || !tex || !tex.GetTexture())
-    {
-      CcpLog.CCP_LOGERR("CopyTextureIntoAtlas failed, target or source textures invalid");
-      return false;
-    }
-
-    const r = tex._atlasArea.rect;
-
-    if (!this.margin)
-    {
-      const dest = Tr2TextureSubresource.create__FaceMipLevel(0, 0);
-      dest.box.left = r.left;
-      dest.box.top = r.top;
-      return Succeeded(this._texture.CopySubresourceRegion(dest, tex.GetTexture(), Tr2TextureSubresource.create__FaceMipLevel(0, 0), renderContext));
-    }
-
-    if (this._hasMipMaps) this._dirtyMipRegions.push(CopyRect(r));
-
-    const source = tex.GetTexture();
-    const mapping = source.MapForReading(Tr2TextureSubresource.create__MipLevel(0), renderContext);
-    if (Failed(mapping.result)) return false;
-
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TextureAtlas::CopyTextureIntoAtlas");
     try
     {
-      const { output, outputPitch } = AddMargin(this._texture.GetFormat(), mapping.data, tex.GetWidth(), tex.GetHeight(), this.margin);
+      const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
-      // Area may be larger than texture due to alignment
-      const right = r.left + tex.GetWidth() + 2 * this.margin;
-      const bottom = r.top + tex.GetHeight() + 2 * this.margin;
-      return Succeeded(this._texture.UpdateSubresource(Tr2TextureSubresource.create__MipLevel(0).SetRect(r.left, r.top, right, bottom), output, outputPitch, 0, renderContext));
+      if (!this._texture.IsValid() || !tex || !tex.GetTexture())
+      {
+        CcpLog.CCP_LOGERR("CopyTextureIntoAtlas failed, target or source textures invalid");
+        return false;
+      }
+
+      const r = tex._atlasArea.rect;
+
+      if (!this.margin)
+      {
+        const dest = Tr2TextureSubresource.create__FaceMipLevel(0, 0);
+        dest.box.left = r.left;
+        dest.box.top = r.top;
+        return Succeeded(this._texture.CopySubresourceRegion(dest, tex.GetTexture(), Tr2TextureSubresource.create__FaceMipLevel(0, 0), renderContext));
+      }
+
+      if (this._hasMipMaps) this._dirtyMipRegions.push(CopyRect(r));
+
+      const source = tex.GetTexture();
+      const mapping = source.MapForReading(Tr2TextureSubresource.create__MipLevel(0), renderContext);
+      if (Failed(mapping.result)) return false;
+
+      try
+      {
+        const { output, outputPitch } = AddMargin(this._texture.GetFormat(), mapping.data, tex.GetWidth(), tex.GetHeight(), this.margin);
+
+        // Area may be larger than texture due to alignment
+        const right = r.left + tex.GetWidth() + 2 * this.margin;
+        const bottom = r.top + tex.GetHeight() + 2 * this.margin;
+        return Succeeded(this._texture.UpdateSubresource(Tr2TextureSubresource.create__MipLevel(0).SetRect(r.left, r.top, right, bottom), output, outputPitch, 0, renderContext));
+      }
+      finally
+      {
+        source.UnmapForReading(renderContext);
+      }
     }
     finally
     {
-      source.UnmapForReading(renderContext);
+      TelemetryZone.end(zone);
     }
   }
 
@@ -2113,101 +2155,109 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    */
   UpdateMipMaps(renderContext)
   {
-    if (!this._hasMipMaps || this._dirtyMipRegions.length === 0) return;
-
-    if (this.format !== PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TextureAtlas::UpdateMipMaps");
+    try
     {
-      CcpLog.CCP_LOGERR("Texture format not supported for mipmapped atlases: %08x [%d]", this.format, this.format);
-      this._dirtyMipRegions.length = 0;
-      return;
-    }
+      if (!this._hasMipMaps || this._dirtyMipRegions.length === 0) return;
 
-    if (!this._texture.IsValid())
-    {
-      this._dirtyMipRegions.length = 0;
-      return;
-    }
-
-    // Get a copy of the first mip level into system memory
-    const mapping = this._texture.MapForReading(Tr2TextureSubresource.create__MipLevel(0), renderContext);
-    if (Failed(mapping.result))
-    {
-      CcpLog.CCP_LOGERR("Tr2TextureAtlas::UpdateMipMaps: Failed to read texture");
-      return;
-    }
-    const textureWidth = this._texture.GetWidth();
-    const buffer0 = new Uint8Array(this._texture.GetMipSize(0)); // alloc: variable-size mip 0 copy, Carbon's per-call std::vector buffer0 (Tr2TextureAtlas.cpp:1478)
-    for (let i = 0; i < this._texture.GetHeight(); ++i)
-    {
-      buffer0.set(mapping.data.subarray(i * mapping.pitch, i * mapping.pitch + textureWidth * 4), i * textureWidth * 4);
-    }
-    this._texture.UnmapForReading(renderContext);
-    let sourcePitch = textureWidth * 4;
-
-    let destPitch = sourcePitch / 2;
-
-    let prevMip = buffer0;
-    let nextMip = new Uint8Array(this._texture.GetMipSize(1)); // alloc: variable-size mip buffer, Carbon's per-call std::vector buffer1 (Tr2TextureAtlas.cpp:1493)
-
-    for (let i = 1; i < this.mipCount; ++i)
-    {
-      let updated = false;
-      for (const it of this._dirtyMipRegions)
+      if (this.format !== PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM)
       {
-        const source = new Tr2Rect();
-        source.left = it.left >> (i - 1);
-        source.top = it.top >> (i - 1);
-        source.right = it.right >> (i - 1);
-        source.bottom = it.bottom >> (i - 1);
-        const dest = new Tr2Rect();
-        dest.left = it.left >> i;
-        dest.top = it.top >> i;
-        dest.right = it.right >> i;
-        dest.bottom = it.bottom >> i;
-        const height = dest.bottom - dest.top;
-        const width = dest.right - dest.left;
-        if (height === 0 || width === 0) continue;
-
-        const src = sourcePitch * source.top + source.left * 4;
-        let dst = destPitch * dest.top + dest.left * 4;
-
-        const region = Tr2TextureSubresource.create__MipLevel(i).SetRect(dest.left, dest.top, dest.right, dest.bottom);
-        const mapped = this._texture.MapForWriting(region, renderContext);
-        if (Succeeded(mapped.result))
-        {
-          let dstRow = 0;
-
-          for (let y = 0; y < height; ++y)
-          {
-            for (let x = 0; x < width; ++x)
-            {
-              for (let ch = 0; ch < 4; ++ch)
-              {
-                const s00 = prevMip[src + y * 2 * sourcePitch + x * 2 * 4 + ch];
-                const s01 = prevMip[src + y * 2 * sourcePitch + (x * 2 + 1) * 4 + ch];
-                const s10 = prevMip[src + (y * 2 + 1) * sourcePitch + x * 2 * 4 + ch];
-                const s11 = prevMip[src + (y * 2 + 1) * sourcePitch + (x * 2 + 1) * 4 + ch];
-                nextMip[dst + x * 4 + ch] = (s00 + s01 + s10 + s11) >> 2;
-                mapped.data[dstRow + x * 4 + ch] = nextMip[dst + x * 4 + ch];
-              }
-            }
-            dst += destPitch;
-            dstRow += mapped.pitch;
-          }
-          this._texture.UnmapForWriting(renderContext);
-        }
-        updated = true;
+        CcpLog.CCP_LOGERR("Texture format not supported for mipmapped atlases: %08x [%d]", this.format, this.format);
+        this._dirtyMipRegions.length = 0;
+        return;
       }
-      if (!updated) break;
 
-      sourcePitch = destPitch;
-      destPitch >>= 1;
-      const swap = prevMip;
-      prevMip = nextMip;
-      nextMip = swap;
+      if (!this._texture.IsValid())
+      {
+        this._dirtyMipRegions.length = 0;
+        return;
+      }
+
+      // Get a copy of the first mip level into system memory
+      const mapping = this._texture.MapForReading(Tr2TextureSubresource.create__MipLevel(0), renderContext);
+      if (Failed(mapping.result))
+      {
+        CcpLog.CCP_LOGERR("Tr2TextureAtlas::UpdateMipMaps: Failed to read texture");
+        return;
+      }
+      const textureWidth = this._texture.GetWidth();
+      const buffer0 = new Uint8Array(this._texture.GetMipSize(0)); // alloc: variable-size mip 0 copy, Carbon's per-call std::vector buffer0 (Tr2TextureAtlas.cpp:1478)
+      for (let i = 0; i < this._texture.GetHeight(); ++i)
+      {
+        buffer0.set(mapping.data.subarray(i * mapping.pitch, i * mapping.pitch + textureWidth * 4), i * textureWidth * 4);
+      }
+      this._texture.UnmapForReading(renderContext);
+      let sourcePitch = textureWidth * 4;
+
+      let destPitch = sourcePitch / 2;
+
+      let prevMip = buffer0;
+      let nextMip = new Uint8Array(this._texture.GetMipSize(1)); // alloc: variable-size mip buffer, Carbon's per-call std::vector buffer1 (Tr2TextureAtlas.cpp:1493)
+
+      for (let i = 1; i < this.mipCount; ++i)
+      {
+        let updated = false;
+        for (const it of this._dirtyMipRegions)
+        {
+          const source = new Tr2Rect();
+          source.left = it.left >> (i - 1);
+          source.top = it.top >> (i - 1);
+          source.right = it.right >> (i - 1);
+          source.bottom = it.bottom >> (i - 1);
+          const dest = new Tr2Rect();
+          dest.left = it.left >> i;
+          dest.top = it.top >> i;
+          dest.right = it.right >> i;
+          dest.bottom = it.bottom >> i;
+          const height = dest.bottom - dest.top;
+          const width = dest.right - dest.left;
+          if (height === 0 || width === 0) continue;
+
+          const src = sourcePitch * source.top + source.left * 4;
+          let dst = destPitch * dest.top + dest.left * 4;
+
+          const region = Tr2TextureSubresource.create__MipLevel(i).SetRect(dest.left, dest.top, dest.right, dest.bottom);
+          const mapped = this._texture.MapForWriting(region, renderContext);
+          if (Succeeded(mapped.result))
+          {
+            let dstRow = 0;
+
+            for (let y = 0; y < height; ++y)
+            {
+              for (let x = 0; x < width; ++x)
+              {
+                for (let ch = 0; ch < 4; ++ch)
+                {
+                  const s00 = prevMip[src + y * 2 * sourcePitch + x * 2 * 4 + ch];
+                  const s01 = prevMip[src + y * 2 * sourcePitch + (x * 2 + 1) * 4 + ch];
+                  const s10 = prevMip[src + (y * 2 + 1) * sourcePitch + x * 2 * 4 + ch];
+                  const s11 = prevMip[src + (y * 2 + 1) * sourcePitch + (x * 2 + 1) * 4 + ch];
+                  nextMip[dst + x * 4 + ch] = (s00 + s01 + s10 + s11) >> 2;
+                  mapped.data[dstRow + x * 4 + ch] = nextMip[dst + x * 4 + ch];
+                }
+              }
+              dst += destPitch;
+              dstRow += mapped.pitch;
+            }
+            this._texture.UnmapForWriting(renderContext);
+          }
+          updated = true;
+        }
+        if (!updated) break;
+
+        sourcePitch = destPitch;
+        destPitch >>= 1;
+        const swap = prevMip;
+        prevMip = nextMip;
+        nextMip = swap;
+      }
+
+      this._dirtyMipRegions.length = 0;
     }
-
-    this._dirtyMipRegions.length = 0;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

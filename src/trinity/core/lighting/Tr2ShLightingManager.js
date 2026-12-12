@@ -7,6 +7,8 @@ import { vec3 } from "#math/vec3";
 import { blue, EnumRegistrationType } from "#blue";
 import { BlueList } from "#blue";
 import { Tr2PointLight } from "../../eve/lights/Tr2PointLight.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 // Secondary lighting: light from one primary source reflected off "secondary
@@ -235,9 +237,11 @@ export class Tr2ShLightingManager extends IRoot
 
   UpdateWithDirectionalLight(direction, color)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShLightingManager::UpdateWithDirectionalLight");
     vec3.copy(this._sunColor, color);
     vec3.normalize(this._sunDirection, direction);
     this.UpdateSourceData();
+    TelemetryZone.end(zone);
 
     return true;
   }
@@ -255,6 +259,7 @@ export class Tr2ShLightingManager extends IRoot
 
   UpdateSourceData()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShLightingManager::UpdateSourceData");
     this._sourceData.length = 0;
 
     const maxLight = vec3.maxComponentCarbon(this._sunColor);
@@ -299,6 +304,7 @@ export class Tr2ShLightingManager extends IRoot
       });
     }
 
+    TelemetryZone.end(zone);
     return this._sourceData.length;
   }
 

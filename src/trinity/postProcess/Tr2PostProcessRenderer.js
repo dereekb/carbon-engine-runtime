@@ -44,6 +44,8 @@ import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import "./effect/Tr2PPEffect.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /** `RENDER_TARGET` in Carbon's anonymous namespace (cpp:150). */
 const RENDER_TARGET = Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE;
@@ -318,184 +320,209 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   Execute(destination, sourceBuffer, depthMap, velocity, opaqueColor, scene, upscalingContext, gpuResourcePool, renderContext, renderer)
   {
-    if (!sourceBuffer?.IsValid())
-    {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Tr2PostProcessRenderer::Execute: Source buffer is invalid!");
-      return;
-    }
-
-    const release = handle => Tr2PostProcessRenderer._release(gpuResourcePool, handle);
-    const source = sourceBuffer.Get();
-    const renderSize = { width: source.GetWidth(), height: source.GetHeight() };
-    let displaySize = renderSize;
-
-    const postProcess = scene.GetPostProcess();
-    const esm = renderContext.GetEffectStateManager();
-    const al = renderContext.GetRenderContextAL();
-    const destinationFormat = Tr2PostProcessRenderer.destinationFormatOf(destination, al);
-
-    esm.ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
-    esm.PushRenderTarget__Current();
-    esm.PushDepthStencilBuffer__TextureAL(null);
-
-    const upscalingInfo = al.GetUpscalingInfo(upscalingContext ? upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
-    const upscalingEnabled = upscalingInfo.technique !== UpscalingTechnique.NONE;
-    // Adapted: CAS is a compute pass writing a UAV, so a backend without compute skips it.
-    const sharpeningRequired = !upscalingInfo.hasSharpening && al.GetCaps().SUPPORTS_COMPUTE !== false;
-    // Carbon HEAD (2276880b, cpp:681): sharpening after tonemapping, by the
-    // post process's strength and off at 0. Only under useSharpeningStrength.
-    const sharpenAfterTonemapping = this.useSharpeningStrength && (postProcess ? sharpeningRequired && postProcess.sharpeningStrength > 0 : false);
-
-    if (upscalingEnabled) displaySize = { width: upscalingInfo.displayWidth, height: upscalingInfo.displayHeight };
-
-    // HEAD (cpp:687-691): CAS writes the final result, so it must take a UAV,
-    // in the destination's UAV-compatible format. Adapted: WGSL fixes one
-    // storage format per binding, and CAS's untyped float4 OutputTexture
-    // translates as rgba16float (lowerBindingLayout.js, STORAGE_TEXTURE_FORMAT),
-    // which v7.0.1's HDR pass needs; an 8-bit target here fails the bind group
-    // and the dispatch is dropped. So the result is that float format, and is
-    // drawn to the destination as Carbon's is.
-    let output = sharpenAfterTonemapping
-      ? gpuResourcePool.GetTempTexture__Size("Final Result", displaySize, PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, RENDER_TARGET | Tr2GpuUsage.UNORDERED_ACCESS)
-      : gpuResourcePool.GetTempTexture__Size("Final Result", displaySize, destinationFormat, RENDER_TARGET);
-
-    // Always copy (cpp:691-693).
-    let nonMsaaSource = gpuResourcePool.GetTempTexture__Size("Pre-upscaling Composite", renderSize, source.GetFormat(), RENDER_TARGET);
-    source.Resolve(nonMsaaSource.Get(), renderContext);
-
-    let dynamicExposure = null;
-    let histogramBuffer = null;
-    let upscaledSource = null;
-    let bloomTexture = null;
-    let exposure = null;
-
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2PostProcessRenderer::Execute");
     try
     {
-      if (postProcess)
+      if (!sourceBuffer?.IsValid())
       {
-        const genericEffect = postProcess.GetGenericEffectIfAvailable(this.quality);
-        if (genericEffect) this.RenderGenericEffect(nonMsaaSource.Get(), source, renderContext, genericEffect, renderer);
-
-        const fog = postProcess.GetFogIfAvailable(this.quality);
-        if (fog) this.RenderFog(nonMsaaSource.Get(), source, gpuResourcePool, renderContext, fog, renderer);
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Tr2PostProcessRenderer::Execute: Source buffer is invalid!");
+        return;
       }
-      sourceBuffer = release(sourceBuffer);
 
-      if (postProcess)
+      const release = handle => Tr2PostProcessRenderer._release(gpuResourcePool, handle);
+      const source = sourceBuffer.Get();
+      const renderSize = { width: source.GetWidth(), height: source.GetHeight() };
+      let displaySize = renderSize;
+
+      const postProcess = scene.GetPostProcess();
+      const esm = renderContext.GetEffectStateManager();
+      const al = renderContext.GetRenderContextAL();
+      const destinationFormat = Tr2PostProcessRenderer.destinationFormatOf(destination, al);
+
+      esm.ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
+      esm.PushRenderTarget__Current();
+      esm.PushDepthStencilBuffer__TextureAL(null);
+
+      const upscalingInfo = al.GetUpscalingInfo(upscalingContext ? upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
+      const upscalingEnabled = upscalingInfo.technique !== UpscalingTechnique.NONE;
+      // Adapted: CAS is a compute pass writing a UAV, so a backend without compute skips it.
+      const sharpeningRequired = !upscalingInfo.hasSharpening && al.GetCaps().SUPPORTS_COMPUTE !== false;
+      // Carbon HEAD (2276880b, cpp:681): sharpening after tonemapping, by the
+      // post process's strength and off at 0. Only under useSharpeningStrength.
+      const sharpenAfterTonemapping = this.useSharpeningStrength && (postProcess ? sharpeningRequired && postProcess.sharpeningStrength > 0 : false);
+
+      if (upscalingEnabled) displaySize = { width: upscalingInfo.displayWidth, height: upscalingInfo.displayHeight };
+
+      // HEAD (cpp:687-691): CAS writes the final result, so it must take a UAV,
+      // in the destination's UAV-compatible format. Adapted: WGSL fixes one
+      // storage format per binding, and CAS's untyped float4 OutputTexture
+      // translates as rgba16float (lowerBindingLayout.js, STORAGE_TEXTURE_FORMAT),
+      // which v7.0.1's HDR pass needs; an 8-bit target here fails the bind group
+      // and the dispatch is dropped. So the result is that float format, and is
+      // drawn to the destination as Carbon's is.
+      let output = sharpenAfterTonemapping
+        ? gpuResourcePool.GetTempTexture__Size("Final Result", displaySize, PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, RENDER_TARGET | Tr2GpuUsage.UNORDERED_ACCESS)
+        : gpuResourcePool.GetTempTexture__Size("Final Result", displaySize, destinationFormat, RENDER_TARGET);
+
+      // Always copy (cpp:691-693).
+      let nonMsaaSource = gpuResourcePool.GetTempTexture__Size("Pre-upscaling Composite", renderSize, source.GetFormat(), RENDER_TARGET);
+      source.Resolve(nonMsaaSource.Get(), renderContext);
+
+      let dynamicExposure = null;
+      let histogramBuffer = null;
+      let upscaledSource = null;
+      let bloomTexture = null;
+      let exposure = null;
+
+      try
       {
-        const godrays = postProcess.GetGodRaysIfAvailable(this.quality);
-        if (godrays) this.RenderGodRays(nonMsaaSource.Get(), depthMap?.Get() ?? null, gpuResourcePool, renderContext, godrays, renderer);
-
-        const dof = postProcess.GetDepthOfFieldIfAvailable(this.quality);
-        if (dof)
+        if (postProcess)
         {
-          const temporal = upscalingInfo.temporal || postProcess.GetTaaIfAvailable(this.quality) !== null;
-          const bokehFrame = this._bokehFrameCounter;
-          this.RenderDepthOfField(nonMsaaSource.Get(), gpuResourcePool, renderContext, dof, temporal, upscalingInfo.upscalingAmount, renderer);
-          // Ours: the transparent and additive layers, after the opaque DoF.
-          if (this._depthOfFieldLayers) this.RenderDepthOfFieldLayers(nonMsaaSource.Get(), gpuResourcePool, renderContext, dof, temporal, upscalingInfo.upscalingAmount, renderer, bokehFrame);
+          const genericEffect = postProcess.GetGenericEffectIfAvailable(this.quality);
+          if (genericEffect) this.RenderGenericEffect(nonMsaaSource.Get(), source, renderContext, genericEffect, renderer);
+
+          const fog = postProcess.GetFogIfAvailable(this.quality);
+          if (fog) this.RenderFog(nonMsaaSource.Get(), source, gpuResourcePool, renderContext, fog, renderer);
         }
+        sourceBuffer = release(sourceBuffer);
 
-        dynamicExposure = postProcess.GetDynamicExposureIfAvailable(this.quality);
-        const taa = postProcess.GetTaaIfAvailable(this.quality);
-
-        if (taa && !upscalingInfo.temporal)
+        if (postProcess)
         {
-          this.RenderTaa(nonMsaaSource.Get(), velocity?.Get() ?? null, opaqueColor?.Get() ?? null, gpuResourcePool, renderContext, taa, dynamicExposure, renderer);
-          if (!upscalingContext)
+          const godrays = postProcess.GetGodRaysIfAvailable(this.quality);
+          if (godrays) this.RenderGodRays(nonMsaaSource.Get(), depthMap?.Get() ?? null, gpuResourcePool, renderContext, godrays, renderer);
+
+          const dof = postProcess.GetDepthOfFieldIfAvailable(this.quality);
+          if (dof)
           {
-            velocity = release(velocity);
-            opaqueColor = release(opaqueColor);
+            const temporal = upscalingInfo.temporal || postProcess.GetTaaIfAvailable(this.quality) !== null;
+            const bokehFrame = this._bokehFrameCounter;
+            this.RenderDepthOfField(nonMsaaSource.Get(), gpuResourcePool, renderContext, dof, temporal, upscalingInfo.upscalingAmount, renderer);
+            // Ours: the transparent and additive layers, after the opaque DoF.
+            if (this._depthOfFieldLayers) this.RenderDepthOfFieldLayers(nonMsaaSource.Get(), gpuResourcePool, renderContext, dof, temporal, upscalingInfo.upscalingAmount, renderer, bokehFrame);
+          }
+
+          dynamicExposure = postProcess.GetDynamicExposureIfAvailable(this.quality);
+          const taa = postProcess.GetTaaIfAvailable(this.quality);
+
+          if (taa && !upscalingInfo.temporal)
+          {
+            this.RenderTaa(nonMsaaSource.Get(), velocity?.Get() ?? null, opaqueColor?.Get() ?? null, gpuResourcePool, renderContext, taa, dynamicExposure, renderer);
+            if (!upscalingContext)
+            {
+              velocity = release(velocity);
+              opaqueColor = release(opaqueColor);
+            }
+          }
+          else
+          {
+            this._taaFrameCounter = 0;
+          }
+
+          if (dynamicExposure)
+          {
+            histogramBuffer = this.RenderDynamicExposure(nonMsaaSource.Get(), gpuResourcePool, renderContext, dynamicExposure);
+            if (!dynamicExposure.debug) histogramBuffer = release(histogramBuffer);
           }
         }
-        else
+
+        if (upscalingContext && upscalingInfo.temporal)
         {
-          this._taaFrameCounter = 0;
-        }
-
-        if (dynamicExposure)
-        {
-          histogramBuffer = this.RenderDynamicExposure(nonMsaaSource.Get(), gpuResourcePool, renderContext, dynamicExposure);
-          if (!dynamicExposure.debug) histogramBuffer = release(histogramBuffer);
-        }
-      }
-
-      if (upscalingContext && upscalingInfo.temporal)
-      {
-        upscalingContext.SetHudLessTexture(output.Get());
-        upscaledSource = this.RenderUpscaling(nonMsaaSource.Get(), depthMap?.Get() ?? null, velocity?.Get() ?? null, opaqueColor?.Get() ?? null, scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
-        nonMsaaSource = release(nonMsaaSource);
-        depthMap = release(depthMap);
-        velocity = release(velocity);
-        opaqueColor = release(opaqueColor);
-        scene.ApplyUpscalingToPerFrameData(displaySize.width, displaySize.height, renderContext);
-      }
-      else
-      {
-        upscaledSource = nonMsaaSource;
-        nonMsaaSource = null;
-        if (!upscalingContext)
-        {
-          depthMap = release(depthMap);
-          velocity = release(velocity);
-          opaqueColor = release(opaqueColor);
-        }
-      }
-
-      // After dynamic exposure, since bloom can be exposure dependent (cpp:760).
-      bloomTexture = this.GetBlackTexture(gpuResourcePool);
-      if (postProcess)
-      {
-        const bloom = postProcess.GetBloomIfAvailable(this.quality);
-        if (bloom)
-        {
-          release(bloomTexture);
-          bloomTexture = this.RenderBloom(upscaledSource, gpuResourcePool, renderContext, bloom, dynamicExposure, renderer);
-        }
-      }
-
-      // v7.0.1's pass on the HDR image; HEAD has none here.
-      const sharpened = this.RenderSharpening(sharpeningRequired && !this.useSharpeningStrength, upscaledSource, gpuResourcePool, renderContext);
-      if (sharpened !== upscaledSource)
-      {
-        release(upscaledSource);
-        upscaledSource = sharpened;
-      }
-
-      // TEMP_PARAM (cpp:771-774): set now, reset to empty when Execute ends.
-      exposure = this.GetExposureBuffer(gpuResourcePool);
-      this.tonemappingEffect.SetParameter__TextureAL("BlitCurrent", bloomTexture.Get());
-      this.tonemappingEffect.SetParameter__TextureAL("BlitOriginal", upscaledSource.Get());
-      this.tonemappingEffect.SetParameter__BufferAL("Exposure", exposure.Get());
-      this.tonemappingEffect.SetParameter__BufferAL("Histogram", histogramBuffer?.Get() ?? null);
-      // HEAD (cpp:792): no tonemap dither while CAS sharpens the result.
-      if (this.useSharpeningStrength) this.tonemappingEffect.SetParameter("DitherStrength", sharpenAfterTonemapping ? 0 : 1);
-
-      const filmGrain = postProcess ? postProcess.GetFilmGrainIfAvailable(this.quality) : null;
-
-      if (!upscalingInfo.temporal || filmGrain)
-      {
-        if (upscalingContext && !upscalingInfo.temporal)
-        {
-          const tonemappedOutput = gpuResourcePool.GetTempTexture__Size("Tonemapping Result", renderSize, sharpenAfterTonemapping ? upscaledSource.Get().GetFormat() : destinationFormat, RENDER_TARGET);
-
-          this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
-
-          const upscaled = this.RenderUpscaling(tonemappedOutput.Get(), depthMap?.Get() ?? null, velocity?.Get() ?? null, opaqueColor?.Get() ?? null, scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
-          release(tonemappedOutput);
+          upscalingContext.SetHudLessTexture(output.Get());
+          upscaledSource = this.RenderUpscaling(nonMsaaSource.Get(), depthMap?.Get() ?? null, velocity?.Get() ?? null, opaqueColor?.Get() ?? null, scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
+          nonMsaaSource = release(nonMsaaSource);
           depthMap = release(depthMap);
           velocity = release(velocity);
           opaqueColor = release(opaqueColor);
           scene.ApplyUpscalingToPerFrameData(displaySize.width, displaySize.height, renderContext);
-          if (sharpenAfterTonemapping)
+        }
+        else
+        {
+          upscaledSource = nonMsaaSource;
+          nonMsaaSource = null;
+          if (!upscalingContext)
           {
-            this.RenderSharpening__Strength(postProcess.sharpeningStrength, upscaled.Get(), output.Get(), renderContext);
-            release(upscaled);
+            depthMap = release(depthMap);
+            velocity = release(velocity);
+            opaqueColor = release(opaqueColor);
+          }
+        }
+
+        // After dynamic exposure, since bloom can be exposure dependent (cpp:760).
+        bloomTexture = this.GetBlackTexture(gpuResourcePool);
+        if (postProcess)
+        {
+          const bloom = postProcess.GetBloomIfAvailable(this.quality);
+          if (bloom)
+          {
+            release(bloomTexture);
+            bloomTexture = this.RenderBloom(upscaledSource, gpuResourcePool, renderContext, bloom, dynamicExposure, renderer);
+          }
+        }
+
+        // v7.0.1's pass on the HDR image; HEAD has none here.
+        const sharpened = this.RenderSharpening(sharpeningRequired && !this.useSharpeningStrength, upscaledSource, gpuResourcePool, renderContext);
+        if (sharpened !== upscaledSource)
+        {
+          release(upscaledSource);
+          upscaledSource = sharpened;
+        }
+
+        // TEMP_PARAM (cpp:771-774): set now, reset to empty when Execute ends.
+        exposure = this.GetExposureBuffer(gpuResourcePool);
+        this.tonemappingEffect.SetParameter__TextureAL("BlitCurrent", bloomTexture.Get());
+        this.tonemappingEffect.SetParameter__TextureAL("BlitOriginal", upscaledSource.Get());
+        this.tonemappingEffect.SetParameter__BufferAL("Exposure", exposure.Get());
+        this.tonemappingEffect.SetParameter__BufferAL("Histogram", histogramBuffer?.Get() ?? null);
+        // HEAD (cpp:792): no tonemap dither while CAS sharpens the result.
+        if (this.useSharpeningStrength) this.tonemappingEffect.SetParameter("DitherStrength", sharpenAfterTonemapping ? 0 : 1);
+
+        const filmGrain = postProcess ? postProcess.GetFilmGrainIfAvailable(this.quality) : null;
+
+        if (!upscalingInfo.temporal || filmGrain)
+        {
+          if (upscalingContext && !upscalingInfo.temporal)
+          {
+            const tonemappedOutput = gpuResourcePool.GetTempTexture__Size("Tonemapping Result", renderSize, sharpenAfterTonemapping ? upscaledSource.Get().GetFormat() : destinationFormat, RENDER_TARGET);
+
+            this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
+
+            const upscaled = this.RenderUpscaling(tonemappedOutput.Get(), depthMap?.Get() ?? null, velocity?.Get() ?? null, opaqueColor?.Get() ?? null, scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
+            release(tonemappedOutput);
+            depthMap = release(depthMap);
+            velocity = release(velocity);
+            opaqueColor = release(opaqueColor);
+            scene.ApplyUpscalingToPerFrameData(displaySize.width, displaySize.height, renderContext);
+            if (sharpenAfterTonemapping)
+            {
+              this.RenderSharpening__Strength(postProcess.sharpeningStrength, upscaled.Get(), output.Get(), renderContext);
+              release(upscaled);
+            }
+            else
+            {
+              release(output);
+              output = upscaled;
+            }
+          }
+          else if (sharpenAfterTonemapping)
+          {
+            const tonemappedOutput = gpuResourcePool.GetTempTexture__Size("Tonemapping Result", displaySize, upscaledSource.Get().GetFormat(), RENDER_TARGET);
+            this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
+            this.RenderSharpening__Strength(postProcess.sharpeningStrength, tonemappedOutput.Get(), output.Get(), renderContext);
+            release(tonemappedOutput);
           }
           else
           {
-            release(output);
-            output = upscaled;
+            this.RenderTonemapping(output.Get(), postProcess, renderContext, renderer);
+          }
+
+          esm.SetRenderTarget(0, destination);
+          if (filmGrain)
+          {
+            this.RenderFilmGrain(output.Get(), renderContext, filmGrain, renderer);
+          }
+          else
+          {
+            Tr2Renderer.drawTexture(renderContext, output.Get());
           }
         }
         else if (sharpenAfterTonemapping)
@@ -504,58 +531,41 @@ export class Tr2PostProcessRenderer extends IRoot
           this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
           this.RenderSharpening__Strength(postProcess.sharpeningStrength, tonemappedOutput.Get(), output.Get(), renderContext);
           release(tonemappedOutput);
+          Tr2Renderer.drawTexture(renderContext, output.Get());
         }
         else
         {
           this.RenderTonemapping(output.Get(), postProcess, renderContext, renderer);
-        }
-
-        esm.SetRenderTarget(0, destination);
-        if (filmGrain)
-        {
-          this.RenderFilmGrain(output.Get(), renderContext, filmGrain, renderer);
-        }
-        else
-        {
           Tr2Renderer.drawTexture(renderContext, output.Get());
         }
-      }
-      else if (sharpenAfterTonemapping)
-      {
-        const tonemappedOutput = gpuResourcePool.GetTempTexture__Size("Tonemapping Result", displaySize, upscaledSource.Get().GetFormat(), RENDER_TARGET);
-        this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
-        this.RenderSharpening__Strength(postProcess.sharpeningStrength, tonemappedOutput.Get(), output.Get(), renderContext);
-        release(tonemappedOutput);
-        Tr2Renderer.drawTexture(renderContext, output.Get());
-      }
-      else
-      {
-        this.RenderTonemapping(output.Get(), postProcess, renderContext, renderer);
-        Tr2Renderer.drawTexture(renderContext, output.Get());
-      }
 
-      if (postProcess)
-      {
-        const signalLoss = postProcess.GetSignalLossIfAvailable(this.quality);
-        if (signalLoss) this.RenderSignalLoss(output.Get(), renderContext, signalLoss, renderer);
-      }
+        if (postProcess)
+        {
+          const signalLoss = postProcess.GetSignalLossIfAvailable(this.quality);
+          if (signalLoss) this.RenderSignalLoss(output.Get(), renderContext, signalLoss, renderer);
+        }
 
-      this.RenderDynamicExposureDebug(gpuResourcePool, renderContext, dynamicExposure, histogramBuffer?.Get() ?? null);
+        this.RenderDynamicExposureDebug(gpuResourcePool, renderContext, dynamicExposure, histogramBuffer?.Get() ?? null);
+      }
+      finally
+      {
+        this.tonemappingEffect.SetParameter__TextureAL("BlitCurrent", null);
+        this.tonemappingEffect.SetParameter__TextureAL("BlitOriginal", null);
+        this.tonemappingEffect.SetParameter__BufferAL("Exposure", null);
+        this.tonemappingEffect.SetParameter__BufferAL("Histogram", null);
+
+        for (const handle of [ output, nonMsaaSource, upscaledSource, bloomTexture, exposure, histogramBuffer, sourceBuffer, depthMap, velocity, opaqueColor ])
+        {
+          release(handle);
+        }
+
+        esm.PopDepthStencilBuffer();
+        esm.PopRenderTarget();
+      }
     }
     finally
     {
-      this.tonemappingEffect.SetParameter__TextureAL("BlitCurrent", null);
-      this.tonemappingEffect.SetParameter__TextureAL("BlitOriginal", null);
-      this.tonemappingEffect.SetParameter__BufferAL("Exposure", null);
-      this.tonemappingEffect.SetParameter__BufferAL("Histogram", null);
-
-      for (const handle of [ output, nonMsaaSource, upscaledSource, bloomTexture, exposure, histogramBuffer, sourceBuffer, depthMap, velocity, opaqueColor ])
-      {
-        release(handle);
-      }
-
-      esm.PopDepthStencilBuffer();
-      esm.PopRenderTarget();
+      TelemetryZone.end(zone);
     }
   }
 

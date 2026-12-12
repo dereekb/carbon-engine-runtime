@@ -16,6 +16,8 @@
 
 import { Tr2PerObjectData } from "./Tr2PerObjectData.js";
 import { meta } from "#schema";
+import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../../trinityTelemetryCategory.js";
 
 
 /**
@@ -75,6 +77,9 @@ export class EveChildSpherePinPerObjectData extends Tr2PerObjectData
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
   {
-    return Tr2PerObjectData.setPerObjectDataToDevice(this, buffers, constantTypeMask, renderContext);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildSpherePinPerObjectData::SetPerObjectDataToDevice");
+    const count = Tr2PerObjectData.setPerObjectDataToDevice(this, buffers, constantTypeMask, renderContext);
+    TelemetryZone.end(zone);
+    return count;
   }
 }

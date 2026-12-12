@@ -14,6 +14,8 @@ import { Tr2VariableStore } from "./variable/Tr2VariableStore.js";
 import { TriFrustumOrtho } from "./view/TriFrustumOrtho.js";
 import { blue, EnumRegistrationType } from "#blue";
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 const SHADOW_FRUSTUM_COUNT = 16;
 const SHADOW_MAP_WIDTH = 8;
@@ -432,6 +434,7 @@ export class Tr2ShadowMap extends INotify
       throw new RangeError("Tr2ShadowMap.SetupShadowSplit received an invalid split index.");
     }
 
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::SetupShadowSplit");
     const setup = this._splitSetups[splitIndex];
     if (splitIndex === 0) this._oldZFar = zNear;
     const zFar = this._GetSplitValue(splitIndex);
@@ -501,6 +504,7 @@ export class Tr2ShadowMap extends INotify
     range[3] = 0;
     mat4.copy(this.perSplitData.ShadowMatrixVal[splitIndex], setup.lightViewProjection);
     setup.shadowFrustum.DeriveFrustum(LIGHT_VIEW_SCRATCH, min, max);
+    TelemetryZone.end(zone);
     return setup;
   }
 
@@ -517,31 +521,39 @@ export class Tr2ShadowMap extends INotify
 
   PrepareShadowRendering(gpuResourcePool, renderContext)
   {
-    // Carbon's GetTempTexture( name, width, height, format, usage ) overload:
-    // a 2D texture of one mip.
-    const cascadedShadowDepth = gpuResourcePool.GetTempTexture__WidthHeight("cascadedShadowDepth", this.size * this._width,
-      this.size * this._height, PixelFormat.PIXEL_FORMAT_D32_FLOAT, Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::PrepareShadowRendering");
+    try
+    {
+      // Carbon's GetTempTexture( name, width, height, format, usage ) overload:
+      // a 2D texture of one mip.
+      const cascadedShadowDepth = gpuResourcePool.GetTempTexture__WidthHeight("cascadedShadowDepth", this.size * this._width,
+        this.size * this._height, PixelFormat.PIXEL_FORMAT_D32_FLOAT, Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE);
 
-    if (!cascadedShadowDepth || !cascadedShadowDepth.IsValid()) return null;
+      if (!cascadedShadowDepth || !cascadedShadowDepth.IsValid()) return null;
 
-    const esm = renderContext.GetEffectStateManager();
+      const esm = renderContext.GetEffectStateManager();
 
-    // The depth stencil IS the shadow map, so the colour target is pushed EMPTY -
-    // Carbon passes a default-constructed Tr2TextureAL and comments it "empty
-    // texture" (`cpp:238`). Null is that argument here. Omitting it would only
-    // save the slot and leave the scene's colour target bound underneath the
-    // whole shadow pass, which is what this line used to do.
-    esm.PushViewport();
-    esm.PushRenderTarget__TextureAL(null);
-    esm.PushDepthStencilBuffer__TextureAL(cascadedShadowDepth.Get());
-    esm.UpdateRenderTargetViewport(cascadedShadowDepth.Get().GetWidth(), cascadedShadowDepth.Get().GetHeight());
+      // The depth stencil IS the shadow map, so the colour target is pushed EMPTY -
+      // Carbon passes a default-constructed Tr2TextureAL and comments it "empty
+      // texture" (`cpp:238`). Null is that argument here. Omitting it would only
+      // save the slot and leave the scene's colour target bound underneath the
+      // whole shadow pass, which is what this line used to do.
+      esm.PushViewport();
+      esm.PushRenderTarget__TextureAL(null);
+      esm.PushDepthStencilBuffer__TextureAL(cascadedShadowDepth.Get());
+      esm.UpdateRenderTargetViewport(cascadedShadowDepth.Get().GetWidth(), cascadedShadowDepth.Get().GetHeight());
 
-    // Carbon wants a clean depth buffer for this pass and says so.
-    // Carbon: Clear( CLEARFLAGS_ZBUFFER, 0xffffffff, 1, 0 ) (Tr2ShadowMap.cpp:246).
-    renderContext.Clear({ clearDepth: true, color: 0xffffffff, depth: 1 });
-    renderContext.SetReadOnlyDepth(false);
+      // Carbon wants a clean depth buffer for this pass and says so.
+      // Carbon: Clear( CLEARFLAGS_ZBUFFER, 0xffffffff, 1, 0 ) (Tr2ShadowMap.cpp:246).
+      renderContext.Clear({ clearDepth: true, color: 0xffffffff, depth: 1 });
+      renderContext.SetReadOnlyDepth(false);
 
-    return cascadedShadowDepth;
+      return cascadedShadowDepth;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -559,6 +571,7 @@ export class Tr2ShadowMap extends INotify
 
   BeginShadowRendering(renderContext, splitIndex)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::BeginShadowRendering");
     const esm = renderContext.GetEffectStateManager();
     const topRow = splitIndex < 8;
 
@@ -570,6 +583,7 @@ export class Tr2ShadowMap extends INotify
       minZ: 0,
       maxZ: 1
     });
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -582,6 +596,7 @@ export class Tr2ShadowMap extends INotify
 
   EndShadowRendering(renderContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::EndShadowRendering");
     renderContext.SetReadOnlyDepth(false);
 
     const esm = renderContext.GetEffectStateManager();
@@ -589,6 +604,7 @@ export class Tr2ShadowMap extends INotify
     esm.PopRenderTarget();
     esm.PopDepthStencilBuffer();
     esm.PopViewport();
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -624,6 +640,7 @@ export class Tr2ShadowMap extends INotify
 
   DrawToShadowMapResult(renderContext, gpuResourcePool, depthMap, cascadedShadowDepth, upscaling, renderer)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::DrawToShadowMapResult");
     let shadowMapResult = gpuResourcePool.GetTempTexture__WidthHeight("shadowMapResult", depthMap.GetWidth(), depthMap.GetHeight(),
       PixelFormat.PIXEL_FORMAT_R8_UNORM, Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE);
 
@@ -643,6 +660,7 @@ export class Tr2ShadowMap extends INotify
       // Carbon gates on all three (`cpp:296`). Setup() nulls the denoiser when
       // it is disabled, so the useDenoiser flag and a present denoiser are not
       // the same question.
+      const denoiserZone = TelemetryZone.begin(TrinityTelemetryCategory(), "DO_DENOISER");
       if (this.denoiser && this._useDenoiser && depthMap.IsValid())
       {
         shadowMapResult = this.denoiser.Apply(
@@ -656,6 +674,7 @@ export class Tr2ShadowMap extends INotify
           renderer
         );
       }
+      TelemetryZone.end(denoiserZone);
 
       return shadowMapResult;
     }
@@ -663,6 +682,7 @@ export class Tr2ShadowMap extends INotify
     {
       esm.PopRenderTarget();
       esm.PopDepthStencilBuffer();
+      TelemetryZone.end(zone);
     }
   }
 

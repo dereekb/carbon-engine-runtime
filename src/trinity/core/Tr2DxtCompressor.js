@@ -3,6 +3,8 @@ import { meta } from "#schema";
 import { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUISH_QUALITY_DEFAULT } from "#consts/trinity";
 import { GetBlockByteSize } from "#consts/render-context";
 import { compressSurface, compressSurfaceAsync, compressionPixelFormat } from "#resource/codecs/bcn";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 /**
  * Exposes Carbon's free compression functions and enums as a JavaScript namespace.
@@ -28,17 +30,25 @@ export class Tr2DxtCompressor
      */
     static Tr2DxtCompressSurface(format, input, width, height, output, outputPitch, cancel = false, quality = 2)
     {
-        if (cancel) return false;
+        const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DxtCompressSurface");
         try
         {
-            const temporary = new Uint8Array(output.length); // alloc: transactional output, never published on failure
-            compressSurface(input, width, height, format, temporary, { outputPitch, quality });
-            copySurface(temporary, output, width, height, format, outputPitch);
-            return true;
+            if (cancel) return false;
+            try
+            {
+                const temporary = new Uint8Array(output.length); // alloc: transactional output, never published on failure
+                compressSurface(input, width, height, format, temporary, { outputPitch, quality });
+                copySurface(temporary, output, width, height, format, outputPitch);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
-        catch
+        finally
         {
-            return false;
+            TelemetryZone.end(zone);
         }
     }
 

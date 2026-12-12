@@ -27,6 +27,8 @@ import { ITr2GenericEmitterUpdateArguments } from "./ITr2GenericEmitter/index.js
 import { ITr2GpuBuffer } from "../core/ITr2GpuBuffer.js";
 import { box3 } from "#math/box3";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../trinityTelemetryCategory.js";
 
 // RenderDebugInfo scratch (debug drawing is single-threaded).
 const DEBUG_AABB = box3.create();
@@ -881,48 +883,56 @@ export class Tr2ParticleSystem extends IInitialize
    */
   Update(globalArguments)
   {
-    const argumentsValue = this._updateArguments;
-    argumentsValue.time = globalArguments.time;
-    argumentsValue.system = globalArguments.system;
-    mat4.copy(argumentsValue.parentTransform, this._worldTransform);
-    vec3.copy(argumentsValue.originShift, globalArguments.originShift);
-    argumentsValue.emitCountFactor = globalArguments.emitCountFactor;
-
-    if (this._previousDataOutdated)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ParticleSystem::Update");
+    try
     {
-      const buffer = this._buffers[0];
-      const stride = this._strides[0];
-      const half = stride >> 1;
-      if (buffer)
+      const argumentsValue = this._updateArguments;
+      argumentsValue.time = globalArguments.time;
+      argumentsValue.system = globalArguments.system;
+      mat4.copy(argumentsValue.parentTransform, this._worldTransform);
+      vec3.copy(argumentsValue.originShift, globalArguments.originShift);
+      argumentsValue.emitCountFactor = globalArguments.emitCountFactor;
+
+      if (this._previousDataOutdated)
       {
-        for (let index = 0; index < this.aliveCount; index++)
+        const buffer = this._buffers[0];
+        const stride = this._strides[0];
+        const half = stride >> 1;
+        if (buffer)
         {
-          const offset = index * stride;
-          buffer.copyWithin(offset + half, offset, offset + half);
+          for (let index = 0; index < this.aliveCount; index++)
+          {
+            const offset = index * stride;
+            buffer.copyWithin(offset + half, offset, offset + half);
+          }
+        }
+        this._previousDataOutdated = false;
+      }
+
+      if (this._updatePeriod > 1)
+      {
+        this._updatePeriodClock = (this._updatePeriodClock + 1) % this._updatePeriod;
+        if (this._updatePeriodClock !== 0)
+        {
+          return this.aliveCount;
         }
       }
-      this._previousDataOutdated = false;
-    }
 
-    if (this._updatePeriod > 1)
-    {
-      this._updatePeriodClock = (this._updatePeriodClock + 1) % this._updatePeriod;
-      if (this._updatePeriodClock !== 0)
+      if (this._lastUpdate === 0)
       {
-        return this.aliveCount;
+        this._lastUpdate = argumentsValue.time;
       }
-    }
-
-    if (this._lastUpdate === 0)
-    {
+      const dt = Math.min(CcpTime.timeAsFloat(argumentsValue.time - this._lastUpdate), Math.fround(1 / 3));
       this._lastUpdate = argumentsValue.time;
+      // Carbon compares the float dt with float literals (Tr2ParticleSystem.cpp:534-541).
+      if (dt > Math.fround(0.035) && this._sortingAllowed) this._sortingAllowed = false;
+      else if (!this._sortingAllowed && dt < Math.fround(0.02)) this._sortingAllowed = true;
+      return this.UpdateSimulation(dt, argumentsValue);
     }
-    const dt = Math.min(CcpTime.timeAsFloat(argumentsValue.time - this._lastUpdate), Math.fround(1 / 3));
-    this._lastUpdate = argumentsValue.time;
-    // Carbon compares the float dt with float literals (Tr2ParticleSystem.cpp:534-541).
-    if (dt > Math.fround(0.035) && this._sortingAllowed) this._sortingAllowed = false;
-    else if (!this._sortingAllowed && dt < Math.fround(0.02)) this._sortingAllowed = true;
-    return this.UpdateSimulation(dt, argumentsValue);
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1433,44 +1443,52 @@ export class Tr2ParticleSystem extends IInitialize
    */
   UpdateViewDependentData(frustum, worldTransform)
   {
-    this._shouldSortVisible = false;
-    mat4.copy(this._worldTransform, worldTransform);
-    // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood). Before the dirty gate, so a system in view that is not changing
-    // stays registered, and before the buffer check: preparing builds it.
-    this.IsGood();
-    if (!this._bufferDirty && !this.requiresSorting) return;
-    if (!this._vertexBuffer || !this._vertexBuffer.IsValid()) return;
-    this._shouldSortVisible = true;
-    this._updatePeriod = 1;
-
-    if (!frustum || !this.GetBoundingBox(Tr2ParticleSystem._boundsMin, Tr2ParticleSystem._boundsMax))
-    {
-      return;
-    }
-
-    vec3.add(Tr2ParticleSystem._center, Tr2ParticleSystem._boundsMax, Tr2ParticleSystem._boundsMin);
-    vec3.scale(Tr2ParticleSystem._center, Tr2ParticleSystem._center, 0.5);
-    vec3.subtract(Tr2ParticleSystem._extent, Tr2ParticleSystem._boundsMax, Tr2ParticleSystem._boundsMin);
-    vec3.scale(Tr2ParticleSystem._extent, Tr2ParticleSystem._extent, 0.5);
-
-    const radius = Math.max(
-      Math.abs(Tr2ParticleSystem._extent[0]),
-      Math.abs(Tr2ParticleSystem._extent[1]),
-      Math.abs(Tr2ParticleSystem._extent[2])
-    ) * Math.hypot(worldTransform[0], worldTransform[1], worldTransform[2]);
-    vec3.transformMat4(Tr2ParticleSystem._center, Tr2ParticleSystem._center, worldTransform);
-    vec4.set(
-      Tr2ParticleSystem._boundingSphere,
-      Tr2ParticleSystem._center[0],
-      Tr2ParticleSystem._center[1],
-      Tr2ParticleSystem._center[2],
-      radius
-    );
-
-    if (!frustum.IsSphereVisible(Tr2ParticleSystem._boundingSphere))
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ParticleSystem::UpdateViewDependentData");
+    try
     {
       this._shouldSortVisible = false;
-      this._updatePeriod = 4;
+      mat4.copy(this._worldTransform, worldTransform);
+      // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood). Before the dirty gate, so a system in view that is not changing
+      // stays registered, and before the buffer check: preparing builds it.
+      this.IsGood();
+      if (!this._bufferDirty && !this.requiresSorting) return;
+      if (!this._vertexBuffer || !this._vertexBuffer.IsValid()) return;
+      this._shouldSortVisible = true;
+      this._updatePeriod = 1;
+
+      if (!frustum || !this.GetBoundingBox(Tr2ParticleSystem._boundsMin, Tr2ParticleSystem._boundsMax))
+      {
+        return;
+      }
+
+      vec3.add(Tr2ParticleSystem._center, Tr2ParticleSystem._boundsMax, Tr2ParticleSystem._boundsMin);
+      vec3.scale(Tr2ParticleSystem._center, Tr2ParticleSystem._center, 0.5);
+      vec3.subtract(Tr2ParticleSystem._extent, Tr2ParticleSystem._boundsMax, Tr2ParticleSystem._boundsMin);
+      vec3.scale(Tr2ParticleSystem._extent, Tr2ParticleSystem._extent, 0.5);
+
+      const radius = Math.max(
+        Math.abs(Tr2ParticleSystem._extent[0]),
+        Math.abs(Tr2ParticleSystem._extent[1]),
+        Math.abs(Tr2ParticleSystem._extent[2])
+      ) * Math.hypot(worldTransform[0], worldTransform[1], worldTransform[2]);
+      vec3.transformMat4(Tr2ParticleSystem._center, Tr2ParticleSystem._center, worldTransform);
+      vec4.set(
+        Tr2ParticleSystem._boundingSphere,
+        Tr2ParticleSystem._center[0],
+        Tr2ParticleSystem._center[1],
+        Tr2ParticleSystem._center[2],
+        radius
+      );
+
+      if (!frustum.IsSphereVisible(Tr2ParticleSystem._boundingSphere))
+      {
+        this._shouldSortVisible = false;
+        this._updatePeriod = 4;
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -1693,14 +1711,22 @@ export class Tr2ParticleSystem extends IInitialize
 
   static updateAllSystems(updateArguments)
   {
-    if (Tr2ParticleSystem._previousUpdateTime !== -1 && Tr2ParticleSystem._previousUpdateTime === updateArguments.time)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ParticleSystem::UpdateAllSystems");
+    try
     {
-      return;
-    }
+      if (Tr2ParticleSystem._previousUpdateTime !== -1 && Tr2ParticleSystem._previousUpdateTime === updateArguments.time)
+      {
+        return;
+      }
 
-    for (const system of Tr2ParticleSystem.getAllSystems())
+      for (const system of Tr2ParticleSystem.getAllSystems())
+      {
+        system.Update(updateArguments);
+      }
+    }
+    finally
     {
-      system.Update(updateArguments);
+      TelemetryZone.end(zone);
     }
   }
 

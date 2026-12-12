@@ -6,6 +6,8 @@ import { IsMatch, IInitialize, INotify, CcpTime, BlueList } from "#blue";
 import { hasUnboundParticleElements } from "../element/particleElementBinding.js";
 import { ITr2GenericEmitterUpdateArguments, ITr2GenericEmitter } from "../ITr2GenericEmitter/index.js";
 import { ITr2AttributeGenerator } from "../attribute/ITr2AttributeGenerator.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /** A continuous-rate particle emitter that binds attribute generators to a particle system and spawns particles over time from an accumulated emission rate. */
 @be.define({
@@ -229,45 +231,53 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
 
   SpawnParticles(arguments_, position = null, velocity = null, rateModifier = 1)
   {
-    if (!this.isValid || !this.particleSystem)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DynamicEmitter::SpawnParticles");
+    try
     {
-      return 0;
-    }
-    if (this.particleSystem.GetElementDeclarationHash() !== this._declarationHash)
-    {
-      this.isValid = false;
-      return 0;
-    }
-    if (this.rate <= 0)
-    {
-      return 0;
-    }
-    this._accumulatedRate += this.rate * Math.max(0, Number(rateModifier) || 0);
-    let count = Math.floor(this._accumulatedRate);
-    this._accumulatedRate -= count;
-    // Carbon counts the whole batch against maxParticles before inserting
-    // (Tr2DynamicEmitter.cpp:175-179), even when the system fills up mid-batch.
-    if (this.maxParticles >= 0 && this._emittedParticles + count > this.maxParticles)
-    {
-      count = Math.max(this.maxParticles - this._emittedParticles, 0);
-    }
-    this._emittedParticles += count;
-    let spawned = 0;
-    for (let index = 0; index < count; index++)
-    {
-      const particleIndex = this.particleSystem.BeginSpawnParticle();
-      if (particleIndex === null || particleIndex === undefined)
+      if (!this.isValid || !this.particleSystem)
       {
-        break;
+        return 0;
       }
-      for (const generator of this.generators)
+      if (this.particleSystem.GetElementDeclarationHash() !== this._declarationHash)
       {
-        generator.Generate(position, velocity, particleIndex);
+        this.isValid = false;
+        return 0;
       }
-      this.particleSystem.EndSpawnParticle();
-      spawned++;
+      if (this.rate <= 0)
+      {
+        return 0;
+      }
+      this._accumulatedRate += this.rate * Math.max(0, Number(rateModifier) || 0);
+      let count = Math.floor(this._accumulatedRate);
+      this._accumulatedRate -= count;
+      // Carbon counts the whole batch against maxParticles before inserting
+      // (Tr2DynamicEmitter.cpp:175-179), even when the system fills up mid-batch.
+      if (this.maxParticles >= 0 && this._emittedParticles + count > this.maxParticles)
+      {
+        count = Math.max(this.maxParticles - this._emittedParticles, 0);
+      }
+      this._emittedParticles += count;
+      let spawned = 0;
+      for (let index = 0; index < count; index++)
+      {
+        const particleIndex = this.particleSystem.BeginSpawnParticle();
+        if (particleIndex === null || particleIndex === undefined)
+        {
+          break;
+        }
+        for (const generator of this.generators)
+        {
+          generator.Generate(position, velocity, particleIndex);
+        }
+        this.particleSystem.EndSpawnParticle();
+        spawned++;
+      }
+      return spawned;
     }
-    return spawned;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

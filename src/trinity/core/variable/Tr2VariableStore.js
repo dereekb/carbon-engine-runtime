@@ -10,6 +10,8 @@ import { Tr2TextureReference } from "../Tr2TextureReference.js";
 import { TriVariable } from "./TriVariable.js";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { trinity } from "../../CjsTrinity.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /**
@@ -253,17 +255,25 @@ export class Tr2VariableStore extends IRoot
    */
   FindVariable(name)
   {
-    let store = this;
-    while (store)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2VariableStore::FindVariable");
+    try
     {
-      const variable = store.FindLocalVariable(name);
-      if (variable)
+      let store = this;
+      while (store)
       {
-        return variable;
+        const variable = store.FindLocalVariable(name);
+        if (variable)
+        {
+          return variable;
+        }
+        store = store.GetParentVariableStore();
       }
-      store = store.GetParentVariableStore();
+      return null;
     }
-    return null;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

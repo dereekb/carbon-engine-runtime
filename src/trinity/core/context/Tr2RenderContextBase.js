@@ -27,6 +27,8 @@ import { Tr2RingBuffer } from "../device/Tr2RingBuffer/Tr2RingBuffer.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 // Tr2RenderContext.cpp:24-25: the batches drawn per frame. batchIndirectDraws and batchExecuteIndirectCalls (:26-27)
 // count RenderGdprBatches' draws, which is not ported.
@@ -178,12 +180,20 @@ export class Tr2RenderContextBase extends IRoot
    */
   RenderBatchesWithOverride(batches, overrideMaterial = null, techniqueName = DEFAULT_TECHNIQUE)
   {
-    if (!batches) return false;
-    if (!overrideMaterial) return this.RenderBatches(batches, techniqueName);
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderContextBase::RenderBatchesWithOverride");
+    try
+    {
+      if (!batches) return false;
+      if (!overrideMaterial) return this.RenderBatches(batches, techniqueName);
 
-    this.RenderBatchesInOrder(batches, techniqueName, overrideMaterial);
+      this.RenderBatchesInOrder(batches, techniqueName, overrideMaterial);
 
-    return true;
+      return true;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -194,12 +204,20 @@ export class Tr2RenderContextBase extends IRoot
    */
   RenderBatchesForPicking(batches, techniqueName = DEFAULT_TECHNIQUE)
   {
-    // Tr2RenderContext's setting, reached through the instance as the constructor does.
-    switch (this.constructor.eveSpacePickingFramework)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderContextBase::RenderBatchesForPicking");
+    try
     {
-      case "objectId": return this.RenderBatchesForPicking__ObjectId(batches, techniqueName);
-      case "pointer": return this.RenderBatchesForPicking__Pointer(batches, techniqueName);
-      default: throw new TypeError("Unknown eveSpacePickingFramework; expected objectId or pointer.");
+      // Tr2RenderContext's setting, reached through the instance as the constructor does.
+      switch (this.constructor.eveSpacePickingFramework)
+      {
+        case "objectId": return this.RenderBatchesForPicking__ObjectId(batches, techniqueName);
+        case "pointer": return this.RenderBatchesForPicking__Pointer(batches, techniqueName);
+        default: throw new TypeError("Unknown eveSpacePickingFramework; expected objectId or pointer.");
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -344,106 +362,114 @@ export class Tr2RenderContextBase extends IRoot
   {
     Tr2RingBuffer.prepareInstances(this);
 
-    if (!batches) return 0;
-    // An override material draws every batch, so it is asked once here.
-    // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
-    if (overrideMaterial && !overrideMaterial.IsGood()) return 0;
-
-    // The override material and its shader stand in for every batch's (see
-    // the @adapted above); the geometry and per-object data stay the batch's
-    // own. The shader is asked once; without one, nothing is drawn (cpp:822-826).
-    const overrideShader = overrideMaterial ? overrideMaterial.GetShaderStateInterface() : null;
-    if (overrideMaterial && !overrideShader) return 0;
-
-    // Carbon's pointer array into m_perObjectConstantBuffers, filled once
-    // before the loop (cpp:371-375); ours holds the same objects.
-    const buffers = this._perObjectConstantBuffers;
-    const list = batches.GetBatches();
-
-    let lastShader = null;
-    let currentObjectData = null;
-    let technique = 0;
-    let passCount = 0;
-    let shaderMask = 0;
-    let drawn = 0;
-
-    for (let i = 0; i < list.length; i++)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Direct drawing (sorted)");
+    try
     {
-      const batch = list[i];
+      if (!batches) return 0;
+      // An override material draws every batch, so it is asked once here.
+      // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
+      if (overrideMaterial && !overrideMaterial.IsGood()) return 0;
 
-      // RM_ANY means "whatever is already set", so Carbon skips the apply
-      // rather than applying a mode called any.
-      if (batch.renderingMode !== RenderingMode.RM_ANY)
+      // The override material and its shader stand in for every batch's (see
+      // the @adapted above); the geometry and per-object data stay the batch's
+      // own. The shader is asked once; without one, nothing is drawn (cpp:822-826).
+      const overrideShader = overrideMaterial ? overrideMaterial.GetShaderStateInterface() : null;
+      if (overrideMaterial && !overrideShader) return 0;
+
+      // Carbon's pointer array into m_perObjectConstantBuffers, filled once
+      // before the loop (cpp:371-375); ours holds the same objects.
+      const buffers = this._perObjectConstantBuffers;
+      const list = batches.GetBatches();
+
+      let lastShader = null;
+      let currentObjectData = null;
+      let technique = 0;
+      let passCount = 0;
+      let shaderMask = 0;
+      let drawn = 0;
+
+      for (let i = 0; i < list.length; i++)
       {
-        this._esm.ApplyStandardStates(batch.renderingMode);
+        const batch = list[i];
+
+        // RM_ANY means "whatever is already set", so Carbon skips the apply
+        // rather than applying a mode called any.
+        if (batch.renderingMode !== RenderingMode.RM_ANY)
+        {
+          this._esm.ApplyStandardStates(batch.renderingMode);
+        }
+
+        const shader = overrideMaterial ? overrideShader : batch.shader;
+        const material = overrideMaterial ? overrideMaterial : batch.material;
+
+        if (shader !== lastShader)
+        {
+          // Direct, as Carbon is: a batch with no shader is not valid, and
+          // Tr2RenderBatch.IsValid uses the shader as its key.
+          const found = shader.GetTechniqueIndex(techniqueName);
+
+          // Carbon `continue`s on both of these, which SKIPS THE BATCH and
+          // leaves lastShader unchanged, so the next batch re-tests. Reproduced
+          // rather than tidied into a cached failure.
+          //
+          // AND `technique` MUST NOT BE CLOBBERED ON THE WAY OUT. Carbon's
+          // GetTechniqueIndex is an out-parameter that it does NOT write when it
+          // returns false (`Tr2Shader.cpp:28-46`), so the variable keeps the
+          // previous batch's value. Assigning -1 here was wrong in a way only a
+          // three-batch sequence shows: S1, S2, S1 - the middle one fails and
+          // leaves -1 behind, and the third takes the `shader === lastShader`
+          // fast path and draws with technique -1.
+          if (found < 0) continue;
+
+          technique = found;
+
+          passCount = shader.GetPassCount(technique);
+
+          if (passCount === 0) continue;
+
+          shaderMask = shader.GetShaderTypeMask(technique);
+          lastShader = shader;
+        }
+
+        if (batch.objectData && batch.objectData !== currentObjectData)
+        {
+          // Native instances need virtual dispatch: skinned area data writes a
+          // partial palette and delegates the object's PS upload. The static
+          // payload path remains for producers returning RawData or { vs, ps }.
+          const objectData = BeClasses.DynamicCast(batch.objectData, Tr2PerObjectData);
+          if (objectData) objectData.SetPerObjectDataToDevice(buffers, shaderMask, this);
+          else Tr2PerObjectData.setPerObjectDataToDevice(batch.objectData, buffers, shaderMask, this);
+          this._ApplyBoneBlock(batch.objectData);
+          currentObjectData = batch.objectData;
+        }
+
+        for (let passIndex = 0; passIndex < passCount; passIndex += 1)
+        {
+          shader.ApplyAllStateForPass(technique, passIndex, this);
+          material.ApplyMaterialDataForPass(technique, passIndex, this);
+
+          Tr2GpuProfiler.GetProfiler().Begin(batch.material, Tr2RenderContextBase._GetPassName(passIndex), this);
+          this.SubmitGeometry(batch);
+          Tr2GpuProfiler.GetProfiler().End(this);
+
+          // COUNTED PER PASS, INSIDE THE LOOP, which is where Carbon counts
+          // (`Tr2RenderContext.cpp:429-430`, batchCount and batchNormalDraws;
+          // the override walk counts batchCount alone, :868). Counting after the
+          // loop counted a batch whose passCount was zero - reachable through a
+          // stale passCount left by a previous batch on the same shader - as a
+          // batch that drew.
+          batchCount.Inc();
+          if (!overrideMaterial) batchNormalDraws.Inc();
+          drawn += 1;
+        }
       }
 
-      const shader = overrideMaterial ? overrideShader : batch.shader;
-      const material = overrideMaterial ? overrideMaterial : batch.material;
-
-      if (shader !== lastShader)
-      {
-        // Direct, as Carbon is: a batch with no shader is not valid, and
-        // Tr2RenderBatch.IsValid uses the shader as its key.
-        const found = shader.GetTechniqueIndex(techniqueName);
-
-        // Carbon `continue`s on both of these, which SKIPS THE BATCH and
-        // leaves lastShader unchanged, so the next batch re-tests. Reproduced
-        // rather than tidied into a cached failure.
-        //
-        // AND `technique` MUST NOT BE CLOBBERED ON THE WAY OUT. Carbon's
-        // GetTechniqueIndex is an out-parameter that it does NOT write when it
-        // returns false (`Tr2Shader.cpp:28-46`), so the variable keeps the
-        // previous batch's value. Assigning -1 here was wrong in a way only a
-        // three-batch sequence shows: S1, S2, S1 - the middle one fails and
-        // leaves -1 behind, and the third takes the `shader === lastShader`
-        // fast path and draws with technique -1.
-        if (found < 0) continue;
-
-        technique = found;
-
-        passCount = shader.GetPassCount(technique);
-
-        if (passCount === 0) continue;
-
-        shaderMask = shader.GetShaderTypeMask(technique);
-        lastShader = shader;
-      }
-
-      if (batch.objectData && batch.objectData !== currentObjectData)
-      {
-        // Native instances need virtual dispatch: skinned area data writes a
-        // partial palette and delegates the object's PS upload. The static
-        // payload path remains for producers returning RawData or { vs, ps }.
-        const objectData = BeClasses.DynamicCast(batch.objectData, Tr2PerObjectData);
-        if (objectData) objectData.SetPerObjectDataToDevice(buffers, shaderMask, this);
-        else Tr2PerObjectData.setPerObjectDataToDevice(batch.objectData, buffers, shaderMask, this);
-        this._ApplyBoneBlock(batch.objectData);
-        currentObjectData = batch.objectData;
-      }
-
-      for (let passIndex = 0; passIndex < passCount; passIndex += 1)
-      {
-        shader.ApplyAllStateForPass(technique, passIndex, this);
-        material.ApplyMaterialDataForPass(technique, passIndex, this);
-
-        Tr2GpuProfiler.GetProfiler().Begin(batch.material, Tr2RenderContextBase._GetPassName(passIndex), this);
-        this.SubmitGeometry(batch);
-        Tr2GpuProfiler.GetProfiler().End(this);
-
-        // COUNTED PER PASS, INSIDE THE LOOP, which is where Carbon counts
-        // (`Tr2RenderContext.cpp:429-430`, batchCount and batchNormalDraws;
-        // the override walk counts batchCount alone, :868). Counting after the
-        // loop counted a batch whose passCount was zero - reachable through a
-        // stale passCount left by a previous batch on the same shader - as a
-        // batch that drew.
-        batchCount.Inc();
-        if (!overrideMaterial) batchNormalDraws.Inc();
-        drawn += 1;
-      }
+      return drawn;
     }
-
-    return drawn;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

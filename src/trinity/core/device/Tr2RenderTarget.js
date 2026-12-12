@@ -31,6 +31,8 @@ import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2MsaaDesc } from "../../../trinityal/Tr2HalHelperStructures/Tr2MsaaDesc.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import "#consts/renderContext/formats";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /**
  * Carbon's anonymous `GetUsage` (`cpp:11-27`): a render target is always a
@@ -176,13 +178,21 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /** @implemented */
   Create(width, height, mipLevelCount, format, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
-    if (this.IsAttached()) return ALResult.E_INVALIDARG;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderTarget::Create");
+    try
+    {
+      if (this.IsAttached()) return ALResult.E_INVALIDARG;
 
-    const { gpuUsage, cpuUsage } = GetUsage(msaaType, flags);
-    const textureType = type || TextureType.TEX_TYPE_2D;
-    const dimensions = Tr2BitmapDimensions.create__TypeFormatWidthHeightDepthMipCount(textureType, format, width, height, 1, mipLevelCount);
+      const { gpuUsage, cpuUsage } = GetUsage(msaaType, flags);
+      const textureType = type || TextureType.TEX_TYPE_2D;
+      const dimensions = Tr2BitmapDimensions.create__TypeFormatWidthHeightDepthMipCount(textureType, format, width, height, 1, mipLevelCount);
 
-    return this._Create(dimensions, new Tr2MsaaDesc(msaaType, msaaQuality), gpuUsage, cpuUsage, renderContext, false);
+      return this._Create(dimensions, new Tr2MsaaDesc(msaaType, msaaQuality), gpuUsage, cpuUsage, renderContext, false);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -195,14 +205,22 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   CreateArray(width, height, arraySize, mipLevelCount, format, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
-    if (this.IsAttached()) return ALResult.E_INVALIDARG;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderTarget::CreateArray");
+    try
+    {
+      if (this.IsAttached()) return ALResult.E_INVALIDARG;
 
-    const { gpuUsage, cpuUsage } = GetUsage(0, flags);
-    const textureType = type || TextureType.TEX_TYPE_2D;
-    const slices = textureType === TextureType.TEX_TYPE_CUBE ? arraySize * 6 : arraySize;
-    const dimensions = Tr2BitmapDimensions.create__AllFields(textureType, format, width, height, 1, mipLevelCount, slices);
+      const { gpuUsage, cpuUsage } = GetUsage(0, flags);
+      const textureType = type || TextureType.TEX_TYPE_2D;
+      const slices = textureType === TextureType.TEX_TYPE_CUBE ? arraySize * 6 : arraySize;
+      const dimensions = Tr2BitmapDimensions.create__AllFields(textureType, format, width, height, 1, mipLevelCount, slices);
 
-    return this._Create(dimensions, new Tr2MsaaDesc(), gpuUsage, cpuUsage, renderContext, false);
+      return this._Create(dimensions, new Tr2MsaaDesc(), gpuUsage, cpuUsage, renderContext, false);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -216,11 +234,19 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   CreateManual(width, height, mipLevelCount, format, msaaType, msaaQuality, flags, type, cpuUsage, gpuUsage, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
-    if (this.IsAttached()) return ALResult.E_INVALIDARG;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderTarget::CreateManual");
+    try
+    {
+      if (this.IsAttached()) return ALResult.E_INVALIDARG;
 
-    const dimensions = Tr2BitmapDimensions.create__TypeFormatWidthHeightDepthMipCount(type, format, width, height, 1, mipLevelCount);
+      const dimensions = Tr2BitmapDimensions.create__TypeFormatWidthHeightDepthMipCount(type, format, width, height, 1, mipLevelCount);
 
-    return this._Create(dimensions, new Tr2MsaaDesc(msaaType, msaaQuality), gpuUsage, cpuUsage, renderContext, true);
+      return this._Create(dimensions, new Tr2MsaaDesc(msaaType, msaaQuality), gpuUsage, cpuUsage, renderContext, true);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -415,8 +441,11 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GenerateMipMaps(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderTarget::GenerateMipMaps");
     const texture = this.GetRenderTarget();
-    return texture ? texture.GenerateMipMaps(renderContext) : ALResult.E_FAIL;
+    const result = texture ? texture.GenerateMipMaps(renderContext) : ALResult.E_FAIL;
+    TelemetryZone.end(zone);
+    return result;
   }
 
   /**
@@ -428,11 +457,19 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   Resolve(destination, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
-    if (!destination) return ALResult.E_FAIL;
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderTarget::Resolve");
+    try
+    {
+      if (!destination) return ALResult.E_FAIL;
 
-    // No surface on either side (released and not yet prepared) fails, as Carbon's invalid Tr2TextureAL does.
-    const source = this.GetRenderTarget(), target = destination.GetRenderTarget();
-    return source && target ? source.Resolve(target, renderContext) : ALResult.E_FAIL;
+      // No surface on either side (released and not yet prepared) fails, as Carbon's invalid Tr2TextureAL does.
+      const source = this.GetRenderTarget(), target = destination.GetRenderTarget();
+      return source && target ? source.Resolve(target, renderContext) : ALResult.E_FAIL;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

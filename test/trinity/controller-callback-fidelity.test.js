@@ -6,6 +6,11 @@ import { Tr2TimelineController } from "../../npm/dist/trinity/controllers/timeli
 import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetExternalControllerVariable.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { BlueScriptCallback } from "../../npm/dist/blue/index.js";
+import { TrinityTelemetryCategory } from "../../npm/dist/trinity/trinityTelemetryCategory.js";
+
+// Trinity's telemetry category registers, and logs that once, on its first use, which a zone in TriCurveSet.Update can
+// be. Registered here, before any test's log sink, so each sink sees only the reports under test.
+TrinityTelemetryCategory();
 
 for (const Constructor of [Tr2Controller, Tr2TimelineController])
 {

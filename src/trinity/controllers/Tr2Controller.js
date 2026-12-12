@@ -226,6 +226,7 @@ export class Tr2Controller extends ITr2ActionController
 
   Link(owner)
   {
+    const linkZone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Controller::Link");
     // Tr2Controller.cpp:116-117.
     g_ccpStatistics_controllerLinkCount.Inc();
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerLinkTime.GetName());
@@ -264,6 +265,7 @@ export class Tr2Controller extends ITr2ActionController
 
     CcpStatisticsStopwatch.end(g_ccpStatistics_controllerLinkTime, stopwatchStart);
     TelemetryZone.end(zone);
+    TelemetryZone.end(linkZone);
   }
 
   /**
@@ -281,6 +283,7 @@ export class Tr2Controller extends ITr2ActionController
     {
       return;
     }
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Controller::Unlink");
     if (reason !== UnlinkReason.DELETING)
     {
       this.Stop();
@@ -300,6 +303,7 @@ export class Tr2Controller extends ITr2ActionController
     }
     this._bindingPathRoots = [];
     this._owner = null;
+    TelemetryZone.end(zone);
   }
 
   /**

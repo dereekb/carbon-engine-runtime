@@ -4,6 +4,8 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { TriRenderJob } from "../TriRenderJob.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /** Step that runs a nested render job in place, letting job graphs compose. */
@@ -55,13 +57,21 @@ export class TriStepRunJob extends TriRenderStep
 
   Execute(realTime, simTime, renderContext)
   {
-    if (!this.job) return TriRenderJob.StepResult.RS_OK;
-    switch (this.job.Run(realTime, simTime, renderContext))
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), this.name);
+    try
     {
-      case TriRenderJob.Status.RJ_DONE: return TriRenderJob.StepResult.RS_OK;
-      case TriRenderJob.Status.RJ_IN_PROGRESS: return TriRenderJob.StepResult.RS_IN_PROGRESS;
-      case TriRenderJob.Status.RJ_FAILED: return TriRenderJob.StepResult.RS_FAILED;
-      default: return TriRenderJob.StepResult.RS_FAILED;
+      if (!this.job) return TriRenderJob.StepResult.RS_OK;
+      switch (this.job.Run(realTime, simTime, renderContext))
+      {
+        case TriRenderJob.Status.RJ_DONE: return TriRenderJob.StepResult.RS_OK;
+        case TriRenderJob.Status.RJ_IN_PROGRESS: return TriRenderJob.StepResult.RS_IN_PROGRESS;
+        case TriRenderJob.Status.RJ_FAILED: return TriRenderJob.StepResult.RS_FAILED;
+        default: return TriRenderJob.StepResult.RS_FAILED;
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 }

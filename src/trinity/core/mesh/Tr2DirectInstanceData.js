@@ -14,6 +14,8 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
 import { ITr2InstanceData } from "./ITr2InstanceData/index.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /**
@@ -215,8 +217,16 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
 
   UpdateData()
   {
-    if (!this._vertexBuffer.IsValid()) return;
-    this._vertexBuffer.UnmapForWriting(Tr2RenderContext_GetMainThreadRenderContext());
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DirectInstanceData::UpdateData");
+    try
+    {
+      if (!this._vertexBuffer.IsValid()) return;
+      this._vertexBuffer.UnmapForWriting(Tr2RenderContext_GetMainThreadRenderContext());
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

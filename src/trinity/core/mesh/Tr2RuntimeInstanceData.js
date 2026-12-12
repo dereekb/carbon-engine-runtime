@@ -16,6 +16,8 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2GenericEmitter.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 
 /**
@@ -653,58 +655,66 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    */
   Spawn()
   {
-    const particleSystem = this.particleSystem;
-    if (!particleSystem?.isValid || !this._elements.length || !this._data)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RuntimeInstanceData::Spawn");
+    try
     {
-      return;
-    }
-
-    const declaration = particleSystem.GetElementDeclaration();
-    if (!(declaration instanceof Map))
-    {
-      throw new TypeError("Tr2ParticleSystem.GetElementDeclaration must return the CPU declaration Map.");
-    }
-
-    const mappings = [];
-    for (const element of declaration.values())
-    {
-      const usage = Tr2RuntimeInstanceData._particleUsageToVertexUsage(element.elementType);
-      const usageIndex = element.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM
-        ? element.usageIndex
-        : 0;
-      const layoutIndex = this._elements.findIndex(item =>
-        item.usage === usage && item.usageIndex === usageIndex
-      );
-      if (layoutIndex === -1)
+      const particleSystem = this.particleSystem;
+      if (!particleSystem?.isValid || !this._elements.length || !this._data)
       {
         return;
       }
 
-      const layout = this._elements[layoutIndex];
-      if (layout.baseType !== "FLOAT32" || layout.componentCount < element.dimension)
+      const declaration = particleSystem.GetElementDeclaration();
+      if (!(declaration instanceof Map))
       {
-        return;
+        throw new TypeError("Tr2ParticleSystem.GetElementDeclaration must return the CPU declaration Map.");
       }
-      mappings.push({ element, layoutIndex });
-    }
 
-    particleSystem.ClearParticles();
-    for (const row of this._rows)
-    {
-      const particleIndex = particleSystem.BeginSpawnParticle();
-      if (particleIndex === null)
+      const mappings = [];
+      for (const element of declaration.values())
       {
-        break;
-      }
-      for (const mapping of mappings)
-      {
-        particleSystem.SetParticleElement(
-          particleIndex,
-          mapping.element.key,
-          row[mapping.layoutIndex]
+        const usage = Tr2RuntimeInstanceData._particleUsageToVertexUsage(element.elementType);
+        const usageIndex = element.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM
+          ? element.usageIndex
+          : 0;
+        const layoutIndex = this._elements.findIndex(item =>
+          item.usage === usage && item.usageIndex === usageIndex
         );
+        if (layoutIndex === -1)
+        {
+          return;
+        }
+
+        const layout = this._elements[layoutIndex];
+        if (layout.baseType !== "FLOAT32" || layout.componentCount < element.dimension)
+        {
+          return;
+        }
+        mappings.push({ element, layoutIndex });
       }
-      particleSystem.EndSpawnParticle();
+
+      particleSystem.ClearParticles();
+      for (const row of this._rows)
+      {
+        const particleIndex = particleSystem.BeginSpawnParticle();
+        if (particleIndex === null)
+        {
+          break;
+        }
+        for (const mapping of mappings)
+        {
+          particleSystem.SetParticleElement(
+            particleIndex,
+            mapping.element.key,
+            row[mapping.layoutIndex]
+          );
+        }
+        particleSystem.EndSpawnParticle();
+      }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 

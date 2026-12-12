@@ -17,6 +17,8 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 /** Initial size of the instance buffer (cpp:17). */
 const BUFFER_INITIAL_SIZE = 4 * 1024 * 1024;
@@ -229,6 +231,7 @@ export class Tr2QuadRenderer extends IRoot
 
   MergeBuffers()
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2QuadRenderer::MergeBuffers");
     // Add padding to accommodate alignment.
     for (const record of this._effects.values())
     {
@@ -256,6 +259,7 @@ export class Tr2QuadRenderer extends IRoot
       }
     }
     this._buffer = merged;
+    TelemetryZone.end(zone);
     return quadCount;
   }
 
@@ -271,24 +275,32 @@ export class Tr2QuadRenderer extends IRoot
 
   UpdateInstanceBuffer(renderContext)
   {
-    if (this.bufferSize && !this._vertexBuffer.IsValid())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2QuadRenderer::UpdateInstanceBuffer");
+    try
     {
-      this._vertexBuffer.Create(BUFFER_INITIAL_SIZE);
-    }
-
-    const { result, offset } = this._vertexBuffer.PutData(this._buffer, this.bufferSize, this.bufferAlignment, renderContext);
-    if (Failed(result))
-    {
-      this.vertexBufferOffset = -1;
-      if (!this._uploadFailureLogged)
+      if (this.bufferSize && !this._vertexBuffer.IsValid())
       {
-        this._uploadFailureLogged = true;
-        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Tr2QuadRenderer: instance upload failed (0x${(result >>> 0).toString(16)}), so quads are not drawn`);
+        this._vertexBuffer.Create(BUFFER_INITIAL_SIZE);
       }
-      return;
+
+      const { result, offset } = this._vertexBuffer.PutData(this._buffer, this.bufferSize, this.bufferAlignment, renderContext);
+      if (Failed(result))
+      {
+        this.vertexBufferOffset = -1;
+        if (!this._uploadFailureLogged)
+        {
+          this._uploadFailureLogged = true;
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Tr2QuadRenderer: instance upload failed (0x${(result >>> 0).toString(16)}), so quads are not drawn`);
+        }
+        return;
+      }
+      this.vertexBufferOffset = offset;
+      this.lastInstanceDataSize = this.bufferSize;
     }
-    this.vertexBufferOffset = offset;
-    this.lastInstanceDataSize = this.bufferSize;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -338,10 +350,12 @@ export class Tr2QuadRenderer extends IRoot
 
   BeginRendering(renderContext)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2QuadRenderer::BeginRendering");
     const quadCount = this.MergeBuffers();
     this.UpdateInstanceBuffer(renderContext);
     this.RecreateQuadBuffers(quadCount);
     this.PrepareResources();
+    TelemetryZone.end(zone);
   }
 
   /**

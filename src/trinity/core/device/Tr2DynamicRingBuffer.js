@@ -12,6 +12,8 @@ import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../trinityTelemetryCategory.js";
 
 // Ours (non-carbon-extensions: load readout counters): what the rings' users wrote each frame, to set beside what the
 // backend uploads for them ("Trinity/AL/bufferWholeUploadBytes"). Carbon declares no counter for ring writes.
@@ -129,18 +131,26 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
 
     if (allocationOffset === null)
     {
-      allocationOffset = 0;
-      this.RemoveRegions(0, this._regions.length);
+      const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DynamicRingBuffer full buffer lock");
+      try
+      {
+        allocationOffset = 0;
+        this.RemoveRegions(0, this._regions.length);
 
-      let newSize;
-      if (this._bufferSize < allocationSize + this._sizeIncrement) newSize = allocationSize + this._sizeIncrement;
-      else if (this._sizeIncrement) newSize = this._bufferSize + this._sizeIncrement;
-      else newSize = this._bufferSize * 2;
+        let newSize;
+        if (this._bufferSize < allocationSize + this._sizeIncrement) newSize = allocationSize + this._sizeIncrement;
+        else if (this._sizeIncrement) newSize = this._bufferSize + this._sizeIncrement;
+        else newSize = this._bufferSize * 2;
 
-      const created = this.CreateBuffer(newSize);
-      if (Failed(created)) return { result: created, offset: 0 };
-      if (this._name) this._buffer.SetName(this._name);
-      this._bufferSize = newSize;
+        const created = this.CreateBuffer(newSize);
+        if (Failed(created)) return { result: created, offset: 0 };
+        if (this._name) this._buffer.SetName(this._name);
+        this._bufferSize = newSize;
+      }
+      finally
+      {
+        TelemetryZone.end(zone);
+      }
     }
 
     const bufferOffset = Align(allocationOffset, alignment);
