@@ -108,15 +108,16 @@ test("a CjsLoadingObject is never collected as a resource, and its LoadObject wa
   resMan.RegisterObjectBuilder("handlermode", () => ({ CreateObject() { return new Built(); } }));
 
   const path = "res:/data/one.handlermode";
-  const built = await resMan.LoadObject(path);
-  assert.equal(built.constructor, Built);
-  assert.equal(built.value, 7);
-
+  const loading = resMan.LoadObject(path);
+  // While the file is read, the cache entry is the loading object.
   const carrier = resMan.loadObjectCache.Lookup(getMotherLodeKey(path, ""));
   assert.equal(carrier.constructor, CjsLoadingObject);
   const payload = await resMan.Ready(carrier);
   assert.equal(typeof payload.CreateObject, "function", "the carrier's waiter resolves to the payload, the builder, not the carrier");
-  assert.equal(resMan.GetResourcePayload(carrier), payload);
+  const built = await loading;
+  assert.equal(built.constructor, Built);
+  assert.equal(built.value, 7);
+  assert.equal(resMan.loadObjectCache.Lookup(getMotherLodeKey(path, "")), payload, "once read, the builder takes the loading object's place");
   assert.deepEqual(blue.traversal.GetResources(carrier, []), []);
 
   class Holder { load = null; }

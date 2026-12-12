@@ -2,7 +2,8 @@ import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { blue, IRootReader } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
-import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
+import { meta, type, be } from "../../../npm/dist/global/blueexposure/index.js";
+import { BlackReader } from "../../../npm/dist/blue/formats/black/BlackReader.js";
 import {
   CjsLoadingObject,
   MotherLode,
@@ -20,7 +21,7 @@ import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 // Carbon's LoadObject caches a builder and creates a new object per call
 // (BlueResMan.cpp:653-795).
 
-/** The loading object LoadObject keeps for a path, in its own cache (m_loadObjectCache). */
+/** What LoadObject caches for a path, in its own cache (m_loadObjectCache): the builder, once its file is read. */
 function objectLoad(resMan, path)
 {
   return resMan.loadObjectCache.Lookup(getMotherLodeKey(path, ""));
@@ -109,11 +110,10 @@ test("an object builder is parsed once and builds a new object for every caller"
   assert.equal(counter.reads, 1);
   assert.equal(counter.builders, 1);
   assert.equal(counter.objects, 3);
-  // The payload is the builder, never an object a caller holds (the manager's
-  // own handle: GetResource refuses an object file).
-  const payload = resMan.GetResourcePayload(objectLoad(resMan, path));
-  assert.equal(typeof payload.CreateObject, "function");
-  assert.notEqual(payload, first);
+  // The cache holds the builder itself, never an object a caller holds (BlueResMan.cpp:770-773).
+  const builder = objectLoad(resMan, path);
+  assert.equal(typeof builder.CreateObject, "function");
+  assert.notEqual(builder, first);
 });
 
 // A reader builder (IRootReader, as Carbon's BlackReader is): LoadObject sets its initialization from the caller's
@@ -181,14 +181,13 @@ test("callers joining one builder load each receive their own object", async () 
   assert.equal(counter.builders, 1);
 });
 
-test("a released builder payload is read and parsed again on the next load", async () =>
+test("ReloadObject reads a cached builder's file again, and later loads build from the new builder", async () =>
 {
   const { resMan, counter } = builderManager();
-  const path = "res:/data/lease.obj";
+  const path = "res:/data/reload.obj";
   await resMan.LoadObject(path);
-  resMan.ReleaseResourcePayload(objectLoad(resMan, path));
-  const rebuilt = await resMan.LoadObject(path);
-  assert.equal(rebuilt.read, 2);
+  assert.equal((await resMan.ReloadObject(path)).read, 2);
+  assert.equal((await resMan.LoadObject(path)).read, 2);
   assert.equal(counter.reads, 2);
   assert.equal(counter.builders, 2);
 });
@@ -290,7 +289,7 @@ test("object builds drain FIFO within the prepare budget, never split, re-entran
   assert.ok(perPump.filter(count => count > 0).length >= 10, JSON.stringify(perPump));
 });
 
-test("an idle sweep releases a builder's cached bytes, and the next load reads and parses again", async () =>
+test("an idle sweep drops a builder the cache cannot keep, and the next load reads and parses again", async () =>
 {
   let time = 0;
   const counter = { reads: 0, builders: 0 };
@@ -309,17 +308,84 @@ test("an idle sweep releases a builder's cached bytes, and the next load reads a
   assert.equal((await resMan.LoadObject(path)).read, 1);
   assert.equal(counter.reads, 1);
 
-  // Negative control: a sweep before the payload is idle long enough keeps it.
+  // Negative control: a sweep before the builder is idle long enough keeps it.
   time = 1;
-  assert.equal(resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000, payloadMaxIdleMilliseconds: 100 }).payloadsReleased, 0);
+  assert.equal(resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000 }).purged, 0);
   assert.equal((await resMan.LoadObject(path)).read, 1);
 
-  time = 500;
-  assert.equal(resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000, payloadMaxIdleMilliseconds: 100 }).payloadsReleased, 1);
+  // This builder maps no ICacheable, so idle it is dropped rather than cached (MotherLode.cpp:329-401).
+  time = 2000;
+  const swept = resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000 });
+  assert.deepEqual([ swept.purged, swept.cached ], [ 1, 0 ]);
   const reloaded = await resMan.LoadObject(path);
   assert.equal(reloaded.read, 2);
   assert.equal(counter.reads, 2);
   assert.equal(counter.builders, 2);
+});
+
+// A class a Black file can hold, for the reader-cache test.
+class LoadObjectCacheRecord { text = ""; }
+meta.decorateField(LoadObjectCacheRecord, "text", type.string);
+meta.define(LoadObjectCacheRecord, { name: "LoadObjectCacheRecord", members: [ [ be.ATTR, "text", be.PERSIST ] ] });
+
+/** A Black file holding one LoadObjectCacheRecord. */
+function recordFile(text)
+{
+  const f = new Fixture();
+  return f.Finish(f.Object(1, "LoadObjectCacheRecord", [ [ "text", f.S(text) ] ]));
+}
+
+test("LoadObject caches the reader itself: idle it stays at its size, a later call builds without reading, and the budget evicts by size", async () =>
+{
+  let time = 0;
+  const small = "res:/data/small.black", large = "res:/data/large.black";
+  const files = { [small]: recordFile("s".repeat(100)), [large]: recordFile("l".repeat(400)) };
+  const reads = [];
+  const resMan = new BlueResMan({
+    motherLode: new MotherLode({ now: () => time }),
+    source: { Read(path) { reads.push(path); return files[path]; } }
+  });
+  blue.resMan = resMan;
+  const key = path => getMotherLodeKey(path, "");
+
+  // Carbon's LoadObject reads the file, takes the reader as the builder and inserts it (BlueResMan.cpp:749-773).
+  assert.equal((await resMan.LoadObject(small)).text, "s".repeat(100));
+  const reader = objectLoad(resMan, small);
+  assert.equal(reader.constructor, BlackReader);
+
+  // Negative control: in use, it is not cached.
+  time = 500;
+  assert.deepEqual(resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000 }).cachedKeys, []);
+
+  // Its last user gone, the cache keeps it at its size (MotherLode::WeakRefNotify, MotherLode.cpp:329-401;
+  // BlackReader::GetMemoryUsage, BlackReader.cpp:661-664).
+  time = 2000;
+  assert.deepEqual(resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000 }).cachedKeys, [ key(small) ]);
+  assert.equal(resMan.loadObjectCache.GetStats().cacheBytes, reader.GetMemoryUsage());
+
+  // A second LoadObject finds it (LOOKUP_CACHED, BlueResMan.cpp:739-744) and builds without reading the file.
+  assert.equal((await resMan.LoadObject(small)).text, "s".repeat(100));
+  assert.deepEqual(reads, [ small ]);
+  assert.equal(objectLoad(resMan, small), reader);
+  assert.equal(resMan.loadObjectCache.GetStats().cached, 0, "found, it is in use again");
+
+  // The budget counts the readers' own sizes: one that holds both evicts neither, one byte less evicts the older.
+  await resMan.LoadObject(large);
+  time = 4000;
+  assert.deepEqual(resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000 }).cachedKeys, [ key(small), key(large) ]);
+  const both = reader.GetMemoryUsage() + objectLoad(resMan, large).GetMemoryUsage();
+  resMan.loadObjectCacheSize = both;
+  resMan.Update({ purge: false });
+  assert.equal(resMan.loadObjectCache.GetStats().cacheBytes, both);
+  resMan.loadObjectCacheSize = both - 1;
+  resMan.Update({ purge: false });
+  assert.equal(objectLoad(resMan, small), null);
+  assert.equal(resMan.loadObjectCache.GetStats().cacheBytes, objectLoad(resMan, large).GetMemoryUsage());
+
+  // The evicted file is read again; the kept one is not.
+  assert.equal((await resMan.LoadObject(large)).text, "l".repeat(400));
+  assert.equal((await resMan.LoadObject(small)).text, "s".repeat(100));
+  assert.deepEqual(reads, [ small, large, small ]);
 });
 
 test("explicit extension selects a cached builder for extensionless object names", async () =>

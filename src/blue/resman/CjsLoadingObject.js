@@ -5,7 +5,8 @@ import { meta } from "#schema";
 
 /**
  * Internal asynchronous object reader. JavaScript cannot block on Carbon's
- * LoadObject read, so resMan retains its builder and constructs per caller.
+ * LoadObject read, so this reads the file while callers wait, and once it is
+ * read LoadObject caches the builder in its place and constructs per caller.
  * LoadObject exposes the graph, never this handler's native notify surface.
  * It lives in resMan's loadObjectCache, never in MotherLode: GetResource
  * serves Res classes only.

@@ -277,8 +277,8 @@ export class BlueResMan extends IBlueResMan
 
   /**
    * `m_loadObjectCache.SetCacheSize( 1*1024*1024 )` (BlueResMan.cpp:92): the
-   * load-object cache's byte budget. Carbon's value, not measured for ours:
-   * our recorded bytes are not Carbon's builder sizes. The setting `resManLoadObjectCacheSize`; `Update` applies a
+   * load-object cache's byte budget, counted in the cached builders' own sizes
+   * (`ICacheable::GetMemoryUsage`), as Carbon's. The setting `resManLoadObjectCacheSize`; `Update` applies a
    * change.
    */
   loadObjectCacheSize = 1024 * 1024;
@@ -286,9 +286,11 @@ export class BlueResMan extends IBlueResMan
   /**
    * `PMotherLode m_loadObjectCache` (BlueResMan.h:123): LoadObject's own cache,
    * one builder per file, apart from MotherLode, so a resource lookup never
-   * finds a loading object (BlueResMan.cpp:723-774). Carbon's is a second
-   * MotherLode, and so is ours: its entries keep the same keep-alive, load
-   * lock, trim, opt-in idle sweep and revival as `motherLode`'s. It reads
+   * finds one (BlueResMan.cpp:723-774). While a file is read its entry is the
+   * loading object reading it, which the builder replaces once read. Carbon's
+   * is a second MotherLode, and so is ours: its entries keep the same
+   * keep-alive, trim and idle sweep as `motherLode`'s, and a loading object
+   * the same load lock and revival. It reads
    * `motherLode`'s clock, because the manager stamps one activity time on
    * every handle (`activityTime`). Created in the constructor; null before.
    *
@@ -1619,12 +1621,11 @@ export class BlueResMan extends IBlueResMan
    * registered object builder this is Carbon's `BlueResMan::LoadObject`
    * (blue/src/BlueResMan.cpp:654): the parsed file is cached (`m_loadObjectCache`,
    * one IBlueObjectBuilder per file, :722-773) and every call builds a new
-   * object from it (:785). Concurrent callers share only the active operation. Once settled, a resident payload
-   * is returned without rereading source data and its explicit payload lease is
-   * renewed. If the payload was released, calling this method explicitly starts
-   * reconstruction; liveness queries and purge operations never do so.
+   * object from it (:785). Concurrent callers share one read. A call that finds
+   * the builder builds from it without reading and renews it; once the cache has
+   * dropped it, the next call reads the file again.
    * `sourceRevision` selects read-cache provenance but does not replace a
-   * resident payload by itself—use one-shot `reload: true` to reload the same handle.
+   * cached builder by itself—use one-shot `reload: true` to read the file again.
    *
    * This is Carbon's `const char*` overload (BlueResMan.h:82); the
    * `const wchar_t*` one (BlueResMan.h:83) is `LoadObject__WChars`, which
@@ -1662,7 +1663,7 @@ export class BlueResMan extends IBlueResMan
         CcpLog.CCP_LOGERR_CH(s_ch, "LoadObject called with an empty path");
         return Promise.resolve(null);
       }
-      return this._LoadObject(path, options, true, init);
+      return this._LoadObject(path, options, init);
     }
     finally
     {
@@ -1697,51 +1698,64 @@ export class BlueResMan extends IBlueResMan
    * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759), and so is a file no reader
    * can read (GetReaderForStream logs it and leaves the builder null, :762-768).
    *
+   * Once a file is read its builder is the cache entry, as Carbon inserts it (BlueResMan.cpp:770-773), so a later
+   * call builds from it without reading the file again.
+   *
    * @adapted the reader runs inside the resource load, so a reader that cannot read the file rejects the load with an IRootReaderException, which is logged here.
    * @param {string} path Carbon-style resource path.
    * @param {object} options Source and reader options.
-   * @param {boolean} build Whether to construct a fresh graph for this caller.
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] This caller's `Be::LOADOBJECT_INIT_FLAG`.
-   * @returns {Promise<*>} Fresh graph or the load result; null for a file that cannot be read.
+   * @returns {Promise<*>} The caller's new object; null for a file that cannot be read.
    */
-  async _LoadObject(path, options, build, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
+  async _LoadObject(path, options, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
   {
-    const resource = this._GetLoadingObject(path, options);
-    let result;
+    const entry = this._GetLoadingObject(path, options);
+    if (!this._objectLoads.has(entry))
+    {
+      const flags = this.IsUrgentResourceLoads() ? IBlueCallbackMan.BCBF_URGENT : IBlueCallbackMan.BCBF_NONE;
+      return this._QueueObjectBuild(entry, init, flags);
+    }
+
+    let builder;
     try
     {
-      result = await this.Ready(resource);
+      builder = await this.Ready(entry);
     }
     catch (error)
     {
       // Carbon's LoadObject logs a file it cannot read and returns null (BlueResMan.cpp:754-759): no file system
       // serves its protocol, or none has the file. A file no reader reads is logged by GetReaderForStream and
       // answers null the same way (:762-768, 817-819, 836-838).
-      if (!build) throw error;
       if (!BlueResMan._fileReadFailures.has(error?.code) && !(error instanceof IRootReaderException)) throw error;
       CcpLog.CCP_LOGERR_CH(s_ch, "%s", error.message);
       // Carbon caches a builder only after its file was read (BlueResMan.cpp:749-776), so the next call retries.
       const cacheKey = getMotherLodeKey(normalizeResourcePath(path), this.GetResourceVariant(options));
-      if (this.loadObjectCache.Lookup(cacheKey) === resource) this.loadObjectCache.Delete(cacheKey);
+      if (this.loadObjectCache.Lookup(cacheKey) === entry) this.loadObjectCache.Delete(cacheKey);
       return null;
     }
-    if (!build) return result;
-    if (this._IsObjectBuilderResource(resource)) return this._QueueObjectBuild(resource, init);
-    return this._ObjectOutcome(resource, path, init);
+    if (!this._IsObjectBuilderResource(entry)) return this._ObjectOutcome(entry, path, init);
+
+    // Carbon inserts the builder once its file is read (BlueResMan.cpp:770-773). The first caller to resume puts it
+    // in the loading object's place; when it is idle, the cache keeps it at its size (MotherLode::WeakRefNotify).
+    const cacheKey = getMotherLodeKey(entry.GetPath(), entry.GetExt());
+    if (this.loadObjectCache.Lookup(cacheKey) === entry) this.loadObjectCache.Insert(cacheKey, builder);
+    return this._QueueObjectBuild(builder, init, BlueResMan._urgentFlags(entry));
   }
 
   /**
    * LoadObject's lookup in `loadObjectCache` (BlueResMan.cpp:723-774): the
-   * cached loading object for path plus `ex`, or a new one for an object
-   * route - a registered object builder, or an OBJECT-mode route - initialized
-   * and inserted.
+   * builder cached for path plus `ex`, or the loading object reading it, or a
+   * new loading object for an object route - a registered object builder, or
+   * an OBJECT-mode route - initialized and inserted. A reload reads the file
+   * again, so a cached builder goes.
    *
-   * Adapted: Carbon caches the parsed builder itself; ours caches the loading
-   * object that reads it asynchronously and keeps the builder as its payload.
+   * Adapted: Carbon reads the file inside LoadObject, so its cache only ever
+   * holds builders. Ours reads asynchronously, and while it does the entry is
+   * the loading object, which callers asking meanwhile share.
    *
    * @param {string} path Carbon-style resource path.
    * @param {object} [options={}] Identity, source, format and reload options.
-   * @returns {BlueAsyncRes} The loading object.
+   * @returns {object} The cached IBlueObjectBuilder, or the loading object (a BlueAsyncRes).
    * @throws {TypeError} If the path is a resource or plain data, not an object.
    * @throws {Error} If no reader is registered for the extension.
    */
@@ -1752,7 +1766,7 @@ export class BlueResMan extends IBlueResMan
     const ex = this.GetResourceVariant(options);
     const cacheKey = getMotherLodeKey(key, ex);
     const existing = this.loadObjectCache.Lookup(cacheKey);
-    if (existing)
+    if (existing && this._objectLoads.has(existing))
     {
       this.loadObjectCache.KeepAlive(cacheKey);
       if (options.reload === true)
@@ -1761,6 +1775,15 @@ export class BlueResMan extends IBlueResMan
         existing.Reload();
       }
       return existing;
+    }
+    if (existing)
+    {
+      if (options.reload !== true)
+      {
+        this.loadObjectCache.KeepAlive(cacheKey);
+        return existing;
+      }
+      this.loadObjectCache.Delete(cacheKey);
     }
 
     if (BlueResMan._isDynamicResourcePath(key))
@@ -2122,27 +2145,29 @@ export class BlueResMan extends IBlueResMan
    * The promise is the object path's own, LoadObject's stand-in for Carbon's
    * Stackless yield (see `LoadObject`); the queue entry itself carries none.
    * It settles when the entry runs. An entry still queued when `Clear` runs
-   * stays queued, as Carbon's queues have no clear; it fails when it runs.
+   * stays queued, as Carbon's queues have no clear, and builds from the builder
+   * it holds, as Carbon's LoadObject holds its own.
    *
-   * @param {BlueAsyncRes} resource Resource whose payload is the builder.
-   * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] This caller's `Be::LOADOBJECT_INIT_FLAG`.
+   * @param {object} builder The IBlueObjectBuilder: the cached one, or the one this call's load read.
+   * @param {number} init This caller's `Be::LOADOBJECT_INIT_FLAG`.
+   * @param {number} flags The queue entry's `IBlueCallbackMan` flags: `BCBF_URGENT` for an urgent load.
    * @returns {Promise<object>} This caller's new object.
    */
-  _QueueObjectBuild(resource, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
+  _QueueObjectBuild(builder, init, flags)
   {
     return new Promise((resolve, reject) =>
     {
-      this.AddToQueue(BlueResManQueue.BRMQ_MAIN, builderResource =>
+      this.AddToQueue(BlueResManQueue.BRMQ_MAIN, queued =>
       {
         try
         {
-          resolve(this._BuildObject(builderResource, init));
+          resolve(BlueResMan._createObjectFromBuilder(queued, init));
         }
         catch (error)
         {
           reject(error);
         }
-      }, resource, BlueResMan._urgentFlags(resource));
+      }, builder, flags);
     });
   }
 
