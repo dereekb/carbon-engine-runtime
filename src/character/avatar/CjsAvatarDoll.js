@@ -793,13 +793,14 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Joins a part's meshes to this doll's model, through Carbon's `Tr2Model::AddMesh` (`Tr2Model.cpp:200-203`), and
-     * keeps them in the part's slot with each one's geometry, by its path. Each mesh's geometry is requested now
-     * (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`): the paper doll's models author
-     * `deferGeometryLoad`, and a joined mesh draws.
+     * keeps them in the part's slot with each one's geometry, by its path. A mesh keeps its authored `deferGeometryLoad`
+     * (`Tr2Mesh::Initialize`, `Tr2Mesh.cpp:28-33`), so it holds no geometry until the morph step gives it the doll's
+     * baked geometry, or requests its own when its file holds no targets for it (`CjsAvatarBuildMorph.bakeMesh`); until
+     * then collection passes over it (`Tr2IntSkinnedObject.cpp:242-246`).
      * Called while the doll is built, before its
      * model is first bound to a rig, so every mesh binds then: Carbon's model hears of no inserted mesh, since nothing
      * sets its mesh list's notify (`Tr2SkinnedModel::OnListModified`, `Tr2SkinnedModel.cpp:274-281`, is never reached
-     * through `m_meshes`). During an update (`StartUpdate`) the meshes are kept in the slot only, requested but not
+     * through `m_meshes`). During an update (`StartUpdate`) the meshes are kept in the slot only, not
      * joined: they join the model when the update is put in (`CommitUpdate`), whose caller rebinds the rig.
      * @param {CjsAvatarDollSlot} slot The part's slot, not set yet.
      * @param {Tr2Mesh[]} meshes The meshes.
@@ -811,7 +812,6 @@ export class CjsAvatarDoll extends IRoot
         for (const mesh of meshes)
         {
             if (!this._updating) this.model.AddMesh(mesh);
-            mesh.InitializeGeometryResource();
             slot.built.push(mesh);
             slot.SetGeometry(mesh.geometryResPath);
         }

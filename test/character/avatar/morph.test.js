@@ -15,13 +15,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory
+    CjsAvatarBuildMorph, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, MotherLode, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { Tr2SuballocatedBufferAllocation } from "../../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
+import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -357,4 +358,57 @@ test("the new bake writes today's controller's vertices on the same inputs, corr
     doll.SetMorphCorrection(false);
     Compare("corrections off", today.correctionsOff);
     t.diagnostic(sex + ": " + meshes + " meshes of " + sources.length + " sources agree with today's bake");
+});
+
+test("a paper doll mesh holds no geometry until its bake gives it the doll's; a mesh its file holds no targets for requests its own", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const device = Device(t);
+
+    // The first geometry each mesh is given: the authored deferGeometryLoad leaves it none until then.
+    const given = new Map(), SetGeometryRes = Tr2Mesh.prototype.SetGeometryRes;
+    t.mock.method(Tr2Mesh.prototype, "SetGeometryRes", function (res)
+    {
+        if (res !== null && !given.has(this)) given.set(this, res);
+        return SetGeometryRes.call(this, res);
+    });
+    const { doll } = await Default(t, device, "female");
+
+    let baked = 0, own = 0;
+    for (const source of Sources(doll))
+    {
+        const geometry = source.slot.built[0];
+        for (const mesh of source.morphs.meshes)
+        {
+            assert.equal(mesh.deferGeometryLoad, true, mesh.name + ": the paper doll's mesh defers its load");
+            const data = geometry.GetMeshData(mesh.meshIndex) === null ? null : geometry.GetCMFData().meshes[mesh.meshIndex];
+            if (data !== null && data.morphTargets.targets.length > 0)
+            {
+                assert.equal(given.get(mesh), geometry, mesh.name + ": the first geometry it holds is the doll's baked geometry");
+                assert.equal(mesh.geometry, geometry);
+                baked++;
+            }
+            else
+            {
+                assert.ok(mesh.geometry !== null && mesh.geometry !== geometry, mesh.name + ": a mesh with no targets requests its own geometry");
+                assert.equal(given.get(mesh), mesh.geometry, mesh.name + ": and holds nothing before it");
+                own++;
+            }
+        }
+    }
+    assert.ok(baked > 0, "meshes baked");
+
+    // A mesh its file holds no targets for (here an index the file does not hold, the same branch) requests its own
+    // geometry when its source bakes, and holds nothing before.
+    const source = Sources(doll)[0], geometry = source.slot.built[0];
+    const extra = new Tr2Mesh();
+    extra.geometryResPath = source.path;
+    extra.meshIndex = geometry.GetMeshCount();
+    extra.deferGeometryLoad = true;
+    assert.equal(extra.geometry, null, "a deferred mesh holds no geometry");
+    CjsAvatarBuildMorph.bake(doll, source.slot.GetGeometryByPath(source.path).resource, { ...source.morphs, meshes: [ extra ] });
+    assert.ok(extra.geometry !== null && extra.geometry !== geometry, "a mesh with no targets requests its own geometry");
+    assert.equal(given.get(extra), extra.geometry);
+    own++;
+    t.diagnostic(baked + " meshes baked, " + own + " with their own geometry");
 });
