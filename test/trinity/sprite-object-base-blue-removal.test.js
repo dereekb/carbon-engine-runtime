@@ -103,5 +103,8 @@ test("actual RenderJob gathers and picks using inherited display state without m
 test("dictionary copy persists only pickState and declared traversal excludes the parent link",()=>{
  const parent=new Tr2Sprite2dContainerBase(),value=new Tr2Sprite2dRenderJob();value.SetParent(parent);value.auxMouseover=parent;value.name="authored";value.pickState=2;value.display=false;
  const clone=new Tr2Sprite2dRenderJob();blue.classes.CopyTo(value,clone);assert.equal(clone.pickState,2);assert.equal(clone.name,"");assert.equal(clone.display,true);
- const written=value.GetValues();assert.deepEqual(written,{_type:"Tr2Sprite2dRenderJob",pickState:2});assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "auxMouseover")),"rootWeak");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(parent),false);assert.equal(nodes.includes(value),true);
+ const written=value.GetValues();assert.deepEqual(written,{_type:"Tr2Sprite2dRenderJob",pickState:2});assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "auxMouseover")),"rootRef");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(value),true);
+ // auxMouseover is a raw Blue pointer (IROOTPTR, BlueTypeTraits.h:226-230), which FindAllReferences follows (Find.h:78-93).
+ assert.equal(nodes.includes(parent),true);
+ value.auxMouseover=null;assert.equal([value,...blue.FindAllReferences(value).keys()].includes(parent),false,"the parent link is not a member");
 });
