@@ -88,15 +88,16 @@ export class CjsBlue
    * Carbon starts callbacks before resource loading (blue/src/ResourceLoading.cpp:85-98).
    * Each service keeps its own dependencies and registers its own ticks.
    *
+   * @param {Window|typeof globalThis} [view=globalThis] The top-level window, whose long animation frames are counted.
    * @returns {Promise<CjsBlue>} This initialized holder.
    * @throws {Error} When a child fails to initialize.
    */
-  async Initialize()
+  async Initialize(view = globalThis)
   {
     await this.callbackMan.Initialize(this);
     await this.resMan.Initialize(this);
     await this.desMan.Initialize(this);
-    this.longAnimationFrames.Initialize();
+    this.longAnimationFrames.Initialize(view);
     return this;
   }
 

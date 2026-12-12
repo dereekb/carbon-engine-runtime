@@ -38,6 +38,15 @@ test("each frame counts the long animation frames the browser reported, with the
   assert.equal(count.value, 0, "a frame with none reports none");
 });
 
+test("handed the top-level window, it observes that window, not its own frame's", t =>
+{
+  const fake = FakeObserver(t);
+  const top = { PerformanceObserver: globalThis.PerformanceObserver };
+  globalThis.PerformanceObserver = undefined;
+  new CjsLongAnimationFrames().Initialize(top);
+  assert.deepEqual(fake.observed, { type: "long-animation-frame" });
+});
+
 test("where the browser reports no long animation frames, nothing observes", t =>
 {
   const fake = FakeObserver(t);

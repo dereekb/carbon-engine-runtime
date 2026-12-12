@@ -116,9 +116,11 @@ export class CjsLibrary
    * @param {string} [options.library.shaderModel="depth"] The shader model `/effect/` paths resolve to.
    * @param {string[]} [options.library.preference] Legacy candidate order, mapped to `backends.given` and `request`.
    * @param {object} [options.library.fileSources={}] Protocols mapped to ordered `{ root, indices? }` source arrays.
+   * @param {Window|typeof globalThis} [view=globalThis] The top-level window. A host that runs the library in a frame
+   *   passes its own, as only the top-level window hears of long animation frames.
    * @returns {Promise<CjsLibrary>} This library.
    */
-  async Initialize({ library = {}, ...settings } = {})
+  async Initialize({ library = {}, ...settings } = {}, view = globalThis)
   {
     // The library is validated before anything is applied; the settings are written before the backend is made.
     const acquisition = LibraryAcquisition(library);
@@ -127,7 +129,7 @@ export class CjsLibrary
     this._ApplyConfiguration(configured);
     await this._RegisterFileSources(configured.fileSources);
     this.backend.ConfigureTextureLoads(blue.resMan);
-    await blue.Initialize();
+    await blue.Initialize(view);
 
     // WebGL2 has no texture views to sample a composed target as sRGB through, as Carbon and WebGPU do,
     // so the avatar publishes sRGB copies there.
