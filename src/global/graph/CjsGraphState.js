@@ -52,6 +52,13 @@ export class CjsGraphState
   walkCost = 0;
 
   /**
+   * While PENDING, the object's slot in the desMan's pending list; -1 otherwise. The desMan takes an entry off by
+   * moving the last entry into its slot. Never saved.
+   * @type {number}
+   */
+  pendingIndex = -1;
+
+  /**
    * The values of `state`. INDESTRUCTIBLE lives the whole
    * session; ACTIVE is alive; PENDING waits on the desMan for a claims walk; DESTRUCTED has ended, or is ending.
    * @enum {number}

@@ -74,7 +74,8 @@ export class CjsBlueDesMan
   maxPendingDeletes = 10000;
 
   /**
-   * The objects marked PENDING, one entry each, in the order they were marked.
+   * The objects marked PENDING, one entry each. Each object's state holds its slot (`pendingIndex`), and an entry is
+   * taken off by moving the last entry into its slot, so the list keeps no order.
    * @type {CjsBlueDesManEntry[]}
    */
   _pending = [];
@@ -392,7 +393,26 @@ export class CjsBlueDesMan
     const state = child.__cjs ??= new CjsGraphState();
     if (state.state !== CjsGraphState.State.ACTIVE) return;
     state.state = CjsGraphState.State.PENDING;
+    state.pendingIndex = this._pending.length;
     this._pending.push({ object: child, options, boundary, claimsWalk: this._claimsWalksBegun });
+  }
+
+  /**
+   * Takes a pending object's entry off the list in constant time: the last entry moves into its slot.
+   * @param {CjsGraphState} state The object's state, PENDING.
+   * @returns {void}
+   */
+  _Unqueue(state)
+  {
+    const pending = this._pending;
+    const last = pending.pop();
+
+    if (state.pendingIndex < pending.length)
+    {
+      pending[state.pendingIndex] = last;
+      last.object.__cjs.pendingIndex = state.pendingIndex;
+    }
+    state.pendingIndex = -1;
   }
 
   /**
@@ -409,9 +429,7 @@ export class CjsBlueDesMan
     if (state == null || state.state !== CjsGraphState.State.PENDING) return;
 
     state.state = CjsGraphState.State.ACTIVE;
-    let i = 0;
-    while (this._pending[i].object !== object) i++;
-    this._pending.splice(i, 1);
+    this._Unqueue(state);
   }
 
   /**
@@ -482,8 +500,8 @@ export class CjsBlueDesMan
   }
 
   /**
-   * The pass: ends eligible objects oldest first. Scene-wide entries wait for claims; scoped entries run their own
-   * whole walk and can pass waiting scene-wide entries. It stops when
+   * The pass: ends eligible objects, in no set order. Scene-wide entries wait for claims; scoped entries run their own
+   * whole walk. It stops when
    * `maxTimeForPendingDeletes` has run out, unless more than `maxPendingDeletes` still wait; what it did not reach waits
    * for the next pass. As Carbon's, it ends at least one, and takes each object off the list before ending it
    * (BlueClasses.cpp:535-538), so one whose ending throws does not hold up the rest. It counts each object it ends
@@ -492,6 +510,7 @@ export class CjsBlueDesMan
    *
    * @adapted Carbon ends its queue's objects, oldest first, within the same limits (BlueClasses.cpp:518-547); this
    *   waits for a completed scene-wide walk or runs a whole scoped claims walk, then calls OnDestruct and FinalDelete.
+   *   Its list keeps no order, so taking an entry off costs the same at any size.
    * @adapted Carbon counts PerformedDeletes as each object's memory is freed (BlueInternalFreeObject, :710); this
    *   counts the objects a pass ends, not those ended at once (a boundary, Destruct).
    * @returns {void}
@@ -502,27 +521,27 @@ export class CjsBlueDesMan
     const maxTime = this.maxTimeForPendingDeletes;
     const start = performance.now();
 
-    while (pending.length > 0)
+    let index = 0;
+    while (index < pending.length)
     {
-      let index = 0;
-      while (index < pending.length && pending[index].boundary === null
-        && pending[index].claimsWalk >= this._claimsWalksEnded) index++;
-      if (index === pending.length) break;
       const entry = pending[index];
-      if (entry.boundary !== null)
+      if (entry.boundary === null && entry.claimsWalk >= this._claimsWalksEnded)
       {
-        this._ClaimBoundary(entry.boundary);
-        // Claim can remove this entry and earlier entries, changing its position.
-        index = pending.indexOf(entry);
+        index++;
+        continue;
       }
-      if (index !== -1)
+
+      // A scoped walk can claim this entry and others; a claimed entry's slot then holds another, read next.
+      if (entry.boundary !== null) this._ClaimBoundary(entry.boundary);
+      if (pending[index] !== entry) continue;
+
+      // An entry whose object ended or became indestructible meanwhile goes too, unended.
+      const state = entry.object.__cjs;
+      this._Unqueue(state);
+      if (state.state === CjsGraphState.State.PENDING)
       {
-        pending.splice(index, 1);
-        if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
-        {
-          entry.object.__cjs.state = CjsGraphState.State.ACTIVE;
-          if (this._End(entry.object, entry.options, false, entry.boundary)) performedDeletes.Inc();
-        }
+        state.state = CjsGraphState.State.ACTIVE;
+        if (this._End(entry.object, entry.options, false, entry.boundary)) performedDeletes.Inc();
       }
 
       if (maxTime > 0 && pending.length < this.maxPendingDeletes && performance.now() - start > maxTime) break;
@@ -545,10 +564,12 @@ export class CjsBlueDesMan
     const pending = this._pending;
     while (pending.length > 0)
     {
-      const entry = pending.shift();
-      if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
+      const entry = pending[pending.length - 1];
+      const state = entry.object.__cjs;
+      this._Unqueue(state);
+      if (state.state === CjsGraphState.State.PENDING)
       {
-        entry.object.__cjs.state = CjsGraphState.State.ACTIVE;
+        state.state = CjsGraphState.State.ACTIVE;
         if (this._End(entry.object, entry.options, false, entry.boundary)) performedDeletes.Inc();
       }
     }

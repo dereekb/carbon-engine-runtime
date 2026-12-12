@@ -134,20 +134,20 @@ test("the pass stops when its time runs out, ends at least one, and keeps going 
   for (let i = 0; i < things.length; i++) desMan._QueueDelete(things[i], null);
   desMan.BeginClaimsWalk();
   desMan.EndClaimsWalk();
-  const states = () => things.map(thing => thing.__cjs.state);
+  // The list keeps no order, so the pass ends any of them: count the ended ones.
+  const ended = () => things.filter(thing => thing.__cjs.state === State.DESTRUCTED).length;
 
   desMan.maxTimeForPendingDeletes = 1;
   desMan.ProcessPendingDeletes();
-  assert.deepEqual(states(), [ State.DESTRUCTED, State.PENDING, State.PENDING, State.PENDING ]);
+  assert.equal(ended(), 1);
 
   desMan.maxPendingDeletes = 2;
   desMan.ProcessPendingDeletes();
-  assert.deepEqual(states(), [ State.DESTRUCTED, State.DESTRUCTED, State.DESTRUCTED, State.PENDING ],
-    "above the maximum it ends past its time until under it");
+  assert.equal(ended(), 3, "above the maximum it ends past its time until under it");
 
   desMan.maxTimeForPendingDeletes = 0;
   desMan.ProcessPendingDeletes();
-  assert.equal(things[3].__cjs.state, State.DESTRUCTED, "zero is no limit");
+  assert.equal(ended(), 4, "zero is no limit");
 });
 
 test("ProcessAllPendingDeletes ends every pending object, walked or not, and what ending hands over", () =>
