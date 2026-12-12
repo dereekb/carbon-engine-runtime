@@ -258,8 +258,11 @@ function EmptyShadowResources()
     "quadRenderer"
   ],
   name: "EveSpaceScene",
+  // lensflares: m_lensflares (EveSpaceScene.h:422, EveSpaceScene_Blue.cpp:158-161), which nothing else holds; a
+  // lensflare's translationCurve, set to a ball outside, is notOwned.
   boundaries: [
-    "objects"
+    "objects",
+    "lensflares"
   ],
   // EveSpaceScene.h:101-106: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene, IInitialize, INotify, Tr2DeviceResource, IListNotify ],
