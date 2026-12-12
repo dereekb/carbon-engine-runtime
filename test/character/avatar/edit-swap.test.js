@@ -337,7 +337,7 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
                     return;
                 }
                 pendingFrames++;
-                assert.ok(Array.from(slots.values()).every(slot => slot.joined && slot.good), "every shown slot stays good and drawn while its replacement builds");
+                assert.ok(Array.from(slots.values()).filter(slot => Meshes(slot).length > 0).every(slot => slot.joined), "every shown slot with meshes stays drawn while its replacement builds");
                 assert.ok(Draws(model, meshes), "the old meshes draw while the edit is pending");
                 assert.deepEqual(Shape(doll), shape, "the drawn doll draws as before while the edit is pending");
                 if (!doll.IsUpdateGood() && Array.from(doll.jobs).some(job => gpu.jobs.once.includes(job))) early++;
@@ -417,7 +417,7 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
 
-test("a new character's parts draw as each is good: a slot not good yet is held out of the model, and once good every mesh draws in the order the build joined them", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("a new character's meshes are all in the model from its first frame, whether or not their slots are good, and once good every mesh draws in the order the build joined them", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const gpu = Device(t);
@@ -430,27 +430,23 @@ test("a new character's parts draw as each is good: a slot not good yet is held 
     t.after(() => scene.Destruct());
     scene.AddDynamic(avatar);
 
-    // Each frame, as the scene is about to collect: a slot's meshes are in the model exactly when its answer is good.
-    let frame = 0, heldFrames = 0, good = false;
+    // Each frame, as the scene is about to collect: every slot's meshes are in the model, good or not.
+    let frame = 0, loadingFrames = 0, good = false;
     for (let i = 0; i < 12000 && !good; i++)
     {
         await Frame(gpu, scene, ++frame, () =>
         {
             const drawn = model.GetMeshes();
-            for (const [ name, slot ] of doll._slots.map(slot => [ slot.name, slot ]))
-            {
-                assert.equal(slot.joined, slot.good, name + ": drawn exactly when its answer is good");
-                for (const mesh of Meshes(slot)) assert.equal(drawn.includes(mesh), slot.good, name + ": its mesh " + mesh.name + " is in the model exactly when the slot is good");
-            }
-            if (Array.from(doll._slots).some(slot => !slot.good && Meshes(slot).length > 0)) heldFrames++;
+            for (const slot of doll._slots) for (const mesh of Meshes(slot)) assert.ok(drawn.includes(mesh), slot.name + ": its mesh " + mesh.name + " is in the model");
             good = doll.good;
+            if (!good) loadingFrames++;
         });
     }
     assert.equal(good, true, "the doll became good");
-    assert.ok(heldFrames > 0, "a part was held out while it loaded");
+    assert.ok(loadingFrames > 0, "the doll was loading for at least one frame");
     await Frame(gpu, scene, ++frame);
     assert.ok(Draws(model, built), "once good, every built mesh draws, in the order the build joined them");
-    t.diagnostic("held a part out in " + heldFrames + " of " + frame + " frames");
+    t.diagnostic("loading for " + loadingFrames + " of " + frame + " frames");
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
 

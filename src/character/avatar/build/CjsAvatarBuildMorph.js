@@ -136,7 +136,7 @@ export class CjsAvatarBuildMorph
     static commit(data, step, doll)
     {
         if (doll.model === null) return;
-        // The slots' meshes, not the model's: a slot held out while it is not good keeps its meshes' bake.
+        // The slots' meshes once the update is in, the pending slots' included (`GetUpdatedMeshes`).
         const sources = CjsAvatarBuildMorph.getSources(doll.GetUpdatedMeshes()), paths = doll.GetMorphBakePaths();
         const next = CjsAvatarBuildMorph.getWeights(data);
         const weights = paths.length > 0 ? doll.GetMorphBake(paths[0]).weights : next;

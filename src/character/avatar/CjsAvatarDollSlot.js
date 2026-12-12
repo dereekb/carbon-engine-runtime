@@ -48,30 +48,12 @@ export class CjsAvatarDollSlot
     /** @type {Set<string>} The paths its built effects sample (`SetEffectTextures`), which a change of its layers keeps. */
     _effectTextures = new Set();
 
-    /**
-     * @type {boolean} The doll's last answer for what this slot draws (`CjsAvatarDoll._IsSlotGood`, asked once a frame
-     *   in `CjsAvatarDoll.IsGood`): its geometry, the textures its built effects sample, and its built meshes' geometry
-     *   and materials, a failed one counting as good. Its bake layers' textures are the composition's inputs, which the
-     *   compositor waits for, so they are asked and do not decide it. False until first asked.
-     */
-    good = false;
 
     /**
      * @type {boolean} Whether the meshes it built are in the doll's model: joined as a build adds them
-     *   (`CjsAvatarDoll.AddMeshes`) or an update is put in (`CommitUpdate`), and held out or put back by its last answer
-     *   (`good`, `CjsAvatarDoll.UpdateDrawnSlots`). A pending slot's never are.
+     *   (`CjsAvatarDoll.AddMeshes`) or an update is put in (`CommitUpdate`). A pending slot's never are.
      */
     joined = false;
-
-    /**
-     * Whether its built effects sample a texture (`SetEffectTextures`): what it draws reads it.
-     * @param {string} path The texture's res path.
-     * @returns {boolean}
-     */
-    SamplesTexture(path)
-    {
-        return this._effectTextures.has(path);
-    }
 
     /**
      * The texture it holds at a res path.

@@ -96,10 +96,9 @@ import { CjsAvatar } from "./CjsAvatar.js";
  * Its per-frame work composes a pass, or runs the morph bake, once that work's inputs are good or have failed. It
  * holds no part rules: the avatar factory fills its slots and it never reads the catalogue.
  *
- * It is asked once a frame (`IsGood`), and records its answer and each slot's; a drawn slot whose answer is not good has
- * its meshes held out of the model until it is (`UpdateDrawnSlots`, from `CjsAvatar.SetLOD`), so a part loading, on a
- * new character or one shown again after its resources expired, is not collected, drawn or shadowed. A slot good once
- * stays drawn while an edit builds its replacement beside it.
+ * It is asked once a frame (`IsGood`), and records its answer. A slot's meshes stay in the model whether or not the slot
+ * is good: each resource is gated where it is used, as Carbon's collection passes over a mesh whose geometry is not
+ * good (`Tr2IntSkinnedObject.cpp:230-264`). A drawn slot stays drawn while an edit builds its replacement beside it.
  *
  * Each slot keeps the res path of every texture and geometry it holds, so a slot emptied by `RemoveCachedData` is
  * requested again at use. The doll is the notify target for what it owns itself: the inputs it composes from and the
@@ -191,11 +190,6 @@ export class CjsAvatarDoll extends IRoot
      */
     good = false;
 
-    /**
-     * @type {string[]|null} The slots' names in the order their meshes draw, as last ordered (`OrderMeshes`); null
-     *   before, when the slots' own order is the order a build joined them in.
-     */
-    _order = null;
 
     /**
      * @type {boolean} Whether the doll is between `StartUpdate` and `EndUpdate`, where a slot set or taken out is held
@@ -476,9 +470,8 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Whether every pending slot is good, as `IsGood` asks of a drawn one (`_IsSlotGood`): its textures and geometry,
-     * its bake layers' included, and the geometry and materials of the meshes it built; each slot's answer for what it
-     * draws is recorded (`CjsAvatarDollSlot.good`). Every slot is asked, so each renews. A resource that failed does not
-     * hold it back (`_IsEntryGood`).
+     * its bake layers' included, and the geometry and materials of the meshes it built. Every slot is asked, so each
+     * renews. A resource that failed does not hold it back (`_IsEntryGood`).
      * @returns {boolean}
      */
     IsUpdateGood()
@@ -552,14 +545,12 @@ export class CjsAvatarDoll extends IRoot
     /**
      * Orders the model's meshes as a build of the doll would join them: the meshes of the named slots that are joined
      * (`CjsAvatarDollSlot.joined`), in the names' order and each slot's own, then any other mesh, as it was. Called once
-     * an update is in (`CommitUpdate`), so a part built again draws where a new build would draw it, and after a slot
-     * is put back (`UpdateDrawnSlots`), which orders by the names kept from the last call (`_order`).
+     * an update is in (`CommitUpdate`), so a part built again draws where a new build would draw it.
      * @param {string[]} names The slots' names, in build order.
      * @returns {void}
      */
     OrderMeshes(names)
     {
-        this._order = names;
         const model = this.model, meshes = [];
         for (const name of names)
         {
@@ -584,10 +575,9 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * The meshes the doll's slots hold once the pending update is in (`CommitUpdate`), joined or held out
-     * (`UpdateDrawnSlots`): the drawn slots' meshes but those of the slots the update replaces or takes out, then the
-     * pending slots' meshes; with no update pending, every drawn slot's. The morph step reads its sources from them
-     * (`CjsAvatarBuildMorph.update`, `commit`), so a slot held out keeps what it bakes.
+     * The meshes the doll's slots hold once the pending update is in (`CommitUpdate`): the drawn slots' meshes but
+     * those of the slots the update replaces or takes out, then the pending slots' meshes; with no update pending,
+     * every drawn slot's. The morph step reads its sources from them (`CjsAvatarBuildMorph.update`, `commit`).
      * @returns {Tr2Mesh[]} A new list.
      */
     GetUpdatedMeshes()
@@ -615,68 +605,6 @@ export class CjsAvatarDoll extends IRoot
             const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null) out.push(mesh);
         }
-    }
-
-    /**
-     * Holds out of the model the meshes of each drawn slot whose last answer is not good (`CjsAvatarDollSlot.good`,
-     * recorded by `IsGood` once a frame), and puts back those of each slot good again, in their draw order
-     * (`OrderMeshes`, by the names it last ordered by, else the slots' own order). A slot put back marks the output of
-     * each tattoo bake that draws one of its meshes (`_MarkBakesDrawing`), since a bake draws the model's meshes and
-     * left it out while it was held. Nothing is asked here: the avatar calls it where it chooses what draws
-     * (`CjsAvatar.SetLOD`), before the scene collects, so collection only meets good parts' meshes.
-     *
-     * Ours (extensions register: in-place edits): a part not good is not drawn, collected or shadowed until it is, as
-     * an edit's pending slot is not (`StartUpdate`); Carbon's collection leaves out only a mesh whose geometry is not
-     * good (`Tr2IntSkinnedObject.cpp:242-246`). The mesh list is Carbon's door for what a model draws; a mesh's and an
-     * area's `display` stay the paper doll rules' choice.
-     * @returns {boolean} Whether the model gained or lost a mesh: the caller resets the rig bindings
-     *   (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`), as for an update put in.
-     */
-    UpdateDrawnSlots()
-    {
-        const model = this.model;
-        if (model === null) return false;
-
-        let changed = false, back = null;
-        const slots = this._slots;
-        for (let i = 0; i < slots.length; i++)
-        {
-            const slot = slots[i];
-            if (slot.good === slot.joined) continue;
-            slot.joined = slot.good;
-            if (!CjsAvatarDoll._HasMeshes(slot)) continue;
-            changed = true;
-            if (slot.joined)
-            {
-                (back ??= []).push(slot);
-                continue;
-            }
-            for (const item of slot.built)
-            {
-                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-                if (mesh === null) continue;
-                const index = model.meshes.FindKey(mesh);
-                // `Remove(-1)` empties the list (`BlueList.Remove`), so a missing mesh would take every other with it.
-                if (index === -1) throw new Error("Avatar doll: the slot's mesh " + mesh.name + " is not in the doll's model");
-                model.meshes.Remove(index);
-            }
-        }
-        if (!changed) return false;
-
-        // The names last ordered by, then any slot they do not name, in the slots' own order.
-        const names = this._order === null ? [] : this._order.slice();
-        for (let i = 0; i < slots.length; i++) if (!names.includes(slots[i].name)) names.push(slots[i].name);
-        this.OrderMeshes(names);
-        if (back === null) return true;
-        for (const slot of back)
-        {
-            for (const item of slot.built)
-            {
-                const mesh = BeClasses.DynamicCast(item, Tr2Mesh), geometry = mesh === null ? null : mesh.GetGeometryResource();
-                if (geometry) this._MarkBakesDrawing(geometry);
-            }
-        }
-        return true;
     }
 
     /**
@@ -753,8 +681,7 @@ export class CjsAvatarDoll extends IRoot
      *
      * A mesh that leaves a model this doll's avatar shows needs its rig bindings reset, which is the caller's
      * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`). A pending slot's meshes were never
-     * joined (`AddMeshes` during an update), nor are a slot's held out while it is not good (`UpdateDrawnSlots`), so
-     * they only end (`CjsAvatarDollSlot.joined`).
+     * joined (`AddMeshes` during an update), so they only end (`CjsAvatarDollSlot.joined`).
      * @param {CjsAvatarDollSlot} slot The slot.
      * @returns {void}
      * @throws {Error} For a mesh a joined slot built that is not in the doll's model.
@@ -873,9 +800,7 @@ export class CjsAvatarDoll extends IRoot
      * model is first bound to a rig, so every mesh binds then: Carbon's model hears of no inserted mesh, since nothing
      * sets its mesh list's notify (`Tr2SkinnedModel::OnListModified`, `Tr2SkinnedModel.cpp:274-281`, is never reached
      * through `m_meshes`). During an update (`StartUpdate`) the meshes are kept in the slot only, requested but not
-     * joined: they join the model when the update is put in (`CommitUpdate`), whose caller rebinds the rig. Joined
-     * meshes of a slot not yet good are held out before the first frame collects (`UpdateDrawnSlots`), so a new
-     * character's parts draw as each is good.
+     * joined: they join the model when the update is put in (`CommitUpdate`), whose caller rebinds the rig.
      * @param {CjsAvatarDollSlot} slot The part's slot, not set yet.
      * @param {Tr2Mesh[]} meshes The meshes.
      * @returns {void}
@@ -1327,9 +1252,7 @@ export class CjsAvatarDoll extends IRoot
      * from its path. The avatar asks it once a frame in its update, before and whether or not it is shown
      * (`CjsAvatar.PrePhysicsUpdate`), so the doll keeps what it holds, and its notify links, alive; a doll nothing
      * updates lets them expire (`RemoveCachedData`), and the next ask brings them back. Nothing asks it where batches
-     * are collected. The answer is recorded (`good`), and so is each slot's for what it draws (`CjsAvatarDollSlot.good`),
-     * a slot whose mesh draws a morph source not good while the source's slot is not; the avatar holds out of the model
-     * the meshes of each slot whose answer is not good (`UpdateDrawnSlots`). A slot resource or mesh geometry that failed (its load
+     * are collected. The answer is recorded (`good`). A slot resource or mesh geometry that failed (its load
      * settled and it is not good, or resMan has none for its path) does not hold the doll back: it is logged once, with
      * its part type, and what reads it is not drawn (the compositor leaves out a layer whose texture failed; a mesh with
      * no geometry draws nothing), so the rest of the character shows (character plan, Rules: Failure).
@@ -1355,22 +1278,6 @@ export class CjsAvatarDoll extends IRoot
         // mesh of another slot draws (`RebuildCachedData`), so asking that mesh first would find it not yet good.
         for (let i = 0; i < slots.length; i++) if (!this._AreSlotMeshesGood(slots[i])) good = false;
 
-        // A mesh that draws a morph source draws the geometry baked from it (`RebuildCachedData`), so its slot is not
-        // good while the source's slot is not: a part never draws unbaked before its source loads.
-        for (let i = 0; i < slots.length; i++)
-        {
-            const slot = slots[i];
-            if (!slot.good) continue;
-            for (const item of slot.built)
-            {
-                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-                if (mesh === null || !this._morphBakes.has(mesh.geometryResPath)) continue;
-                const source = CjsAvatarDoll.findNamed(this._slots, mesh.geometryResPath);
-                if (source === null || source.good) continue;
-                slot.good = false;
-                break;
-            }
-        }
 
         const targets = this.targets;
         for (let i = 0; i < targets.length; i++) if (!targets[i].wrappedRenderTarget.IsValid()) good = false;
@@ -1397,31 +1304,22 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Whether a slot's resources are good: each of its textures and geometry good or failed (`_IsEntryGood`). Each is
-     * asked, so each renews. Records the slot's answer for what it draws (`CjsAvatarDollSlot.good`): all but its bake
-     * layers' textures, which only the composition reads and the compositor waits for; its meshes are asked after
-     * (`_AreSlotMeshesGood`).
+     * asked, so each renews; its meshes are asked after (`_AreSlotMeshesGood`).
      * @param {string} name The slot's name, for the log.
      * @param {CjsAvatarDollSlot} slot The slot.
      * @returns {boolean} Whether every resource it holds is good, its bake layers' textures included.
      */
     _IsSlotGood(name, slot)
     {
-        let good = true, drawn = true;
-        for (const entry of slot.textures)
-        {
-            if (this._IsEntryGood(entry, name)) continue;
-            good = false;
-            if (slot.SamplesTexture(entry.path)) drawn = false;
-        }
-        for (const entry of slot.geometry) if (!this._IsEntryGood(entry, name)) good = drawn = false;
-        slot.good = drawn;
+        let good = true;
+        for (const entry of slot.textures) if (!this._IsEntryGood(entry, name)) good = false;
+        for (const entry of slot.geometry) if (!this._IsEntryGood(entry, name)) good = false;
         return good;
     }
 
     /**
      * Whether each mesh a slot built is good (`_IsMeshGood`, which asks its geometry and its areas' materials, those
-     * another slot built into it included). Each is asked, so each renews; a mesh not good marks the slot not good for
-     * what it draws (`CjsAvatarDollSlot.good`).
+     * another slot built into it included). Each is asked, so each renews.
      * @param {CjsAvatarDollSlot} slot The slot, its resources asked (`_IsSlotGood`).
      * @returns {boolean}
      */
@@ -1433,7 +1331,6 @@ export class CjsAvatarDoll extends IRoot
             const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null && !this._IsMeshGood(mesh)) good = false;
         }
-        if (!good) slot.good = false;
         return good;
     }
 

@@ -36,8 +36,7 @@ import "./animation/CjsAvatarPoseModifier.js";
  *
  * It holds members, hands each frame to its doll and puts a finished edit in. It never reads a definition, holds no
  * part rules and never loops over parts. The scene adds and updates it (`Tr2InteriorScene::AddDynamic`, `Update`), and
- * its visibility query asks it for its model (`SetLOD`), where the doll's slots not good at this frame's ask are held
- * out (`CjsAvatarDoll.UpdateDrawnSlots`), an edit whose slots are good and composed is put in
+ * its visibility query asks it for its model (`SetLOD`), where an edit whose slots are good and composed is put in
  * (`CjsAvatarDoll.CommitUpdate`), and its model posed at once.
  *
  * Carbon calls the interior dynamic "the avatar" (`Tr2InteriorScene_Blue.cpp:452,458`). Showing a doll and putting an
@@ -216,16 +215,14 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * Carbon's LOD choice, which the interior scene's visibility query asks of each dynamic before it culls
-     * (`Tr2InteriorScene.cpp:521-548`): here what the doll's model draws is chosen. First each drawn slot's meshes are
-     * held out or put back by the slot's answer at this frame's ask (`CjsAvatarDoll.UpdateDrawnSlots`, recorded by
-     * `PrePhysicsUpdate`), so the scene collects only good parts and collection asks nothing. Then an edit of the doll,
+     * (`Tr2InteriorScene.cpp:521-548`): here an edit of the doll,
      * once its pending slots are good and its outputs composed (`CjsAvatarDoll.IsUpdatePending`, `IsUpdateGood`,
      * `IsComposed`), is put in (`CjsAvatarDoll.CommitUpdate`): the sculpt zone highlight leaves first
      * (`HideSculptZone`), as its copies sit in the doll's meshes. Where the model's meshes changed, the rig bindings are
      * reset and the bones posed now, as `SetLOD` does for a model it swaps (`Tr2SkinnedObject.cpp:795-805`), so no frame
      * draws a new mesh in its rest pose.
      *
-     * @adapted the model is the doll's, and its good slots and an edit are put in here in place of the LOD helper's choice; Carbon's pixel-diameter estimate from the bounding sphere (cpp:782-790) is not made, as characters have no LOD
+     * @adapted the model is the doll's, and an edit is put in here in place of the LOD helper's choice; Carbon's pixel-diameter estimate from the bounding sphere (cpp:782-790) is not made, as characters have no LOD
      * @param {import("../../trinity/core/view/TriFrustum.js").TriFrustum|null} frustum The view frustum.
      * @returns {void}
      */
@@ -235,13 +232,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         const doll = this._front;
         if (doll === null) return;
 
-        let changed = doll.UpdateDrawnSlots();
-        if (doll.IsUpdatePending() && doll.IsUpdateGood() && doll.IsComposed())
-        {
-            this.HideSculptZone();
-            if (doll.CommitUpdate()) changed = true;
-        }
-        if (!changed) return;
+        if (!doll.IsUpdatePending() || !doll.IsUpdateGood() || !doll.IsComposed()) return;
+        this.HideSculptZone();
+        if (!doll.CommitUpdate()) return;
         this.ResetAnimationBindings();
         this.skinningMatrixCount = 0;
         this.UpdateBones(this._lastUpdateTime, null);
@@ -701,7 +694,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * instance has `animationEnabled`, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples the layers
      * and runs the pose modifier. A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
      *
-     * @adapted the doll is asked IsGood once per update, before and whether or not it is shown, not where batches are collected as Carbon's objects ask their resources (Tr2IntSkinnedObject.cpp:242-246): the doll's walk covers every slot and compose input, and collection runs once per batch type per view (3 x 5 a frame with shadows); the doll records its answer and each slot's, `SetLOD` holds out the slots not good, and nothing else is held back, so the composed targets keep their pixels while an input loads
+     * @adapted the doll is asked IsGood once per update, before and whether or not it is shown, not where batches are collected as Carbon's objects ask their resources (Tr2IntSkinnedObject.cpp:242-246): the doll's walk covers every slot and compose input, and collection runs once per batch type per view (3 x 5 a frame with shadows); the doll records its answer, and nothing is taken out of a slot or the model to hide a part: each resource is gated where it is used, so the composed targets keep their pixels while an input loads
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
      * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's (extensions register: the avatar's debug draw)
      * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657; extensions register: movement on Carbon's controllers)
