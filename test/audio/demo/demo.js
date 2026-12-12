@@ -4708,7 +4708,8 @@ class DemoApp
     #Tick(now)
     {
         this.system.manager.soundPrioritization.SetMaxAwakeGameObjects(Number(document.getElementById("maxAwake").value));
-        blue.os.PumpOS();
+        // The library's frame: the scheduler, the OS pump that runs Audio::Tick, the walks, then the desMan.
+        blue.Tick();
         this.scene.AdvanceSequences(now);
         this.scene.PruneFinished(now);
         this.stage.Draw();
@@ -4730,6 +4731,11 @@ class DemoApp
  */
 export async function RunDemo()
 {
+    // Blue's services start once, as the library starts them, so the frame's blue.Tick can run the desMan. The callback
+    // manager's worker is the runtime build's bundle: this page's own bundle sits beside no worker folder.
+    blue.callbackMan.SetWorkerModule(new URL("../../../npm/dist/workers/callback-man.worker.bundle.js", import.meta.url));
+    await blue.Initialize();
+
     const [ audioLibrary, jukeboxLibrary ] = await Promise.all([
         AudioLibrary.Load(),
         JukeboxLibrary.Load(),
