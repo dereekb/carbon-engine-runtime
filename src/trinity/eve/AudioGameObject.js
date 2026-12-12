@@ -65,7 +65,7 @@ export class AudioGameObject extends IWorldPosition
 
 
   @type.list("Tr2ExternalParameter")
-  externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
+  externalParameters = new BlueList();
 
 
   @type.quat

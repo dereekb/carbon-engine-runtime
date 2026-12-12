@@ -49,12 +49,12 @@ export class EveMultiEffect extends IListNotify
   /** m_bindings (PTr2DynamicBindingVector) [READ, PERSIST] */
 
   @type.list("Tr2DynamicBinding")
-  bindings = new BlueList(Tr2DynamicBinding, { className: "Tr2DynamicBinding" });
+  bindings = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
 
   @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /**
    * Unlinks controllers for deletion and detaches this owner's native back pointers.
@@ -77,17 +77,17 @@ export class EveMultiEffect extends IListNotify
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
 
   @type.list("Tr2ExternalParameter")
-  externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
+  externalParameters = new BlueList();
 
   /** m_parameters (PEveMultiEffectParameterVector) [READ, PERSIST] */
 
   @type.list("EveMultiEffectParameter")
-  parameters = new BlueList(EveMultiEffectParameter, { className: "EveMultiEffectParameter" });
+  parameters = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
 

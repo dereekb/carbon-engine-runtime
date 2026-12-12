@@ -241,7 +241,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("IEveSpaceObjectChild")
-  effectChildren = new BlueList(IEveSpaceObjectChild);
+  effectChildren = new BlueList();
 
   /** m_children (PIEveTransformVector) [READ, PERSIST]
    * Transform children whose visibility and transforms follow the hull.
@@ -249,7 +249,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("IEveTransform")
-  children = new BlueList(IEveTransform);
+  children = new BlueList();
 
   /** m_name (std::string) [READWRITE, NOTIFY, PERSIST]
    * Name identifying the space object.
@@ -281,7 +281,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("EveCustomMask")
-  customMasks = new BlueList(EveCustomMask, { className: "EveCustomMask" });
+  customMasks = new BlueList();
 
   /** m_overlayEffects (PEveMeshOverlayEffectVector) [READ, PERSIST]
    * Mesh overlay effects applied to this hull.
@@ -289,7 +289,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("EveMeshOverlayEffect")
-  overlayEffects = new BlueList(EveMeshOverlayEffect, { className: "EveMeshOverlayEffect" });
+  overlayEffects = new BlueList();
 
   /** m_positionDelta (Tr2BindingVector3Ptr) [READ]
    * Binding target for the object's position delta.
@@ -312,7 +312,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_isPickable (bool) [READWRITE]
    * Whether the object participates in picking.
@@ -395,7 +395,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("IEveSpaceObjectAttachment")
-  attachments = new BlueList(IEveSpaceObjectAttachment);
+  attachments = new BlueList();
 
   /** m_decals (PEveSpaceObjectDecalVector) [READ, PERSIST]
    * Decals rendered against the hull's mesh and parent data.
@@ -403,7 +403,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("EveSpaceObjectDecal")
-  decals = new BlueList(EveSpaceObjectDecal, { className: "EveSpaceObjectDecal" });
+  decals = new BlueList();
 
   /** m_lights (PTr2LightVector) [READ, PERSIST, NOTIFY]
    * Local lights whose transforms and brightness follow the object.
@@ -412,7 +412,7 @@ export class EveSpaceObject2 extends IInitialize
 
 
   @type.list("Tr2Light")
-  lights = new BlueList(Tr2Light, { className: "Tr2Light" });
+  lights = new BlueList();
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST]
    * External parameter bindings attached to this object's graph.
@@ -420,7 +420,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("Tr2ExternalParameter")
-  externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
+  externalParameters = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST]
    * Controllers linked to this object and supplied with its variables.
@@ -428,7 +428,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /** m_locators (PEveLocator2Vector) [READ, PERSIST]
    * Named locators authored directly on the hull.
@@ -436,7 +436,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("EveLocator2")
-  locators = new BlueList(EveLocator2, { className: "EveLocator2" });
+  locators = new BlueList();
 
   /** m_mesh (Tr2MeshBasePtr) [READWRITE, PERSIST]
    * Hull mesh supplying geometry, areas and shader options.
@@ -484,7 +484,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("TriObserverLocal")
-  observers = new BlueList(TriObserverLocal, { className: "TriObserverLocal" });
+  observers = new BlueList();
 
   /** m_worldPosition (Vector3) [READ]
    * Current world position sampled from the translation curve.
@@ -522,7 +522,7 @@ export class EveSpaceObject2 extends IInitialize
    */
 
   @type.list("EveLocatorSets")
-  locatorSets = new BlueList(EveLocatorSets, { className: "EveLocatorSets" });
+  locatorSets = new BlueList();
 
   /** m_activationStrength (float) [READWRITE]
    * Activation value forwarded to children, lights and shader data.

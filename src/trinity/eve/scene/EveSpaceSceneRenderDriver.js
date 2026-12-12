@@ -369,7 +369,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
   /** m_toolsScenes (PITr2SceneVector) [READ] */
   @type.list("ITr2Scene")
-  toolsScenes = new BlueList(ITr2Scene);
+  toolsScenes = new BlueList();
 
   /** m_depthPassTechnique (unknown) [READWRITE] */
   @type.string

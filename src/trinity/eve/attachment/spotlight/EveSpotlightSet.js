@@ -110,7 +110,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   indexInRegistry = -1;
 
   @type.list("EveSpotlightSetItem")
-  spotlightItems = new BlueList(EveSpotlightSetItem, { className: "EveSpotlightSetItem" });
+  spotlightItems = new BlueList();
 
   @type.string
   name = "";

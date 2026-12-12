@@ -115,7 +115,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST] */
 
   @type.list("IEveChildTransformModifier")
-  transformModifiers = new BlueList(IEveChildTransformModifier);
+  transformModifiers = new BlueList();
 
   /** m_selectedObject (IEveSpaceObjectChildPtr) [READ] */
   @type.object.ref("IEveSpaceObjectChild")

@@ -48,7 +48,7 @@ export class EveMeshOverlayEffect extends IInitialize
   name = "";
 
   @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /**
    * Unlinks controllers for deletion and detaches this owner's native back pointers.
@@ -67,19 +67,19 @@ export class EveMeshOverlayEffect extends IInitialize
   curveSet = null;
 
   @type.list("Tr2Effect")
-  additiveEffects = new BlueList(Tr2Effect, { className: "Tr2Effect" });
+  additiveEffects = new BlueList();
 
   @type.list("Tr2Effect")
-  decalEffects = new BlueList(Tr2Effect, { className: "Tr2Effect" });
+  decalEffects = new BlueList();
 
   @type.list("Tr2Effect")
-  distortionEffects = new BlueList(Tr2Effect, { className: "Tr2Effect" });
+  distortionEffects = new BlueList();
 
   @type.list("Tr2Effect")
-  opaqueEffects = new BlueList(Tr2Effect, { className: "Tr2Effect" });
+  opaqueEffects = new BlueList();
 
   @type.list("Tr2Effect")
-  transparentEffects = new BlueList(Tr2Effect, { className: "Tr2Effect" });
+  transparentEffects = new BlueList();
 
   @type.boolean
   update = true;

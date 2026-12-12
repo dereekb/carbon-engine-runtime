@@ -113,7 +113,7 @@ export class EveSpherePin extends IInitialize
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_sortValueMultiplier (float) [READWRITE, PERSIST] */
 

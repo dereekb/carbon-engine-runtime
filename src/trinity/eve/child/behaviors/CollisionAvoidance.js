@@ -48,7 +48,7 @@ export class CollisionAvoidance extends IBehavior
   /** m_exclusionVolumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  exclusionVolumes = new BlueList(IEveVolume);
+  exclusionVolumes = new BlueList();
 
   /** m_collisionAvoidanceScalar (float) [READWRITE, PERSIST] */
 

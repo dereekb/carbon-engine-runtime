@@ -30,7 +30,7 @@ export class EveLineContainer extends IEveSpaceObject2
   /** m_connectors (PEveConnectorVector) [READ, PERSIST] */
 
   @type.list("EveConnector")
-  connectors = new BlueList(EveConnector, { className: "EveConnector" });
+  connectors = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
 

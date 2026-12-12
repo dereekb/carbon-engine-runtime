@@ -140,7 +140,7 @@ export class EveEllipseSet extends EveSpaceObjectChild
   /** m_ellipses (PEveEllipseDefinitionVector) [READ, PERSIST] - EveEllipseSet_Blue.cpp:28, h:89 */
 
   @type.list("EveEllipseDefinition")
-  ellipses = new BlueList(EveEllipseDefinition, { className: "EveEllipseDefinition" });
+  ellipses = new BlueList();
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:27, h:78 */
 

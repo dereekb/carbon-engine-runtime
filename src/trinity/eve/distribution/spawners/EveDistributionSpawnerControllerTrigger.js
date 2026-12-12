@@ -47,7 +47,7 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
   /** m_distributionSpawners (PIEveDistributionSpawnerVector) [READ, PERSIST] */
 
   @type.list("IEveDistributionSpawner")
-  spawners = new BlueList(IEveDistributionSpawner);
+  spawners = new BlueList();
 
   /** m_restartOnReceivingValue (bool) [READWRITE, PERSIST] */
 

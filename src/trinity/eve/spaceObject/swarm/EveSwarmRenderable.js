@@ -72,7 +72,7 @@ export class EveSwarmRenderable extends ITr2Renderable
    * @carbon
    */
   @type.list("EveSpaceObjectDecal")
-  decals = new BlueList(EveSpaceObjectDecal, { className: "EveSpaceObjectDecal" });
+  decals = new BlueList();
 
   /**
    * m_perObjectDataVs (Tr2PersistentPerObjectData<EveSwarmRenderable>)

@@ -514,7 +514,7 @@ export class EveSpaceScene extends ITr2Scene
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_defaultDiffuseRoughness (float) [READWRITE, PERSIST] */
 
@@ -539,7 +539,7 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_distanceFields (PEveDistanceFieldVector) [READ] */
   @type.list("EveDistanceField")
-  distanceFields = new BlueList(EveDistanceField, { className: "EveDistanceField" });
+  distanceFields = new BlueList();
 
   /** m_backgroundEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
 
@@ -578,12 +578,12 @@ export class EveSpaceScene extends ITr2Scene
   /** m_lensflares (PEveLensflareVector) [READ, PERSIST] */
 
   @type.list("EveLensflare")
-  lensflares = new BlueList(EveLensflare, { className: "EveLensflare" });
+  lensflares = new BlueList();
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
 
   @type.list("Tr2ExternalParameter")
-  externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
+  externalParameters = new BlueList();
 
   /** m_fogMax (float) [READWRITE, PERSIST] */
 
@@ -592,7 +592,7 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_staticParticles (PEveSceneStaticParticlesVector) [READ] */
   @type.list("EveSceneStaticParticles")
-  staticParticles = new BlueList(EveSceneStaticParticles, { className: "EveSceneStaticParticles" });
+  staticParticles = new BlueList();
 
   /** m_debugRenderer (Tr2DebugRendererPtr) [READWRITE] */
   @type.object.ref("Tr2DebugRenderer")
@@ -615,22 +615,22 @@ export class EveSpaceScene extends ITr2Scene
   /** m_objects (PIEveSpaceObject2Vector) [READ, PERSIST] */
 
   @type.list("IEveSpaceObject2")
-  objects = new BlueList(IEveSpaceObject2);
+  objects = new BlueList();
 
   /** m_uiObjects (PIEveSpaceObject2Vector) [READ, PERSIST] */
 
   @type.list("IEveSpaceObject2")
-  uiObjects = new BlueList(IEveSpaceObject2);
+  uiObjects = new BlueList();
 
   /** m_backgroundObjects (PIEveSpaceObject2Vector) [READ, PERSIST] */
 
   @type.list("IEveSpaceObject2")
-  backgroundObjects = new BlueList(IEveSpaceObject2);
+  backgroundObjects = new BlueList();
 
   /** m_planets (PEvePlanetVector) [READ, PERSIST] */
 
   @type.list("EvePlanet")
-  planets = new BlueList(EvePlanet, { className: "EvePlanet" });
+  planets = new BlueList();
 
   /** m_rtManager (Tr2RaytracingManagerPtr) [READWRITE] */
   @type.object.ref("Tr2RaytracingManager")

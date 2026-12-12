@@ -77,10 +77,10 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   positionAnchorCenter = vec3.create();
 
   @type.list("IEveSpaceObject2")
-  pointOfInterestAnchors = new BlueList(IEveSpaceObject2);
+  pointOfInterestAnchors = new BlueList();
 
   @type.list("IEveSpaceObject2")
-  positionAnchors = new BlueList(IEveSpaceObject2);
+  positionAnchors = new BlueList();
 
   @type.float32
   localElapsedTime = 0;
@@ -104,16 +104,16 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   pointOfInterestAnchorForwardDirection = vec3.create();
 
   @type.list("EveVirtualCameraBehaviourFloatBase")
-  fovBehaviours = new BlueList(EveVirtualCameraBehaviourFloatBase, { className: "EveVirtualCameraBehaviourFloatBase" });
+  fovBehaviours = new BlueList();
 
   @type.list("EveVirtualCameraBehaviourVector3Base")
-  pointOfInterestBehaviours = new BlueList(EveVirtualCameraBehaviourVector3Base, { className: "EveVirtualCameraBehaviourVector3Base" });
+  pointOfInterestBehaviours = new BlueList();
 
   @type.list("EveVirtualCameraBehaviourVector3Base")
-  positionBehaviours = new BlueList(EveVirtualCameraBehaviourVector3Base, { className: "EveVirtualCameraBehaviourVector3Base" });
+  positionBehaviours = new BlueList();
 
   @type.list("EveVirtualCameraBehaviourFloatBase")
-  rollBehaviours = new BlueList(EveVirtualCameraBehaviourFloatBase, { className: "EveVirtualCameraBehaviourFloatBase" });
+  rollBehaviours = new BlueList();
 
   @type.float32
   roll = 0;

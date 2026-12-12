@@ -70,7 +70,7 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
   /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] */
 
   @type.list("IEveSmartLightGroupAttributeModifier")
-  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
+  attributeModifiers = new BlueList();
 
   /** m_color (Color) [READWRITE, PERSIST] */
 

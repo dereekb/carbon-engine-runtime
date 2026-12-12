@@ -120,7 +120,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   sunColor = vec4.fromValues(1, 1, 1, 1);
 
   @type.list("IEveVolume")
-  volumes = new BlueList(IEveVolume);
+  volumes = new BlueList();
 
   /**
    * Carbon EveChildLightingOverride::RegisterComponents (cpp:47-50):

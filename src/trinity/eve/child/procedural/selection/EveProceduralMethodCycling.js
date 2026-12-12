@@ -45,12 +45,12 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
   /** m_parameters (PEveProceduralMethodCyclingParameterVector) [READ, PERSIST] */
 
   @type.list("EveProceduralMethodCyclingParameter")
-  parameters = new BlueList(EveProceduralMethodCyclingParameter, { className: "EveProceduralMethodCyclingParameter" });
+  parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  debugVolumes = new BlueList(IEveVolume);
+  debugVolumes = new BlueList();
 
   /** m_startTimeOffset (float) [READWRITE, PERSIST] */
 

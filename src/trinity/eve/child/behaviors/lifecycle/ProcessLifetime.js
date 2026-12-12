@@ -67,7 +67,7 @@ export class ProcessLifetime extends IBehavior
 
 
   @type.list("SplineTunnelGroup")
-  splineTunnels = new BlueList(SplineTunnelGroup, { className: "SplineTunnelGroup" });
+  splineTunnels = new BlueList();
 
   /** m_respawnAgentsOnDeath (bool) [READWRITE, PERSIST] */
 

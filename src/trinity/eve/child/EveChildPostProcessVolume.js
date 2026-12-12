@@ -91,12 +91,12 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /** m_volumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  volumes = new BlueList(IEveVolume);
+  volumes = new BlueList();
 
   /** m_exclusionVolumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  exclusionVolumes = new BlueList(IEveVolume);
+  exclusionVolumes = new BlueList();
 
   /** m_boundingSphere.center (CcpMath::Sphere) [READ] */
   @type.vec3

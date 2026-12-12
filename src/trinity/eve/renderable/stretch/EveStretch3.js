@@ -131,7 +131,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   stretchAudio = null;
 
  @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /**
    * Unlinks controllers for deletion. The lists, and the weak references to the space objects, end afterwards in
@@ -158,13 +158,13 @@ export class EveStretch3 extends IEveFiringEffectElement
   }
 
  @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
  @type.object.ref("TriFloat")
   length = new TriFloat();
 
  @type.list("Tr2DynamicBinding")
-  dynamicBindings = new BlueList(Tr2DynamicBinding, { className: "Tr2DynamicBinding" });
+  dynamicBindings = new BlueList();
 
 
  @type.boolean

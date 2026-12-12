@@ -34,7 +34,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * @carbon
    */
   @type.list("ITr2ValueBinding")
-  bindings = new BlueList(ITr2ValueBinding);
+  bindings = new BlueList();
 
   /**
    * Returns the name an external parameter has to match before it can bind here.

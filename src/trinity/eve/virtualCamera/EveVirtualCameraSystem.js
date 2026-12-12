@@ -39,7 +39,7 @@ export class EveVirtualCameraSystem extends IInitialize
   externalCamera = null;
 
   @type.list("EveVirtualCamera")
-  cameras = new BlueList(EveVirtualCamera, { className: "EveVirtualCamera" });
+  cameras = new BlueList();
 
   @type.object.ref("EveVirtualCamera")
   mainCamera = null;

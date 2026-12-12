@@ -125,7 +125,7 @@ export class EveStretch extends IEveFiringEffectElement
   moveCompletion = null;
 
  @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
  @type.object.ref("TriFloat")
   length = new TriFloat();
@@ -142,10 +142,10 @@ export class EveStretch extends IEveFiringEffectElement
   update = true;
 
  @type.list("Tr2Light")
-  destLights = new BlueList(Tr2Light, { className: "Tr2Light" });
+  destLights = new BlueList();
 
  @type.list("Tr2Light")
-  sourceLights = new BlueList(Tr2Light, { className: "Tr2Light" });
+  sourceLights = new BlueList();
 
  @type.object.ref("EveTransform")
   destObject = null;

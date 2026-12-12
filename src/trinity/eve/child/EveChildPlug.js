@@ -96,7 +96,7 @@ export class EveChildPlug extends EveSpaceObjectChild
   /** m_objects (PIEveSpaceObjectChildVector) [READ, PERSIST] */
 
   @type.list("IEveSpaceObjectChild")
-  objects = new BlueList(IEveSpaceObjectChild);
+  objects = new BlueList();
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
 
@@ -112,12 +112,12 @@ export class EveChildPlug extends EveSpaceObjectChild
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
 
   @type.list("Tr2ExternalParameter")
-  externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
+  externalParameters = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
 
   @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /** m_inheritProperties (EveChildInheritPropertiesPtr, EveChildPlug.h:110); not exposed, made by SetInheritProperties. @carbon */
   @type.object.ref("EveChildInheritProperties")

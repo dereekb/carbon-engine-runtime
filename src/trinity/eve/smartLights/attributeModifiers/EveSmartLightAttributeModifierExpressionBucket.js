@@ -76,7 +76,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
   /** m_inputs (PITriScalarFunctionVector) [READ, PERSIST] */
 
   @type.list("ITriScalarFunction")
-  expressionInputs = new BlueList(ITriScalarFunction);
+  expressionInputs = new BlueList();
 
   /**
    * Value after the last update: Carbon's READ attribute "currentValue" over

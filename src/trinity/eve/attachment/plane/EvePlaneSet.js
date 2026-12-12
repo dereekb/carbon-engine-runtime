@@ -169,7 +169,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   name = "";
 
   @type.list("EvePlaneSetItem")
-  planes = new BlueList(EvePlaneSetItem, { className: "EvePlaneSetItem" });
+  planes = new BlueList();
 
   /** @carbon */
   @type.object.embed.array("EvePlaneLight")

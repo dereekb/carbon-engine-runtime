@@ -224,52 +224,52 @@ export class EveLensflare extends ITr2Renderable
   /** m_backgroundOccluders (PEveOccluderVector) [READ, PERSIST] */
 
   @type.list("EveOccluder")
-  backgroundOccluders = new BlueList(EveOccluder, { className: "EveOccluder" });
+  backgroundOccluders = new BlueList();
 
   /** m_occluders (PEveOccluderVector) [READ, PERSIST] */
 
   @type.list("EveOccluder")
-  occluders = new BlueList(EveOccluder, { className: "EveOccluder" });
+  occluders = new BlueList();
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_distanceToEdgeCurves (PITriFunctionVector) [READ, PERSIST] */
 
   @type.list("ITriFunction")
-  distanceToEdgeCurves = new BlueList(ITriFunction);
+  distanceToEdgeCurves = new BlueList();
 
   /** m_distanceToCenterCurves (PITriFunctionVector) [READ, PERSIST] */
 
   @type.list("ITriFunction")
-  distanceToCenterCurves = new BlueList(ITriFunction);
+  distanceToCenterCurves = new BlueList();
 
   /** m_radialAngleCurves (PITriFunctionVector) [READ, PERSIST] */
 
   @type.list("ITriFunction")
-  radialAngleCurves = new BlueList(ITriFunction);
+  radialAngleCurves = new BlueList();
 
   /** m_xDistanceToCenter (PITriFunctionVector) [READ, PERSIST] */
 
   @type.list("ITriFunction")
-  xDistanceToCenter = new BlueList(ITriFunction);
+  xDistanceToCenter = new BlueList();
 
   /** m_yDistanceToCenter (PITriFunctionVector) [READ, PERSIST] */
 
   @type.list("ITriFunction")
-  yDistanceToCenter = new BlueList(ITriFunction);
+  yDistanceToCenter = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
 
   @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /** m_bindings (PITr2ValueBindingVector) [READ, PERSIST] */
 
   @type.list("ITr2ValueBinding")
-  bindings = new BlueList(ITr2ValueBinding);
+  bindings = new BlueList();
 
   /** m_cameraFactor (float) [READWRITE, PERSIST] */
 
@@ -284,7 +284,7 @@ export class EveLensflare extends ITr2Renderable
   /** m_flares (PEveTransformVector) [READ, PERSIST] */
 
   @type.list("EveTransform")
-  flares = new BlueList(EveTransform, { className: "EveTransform" });
+  flares = new BlueList();
 
   /** m_update (bool) [READWRITE, PERSIST] */
 

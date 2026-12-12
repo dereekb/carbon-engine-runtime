@@ -91,7 +91,7 @@ export class EveTransform extends Tr2Transform
    */
 
   @type.list("IEveTransform")
-  children = new BlueList(IEveTransform);
+  children = new BlueList();
 
   /**
    * m_overrideBoundsMin (Vector3) [READWRITE, PERSIST]
@@ -121,7 +121,7 @@ export class EveTransform extends Tr2Transform
    */
 
   @type.list("ITr2GenericEmitter")
-  particleEmitters = new BlueList(ITr2GenericEmitter);
+  particleEmitters = new BlueList();
 
   /**
    * m_particleSystems (PTr2ParticleSystemVector) [READ, PERSIST]
@@ -131,7 +131,7 @@ export class EveTransform extends Tr2Transform
    */
 
   @type.list("Tr2ParticleSystem")
-  particleSystems = new BlueList(Tr2ParticleSystem, { className: "Tr2ParticleSystem" });
+  particleSystems = new BlueList();
 
   /**
    * m_lodLevel (Tr2Lod - enum Tr2Lod) [READ]
@@ -171,7 +171,7 @@ export class EveTransform extends Tr2Transform
    */
 
   @type.list("TriObserverLocal")
-  observers = new BlueList(TriObserverLocal, { className: "TriObserverLocal" });
+  observers = new BlueList();
 
   /**
    * m_useLodLevel (bool) [READWRITE, PERSIST]

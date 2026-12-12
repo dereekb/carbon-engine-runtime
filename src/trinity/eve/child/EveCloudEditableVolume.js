@@ -47,7 +47,7 @@ export class EveCloudEditableVolume extends IInitialize
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_animated (bool) [READWRITE, PERSIST, NOTIFY] */
 
@@ -58,7 +58,7 @@ export class EveCloudEditableVolume extends IInitialize
   /** m_balls (PEveCloudVolumeBallVector) [READ, PERSIST] */
 
   @type.list("EveCloudVolumeBall")
-  balls = new BlueList(EveCloudVolumeBall);
+  balls = new BlueList();
 
   /** m_bitmap (Tr2HostBitmapPtr) [READ] */
   @type.object.ref("Tr2HostBitmap")

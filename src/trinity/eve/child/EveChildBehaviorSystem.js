@@ -107,12 +107,12 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
 
 
   @type.list("SplineTunnelGroup")
-  splineTunnels = new BlueList(SplineTunnelGroup, { className: "SplineTunnelGroup" });
+  splineTunnels = new BlueList();
 
   /** m_behaviorGroups (PBehaviorGroupVector) [READ, PERSIST] */
 
   @type.list("BehaviorGroup")
-  behaviorGroups = new BlueList(BehaviorGroup, { className: "BehaviorGroup" });
+  behaviorGroups = new BlueList();
 
   /** m_instanceCount (unsigned) [READ] */
   @type.uint32

@@ -96,7 +96,7 @@ export class EveSwarm extends EveShip2
 
   /** @carbon */
   @type.list("EveSwarmRenderable")
-  renderables = new BlueList(EveSwarmRenderable, { className: "EveSwarmRenderable" });
+  renderables = new BlueList();
 
   /** @carbon */
   @type.int32

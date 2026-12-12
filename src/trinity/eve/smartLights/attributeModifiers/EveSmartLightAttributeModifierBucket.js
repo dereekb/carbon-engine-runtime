@@ -35,7 +35,7 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
 
 
   @type.list("IEveSmartLightGroupAttributeModifier")
-  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
+  attributeModifiers = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 

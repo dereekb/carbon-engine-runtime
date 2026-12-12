@@ -157,7 +157,7 @@ export class EveChildExplosion extends EveChildContainer
   /** m_globalExplosions (PIEveSpaceObjectChildVector) [READ, PERSIST] */
 
   @type.list("IEveSpaceObjectChild")
-  globalExplosions = new BlueList(IEveSpaceObjectChild);
+  globalExplosions = new BlueList();
 
   /** m_localExplosionIntervalFactor (float) [READWRITE, PERSIST] */
 
@@ -190,7 +190,7 @@ export class EveChildExplosion extends EveChildContainer
   /** m_localExplosions (PIEveSpaceObjectChildVector) [READ, PERSIST] */
 
   @type.list("IEveSpaceObjectChild")
-  localExplosions = new BlueList(IEveSpaceObjectChild);
+  localExplosions = new BlueList();
 
   /** m_localExplosionInterval (float) [READWRITE, PERSIST] */
 

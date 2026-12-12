@@ -159,7 +159,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /** m_lines (PIEveLineSetPathVector) [READ, PERSIST] */
 
   @type.list("IEveLineSetPath")
-  lines = new BlueList(IEveLineSetPath);
+  lines = new BlueList();
 
   /** m_isAlwaysOn (bool) [READWRITE, PERSIST] */
 

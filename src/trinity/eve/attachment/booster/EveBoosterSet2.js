@@ -216,7 +216,7 @@ export class EveBoosterSet2 extends IInitialize
 
   /** m_boosterRenderables (PEveBoosterSet2RenderableVector) [READ] */
   @type.list("EveBoosterSet2Renderable")
-  instances = new BlueList(EveBoosterSet2Renderable, { className: "EveBoosterSet2Renderable" });
+  instances = new BlueList();
 
   /** m_maxVel (float) [READWRITE] */
   @type.float32

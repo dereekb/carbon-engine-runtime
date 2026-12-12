@@ -74,7 +74,7 @@ export class EveDistanceField extends IListNotify
   timeAdjustmentSecondsOut = 2;
 
   @type.list("ITriVectorFunction")
-  objects = new BlueList(ITriVectorFunction);
+  objects = new BlueList();
 
   @type.object.ref("TriView")
   cameraView = null;

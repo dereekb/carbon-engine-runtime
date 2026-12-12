@@ -61,7 +61,7 @@ export class SplineTunnelGroup extends IListNotify
 
 
   @type.list("Tr2CurveVector3")
-  curveSets = new BlueList(Tr2CurveVector3, { className: "Tr2CurveVector3" });
+  curveSets = new BlueList();
 
   /** m_numBreakPoints (int32_t) [READWRITE, PERSIST, NOTIFY] */
 

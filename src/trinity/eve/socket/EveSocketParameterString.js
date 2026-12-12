@@ -47,7 +47,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * @carbon
    */
   @type.list("Tr2ExternalParameter")
-  externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
+  externalParameters = new BlueList();
 
   /**
    * m_defaults (std::vector<std::string>)

@@ -160,7 +160,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   priority = 2;
 
   @type.list("IEveVolume")
-  volumes = new BlueList(IEveVolume);
+  volumes = new BlueList();
 
   @type.vec3
   boundingSphereCenter = vec3.create();

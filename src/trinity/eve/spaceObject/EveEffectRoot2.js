@@ -108,7 +108,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /** m_effectChildren (PIEveSpaceObjectChildVector) [READ, PERSIST] */
 
   @type.list("IEveSpaceObjectChild")
-  effectChildren = new BlueList(IEveSpaceObjectChild);
+  effectChildren = new BlueList();
 
   /** m_estimatedSize (float) [READ] */
   @type.float32
@@ -168,22 +168,22 @@ export class EveEffectRoot2 extends IWorldPosition
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_lights (PTr2LightVector) [READ, PERSIST] */
 
   @type.list("Tr2Light")
-  lights = new BlueList(Tr2Light, { className: "Tr2Light" });
+  lights = new BlueList();
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
 
   @type.list("Tr2ExternalParameter")
-  externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
+  externalParameters = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
 
   @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /**
    * Unlinks controllers for deletion and detaches this owner's native back pointers.
@@ -204,7 +204,7 @@ export class EveEffectRoot2 extends IWorldPosition
   /** m_observers (PTriObserverLocalVector) [READ, PERSIST] */
 
   @type.list("TriObserverLocal")
-  observers = new BlueList(TriObserverLocal, { className: "TriObserverLocal" });
+  observers = new BlueList();
 
   /** m_ballRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
 

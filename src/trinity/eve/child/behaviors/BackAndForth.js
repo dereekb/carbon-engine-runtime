@@ -94,7 +94,7 @@ export class BackAndForth extends IBehavior
   /** m_locatorSets (PEveLocatorSetsVector) [READ, PERSIST] */
 
   @type.list("EveLocatorSets")
-  locatorSet = new BlueList(EveLocatorSets, { className: "EveLocatorSets" });
+  locatorSet = new BlueList();
 
   /** m_arrivedRadius (float) [READWRITE, PERSIST] */
 

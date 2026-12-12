@@ -68,7 +68,7 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
 
 
   @type.list("IEveSmartLightGroup")
-  lightGroups = new BlueList(IEveSmartLightGroup);
+  lightGroups = new BlueList();
 
   /**
    * Carbon EveSmartLightColorShareGroup constructor (cpp:9-15). Its body

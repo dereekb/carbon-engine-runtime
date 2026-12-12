@@ -33,12 +33,12 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
   /** m_parameters (PEveProceduralMethodAttributeMapParameterVector) [READ, PERSIST] */
 
   @type.list("EveProceduralMethodAttributeMapParameter")
-  parameters = new BlueList(EveProceduralMethodAttributeMapParameter, { className: "EveProceduralMethodAttributeMapParameter" });
+  parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  debugVolumes = new BlueList(IEveVolume);
+  debugVolumes = new BlueList();
 
   /** m_mappedAttribute (BlueSharedString) [READWRITE, PERSIST] */
 

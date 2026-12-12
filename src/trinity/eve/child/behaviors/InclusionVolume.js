@@ -51,7 +51,7 @@ export class InclusionVolume extends IBehavior
   /** m_inclusionVolumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  inclusionVolumes = new BlueList(IEveVolume);
+  inclusionVolumes = new BlueList();
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
 

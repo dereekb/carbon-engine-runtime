@@ -139,7 +139,7 @@ export class EveChildSocket extends EveSpaceObjectChild
 
 
   @type.list("IEveSocketParameter")
-  parameters = new BlueList(IEveSocketParameter);
+  parameters = new BlueList();
 
   /** m_plugResPath (std::string) [READWRITE, PERSIST, NOTIFY] */
 

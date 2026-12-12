@@ -39,7 +39,7 @@ export class EveOccluder extends IRoot
   /** m_sprites (PEveTransformVector) [READ, PERSIST] */
 
   @type.list("EveTransform")
-  sprites = new BlueList(EveTransform, { className: "EveTransform" });
+  sprites = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 

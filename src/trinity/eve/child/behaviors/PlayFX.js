@@ -112,7 +112,7 @@ export class PlayFX extends IBehavior
 
   /** m_firingEffects (PIEveFiringEffectElementVector) [READ] */
   @type.list("IEveFiringEffectElement")
-  generatedFiringEffects = new BlueList(IEveFiringEffectElement);
+  generatedFiringEffects = new BlueList();
 
   /** m_sec (int32_t) [READWRITE, PERSIST] */
 

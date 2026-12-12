@@ -38,12 +38,12 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
   /** m_parameters (PEveProceduralMethodThresholdParameterVector) [READ, PERSIST] */
 
   @type.list("EveProceduralMethodThresholdParameter")
-  parameters = new BlueList(EveProceduralMethodThresholdParameter, { className: "EveProceduralMethodThresholdParameter" });
+  parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  debugVolumes = new BlueList(IEveVolume);
+  debugVolumes = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
 

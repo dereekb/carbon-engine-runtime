@@ -155,7 +155,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
 
 
   @type.list("IEveChildTransformModifier")
-  transformModifiers = new BlueList(IEveChildTransformModifier);
+  transformModifiers = new BlueList();
 
   /** m_transforms (PEveChildInstanceTransformStructureList) [READ, PERSIST] */
 
@@ -189,7 +189,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
 
   /** m_instances (PIEveSpaceObjectChildVector) [READ] */
   @type.list("IEveSpaceObjectChild")
-  instances = new BlueList(IEveSpaceObjectChild);
+  instances = new BlueList();
 
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */
 

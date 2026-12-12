@@ -97,7 +97,7 @@ export class EveLineChildContainer extends IEveLineSetPath
   /** m_lines (PIEveLineSetPathVector) [READ, PERSIST] */
 
   @type.list("IEveLineSetPath")
-  lines = new BlueList(IEveLineSetPath);
+  lines = new BlueList();
 
   /**
    * Carbon EveLineChildContainer constructor (cpp:16).

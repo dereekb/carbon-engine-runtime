@@ -76,7 +76,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   indexInRegistry = -1;
 
   @type.list("EveSpriteLineSetItem")
-  spriteLines = new BlueList(EveSpriteLineSetItem, { className: "EveSpriteLineSetItem" });
+  spriteLines = new BlueList();
 
   @type.boolean
   skinned = false;

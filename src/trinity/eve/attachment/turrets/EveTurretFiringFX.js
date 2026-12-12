@@ -100,7 +100,7 @@ export class EveTurretFiringFX extends IInitialize
    */
 
   @type.list("IEveFiringEffectElement")
-  stretch = new BlueList(IEveFiringEffectElement);
+  stretch = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST]
    * Name identifying the firing effect.

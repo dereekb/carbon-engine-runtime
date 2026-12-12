@@ -45,12 +45,12 @@ export class EveChildLink extends EveChildMesh
   /** m_linkStrengthCurves (PITriFunctionVector) [READ, PERSIST] */
 
   @type.list("ITriFunction")
-  linkStrengthCurves = new BlueList(ITriFunction);
+  linkStrengthCurves = new BlueList();
 
   /** m_linkStrengthBindings (PITr2ValueBindingVector) [READ, PERSIST] */
 
   @type.list("ITr2ValueBinding")
-  linkStrengthBindings = new BlueList(ITr2ValueBinding);
+  linkStrengthBindings = new BlueList();
 
   /** m_linkBarrier (float) [READWRITE] */
   @type.float32

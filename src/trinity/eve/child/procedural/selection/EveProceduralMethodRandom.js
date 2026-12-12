@@ -45,12 +45,12 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   /** m_parameters (PEveProceduralMethodRandomParameterVector) [READ, PERSIST] */
 
   @type.list("EveProceduralMethodRandomParameter")
-  parameters = new BlueList(EveProceduralMethodRandomParameter, { className: "EveProceduralMethodRandomParameter" });
+  parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
 
   @type.list("IEveVolume")
-  debugVolumes = new BlueList(IEveVolume);
+  debugVolumes = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
 

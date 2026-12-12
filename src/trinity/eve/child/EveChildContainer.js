@@ -161,13 +161,13 @@ export class EveChildContainer extends EveSpaceObjectChild
   displayFilter = 5;
 
   @type.list("IEveSpaceObjectChild")
-  objects = new BlueList(IEveSpaceObjectChild);
+  objects = new BlueList();
 
   @type.list("IEveChildTransformModifier")
-  transformModifiers = new BlueList(IEveChildTransformModifier);
+  transformModifiers = new BlueList();
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   @type.boolean
   mute = false;
@@ -186,19 +186,19 @@ export class EveChildContainer extends EveSpaceObjectChild
   updateOnDisplay = true;
 
   @type.list("IEveSpaceObjectAttachment")
-  attachments = new BlueList(IEveSpaceObjectAttachment);
+  attachments = new BlueList();
 
   @type.list("TriObserverLocal")
-  observers = new BlueList(TriObserverLocal, { className: "TriObserverLocal" });
+  observers = new BlueList();
 
   @type.list("IEveFxAttribute")
-  fxAttributes = new BlueList(IEveFxAttribute);
+  fxAttributes = new BlueList();
 
   @type.list("Tr2Light")
-  lights = new BlueList(Tr2Light, { className: "Tr2Light" });
+  lights = new BlueList();
 
   @type.list("ITr2Controller")
-  controllers = new BlueList(ITr2Controller);
+  controllers = new BlueList();
 
   /**
    * Unlinks controllers for deletion and detaches this owner's native back pointers.

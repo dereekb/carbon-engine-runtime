@@ -86,7 +86,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   indexInRegistry = -1;
 
   @type.list("EveSpriteSetItem")
-  sprites = new BlueList(EveSpriteSetItem, { className: "EveSpriteSetItem" });
+  sprites = new BlueList();
 
   @type.string
   name = "";

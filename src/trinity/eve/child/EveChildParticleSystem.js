@@ -122,7 +122,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    */
 
   @type.list("ITr2GenericEmitter")
-  particleEmitters = new BlueList(ITr2GenericEmitter);
+  particleEmitters = new BlueList();
 
   /**
    * m_particleSystems (PTr2ParticleSystemVector) [READ, PERSIST]
@@ -132,7 +132,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    */
 
   @type.list("Tr2ParticleSystem")
-  particleSystems = new BlueList(Tr2ParticleSystem, { className: "Tr2ParticleSystem" });
+  particleSystems = new BlueList();
 
   /**
    * m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST]
@@ -142,7 +142,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    */
 
   @type.list("IEveChildTransformModifier")
-  transformModifiers = new BlueList(IEveChildTransformModifier);
+  transformModifiers = new BlueList();
 
   /**
    * m_display (bool) [READWRITE, PERSIST, NOTIFY]

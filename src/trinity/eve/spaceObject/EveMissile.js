@@ -43,7 +43,7 @@ import { BlueList } from "#blue";
 })
 export class EveMissile extends EveSpaceObject2
 {
-  @type.list("EveMissileWarhead") warheads = new BlueList(EveMissileWarhead, { className: "EveMissileWarhead" });
+  @type.list("EveMissileWarhead") warheads = new BlueList();
   @type.boolean updateWarheads = true;
   @type.object.ref("ITriTargetable") target = null;
   @type.float32 targetRadius = 0;

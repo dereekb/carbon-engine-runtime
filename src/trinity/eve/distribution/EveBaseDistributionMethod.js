@@ -64,7 +64,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /** m_distributionModifiers (PIEveDistributionModifierVector) [READ, PERSIST] */
 
   @type.list("IEveDistributionModifier")
-  lifetimeModifiers = new BlueList(IEveDistributionModifier);
+  lifetimeModifiers = new BlueList();
 
   /** m_locationsCanReTrigger (bool) [READWRITE, PERSIST] */
 
@@ -92,7 +92,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /** m_placementGenerators (PIEveDistributionPlacementGeneratorsVector) [READ, PERSIST] */
 
   @type.list("IEveDistributionPlacementGenerators")
-  placementGenerators = new BlueList(IEveDistributionPlacementGenerators);
+  placementGenerators = new BlueList();
 
   /** m_placementData (PPlacementDataWithIdentifierStructureList) [READ] */
   @type.structList("PlacementDataWithIdentifier")
@@ -101,12 +101,12 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /** m_distributionSpawnModifiers (PIEveDistributionSpawnModifierVector) [READ, PERSIST] */
 
   @type.list("IEveDistributionSpawnModifier")
-  spawnModifiers = new BlueList(IEveDistributionSpawnModifier);
+  spawnModifiers = new BlueList();
 
   /** m_distributionSpawners (PIEveDistributionSpawnerVector) [READ, PERSIST] */
 
   @type.list("IEveDistributionSpawner")
-  spawnTriggers = new BlueList(IEveDistributionSpawner);
+  spawnTriggers = new BlueList();
 
   /**
    * Carbon EveBaseDistributionMethod constructor (cpp:42-44).

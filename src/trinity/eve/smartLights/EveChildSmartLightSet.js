@@ -95,7 +95,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
   /** m_lightGroups (PIEveSmartLightGroupVector) [READ, PERSIST] */
 
   @type.list("IEveSmartLightGroup")
-  lightGroups = new BlueList(IEveSmartLightGroup);
+  lightGroups = new BlueList();
 
   /**
    * m_inheritProperties (EveChildInheritPropertiesPtr) - lazily created, never persisted (EveChildSmartLightSet.h:64).

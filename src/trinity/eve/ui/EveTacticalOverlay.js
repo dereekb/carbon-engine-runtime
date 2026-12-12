@@ -538,7 +538,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
 
   /** m_trackObjects (PEveTacticalOverlayTrackObjectVector) [READ] */
   @type.list("EveTacticalOverlayTrackObject")
-  trackObjects = new BlueList(EveTacticalOverlayTrackObject, { className: "EveTacticalOverlayTrackObject" });
+  trackObjects = new BlueList();
 
   /** m_totalSegmentsLast (float) [READ] */
   @type.float32

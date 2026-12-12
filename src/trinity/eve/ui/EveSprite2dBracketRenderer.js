@@ -98,7 +98,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
 
   /** m_brackets (PEveSprite2dBracketVector) [READ] */
   @type.list("EveSprite2dBracket")
-  brackets = new BlueList(EveSprite2dBracket, { className: "EveSprite2dBracket" });
+  brackets = new BlueList();
 
   /**
    * Carbon submits its own buffers directly rather than joining sprite vertices.

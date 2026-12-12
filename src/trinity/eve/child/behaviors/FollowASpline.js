@@ -91,7 +91,7 @@ export class FollowASpline extends IBehavior
   /** m_splineTunnels (PSplineTunnelGroupVector) [READ, PERSIST] */
 
   @type.list("SplineTunnelGroup")
-  splineTunnels = new BlueList(SplineTunnelGroup, { className: "SplineTunnelGroup" });
+  splineTunnels = new BlueList();
 
   /** m_smoothPullFactor (float) [READWRITE, PERSIST] */
 

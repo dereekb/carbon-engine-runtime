@@ -259,7 +259,7 @@ export class BehaviorGroup extends IInitialize
   /** m_behaviors (PIBehaviorVector) [READ, PERSIST] */
 
   @type.list("IBehavior")
-  behaviors = new BlueList(IBehavior, { className: null, listOps: 0 });
+  behaviors = new BlueList();
 
   /** m_spawnPosition (Vector3) [READWRITE, PERSIST] */
 

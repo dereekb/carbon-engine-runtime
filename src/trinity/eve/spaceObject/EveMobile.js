@@ -41,7 +41,7 @@ export class EveMobile extends EveSpaceObject2
 {
 
   @type.list("EveTurretSet")
-  turretSets = new BlueList(EveTurretSet, { className: "EveTurretSet" });
+  turretSets = new BlueList();
 
   @type.uint32
   ActiveTurretCount = 0;

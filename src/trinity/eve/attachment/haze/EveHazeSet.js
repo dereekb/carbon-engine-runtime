@@ -120,7 +120,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
   name = "";
 
   @type.list("EveHazeSetItem")
-  hazes = new BlueList(EveHazeSetItem, { className: "EveHazeSetItem" });
+  hazes = new BlueList();
 
   /** @carbon */
   @type.object.embed.array("EveHazeSetLight")

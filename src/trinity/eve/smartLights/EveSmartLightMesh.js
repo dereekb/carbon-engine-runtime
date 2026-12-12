@@ -72,7 +72,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 
 
   @type.list("IEveSmartLightGroupAttributeModifier")
-  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
+  attributeModifiers = new BlueList();
 
   @type.color
   customColor = color.createLinear();

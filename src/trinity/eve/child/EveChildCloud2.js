@@ -196,7 +196,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /** m_lights (PTr2LightVector) [READ, PERSIST] */
 
   @type.list("Tr2Light")
-  lights = new BlueList(Tr2Light);
+  lights = new BlueList();
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
 

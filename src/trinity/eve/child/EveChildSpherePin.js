@@ -40,7 +40,7 @@ export class EveChildSpherePin extends EveChildMesh
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_centerNormal (Vector3) [READWRITE, NOTIFY, PERSIST] */
 

@@ -329,7 +329,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   reflectionMode = 3;
 
   @type.list("IEveChildTransformModifier")
-  transformModifiers = new BlueList(IEveChildTransformModifier);
+  transformModifiers = new BlueList();
 
   @type.boolean
   display = true;
@@ -338,7 +338,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   inheritOverlayEffects = true;
 
   @type.list("EveMeshOverlayEffect")
-  overlayEffects = new BlueList(EveMeshOverlayEffect, { className: "EveMeshOverlayEffect" });
+  overlayEffects = new BlueList();
 
   @type.object.ref("EveDamageOverlay")
   damageOverlay = null;
@@ -361,16 +361,16 @@ export class EveChildMesh extends EveSpaceObjectChild
   name = "";
 
   @type.list("EveSpaceObjectDecal")
-  decals = new BlueList(EveSpaceObjectDecal, { className: "EveSpaceObjectDecal" });
+  decals = new BlueList();
 
   @type.object.ref("Tr2GrannyAnimation")
   animationUpdater = null;
 
   @type.list("IEveSpaceObjectAttachment")
-  attachments = new BlueList(IEveSpaceObjectAttachment);
+  attachments = new BlueList();
 
   @type.list("Tr2Light")
-  lights = new BlueList(Tr2Light, { className: "Tr2Light" });
+  lights = new BlueList();
 
   @type.int32
   @type.enum("trinity.Tr2Lod")

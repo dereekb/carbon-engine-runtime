@@ -172,7 +172,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /** m_targetObjects (PIEveSpaceObject2Vector) [READ, NOTIFY] */
 
   @type.list("IEveSpaceObject2")
-  targetObjects = new BlueList(IEveSpaceObject2);
+  targetObjects = new BlueList();
 
   /** m_objectCount (unsigned int) [READ] */
   @type.uint32

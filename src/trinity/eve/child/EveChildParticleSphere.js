@@ -145,7 +145,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /** m_generators (PITr2AttributeGeneratorVector) [READ, PERSIST] */
 
   @type.list("ITr2AttributeGenerator")
-  generators = new BlueList(ITr2AttributeGenerator);
+  generators = new BlueList();
 
   /** m_movementScale (float) [READWRITE, PERSIST] */
 
