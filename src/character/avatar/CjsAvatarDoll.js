@@ -124,11 +124,18 @@ import { CjsAvatar } from "./CjsAvatar.js";
 @meta.define({
     name: "CjsAvatarDoll",
     inherit: [ IRoot, IBlueAsyncResNotifyTarget ],
+    notOwned: [
+        "model"
+    ],
 })
 export class CjsAvatarDoll extends IRoot
 {
 
-    /** @type {Tr2SkinnedModel|null} The model this doll builds; an avatar shows it as `visualModel`. */
+    /**
+     * The model this doll builds. The avatar that shows it owns it as `visualModel`, as Carbon's skinned object owns
+     * its model (`Tr2SkinnedModelPtr m_visualModel`, `Tr2SkinnedObject.h:172`); the doll does not.
+     * @type {Tr2SkinnedModel|null}
+     */
     @type.object.ref("Tr2SkinnedModel")
     model = null;
 
@@ -1589,8 +1596,8 @@ export class CjsAvatarDoll extends IRoot
     /**
      * What graph `Destruct` does for the doll: ends its debug draw (`_EndDebugMode`), drops its composition and its
      * composed outputs' targets, drops its notify link to every resource its slots hold, as a Carbon owner removes
-     * itself as a notify target when it ends, ends what its slots built and its model, so their own links go too, then
-     * empties the slots. The doll performs this teardown in `OnDestruct`.
+     * itself as a notify target when it ends, ends what its slots built, so their own links go too, then empties the
+     * slots. Its model is the avatar's (`visualModel`), which ends it: the doll only drops its reference. The doll performs this teardown in `OnDestruct`.
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
      */
@@ -1605,8 +1612,7 @@ export class CjsAvatarDoll extends IRoot
 
         // What each slot built ends with it (`_EndSlot`): the meshes and their effects, the areas, the geometry a morph
         // bake made. Nothing else holds them, so they end here, as Carbon's last reference dropping would
-        // (`RootRefLock::FinalDelete`), and so does the model they were joined to, which only this doll holds.
-        // A pending slot's meshes were never joined to the model.
+        // (`RootRefLock::FinalDelete`). A pending slot's meshes were never joined to the model.
         for (const slots of [ this._slots, this._pending ])
         {
             for (const slot of slots)
@@ -1616,7 +1622,6 @@ export class CjsAvatarDoll extends IRoot
                 this._EndSlot(slot);
             }
         }
-        if (this.model !== null) this.model.Destruct();
         this.model = null;
         this._slots.length = 0;
         this._pending.length = 0;

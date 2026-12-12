@@ -52,3 +52,19 @@ test("an object only the avatar's doll holds survives the claims pass; the doll 
     assert.equal(state(doll), DESTRUCTED, "the avatar's ending ends its doll");
     scene.Destruct();
 });
+
+test("the doll's model is the avatar's (visualModel): ending the doll leaves it, ending the avatar ends it", () =>
+{
+    const avatar = new CjsAvatar();
+    const doll = new CjsAvatarDoll();
+    const model = doll.model = new Tr2SkinnedModel();
+    avatar.SetFrontDoll(doll);
+    assert.equal(avatar.visualModel, model);
+
+    doll.Destruct();
+    assert.equal(model.IsDestructed(), false, "the doll does not own its model");
+
+    avatar.Destruct();
+    while (model.IsPendingDestruct()) blue.desMan.Tick();
+    assert.equal(model.IsDestructed(), true, "the avatar's visualModel ends it");
+});
