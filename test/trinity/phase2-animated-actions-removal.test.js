@@ -151,8 +151,8 @@ test("External preserves destination cache until notified and excludes its weak 
 {
   const action = new Tr2ActionSetExternalControllerVariable();
   const calls = [];
-  const first = { StartControllers: () => calls.push("start"), SetControllerVariable: (name, value) => calls.push([name, value]) };
-  const second = { SetControllerVariable: () => {} };
+  const first = { IsDestructed: () => false, StartControllers: () => calls.push("start"), SetControllerVariable: (name, value) => calls.push([name, value]) };
+  const second = { IsDestructed: () => false, SetControllerVariable: () => {} };
   let roots = [["CHILD", first]];
   const controller = { GetOwner: () => ({ GetBindingRoots: () => roots }), GetFloatVariableByName: () => 5 };
   action.destinationOwner = "child";

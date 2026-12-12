@@ -140,7 +140,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
       return;
     }
     this._controller = controller;
-    if (!this.destination)
+    if (!this.IsDestinationValid())
     {
       this._LinkToDestinationOwner();
     }
@@ -171,15 +171,16 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   }
 
   /**
-   * Checks whether the destination owner resolved.
+   * Checks whether the destination owner resolved: Carbon's m_destination is a BlueWeakRef (h:36), null once its
+   * object ends, and Start links the owner again (cpp:36-39).
    *
-   * @implemented
+   * @adapted our weak rows do not clear when their object ends, so an ended destination reads as none; goes when they do
    * @carbon
    */
 
   IsDestinationValid()
   {
-    return !!this.destination;
+    return this.destination !== null && !this.destination.IsDestructed();
   }
 
   /**

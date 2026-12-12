@@ -147,6 +147,10 @@ test("external variable action starts before sampling and forwards empty variabl
   const events = [];
   let source = 1;
   const destination = {
+    IsDestructed()
+    {
+      return false;
+    },
     StartControllers()
     {
       events.push("start");
@@ -183,4 +187,33 @@ test("external variable action starts before sampling and forwards empty variabl
     action.Start();
     assert.deepEqual(events, ["read", ["", source ?? 5]]);
   }
+});
+
+test("an ended destination reads as none, and Start links the destination owner again, as Carbon's cleared weak ref", () =>
+{
+  const events = [];
+  const make = name => ({
+    ended: false,
+    IsDestructed() { return this.ended; },
+    StartControllers() {},
+    SetControllerVariable(variable, value) { events.push([ name, variable, value ]); }
+  });
+  const first = make("first"), second = make("second");
+  let current = first;
+  const controller = {
+    GetOwner: () => ({ GetBindingRoots: () => [ [ "Child", current ] ] }),
+    GetFloatVariableByName: () => undefined
+  };
+  const action = new Tr2ActionSetExternalControllerVariable();
+  action.destinationOwner = "child";
+  action.variable = "docked";
+  action.value = 2;
+  action.Link(controller);
+  action.Start();
+
+  first.ended = true;
+  current = second;
+  assert.equal(action.IsDestinationValid(), false);
+  action.Start();
+  assert.deepEqual(events, [ [ "first", "docked", 2 ], [ "second", "docked", 2 ] ]);
 });
