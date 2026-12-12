@@ -22,6 +22,9 @@ import { StubResMan } from "../../support/stubResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 
+// The avatar's ending releases its doll to the desMan; the test runs the desMan's pass (claims, then pending deletes).
+await blue.desMan.Initialize(blue);
+
 const resources = await clientResources();
 
 /** Blue ticks per second. */
@@ -230,8 +233,10 @@ test("SetLOD puts a pending edit in only once it is good and composed; Destruct 
     assert.ok(avatar.GetFrontDoll() === doll, "the same doll");
 
     assert.equal(avatar.Destruct(), true);
-    assert.equal(doll.IsDestructed(), true);
     assert.equal(avatar.GetFrontDoll(), null);
+    assert.equal(doll.IsPendingDestruct(), true, "the avatar's ending releases the doll it owns");
+    blue.desMan.Tick();
+    assert.equal(doll.IsDestructed(), true, "nothing else holds it: the desMan's pass ends it");
     assert.equal(avatar.Destruct(), false, "second Destruct");
 });
 

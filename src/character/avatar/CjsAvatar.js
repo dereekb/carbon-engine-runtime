@@ -80,7 +80,12 @@ import "./animation/CjsAvatarPoseModifier.js";
 export class CjsAvatar extends Tr2IntSkinnedObject
 {
 
-    /** @type {CjsAvatarDoll|null} The doll whose model is `visualModel`. */
+    /**
+     * The doll whose model is `visualModel`, which the avatar owns: a described member, so a walk over the avatar reaches
+     * the doll and what its slots hold, and the avatar's ending releases it to the desMan, whose next pass ends it.
+     * @type {CjsAvatarDoll|null}
+     */
+    @type.object.ref("CjsAvatarDoll")
     _front = null;
 
     /**
@@ -740,13 +745,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the doll
-     * first, then the doll it holds, which drops its notify links; unlinks its controllers, which stops them and lets
+     * first; unlinks its controllers, which stops them and lets
      * their actions leave the avatar (`Tr2Controller::Unlink`, `Tr2Controller.cpp:158-195`); empties its updateables and its pose
      * modifier's producers, which are the plugins' and are not ended, and ends the pose modifier, which unhooks it
      * from the updater (`CjsAvatarPoseModifier.OnDestruct`); then its animation updater, once the avatar is
      * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
      * instances. The avatar holds the only reference to the updater and the graph instances the factory hands it, and Carbon's
      * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar releases these owned instances in `OnDestruct`.
+     * The doll it holds is an owned member (`_front`): after this body, member release hands it to the desMan, whose next
+     * pass ends it, which drops its notify links.
      * @param {object} [options] The graph's destruct options, handed on.
      * @returns {boolean} The base's answer.
      */
@@ -754,9 +761,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     {
         if (this._sculptOverlay) this._sculptOverlay.Destruct();
         this._sculptOverlay = null;
-
-        if (this._front) this._front.Destruct();
-        this._front = null;
 
         for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Unlink();
         this.controllers.Remove(-1);

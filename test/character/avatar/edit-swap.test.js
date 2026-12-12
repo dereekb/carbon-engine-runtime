@@ -26,6 +26,9 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
+
+// The avatar's ending releases its doll to the desMan; the test runs the desMan's pass (claims, then pending deletes).
+await blue.desMan.Initialize(blue);
 import { clientResources } from "../../support/clientResources.js";
 
 const resources = await clientResources();
@@ -643,8 +646,11 @@ test("a sex switch returns a new avatar: another rig and updater; the old avatar
     scene.RemoveDynamic(old);
     scene.AddDynamic(avatar);
     assert.equal(old.Destruct(), true);
-    assert.equal(oldDoll.IsDestructed(), true, "ending the old avatar ends its doll");
-    assert.equal(oldUpdater.IsDestructed(), true, "and its updater");
+    assert.equal(oldDoll.IsPendingDestruct(), true, "ending the old avatar releases its doll");
+    assert.equal(oldUpdater.IsDestructed(), true, "and ends its updater");
+    // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the doll.
+    while (oldDoll.IsPendingDestruct()) blue.desMan.Tick();
+    assert.equal(oldDoll.IsDestructed(), true, "the desMan's pass ends the old doll, which nothing holds");
     for (let frame = 1; frame <= 3; frame++) await Frame(gpu, scene, frame);
     assert.equal(avatar.visualModel, avatar.GetFrontDoll().model);
     assert.ok(avatar.skinningMatrixCount > 0, "the new avatar is bound to its rig");
