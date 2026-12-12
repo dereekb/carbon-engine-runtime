@@ -9,7 +9,7 @@ import { blue as blueService } from "#blue";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepCompress.cpp
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.cpp
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { type, meta } from "#schema";
+import { type } from "#schema";
 import { BlueList } from "#blue";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 import { Tr2TexturePipelineParams } from "./Tr2TexturePipelineParams.js";
@@ -25,14 +25,27 @@ const s_texturePipelineChannel = CcpLog.CCP_LOG_DEFINE_CHANNEL("TexturePipeline"
  * reads and rewrites it, and the caller supplies every input bitmap the steps
  * name, keyed by resource path.
  */
+@be.define({
+  name: "Tr2TexturePipeline",
+  // Tr2TexturePipeline.h:10-11: the C++ base list, in Carbon's order.
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "pipelineType", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "steps", be.READ | be.PERSIST ],
+    [ be.METHOD, "Execute", be.WRAP_OPTIONAL_ARGS, 2, "ExecuteFromScript" ],
+    [ be.METHOD, "GetResourceDependencies", be.WRAP, "GetResourceDependenciesFromScript" ]
+  ]
+})
 export class Tr2TexturePipeline extends IRoot
 {
 
   /** m_pipelineType (std::string) [READWRITE, PERSIST] */
+  @type.string
   pipelineType = "";
 
   /** m_steps (PITr2TexturePipelineStepVector) [READ, PERSIST] */
-  steps = new BlueList(ITr2TexturePipelineStep);
+  @type.list("ITr2TexturePipelineStep")
+  steps = new BlueList();
 
 
   /**
@@ -168,17 +181,3 @@ export class Tr2TexturePipeline extends IRoot
 
 }
 
-
-meta.decorateField(Tr2TexturePipeline, "pipelineType", type.string);
-meta.decorateField(Tr2TexturePipeline, "steps", type.list("ITr2TexturePipelineStep"));
-be.define({
-  name: "Tr2TexturePipeline",
-  // Tr2TexturePipeline.h:10-11: the C++ base list, in Carbon's order.
-  inherit: [ IRoot ],
-  members: [
-    [ be.ATTR, "pipelineType", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "steps", be.READ | be.PERSIST ],
-    [ be.METHOD, "Execute", be.WRAP_OPTIONAL_ARGS, 2, "ExecuteFromScript" ],
-    [ be.METHOD, "GetResourceDependencies", be.WRAP, "GetResourceDependenciesFromScript" ]
-  ]
-})(Tr2TexturePipeline);
