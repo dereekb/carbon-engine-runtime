@@ -114,17 +114,17 @@ export class EveSOFDataGeneric extends IRoot
   /** m_variants (PEveSOFDataGenericVariantVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataGenericVariant")
-  variants = new BlueList(EveSOFDataGenericVariant, { className: "EveSOFDataGenericVariant" });
+  variants = new BlueList();
 
   /** m_hullCategories (PEveSOFDataGenericStringVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataGenericString")
-  hullCategories = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
+  hullCategories = new BlueList();
 
   /** m_visibilityGroups (PEveSOFDataVisibilityGroupVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataVisibilityGroup")
-  visibilityGroups = new BlueList(EveSOFDataVisibilityGroup, { className: "EveSOFDataVisibilityGroup" });
+  visibilityGroups = new BlueList();
 
   /** m_bannerShader (PEveSOFDataGenericShader) [READ, PERSIST] */
 
@@ -154,27 +154,27 @@ export class EveSOFDataGeneric extends IRoot
   /** m_areaShaders (PEveSOFDataGenericShaderVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataGenericShader")
-  areaShaders = new BlueList(EveSOFDataGenericShader, { className: "EveSOFDataGenericShader" });
+  areaShaders = new BlueList();
 
   /** m_decalShaders (PEveSOFDataGenericDecalShaderVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataGenericDecalShader")
-  decalShaders = new BlueList(EveSOFDataGenericDecalShader, { className: "EveSOFDataGenericDecalShader" });
+  decalShaders = new BlueList();
 
   /** m_materialPrefixes (PEveSOFDataGenericStringVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataGenericString")
-  materialPrefixes = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
+  materialPrefixes = new BlueList();
 
   /** m_patternMaterialPrefixes (PEveSOFDataGenericStringVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataGenericString")
-  patternMaterialPrefixes = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
+  patternMaterialPrefixes = new BlueList();
 
   /** m_hullCategoryData (PEveSOFDataGenericHullCategoryVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataGenericHullCategory")
-  hullCategoriesData = new BlueList(EveSOFDataGenericHullCategory, { className: "EveSOFDataGenericHullCategory" });
+  hullCategoriesData = new BlueList();
 
   /** m_areaShaderLocation (std::string) [READWRITE, PERSIST] */
 

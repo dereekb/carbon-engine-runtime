@@ -48,7 +48,7 @@ export class EveSOFDataInstancedMesh extends IRoot
   /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataTexture")
-  textures = new BlueList(EveSOFDataTexture, { className: "EveSOFDataTexture" });
+  textures = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
 

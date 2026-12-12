@@ -66,7 +66,7 @@ export class EveSOFDataGenericShader extends IRoot
    */
 
   @type.list("EveSOFDataGenericString")
-  parameters = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
+  parameters = new BlueList();
 
   /**
    * Owned named texture defaults applied before supplied texture values; native m_defaultTextures
@@ -75,7 +75,7 @@ export class EveSOFDataGenericShader extends IRoot
    */
 
   @type.list("EveSOFDataTexture")
-  defaultTextures = new BlueList(EveSOFDataTexture, { className: "EveSOFDataTexture" });
+  defaultTextures = new BlueList();
 
   /**
    * Owned named parameter defaults used to seed shader configuration values; native
@@ -84,7 +84,7 @@ export class EveSOFDataGenericShader extends IRoot
    */
 
   @type.list("EveSOFDataParameter")
-  defaultParameters = new BlueList(EveSOFDataParameter, { className: "EveSOFDataParameter" });
+  defaultParameters = new BlueList();
 
   /**
    * Checks whether a name is referenced by transparency, declared or default

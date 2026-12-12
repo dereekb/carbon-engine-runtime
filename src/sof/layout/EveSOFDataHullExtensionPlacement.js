@@ -36,7 +36,7 @@ export class EveSOFDataHullExtensionPlacement extends IEveSOFDataHullExtensionPl
   /** m_distributionConditions (PIEveSOFDataHullExtensionPlacementDistributionVector) [READ, PERSIST] */
 
   @type.list("IEveSOFDataHullExtensionPlacementDistribution")
-  distributionConditions = new BlueList(IEveSOFDataHullExtensionPlacementDistribution);
+  distributionConditions = new BlueList();
 
   /** m_extendsBoundingSphere (bool) [READWRITE, PERSIST] */
 

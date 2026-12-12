@@ -23,7 +23,7 @@ export class EveSOFDataHullBooster extends IRoot
   /** m_items (PEveSOFDataHullBoosterItemVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullBoosterItem")
-  items = new BlueList(EveSOFDataHullBoosterItem, { className: "EveSOFDataHullBoosterItem" });
+  items = new BlueList();
 
   /** m_alwaysOn (bool) [READWRITE, PERSIST] */
 

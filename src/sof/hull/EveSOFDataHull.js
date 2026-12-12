@@ -116,12 +116,12 @@ export class EveSOFDataHull extends IRoot
   /** m_banners (PEveSOFDataHullBannerVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullBanner")
-  banners = new BlueList(EveSOFDataHullBanner, { className: "EveSOFDataHullBanner" });
+  banners = new BlueList();
 
   /** m_soundEmitters (PEveSOFDataHullSoundEmitterVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullSoundEmitter")
-  soundEmitters = new BlueList(EveSOFDataHullSoundEmitter, { className: "EveSOFDataHullSoundEmitter" });
+  soundEmitters = new BlueList();
 
   /** m_category (BlueSharedString) [READWRITE, PERSIST] */
 
@@ -136,7 +136,7 @@ export class EveSOFDataHull extends IRoot
   /** m_locatorSets (PIEveSOFDataHullLocatorSetVector) [READ, PERSIST] */
 
   @type.list("IEveSOFDataHullLocatorSet")
-  locatorSets = new BlueList(IEveSOFDataHullLocatorSet);
+  locatorSets = new BlueList();
 
   /** m_isSkinned (bool) [READWRITE, PERSIST] */
 
@@ -146,22 +146,22 @@ export class EveSOFDataHull extends IRoot
   /** m_animations (PEveSOFDataHullAnimationVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullAnimation")
-  animations = new BlueList(EveSOFDataHullAnimation, { className: "EveSOFDataHullAnimation" });
+  animations = new BlueList();
 
   /** m_children (PEveSOFDataHullChildVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullChild")
-  children = new BlueList(EveSOFDataHullChild, { className: "EveSOFDataHullChild" });
+  children = new BlueList();
 
   /** m_controllers (PEveSOFDataHullControllerVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullController")
-  controllers = new BlueList(EveSOFDataHullController, { className: "EveSOFDataHullController" });
+  controllers = new BlueList();
 
   /** m_instancedMeshes (PEveSOFDataInstancedMeshVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataInstancedMesh")
-  instancedMeshes = new BlueList(EveSOFDataInstancedMesh, { className: "EveSOFDataInstancedMesh" });
+  instancedMeshes = new BlueList();
 
   /** m_modelRotationCurvePath (std::string) [READWRITE, PERSIST] */
 
@@ -176,7 +176,7 @@ export class EveSOFDataHull extends IRoot
   /** m_childSets (PEveSOFDataHullChildSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullChildSet")
-  childSets = new BlueList(EveSOFDataHullChildSet, { className: "EveSOFDataHullChildSet" });
+  childSets = new BlueList();
 
   /** m_boundingSphere (Vector4) [READWRITE, PERSIST] */
 
@@ -186,7 +186,7 @@ export class EveSOFDataHull extends IRoot
   /** m_additiveAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullArea")
-  additiveAreas = new BlueList(EveSOFDataHullArea, { className: "EveSOFDataHullArea" });
+  additiveAreas = new BlueList();
 
   /** m_audioPosition (Vector3) [READWRITE, PERSIST] */
 
@@ -196,7 +196,7 @@ export class EveSOFDataHull extends IRoot
   /** m_bannerSets (PEveSOFDataHullBannerSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullBannerSet")
-  bannerSets = new BlueList(EveSOFDataHullBannerSet, { className: "EveSOFDataHullBannerSet" });
+  bannerSets = new BlueList();
 
   /** m_booster (EveSOFDataHullBoosterPtr) [READWRITE, PERSIST] */
 
@@ -206,12 +206,12 @@ export class EveSOFDataHull extends IRoot
   /** m_decalAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullArea")
-  decalAreas = new BlueList(EveSOFDataHullArea, { className: "EveSOFDataHullArea" });
+  decalAreas = new BlueList();
 
   /** m_decalSets (PEveSOFDataHullDecalSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullDecalSet")
-  decalSets = new BlueList(EveSOFDataHullDecalSet, { className: "EveSOFDataHullDecalSet" });
+  decalSets = new BlueList();
 
   /** m_defaultPattern (EveSOFDataPatternPerHullPtr) [READWRITE, PERSIST] */
 
@@ -221,7 +221,7 @@ export class EveSOFDataHull extends IRoot
   /** m_distortionAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullArea")
-  distortionAreas = new BlueList(EveSOFDataHullArea, { className: "EveSOFDataHullArea" });
+  distortionAreas = new BlueList();
 
   /** m_shapeEllipsoidCenter (Vector3) [READWRITE, PERSIST] */
 
@@ -236,7 +236,7 @@ export class EveSOFDataHull extends IRoot
   /** m_hazeSets (PEveSOFDataHullHazeSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullHazeSet")
-  hazeSets = new BlueList(EveSOFDataHullHazeSet, { className: "EveSOFDataHullHazeSet" });
+  hazeSets = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 
@@ -246,17 +246,17 @@ export class EveSOFDataHull extends IRoot
   /** m_lightSets (PEveSOFDataHullLightSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullLightSet")
-  lightSets = new BlueList(EveSOFDataHullLightSet, { className: "EveSOFDataHullLightSet" });
+  lightSets = new BlueList();
 
   /** m_opaqueAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullArea")
-  opaqueAreas = new BlueList(EveSOFDataHullArea, { className: "EveSOFDataHullArea" });
+  opaqueAreas = new BlueList();
 
   /** m_planeSets (PEveSOFDataHullPlaneSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullPlaneSet")
-  planeSets = new BlueList(EveSOFDataHullPlaneSet, { className: "EveSOFDataHullPlaneSet" });
+  planeSets = new BlueList();
 
   /** m_geometryResFilePath (std::string) [READWRITE, PERSIST] */
 
@@ -266,27 +266,27 @@ export class EveSOFDataHull extends IRoot
   /** m_spotlightSets (PEveSOFDataHullSpotlightSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullSpotlightSet")
-  spotlightSets = new BlueList(EveSOFDataHullSpotlightSet, { className: "EveSOFDataHullSpotlightSet" });
+  spotlightSets = new BlueList();
 
   /** m_spriteLineSets (PEveSOFDataHullSpriteLineSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullSpriteLineSet")
-  spriteLineSets = new BlueList(EveSOFDataHullSpriteLineSet, { className: "EveSOFDataHullSpriteLineSet" });
+  spriteLineSets = new BlueList();
 
   /** m_spriteSets (PEveSOFDataHullSpriteSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullSpriteSet")
-  spriteSets = new BlueList(EveSOFDataHullSpriteSet, { className: "EveSOFDataHullSpriteSet" });
+  spriteSets = new BlueList();
 
   /** m_transparentAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullArea")
-  transparentAreas = new BlueList(EveSOFDataHullArea, { className: "EveSOFDataHullArea" });
+  transparentAreas = new BlueList();
 
   /** m_locatorTurrets (PEveSOFDataHullLocatorVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullLocator")
-  locatorTurrets = new BlueList(EveSOFDataHullLocator, { className: "EveSOFDataHullLocator" });
+  locatorTurrets = new BlueList();
 
   /** m_sof6 (bool) [READWRITE, PERSIST] */
 

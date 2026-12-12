@@ -62,17 +62,17 @@ export class EveSOFDataFaction extends IRoot
   /** m_children (PEveSOFDataFactionChildVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataFactionChild")
-  children = new BlueList(EveSOFDataFactionChild, { className: "EveSOFDataFactionChild" });
+  children = new BlueList();
 
   /** m_planeSets (PEveSOFDataFactionPlaneSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataFactionPlaneSet")
-  planeSets = new BlueList(EveSOFDataFactionPlaneSet, { className: "EveSOFDataFactionPlaneSet" });
+  planeSets = new BlueList();
 
   /** m_spotlightSets (PEveSOFDataFactionSpotlightSetVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataFactionSpotlightSet")
-  spotlightSets = new BlueList(EveSOFDataFactionSpotlightSet, { className: "EveSOFDataFactionSpotlightSet" });
+  spotlightSets = new BlueList();
 
   /** m_visibilityGroupSet (EveSOFDataFactionVisibilityGroupSetPtr) [READWRITE, PERSIST] */
 

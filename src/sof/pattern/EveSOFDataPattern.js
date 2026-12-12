@@ -31,12 +31,12 @@ export class EveSOFDataPattern extends IRoot
   /** m_projections (PEveSOFDataPatternPerHullVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataPatternPerHull")
-  projections = new BlueList(EveSOFDataPatternPerHull, { className: "EveSOFDataPatternPerHull" });
+  projections = new BlueList();
 
   /** m_applicationGroups (PEveSOFDataPatternApplicationGroupVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataPatternApplicationGroup")
-  applicationGroups = new BlueList(EveSOFDataPatternApplicationGroup, { className: "EveSOFDataPatternApplicationGroup" });
+  applicationGroups = new BlueList();
 
   /** m_layer1 (EveSOFDataPatternLayerPtr) [READWRITE, PERSIST] */
 

@@ -58,6 +58,6 @@ export class EveSOFDataHullSpotlightSet extends IRoot
   /** m_items (PEveSOFDataHullSpotlightSetItemVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullSpotlightSetItem")
-  items = new BlueList(EveSOFDataHullSpotlightSetItem, { className: "EveSOFDataHullSpotlightSetItem" });
+  items = new BlueList();
 
 }

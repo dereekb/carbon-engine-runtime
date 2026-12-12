@@ -41,12 +41,12 @@ export class EveSOFDataHullArea extends IRoot
   /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataTexture")
-  textures = new BlueList(EveSOFDataTexture, { className: "EveSOFDataTexture" });
+  textures = new BlueList();
 
   /** m_parameters (PEveSOFDataParameterVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataParameter")
-  parameters = new BlueList(EveSOFDataParameter, { className: "EveSOFDataParameter" });
+  parameters = new BlueList();
 
   /** m_index (uint32_t) [READWRITE, PERSIST] */
 

@@ -25,7 +25,7 @@ export class EveSOFDataLogo extends IRoot
    */
 
   @type.list("EveSOFDataTexture")
-  textures = new BlueList(EveSOFDataTexture, { className: "EveSOFDataTexture" });
+  textures = new BlueList();
 
   /** Populates a logo configuration with authored texture paths; a JS-only helper.
    * @param {object} [config={}] Reused logo configuration.

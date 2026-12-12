@@ -41,7 +41,7 @@ export class EveSOFDataMaterial extends IRoot
    */
 
   @type.list("EveSOFDataParameter")
-  parameters = new BlueList(EveSOFDataParameter, { className: "EveSOFDataParameter" });
+  parameters = new BlueList();
 
   /**
    * Writes every authored material parameter into the supplied map using an

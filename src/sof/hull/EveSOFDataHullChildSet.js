@@ -29,7 +29,7 @@ export class EveSOFDataHullChildSet extends IRoot
   /** m_items (PEveSOFDataHullChildSetItemVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullChildSetItem")
-  items = new BlueList(EveSOFDataHullChildSetItem, { className: "EveSOFDataHullChildSetItem" });
+  items = new BlueList();
 
   /**
    * Carbon MAP_PROPERTY_READONLY "name" over GetName

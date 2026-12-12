@@ -29,7 +29,7 @@ export class EveSOFDataHullExtensionBucket extends EveSOFDataHullExtensionPlacem
   /** m_depletionCounters (PEveSOFDataDistributionDepletionCounterVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataDistributionDepletionCounter")
-  depletionCounters = new BlueList(EveSOFDataDistributionDepletionCounter, { className: "EveSOFDataDistributionDepletionCounter" });
+  depletionCounters = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 
@@ -39,7 +39,7 @@ export class EveSOFDataHullExtensionBucket extends EveSOFDataHullExtensionPlacem
   /** m_placements (PEveSOFDataHullExtensionPlacementVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullExtensionPlacement")
-  placements = new BlueList(EveSOFDataHullExtensionPlacement, { className: "EveSOFDataHullExtensionPlacement" });
+  placements = new BlueList();
 
   /** Carbon bucket/group-like discriminator used by the JavaScript runtime. */
   IsBucket()

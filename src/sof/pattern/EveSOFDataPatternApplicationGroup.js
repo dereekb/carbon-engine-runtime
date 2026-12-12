@@ -41,7 +41,7 @@ export class EveSOFDataPatternApplicationGroup extends IRoot
   /** m_projections (PEveSOFDataPatternPerHullVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataPatternPerHull")
-  projections = new BlueList(EveSOFDataPatternPerHull, { className: "EveSOFDataPatternPerHull" });
+  projections = new BlueList();
 
   /**
    * Locates a hull projection by case-insensitive hull name and returns null

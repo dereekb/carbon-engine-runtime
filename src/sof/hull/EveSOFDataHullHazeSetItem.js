@@ -91,7 +91,7 @@ export class EveSOFDataHullHazeSetItem extends IRoot
   /** m_lights (PEveSOFDataPointLightAttachmentVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataPointLightAttachment")
-  lights = new BlueList(EveSOFDataPointLightAttachment, { className: "EveSOFDataPointLightAttachment" });
+  lights = new BlueList();
 
   /** m_saturation (float) [READWRITE, PERSIST] */
 

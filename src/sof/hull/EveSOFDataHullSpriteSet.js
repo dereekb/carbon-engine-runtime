@@ -40,6 +40,6 @@ export class EveSOFDataHullSpriteSet extends IRoot
   /** m_items (PEveSOFDataHullSpriteSetItemVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullSpriteSetItem")
-  items = new BlueList(EveSOFDataHullSpriteSetItem, { className: "EveSOFDataHullSpriteSetItem" });
+  items = new BlueList();
 
 }

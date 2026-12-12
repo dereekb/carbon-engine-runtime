@@ -24,7 +24,7 @@ export class EveSOFDataFactionHullArea extends IRoot
   /** m_parameters (PEveSOFDataParameterVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataParameter")
-  parameters = new BlueList(EveSOFDataParameter, { className: "EveSOFDataParameter" });
+  parameters = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
 

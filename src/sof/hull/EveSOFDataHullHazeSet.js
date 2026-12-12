@@ -49,7 +49,7 @@ export class EveSOFDataHullHazeSet extends IRoot
   /** m_items (PEveSOFDataHullHazeSetItemVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullHazeSetItem")
-  items = new BlueList(EveSOFDataHullHazeSetItem, { className: "EveSOFDataHullHazeSetItem" });
+  items = new BlueList();
 
   /** @carbon */
   static HazeType = {

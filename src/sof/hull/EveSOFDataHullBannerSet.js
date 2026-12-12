@@ -29,7 +29,7 @@ export class EveSOFDataHullBannerSet extends IRoot
   /** m_banners (PEveSOFDataHullBannerSetItemVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullBannerSetItem")
-  banners = new BlueList(EveSOFDataHullBannerSetItem, { className: "EveSOFDataHullBannerSetItem" });
+  banners = new BlueList();
 
   /**
    * Carbon MAP_PROPERTY_READONLY "name" over GetName

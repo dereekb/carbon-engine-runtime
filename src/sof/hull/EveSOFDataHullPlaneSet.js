@@ -80,7 +80,7 @@ export class EveSOFDataHullPlaneSet extends IRoot
   /** m_items (PEveSOFDataHullPlaneSetItemVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataHullPlaneSetItem")
-  items = new BlueList(EveSOFDataHullPlaneSetItem, { className: "EveSOFDataHullPlaneSetItem" });
+  items = new BlueList();
 
   /** @carbon */
   static Usage = {

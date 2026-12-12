@@ -86,22 +86,22 @@ export class EveSOFDataHullDecalSetItem extends IRoot
   /** m_parameters (PEveSOFDataParameterVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataParameter")
-  parameters = new BlueList(EveSOFDataParameter, { className: "EveSOFDataParameter" });
+  parameters = new BlueList();
 
   /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataTexture")
-  textures = new BlueList(EveSOFDataTexture, { className: "EveSOFDataTexture" });
+  textures = new BlueList();
 
   /** m_indexBuffers (PEveSOFDataDecalIndexBufferVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataDecalIndexBuffer")
-  indexBuffers = new BlueList(EveSOFDataDecalIndexBuffer, { className: "EveSOFDataDecalIndexBuffer" });
+  indexBuffers = new BlueList();
 
   /** m_multiHullIndexBuffers (PEveSOFDataMultiHullDecalIndexBuffersVector) [READ, PERSIST] */
 
   @type.list("EveSOFDataMultiHullDecalIndexBuffers")
-  multiHullIndexBuffers = new BlueList(EveSOFDataMultiHullDecalIndexBuffers, { className: "EveSOFDataMultiHullDecalIndexBuffers" });
+  multiHullIndexBuffers = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 

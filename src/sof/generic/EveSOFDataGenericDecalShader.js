@@ -45,7 +45,7 @@ export class EveSOFDataGenericDecalShader extends IRoot
    */
 
   @type.list("EveSOFDataGenericString")
-  parameters = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
+  parameters = new BlueList();
 
   /**
    * Owned named texture defaults used to seed decal shader resources; native m_defaultTextures
@@ -54,7 +54,7 @@ export class EveSOFDataGenericDecalShader extends IRoot
    */
 
   @type.list("EveSOFDataTexture")
-  defaultTextures = new BlueList(EveSOFDataTexture, { className: "EveSOFDataTexture" });
+  defaultTextures = new BlueList();
 
   /**
    * Owned texture binding names to inherit from the parent hull mesh when building decals; native
@@ -63,7 +63,7 @@ export class EveSOFDataGenericDecalShader extends IRoot
    */
 
   @type.list("EveSOFDataGenericString")
-  parentTextures = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
+  parentTextures = new BlueList();
 
   /**
    * Native policy selecting the additive pass so these decals render above other decals;
