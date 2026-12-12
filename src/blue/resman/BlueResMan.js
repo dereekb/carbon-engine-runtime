@@ -454,7 +454,7 @@ export class BlueResMan extends IBlueResMan
    *
    * @type {number}
    */
-  autoPurgeMaxIdleMilliseconds = 30000;
+  autoPurgeMaxIdleMilliseconds = 300000;
 
   /**
    * The sweep's other two inputs, set by `SetAutoPurgePolicy`: `payloadMaxIdleMilliseconds`, the idle milliseconds

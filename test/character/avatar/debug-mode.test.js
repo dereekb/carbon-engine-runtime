@@ -40,7 +40,7 @@ const SECOND = 10000000;
 const FRAME = SECOND / 30;
 
 /** resMan's idle limit for the sweep, in milliseconds: a new manager's autoPurgeMaxIdleMilliseconds. */
-const IDLE = 30000;
+const IDLE = 300000;
 
 let index = null;
 
