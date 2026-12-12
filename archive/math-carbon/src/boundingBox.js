@@ -242,8 +242,8 @@ export function boundingBoxTransform(min, max, tf)
         minX, maxY, maxZ,
         minX, maxY, minZ
     ]);
-    // TransformCoords( corners, tf ), the fixed-array overload; its rule-11 split waits for a
-    // ruling, so this calls the archive's strided form
+    // TransformCoords( corners, tf ), the fixed-array overload, through the archive's
+    // strided form
     Matrix.transformCoords(corners, 0, 3, corners, 0, 3, 8, tf);
 
     min[0] = max[0] = corners[0];
@@ -527,7 +527,7 @@ export function intersectTriangleOrientedBox__TriangleVertices(triangleVertices,
 {
     const { triangle } = scratch;
     // TransformCoords( v, first, first + 3, tf ), the iterator overload, through the
-    // archive's strided form until its rule-11 split is ruled
+    // archive's strided form
     Matrix.transformCoords(triangle, 0, 3, triangleVertices, 0, 3, 3, invOrientedBox);
     return !separatedByBoxFace(triangle);
 } // BoundingBox.cpp:537

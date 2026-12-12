@@ -301,7 +301,7 @@ all-storage flag. Pool destruction unregisters its device and sweep membership.
 ## Resource-address declarations
 
 Resource addresses use `type.path`; graph member lookups and relative
-soundbank fragments remain strings. The class generator selects reviewed
+soundbank fragments remain strings. The class generator selects
 owner/member pairs rather than guessing from a field's name. This metadata
 preserves authored defaults, Blue exposure and native string storage. Black
 routes path declarations through its shared configured path handler; without a

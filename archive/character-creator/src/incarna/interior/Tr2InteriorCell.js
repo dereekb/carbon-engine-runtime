@@ -1,4 +1,4 @@
-// Historical Incarna hydration contract reviewed from complete Black records.
+// Historical Incarna hydration contract read from complete Black records.
 import { meta, type } from "#schema";
 
 /**
@@ -8,13 +8,13 @@ import { meta, type } from "#schema";
  * claim of historical runtime behavior. Carbon's only mention of the name is
  * the comment in Tr2InteriorPlaceable.h:36 ("inhabit one or more
  * Tr2InteriorCells"); no Carbon header declares it, so its fields come from
- * the reviewed records, not from a port.
+ * the Black records, not from a port.
  */
 @meta.define("Tr2InteriorCell")
 export class Tr2InteriorCell
 {
 
-  /** Persisted unbounded-cell flag observed in reviewed historical records. */
+  /** Persisted unbounded-cell flag observed in historical records. */
   @meta.persist
   @type.boolean
   isUnbounded = false;

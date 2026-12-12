@@ -63,7 +63,7 @@ export class CjsCharacterTextureQuality
 
     /**
      * Selects a retained candidate at the requested quality, falling only to
-     * lower tiers. PNG/DDS preference matches the reviewed demo remapper.
+     * lower tiers. PNG/DDS preference matches the demo remapper.
      */
     static select(paths, requestedQuality = "4k")
     {

@@ -189,8 +189,8 @@ stride against its Carbon header cite, which is what the retired
 
 ## Mechanics
 
-- `tools-core` owns schema and class emission. Its output is reviewed before
-  being copied into this package; the copy review must exclude every file
+- `tools-core` owns schema and class emission. Its output is checked before
+  being copied into this package; the copy must exclude every file
   listed in this document BY PATH, and preserve its maintained or dropped owner.
 - **Match the path, not the basename** (2026-09-13). A retired name can be
   reused: nine of the fifty listed here are now LIVE classes under
@@ -199,7 +199,7 @@ stride against its Carbon header cite, which is what the retired
   `EveTurretSetPerObjectData`, `EveDecalPerObjectData`,
   `EveBoosterSetPerObjectData`, `EveSpherePinPerObjectData`,
   `EveChildSpherePinPerObjectData` and `EveChildBulletStormPerObjectData`.
-  Basename matching excludes those from review, which is the opposite of what
+  Basename matching excludes those from the copy, which is the opposite of what
   this file is for.
 - The Trinity layer deliberately has no generator dependency on `tools-core`
   and does not read a sibling workspace or scratch schema directory.
@@ -207,7 +207,7 @@ stride against its Carbon header cite, which is what the retired
   headers, Blue method mapping breadcrumbs, throwing `@impl.notImplemented`
   stubs) so that IF a future decision revives one, it starts from the exact
   generated surface: delete the file here, remove it from this README, and
-  include it during the next reviewed tools-core output copy.
+  include it during the next tools-core output copy.
 
 ## Resource helpers (moved from `src/resource/dropped`)
 

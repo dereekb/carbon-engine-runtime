@@ -69,7 +69,7 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
 }
 
 /**
- * Normalizes only declared nulls and the two reviewed light flags, and translates the record class's list forms. A
+ * Normalizes only declared nulls and the two light flags, and translates the record class's list forms. A
  * null string is "", a null values list is [], and a null for any other member that is neither an object nor a
  * collection is dropped, so the member keeps its default: only object members hold null. Source keys and scalar
  * references are copied without rewriting their spelling, except where a list form renames a key.

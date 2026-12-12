@@ -22,7 +22,7 @@ const BODY_DIFFUSE_FOUNDATIONS = {
 };
 
 /**
- * Translates renderer-neutral foundation construction into the reviewed GLES
+ * Translates renderer-neutral foundation construction into the GLES
  * operation shape without acquiring resources or mutating live geometry.
  */
 export class CjsCharacterGlesFoundationTranslator

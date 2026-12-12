@@ -2,7 +2,7 @@
 
 This directory is a retired compatibility namespace, not the runtime surface.
 
-The queue is complete: there are zero pending schema shells. Every reviewed
+The queue is complete: there are zero pending schema shells. Every
 class now has a single implementation under its matching `src/sof/<domain>`
 directory and is exported through the domain barrels.
 

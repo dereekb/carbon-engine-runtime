@@ -41,7 +41,7 @@ resource and Trinity identities but never import `core` or one another.
 off the default surface. [Architecture](architecture.md) has the diagram.
 
 `@carbonenginejs/tools-core` stays separate because it owns Node.js and native
-build-time work. It may generate reviewed source artifacts for this package,
+build-time work. It may generate source artifacts for this package,
 but it is not a runtime dependency.
 
 ## Where data comes from

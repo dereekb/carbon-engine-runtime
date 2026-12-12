@@ -60,7 +60,7 @@
         },
         {
           "paths": [ "scripts/generate_trinity.js", "scripts/generate_trinity_ownership.js" ],
-          "reason": "Source generation is owned by tools-core; the runtime retains only reviewed generated output."
+          "reason": "Source generation is owned by tools-core; the runtime retains only generated output."
         },
         {
           "paths": [ "scripts/build_npm.js", "scripts/build_demo_library.js", "scripts/download_demo_music.js", "scripts/serve_demo.js" ],
@@ -84,7 +84,7 @@
         },
         {
           "paths": [ "scripts/build_npm.js", "npm/**", "package*.json", "npm.package.json", "rollup.config.mjs", ".npmrc", ".gitignore", "LICENSE", "NOTICE", "README.md" ],
-          "reason": "Combined packaging, notices, and repository metadata supersede the donor copies; generated npm output is rebuilt only from reviewed combined source."
+          "reason": "Combined packaging, notices, and repository metadata supersede the donor copies; generated npm output is rebuilt only from the combined source."
         }
       ],
       "baseline": { "command": "npm test", "passed": 85, "skipped": 0, "failed": 0 }

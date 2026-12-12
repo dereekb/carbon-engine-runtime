@@ -3,7 +3,7 @@ import { CjsSchema } from "#schema";
 const coverageStates = new WeakMap();
 
 /**
- * Reversibly masks triangles for reviewed GLES foundation-coverage policies.
+ * Reversibly masks triangles for GLES foundation-coverage policies.
  *
  * Cached geometry may be shared by overlapping appearance revisions. Leases
  * keep a mask active until the final realized consumer has released it. All

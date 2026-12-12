@@ -69,7 +69,7 @@ storage backend contract; class instances are not posted between workers.
 Node/Electron can inject their own backend, including tools-core's SQLite adapter.
 This entry point imports no browser globals, engine, Blue registry or rendering.
 
-Carbon equivalents were reviewed for the underlying storage extension:
+The nearest Carbon mechanisms to this storage extension:
 RemoteFileCache stores downloaded resources; db/StringStore interns database
 strings and bytes; TriSettings owns live engine settings. This host application
 store does not replace those mechanisms. The Tny providers described below

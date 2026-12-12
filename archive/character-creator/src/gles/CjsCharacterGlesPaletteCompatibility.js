@@ -3,7 +3,7 @@ import { CjsSchema } from "#schema";
 const originalIndices = new WeakMap();
 
 /**
- * Applies reviewed GLES palette-capacity policies to realized geometry.
+ * Applies GLES palette-capacity policies to realized geometry.
  *
  * Geometry inspection is intentionally local to this backend helper; every
  * platform-specific resource operation is delegated to the injected host.

@@ -1,4 +1,4 @@
-// The default runtime surface is populated only by reviewed donor migrations.
+// The default runtime surface is populated only by the donor migrations.
 export * from "./global/index.js";
 export * from "./resource/index.js";
 export * from "./trinity/index.js";

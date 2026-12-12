@@ -2,7 +2,7 @@
 
 Source consolidation completed on 2026-08-23 from the clean donor revisions
 recorded in [`sources.json`](sources.json). Each donor was imported with its
-complete Git history under the manifest's temporary prefix, then reviewed files
+complete Git history under the manifest's temporary prefix, then the files
 were moved to their final layer paths with ordinary commits.
 
 The completed migration used these constraints, which remain mandatory for any
@@ -14,7 +14,7 @@ future donor import:
 - keep one person responsible for moves and import rewrites in the shared
   worktree;
 - run the layer check after every source move;
-- keep the package private and consumers unchanged until the atomic cutover;
+- keep the package private and consumers unchanged until consumers switch to the combined package;
 - retain browser-safe tools only, with Node.js and native builders remaining in
   `@carbonenginejs/tools-core`.
 

@@ -1,4 +1,4 @@
-// JavaScript addition: the approved initialization-time precision selection.
+// JavaScript addition: the initialization-time precision selection.
 // Carbon supplies the operations; the host owns this once-per-module-instance choice.
 import { Matrix } from "./matrix.js";
 import { Quaternion } from "./quaternion.js";

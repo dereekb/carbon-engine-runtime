@@ -380,7 +380,7 @@ function IsSupportedMorphPath(value)
         value.startsWith(prefix) && value.length > prefix.length);
 }
 
-/** Preserves the reviewed proxy classification as an injectable policy. */
+/** Preserves the proxy classification as an injectable policy. */
 function IsNonRenderableRagdollProxy(partSourceRecordID)
 {
     return /^(?:female|male)\/dependants\/ragdoll(?:\/|$)/iu.test(
