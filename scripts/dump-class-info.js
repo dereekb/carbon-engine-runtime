@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // D1, the record dump: every ClassInfo record of the built runtime as JSON, for a before/after comparison of a change
-// to the class records (graph-plan row 5d). Compare two dumps with scripts/compare-class-dumps.js.
+// to the class records. Compare two dumps with scripts/compare-class-dumps.js.
 //
 // Usage: node scripts/dump-class-info.js <out.json>
 // Reads npm/dist, or the build named by CJS_DIST (test/support/allDistClasses.js), so hold BUILD.lock for npm/dist.

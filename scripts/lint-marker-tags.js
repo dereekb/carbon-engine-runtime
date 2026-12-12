@@ -6,7 +6,7 @@
 //
 // It fails on a tag that is not in the set but is within two edits of one, or equal to one ignoring case
 // (`@implmented`, `@Adapted`, `@not_supported`), on `@renamed` without the Carbon name it stands for, and on the retired
-// `@cjs`: what carries no `@carbon` is ours (graph plan § 2.1).
+// `@cjs`: what carries no `@carbon` is ours.
 //
 // `@invalidates <member>` names the state member a method marks for rebuild. It is not a state marker; the lint
 // checks that it names one member and that the file declares or assigns it (`  member =`, `this.member`).

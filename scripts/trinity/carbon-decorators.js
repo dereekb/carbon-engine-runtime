@@ -16,7 +16,7 @@ export function isCarbonDecorator(expression, name)
   const owner = expression.object;
   // `renamed` is `meta.renamed`, not a carbon/blue member.
   if (name === "renamed") return owner?.type === "Identifier" && owner.name === "meta";
-  // `be.method` and `be.abstract` (the `#be` import), `blue.method` (ruling 2026-10-15), and the transitional
+  // `be.method` and `be.abstract` (the `#be` import), `blue.method`, and the transitional
   // `meta.blue.method`.
   if (owner?.type === "Identifier") return [ "be", "blue", "carbon" ].includes(owner.name);
   return owner?.type === "MemberExpression"

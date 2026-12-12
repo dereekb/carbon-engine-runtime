@@ -1,5 +1,5 @@
 // The object-operations round trip: every .black file through the readers, writers, copies and value doors, per
-// file, as hashes of what each writes, plus the probes the schema-removal plan gates on. A gate tool: two builds are
+// file, as hashes of what each writes, plus the registry probes. A gate tool: two builds are
 // compared with scripts/graph/compare-round-trip.mjs.
 //   node scripts/graph/graph-round-trip.mjs <distDir> <target> <shard> <shards> <out.jsonl>
 // Each .black file (shaders excluded) is read by BlackReader with no Initialize; then, each as a hash or "threw ...":

@@ -47,7 +47,7 @@ function declaredDonors(source)
             if (specifier.type === "ImportSpecifier" && specifier.imported.name === "meta")
                 namespaces.add(specifier.local.name);
     }
-    // A class whose JSDoc carries `@carbon` is an unexposed Carbon class (graph plan § 2.1): its define names it.
+    // A class whose JSDoc carries `@carbon` is an unexposed Carbon class: its define names it.
     const tagged = new Set();
     const blocks = (ast.comments ?? []).filter(x => x.type === "CommentBlock" && x.value.startsWith("*"));
     for (const statement of ast.program.body)

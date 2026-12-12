@@ -5,7 +5,7 @@ import { readGeneratedOwnership, updateOwnershipSummary, assertGeneratedInstallA
 
 /**
  * Before installing staged generated classes, run --check-install family/ClassName.
- * After a reviewed promotion, run --write, then --check. The refresh derives
+ * After a promotion, run --write, then --check. The refresh derives
  * exclusion ownership from source, preserves the accepted generation artifact,
  * and adds generated-to-maintained transitions to the public parity cohort.
  * Native parity continues to scan all source classes. The public parity audit's

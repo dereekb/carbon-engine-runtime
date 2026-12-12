@@ -373,7 +373,7 @@ export function carbonRow(row)
     const flags = (row.flags ?? []).reduce((value, flag) => value | (EDIT_FLAGS[flag] ?? NaN), 0);
     // A float view over the member (MAPFLOATARRAYSIZE), or a MAP_ATTRIBUTE over one field of an array element (m_x[i].field), is an
     // accessor property under the exposed name: read-only for READ, persisted for READWRITE | PERSIST.
-    // Any other flags have no ruled form.
+    // Any other flags give no kind.
     if (row.macro === "MAPFLOATARRAYSIZE" || (row.macro === "MAP_ATTRIBUTE" && /\]\s*\.\s*\w+\s*$/.test(row.member ?? "")))
     {
         const kind = flags === EDIT_FLAGS.READ ? "PROP_RO" : flags === (EDIT_FLAGS.READWRITE | EDIT_FLAGS.PERSIST) ? "PROP_PERSISTED" : null;

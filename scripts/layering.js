@@ -126,8 +126,8 @@ function validatePackageMap(field, map, root, problems)
 /**
  * Expand the two aliases the config uses: `"global"` in a `mayImport` list
  * means every `global/*` layer, and `"blue"` every `blue/*` layer (Blue, its
- * exposure, the schema and compose, which lived under global until package
- * separation step 4). Nine layers restated the same eight globals before
+ * exposure, the schema and compose, which lived under global before
+ * the layers were split). Nine layers restated the same eight globals before
  * this; the direction rules are what matter, not the bookkeeping.
  *
  * @param {object} layers The layers map, edited in place.

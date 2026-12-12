@@ -73,7 +73,7 @@
 //     variables initialized from either, are decorator metadata;
 //   - a variable initialized from `Object.create(null)` in the same function
 //     as the call is a null-prototype dictionary, not an instance. Keys that
-//     come from data belong in a Map (Ruru, 2026-10-20); where a dictionary
+//     come from data belong in a Map; where a dictionary
 //     object is kept instead, it is built this way, and that is the only
 //     dictionary this check exempts. A `{}` literal, or a dictionary that
 //     arrives as a parameter or member, still counts.
@@ -82,10 +82,10 @@
 // prototype or a function is still counted unless its own JSDoc says so (the
 // first exemption below).
 //
-// TWO EXEMPTIONS (Ruru, 2026-10-20). Each matches one exact shape, so a site
+// TWO EXEMPTIONS. Each matches one exact shape, so a site
 // outside it still counts:
 //
-//   class-definition install. The ruling: a property installed at class-
+//   class-definition install. A property installed at class-
 //   definition time on a prototype, a class or a decorator function is not an
 //   instance property. Mechanically: the target is a parameter of the
 //   function declaration that holds the call, and that function's JSDoc
@@ -95,7 +95,7 @@
 //   lacks. `{object|Function}` does not qualify: `object` admits instances.
 //   Site: installAbstractMethod (global/blueexposure/abstract.js).
 //
-//   JSON output record. The ruling: a write of a data key into a plain JSON
+//   JSON output record. A write of a data key into a plain JSON
 //   output record, which is data and never a class instance, is not a class
 //   property. Defining rather than assigning keeps a key such as `__proto__`
 //   as data while the record stays an ordinary object for its consumers.
@@ -112,7 +112,7 @@
 //       plain record this module builds.
 //   The JSDoc clause keeps the exemption to helpers someone has declared as
 //   JSON output writers: the same helper shape also builds decoded FSD records
-//   and YAML mappings, which are not covered by this ruling.
+//   and YAML mappings, which are not covered by this exemption.
 //   Sites: none. The one site, DefineValue in the old character library builder, was deleted with it.
 //
 // HOW THE BASELINE WORKS. The existing sites are frozen per file and per kind,
@@ -357,8 +357,8 @@ function baseOf(record)
 
 /**
  * Whether a class's chain ends at the global Array. Array declares its own
- * `length` on every instance, so a write to it adds nothing (ruling,
- * 2026-10-19); BlueList truncates through it.
+ * `length` on every instance, so a write to it adds nothing;
+ * BlueList truncates through it.
  */
 function extendsGlobalArray(record)
 {

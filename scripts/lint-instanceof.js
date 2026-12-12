@@ -106,7 +106,7 @@ export function findOwnedInstanceof(source, filename = "input.js")
         BinaryExpression(p)
         {
             if (p.node.operator !== "instanceof") return;
-            // The approved cast home retains the native first-base check. This exemption belongs
+            // The cast method retains the native first-base check. This exemption belongs
             // only to that method, not the file or a higher per-file baseline during migration.
             const method = p.getFunctionParent();
             const file = filename.replaceAll("\\", "/");

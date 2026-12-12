@@ -220,7 +220,7 @@ function PrintMarkdown(audit)
   console.log();
 
   PrintCategory("Missing models", audit.unresolved.filter(reference => reference.category === "missing-model"),
-    "Declare the missing class, correct the reference, or record a reviewed allowlist entry.");
+    "Declare the missing class, correct the reference, or add an allowlist entry.");
   PrintCategory("Nominal contract gaps", audit.unresolved.filter(reference => reference.category === "contract-gap"),
     "Define the canonical base contract and make organization-owned implementations extend it.");
   PrintCategory("Opaque native types", audit.unresolved.filter(reference => reference.category === "opaque-native"), null);

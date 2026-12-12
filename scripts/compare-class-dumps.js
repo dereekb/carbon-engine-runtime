@@ -4,15 +4,15 @@
 //
 // Usage: node scripts/compare-class-dumps.js <before.json> <after.json> [--max N]
 //
-// NORMALISATIONS is the written list of what a step may change and still pass. Each entry names the graph-plan row
-// 5d clause that allows it and is applied to both dumps before they are compared. Add one only with its clause,
+// NORMALISATIONS is the written list of what a step may change and still pass. Each entry names the clause
+// that allows it and is applied to both dumps before they are compared. Add one only with its clause,
 // in the commit whose change needs it.
 import { readFileSync } from "node:fs";
 
 /**
  * @typedef {object} Normalisation
  * @property {string} name What it removes or rewrites.
- * @property {string} clause The 5d row clause that allows it.
+ * @property {string} clause The clause that allows it.
  * @property {(dump: object) => void} apply Rewrites one dump in place.
  */
 
@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 const NORMALISATIONS = [
   {
     name: "hiddenInherited leaves the record; the view of EveSOFDataHullLightSetTexturedPointLight, EveSOFDataHullExtensionBucket, EveChildInstanceMeshRenderer and EveSmartLightMesh regains the members their hideInherited lists hid (fields and defaults), and their exposed level lists its members in the bag's order",
-    clause: "5d row, deleted: meta.hideInherited (C14, ruling R12): each class's exposure ends without EXPOSURE_CHAINTO (EveSOFData_Blue.cpp:1080-1095, EveSOFData_Blue2.cpp:312-319, EveChildInstanceMeshRenderer_Blue.cpp:18-50, EveSmartLightMesh_Blue.cpp:10-46), so the hidden members were never in its record; the view merges along extends until step 8b",
+    clause: "meta.hideInherited deleted: each class's exposure ends without EXPOSURE_CHAINTO (EveSOFData_Blue.cpp:1080-1095, EveSOFData_Blue2.cpp:312-319, EveChildInstanceMeshRenderer_Blue.cpp:18-50, EveSmartLightMesh_Blue.cpp:10-46), so the hidden members were never in its record; the view merges along extends",
     apply(dump)
     {
       const hidden = {
@@ -45,7 +45,7 @@ const NORMALISATIONS = [
   },
   {
     name: "meta.invalidates becomes an @invalidates JSDoc tag: impl.invalidates leaves the methods of Tr2SkinnedModel, Tr2RuntimeInstanceData, EveDistanceField, EveSpaceObjectDecal and EveEllipseSet, and a method entry left with only its name goes",
-    clause: "5d row, deleted: meta.invalidates/meta.note (to JSDoc) (C14)",
+    clause: "meta.invalidates/meta.note deleted (moved to JSDoc)",
     apply(dump)
     {
       for (const record of Object.values(dump.classes ?? {}))

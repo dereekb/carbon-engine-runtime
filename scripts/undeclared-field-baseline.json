@@ -16,11 +16,11 @@
     "src/resource/formats/yaml/core/helpers.js": 1
   },
   "held": {
-    "src/resource/formats/fsd/64/core/CjsFsd64SchemaDecoder.js": "awaiting ruling: extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/pickle/core/pickleCommon.js": "awaiting ruling: extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/yaml/core/CjsYamlReader.js": "awaiting ruling: extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/yaml/core/helpers.js": "awaiting ruling: extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/gr2/core/reader.js": "awaiting ruling: return the reflected type beside the array (or a WeakMap side table) instead of a non-enumerable __type expando on it.",
-    "src/resource/formats/gr2/core/shared.js": "awaiting ruling: return the reflected type beside the array (or a WeakMap side table) instead of a non-enumerable __type expando on it."
+    "src/resource/formats/fsd/64/core/CjsFsd64SchemaDecoder.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
+    "src/resource/formats/pickle/core/pickleCommon.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
+    "src/resource/formats/yaml/core/CjsYamlReader.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
+    "src/resource/formats/yaml/core/helpers.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
+    "src/resource/formats/gr2/core/reader.js": "Return the reflected type beside the array (or a WeakMap side table) instead of a non-enumerable __type expando on it.",
+    "src/resource/formats/gr2/core/shared.js": "Return the reflected type beside the array (or a WeakMap side table) instead of a non-enumerable __type expando on it."
   }
 }

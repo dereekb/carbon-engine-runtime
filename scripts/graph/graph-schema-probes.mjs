@@ -1,4 +1,4 @@
-// Registry probes for the schema-removal plan (.agents plan "unified 5e-9", § 8 row 0). Reads no content: every
+// Registry probes of a build. Reads no content: every
 // registered class of a build, from its ClassInfo rows. Writes one JSON report:
 //   notifyNoINotify  classes with a NOTIFY row and no INotify in their interfaces (OnModified would never be told)
 //   namesTwice       names a class's exposure chain declares more than once, with the classes that declare them

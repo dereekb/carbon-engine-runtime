@@ -22,7 +22,7 @@ function files(dir, extensions, excluded = new Set([".git", "node_modules", "npm
  * the same name so every rule sees one vocabulary. `@abstract` is JSDoc's own; the tag and the executable
  * `meta.abstract` both say abstract, as `@notUsed` and `meta.notUsed` both say not used.
  */
-// `@carbon` marks a Carbon class, member or method that Blue does not expose (graph plan § 2.1); on a class it stands
+// `@carbon` marks a Carbon class, member or method that Blue does not expose; on a class it stands
 // for the retired `meta.carbon`, with the define's name as the Carbon name. Anything without it, and without a `be` row,
 // is ours, so there is no tag for ours.
 export const MARKER_TAGS = ["implemented","adapted","noop","notSupported","renamed","carbon","abstract","notImplemented","notUsed"];
@@ -30,7 +30,7 @@ export const MARKER_TAGS = ["implemented","adapted","noop","notSupported","renam
 /**
  * The JS keys of a class's Blue-exposed members: the `be` rows of its define bags, read as the define (VarEntry.create__Member)
  * reads a row's key, and members a `be.map*` decorator names. A `meta` row is ours. A Blue-exposed member is Carbon's
- * without a `@carbon` tag (graph plan § 2.1).
+ * without a `@carbon` tag.
  *
  * @param {{definitions: object[], decorators?: object[], members: object[]}} c A class from inventoryRuntime.
  * @returns {Set<string>} The keys.

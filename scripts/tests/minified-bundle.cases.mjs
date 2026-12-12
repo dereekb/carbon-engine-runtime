@@ -50,9 +50,9 @@ test("shipped minified bundle constructs real Black hull classes", async () =>
     assert.equal(Object.getPrototypeOf(result.root.locatorSets[0]), runtime.EveSOFDataHullLocatorSet.prototype);
 });
 
-// Operator-provided, ChatGPT-generated material: object-loading smoke coverage,
+// Externally generated material: object-loading smoke coverage,
 // never a Carbon-authored oracle for YamlWriter text fidelity.
-test("shipped minified bundle constructs an operator-provided generated Red material", async () =>
+test("shipped minified bundle constructs an externally generated Red material", async () =>
 {
     const bytes = await fixture("CJS_BUNDLE_RED_FILE");
     assert.equal(createHash("sha256").update(bytes).digest("hex"), "da2144e298b1e27b90ca6c4fedf735c32c73edb5c837d1155c1272f5ba61d437");

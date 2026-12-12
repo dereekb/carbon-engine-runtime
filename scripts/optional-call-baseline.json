@@ -25,16 +25,16 @@
     "src/trinityal/renderContextAL.js": 1
   },
   "held": {
-    "src/blue/services/CjsBlueTraversal.js": "The keep-alive plan selects the classes it visits by whether they have KeepAlive, once per class when its part compiles, not at a call: held until a class has a way to say it can hold a resource.",
-    "src/blue/formats/graph/DictReader.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/resource/formats/cmf/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/resource/formats/cmf/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/resource/formats/cmf/core/utils/hydration.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/resource/formats/fbx/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/resource/formats/gr2/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/resource/formats/obj/core/json.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/resource/formats/stl/core/json.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
-    "src/blue/worker/CjsResManMainThreadLoader.js": "Format-reader protocol (static read/readAsync or instance Read/ReadAsync): held until the resources move settles how a format declares what resMan may call.",
-    "src/blue/worker/CjsResManWorker.js": "Format-reader protocol (static read/readAsync or instance Read/ReadAsync): held until the resources move settles how a format declares what resMan may call."
+    "src/blue/services/CjsBlueTraversal.js": "Keep-alive selects the classes it visits by whether they have KeepAlive, once per class when its part compiles, not at a call: held until a class has a way to say it can hold a resource.",
+    "src/blue/formats/graph/DictReader.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/resource/formats/cmf/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/resource/formats/cmf/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/resource/formats/cmf/core/utils/hydration.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/resource/formats/fbx/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/resource/formats/gr2/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/resource/formats/obj/core/json.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/resource/formats/stl/core/json.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
+    "src/blue/worker/CjsResManMainThreadLoader.js": "Format-reader protocol (static read/readAsync or instance Read/ReadAsync): held until the format-reader protocol settles how a format declares what resMan may call.",
+    "src/blue/worker/CjsResManWorker.js": "Format-reader protocol (static read/readAsync or instance Read/ReadAsync): held until the format-reader protocol settles how a format declares what resMan may call."
   }
 }

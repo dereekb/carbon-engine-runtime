@@ -1,9 +1,9 @@
-# The schema-removal plan's standing gate for one snapshot (.agents plan "unified 5e-9", § 8). Run after the
+# The standing gate for one snapshot. Run after the
 # snapshot's build (snapshot.ps1). Writes into $Out, tagged $Tag: D1, the registry probes, the corpus proof (events
 # in 16 shards, scan in 4), the character proof and the round trip (4 shards). Needs tools-core on 5510. Reads only the
 # snapshot's own npm/dist, so it takes no BUILD.lock. One node process at a time, each capped at 4 GB of heap, so a
 # gate never presses the machine's memory.
-#   powershell -File scripts/graph/gate.ps1 -Snapshot C:\cjs-snap\<name> -Tag <tag> -Out <dir>
+#   powershell -File scripts/graph/gate.ps1 -Snapshot <snapshot folder> -Tag <tag> -Out <dir>
 param([string]$Snapshot, [string]$Tag, [string]$Out)
 Set-Location $Snapshot
 New-Item -ItemType Directory -Force $Out | Out-Null
