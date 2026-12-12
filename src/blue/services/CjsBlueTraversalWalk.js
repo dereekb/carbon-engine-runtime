@@ -1,5 +1,4 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { getClassRegistrationRevision } from "../../global/blueexposure/registry.js";
 import { BlueOS } from "./BlueOS.js";
 
 /**
@@ -139,11 +138,12 @@ export class CjsBlueTraversalWalk
   _revision = -1;
 
   /**
-   * The registry's revision when this walk first reaches its root, which its queued member arrays belong to too.
+   * The `ClassInfo._recordRevision` when this walk first reaches its root, which its queued member arrays belong to
+   * too.
    *
    * @type {number}
    */
-  _registrations = -1;
+  _records = -1;
 
   /**
    * The root the walk started at, where it starts again when definitions change while it is paused.
@@ -206,8 +206,8 @@ export class CjsBlueTraversalWalk
    * the next call; it checks before each object it takes off the stack, as Carbon does. Any other runs to the end.
    * At the end, or on an error, the walk lets go of everything it holds: this is the one place it does. Calling `Run`
    * again from one of the walk's own visits is not supported; a visit that needs a walk runs another one. A walk that
-   * has ended is started again before it runs. A paused walk whose class definitions changed (a built class, or a class
-   * registered or removed) starts again from its root on the current ones: its queued member arrays belong to the old
+   * has ended is started again before it runs. A paused walk whose class definitions changed (a built class, or a record
+   * made or discarded) starts again from its root on the current ones: its queued member arrays belong to the old
    * ones, and what it visited already it visits again.
    *
    * @param {number} [budget=Infinity] Milliseconds this call may take.
@@ -221,7 +221,7 @@ export class CjsBlueTraversalWalk
     let suspended = false;
     try
     {
-      if (stack.length !== 0 && (this._revision !== ClassInfo._revision || this._registrations !== getClassRegistrationRevision()))
+      if (stack.length !== 0 && (this._revision !== ClassInfo._revision || this._records !== ClassInfo._recordRevision))
       {
         stack.length = 0;
         this._seen.clear();
@@ -231,7 +231,7 @@ export class CjsBlueTraversalWalk
       if (this._root !== null)
       {
         this._revision = ClassInfo._revision;
-        this._registrations = getClassRegistrationRevision();
+        this._records = ClassInfo._recordRevision;
         const root = this._root;
         this._root = null;
         this._Reach(root, null, null, -1);
@@ -298,7 +298,7 @@ export class CjsBlueTraversalWalk
     this._plan = null;
     this._parts = null;
     this._revision = -1;
-    this._registrations = -1;
+    this._records = -1;
     this._root = null;
     this._startRoot = null;
   }

@@ -1,5 +1,4 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { getClassRegistrationRevision } from "../../global/blueexposure/registry.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
@@ -29,8 +28,8 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 /**
  * Compiles which member rows a walk follows, which classes it visits or enters, and which states stop it. A plan can
  * also merge several plans so they share one walk. It compiles each class on first encounter, indexing the result by
- * `ClassInfo.index`, and drops the cache when a built class changes (`ClassInfo._revision`) or a class is registered or
- * removed (the registry's revision). A plan follows only the rows that can
+ * `ClassInfo.index`, and drops the cache when a built class changes (`ClassInfo._revision`) or a record is made or
+ * discarded (`ClassInfo._recordRevision`). A plan follows only the rows that can
  * lead its walk to a class it visits (`_ComputeReach`), so a walk never enters a subtree where its visit has nothing
  * to do.
  *
@@ -134,11 +133,11 @@ export class CjsBlueTraversalPlan
   _revision = -1;
 
   /**
-   * The registry's revision the parts were compiled under: a class added can change which rows reach.
+   * The `ClassInfo._recordRevision` the parts were compiled under: a class added can change which rows reach.
    *
    * @type {number}
    */
-  _registrations = -1;
+  _records = -1;
 
   /**
    * The classes whose objects can lead the walk to an object of a class it visits, and the declared types a row may
@@ -227,20 +226,19 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * Drops the parts when a built class has changed or a class was registered or removed since they were compiled, a
+   * Drops the parts when a built class has changed or a record was made or discarded since they were compiled, a
    * merged plan's plans' too. A walk calls it before it reads parts.
    *
    * @returns {void}
    */
   Refresh()
   {
-    const registrations = getClassRegistrationRevision();
-    if (this._revision !== ClassInfo._revision || this._registrations !== registrations)
+    if (this._revision !== ClassInfo._revision || this._records !== ClassInfo._recordRevision)
     {
       this._parts.length = 0;
       this._reach = null;
       this._revision = ClassInfo._revision;
-      this._registrations = registrations;
+      this._records = ClassInfo._recordRevision;
     }
     if (this.plans[0] !== this) for (const plan of this.plans) plan.Refresh();
   }

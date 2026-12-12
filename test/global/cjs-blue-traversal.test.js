@@ -343,6 +343,20 @@ test("a new definition drops the compiled parts", () =>
   assert.equal(plan._revision, ClassInfo._revision);
 });
 
+test("a class defined with skipRegistration drops the compiled parts too", () =>
+{
+  const traversal = new CjsBlueTraversal();
+  const root = new TravNode("root");
+  traversal.Traverse(root, () => {}, { mask: ClassInfo.RowMask.BLUE });
+  const plan = traversal._plans[ClassInfo.RowMask.BLUE];
+  const records = plan._records;
+  class Unregistered {}
+  meta.define(Unregistered, { name: "CjsTravUnregistered", skipRegistration: true });
+  assert.ok(ClassInfo._recordRevision > records, "a record made, registered or not, moves the record revision");
+  traversal.Traverse(root, () => {}, { mask: ClassInfo.RowMask.BLUE });
+  assert.equal(plan._records, ClassInfo._recordRevision, "the plan compiled again under it");
+});
+
 test("an INDESTRUCTIBLE object stops the claims walk; keep-alive passes through it, as what must live is kept alive", () =>
 {
   const traversal = new CjsBlueTraversal(), desMan = new CjsBlueDesMan();

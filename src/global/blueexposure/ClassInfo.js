@@ -104,6 +104,7 @@ export class ClassInfo
     if (!ClassInfo._byName.has(name)) ClassInfo._byName.set(name, this);
     // Built on its first lookup, or by `rebuild` (stage 2).
     ClassInfo.unbuilt.add(this);
+    ClassInfo._recordRevision++;
   }
 
 
@@ -553,8 +554,8 @@ export class ClassInfo
   /**
    * Counts changes to built records (`define` or `setData` of a record already built), for the graph: a walk or
    * selection that started before one is rebuilt. A record defined before its first build does not move it: no record's
-   * rows hold a record that has never been built (`_buildRows` builds each one it reads), and the registry's revision
-   * tells a plan that a class was added.
+   * rows hold a record that has never been built (`_buildRows` builds each one it reads), and `_recordRevision` tells
+   * a plan that a record was added.
    *
    * One count for every record: a change to one built record makes every record make its rows again on its next read
    * (`_GetRows`), with no walk of the chains that hold it. That is enough while no production path changes a built
@@ -566,6 +567,16 @@ export class ClassInfo
    * @type {number}
    */
   static _revision = 0;
+
+  /**
+   * Ours: counts records made and discarded (the constructor, `discard`), for the graph: a plan's reach table reads
+   * every record, so one added or taken away, registered or not (`skipRegistration`), changes it.
+   *
+   * Carbon builds its tables once.
+   *
+   * @type {number}
+   */
+  static _recordRevision = 0;
 
   /**
    * Ours: the next record's `index`.
@@ -714,6 +725,7 @@ export class ClassInfo
     ClassInfo._byType.delete(Constructor);
     if (ClassInfo._byName.get(info.classId) === info) ClassInfo._byName.delete(info.classId);
     ClassInfo.unbuilt.delete(info);
+    ClassInfo._recordRevision++;
   }
 
   /** Assigns declarations to an existing record without changing its identity; the record is built again on its next lookup. */
