@@ -159,7 +159,8 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @carbon
    */
-  _gStateParameterDefaultList = new BlueList(Tr2GStateParameter, { className: "Tr2GStateParameter" });
+  @type.list("Tr2GStateParameter")
+  _gStateParameterDefaultList = new BlueList();
 
   /**
    * m_gStateParameterCachedList (std::map<std::tuple<std::string, std::string>, int>): each parameter's output index,
