@@ -32,6 +32,8 @@ import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../../services/BlueStatistics.js";
 
 /** A queued Initialize. */
 const INITIALIZE = 0;
@@ -713,31 +715,41 @@ export class DictReader extends IRoot
    */
   _ReadList(list, entry)
   {
-    if (!Array.isArray(this._currentSource))
+    // BLUE_STATS_ZONE (DictReader.cpp:430).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "DictReader::ReadList");
+
+    try
     {
-      this.ThrowError("Expected a list");
+      if (!Array.isArray(this._currentSource))
+      {
+        this.ThrowError("Expected a list");
+      }
+
+      const sourceList = this._currentSource;
+
+      list.Remove(-1);
+
+      const info = {};
+      list.GetInfo(info);
+      list.SetNotify(null);
+
+      const waiting = this._pending.length;
+      const items = this._ReadItems(sourceList, entry);
+
+      this._currentSource = sourceList;
+
+      if (this._pending.length !== waiting) this._listFills.push(list, items, info.notify);
+      else this._FillList(list, items, info.notify);
+
+      // At the end of ReadList, in Carbon's order (:473-476); a list that waits is filled before any queued call runs.
+      if (info.notify)
+      {
+        this._completions.push(LOAD_FINISHED, info.notify, list);
+      }
     }
-
-    const sourceList = this._currentSource;
-
-    list.Remove(-1);
-
-    const info = {};
-    list.GetInfo(info);
-    list.SetNotify(null);
-
-    const waiting = this._pending.length;
-    const items = this._ReadItems(sourceList, entry);
-
-    this._currentSource = sourceList;
-
-    if (this._pending.length !== waiting) this._listFills.push(list, items, info.notify);
-    else this._FillList(list, items, info.notify);
-
-    // At the end of ReadList, in Carbon's order (:473-476); a list that waits is filled before any queued call runs.
-    if (info.notify)
+    finally
     {
-      this._completions.push(LOAD_FINISHED, info.notify, list);
+      TelemetryZone.end(zone);
     }
   }
 
@@ -847,36 +859,46 @@ export class DictReader extends IRoot
    */
   _ReadDict(holder, key, entry)
   {
-    const sourceList = this._currentSource;
-    if (!isPlainObject(sourceList) && !(sourceList instanceof Map))
+    // BLUE_STATS_ZONE (DictReader.cpp:482).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "DictReader::ReadDict");
+
+    try
     {
-      this.ThrowError("Expected a dict");
-    }
-
-    const current = holder[key];
-    const dict = current === null || current === undefined ? new Map() : current; // alloc: a member holding no Map gets one.
-    const entries = sourceList instanceof Map ? Array.from(sourceList) : Object.entries(sourceList); // alloc: the pairs.
-
-    const ctx = this._contextStack.pop();
-    for (let i = 0; i < entries.length; i++)
-    {
-      const name = entries[i][0];
-      this._contextStack.push(`${ctx} ['${name}' - ${i * 2}]`);
-
-      this._currentSource = entries[i][1];
-      const p = this._ReadIRootClass(dict, name, entry);
-      if (p !== null)
+      const sourceList = this._currentSource;
+      if (!isPlainObject(sourceList) && !(sourceList instanceof Map))
       {
-        if (this.IsAccepted(p, entry)) dict.set(name, p);
-        else CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item '%s' dropped", entry.name, name);
+        this.ThrowError("Expected a dict");
       }
 
-      this._contextStack.pop();
-    }
-    this._contextStack.push(ctx);
+      const current = holder[key];
+      const dict = current === null || current === undefined ? new Map() : current; // alloc: a member holding no Map gets one.
+      const entries = sourceList instanceof Map ? Array.from(sourceList) : Object.entries(sourceList); // alloc: the pairs.
 
-    this._currentSource = sourceList;
-    if (entry.isProperty || dict !== current) holder[key] = dict;
+      const ctx = this._contextStack.pop();
+      for (let i = 0; i < entries.length; i++)
+      {
+        const name = entries[i][0];
+        this._contextStack.push(`${ctx} ['${name}' - ${i * 2}]`);
+
+        this._currentSource = entries[i][1];
+        const p = this._ReadIRootClass(dict, name, entry);
+        if (p !== null)
+        {
+          if (this.IsAccepted(p, entry)) dict.set(name, p);
+          else CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item '%s' dropped", entry.name, name);
+        }
+
+        this._contextStack.pop();
+      }
+      this._contextStack.push(ctx);
+
+      this._currentSource = sourceList;
+      if (entry.isProperty || dict !== current) holder[key] = dict;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -891,50 +913,60 @@ export class DictReader extends IRoot
    */
   _ReadStructureList(structureList)
   {
-    const items = this._currentSource;
-    if (!Array.isArray(items))
-    {
-      this.ThrowError("Expected a list");
-    }
+    // BLUE_STATS_ZONE (DictReader.cpp:535).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "DictReader::ReadStructureList");
 
-    const { fields, Item } = structureList.GetItemLayout();
-
-    const notify = structureList.SetNotify(null);
     try
     {
-      for (let i = 0; i < items.length; i++)
+      const items = this._currentSource;
+      if (!Array.isArray(items))
       {
-        const itemObj = items[i];
-        if (!isPlainObject(itemObj))
-        {
-          this.ThrowError("Expected a dict");
-        }
+        this.ThrowError("Expected a list");
+      }
 
-        const record = new Item();
-        for (const name of Object.keys(itemObj))
-        {
-          if (name === "_type" || name === "_id") continue;
+      const { fields, Item } = structureList.GetItemLayout();
 
-          const field = DictReader._FindField(fields, name);
-          if (field === null)
+      const notify = structureList.SetNotify(null);
+      try
+      {
+        for (let i = 0; i < items.length; i++)
+        {
+          const itemObj = items[i];
+          if (!isPlainObject(itemObj))
           {
-            throw new InvalidAttributeException(`Invalid attribute: ${name}`);
+            this.ThrowError("Expected a dict");
           }
 
-          this._currentSource = itemObj[name];
-          if (field.index >= 0) this._GetPropertyHandler(field.type).call(this, record[field.key], field.index, field);
-          else this._GetPropertyHandler(field.type).call(this, record, field.key, field);
+          const record = new Item();
+          for (const name of Object.keys(itemObj))
+          {
+            if (name === "_type" || name === "_id") continue;
+
+            const field = DictReader._FindField(fields, name);
+            if (field === null)
+            {
+              throw new InvalidAttributeException(`Invalid attribute: ${name}`);
+            }
+
+            this._currentSource = itemObj[name];
+            if (field.index >= 0) this._GetPropertyHandler(field.type).call(this, record[field.key], field.index, field);
+            else this._GetPropertyHandler(field.type).call(this, record, field.key, field);
+          }
+          structureList.Append(record);
         }
-        structureList.Append(record);
       }
+      finally
+      {
+        // ON_BLOCK_EXIT (:562-563).
+        structureList.SetNotify(notify);
+      }
+
+      this._currentSource = items;
     }
     finally
     {
-      // ON_BLOCK_EXIT (:562-563).
-      structureList.SetNotify(notify);
+      TelemetryZone.end(zone);
     }
-
-    this._currentSource = items;
   }
 
   /**
@@ -1077,25 +1109,35 @@ export class DictReader extends IRoot
    */
   _FindEntry(name, type)
   {
-    // Loop over all entries - this double loop covers chaining
-    for (let info = type; info !== null; info = info.parentClassInfo)
+    // BLUE_STATS_ZONE (DictReader.cpp:689).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "DictReader::FindEntry");
+
+    try
     {
-      for (const entry of info.memberTable)
+      // Loop over all entries - this double loop covers chaining
+      for (let info = type; info !== null; info = info.parentClassInfo)
       {
-        if (entry.name !== name) continue;
-        const flags = entry.editFlags;
-        if (this.persistedAttributesOnly)
+        for (const entry of info.memberTable)
         {
-          if (flags & EDITFLAGS.PERSIST) return entry;
-        }
-        else if ((flags & EDITFLAGS.PERSIST) || ((flags & EDITFLAGS.WRITE) && entry.getProperty === null))
-        {
-          return entry;
+          if (entry.name !== name) continue;
+          const flags = entry.editFlags;
+          if (this.persistedAttributesOnly)
+          {
+            if (flags & EDITFLAGS.PERSIST) return entry;
+          }
+          else if ((flags & EDITFLAGS.PERSIST) || ((flags & EDITFLAGS.WRITE) && entry.getProperty === null))
+          {
+            return entry;
+          }
         }
       }
-    }
 
-    return null;
+      return null;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

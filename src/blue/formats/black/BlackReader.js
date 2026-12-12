@@ -20,6 +20,8 @@ import { BLUELISTEVENT, VARTYPE, BlueStructureDataType } from "../../../global/c
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
+import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../../services/BlueStatistics.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 
@@ -64,8 +66,8 @@ COMPONENT_SIZE[DT_BOOL8] = 1;
  *   an IBlueStream, and the stream's position is `_streamPosition`. Values are little-endian, as Carbon's memory. A
  *   value read goes to the member's BlueVariable (the base's handlers), and so does each member of a structure record,
  *   through its item class's layout field (ReadStructureList). There are no tasklets, so the `CCP_STACKLESS`
- *   code is not ported: nothing yields, and nothing waits for another tasklet reading the same file. No
- *   BLUE_STATS_ZONE is ported: it times a zone for Carbon's profiler, and JavaScript has none.
+ *   code is not ported: nothing yields, and nothing waits for another tasklet reading the same file. Each
+ *   BLUE_STATS_ZONE is a `TelemetryZone` (User Timing), named by MSVC's `__FUNCTION__`.
  */
 export class BlackReader extends IBlueObjectBuilder
 {
@@ -291,41 +293,51 @@ export class BlackReader extends IBlueObjectBuilder
    */
   ReadForCachingFromStream(stream)
   {
-    this._errorMessage = "";
+    // BLUE_STATS_ZONE (BlackReader.cpp:92).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadForCachingFromStream");
 
     try
     {
-      if (!this.IsHeaderValid(stream))
+      this._errorMessage = "";
+
+      try
       {
-        this._Cleanup();
-        throw new IRootReaderException("Invalid file");
-      }
+        if (!this.IsHeaderValid(stream))
+        {
+          this._Cleanup();
+          throw new IRootReaderException("Invalid file");
+        }
 
-      if (!this._FillStringTable(stream))
+        if (!this._FillStringTable(stream))
+        {
+          this._Cleanup();
+          throw new IRootReaderException("String table is invalid");
+        }
+
+        if (!this._FillWStringTable(stream))
+        {
+          this._Cleanup();
+          throw new IRootReaderException("Wide string table is invalid");
+        }
+
+        this._dataSize = stream.length - this._streamPosition;
+        const data = this._StreamRead(stream, this._dataSize);
+        this._data = new DataView(data.buffer, data.byteOffset, data.byteLength);
+
+        this._objectMarkers.push(0);
+
+        return true;
+      }
+      catch (e)
       {
-        this._Cleanup();
-        throw new IRootReaderException("String table is invalid");
+        if (!(e instanceof IRootReaderException)) throw e;
+        this._errorMessage = e.message;
+        return false;
       }
-
-      if (!this._FillWStringTable(stream))
-      {
-        this._Cleanup();
-        throw new IRootReaderException("Wide string table is invalid");
-      }
-
-      this._dataSize = stream.length - this._streamPosition;
-      const data = this._StreamRead(stream, this._dataSize);
-      this._data = new DataView(data.buffer, data.byteOffset, data.byteLength);
-
-      this._objectMarkers.push(0);
-
-      return true;
     }
-    catch (e)
+    finally
     {
-      if (!(e instanceof IRootReaderException)) throw e;
-      this._errorMessage = e.message;
-      return false;
+      TelemetryZone.end(zone);
     }
   }
 
@@ -594,28 +606,38 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
   {
-    // CCP_ASSERT( objectMarker < m_objectMarkers.size() ) is compiled out of the release build.
-
-    this._errorMessage = "";
-
-    this._curData = this._objectMarkers[objectMarker];
-
-    let ret = null;
+    // BLUE_STATS_ZONE (BlackReader.cpp:211).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::CreateObjectHelper");
 
     try
     {
-      ret = this._ReadIRootClass();
+      // CCP_ASSERT( objectMarker < m_objectMarkers.size() ) is compiled out of the release build.
+
+      this._errorMessage = "";
+
+      this._curData = this._objectMarkers[objectMarker];
+
+      let ret = null;
+
+      try
+      {
+        ret = this._ReadIRootClass();
+      }
+      catch (exc)
+      {
+        if (!(exc instanceof IRootReaderException)) throw exc;
+        this._errorMessage = exc.message;
+        ret = null;
+      }
+
+      this._referenceMap.clear();
+
+      return ret;
     }
-    catch (exc)
+    finally
     {
-      if (!(exc instanceof IRootReaderException)) throw exc;
-      this._errorMessage = exc.message;
-      ret = null;
+      TelemetryZone.end(zone);
     }
-
-    this._referenceMap.clear();
-
-    return ret;
   }
 
   /**
@@ -633,89 +655,115 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _ReadIRootClass()
   {
-    const referenceIx = this._ReadValue__Int32();
+    // BLUE_STATS_ZONE (BlackReader.cpp:310).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadIRootClass");
 
-    if (referenceIx === 0)
+    try
     {
-      // Object is a nullptr - this can happen if the default value is non-null
-      // but the saved object had it explicitly nulled out.
-      return null;
-    }
+      const referenceIx = this._ReadValue__Int32();
 
-    const foundIt = this._referenceMap.get(referenceIx);
-
-    if (foundIt !== undefined)
-    {
-      // We've seen this object before
-      const existingInstance = foundIt;
-      if (existingInstance !== null)
+      if (referenceIx === 0)
       {
-        existingInstance.Lock();
+        // Object is a nullptr - this can happen if the default value is non-null
+        // but the saved object had it explicitly nulled out.
+        return null;
       }
-      return existingInstance;
-    }
 
-    const dataSize = this._ReadValue__UInt32();
+      const foundIt = this._referenceMap.get(referenceIx);
 
-    const startPos = this._curData;
-
-    const typeName = this._ReadString();
-
-    // need to create our own using the factory
-    const instance = BeClasses.CreateInstanceFromName(typeName);
-    if (instance === null)
-    {
-      throw new IRootReaderException("Failed to create an instance of " + typeName);
-    }
-
-    const proxy = BeClasses.QueryThisInterface(instance, IBlueObjectProxy, instance.constructor, BEQI_SILENT);
-
-    if (proxy !== null)
-    {
-      // Note that the proxy might be empty
-      if (this._curData < startPos + dataSize)
+      if (foundIt !== undefined)
       {
-        const propertyName = this._ReadString();
-
-        if (propertyName === "object")
+        // We've seen this object before
+        const existingInstance = foundIt;
+        if (existingInstance !== null)
         {
-          const objectMarker = this._objectMarkers.length;
-          this._objectMarkers.push(this._curData);
-
-          const proxiedObjReferenceIx = this._ReadValue__UInt32();
-
-          this._referenceMap.set(proxiedObjReferenceIx | 0, null);
-
-          const dataSize = this._ReadValue__UInt32();
-
-          this._curData += dataSize;
-
-          proxy.SetBuilder(this, objectMarker);
+          existingInstance.Lock();
         }
-        else
+        return existingInstance;
+      }
+
+      const dataSize = this._ReadValue__UInt32();
+
+      const startPos = this._curData;
+
+      const typeName = this._ReadString();
+
+      let instance;
+      {
+        // BLUE_STATS_ZONE (BlackReader.cpp:345).
+        const telemetryZone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadIRootClass: CreateInstance");
+
+        try
         {
-          throw new IRootReaderException("Invalid property: " + propertyName);
+          // need to create our own using the factory
+          instance = BeClasses.CreateInstanceFromName(typeName);
+          if (instance === null)
+          {
+            throw new IRootReaderException("Failed to create an instance of " + typeName);
+          }
+        }
+        finally
+        {
+          TelemetryZone.end(telemetryZone);
         }
       }
-    }
-    else
-    {
-      this._ReadMembers(instance, startPos + dataSize);
-    }
 
-    if (this._doInitialize)
-    {
-      // Call Initialize, if IInitialize is provided
-      const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
-      if (init !== null)
+      const proxy = BeClasses.QueryThisInterface(instance, IBlueObjectProxy, instance.constructor, BEQI_SILENT);
+
+      if (proxy !== null)
       {
-        init.Initialize();
+        // Note that the proxy might be empty
+        if (this._curData < startPos + dataSize)
+        {
+          const propertyName = this._ReadString();
+
+          if (propertyName === "object")
+          {
+            const objectMarker = this._objectMarkers.length;
+            this._objectMarkers.push(this._curData);
+
+            const proxiedObjReferenceIx = this._ReadValue__UInt32();
+
+            this._referenceMap.set(proxiedObjReferenceIx | 0, null);
+
+            const dataSize = this._ReadValue__UInt32();
+
+            this._curData += dataSize;
+
+            proxy.SetBuilder(this, objectMarker);
+          }
+          else
+          {
+            throw new IRootReaderException("Invalid property: " + propertyName);
+          }
+        }
       }
+      else
+      {
+        this._ReadMembers(instance, startPos + dataSize);
+      }
+
+      if (this._doInitialize)
+      {
+        // Call Initialize, if IInitialize is provided
+        const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
+        if (init !== null)
+        {
+          // BLUE_STATS_ZONE (BlackReader.cpp:401).
+          const telemetryZone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadIRootClass: Initialize");
+          init.Initialize();
+          TelemetryZone.end(telemetryZone);
+        }
+      }
+
+      this._referenceMap.set(referenceIx, instance);
+
+      return instance;
     }
-
-    this._referenceMap.set(referenceIx, instance);
-
-    return instance;
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -734,6 +782,9 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _ReadMembers(instance, streamEnd)
   {
+    // BLUE_STATS_ZONE (BlackReader.cpp:413).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadMembers");
+
     // Unless IInitialize is present, we look for INotify to pass down
     // to HandleProperty, to issue notifications to the object.
     let notify = null;
@@ -748,6 +799,7 @@ export class BlackReader extends IBlueObjectBuilder
       const attributeName = this._ReadString();
       this._HandleAttribute(attributeName, instance, notify);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -830,6 +882,9 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _ReadList(list)
   {
+    // BLUE_STATS_ZONE (BlackReader.cpp:485).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadList");
+
     list.Remove(-1);
 
     const numEntries = this._ReadValue__Int32();
@@ -853,6 +908,7 @@ export class BlackReader extends IBlueObjectBuilder
     {
       info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -866,6 +922,9 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _ReadDict(dict)
   {
+    // BLUE_STATS_ZONE (BlackReader.cpp:515).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadDict");
+
     const numEntries = this._ReadValue__Int32();
 
     for (let i = 0; i < numEntries; ++i)
@@ -881,6 +940,7 @@ export class BlackReader extends IBlueObjectBuilder
         p.Unlock();
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -903,43 +963,53 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _PatchStringsInStructureList(structureList, listData, structureSize)
   {
-    // Changes string table indexes stored in structure list data to actual
-    // BlueSharedString instances
-    if (structureList.GetSize() === 0)
+    // BLUE_STATS_ZONE (BlackReader.cpp:537).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::PatchStringsInStructureList");
+
+    try
     {
-      return;
-    }
-    const memberDef = ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
-    for (let m = 0; m < memberDef.length; ++m)
-    {
-      const field = memberDef[m];
-      const type = field.dataType & DT_TYPE_MASK;
-      if (type === DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
+      // Changes string table indexes stored in structure list data to actual
+      // BlueSharedString instances
+      if (structureList.GetSize() === 0)
       {
-        const size = ((field.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-        for (let i = 0; i < structureList.GetSize(); ++i)
+        return;
+      }
+      const memberDef = ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
+      for (let m = 0; m < memberDef.length; ++m)
+      {
+        const field = memberDef[m];
+        const type = field.dataType & DT_TYPE_MASK;
+        if (type === DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
         {
-          let value = size > 1 ? new Array(size) : null; // alloc: a member of more than one string
-          for (let j = 0; j < size; ++j)
+          const size = ((field.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+          for (let i = 0; i < structureList.GetSize(); ++i)
           {
-            const stringIndex = this._data.getUint16(listData + structureSize * i + field.offset + COMPONENT_SIZE[type] * j, true);
-            if (stringIndex >= this._strings.length)
+            let value = size > 1 ? new Array(size) : null; // alloc: a member of more than one string
+            for (let j = 0; j < size; ++j)
             {
-              throw new IRootReaderException("Invalid string index");
+              const stringIndex = this._data.getUint16(listData + structureSize * i + field.offset + COMPONENT_SIZE[type] * j, true);
+              if (stringIndex >= this._strings.length)
+              {
+                throw new IRootReaderException("Invalid string index");
+              }
+              if (size > 1)
+              {
+                value[j] = this._strings[stringIndex];
+              }
+              else
+              {
+                value = this._strings[stringIndex];
+              }
             }
-            if (size > 1)
-            {
-              value[j] = this._strings[stringIndex];
-            }
-            else
-            {
-              value = this._strings[stringIndex];
-            }
+            const item = structureList.GetAt(i);
+            this._Store(field, field.index < 0 ? item : item[field.key], field.index < 0 ? field.key : field.index, value);
           }
-          const item = structureList.GetAt(i);
-          this._Store(field, field.index < 0 ? item : item[field.key], field.index < 0 ? field.key : field.index, value);
         }
       }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -964,37 +1034,47 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _ReadStructureList(structureList)
   {
-    const numItems = this._ReadValue__Int32();
-    structureList.Resize(numItems);
+    // BLUE_STATS_ZONE (BlackReader.cpp:576).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadStructureList");
 
-    const structureSize = this._ReadValue__UInt16();
-
-    if (structureList.GetStructureSize() !== structureSize &&
-      !EndsOnMember(structureList.GetStructureDefinition(), structureSize))
+    try
     {
-      throw new IRootReaderException("Structure is not compatible with data in file");
-    }
+      const numItems = this._ReadValue__Int32();
+      structureList.Resize(numItems);
 
-    const dataSize = numItems * structureSize;
-    const src = this._curData;
-    // Every item is of the list's one item class.
-    const fields = numItems === 0 ? [] : ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
-    for (let i = 0; i < numItems; ++i)
-    {
-      const dst = structureList.GetAt(i);
-      for (let m = 0; m < fields.length; ++m)
+      const structureSize = this._ReadValue__UInt16();
+
+      if (structureList.GetStructureSize() !== structureSize &&
+        !EndsOnMember(structureList.GetStructureDefinition(), structureSize))
       {
-        const field = fields[m];
-        if ((field.dataType & DT_TYPE_MASK) !== DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
+        throw new IRootReaderException("Structure is not compatible with data in file");
+      }
+
+      const dataSize = numItems * structureSize;
+      const src = this._curData;
+      // Every item is of the list's one item class.
+      const fields = numItems === 0 ? [] : ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
+      for (let i = 0; i < numItems; ++i)
+      {
+        const dst = structureList.GetAt(i);
+        for (let m = 0; m < fields.length; ++m)
         {
-          const value = ReadMember(this._data, src + i * structureSize + field.offset, field);
-          this._Store(field, field.index < 0 ? dst : dst[field.key], field.index < 0 ? field.key : field.index, value);
+          const field = fields[m];
+          if ((field.dataType & DT_TYPE_MASK) !== DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
+          {
+            const value = ReadMember(this._data, src + i * structureSize + field.offset, field);
+            this._Store(field, field.index < 0 ? dst : dst[field.key], field.index < 0 ? field.key : field.index, value);
+          }
         }
       }
-    }
-    this._curData += dataSize;
+      this._curData += dataSize;
 
-    this._PatchStringsInStructureList(structureList, src, structureSize);
+      this._PatchStringsInStructureList(structureList, src, structureSize);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1013,6 +1093,9 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _ReadBinaryBlock(cPersist, propertyName)
   {
+    // BLUE_STATS_ZONE (BlackReader.cpp:602).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadBinaryBlock");
+
     const size = this._ReadValue__Int32();
 
     const data = cPersist.AllocateReadBuffer(propertyName, size);
@@ -1022,6 +1105,7 @@ export class BlackReader extends IBlueObjectBuilder
     cPersist.SetBufferAndSize(propertyName, data, size);
 
     this._curData += size;
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1035,6 +1119,9 @@ export class BlackReader extends IBlueObjectBuilder
    */
   _ReadIRoot(obj)
   {
+    // BLUE_STATS_ZONE (BlackReader.cpp:619).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadIRoot");
+
     const dataSize = this._ReadValue__UInt32();
 
     const startPos = this._curData;
@@ -1052,6 +1139,7 @@ export class BlackReader extends IBlueObjectBuilder
         init.Initialize();
       }
     }
+    TelemetryZone.end(zone);
   }
 
   /**

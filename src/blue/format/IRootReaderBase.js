@@ -2,8 +2,7 @@
 // Source: blue/src/IRootReader.cpp:11-321 (the property handler table, HandleAttribute, the handlers, FindEntry)
 //
 // The base every reader shares: it finds a member's row, then hands the member to the handler for the row's type,
-// which reads the value through the format's Read* methods. No BLUE_STATS_ZONE is ported (:306): it times a zone
-// for Carbon's profiler, and JavaScript has none.
+// which reads the value through the format's Read* methods.
 import { IRoot } from "../exposure/IRoot.js";
 import { IList } from "../exposure/IList.js";
 import { IBlueStructureList } from "../exposure/IBlueStructureList.js";
@@ -20,6 +19,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { IBlueDict } from "../exposure/IBlueDict.js";
 import { IRootReaderException } from "./IRootReaderException.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { BlueStatistics } from "../services/BlueStatistics.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 
@@ -536,8 +537,13 @@ export class IRootReaderBase
    */
   _FindEntry(name, type, includeImposters = false)
   {
+    // BLUE_STATS_ZONE (IRootReader.cpp:306).
+    const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "IRootReaderBase::FindEntry");
+
     const mask = includeImposters ? ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER : ClassInfo.RowMask.BLUE;
-    return type.GetEntry(name, EDITFLAGS.PERSIST, mask);
+    const entry = type.GetEntry(name, EDITFLAGS.PERSIST, mask);
+    TelemetryZone.end(zone);
+    return entry;
   }
 
   /**
