@@ -2097,11 +2097,11 @@ export class CjsAvatarFactory
         data.body = this._ReadBody(definition, data, previous);
 
         for (const step of generic.buildOrder) getRegisteredConstructor(step.buildClass).update(data, step, doll);
-        CjsAvatarFactory._TakeOutUnnamed(data, doll);
+        const order = CjsAvatarFactory._TakeOutUnnamed(data, doll);
         doll.AddConsumers(data.consumers);
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
-        doll.EndUpdate(CjsAvatarFactory.commitUpdate, data, { rules, failures, options, archetype: this._GetArchetypePath(definition, data.sex.root), reads: record });
+        doll.EndUpdate(CjsAvatarFactory.commitUpdate, data, { rules, failures, options, archetype: this._GetArchetypePath(definition, data.sex.root), reads: record }, order);
     }
 
     /**
@@ -2144,9 +2144,9 @@ export class CjsAvatarFactory
     /**
      * What runs once an update's slots are in the doll (`CjsAvatarDoll.EndUpdate`, `CommitUpdate`): the slots no step
      * names any more are taken out (`_TakeOutUnnamed`), each build step's class's `commit` runs in the generic's
-     * `buildOrder` (the morph step bakes there), then the model's meshes are ordered as a
-     * build joins them, each step's slots in its class's order (`slotNames`, `CjsAvatarDoll.OrderMeshes`): the order of
-     * the steps is the model's draw order within the character. Then the layers are handed to the compositor once more
+     * `buildOrder` (the morph step bakes there). The update's meshes joined the model in build order, each step's slots
+     * in its class's order (`slotNames`, handed to `CjsAvatarDoll.EndUpdate`): the order of the steps is the model's
+     * draw order within the character. Then the layers are handed to the compositor once more
      * (`CjsAvatarBuildLayer.compose`): the slots the update ended left their consumer groups, so an output only they
      * sampled is released now, having been drawn until they were; every other output keeps its job.
      * @param {CjsAvatarDoll} doll The doll, its update in.
@@ -2155,9 +2155,8 @@ export class CjsAvatarFactory
      */
     static commitUpdate(doll, data)
     {
-        const names = CjsAvatarFactory._TakeOutUnnamed(data, doll);
+        CjsAvatarFactory._TakeOutUnnamed(data, doll);
         for (const step of data.generic.buildOrder) getRegisteredConstructor(step.buildClass).commit(data, step, doll);
-        if (doll.model !== null) doll.OrderMeshes(names);
 
         // The slots that left took their effects out of the consumer groups: an output nothing samples now is released.
         CjsAvatarBuildLayer.compose(data, doll);
@@ -2170,7 +2169,7 @@ export class CjsAvatarFactory
      * a superseded update set up. During an update a drawn slot goes when the update is in, and a pending one at once.
      * @param {CjsAvatarBuildData} data What the factory read for the update.
      * @param {CjsAvatarDoll} doll The doll.
-     * @returns {string[]} The steps' slot names, in build order (`CjsAvatarDoll.OrderMeshes`).
+     * @returns {string[]} The steps' slot names, in build order (`CjsAvatarDoll.EndUpdate`).
      */
     static _TakeOutUnnamed(data, doll)
     {

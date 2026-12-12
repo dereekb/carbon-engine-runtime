@@ -215,6 +215,9 @@ export class CjsAvatarDoll extends IRoot
      */
     _updateBuild = null;
 
+    /** @type {string[]} The slots' names in build order, by which the update's meshes join the model (`EndUpdate`). */
+    _updateOrder = [];
+
     /** @type {CjsAvatarDollMorphBake|null} The morph step, set by the avatar factory. */
     morphBake = null;
 
@@ -454,14 +457,16 @@ export class CjsAvatarDoll extends IRoot
      * @param {CjsAvatarDollCommit} commit What runs once the slots are in.
      * @param {*} data What it is handed.
      * @param {CjsAvatarDollBuild} build What the update was built from.
+     * @param {string[]} order The slots' names in build order, by which the update's meshes join the model.
      * @returns {void}
      */
-    EndUpdate(commit, data, build)
+    EndUpdate(commit, data, build, order)
     {
         this._updating = false;
         this._commit = commit;
         this._commitData = data;
         this._updateBuild = build;
+        this._updateOrder = order;
         if (!this.IsUpdatePending()) this.CommitUpdate();
     }
 
@@ -490,12 +495,14 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Puts an update in, in one step: each slot it takes out, and each drawn slot a pending one replaces, ends
-     * (`_EndSlot`); each pending slot becomes drawn, its meshes joining the model (`Tr2Model::AddMesh`,
-     * `Tr2Model.cpp:200-203`; it is good, `IsUpdateGood`, so it is joined); what it was built from becomes `build`; then what the update said runs (`EndUpdate`: the
-     * factory's commit, which takes out the slots it no longer names, bakes the morphs and orders the meshes). The caller resets the rig bindings of a model whose meshes changed
-     * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`), as `SetLOD` does for a model it
-     * swaps (cpp:795-805). In a debug mode the drawn areas are found again and bound to their flat textures at once
-     * (`_ApplyDebugMode`), so the frame that first draws the update draws it in debug colours. The update's areas that
+     * (`_EndSlot`); each pending slot becomes drawn, its meshes joining the model where a build joins them
+     * (`_JoinMeshes`; it is good, `IsUpdateGood`, so it is joined); what it was built from becomes `build`; then
+     * what the update said runs (`EndUpdate`: the factory's commit, which takes out the slots it no longer names and
+     * bakes the morphs). No drawn mesh leaves the model's list but one its slot's end takes out. The caller resets the
+     * rig bindings of a model whose meshes changed (`Tr2SkinnedObject::ResetAnimationBindings`,
+     * `Tr2SkinnedObject.cpp:475-481`), as `SetLOD` does for a model it swaps (cpp:795-805). In a debug mode the drawn
+     * areas are found again and bound to their flat textures at once (`_ApplyDebugMode`), so the frame that first draws
+     * the update draws it in debug colours. The update's areas that
      * sample a composed output as sRGB take its copy (`CjsAvatarDollPublisher.CommitUpdate`), which is of the output's
      * current revision: the update waits for it (`IsComposed`).
      * @returns {boolean} Whether the model gained or lost a mesh.
@@ -518,13 +525,7 @@ export class CjsAvatarDoll extends IRoot
         {
             const old = CjsAvatarDoll.putNamed(this._slots, slot);
             slot.joined = true;
-            for (const item of slot.built)
-            {
-                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-                if (mesh === null) continue;
-                this.model.AddMesh(mesh);
-                changed = true;
-            }
+            if (this._JoinMeshes(slot)) changed = true;
             if (old !== null && old !== slot) replaced.push(old);
         }
         this._pending.length = 0;
@@ -539,6 +540,7 @@ export class CjsAvatarDoll extends IRoot
         this._commit = null;
         this._commitData = null;
         this._updateBuild = null;
+        this._updateOrder = [];
         if (commit !== null) commit(this, data);
 
         this._publisher.CommitUpdate();
@@ -549,41 +551,47 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * Orders the model's meshes as a build of the doll would join them: the meshes of the named slots that are joined
-     * (`CjsAvatarDollSlot.joined`), in the names' order and each slot's own, then any other mesh, as it was. Called once
-     * an update is in (`CommitUpdate`), so a part built again draws where a new build would draw it.
+     * Joins a pending slot's meshes to the model where a build joins them: each one inserted, in the slot's own
+     * order, after the meshes of every drawn slot before it in build order (`EndUpdate`'s order); a slot the order
+     * does not name joins at the end. A mesh of a slot the update replaces stays until that slot ends (`_EndSlot`),
+     * and no other drawn mesh moves.
      *
-     * The order decides how a character's transparent areas draw: the skinned object commits one batch per area in mesh
-     * order, all at its own depth (`Tr2IntSkinnedObject.cpp:204-217`, `:230-309`); the interior scene sorts them
-     * stably by depth (`Tr2InteriorRenderBatch.h:38-65`) and reverses each run of one depth
-     * (`Tr2InteriorScene.cpp:610-631`). Carbon's model only adds meshes (`Tr2Model.h:35-49`); an update here keeps the
-     * model, so it puts the meshes back in build order.
-     * @param {string[]} names The slots' names, in build order.
-     * @returns {void}
+     * Ours: an in-place edit keeps the model, so it must keep build order, as Carbon's model only appends
+     * (`Tr2Model.cpp:200-203`) and draws a character's transparent areas in reverse commit order: the skinned object
+     * commits one batch per area in mesh order, all at its own depth (`Tr2IntSkinnedObject.cpp:204-217`, `:230-309`);
+     * the interior scene sorts them stably by depth (`Tr2InteriorRenderBatch.h:38-65`) and reverses each run of one
+     * depth (`Tr2InteriorScene.cpp:610-631`).
+     * @param {CjsAvatarDollSlot} slot The slot, now drawn.
+     * @returns {boolean} Whether it joined a mesh.
      */
-    OrderMeshes(names)
+    _JoinMeshes(slot)
     {
-        const model = this.model, meshes = [];
-        for (const name of names)
+        const order = this._updateOrder, rank = order.indexOf(slot.name), owner = new Map();
+        for (const drawn of this._slots)
         {
-            const slot = CjsAvatarDoll.findNamed(this._slots, name);
-            if (slot === null || !slot.joined) continue;
-            for (const item of slot.built)
-            {
-                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-                if (mesh !== null) meshes.push(mesh);
-            }
+            if (drawn === slot || !drawn.joined) continue;
+            const place = order.indexOf(drawn.name);
+            for (const item of drawn.built) owner.set(item, place);
         }
-        const current = Array.from(model.meshes);
-        for (const mesh of current) if (!meshes.includes(mesh)) meshes.push(mesh);
 
-        let same = meshes.length === current.length;
-        for (let i = 0; same && i < meshes.length; i++) same = meshes[i] === current[i];
-        if (same) return;
+        // After the last mesh of a slot before this one in build order.
+        const meshes = this.model.meshes;
+        let index = rank === -1 ? meshes.length : 0;
+        for (let i = 0; rank !== -1 && i < meshes.length; i++)
+        {
+            const place = owner.get(meshes[i]);
+            if (place !== undefined && place !== -1 && place < rank) index = i + 1;
+        }
 
-        // `Remove(-1)` empties the list (`BlueList.Remove`); the model's own door then joins each in order.
-        model.meshes.Remove(-1);
-        for (const mesh of meshes) model.AddMesh(mesh);
+        let joined = false;
+        for (const item of slot.built)
+        {
+            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
+            if (mesh === null) continue;
+            meshes.Insert(index++, mesh);
+            joined = true;
+        }
+        return joined;
     }
 
     /**

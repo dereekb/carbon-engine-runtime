@@ -81,8 +81,8 @@ export class CjsAvatarBuildBeard
 
     /**
      * The slots the step holds once an update is in, in the order a build joins their meshes: its part types the rules
-     * wear, in order. A slot no step names is taken out (`CjsAvatarFactory._TakeOutUnnamed`); the meshes are ordered by
-     * these (`CjsAvatarDoll.OrderMeshes`).
+     * wear, in order. A slot no step names is taken out (`CjsAvatarFactory._TakeOutUnnamed`); an update's meshes join
+     * the model in this order (`CjsAvatarDoll.EndUpdate`).
      * @param {CjsAvatarBuildData} data What the factory read: the rules.
      * @param {CjsAvatarDataBuildStep} step The step: its part types.
      * @param {CjsAvatarDoll} doll The doll.

@@ -126,7 +126,7 @@ export class CjsAvatarBuildBody
     }
 
     /**
-     * The body's slots once an update is in, in the order a build joins their meshes (`CjsAvatarDoll.OrderMeshes`): each
+     * The body's slots once an update is in, in the order a build joins their meshes (`CjsAvatarDoll.EndUpdate`): each
      * carrier's, the generic head's, the brow carrier's (another foundation's is another path, so the old one is named no
      * more and goes, `CjsAvatarFactory._TakeOutUnnamed`), then the archetype's.
      * @param {CjsAvatarBuildData} data What the factory read: the body.
