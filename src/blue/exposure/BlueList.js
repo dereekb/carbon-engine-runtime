@@ -17,7 +17,7 @@ import { exposure as be } from "#be";
  * `copyWithin`, throws. `Sort` is Carbon's, and stays silent.
  *
  * A typed object list with Carbon's explicit single-observer mutation methods.
- * Adapted: constructor configuration replaces C++ template parameters; Array
+ * Adapted: the row of the member that holds the list replaces C++ template parameters; Array
  * storage replaces the native vector and pointer/reference-count machinery.
  * `push`, `pop`, `shift`, `unshift` and `splice` notify as Carbon's Append, Insert and
  * Remove do, but do not check the item type: a wrong item stays in the list rather than
@@ -26,8 +26,9 @@ import { exposure as be } from "#be";
  * (BlueListUtil.h:206-210); code that needs that asks for it deliberately, with
  * `Array.prototype.push.call(list, item)`, and keeps the non-null, correctly typed item
  * invariant itself. This template is not registered as a concrete native List or an
- * automatically constructible specialization. Callers must supply the element type and
- * copy destination.
+ * automatically constructible specialization. A list takes its item type, class name and
+ * flags from the member that holds it; a subclass that no member holds declares its
+ * template's item type as a field, as Carbon's `SliceList` (`BlueList<IRoot>`) does.
  *
  * @adapted Carbon's list holds its items in a separate array. The JavaScript list extends Array so that indexed
  *   access uses the list itself.
@@ -40,13 +41,13 @@ export class BlueList extends Array
   /** Carbon's template name; never Function.name. */
   static className = "BlueList";
 
-  /** Element-interface constructor items must expose: the row's item type (_GetRow), or the constructor's. */
+  /** Element-interface constructor items must expose: the row's item type (_GetRow), or a subclass's template type. */
   _itemType = null;
 
-  /** Native element CLSID, or null: from the row's item type (_GetRow), or the constructor's. */
+  /** Native element CLSID, or null: from the row's item type (_GetRow), or a subclass's. */
   _className = null;
 
-  /** ListInfo listOps flag word: the row's (_GetRow), or the constructor's. */
+  /** ListInfo listOps flag word: the row's (_GetRow), or 0. */
   _listOps = 0;
 
   /** The single IListNotify observer, or null (SetNotify). */
@@ -62,25 +63,12 @@ export class BlueList extends Array
   _row = null;
 
   /**
-   * Creates an empty list. A list a member holds takes its facts from the member's row (_GetRow), so it needs no
-   * arguments; the arguments serve a list no member holds.
-   * Adapted: className explicitly supplies the optional native element CLSID;
-   * it is not inferred from interface registration. listOps is metadata only.
-   * @param {?Function} [ItemType=null] Constructor identity required by QueryInterface.
-   * @param {{className?: string|null, listOps?: number}} [options={}] Template facts.
+   * Creates an empty list. Carbon's list takes its owner and ignores it (BlueListUtil.h:463-466); its facts come
+   * from the row of the member that holds it (_GetRow).
    */
-  constructor(ItemType = null, { className = null, listOps = 0 } = {})
+  constructor()
   {
     super();
-    if (ItemType !== null && (typeof ItemType !== "function" || !ItemType.prototype))
-      throw new TypeError("BlueList requires an element-interface constructor.");
-    if (className !== null && (typeof className !== "string" || !className.trim()))
-      throw new TypeError("BlueList className must be a non-empty string or null.");
-    if (!Number.isInteger(listOps) || listOps < -0x80000000 || listOps > 0xffffffff)
-      throw new TypeError("BlueList listOps must be a 32-bit flag word.");
-    this._itemType = ItemType;
-    this._className = className;
-    this._listOps = listOps;
   }
 
   /**

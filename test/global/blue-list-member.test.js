@@ -31,10 +31,10 @@ const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained,
   export class ListMemberOwner extends IRoot
   {
     @type.list("ListMemberLeaf", LIST_NOREMOVE | LIST_NOSWAP)
-    items = new BlueList(ListMemberLeaf, { className: "ListMemberLeaf" });
+    items = new BlueList();
 
     @type.list("ListMemberLeaf")
-    _hidden = new BlueList(ListMemberLeaf, { className: "ListMemberLeaf" });
+    _hidden = new BlueList();
 
     @type.list("ListMemberLeaf")
     plain = [];
@@ -60,7 +60,7 @@ const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained,
     leaves = new BlueList();
 
     @type.list("IListMemberShape")
-    shapes = new BlueList(ListMemberLeaf, { className: "Other", listOps: LIST_NOSWAP });
+    shapes = new BlueList();
   }
 `);
 
@@ -137,7 +137,7 @@ test("a bare list a member holds takes its item type, class name and flags from 
   assert.equal(info.listOps, LIST_NOREMOVE);
 });
 
-test("the row's facts replace the constructor's, and an interface item type gives no class name", () =>
+test("an interface item type gives no class name", () =>
 {
   const list = new ListMemberBare().shapes;
   const info = {};

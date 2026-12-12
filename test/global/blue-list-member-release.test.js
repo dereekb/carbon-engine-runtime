@@ -35,10 +35,10 @@ const { ReleaseLeaf, ReleaseOwner } = await load(`
   export class ReleaseOwner extends ICjsGraphRoot
   {
     @type.list("IRoot")
-    items = new BlueList(IRoot);
+    items = new BlueList();
 
     @type.list("IRoot")
-    roots = new BlueList(IRoot);
+    roots = new BlueList();
   }
 `);
 

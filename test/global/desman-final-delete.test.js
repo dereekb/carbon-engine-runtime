@@ -120,7 +120,7 @@ test("ending a BlueList preserves its release targets before the native clear", 
 class DerivedList extends BlueList
 {
   added = null;
-  constructor() { super(IRoot); }
+  _itemType = IRoot;
   _Destructor() { this.Append(this.added); }
 }
 be.define({ name: "DesManDerivedList", inherit: [BlueList] })(DerivedList);

@@ -27,7 +27,8 @@ be.define({ name: "UpdaterRegressionNode", members: [
 
 class NodeList extends BlueList
 {
-  constructor() { super(Node, { className: "UpdaterRegressionNode" }); }
+  _itemType = Node;
+  _className = "UpdaterRegressionNode";
 }
 meta.define(NodeList, { name: "UpdaterRegressionNodeList", interfaces: [IList, ICopierCustomAssignment] });
 

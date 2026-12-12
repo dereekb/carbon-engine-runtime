@@ -21,15 +21,8 @@ export class SliceList extends BlueList
    */
   info = { iid: null, clsid: null, listOps: 0, notify: null };
 
-  /**
-   * Makes an empty `BlueList<IRoot>`, which admits any Blue object.
-   *
-   * @implemented
-   */
-  constructor()
-  {
-    super(IRoot);
-  }
+  /** The template's item type: `class SliceList : public BlueList<IRoot>` (BluePyWrap.cpp:1186), which admits any Blue object. */
+  _itemType = IRoot;
 
   /**
    * `GetInfo` (BluePyWrap.cpp:1194-1199): the info it was made with.
