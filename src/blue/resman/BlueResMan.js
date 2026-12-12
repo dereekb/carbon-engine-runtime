@@ -334,8 +334,11 @@ export class BlueResMan extends IBlueResMan
    * Background-queue concurrency, the configuration input for Carbon's
    * `SetLoadingThreadCount` (BlueResMan.cpp:521-529), which sets it. The setting `resManMaxConcurrentLoads`;
    * `Update` applies a change through `SetLoadingThreadCount`.
+   *
+   * Ours: 6 by default, as a browser opens at most six HTTP/1.1 connections to one host, so more loads only queue
+   * in the browser.
    */
-  maxConcurrentLoads = 8;
+  maxConcurrentLoads = 6;
 
   /**
    * Ours: the count `SetLoadingThreadCount` last gave the background queue, which `Update` compares
