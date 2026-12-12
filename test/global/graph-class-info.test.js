@@ -1,13 +1,13 @@
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { VARTYPE } from "../../src/global/blueexposure/graphTraits.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { blue } from "../../src/blue/index.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { VARTYPE } from "../../npm/dist/global/blueexposure/graphTraits.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 /** Carbon's rows and ours: the rows these classes declare are ours (`meta.ATTR`). */
 const ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
@@ -30,7 +30,8 @@ test("graph cast compiles secondary bases on use", () =>
   const info = ClassInfo.getData(Child);
   const child = new Child();
   assert.equal(BeClasses.DynamicCast(child, First), child);
-  assert.equal(info.lifetime, null);
+  // A define writes the lifetime (ClassInfoCompile.registerLifetime): the JavaScript parent only, apart from the cast's bases.
+  assert.deepEqual(info.lifetime, { name: "CastDiscoveredChild", bases: [ Intermediate ], destructor: null });
   assert.deepEqual(info.compiled.bases, [ Intermediate, Parent, First ]);
   // The cast reads bases; the interface table is the class's own (BlueClasses.cpp:376-400), and a name-only define has none.
   assert.equal(info.compiled.interfaces.has("CastInheritedInterface"), false);
@@ -74,7 +75,7 @@ test("type closures are independent of values and lifetime, and distinguish base
   // EXPOSURE_BEGIN_IMP puts IRoot and the class first (BlueExposureMacrosPython.h:31-42).
   assert.deepEqual([ ...info.compiled.interfaces ], [ "IRoot", "GraphTypeDerived", "GraphMapped" ]);
   assert.equal(info.compiled.bases.includes(Mapped), false);
-  assert.equal(info.lifetime, null);
+  assert.deepEqual(info.lifetime, { name: "GraphTypeDerived", bases: [ Root, Secondary ], destructor: null });
   assert.deepEqual(info.GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS), []);
 });
 
