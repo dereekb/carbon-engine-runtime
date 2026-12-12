@@ -23,6 +23,10 @@ const NO_FORCES = [];
 /** A steering-group behaviour that clones, aims, and starts or stops a firing effect on each drone as it arrives at and departs from its target. */
 @be.define({
   name: "PlayFX",
+  // Clones of firingEffect, one per agent, held by this list alone (PlayFX.cpp:290-293).
+  boundaries: [
+    "generatedFiringEffects"
+  ],
   // PlayFX.h:28-31: the C++ base list, in Carbon's order.
   inherit: [ IBehavior, IListNotify, EveEntity ],
   // PlayFX_Blue.cpp:12-24, in Carbon's order.
