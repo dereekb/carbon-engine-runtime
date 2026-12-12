@@ -345,7 +345,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   /**
    * Carbon INotify hook delegates to Tr2SkinnedObject and accepts all changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

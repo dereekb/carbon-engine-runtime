@@ -167,7 +167,6 @@ export class Tr2SkinnedModel extends Tr2Model
   /**
    * Carbon OnModified (Tr2SkinnedModel.cpp:226-238): a new geometry path or skeleton name re-initialises.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

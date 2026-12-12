@@ -420,7 +420,6 @@ export class Tr2InteriorLightSource extends INotify
    * coneAlphaOuter or coneDirection rebuilds the world bounding box. Carbon's
    * two branches run the same rebuild.
    *
-   * @implemented
    * @param {string|null} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon

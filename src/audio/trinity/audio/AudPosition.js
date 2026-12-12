@@ -55,7 +55,6 @@ export class AudPosition extends IBluePlacementObserver
    *
    * Matches AudPosition::OnModified (audio/src/AudPosition.cpp:21-24).
    *
-   * @implemented
    * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.

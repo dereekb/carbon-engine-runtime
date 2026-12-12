@@ -521,7 +521,6 @@ export class Tr2SkinnedObject extends IRoot
   /**
    * Carbon INotify hook: retains active model changes in the selected proxy.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
