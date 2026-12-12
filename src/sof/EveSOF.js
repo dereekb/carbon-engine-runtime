@@ -26,6 +26,8 @@ import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
 import { blue } from "#blue";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
+import { TelemetryZone } from "../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../global/statistics/trinityTelemetryCategory.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { CjsSofLibraryBuilder } from "./CjsSofLibraryBuilder.js";
@@ -1745,47 +1747,55 @@ export class EveSOF extends IRoot
 
   FillMeshAreaVector(target, batchType, dna, hullIndex, meshIndexOffset, document)
   {
-    // A missing source vector cannot occur in Carbon (hull area vectors always
-    // exist for a valid hull index); treat it as empty rather than diagnosing.
-    const source = dna.GetHullMeshAreas(batchType, hullIndex);
-    if (!source) return { count: 0, areas: [] };
-    const pending = [];
-    for (const area of source)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::FillMeshAreaVector");
+    try
     {
-      const shaderData = dna.GetGenericAreaShaderData(area.shader);
-      if (!shaderData)
+      // A missing source vector cannot occur in Carbon (hull area vectors always
+      // exist for a valid hull index); treat it as empty rather than diagnosing.
+      const source = dna.GetHullMeshAreas(batchType, hullIndex);
+      if (!source) return { count: 0, areas: [] };
+      const pending = [];
+      for (const area of source)
       {
-        // Carbon logs and returns zero for this source, keeping the areas it
-        // already appended and continuing with the remaining batches and
-        // hulls (EveSOF.cpp:790-795); the build itself never aborts.
-        this._buildDiagnostics.push({
-          code: "missing-generic-shader",
+        const shaderData = dna.GetGenericAreaShaderData(area.shader);
+        if (!shaderData)
+        {
+          // Carbon logs and returns zero for this source, keeping the areas it
+          // already appended and continuing with the remaining batches and
+          // hulls (EveSOF.cpp:790-795); the build itself never aborts.
+          this._buildDiagnostics.push({
+            code: "missing-generic-shader",
+            batchType,
+            hullIndex,
+            shader: String(area.shader ?? ""),
+            area: String(area.name ?? "")
+          });
+          target.push(...pending.map(item => item.ref));
+          return { count: 0, areas: pending };
+        }
+        const built = buildMeshArea(
+          document,
+          dna,
+          area,
+          shaderData,
           batchType,
-          hullIndex,
-          shader: String(area.shader ?? ""),
-          area: String(area.name ?? "")
-        });
-        target.push(...pending.map(item => item.ref));
-        return { count: 0, areas: pending };
+          meshIndexOffset,
+          path => dna.ModifyTextureResPath(
+            path,
+            this._GetResourceExists(),
+            this.allowFileCaching ? this._existingFilesCache : null,
+          ),
+          this.alphaCutoutShadowsEnabled,
+        );
+        pending.push(built);
       }
-      const built = buildMeshArea(
-        document,
-        dna,
-        area,
-        shaderData,
-        batchType,
-        meshIndexOffset,
-        path => dna.ModifyTextureResPath(
-          path,
-          this._GetResourceExists(),
-          this.allowFileCaching ? this._existingFilesCache : null,
-        ),
-        this.alphaCutoutShadowsEnabled,
-      );
-      pending.push(built);
+      target.push(...pending.map(item => item.ref));
+      return { count: source.length, areas: pending };
     }
-    target.push(...pending.map(item => item.ref));
-    return { count: source.length, areas: pending };
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -1877,6 +1887,7 @@ export class EveSOF extends IRoot
 
   SetupDecalSets(document, rootFields, dna)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupDecalSets");
     const hullOffset = [0, 0, 0];
     const combinedGeometryPath = dna.GetHullGeometryResPath().toLowerCase();
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
@@ -1975,6 +1986,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -2092,84 +2104,92 @@ export class EveSOF extends IRoot
 
   SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
   {
-    const emitterTargetsById = new Map();
-    for (const child of dna.GetHullChildren())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupChildrenAndAnimations");
+    try
     {
-      if (((Number(child.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;
-      const factionChild = dna.GetFactionChildData(child.groupIndex);
-      if (factionChild && !factionChild.isVisible) continue;
-      const descriptor = this._resolveChildResource(child.redFilePath, child, false);
-      // Carbon returns from SetupChildrenAndAnimations on a wrong-type child,
-      // skipping the remaining children AND the animation pass (EveSOF.cpp:
-      // 2069); an unresolvable resource only skips the one child (2008).
-      if (descriptor === WRONG_TYPE_CHILD) return;
-      if (!descriptor) continue;
-      for (const offset of offsets)
+      const emitterTargetsById = new Map();
+      for (const child of dna.GetHullChildren())
       {
-        const animationId = Number(child.id ?? -1);
-        const ref = this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
-        if (animationId !== -1)
+        if (((Number(child.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;
+        const factionChild = dna.GetFactionChildData(child.groupIndex);
+        if (factionChild && !factionChild.isVisible) continue;
+        const descriptor = this._resolveChildResource(child.redFilePath, child, false);
+        // Carbon returns from SetupChildrenAndAnimations on a wrong-type child,
+        // skipping the remaining children AND the animation pass (EveSOF.cpp:
+        // 2069); an unresolvable resource only skips the one child (2008).
+        if (descriptor === WRONG_TYPE_CHILD) return;
+        if (!descriptor) continue;
+        for (const offset of offsets)
         {
-          if (!emitterTargetsById.has(animationId)) emitterTargetsById.set(animationId, []);
-          // Carbon keeps transform and space-object-child targets in separate typed
-          // lists and calls the matching overload for each (EveSOF.cpp:2095, :2100).
-          const emitterRefs = descriptor.target === "children"
-            ? RecursiveBindParticleEmitters_EveTransform(document, ref)
-            : RecursiveBindParticleEmitters_EveSpaceObjectChild(document, ref);
-          emitterTargetsById.get(animationId).push(...emitterRefs);
+          const animationId = Number(child.id ?? -1);
+          const ref = this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
+          if (animationId !== -1)
+          {
+            if (!emitterTargetsById.has(animationId)) emitterTargetsById.set(animationId, []);
+            // Carbon keeps transform and space-object-child targets in separate typed
+            // lists and calls the matching overload for each (EveSOF.cpp:2095, :2100).
+            const emitterRefs = descriptor.target === "children"
+              ? RecursiveBindParticleEmitters_EveTransform(document, ref)
+              : RecursiveBindParticleEmitters_EveSpaceObjectChild(document, ref);
+            emitterTargetsById.get(animationId).push(...emitterRefs);
+          }
         }
       }
-    }
 
-    for (const animation of dna.GetHullAnimations())
-    {
-      const curves = [];
-      const bindings = [];
-      if (Number(animation.id) !== -1 && Number(animation.startRate) !== -1)
+      for (const animation of dna.GetHullAnimations())
       {
-        const scalar = document.AddNode("Tr2CurveScalar", {
-          keys: [
-            scalarKey(0, animation.startRate),
-            scalarKey(1, animation.endRate)
-          ]
-        });
-        for (const emitter of emitterTargetsById.get(Number(animation.id)) ?? [])
+        const curves = [];
+        const bindings = [];
+        if (Number(animation.id) !== -1 && Number(animation.startRate) !== -1)
         {
+          const scalar = document.AddNode("Tr2CurveScalar", {
+            keys: [
+              scalarKey(0, animation.startRate),
+              scalarKey(1, animation.endRate)
+            ]
+          });
+          for (const emitter of emitterTargetsById.get(Number(animation.id)) ?? [])
+          {
+            bindings.push(document.AddNode("TriValueBinding", {
+              sourceAttribute: "currentValue",
+              sourceObject: scalar,
+              destinationAttribute: "rate",
+              destinationObject: emitter
+            }));
+          }
+          curves.push(scalar);
+        }
+        if (Number(animation.startRotationTime) !== -1)
+        {
+          const curve = document.AddNode("Tr2CurveQuaternion", {
+            keys: [
+              quaternionKey(animation.startRotationTime, animation.startRotationValue),
+              quaternionKey(animation.endRotationTime, animation.endRotationValue)
+            ]
+          });
+          curves.push(curve);
+          if (!objectFields.modelRotationCurve)
+          {
+            objectFields.modelRotationCurve = document.AddNode("Tr2RotationAdapter", {});
+          }
           bindings.push(document.AddNode("TriValueBinding", {
             sourceAttribute: "currentValue",
-            sourceObject: scalar,
-            destinationAttribute: "rate",
-            destinationObject: emitter
+            sourceObject: curve,
+            destinationAttribute: "value",
+            destinationObject: objectFields.modelRotationCurve
           }));
         }
-        curves.push(scalar);
-      }
-      if (Number(animation.startRotationTime) !== -1)
-      {
-        const curve = document.AddNode("Tr2CurveQuaternion", {
-          keys: [
-            quaternionKey(animation.startRotationTime, animation.startRotationValue),
-            quaternionKey(animation.endRotationTime, animation.endRotationValue)
-          ]
-        });
-        curves.push(curve);
-        if (!objectFields.modelRotationCurve)
-        {
-          objectFields.modelRotationCurve = document.AddNode("Tr2RotationAdapter", {});
-        }
-        bindings.push(document.AddNode("TriValueBinding", {
-          sourceAttribute: "currentValue",
-          sourceObject: curve,
-          destinationAttribute: "value",
-          destinationObject: objectFields.modelRotationCurve
+        objectFields.curveSets.push(document.AddNode("TriCurveSet", {
+          name: String(animation.name ?? ""),
+          curves,
+          bindings
         }));
+        // Carbon also leaves authored translation animation as a TODO.
       }
-      objectFields.curveSets.push(document.AddNode("TriCurveSet", {
-        name: String(animation.name ?? ""),
-        curves,
-        bindings
-      }));
-      // Carbon also leaves authored translation animation as a TODO.
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -2185,22 +2205,30 @@ export class EveSOF extends IRoot
 
   SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
   {
-    for (const childSet of dna.GetHullChildSets())
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupEffectChildren");
+    try
     {
-      if (!dna.IsInVisibilityData(childSet.visibilityGroup)) continue;
-      for (const child of childSet.items)
+      for (const childSet of dna.GetHullChildSets())
       {
-        if (((Number(child.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;
-        const descriptor = this._resolveChildResource(child.redFilePath, child, true);
-        // Carbon returns from SetupEffectChildren entirely on a wrong-type
-        // child, skipping the remaining child sets (EveSOF.cpp:2229).
-        if (descriptor === WRONG_TYPE_CHILD) return;
-        if (!descriptor) continue;
-        for (const offset of offsets)
+        if (!dna.IsInVisibilityData(childSet.visibilityGroup)) continue;
+        for (const child of childSet.items)
         {
-          this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
+          if (((Number(child.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;
+          const descriptor = this._resolveChildResource(child.redFilePath, child, true);
+          // Carbon returns from SetupEffectChildren entirely on a wrong-type
+          // child, skipping the remaining child sets (EveSOF.cpp:2229).
+          if (descriptor === WRONG_TYPE_CHILD) return;
+          if (!descriptor) continue;
+          for (const offset of offsets)
+          {
+            this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
+          }
         }
       }
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
     }
   }
 
@@ -2421,6 +2449,7 @@ export class EveSOF extends IRoot
 
   SetupModelCurves(document, rootFields, dna)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupModelCurves");
     const rotationPath = dna.GetModelRotationCurvePath();
     if (rotationPath)
     {
@@ -2433,6 +2462,7 @@ export class EveSOF extends IRoot
       const descriptor = this._resolveObjectResource(translationPath, "modelTranslationCurve");
       if (descriptor) rootFields.modelTranslationCurve = this._addObjectResource(document, descriptor);
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -2572,237 +2602,245 @@ export class EveSOF extends IRoot
 
   SetupLayout(document, rootFields, dna, options = {}, targetFields = null, buildContext = {})
   {
-    const plan = planSofLayouts(dna, options ?? {});
-    if (plan.placements.length === 0) return plan;
-
-    const layoutFields = targetFields ?? {
-      name: "layouts",
-      objects: [],
-      curveSets: [],
-      attachments: [],
-      observers: [],
-      lights: [],
-      controllers: [],
-      alwaysOn: true,
-      origin: 1
-    };
-    const batches = groupLayoutPlacements(plan.placements);
-    const shared = findSharedInstancedMeshes(document, rootFields);
-    let sharedRef = shared?.ref ?? null;
-    let sharedMeshes = shared?.meshes ?? null;
-    const hasPartTag = Object.hasOwn(buildContext, "partTag");
-    const fixedPartTag = hasPartTag ? normalizePartTag(buildContext.partTag) : 0;
-
-    for (const occurrences of batches)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLayout");
+    try
     {
-      const first = occurrences[0];
-      const extensionDna = this._CreateDna(first.dna);
-      if (!extensionDna) continue;
-      if (first.isInstanced) extensionDna.DisableAnimation();
-      const transforms = occurrences.map(value => arrayValue(value.transform, identityMatrix()));
-      updateLayoutBounds(rootFields, extensionDna, occurrences);
-      const needsPlacementContainer = extensionDna.IsHullAnimated()
-        || extensionDna.GetHullControllers().length !== 0;
-      const placementFields = needsPlacementContainer
-        ? occurrences.map(() => createLayoutContainerFields(first.name))
-        : [];
-      const placementAnimationOwners = needsPlacementContainer
-        ? occurrences.map(() => null)
-        : [];
+      const plan = planSofLayouts(dna, options ?? {});
+      if (plan.placements.length === 0) return plan;
 
-      if (first.isInstanced && first.isShared)
+      const layoutFields = targetFields ?? {
+        name: "layouts",
+        objects: [],
+        curveSets: [],
+        attachments: [],
+        observers: [],
+        lights: [],
+        controllers: [],
+        alwaysOn: true,
+        origin: 1
+      };
+      const batches = groupLayoutPlacements(plan.placements);
+      const shared = findSharedInstancedMeshes(document, rootFields);
+      let sharedRef = shared?.ref ?? null;
+      let sharedMeshes = shared?.meshes ?? null;
+      const hasPartTag = Object.hasOwn(buildContext, "partTag");
+      const fixedPartTag = hasPartTag ? normalizePartTag(buildContext.partTag) : 0;
+
+      for (const occurrences of batches)
       {
-        const areas = this.CreateSharedLayoutAreas(document, extensionDna);
-        if (areas.length !== 0)
+        const first = occurrences[0];
+        const extensionDna = this._CreateDna(first.dna);
+        if (!extensionDna) continue;
+        if (first.isInstanced) extensionDna.DisableAnimation();
+        const transforms = occurrences.map(value => arrayValue(value.transform, identityMatrix()));
+        updateLayoutBounds(rootFields, extensionDna, occurrences);
+        const needsPlacementContainer = extensionDna.IsHullAnimated()
+          || extensionDna.GetHullControllers().length !== 0;
+        const placementFields = needsPlacementContainer
+          ? occurrences.map(() => createLayoutContainerFields(first.name))
+          : [];
+        const placementAnimationOwners = needsPlacementContainer
+          ? occurrences.map(() => null)
+          : [];
+
+        if (first.isInstanced && first.isShared)
         {
-          if (!sharedRef)
+          const areas = this.CreateSharedLayoutAreas(document, extensionDna);
+          if (areas.length !== 0)
           {
-            sharedMeshes = [];
-            sharedRef = document.AddNode("EveChildInstancedMeshes", {
-              name: "SharedInstancedMeshes",
-              meshes: sharedMeshes
-            });
-            rootFields.effectChildren.push(sharedRef);
-          }
-          // Carbon AddMesh (EveChildInstancedMeshes.cpp:463, 559-565), as above.
-          const pickingMeshIndex = sharedMeshes.length;
-          const instances = transforms.map((transform, sphereIndex) => document.AddNode(
-            "EveInstancedMeshManager::StaticPerInstanceData",
+            if (!sharedRef)
             {
-              transform,
-              sphereIndex,
-              mirrored: mat4.determinant(transform) < 0,
-              pickingMeshIndex,
-              pickingInstanceIndex: sphereIndex
+              sharedMeshes = [];
+              sharedRef = document.AddNode("EveChildInstancedMeshes", {
+                name: "SharedInstancedMeshes",
+                meshes: sharedMeshes
+              });
+              rootFields.effectChildren.push(sharedRef);
             }
-          ));
-          sharedMeshes.push(document.AddNode("EveChildInstancedMeshes::Mesh", {
-            geometryPath: extensionDna.GetHullGeometryResPath(),
-            castsShadow: extensionDna.CastShadow(),
-            reflectionMode: extensionDna.GetReflectionMode(),
-            meshIndex: 0,
-            areas,
-            instances,
-            ...(hasPartTag ? { partTags: transforms.map(() => fixedPartTag) } : {}),
-            sofHullName: this.editorMode ? dna.GetHullNames()[0] : "",
-            sofLocatorSetName: this.editorMode ? first.locatorSetName : "",
-            display: true
-          }));
+            // Carbon AddMesh (EveChildInstancedMeshes.cpp:463, 559-565), as above.
+            const pickingMeshIndex = sharedMeshes.length;
+            const instances = transforms.map((transform, sphereIndex) => document.AddNode(
+              "EveInstancedMeshManager::StaticPerInstanceData",
+              {
+                transform,
+                sphereIndex,
+                mirrored: mat4.determinant(transform) < 0,
+                pickingMeshIndex,
+                pickingInstanceIndex: sphereIndex
+              }
+            ));
+            sharedMeshes.push(document.AddNode("EveChildInstancedMeshes::Mesh", {
+              geometryPath: extensionDna.GetHullGeometryResPath(),
+              castsShadow: extensionDna.CastShadow(),
+              reflectionMode: extensionDna.GetReflectionMode(),
+              meshIndex: 0,
+              areas,
+              instances,
+              ...(hasPartTag ? { partTags: transforms.map(() => fixedPartTag) } : {}),
+              sofHullName: this.editorMode ? dna.GetHullNames()[0] : "",
+              sofLocatorSetName: this.editorMode ? first.locatorSetName : "",
+              display: true
+            }));
+          }
         }
-      }
-      else if (first.isInstanced)
-      {
-        const instances = occurrences.map(value => packInstanceMatrix(value.transform, value.locator?.boneIndex));
-        const built = this.CreateLayoutInstancedMesh(document, extensionDna, instances);
-        if (built)
+        else if (first.isInstanced)
         {
-          const childFields = {
-            name: "Instanced Hull",
-            ...(hasPartTag ? { partTag: fixedPartTag } : {}),
-            mesh: built.ref,
-            castShadow: extensionDna.CastShadow(),
-            reflectionMode: extensionDna.GetReflectionMode(),
-            minScreenSize: MIN_MESH_SCREEN_SIZE,
-            decals: [],
-            attachments: [],
-            lights: []
-          };
-          this.SetupDecalSets(document, childFields, extensionDna);
-          addChildMeshShaderOption(
-            document,
-            childFields,
-            "SPACE_OBJECT_INSTANCED_ATTACHMENT",
-            "SOIA_ENABLED"
-          );
-          childFields.instanceTransforms = transforms;
-          childFields.sofDna = this.editorMode ? extensionDna.GetDnaString() : "";
-          childFields.sofParentHullName = this.editorMode ? dna.GetHullNames()[0] : "";
-          childFields.sofLocatorSetName = this.editorMode ? first.locatorSetName : "";
-          layoutFields.objects.push(document.AddNode("EveChildMesh", childFields));
+          const instances = occurrences.map(value => packInstanceMatrix(value.transform, value.locator?.boneIndex));
+          const built = this.CreateLayoutInstancedMesh(document, extensionDna, instances);
+          if (built)
+          {
+            const childFields = {
+              name: "Instanced Hull",
+              ...(hasPartTag ? { partTag: fixedPartTag } : {}),
+              mesh: built.ref,
+              castShadow: extensionDna.CastShadow(),
+              reflectionMode: extensionDna.GetReflectionMode(),
+              minScreenSize: MIN_MESH_SCREEN_SIZE,
+              decals: [],
+              attachments: [],
+              lights: []
+            };
+            this.SetupDecalSets(document, childFields, extensionDna);
+            addChildMeshShaderOption(
+              document,
+              childFields,
+              "SPACE_OBJECT_INSTANCED_ATTACHMENT",
+              "SOIA_ENABLED"
+            );
+            childFields.instanceTransforms = transforms;
+            childFields.sofDna = this.editorMode ? extensionDna.GetDnaString() : "";
+            childFields.sofParentHullName = this.editorMode ? dna.GetHullNames()[0] : "";
+            childFields.sofLocatorSetName = this.editorMode ? first.locatorSetName : "";
+            layoutFields.objects.push(document.AddNode("EveChildMesh", childFields));
+          }
         }
-      }
-      else
-      {
-        // Non-instanced placements own their locator sets and, when they own
-        // damage locators, their own armour-damage shader; the parent merges
-        // and poses them at runtime (Carbon EveSOF.cpp:3899-3908,3971-3972).
-        const ownedLocatorSets = this.BuildHullLocalLocatorSets(document, extensionDna);
-        const partArmorDamageShader = extensionDna.GetLocatorCount("damage") > 0
-          ? this.CreateArmorDamageEffect(document, extensionDna)
-          : null;
-        for (let occurrenceIndex = 0; occurrenceIndex < occurrences.length; occurrenceIndex++)
+        else
         {
-          const occurrence = occurrences[occurrenceIndex];
-          const rotation = quat.create();
-          const translation = vec3.create();
-          const ignoredScale = vec3.create();
-          mat4.decomposeCarbon(occurrence.transform, rotation, translation, ignoredScale);
-          const childFields = {
-            name: "Hull",
-            ...(hasPartTag ? { partTag: fixedPartTag } : {}),
-            ownedLocatorSets,
-            armorDamageShader: partArmorDamageShader,
-            mesh: this.CreateMesh(extensionDna, document),
-            castShadow: extensionDna.CastShadow(),
-            reflectionMode: extensionDna.GetReflectionMode(),
-            minScreenSize: MIN_MESH_SCREEN_SIZE,
-            lowestLodVisible: 0,
-            staticTransform: true,
-            decals: [],
-            attachments: [],
-            lights: [],
-            animationUpdater: extensionDna.IsHullAnimated()
-              ? document.AddNode("Tr2GrannyAnimation", {})
-              : null
-          };
-          if (!childFields.mesh) continue;
-          this.SetupDecalSets(document, childFields, extensionDna);
-          this.SetupAttachments(document, childFields, extensionDna, [identityMatrix()], false);
-          childFields.scaling = arrayValue(occurrence.randomizedScaling, [1, 1, 1]);
-          childFields.rotation = Array.from(rotation);
-          childFields.translation = Array.from(translation);
-          childFields.sofDna = this.editorMode ? extensionDna.GetDnaString() : "";
-          childFields.sofParentHullName = this.editorMode ? dna.GetHullNames()[0] : "";
-          childFields.sofLocatorSetName = this.editorMode ? first.locatorSetName : "";
-          childFields.sofLocatorIndex = this.editorMode ? String(occurrence.locatorIndex) : "";
-          const child = document.AddNode("EveChildMesh", childFields);
+          // Non-instanced placements own their locator sets and, when they own
+          // damage locators, their own armour-damage shader; the parent merges
+          // and poses them at runtime (Carbon EveSOF.cpp:3899-3908,3971-3972).
+          const ownedLocatorSets = this.BuildHullLocalLocatorSets(document, extensionDna);
+          const partArmorDamageShader = extensionDna.GetLocatorCount("damage") > 0
+            ? this.CreateArmorDamageEffect(document, extensionDna)
+            : null;
+          for (let occurrenceIndex = 0; occurrenceIndex < occurrences.length; occurrenceIndex++)
+          {
+            const occurrence = occurrences[occurrenceIndex];
+            const rotation = quat.create();
+            const translation = vec3.create();
+            const ignoredScale = vec3.create();
+            mat4.decomposeCarbon(occurrence.transform, rotation, translation, ignoredScale);
+            const childFields = {
+              name: "Hull",
+              ...(hasPartTag ? { partTag: fixedPartTag } : {}),
+              ownedLocatorSets,
+              armorDamageShader: partArmorDamageShader,
+              mesh: this.CreateMesh(extensionDna, document),
+              castShadow: extensionDna.CastShadow(),
+              reflectionMode: extensionDna.GetReflectionMode(),
+              minScreenSize: MIN_MESH_SCREEN_SIZE,
+              lowestLodVisible: 0,
+              staticTransform: true,
+              decals: [],
+              attachments: [],
+              lights: [],
+              animationUpdater: extensionDna.IsHullAnimated()
+                ? document.AddNode("Tr2GrannyAnimation", {})
+                : null
+            };
+            if (!childFields.mesh) continue;
+            this.SetupDecalSets(document, childFields, extensionDna);
+            this.SetupAttachments(document, childFields, extensionDna, [identityMatrix()], false);
+            childFields.scaling = arrayValue(occurrence.randomizedScaling, [1, 1, 1]);
+            childFields.rotation = Array.from(rotation);
+            childFields.translation = Array.from(translation);
+            childFields.sofDna = this.editorMode ? extensionDna.GetDnaString() : "";
+            childFields.sofParentHullName = this.editorMode ? dna.GetHullNames()[0] : "";
+            childFields.sofLocatorSetName = this.editorMode ? first.locatorSetName : "";
+            childFields.sofLocatorIndex = this.editorMode ? String(occurrence.locatorIndex) : "";
+            const child = document.AddNode("EveChildMesh", childFields);
+            if (needsPlacementContainer)
+            {
+              placementFields[occurrenceIndex].objects.push(child);
+              if (extensionDna.IsHullAnimated()) placementAnimationOwners[occurrenceIndex] = child;
+            }
+            else
+            {
+              layoutFields.objects.push(child);
+            }
+          }
+        }
+
+        if (first.isInstanced)
+        {
+          this.SetupAttachments(document, layoutFields, extensionDna, transforms, true);
+        }
+        for (let index = 0; index < occurrences.length; index++)
+        {
+          const target = needsPlacementContainer ? placementFields[index] : layoutFields;
           if (needsPlacementContainer)
           {
-            placementFields[occurrenceIndex].objects.push(child);
-            if (extensionDna.IsHullAnimated()) placementAnimationOwners[occurrenceIndex] = child;
+            this.SetupControllers(document, target, extensionDna, first.buildFlags);
           }
-          else
+          this.SetupAudio(document, target, extensionDna, transforms[index]);
+        }
+        const hasChildEffects = extensionDna.UsingSof6()
+          ? extensionDna.GetHullChildSets().length !== 0
+          : extensionDna.GetHullChildren().length !== 0;
+        if (hasChildEffects)
+        {
+          const fakeFields = {
+            effectChildren: [],
+          };
+          this.SetupEffects(document, rootFields, fakeFields, extensionDna, transforms, first.buildFlags);
+          if (needsPlacementContainer)
           {
-            layoutFields.objects.push(child);
+            fakeFields.effectChildren.forEach((ref, index) => {
+              placementFields[index % placementFields.length].objects.push(ref);
+            });
           }
+        }
+        if (needsPlacementContainer)
+        {
+          for (let index = 0; index < placementFields.length; index++)
+          {
+            const fields = placementFields[index];
+            if (!layoutContainerIsEmpty(fields))
+            {
+              const owner = placementAnimationOwners[index];
+              if (owner) fields.animationOwner = owner;
+              layoutFields.objects.push(document.AddNode("EveChildContainer", fields));
+            }
+          }
+        }
+        this.SetupInstancedMeshes(document, rootFields, extensionDna, transforms);
+        // Only instanced placements bake their locators into the root sets;
+        // non-instanced children own theirs and the object merges them at
+        // runtime (Carbon EveSOF.cpp:4171-4174).
+        if (first.isInstanced)
+        {
+          this.SetupLocatorSets(
+            document,
+            rootFields,
+            extensionDna,
+            transforms,
+            hasPartTag ? fixedPartTag : NO_PART_TAG
+          );
         }
       }
 
-      if (first.isInstanced)
+      if (!targetFields && layoutFields.objects.length !== 0)
       {
-        this.SetupAttachments(document, layoutFields, extensionDna, transforms, true);
+        layoutFields.origin = 1;
+        layoutFields.isPlacementRoot = true;
+        rootFields.effectChildren.push(document.AddNode("EveChildContainer", layoutFields));
       }
-      for (let index = 0; index < occurrences.length; index++)
-      {
-        const target = needsPlacementContainer ? placementFields[index] : layoutFields;
-        if (needsPlacementContainer)
-        {
-          this.SetupControllers(document, target, extensionDna, first.buildFlags);
-        }
-        this.SetupAudio(document, target, extensionDna, transforms[index]);
-      }
-      const hasChildEffects = extensionDna.UsingSof6()
-        ? extensionDna.GetHullChildSets().length !== 0
-        : extensionDna.GetHullChildren().length !== 0;
-      if (hasChildEffects)
-      {
-        const fakeFields = {
-          effectChildren: [],
-        };
-        this.SetupEffects(document, rootFields, fakeFields, extensionDna, transforms, first.buildFlags);
-        if (needsPlacementContainer)
-        {
-          fakeFields.effectChildren.forEach((ref, index) => {
-            placementFields[index % placementFields.length].objects.push(ref);
-          });
-        }
-      }
-      if (needsPlacementContainer)
-      {
-        for (let index = 0; index < placementFields.length; index++)
-        {
-          const fields = placementFields[index];
-          if (!layoutContainerIsEmpty(fields))
-          {
-            const owner = placementAnimationOwners[index];
-            if (owner) fields.animationOwner = owner;
-            layoutFields.objects.push(document.AddNode("EveChildContainer", fields));
-          }
-        }
-      }
-      this.SetupInstancedMeshes(document, rootFields, extensionDna, transforms);
-      // Only instanced placements bake their locators into the root sets;
-      // non-instanced children own theirs and the object merges them at
-      // runtime (Carbon EveSOF.cpp:4171-4174).
-      if (first.isInstanced)
-      {
-        this.SetupLocatorSets(
-          document,
-          rootFields,
-          extensionDna,
-          transforms,
-          hasPartTag ? fixedPartTag : NO_PART_TAG
-        );
-      }
+      return plan;
     }
-
-    if (!targetFields && layoutFields.objects.length !== 0)
+    finally
     {
-      layoutFields.origin = 1;
-      layoutFields.isPlacementRoot = true;
-      rootFields.effectChildren.push(document.AddNode("EveChildContainer", layoutFields));
+      TelemetryZone.end(zone);
     }
-    return plan;
   }
 
   /**
@@ -2913,81 +2951,89 @@ export class EveSOF extends IRoot
 
   SetupBoosters(document, rootFields, dna)
   {
-    if (dna.GetHullBoosterCount() === 0) return null;
-    const race = dna.GetRaceBoosterData();
-    if (!race) return null;
-
-    let alwaysOn = false;
-    let hasTrails = false;
-    let locatorIndex = 0;
-    const lightOffset = Number(race.lightOffset ?? 0);
-    const singleBoosters = [];
-    const trailData = [];
-    const boosterLocatorRefs = [];
-    const hullOffset = [0, 0, 0];
-    for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBoosters");
+    try
     {
-      const hull = dna.GetHullBoosterData(hullIndex) ?? { alwaysOn: false, hasTrails: true, items: [] };
-      alwaysOn = hull.alwaysOn === true;
-      hasTrails ||= hull.hasTrails === true;
-      for (const item of hull.items ?? [])
+      if (dna.GetHullBoosterCount() === 0) return null;
+      const race = dna.GetRaceBoosterData();
+      if (!race) return null;
+
+      let alwaysOn = false;
+      let hasTrails = false;
+      let locatorIndex = 0;
+      const lightOffset = Number(race.lightOffset ?? 0);
+      const singleBoosters = [];
+      const trailData = [];
+      const boosterLocatorRefs = [];
+      const hullOffset = [0, 0, 0];
+      for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
       {
-        const transform = arrayValue(item.transform, identityMatrix());
-        transform[12] += hullOffset[0];
-        transform[13] += hullOffset[1];
-        transform[14] += hullOffset[2];
-        rootFields.locators.push(document.AddNode("EveLocator2", {
-          name: `locator_booster_${++locatorIndex}`,
-          transform
-        }));
-
-        const ignoredScale = vec3.create();
-        const rotation = quat.create();
-        const position = vec3.create();
-        mat4.decomposeCarbon(
-          arrayValue(item.transform, identityMatrix()),
-          rotation,
-          position,
-          ignoredScale
-        );
-        position[0] += hullOffset[0];
-        position[1] += hullOffset[1];
-        position[2] += hullOffset[2];
-        boosterLocatorRefs.push(document.AddNode("Locator", {
-          position: Array.from(position),
-          direction: Array.from(rotation),
-          scale: [0, 0, 0],
-          boneIndex: -1,
-          partTag: NO_PART_TAG
-        }));
-        const scale = boosterScale(transform);
-        singleBoosters.push(document.AddNode("EveBoosterSet2::SingleBoosterData", {
-          transform,
-          functionality: arrayValue(item.functionality, [0, 1, 1, 1]),
-          lightPosition: boosterLightPosition(transform, lightOffset),
-          lightRadius: scale * Number(item.lightScale ?? 1),
-          lightPhase: GenerateBoosterLightPhase(),
-          atlasIndex0: Number(item.atlasIndex0 ?? 0) >>> 0,
-          atlasIndex1: Number(item.atlasIndex1 ?? 0) >>> 0
-        }));
-        if (item.hasTrail !== false)
+        const hull = dna.GetHullBoosterData(hullIndex) ?? { alwaysOn: false, hasTrails: true, items: [] };
+        alwaysOn = hull.alwaysOn === true;
+        hasTrails ||= hull.hasTrails === true;
+        for (const item of hull.items ?? [])
         {
-          // EveBoosterSet2.cpp:797-800: the trail starts half a unit back along the booster axis.
-          const offset = transform.slice();
-          offset[12] -= offset[8] * 0.5;
-          offset[13] -= offset[9] * 0.5;
-          offset[14] -= offset[10] * 0.5;
-          trailData.push(document.AddNode("EveTrailsSet::SingleTrailData", { transform: offset, size: scale }));
-        }
-      }
-      addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
-    }
-    mergeDocumentLocatorSet(document, rootFields, "boosters", boosterLocatorRefs);
+          const transform = arrayValue(item.transform, identityMatrix());
+          transform[12] += hullOffset[0];
+          transform[13] += hullOffset[1];
+          transform[14] += hullOffset[2];
+          rootFields.locators.push(document.AddNode("EveLocator2", {
+            name: `locator_booster_${++locatorIndex}`,
+            transform
+          }));
 
-    rootFields.boosters = document.AddNode("EveBoosterSet2", {
-      ...this.CreateBoosterSettings(document, race, hasTrails, trailData), alwaysOn, _singleBoosters: singleBoosters
-    });
-    return rootFields.boosters;
+          const ignoredScale = vec3.create();
+          const rotation = quat.create();
+          const position = vec3.create();
+          mat4.decomposeCarbon(
+            arrayValue(item.transform, identityMatrix()),
+            rotation,
+            position,
+            ignoredScale
+          );
+          position[0] += hullOffset[0];
+          position[1] += hullOffset[1];
+          position[2] += hullOffset[2];
+          boosterLocatorRefs.push(document.AddNode("Locator", {
+            position: Array.from(position),
+            direction: Array.from(rotation),
+            scale: [0, 0, 0],
+            boneIndex: -1,
+            partTag: NO_PART_TAG
+          }));
+          const scale = boosterScale(transform);
+          singleBoosters.push(document.AddNode("EveBoosterSet2::SingleBoosterData", {
+            transform,
+            functionality: arrayValue(item.functionality, [0, 1, 1, 1]),
+            lightPosition: boosterLightPosition(transform, lightOffset),
+            lightRadius: scale * Number(item.lightScale ?? 1),
+            lightPhase: GenerateBoosterLightPhase(),
+            atlasIndex0: Number(item.atlasIndex0 ?? 0) >>> 0,
+            atlasIndex1: Number(item.atlasIndex1 ?? 0) >>> 0
+          }));
+          if (item.hasTrail !== false)
+          {
+            // EveBoosterSet2.cpp:797-800: the trail starts half a unit back along the booster axis.
+            const offset = transform.slice();
+            offset[12] -= offset[8] * 0.5;
+            offset[13] -= offset[9] * 0.5;
+            offset[14] -= offset[10] * 0.5;
+            trailData.push(document.AddNode("EveTrailsSet::SingleTrailData", { transform: offset, size: scale }));
+          }
+        }
+        addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
+      }
+      mergeDocumentLocatorSet(document, rootFields, "boosters", boosterLocatorRefs);
+
+      rootFields.boosters = document.AddNode("EveBoosterSet2", {
+        ...this.CreateBoosterSettings(document, race, hasTrails, trailData), alwaysOn, _singleBoosters: singleBoosters
+      });
+      return rootFields.boosters;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -3096,91 +3142,99 @@ export class EveSOF extends IRoot
 
   SetupChildBoosters(document, placementFields, dna)
   {
-    if (dna.GetHullBoosterCount() === 0) return null;
-    const race = dna.GetRaceBoosterData();
-    if (!race) return null;
-    const hull0 = dna.GetHullBoosterData(0) ?? {};
-
-    // EveChildBoosterSet.DEFAULT_DRIVE_NAME / DEFAULT_EFFECT_PATH
-    // (EveChildBoosterSet.h:94-96); SOF stays import-free of trinity.
-    const driveName = hull0.driveName || "ThrustMain";
-    const effectPath = hull0.effectPath ||
-      "res:/Graphics/Effect/Managed/Space/Booster/ChildBoosterVolumetric.fx";
-    const effect = createBoosterEffect(
-      document, race, "BOOSTER_LOD_HIGH", effectPath, hull0.parameters, hull0.textures);
-    const effectFar = createBoosterEffect(
-      document, race, "BOOSTER_LOD_LOW", effectPath, hull0.parameters, hull0.textures);
-
-    const glowEffect = document.AddNode("Tr2Effect", {
-      effectFilePath: "res:/Graphics/Effect/Managed/Space/Booster/BoosterGlowAnimated.fx",
-      options: [],
-      constParameters: [],
-      parameters: [],
-      resources: [
-        document.AddNode("TriTextureParameter", {
-          name: "NoiseMap",
-          resourcePath: "res:/Texture/global/noise.dds"
-        }),
-        document.AddNode("TriTextureParameter", {
-          name: "DiffuseMap",
-          resourcePath: "res:/Texture/Particle/whitesharp.dds"
-        })
-      ],
-      samplerOverrides: []
-    });
-    const glows = document.AddNode("EveSpriteSet", { sprites: [], effect: glowEffect });
-
-    const lightOffset = Number(race.lightOffset ?? 0);
-    const singleBoosters = [];
-    const hullOffset = [0, 0, 0];
-    for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupChildBoosters");
+    try
     {
-      const hull = dna.GetHullBoosterData(hullIndex) ?? { items: [] };
-      for (const item of hull.items ?? [])
-      {
-        const transform = arrayValue(item.transform, identityMatrix());
-        transform[12] += hullOffset[0];
-        transform[13] += hullOffset[1];
-        transform[14] += hullOffset[2];
-        // EveChildBoosterSet::Add (EveChildBoosterSet.cpp:162-176).
-        singleBoosters.push(document.AddNode("EveChildBoosterSet::SingleBoosterData", {
-          transform,
-          lightPosition: boosterLightPosition(transform, lightOffset),
-          lightRadius: boosterScale(transform) * Number(item.lightScale ?? 1),
-          lightPhase: GenerateBoosterLightPhase(),
-          atlasIndex0: Number(item.atlasIndex0 ?? 0) >>> 0,
-          atlasIndex1: Number(item.atlasIndex1 ?? 0) >>> 0,
-          wavePhase: carbonRandom.triFloatRandom01()
-        }));
-      }
-      addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
-    }
+      if (dna.GetHullBoosterCount() === 0) return null;
+      const race = dna.GetRaceBoosterData();
+      if (!race) return null;
+      const hull0 = dna.GetHullBoosterData(0) ?? {};
 
-    const ref = document.AddNode("EveChildBoosterSet", {
-      name: "Boosters",
-      driveName,
-      glowScale: Number(race.glowScale ?? 1),
-      glowColor: arrayValue(race.glowColor, [0, 0, 0, 0]),
-      warpGlowColor: arrayValue(race.warpGlowColor, [0, 0, 0, 0]),
-      symHaloScale: Number(race.symHaloScale ?? 1),
-      haloScaleX: Number(race.haloScaleX ?? 1),
-      haloScaleY: Number(race.haloScaleY ?? 1),
-      haloColor: arrayValue(race.haloColor, [0, 0, 0, 0]),
-      warpHaloColor: arrayValue(race.warpHaloColor, [0, 0, 0, 0]),
-      lightOffset,
-      lightFlickerAmplitude: Number(race.lightFlickerAmplitude ?? 0),
-      lightFlickerFrequency: Number(race.lightFlickerFrequency ?? 0),
-      lightRadius: Number(race.lightRadius ?? 0),
-      lightColor: arrayValue(race.lightColor, [0, 0, 0, 0]),
-      lightWarpRadius: Number(race.lightWarpRadius ?? 0),
-      lightWarpColor: arrayValue(race.lightWarpColor, [0, 0, 0, 0]),
-      effect,
-      effectFar,
-      glows,
-      _singleBoosters: singleBoosters
-    });
-    placementFields.objects.push(ref);
-    return ref;
+      // EveChildBoosterSet.DEFAULT_DRIVE_NAME / DEFAULT_EFFECT_PATH
+      // (EveChildBoosterSet.h:94-96); SOF stays import-free of trinity.
+      const driveName = hull0.driveName || "ThrustMain";
+      const effectPath = hull0.effectPath ||
+        "res:/Graphics/Effect/Managed/Space/Booster/ChildBoosterVolumetric.fx";
+      const effect = createBoosterEffect(
+        document, race, "BOOSTER_LOD_HIGH", effectPath, hull0.parameters, hull0.textures);
+      const effectFar = createBoosterEffect(
+        document, race, "BOOSTER_LOD_LOW", effectPath, hull0.parameters, hull0.textures);
+
+      const glowEffect = document.AddNode("Tr2Effect", {
+        effectFilePath: "res:/Graphics/Effect/Managed/Space/Booster/BoosterGlowAnimated.fx",
+        options: [],
+        constParameters: [],
+        parameters: [],
+        resources: [
+          document.AddNode("TriTextureParameter", {
+            name: "NoiseMap",
+            resourcePath: "res:/Texture/global/noise.dds"
+          }),
+          document.AddNode("TriTextureParameter", {
+            name: "DiffuseMap",
+            resourcePath: "res:/Texture/Particle/whitesharp.dds"
+          })
+        ],
+        samplerOverrides: []
+      });
+      const glows = document.AddNode("EveSpriteSet", { sprites: [], effect: glowEffect });
+
+      const lightOffset = Number(race.lightOffset ?? 0);
+      const singleBoosters = [];
+      const hullOffset = [0, 0, 0];
+      for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
+      {
+        const hull = dna.GetHullBoosterData(hullIndex) ?? { items: [] };
+        for (const item of hull.items ?? [])
+        {
+          const transform = arrayValue(item.transform, identityMatrix());
+          transform[12] += hullOffset[0];
+          transform[13] += hullOffset[1];
+          transform[14] += hullOffset[2];
+          // EveChildBoosterSet::Add (EveChildBoosterSet.cpp:162-176).
+          singleBoosters.push(document.AddNode("EveChildBoosterSet::SingleBoosterData", {
+            transform,
+            lightPosition: boosterLightPosition(transform, lightOffset),
+            lightRadius: boosterScale(transform) * Number(item.lightScale ?? 1),
+            lightPhase: GenerateBoosterLightPhase(),
+            atlasIndex0: Number(item.atlasIndex0 ?? 0) >>> 0,
+            atlasIndex1: Number(item.atlasIndex1 ?? 0) >>> 0,
+            wavePhase: carbonRandom.triFloatRandom01()
+          }));
+        }
+        addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
+      }
+
+      const ref = document.AddNode("EveChildBoosterSet", {
+        name: "Boosters",
+        driveName,
+        glowScale: Number(race.glowScale ?? 1),
+        glowColor: arrayValue(race.glowColor, [0, 0, 0, 0]),
+        warpGlowColor: arrayValue(race.warpGlowColor, [0, 0, 0, 0]),
+        symHaloScale: Number(race.symHaloScale ?? 1),
+        haloScaleX: Number(race.haloScaleX ?? 1),
+        haloScaleY: Number(race.haloScaleY ?? 1),
+        haloColor: arrayValue(race.haloColor, [0, 0, 0, 0]),
+        warpHaloColor: arrayValue(race.warpHaloColor, [0, 0, 0, 0]),
+        lightOffset,
+        lightFlickerAmplitude: Number(race.lightFlickerAmplitude ?? 0),
+        lightFlickerFrequency: Number(race.lightFlickerFrequency ?? 0),
+        lightRadius: Number(race.lightRadius ?? 0),
+        lightColor: arrayValue(race.lightColor, [0, 0, 0, 0]),
+        lightWarpRadius: Number(race.lightWarpRadius ?? 0),
+        lightWarpColor: arrayValue(race.lightWarpColor, [0, 0, 0, 0]),
+        effect,
+        effectFar,
+        glows,
+        _singleBoosters: singleBoosters
+      });
+      placementFields.objects.push(ref);
+      return ref;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -3313,6 +3367,7 @@ export class EveSOF extends IRoot
 
   SetupSpriteSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpriteSets");
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
@@ -3407,6 +3462,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3420,6 +3476,7 @@ export class EveSOF extends IRoot
 
   SetupSpotlightSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpotlightSets");
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
@@ -3556,6 +3613,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3570,6 +3628,7 @@ export class EveSOF extends IRoot
 
   SetupPlaneSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupPlaneSets");
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
@@ -3746,6 +3805,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3760,6 +3820,7 @@ export class EveSOF extends IRoot
 
   SetupSpriteLineSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpriteLineSets");
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
@@ -3875,6 +3936,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -3889,6 +3951,7 @@ export class EveSOF extends IRoot
 
   SetupHazeSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupHazeSets");
     const hullOffset = [0, 0, 0];
     // Carbon retains three effects on the EveSOF instance; these mutable
     // document nodes share by path only within this SetupHazeSets call.
@@ -4022,6 +4085,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -4037,6 +4101,7 @@ export class EveSOF extends IRoot
 
   SetupBanners(document, rootFields, dna, offsets = [identityMatrix()])
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBanners");
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
@@ -4085,6 +4150,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -4100,6 +4166,7 @@ export class EveSOF extends IRoot
 
   SetupBannerSets(document, rootFields, dna, offsets = [identityMatrix()])
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBannerSets");
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
@@ -4169,6 +4236,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -4268,6 +4336,7 @@ export class EveSOF extends IRoot
 
   SetupLocators(document, rootFields, dna)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLocators");
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
@@ -4296,6 +4365,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -4389,6 +4459,7 @@ export class EveSOF extends IRoot
 
   SetupLocatorSets(document, rootFields, dna, offsets = [identityMatrix()], partTag = NO_PART_TAG)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLocatorSets");
     const transforms = Array.isArray(offsets) && offsets.length !== 0
       ? offsets
       : [identityMatrix()];
@@ -4435,6 +4506,7 @@ export class EveSOF extends IRoot
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -5187,12 +5259,14 @@ function buildMeshArea(document, dna, area, shaderData, batchType, meshIndexOffs
   const resourceRefs = new Map();
   for (const name of sortedKeys(area.textures))
   {
+    const textureZone = TelemetryZone.begin(TrinityTelemetryCategory(), "texture");
     const ref = document.AddNode("TriTextureParameter", {
       name,
       resourcePath: resolveTexturePath(area.textures.get(name).resFilePath)
     });
     resourceRefs.set(name, ref);
     resources.push(ref);
+    TelemetryZone.end(textureZone);
   }
   const samplerOverrides = [];
   const samplerNames = new Set();

@@ -6,6 +6,8 @@ import { IRoot } from "../blue/exposure/IRoot.js";
 import { type } from "#schema";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { ReflectionMode, TriBatchType } from "#consts/graphics";
+import { TelemetryZone } from "../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../global/statistics/trinityTelemetryCategory.js";
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { StringUtils } from "../global/utils/StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
@@ -150,7 +152,9 @@ export class EveSOFDNA extends IRoot
 
   Setup(dnaString, dataMgr)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOFDNA::Setup");
     this._setupFromString(String(dnaString ?? ""), dataMgr);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -168,7 +172,9 @@ export class EveSOFDNA extends IRoot
    */
   Setup__Descriptor(layoutName, descriptor, parent, dataMgr)
   {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOFDNA::Setup");
     this._setupFromDescriptor(String(layoutName ?? ""), descriptor, parent, dataMgr);
+    TelemetryZone.end(zone);
   }
 
   /**
@@ -1102,71 +1108,79 @@ export class EveSOFDNA extends IRoot
 
   GetMeshAreaParameter(areaType, parameterName, hullParameters = null, blockedMaterials = 0)
   {
-    let info;
-    let value;
-    const materialArgs = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL);
-    if (materialArgs)
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOFDNA::GetMeshAreaParameter");
+    try
     {
-      info = new EveSOFUtilsParameterName(this.genericData.materialPrefixes, parameterName);
-      const materialIndex = info.GetMaterialIdx();
-      if (materialIndex !== -1 && materialIndex < materialArgs.length && materialIndex < 32)
+      let info;
+      let value;
+      const materialArgs = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL);
+      if (materialArgs)
       {
-        const blocked = (blockedMaterials >>> 0) & (1 << materialIndex);
-        if (!blocked)
+        info = new EveSOFUtilsParameterName(this.genericData.materialPrefixes, parameterName);
+        const materialIndex = info.GetMaterialIdx();
+        if (materialIndex !== -1 && materialIndex < materialArgs.length && materialIndex < 32)
         {
-          value = findMaterialParameter(this.dataMgr, materialArgs[materialIndex], info.GetShortName());
+          const blocked = (blockedMaterials >>> 0) & (1 << materialIndex);
+          if (!blocked)
+          {
+            value = findMaterialParameter(this.dataMgr, materialArgs[materialIndex], info.GetShortName());
+            if (value) return value;
+          }
+        }
+      }
+
+      const patternArgs = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
+      if (patternArgs)
+      {
+        info = new EveSOFUtilsParameterName(this.genericData.patternMaterialPrefixes, parameterName);
+        const materialIndex = info.GetMaterialIdx();
+        if (materialIndex !== -1 && 1 + materialIndex < patternArgs.length)
+        {
+          value = findMaterialParameter(this.dataMgr, patternArgs[1 + materialIndex], info.GetShortName());
           if (value) return value;
         }
       }
-    }
 
-    const patternArgs = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
-    if (patternArgs)
-    {
       info = new EveSOFUtilsParameterName(this.genericData.patternMaterialPrefixes, parameterName);
-      const materialIndex = info.GetMaterialIdx();
-      if (materialIndex !== -1 && 1 + materialIndex < patternArgs.length)
+      if (info.GetMaterialIdx() === 0)
       {
-        value = findMaterialParameter(this.dataMgr, patternArgs[1 + materialIndex], info.GetShortName());
+        value = findMaterialParameter(
+          this.dataMgr,
+          this.factionData.defaultPatternLayer1MaterialName,
+          info.GetShortName()
+        );
         if (value) return value;
       }
-    }
+      else if (info.GetMaterialIdx() === 1 && this.UsingSof6())
+      {
+        value = findMaterialParameter(
+          this.dataMgr,
+          this.factionData.defaultPatternLayer2MaterialName,
+          info.GetShortName()
+        );
+        if (value) return value;
+      }
 
-    info = new EveSOFUtilsParameterName(this.genericData.patternMaterialPrefixes, parameterName);
-    if (info.GetMaterialIdx() === 0)
-    {
-      value = findMaterialParameter(
-        this.dataMgr,
-        this.factionData.defaultPatternLayer1MaterialName,
-        info.GetShortName()
-      );
+      info = new EveSOFUtilsParameterName(this.genericData.materialPrefixes, parameterName);
+      if (areaType === EveSOFDataArea.AreaType.TYPE_WRECK)
+      {
+        value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.genericData.genericWreckMaterialData, areaType, info);
+        if (value) return value;
+      }
+      if (areaType === EveSOFDataArea.AreaType.TYPE_PRIMARY || areaType === EveSOFDataArea.AreaType.TYPE_REACTOR)
+      {
+        value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.raceData.areaMaterials, areaType, info);
+        if (value) return value;
+      }
+      value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.factionData.areaMaterials, areaType, info);
       if (value) return value;
-    }
-    else if (info.GetMaterialIdx() === 1 && this.UsingSof6())
-    {
-      value = findMaterialParameter(
-        this.dataMgr,
-        this.factionData.defaultPatternLayer2MaterialName,
-        info.GetShortName()
-      );
-      if (value) return value;
-    }
 
-    info = new EveSOFUtilsParameterName(this.genericData.materialPrefixes, parameterName);
-    if (areaType === EveSOFDataArea.AreaType.TYPE_WRECK)
-    {
-      value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.genericData.genericWreckMaterialData, areaType, info);
-      if (value) return value;
+      return hullParameters?.get(String(parameterName)) ?? null;
     }
-    if (areaType === EveSOFDataArea.AreaType.TYPE_PRIMARY || areaType === EveSOFDataArea.AreaType.TYPE_REACTOR)
+    finally
     {
-      value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.raceData.areaMaterials, areaType, info);
-      if (value) return value;
+      TelemetryZone.end(zone);
     }
-    value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.factionData.areaMaterials, areaType, info);
-    if (value) return value;
-
-    return hullParameters?.get(String(parameterName)) ?? null;
   }
 
   /**
