@@ -454,7 +454,8 @@ export class CjsWebgpuWorkQueue
   /**
    * Samples a GPU timer's timestamp into a query set (MetalWorkQueue.mm:3224-3260). Metal samples inside the open
    * encoder, or opens a render encoder just to sample when none is open; a pending render pass hint is consumed
-   * first either way.
+   * first either way. Opening one makes the command buffer when there is none (`:847-850`), so a sample before the
+   * frame, as the profiler's root zone takes (`TriDevice.cpp:1169-1174`), starts the buffer the frame records into.
    *
    * @adapted WebGPU writes a timestamp only where a pass begins or ends (`timestampWrites`), so the open encoder is
    *   released and an empty compute pass writes the timestamp at its beginning. The next draw reopens its render
@@ -465,7 +466,7 @@ export class CjsWebgpuWorkQueue
    */
   SampleCounter(querySet, index)
   {
-    if (!this._inFrame) fail("SampleCounter outside a frame");
+    if (this._commandEncoder === null) this._createCommandBuffer();
 
     if (this._pendingRenderPassHint)
     {
@@ -1076,11 +1077,31 @@ export class CjsWebgpuWorkQueue
   /** The live command encoder, when a frame is being encoded for real. */
   _commandEncoder = null;
 
+  /**
+   * m_commandQueue: what makes the command encoder when this queue needs one and has none.
+   *
+   * @type {?function(): void}
+   */
+  _createCommandBuffer = null;
+
   /** Turns folded attachments into a `GPURenderPassDescriptor`. */
   _describePass = null;
 
   /** The open `GPURenderPassEncoder`, or null. */
   _renderPass = null;
+
+  /**
+   * Gives the queue its way to a command buffer, as Metal's context does once (`MetalContext.mm:49`,
+   * `MetalWorkQueue.mm:288-303`).
+   *
+   * @adapted the queue is given its owner's `CreateCommandBuffer` rather than a device, since the owner holds the command encoder.
+   * @param {function(): void} createCommandBuffer Makes the command encoder when there is none and attaches it here.
+   * @returns {void}
+   */
+  SetCommandQueue(createCommandBuffer)
+  {
+    this._createCommandBuffer = createCommandBuffer;
+  }
 
   /**
    * Attaches a real command encoder for this frame.

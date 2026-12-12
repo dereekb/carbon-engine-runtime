@@ -352,7 +352,7 @@ export class CjsWebgpuRenderContextAL
    */
   _utils = new CjsWebgpuUtils();
 
-  /** The frame's command encoder, between BeginScene and EndScene. */
+  /** The frame's command encoder, from `CreateCommandBuffer` to EndScene's submit. */
   _commandEncoder = null;
 
   /** The acquired swap-chain frame, valid only within one scene. */
@@ -372,6 +372,7 @@ export class CjsWebgpuRenderContextAL
 
     this._webgpu = webgpu;
     this._renderTarget = renderTarget;
+    this._workQueue.SetCommandQueue(() => this.CreateCommandBuffer());
 
     // The description starts in step with the state it describes. Carbon's
     // struct is constructed with the same defaults its context has, so a
@@ -935,9 +936,25 @@ export class CjsWebgpuRenderContextAL
   }
 
   /**
+   * Makes the frame's command encoder when there is none, and hands it to the work queue; one that exists is kept.
+   * Metal's `MetalWorkQueue::CreateCommandBuffer` (`MetalWorkQueue.mm:362-378`). A timer sample taken before the
+   * scene, as the profiler's root zone is (`TriDevice.cpp:1169-1174`), makes it, and the scene then records into it.
+   *
+   * @adapted the context owns the encoder, not the work queue; no reuse warning, as BeginScene calls it where Metal's callers check first.
+   * @returns {void}
+   */
+  CreateCommandBuffer()
+  {
+    if (this._commandEncoder) return;
+
+    this._commandEncoder = this._webgpu.GetDevice().createCommandEncoder({ label: "CjsWebgpuRenderContextAL" });
+    this._workQueue.SetCommandEncoder(this._commandEncoder, attachments => this._Descriptor(attachments));
+  }
+
+  /**
    * Opens the frame's command buffer.
    *
-   * @adapted opens a WebGPU command encoder; the frame's texture is acquired at the first pass, not here.
+   * @adapted makes the WebGPU command encoder unless a sample before the scene made it; the frame's texture is acquired at the first pass, not here.
    * @returns {number} `S_OK`.
    */
   BeginScene()
@@ -953,8 +970,7 @@ export class CjsWebgpuRenderContextAL
       // texture, and the only symptom was a submit warning and a blank canvas
       // while the draw itself reported success.
       this._frame = null;
-      this._commandEncoder = this._webgpu.GetDevice().createCommandEncoder({ label: "CjsWebgpuRenderContextAL" });
-      this._workQueue.SetCommandEncoder(this._commandEncoder, attachments => this._Descriptor(attachments));
+      this.CreateCommandBuffer();
     }
 
     this._Record(this._workQueue.BeginFrame());

@@ -709,6 +709,41 @@ test("a timestamp sample opens a pending hinted pass first, as Metal's render en
   assert.equal(queue.HasPendingRenderPassHint(), false);
 });
 
+test("a timestamp sample before the frame makes the command buffer the frame records into (MetalWorkQueue.mm:847-850)", () =>
+{
+  const calls = [];
+  const commandEncoder = {
+    beginRenderPass: () => { calls.push("render"); return { end: () => calls.push("end render") }; },
+    beginComputePass(descriptor)
+    {
+      calls.push({ compute: descriptor.timestampWrites });
+      return { end: () => calls.push("end compute") };
+    }
+  };
+  const queue = new CjsWebgpuWorkQueue();
+  const querySet = { id: "root zone" };
+  let made = 0;
+
+  queue.SetCommandQueue(() =>
+  {
+    made += 1;
+    queue.SetCommandEncoder(commandEncoder, () => ({}));
+  });
+
+  assert.equal(queue.SampleCounter(querySet, 0), true);
+  queue.BeginFrame();
+  queue.SampleCounter(querySet, 1);
+  queue.RequireRenderPass();
+
+  assert.equal(made, 1, "made once, then kept");
+  assert.deepEqual(calls, [
+    { compute: { querySet, beginningOfPassWriteIndex: 0 } }, "end compute",
+    { compute: { querySet, beginningOfPassWriteIndex: 1 } }, "end compute",
+    "render"
+  ], "the frame's pass opens on the encoder the first sample made");
+  queue.EndFrame();
+});
+
 test("resolving a timer's timestamps runs on the command encoder, outside any pass", () =>
 {
   const calls = [];
