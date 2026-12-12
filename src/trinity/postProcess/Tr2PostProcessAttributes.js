@@ -1539,14 +1539,14 @@ export class Tr2PostProcessAttributes extends IRoot
   }
 
   /**
-   * Retains the JavaScript dynamic attribute/Map representation, optional
-   * observers and direct effect-field assignment.
-   * These established non-update adapters do not claim renderer parity.
-   * Rebuilds a post-process graph from blended attribute sources: every effect slot and the LUT list are cleared first, then only the effects whose driving attribute blended to a non-zero value are recreated, so a slot left empty means nothing asked for it.
+   * Rebuilds a post-process graph from blended attribute sources: every effect slot and the LUT list are cleared
+   * first, then only the effects whose driving attribute blended to a non-zero value are recreated, so a slot left
+   * empty means nothing asked for it.
    *
    * @adapted dynamic attribute names and a Map of accumulated values; AccumulateGenericEffects (cpp:150) is not ported.
-   * @param {Array} sources attribute sets ordered by priority, as Accumulate requires
-   * @returns {object} the same post-process instance that was passed in
+   * @param {import("./Tr2PostProcess2.js").Tr2PostProcess2} postProcess The graph rebuilt in place.
+   * @param {Array<Tr2PostProcessAttributes>} sources Attribute sets ordered by priority, as Accumulate requires.
+   * @param {?object} [debugObserver=null] The observer each accumulation reports into (CreateDebugObserver), or null.
    * @carbon
    */
 
@@ -1648,8 +1648,7 @@ export class Tr2PostProcessAttributes extends IRoot
       const effect = new Tr2PPLutEffect();
       effect.influence = lut.weight * lutIntensity;
       effect.path = lut.value;
-      if (postProcess.AddLut) postProcess.AddLut(effect);
-      else postProcess.luts.push(effect);
+      postProcess.AddLut(effect);
     }
 
     const vignetteIntensity = value("vignetteIntensity");
@@ -1699,7 +1698,6 @@ export class Tr2PostProcessAttributes extends IRoot
       effect.colorOffset = value("colorOffset");
       postProcess.SetColorCorrection(effect);
     }
-    return postProcess;
   }
 
   /**

@@ -382,7 +382,9 @@ test("CE-230: postprocessDofCarryForegroundBlur carries the authored foreground 
   {
     const source = new Tr2PostProcessAttributes();
     source.FromPostProcess(post, Tr2PostProcessAttributes.MEDIUM_PRIORITY, 1);
-    return Tr2PostProcessAttributes.MergeInto(new Tr2PostProcess2(), [ source ]).depthOfField;
+    const target = new Tr2PostProcess2();
+    Tr2PostProcessAttributes.MergeInto(target, [ source ]);
+    return target.depthOfField;
   };
   Tr2PPDepthOfFieldEffect.postprocessDofEnabled = true;
   try
@@ -411,7 +413,9 @@ test("the depth-of-field layers member reaches the merged effect only where a so
   {
     const source = new Tr2PostProcessAttributes();
     source.FromPostProcess(post, Tr2PostProcessAttributes.MEDIUM_PRIORITY, 1);
-    return Tr2PostProcessAttributes.MergeInto(new Tr2PostProcess2(), [ source ], observer).depthOfField;
+    const target = new Tr2PostProcess2();
+    Tr2PostProcessAttributes.MergeInto(target, [ source ], observer);
+    return target.depthOfField;
   };
   Tr2PPDepthOfFieldEffect.postprocessDofEnabled = true;
   try

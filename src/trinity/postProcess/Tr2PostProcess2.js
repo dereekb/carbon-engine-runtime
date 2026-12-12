@@ -144,8 +144,7 @@ export class Tr2PostProcess2 extends IRoot
   }
 
   /**
-   * Appends a LUT effect to the list; a nullish argument is stored as an
-   * explicit null entry.
+   * Appends a LUT effect to the list.
    *
    * @implemented
    * @carbon
@@ -153,7 +152,7 @@ export class Tr2PostProcess2 extends IRoot
 
   AddLut(effect)
   {
-    this.luts.push(effect ?? null);
+    this.luts.Append(effect);
   }
 
   /**
@@ -349,106 +348,106 @@ export class Tr2PostProcess2 extends IRoot
   }
 
   /**
-   * Installs the signal-loss effect; a nullish value clears the slot.
+   * Installs the signal-loss effect; null clears the slot.
    *
    * @carbon
    */
 
   SetSignalLoss(effect)
   {
-    this.signalLoss = effect ?? null;
+    this.signalLoss = effect;
   }
 
   /**
-   * Installs the god-rays effect; a nullish value clears the slot.
+   * Installs the god-rays effect; null clears the slot.
    *
    * @carbon
    */
 
   SetGodRays(effect)
   {
-    this.godRays = effect ?? null;
+    this.godRays = effect;
   }
 
   /**
-   * Installs the bloom effect; a nullish value clears the slot.
+   * Installs the bloom effect; null clears the slot.
    *
    * @carbon
    */
 
   SetBloom(effect)
   {
-    this.bloom = effect ?? null;
+    this.bloom = effect;
   }
 
   /**
-   * Installs the dynamic-exposure effect; a nullish value clears the slot.
+   * Installs the dynamic-exposure effect; null clears the slot.
    *
    * @carbon
    */
 
   SetDynamicExposure(effect)
   {
-    this.dynamicExposure = effect ?? null;
+    this.dynamicExposure = effect;
   }
 
   /**
-   * Installs the film-grain effect; a nullish value clears the slot.
+   * Installs the film-grain effect; null clears the slot.
    *
    * @carbon
    */
 
   SetFilmGrain(effect)
   {
-    this.filmGrain = effect ?? null;
+    this.filmGrain = effect;
   }
 
   /**
-   * Installs the desaturate effect; a nullish value clears the slot.
+   * Installs the desaturate effect; null clears the slot.
    *
    * @carbon
    */
 
   SetDesaturate(effect)
   {
-    this.desaturate = effect ?? null;
+    this.desaturate = effect;
   }
 
   /**
-   * Installs the fade effect; a nullish value clears the slot.
+   * Installs the fade effect; null clears the slot.
    *
    * @carbon
    */
 
   SetFade(effect)
   {
-    this.fade = effect ?? null;
+    this.fade = effect;
   }
 
   /**
-   * Installs the vignette effect; a nullish value clears the slot.
+   * Installs the vignette effect; null clears the slot.
    *
    * @carbon
    */
 
   SetVignette(effect)
   {
-    this.vignette = effect ?? null;
+    this.vignette = effect;
   }
 
   /**
-   * Installs the fog effect; a nullish value clears the slot.
+   * Installs the fog effect; null clears the slot.
    *
    * @carbon
    */
 
   SetFog(effect)
   {
-    this.fog = effect ?? null;
+    this.fog = effect;
   }
 
   /**
-   * Installs the temporal anti-aliasing effect; a nullish value clears the slot,
+   * Installs the temporal anti-aliasing effect; null clears the slot,
    * which also drops the mip LOD bias.
    *
    * @carbon
@@ -456,51 +455,51 @@ export class Tr2PostProcess2 extends IRoot
 
   SetTaa(effect)
   {
-    this.taa = effect ?? null;
+    this.taa = effect;
   }
 
   /**
-   * Installs the depth-of-field effect; a nullish value clears the slot.
+   * Installs the depth-of-field effect; null clears the slot.
    *
    * @carbon
    */
 
   SetDepthOfField(effect)
   {
-    this.depthOfField = effect ?? null;
+    this.depthOfField = effect;
   }
 
   /**
-   * Installs the tonemapping effect; a nullish value clears the slot.
+   * Installs the tonemapping effect; null clears the slot.
    *
    * @carbon
    */
 
   SetTonemapping(effect)
   {
-    this.tonemapping = effect ?? null;
+    this.tonemapping = effect;
   }
 
   /**
-   * Installs the colour-correction effect; a nullish value clears the slot.
+   * Installs the colour-correction effect; null clears the slot.
    *
    * @carbon
    */
 
   SetColorCorrection(effect)
   {
-    this.colorCorrection = effect ?? null;
+    this.colorCorrection = effect;
   }
 
   /**
-   * Installs the generic effect; a nullish value clears the slot.
+   * Installs the generic effect; null clears the slot.
    *
    * @carbon
    */
 
   SetGenericEffect(effect)
   {
-    this.genericEffect = effect ?? null;
+    this.genericEffect = effect;
   }
 
   static Quality = Quality;

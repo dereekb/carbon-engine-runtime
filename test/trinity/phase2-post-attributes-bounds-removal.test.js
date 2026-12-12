@@ -32,7 +32,7 @@ test("plain attributes retain actual volume ownership and graph extraction/blend
   attributes.Reset();
   attributes.bloomBrightnessEnabled = true; attributes.bloomBrightness = 4; attributes.intensity = 0.5;
   const graph = new Tr2PostProcess2();
-  assert.equal(Tr2PostProcessAttributes.MergeInto(graph,[attributes]),graph);
+  Tr2PostProcessAttributes.MergeInto(graph,[attributes]);
   assert.equal(graph.bloom.brightness,2);
   const captured = new Tr2PostProcessAttributes();
   captured.FromPostProcess(graph,Tr2PostProcessAttributes.HIGH_PRIORITY,0.75);
