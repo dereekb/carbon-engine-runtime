@@ -552,6 +552,12 @@ export class CjsAvatarDoll extends IRoot
      * Orders the model's meshes as a build of the doll would join them: the meshes of the named slots that are joined
      * (`CjsAvatarDollSlot.joined`), in the names' order and each slot's own, then any other mesh, as it was. Called once
      * an update is in (`CommitUpdate`), so a part built again draws where a new build would draw it.
+     *
+     * The order decides how a character's transparent areas draw: the skinned object commits one batch per area in mesh
+     * order, all at its own depth (`Tr2IntSkinnedObject.cpp:204-217`, `:230-309`); the interior scene sorts them
+     * stably by depth (`Tr2InteriorRenderBatch.h:38-65`) and reverses each run of one depth
+     * (`Tr2InteriorScene.cpp:610-631`). Carbon's model only adds meshes (`Tr2Model.h:35-49`); an update here keeps the
+     * model, so it puts the meshes back in build order.
      * @param {string[]} names The slots' names, in build order.
      * @returns {void}
      */
