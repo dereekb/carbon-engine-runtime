@@ -1786,26 +1786,26 @@ export class Tr2Effect extends Tr2Material
     this.RebuildCachedDataInternal();
   }
 
-  /** Carbon's texture overload: a named slot fed by a live texture. */
+  /**
+   * Carbon's texture overload (Tr2Effect.cpp:2113-2131): a named slot fed by a live texture. An existing slot takes
+   * the provider and mip level in place, with no rebuild; a new one, a null texture's included, is added, and its
+   * insertion rebuilds the effect (OnListModified, cpp:918-926).
+   */
   _SetTextureParameter(parameterName, texture, uavMipLevel)
   {
-    const existing = this.GetResourceByName(parameterName);
+    const existing = BeClasses.DynamicCast(this.GetResourceByName(parameterName), Tr2RuntimeTextureParameter);
 
-    if (existing instanceof Tr2RuntimeTextureParameter)
+    if (existing)
     {
       existing.SetTextureProvider(texture);
       existing.SetUavMipLevel(uavMipLevel);
-      this.RebuildCachedDataInternal();
       return;
     }
 
-    // A null texture still creates the slot, which is Carbon's else branch
-    // (cpp:2093-2099).
     const parameter = new Tr2RuntimeTextureParameter();
 
     parameter.Create(parameterName, texture, uavMipLevel);
     this.AddResource(parameter);
-    this.RebuildCachedDataInternal();
   }
 
   /**
