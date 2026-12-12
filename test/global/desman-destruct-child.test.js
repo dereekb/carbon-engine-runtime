@@ -63,7 +63,7 @@ test("DestructChild clears the actual parent slot, then waits for claims", async
   assert.equal(child.IsPendingDestruct(), true);
   assert.equal(child.IsDestructed(), false);
   assert.equal(manager.DestructChild({parent, member: "child", child}), false);
-  assert.equal(manager._pending.length, 1);
+  assert.equal(manager._pendingCount, 1);
   manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
   assert.equal(child.IsDestructed(), true);
 });
@@ -128,7 +128,7 @@ test("a throwing BlueList notification undoes nothing: the item stays erased and
   assert.throws(() => manager.DestructChild({parent, member: "list", child}), /list notify failed/);
   assert.equal(parent.list.GetSize(), 0);
   assert.equal(child.IsPendingDestruct(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("releasing a borrowed or indestructible child clears only the link", async () =>
@@ -143,7 +143,7 @@ test("releasing a borrowed or indestructible child clears only the link", async 
   assert.equal(borrowed.__cjs, null);
   assert.equal(held.IsPendingDestruct(), false);
   assert.equal(held.IsDestructed(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 const ended = [];
@@ -179,7 +179,7 @@ test("a boundary child ends its owned tree immediately, including an alias cycle
   assert.equal(child.IsDestructed(), true);
   assert.equal(borrowed.IsDestructed(), false);
   assert.equal(parent.roots.length, 0);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("ending an owner also ends the exclusive trees released from its boundary members", async () =>
@@ -191,7 +191,7 @@ test("ending an owner also ends the exclusive trees released from its boundary m
   assert.equal(parent.IsDestructed(), true);
   assert.equal(root.IsDestructed(), true);
   assert.equal(child.IsDestructed(), true);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("a boundary list notifies before ending; a false answer still ends, a throw leaves before the end", async () =>
@@ -219,7 +219,7 @@ test("a boundary list notifies before ending; a false answer still ends, a throw
     assert.deepEqual(order, mode === "throw" ? ["notify"] : ["notify", "end"]);
     assert.equal(child.IsDestructed(), mode !== "throw");
     assert.equal(parent.roots.GetSize(), 0, "the erase stands");
-    assert.equal(manager._pending.length, 0);
+    assert.equal(manager._pendingCount, 0);
   }
 });
 
@@ -248,7 +248,7 @@ test("reference releases during scoped ending retain the same boundary for share
   assert.equal(owner.IsDestructed(), true);
   assert.equal(shared.IsPendingDestruct(), false);
   assert.equal(shared.IsDestructed(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("immediate boundary ending removes an already pending descendant from the queue", async () =>
@@ -260,7 +260,7 @@ test("immediate boundary ending removes an already pending descendant from the q
   assert.equal(child.IsPendingDestruct(), true);
   manager.DestructChild({parent, member: "roots", child: root});
   assert.equal(child.IsDestructed(), true);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("scalar removal calls the holder's setter before marking and passes the removal to cleanup", async () =>
@@ -290,7 +290,7 @@ test("resource targets leave their holder slot without entering the destruction 
   assert.equal(manager.DestructChild({parent, member: "child", child}), true);
   assert.equal(parent.child, null);
   assert.equal(child.__cjs, null);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("a scoped claims walk cannot keep its own removed boundary alive", async () =>
@@ -304,7 +304,7 @@ test("a scoped claims walk cannot keep its own removed boundary alive", async ()
   assert.equal(scope.IsPendingDestruct(), true);
   manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
   assert.equal(scope.IsDestructed(), true);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("scoped entries run even while an earlier scene-wide entry awaits claims", async () =>
@@ -316,7 +316,7 @@ test("scoped entries run even while an earlier scene-wide entry awaits claims", 
   manager.ProcessPendingDeletes();
   assert.equal(waiting.IsPendingDestruct(), true);
   assert.equal(scoped.IsDestructed(), true);
-  assert.deepEqual(manager._pending.map(entry => entry.object), [waiting]);
+  assert.deepEqual(manager._pending.filter(Boolean).map(entry => entry.object), [waiting]);
 });
 
 test("a boundary child that refuses or throws stays active after its link is removed", async () =>
@@ -333,7 +333,7 @@ test("a boundary child that refuses or throws stays active after its link is rem
     assert.equal(child.IsPendingDestruct(), false);
     assert.equal(child.IsDestructed(), false);
     assert.equal(parent.roots.length, 0);
-    assert.equal(manager._pending.length, 0);
+    assert.equal(manager._pendingCount, 0);
   }
 });
 
@@ -370,7 +370,7 @@ test("a NOTIFY refusal or throw cannot cancel the already completed reference re
     assert.throws(() => manager.DestructChild({parent, member: "child", child}), throws ? /notify failed/ : /child/);
     assert.equal(parent.child, null);
     assert.equal(child.IsPendingDestruct(), true);
-    assert.equal(manager._pending.length, 1);
+    assert.equal(manager._pendingCount, 1);
     manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
     assert.equal(child.IsDestructed(), true);
   }
@@ -420,7 +420,7 @@ test("resource removal still notifies scalar and list holders without ending the
   assert.equal(observed, resource);
   assert.equal(boundary.roots.GetSize(), 0);
   assert.equal(resource.__cjs, null);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("direct FinalDelete removes a previously queued object once", async () =>
@@ -429,7 +429,7 @@ test("direct FinalDelete removes a previously queued object once", async () =>
   manager.DestructChild({parent, member: "child", child});
   assert.equal(manager.FinalDelete(child), true);
   assert.equal(child.IsDestructed(), true);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.equal(manager.FinalDelete(child), false);
 });
 
@@ -443,7 +443,7 @@ test("a queued object made indestructible is not reactivated by either drain", a
     manager.BeginClaimsWalk(); manager.EndClaimsWalk();
     manager[method]();
     assert.equal(child.__cjs.state, CjsBlueDesMan.State.INDESTRUCTIBLE);
-    assert.equal(manager._pending.length, 0);
+    assert.equal(manager._pendingCount, 0);
   }
 });
 
@@ -476,7 +476,7 @@ test("scalar DestructChild clears through the real setter without re-entering va
     assert.deepEqual(writes, [[null, false]]);
     assert.equal(parent.child, null);
     assert.equal(child.IsPendingDestruct(), true);
-    assert.equal(manager._pending.length, 1);
+    assert.equal(manager._pendingCount, 1);
     assert.equal(conversions, 0, "direct removal must not call the higher-level values converter");
   }
   finally
@@ -505,7 +505,7 @@ test("a throwing actual scalar setter preserves the child and prevents release a
   assert.equal(child.__cjs, initialState);
   assert.equal(child.IsPendingDestruct(), false);
   assert.equal(child.IsDestructed(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.deepEqual(parent.changes, []);
 });
 
@@ -526,7 +526,7 @@ test("skipNotify suppresses scalar notice after the real setter clears and relea
   assert.deepEqual(writes, [[null, false]]);
   assert.equal(parent.child, null);
   assert.equal(child.IsPendingDestruct(), true);
-  assert.equal(manager._pending.length, 1);
+  assert.equal(manager._pendingCount, 1);
   assert.deepEqual(parent.changes, []);
 });
 
@@ -556,7 +556,7 @@ test("skipNotify still ends a scalar boundary after clearing without notifying i
   assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: true }), true);
   assert.equal(parent.child, null);
   assert.equal(child.IsDestructed(), true);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.deepEqual(calls, ["end"]);
 });
 
@@ -575,7 +575,7 @@ for (const throws of [false, true])
     assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: true }), true);
     assert.equal(parent.child, null);
     assert.equal(child.IsPendingDestruct(), true);
-    assert.equal(manager._pending.length, 1);
+    assert.equal(manager._pendingCount, 1);
     assert.equal(notices, 0);
   });
 }
@@ -599,7 +599,7 @@ for (const throws of [false, true])
     assert.deepEqual(calls, [[child, 0, false]]);
     assert.equal(parent.list.GetSize(), 0);
     assert.equal(child.IsPendingDestruct(), !throws);
-    assert.equal(manager._pending.length, throws ? 0 : 1);
+    assert.equal(manager._pendingCount, throws ? 0 : 1);
   });
 }
 
@@ -619,7 +619,7 @@ test("skipNotify cannot bypass a throwing actual scalar setter", async () =>
   assert.deepEqual(writes, [null]);
   assert.equal(parent.child, child);
   assert.equal(child.__cjs, initialState);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.deepEqual(parent.changes, []);
 });
 
@@ -637,7 +637,7 @@ test("skipNotify suppresses resource holder notice without queueing or ending th
   assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: true }), true);
   assert.equal(parent.child, null);
   assert.equal(child.__cjs, null);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.deepEqual(parent.changes, []);
 });
 
@@ -696,7 +696,7 @@ test("indexed removal uses the actual element setter without splicing or replaci
   assert.equal(storage[1], sibling);
   assert.equal(child.IsPendingDestruct(), true);
   assert.equal(sibling.IsPendingDestruct(), false);
-  assert.equal(manager._pending.length, 1);
+  assert.equal(manager._pendingCount, 1);
   assert.deepEqual(parent.notices, []);
 });
 
@@ -728,7 +728,7 @@ test("a declared fixed index holding another child refuses without searching ano
   assert.deepEqual(parent.slots, [child, other]);
   assert.equal(child.IsPendingDestruct(), false);
   assert.equal(other.IsPendingDestruct(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.deepEqual(parent.notices, []);
 });
 
@@ -739,7 +739,7 @@ test("an undeclared fixed index refuses without clearing a declared child", asyn
   assert.throws(() => manager.DestructChild({parent, member: "slots", child, index: 2}));
   assert.deepEqual(parent.slots, [child, null]);
   assert.equal(child.IsPendingDestruct(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.deepEqual(parent.notices, []);
 });
 
@@ -759,7 +759,7 @@ test("indexed removal preserves the declared row's borrowed ownership", async ()
   assert.deepEqual(parent.slots, [null]);
   assert.equal(child.IsPendingDestruct(), false);
   assert.equal(child.IsDestructed(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 class IndexedWeakHolder extends IRoot
@@ -776,7 +776,7 @@ test("indexed removal preserves the declared row's weak ownership", async () =>
   assert.equal(manager.DestructChild({parent, member: "slots", child, index: 0}), true);
   assert.deepEqual(parent.slots, [null]);
   assert.equal(child.IsPendingDestruct(), false);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("an indexed resource link clears without ending or queueing its target", async () =>
@@ -793,7 +793,7 @@ test("an indexed resource link clears without ending or queueing its target", as
   assert.equal(manager.DestructChild({parent, member: "slots", child, index: 0, skipNotify: true}), true);
   assert.deepEqual(parent.slots, [null, null]);
   assert.equal(child.__cjs, null);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.deepEqual(parent.notices, []);
 });
 
@@ -803,9 +803,9 @@ test("indexed release retains the supplied claims boundary and exact removal opt
   const boundary = new ClaimsScope(), options = {parent, member: "slots", child, index: 0, boundary, skipNotify: true};
   assert.equal(manager.DestructChild(options), true);
   assert.equal(parent.slots[0], null);
-  assert.equal(manager._pending.length, 1);
-  assert.equal(manager._pending[0].boundary, boundary);
-  assert.equal(manager._pending[0].options, options);
+  assert.equal(manager._pendingCount, 1);
+  assert.equal(manager._pending.find(Boolean).boundary, boundary);
+  assert.equal(manager._pending.find(Boolean).options, options);
 });
 
 test("the existing schema still refuses a boundaries flag on fixed ref-array storage", () =>

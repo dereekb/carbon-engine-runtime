@@ -61,13 +61,13 @@ test("bug 2a: an object ends only after a whole claims walk has run since it was
   desMan.ProcessPendingDeletes();
   assert.deepEqual(calls, [ [ "OnDestruct", "lost", null ], [ "~Thing", "lost" ] ]);
   assert.equal(lost.__cjs.state, State.DESTRUCTED);
-  assert.deepEqual(desMan._pending.map(entry => entry.object), [ late ], "the late one waits for its own walk");
+  assert.deepEqual(desMan._pending.filter(Boolean).map(entry => entry.object), [ late ], "the late one waits for its own walk");
 
   desMan.BeginClaimsWalk();
   desMan.EndClaimsWalk();
   desMan.ProcessPendingDeletes();
   assert.equal(late.__cjs.state, State.DESTRUCTED);
-  assert.equal(desMan._pending.length, 0);
+  assert.equal(desMan._pendingCount, 0);
 });
 
 test("bug 2b: a claimed object handed over again keeps one entry and waits its own walk", () =>
@@ -75,12 +75,12 @@ test("bug 2b: a claimed object handed over again keeps one entry and waits its o
   const desMan = new CjsBlueDesMan(), moved = make("moved");
   desMan._QueueDelete(moved, null);
   desMan.Claim(moved);
-  assert.equal(desMan._pending.length, 0, "a claim takes it off the list");
+  assert.equal(desMan._pendingCount, 0, "a claim takes it off the list");
 
   desMan.BeginClaimsWalk();
   desMan.EndClaimsWalk();
   desMan._QueueDelete(moved, null);
-  assert.equal(desMan._pending.length, 1, "one entry per object");
+  assert.equal(desMan._pendingCount, 1, "one entry per object");
   desMan.ProcessPendingDeletes();
   assert.equal(moved.__cjs.state, State.PENDING, "its second mark has waited no walk");
 });
@@ -100,7 +100,7 @@ test("only an ACTIVE child is taken: INDESTRUCTIBLE never ends, by the desMan or
 
   desMan._QueueDelete(twice, null);
   desMan._QueueDelete(twice, null);
-  assert.equal(desMan._pending.length, 1, "a second hand-over adds no entry");
+  assert.equal(desMan._pendingCount, 1, "a second hand-over adds no entry");
   desMan.BeginClaimsWalk();
   desMan.EndClaimsWalk();
   desMan.ProcessPendingDeletes();
@@ -134,20 +134,20 @@ test("the pass stops when its time runs out, ends at least one, and keeps going 
   for (let i = 0; i < things.length; i++) desMan._QueueDelete(things[i], null);
   desMan.BeginClaimsWalk();
   desMan.EndClaimsWalk();
-  // The list keeps no order, so the pass ends any of them: count the ended ones.
-  const ended = () => things.filter(thing => thing.__cjs.state === State.DESTRUCTED).length;
+  const states = () => things.map(thing => thing.__cjs.state);
 
   desMan.maxTimeForPendingDeletes = 1;
   desMan.ProcessPendingDeletes();
-  assert.equal(ended(), 1);
+  assert.deepEqual(states(), [ State.DESTRUCTED, State.PENDING, State.PENDING, State.PENDING ]);
 
   desMan.maxPendingDeletes = 2;
   desMan.ProcessPendingDeletes();
-  assert.equal(ended(), 3, "above the maximum it ends past its time until under it");
+  assert.deepEqual(states(), [ State.DESTRUCTED, State.DESTRUCTED, State.DESTRUCTED, State.PENDING ],
+    "above the maximum it ends past its time until under it");
 
   desMan.maxTimeForPendingDeletes = 0;
   desMan.ProcessPendingDeletes();
-  assert.equal(ended(), 4, "zero is no limit");
+  assert.equal(things[3].__cjs.state, State.DESTRUCTED, "zero is no limit");
 });
 
 test("ProcessAllPendingDeletes ends every pending object, walked or not, and what ending hands over", () =>
@@ -165,7 +165,7 @@ test("ProcessAllPendingDeletes ends every pending object, walked or not, and wha
   assert.equal(CjsBlueDesMan.State, State, "one set of states");
   assert.equal(child.__cjs.state, State.DESTRUCTED);
   assert.equal(claimed.__cjs.state, State.ACTIVE);
-  assert.deepEqual(desMan._pending, []);
+  assert.equal(desMan._pendingCount, 0);
 });
 
 test("B-1: an object marked during a claims walk waits for a walk that begins after the mark", () =>

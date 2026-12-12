@@ -497,7 +497,7 @@ test("the claims walk neither visits nor enters a resource, and the desMan never
   assert.equal(root.resource, null);
   assert.equal(resource.IsDestructed(), false);
   assert.equal(resource.IsPendingDestruct(), false);
-  assert.equal(desMan._pending.length, 0);
+  assert.equal(desMan._pendingCount, 0);
 });
 
 test("the claims walk does not visit records, which carry no graph state", () =>

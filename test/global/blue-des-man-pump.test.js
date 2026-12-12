@@ -92,7 +92,7 @@ test("a pending object ends in the same blue.Tick, after the tickers", t =>
   blue.Tick();
   assert.deepEqual(calls, [ [ "tick" ], [ "~Thing", "lost" ] ]);
   assert.equal(lost.IsDestructed(), true);
-  assert.equal(desMan._pending.length, 0);
+  assert.equal(desMan._pendingCount, 0);
 });
 
 test("a bare OS pump does not run the desMan", t =>

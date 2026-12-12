@@ -3,10 +3,20 @@ import test from "node:test";
 import { blue, IRoot } from "../../npm/dist/blue/index.js";
 import { be } from "../../npm/dist/global/blueexposure/index.js";
 
-// The pending list keeps each entry's slot in the object's state and takes an entry off by moving the last one into
-// its slot, so claiming and ending cost the same at any size and the list keeps no order.
+// The pending list keeps each entry's slot in the object's state and takes an entry off by leaving null in its slot,
+// so claiming and ending cost the same at any size, and the pass ends objects in the order they were marked.
 
-class QueueLeaf extends IRoot {}
+/** The order the pass ends leaves in. */
+const ended = [];
+
+class QueueLeaf extends IRoot
+{
+  OnDestruct(options)
+  {
+    ended.push(this);
+    return super.OnDestruct(options);
+  }
+}
 be.define({ name: "DesManQueueLeaf", inherit: [IRoot], chainTo: IRoot })(QueueLeaf);
 
 const manager = blue.desMan;
@@ -24,13 +34,20 @@ function shuffled(values, seed)
   return out;
 }
 
-/** Every entry's object knows its slot. */
+/** Every entry's object knows its slot, and the count leaves the nulls out. */
 function assertSlots()
 {
-  manager._pending.forEach((entry, index) => assert.equal(entry.object.__cjs.pendingIndex, index));
+  let count = 0;
+  manager._pending.forEach((entry, index) =>
+  {
+    if (entry === null) return;
+    count++;
+    assert.equal(entry.object.__cjs.pendingIndex, index);
+  });
+  assert.equal(manager._pendingCount, count);
 }
 
-test("claims and ends in any order leave exactly the unclaimed ended, with every slot right", t =>
+test("claims in any order leave exactly the unclaimed ended, in the order they were marked", t =>
 {
   const maxTime = manager.maxTimeForPendingDeletes;
   t.after(() =>
@@ -42,22 +59,54 @@ test("claims and ends in any order leave exactly the unclaimed ended, with every
 
   const leaves = Array.from({ length: 2000 }, () => new QueueLeaf());
   for (const leaf of leaves) manager.ReleaseListItem(leaf);
-  assert.equal(manager._pending.length, leaves.length);
+  assert.equal(manager._pendingCount, leaves.length);
   assertSlots();
 
   const claimed = new Set(shuffled(leaves, 7).slice(0, 1000));
   for (const leaf of shuffled([ ...claimed ], 11)) manager.Claim(leaf);
-  assert.equal(manager._pending.length, 1000);
+  assert.equal(manager._pendingCount, 1000);
   assertSlots();
   for (const leaf of claimed) assert.equal(leaf.__cjs.pendingIndex, -1);
 
   manager.BeginClaimsWalk();
   manager.EndClaimsWalk();
   manager.maxTimeForPendingDeletes = 0;
+  ended.length = 0;
   manager.ProcessPendingDeletes();
 
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pending.length, 0, "the pass compacts the list");
   for (const leaf of leaves) assert.equal(leaf.IsDestructed(), !claimed.has(leaf));
+  assert.deepEqual(ended, leaves.filter(leaf => !claimed.has(leaf)), "in the order they were marked");
+});
+
+test("two objects marked in order end in that order, as a holder's members are released", t =>
+{
+  const maxTime = manager.maxTimeForPendingDeletes;
+  t.after(() =>
+  {
+    manager.maxTimeForPendingDeletes = maxTime;
+    manager.ProcessAllPendingDeletes();
+  });
+  manager.ProcessAllPendingDeletes();
+  manager.maxTimeForPendingDeletes = 0;
+
+  const first = new QueueLeaf(), second = new QueueLeaf(), between = new QueueLeaf();
+  manager.ReleaseListItem(first);
+  manager.ReleaseListItem(between);
+  manager.ReleaseListItem(second);
+  manager.Claim(between);
+  manager.BeginClaimsWalk();
+  manager.EndClaimsWalk();
+  ended.length = 0;
+  manager.ProcessPendingDeletes();
+  assert.deepEqual(ended, [ first, second ]);
+
+  const [ a, b ] = [ new QueueLeaf(), new QueueLeaf() ];
+  manager.ReleaseListItem(a);
+  manager.ReleaseListItem(b);
+  ended.length = 0;
+  manager.ProcessAllPendingDeletes();
+  assert.deepEqual(ended, [ a, b ], "the shutdown pass keeps the order too");
 });
 
 test("an entry ends only once a claims walk begun after its mark has ended", t =>
@@ -107,7 +156,7 @@ test("an entry whose object ended meanwhile goes unended, and the others still e
   manager.EndClaimsWalk();
   manager.ProcessPendingDeletes();
 
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   assert.equal(a.IsDestructed(), true);
   assert.equal(b.IsDestructed(), false);
   assert.equal(c.IsDestructed(), true);

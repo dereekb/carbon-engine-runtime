@@ -53,7 +53,7 @@ export class CjsGraphState
 
   /**
    * While PENDING, the object's slot in the desMan's pending list; -1 otherwise. The desMan takes an entry off by
-   * moving the last entry into its slot. Never saved.
+   * leaving null in its slot. Never saved.
    * @type {number}
    */
   pendingIndex = -1;

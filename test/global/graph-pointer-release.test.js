@@ -114,7 +114,7 @@ await manager.Initialize(blue);
 function withRemovalObservation(body)
 {
   assert.equal(blue.desMan, manager);
-  assert.equal(manager._pending.length, 0);
+  assert.equal(manager._pendingCount, 0);
   const descriptor = Object.getOwnPropertyDescriptor(manager, "DestructChild"), original = manager.DestructChild;
   const calls = [];
   manager.DestructChild = function (options)
@@ -156,7 +156,7 @@ for (const target of ["values", "json"])
     assert.deepEqual(input, { child: null });
     assert.equal(old.IsPendingDestruct(), true);
     assert.equal(old.IsDestructed(), false);
-    assert.equal(manager._pending.length, 1);
+    assert.equal(manager._pendingCount, 1);
     checkRemoval(calls, owner, old);
   }));
 
@@ -172,7 +172,7 @@ for (const target of ["values", "json"])
     assert.equal(owner.child, null);
     assert.deepEqual(events, [null]);
     assert.equal(old.IsDestructed(), true);
-    assert.equal(manager._pending.length, 0);
+    assert.equal(manager._pendingCount, 0);
     checkRemoval(calls, owner, old);
   }));
 
@@ -303,7 +303,7 @@ for (const target of ["values", "json"])
       assert.equal(owner.child, null);
       assert.equal(old.IsPendingDestruct(), false);
       assert.equal(old.IsDestructed(), false);
-      assert.equal(manager._pending.length, 0);
+      assert.equal(manager._pendingCount, 0);
       checkRemoval(calls, owner, old);
     }));
   }

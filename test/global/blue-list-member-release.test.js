@@ -43,7 +43,7 @@ const { ReleaseLeaf, ReleaseOwner } = await load(`
 `);
 
 const manager = blue.desMan;
-const entryOf = object => manager._pending.find(entry => entry.object === object);
+const entryOf = object => manager._pending.find(entry => entry?.object === object);
 
 test("an owned member's list queues the item it lets go; a boundary member's ends it at once", t =>
 {
@@ -101,7 +101,7 @@ test("DestructChild re-releases a waiting item with its own options", t =>
   assert.equal(manager.DestructChild(options), true);
   assert.equal(item.IsPendingDestruct(), true);
   assert.equal(entryOf(item).options, options);
-  assert.equal(manager._pending.filter(entry => entry.object === item).length, 1);
+  assert.equal(manager._pending.filter(entry => entry?.object === item).length, 1);
 });
 
 test("DestructChild on a boundary member ends the item once, and a refusing item is asked once", () =>
