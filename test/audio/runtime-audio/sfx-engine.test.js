@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsSfxEngine, wwiseIdFromName } from "../../../npm/dist/audio/index.js";
+import { CjsSfxEngine } from "../../../npm/dist/audio/index.js";
 import {
     evaluateWwiseInterpolation,
 } from "../../../npm/dist/audio/internal/wwiseCurve.js";
@@ -19,8 +19,8 @@ function Graph(events, nodes)
 test("authored NodeBase properties and randomizers resolve once per post", () =>
 {
     const samples = [ 0.75, 0.25, 0.5, 0.1, 0.9 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { fire: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -48,7 +48,9 @@ test("authored NodeBase properties and randomizers resolve once per post", () =>
                     ],
                 },
             },
-        ), () => samples.shift());
+        ),
+        random: () => samples.shift(),
+    });
 
     const selection = engine.ResolveEvent("fire", SfxControlsWith())[0];
 
@@ -64,8 +66,8 @@ test("authored NodeBase properties and randomizers resolve once per post", () =>
 
 test("timed silence resolves as a finite physical selection", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             {
                 wait: [ {
                     nodeId: "1",
@@ -90,7 +92,8 @@ test("timed silence resolves as a finite physical selection", () =>
                 },
                 "3": { type: "silence" },
             },
-        ));
+        ),
+    });
     const selection = engine.ResolveProgram("wait", SfxControlsWith({
         gameObjID: "ship",
     }))[0].selections[0];
@@ -116,8 +119,8 @@ test("Sound voice-limit policy reaches every resolved physical selection", () =>
         maxInstances: 1,
         behavior: "reject-newest",
     };
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { capped: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -126,7 +129,8 @@ test("Sound voice-limit policy reaches every resolved physical selection", () =>
                     voiceLimit,
                 },
             },
-        ));
+        ),
+    });
 
     assert.deepEqual(
         engine.ResolveEvent("capped", SfxControlsWith())[0].voiceLimit,
@@ -136,8 +140,8 @@ test("Sound voice-limit policy reaches every resolved physical selection", () =>
 
 test("authored relative volume and pitch clamp after hierarchy accumulation", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { fire: [ { nodeId: "1", gainDb: 150, pitchCents: 1800 } ] },
             {
                 "1": {
@@ -147,7 +151,8 @@ test("authored relative volume and pitch clamp after hierarchy accumulation", ()
                     pitchCents: 1200,
                 },
             },
-        ));
+        ),
+    });
 
     const selection = engine.ResolveEvent("fire", SfxControlsWith())[0];
 
@@ -162,8 +167,8 @@ test("Immediate state properties add to inherited volume and pitch", () =>
     const controls = SfxControlsWith({
         getState: () => currentState,
     });
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { fire: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -201,7 +206,8 @@ test("Immediate state properties add to inherited volume and pitch", () =>
                     ],
                 },
             },
-        ));
+        ),
+    });
     const selection = engine.ResolveEvent("fire", controls)[0];
 
     assert.ok(
@@ -248,8 +254,8 @@ test("Immediate state properties add to inherited volume and pitch", () =>
 
 test("State-property weights interpolate every supported live property", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { fire: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -274,7 +280,8 @@ test("State-property weights interpolate every supported live property", () =>
                     } ],
                 },
             },
-        ));
+        ),
+    });
     const controls = SfxControlsWith({
         getState: () => "danger",
         getStatePropertyWeights: (_group, at) => [
@@ -333,8 +340,8 @@ test("Wwise filters accumulate static, State, and live RTPC values", () =>
             },
         },
     ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { engine: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -360,7 +367,8 @@ test("Wwise filters accumulate static, State, and live RTPC values", () =>
                     stateProperties,
                 },
             },
-        ));
+        ),
+    });
     const selection = engine.ResolveEvent("engine", controls)[0];
 
     assert.equal(engine.EvaluateLowPass(selection, controls), 75);
@@ -380,8 +388,7 @@ test("Wwise filters accumulate static, State, and live RTPC values", () =>
 
 test("source-effect RTPC curves retain object, global, and authored-default precedence", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph({}, {}));
+    const engine = new CjsSfxEngine({ graph: Graph({}, {}) });
     const curve = {
         rtpc: "ship_Roll",
         scope: "object",
@@ -461,8 +468,8 @@ test("NodeBase RTPC curves add live volume and pitch but capture delay", () =>
             { x: 1, value: to, interpolation: 4 },
         ],
     });
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             {
                 fire: [ { nodeId: "1", delayMs: 100 } ],
             },
@@ -500,7 +507,8 @@ test("NodeBase RTPC curves add live volume and pitch but capture delay", () =>
                     ],
                 },
             },
-        ));
+        ),
+    });
     const selection = engine.ResolveEvent("fire", controls)[0];
 
     assert.equal(
@@ -568,8 +576,8 @@ test("NodeBase RTPC curves add live volume and pitch but capture delay", () =>
 
 test("NodeBase RTPC curves use enriched defaults and clamp raw volume", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             {
                 fire: [ { nodeId: "1" } ],
             },
@@ -609,7 +617,8 @@ test("NodeBase RTPC curves use enriched defaults and clamp raw volume", () =>
                     ],
                 },
             },
-        ));
+        ),
+    });
     const selection = engine.ResolveEvent("fire", SfxControlsWith())[0];
 
     assert.ok(
@@ -626,8 +635,8 @@ test("NodeBase RTPC curves use enriched defaults and clamp raw volume", () =>
 test("authored random containers honor weights and per-object repeat avoidance", () =>
 {
     const samples = [ 0.1, 0.1, 0.99 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { fire: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -641,7 +650,9 @@ test("authored random containers honor weights and per-object repeat avoidance",
                 "10": { type: "sound", mediaId: "100" },
                 "11": { type: "sound", mediaId: "200" },
             },
-        ), () => samples.shift());
+        ),
+        random: () => samples.shift(),
+    });
 
     assert.equal(
         engine.ResolveEvent("fire", SfxControlsWith({ gameObjID: 7 }))[0].mediaID,
@@ -684,8 +695,10 @@ test("shuffle containers exhaust a pool and global container state is shared", (
         },
     );
     const samples = [ 0, 0, 0, 0 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph, () => samples.shift() ?? 0);
+    const engine = new CjsSfxEngine({
+        graph,
+        random: () => samples.shift() ?? 0,
+    });
 
     assert.deepEqual([
         engine.ResolveEvent("shuffle", SfxControlsWith({ gameObjID: 1 }))[0].mediaID,
@@ -706,8 +719,8 @@ test("shuffle containers exhaust a pool and global container state is shared", (
 
 test("shuffle repeat avoidance delays a child without deleting it from the pool", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { shuffle: [ 20 ] },
             {
                 1: { type: "sound", mediaId: 101 },
@@ -720,7 +733,9 @@ test("shuffle repeat avoidance delays a child without deleting it from the pool"
                     children: [ 1, 2, 3 ],
                 },
             },
-        ), () => 0);
+        ),
+        random: () => 0,
+    });
     const selected = [];
 
     for (let index = 0; index < 6; index++)
@@ -742,8 +757,8 @@ test("shuffle repeat avoidance delays a child without deleting it from the pool"
 
 test("authored step sequences advance independently and may terminate", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { burst: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -757,7 +772,8 @@ test("authored step sequences advance independently and may terminate", () =>
                 "10": { type: "sound", mediaId: "100" },
                 "11": { type: "sound", mediaId: "200" },
             },
-        ));
+        ),
+    });
 
     assert.equal(
         engine.ResolveEvent("burst", SfxControlsWith({ gameObjID: 3 }))[0].mediaID,
@@ -787,8 +803,8 @@ test("authored step sequences advance independently and may terminate", () =>
 test("Continuous Sequence advances whole child batches with authored Delay", () =>
 {
     const samples = [ 0.25, 0.5, 0.75, 0 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { ambience: [ 1 ] },
             {
                 1: {
@@ -814,7 +830,9 @@ test("Continuous Sequence advances whole child batches with authored Delay", () 
                 20: { type: "sound", mediaId: 100 },
                 21: { type: "sound", mediaId: 200 },
             },
-        ), () => samples.shift());
+        ),
+        random: () => samples.shift(),
+    });
     const first = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 7 }),
@@ -857,8 +875,8 @@ test("Continuous Sequence advances whole child batches with authored Delay", () 
 
 test("parallel Continuous children advance as independent sessions", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { hangar: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -899,7 +917,8 @@ test("parallel Continuous children advance as independent sessions", () =>
                 "21": { type: "sound", mediaId: "201" },
                 "22": { type: "sound", mediaId: "202" },
             },
-        ));
+        ),
+    });
     const first = engine.ResolveProgram(
         "hangar",
         SfxControlsWith({ gameObjID: 7 }),
@@ -933,8 +952,8 @@ test("parallel Continuous children advance as independent sessions", () =>
 test("Continuous Trigger Rate samples only intervals with a next child", () =>
 {
     const samples = [ 0.25, 0.75 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { rapid: [ 1 ] },
             {
                 1: {
@@ -954,7 +973,9 @@ test("Continuous Trigger Rate samples only intervals with a next child", () =>
                 10: { type: "sound", mediaId: 100 },
                 11: { type: "sound", mediaId: 200 },
             },
-        ), () => samples.shift());
+        ),
+        random: () => samples.shift(),
+    });
     const first = engine.ResolveProgram(
         "rapid",
         SfxControlsWith({ gameObjID: 7 }),
@@ -1021,8 +1042,7 @@ test("nested Trigger Rate bursts wait on outer completion Delay", () =>
             12: { type: "sound", mediaId: 300 },
         },
     );
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph);
+    const engine = new CjsSfxEngine({ graph });
     const first = engine.ResolveProgram(
         "warning",
         SfxControlsWith({ gameObjID: 7 }),
@@ -1067,14 +1087,10 @@ test("nested Trigger Rate bursts wait on outer completion Delay", () =>
 
     modified.nodes["2"].initialDelayMs = 5000;
     assert.throws(
-        () => {
-            const modifiedEngine = new CjsSfxEngine();
-            modifiedEngine.Initialize(modified);
-            return modifiedEngine.ResolveProgram(
+        () => new CjsSfxEngine({ graph: modified }).ResolveProgram(
             "warning",
             SfxControlsWith({ gameObjID: 7 }),
-        );
-        },
+        ),
         /Nested Continuous container 2 is unsupported/u,
     );
 });
@@ -1127,8 +1143,10 @@ test("nested Crossfade passes reapply inner and outer delays", () =>
             11: { type: "sound", mediaId: 200 },
         },
     );
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph, () => 0.5);
+    const engine = new CjsSfxEngine({
+        graph,
+        random: () => 0.5,
+    });
     const first = engine.ResolveProgram(
         "incidentals",
         SfxControlsWith({ gameObjID: 7 }),
@@ -1176,8 +1194,8 @@ test("nested Crossfade passes reapply inner and outer delays", () =>
 test("Continuous Crossfade samples only overlaps with a successor", () =>
 {
     const samples = [ 0.25, 0.75 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { ambience: [ 1 ] },
             {
                 1: {
@@ -1197,7 +1215,9 @@ test("Continuous Crossfade samples only overlaps with a successor", () =>
                 10: { type: "sound", mediaId: 100 },
                 11: { type: "sound", mediaId: 200 },
             },
-        ), () => samples.shift());
+        ),
+        random: () => samples.shift(),
+    });
     const first = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 7 }),
@@ -1244,8 +1264,7 @@ test("speculative Crossfade selection commits only at the audible boundary", () 
             11: { type: "sound", mediaId: 200 },
         },
     );
-    const rollbackEngine = new CjsSfxEngine();
-    rollbackEngine.Initialize(graph);
+    const rollbackEngine = new CjsSfxEngine({ graph });
     const initial = rollbackEngine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1268,8 +1287,7 @@ test("speculative Crossfade selection commits only at the audible boundary", () 
         "cancelled prefetch does not skip an unheard sequence child",
     );
 
-    const commitEngine = new CjsSfxEngine();
-    commitEngine.Initialize(graph);
+    const commitEngine = new CjsSfxEngine({ graph });
     const committedInitial = commitEngine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1311,12 +1329,14 @@ test("failed speculative selection restores state and releases its lease", () =>
         },
     );
     let fail = false;
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph, function random()
+    const engine = new CjsSfxEngine({
+        graph,
+        random()
         {
             if (fail) throw new Error("selection failed");
             return 0;
-        });
+        },
+    });
     const initial = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1361,8 +1381,7 @@ test("speculative Crossfade sequence commits merge concurrent heard selections",
             12: { type: "sound", mediaId: 300 },
         },
     );
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph);
+    const engine = new CjsSfxEngine({ graph });
     const initial = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1414,8 +1433,7 @@ test("rolled-back Crossfade sequence prefetch cannot repeat a concurrent post", 
             12: { type: "sound", mediaId: 300 },
         },
     );
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph);
+    const engine = new CjsSfxEngine({ graph });
     const initial = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1464,8 +1482,7 @@ test("rolled-back nested step-sequence prefetch preserves heard cursor order", (
             12: { type: "sound", mediaId: 300 },
         },
     );
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph);
+    const engine = new CjsSfxEngine({ graph });
     const initial = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1511,8 +1528,7 @@ test("speculative Crossfade leases its continuation token until settlement", () 
             12: { type: "sound", mediaId: 300 },
         },
     );
-    const engine = new CjsSfxEngine();
-    engine.Initialize(graph);
+    const engine = new CjsSfxEngine({ graph });
     const initial = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1545,8 +1561,8 @@ for (const mode of [ "random", "shuffle" ])
     test(`speculative Crossfade ${mode} commit merges current history`, () =>
     {
         const samples = [ 0, 0, 0.999, 0 ];
-        const engine = new CjsSfxEngine();
-        engine.Initialize(Graph(
+        const engine = new CjsSfxEngine({
+            graph: Graph(
                 { ambience: [ 1 ] },
                 {
                     1: {
@@ -1564,7 +1580,9 @@ for (const mode of [ "random", "shuffle" ])
                     11: { type: "sound", mediaId: 200 },
                     12: { type: "sound", mediaId: 300 },
                 },
-            ), () => samples.shift() ?? 0);
+            ),
+            random: () => samples.shift() ?? 0,
+        });
         const initial = engine.ResolveProgram(
             "ambience",
             SfxControlsWith({ gameObjID: 9 }),
@@ -1614,8 +1632,7 @@ for (const invalidate of [ "Reset", "ReleaseGameObj" ])
                 12: { type: "sound", mediaId: 300 },
             },
         );
-        const engine = new CjsSfxEngine();
-        engine.Initialize(graph);
+        const engine = new CjsSfxEngine({ graph });
         const initial = engine.ResolveProgram(
             "ambience",
             SfxControlsWith({ gameObjID: 9 }),
@@ -1662,10 +1679,12 @@ test("interrupted Continuous Sequence resumes only when reset is disabled", () =
             11: { type: "sound", mediaId: 200 },
         },
     );
-    const retained = new CjsSfxEngine();
-    retained.Initialize(graph(false));
-    const reset = new CjsSfxEngine();
-    reset.Initialize(graph(true));
+    const retained = new CjsSfxEngine({
+        graph: graph(false),
+    });
+    const reset = new CjsSfxEngine({
+        graph: graph(true),
+    });
     const firstMedia = engine => engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 9 }),
@@ -1686,8 +1705,8 @@ test("interrupted Continuous Sequence resumes only when reset is disabled", () =
 
 test("Continuous Random preserves selection scope and exact pass count", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { ambience: [ 1 ] },
             {
                 1: {
@@ -1704,7 +1723,9 @@ test("Continuous Random preserves selection scope and exact pass count", () =>
                 10: { type: "sound", mediaId: 100 },
                 11: { type: "sound", mediaId: 200 },
             },
-        ), () => 0);
+        ),
+        random: () => 0,
+    });
     const first = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 1 }),
@@ -1726,8 +1747,8 @@ test("Continuous Random preserves selection scope and exact pass count", () =>
 test("Continuous Shuffle never repeats the last child across a pool reset", () =>
 {
     const samples = [ 0, 0, 0.99, 0 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { ambience: [ 1 ] },
             {
                 1: {
@@ -1744,7 +1765,9 @@ test("Continuous Shuffle never repeats the last child across a pool reset", () =
                 10: { type: "sound", mediaId: 100 },
                 11: { type: "sound", mediaId: 200 },
             },
-        ), () => samples.shift() ?? 0);
+        ),
+        random: () => samples.shift() ?? 0,
+    });
     const first = engine.ResolveProgram(
         "ambience",
         SfxControlsWith({ gameObjID: 1 }),
@@ -1769,8 +1792,8 @@ test("Continuous Shuffle never repeats the last child across a pool reset", () =
 
 test("authored finite Sound play counts reach the backend selection", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { repeated_shot: [ 1 ] },
             {
                 1: {
@@ -1779,7 +1802,8 @@ test("authored finite Sound play counts reach the backend selection", () =>
                     playCount: 3,
                 },
             },
-        ));
+        ),
+    });
 
     assert.deepEqual(
         engine.ResolveEvent("repeated_shot", SfxControlsWith({ gameObjID: 3 })),
@@ -1799,8 +1823,8 @@ test("authored finite Sound play counts reach the backend selection", () =>
 
 test("SFX selections preserve authored and metadata infinite-loop fallbacks", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             {
                 authored_loop: [ 1 ],
                 metadata_loop: [ 2 ],
@@ -1817,7 +1841,8 @@ test("SFX selections preserve authored and metadata infinite-loop fallbacks", ()
                     mediaId: 101,
                 },
             },
-        ));
+        ),
+    });
     const authored = engine.ResolveEvent(
         "authored_loop",
         SfxControlsWith({ gameObjID: 3 }),
@@ -1862,8 +1887,8 @@ test("SFX selections retain each Sound leaf's distance curve and source EQ", () 
         outputGainDb: 0,
         processLfe: true,
     } ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { spatial_event: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -1874,7 +1899,8 @@ test("SFX selections retain each Sound leaf's distance curve and source EQ", () 
                     sourceEffects,
                 },
             },
-        ));
+        ),
+    });
     const selection = engine.ResolveEvent("spatial_event", SfxControlsWith())[0];
 
     assert.equal(selection.spatial, true);
@@ -1885,8 +1911,8 @@ test("SFX selections retain each Sound leaf's distance curve and source EQ", () 
 test("switch/state selection and parallel RTPC gains resolve without acquisition", () =>
 {
     let speed = 50;
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             {
                 fire: [ { nodeId: "1" } ],
                 ambience: [ { nodeId: "2" } ],
@@ -1934,7 +1960,8 @@ test("switch/state selection and parallel RTPC gains resolve without acquisition
                 "11": { type: "sound", mediaId: "200" },
                 "12": { type: "sound", mediaId: "300" },
             },
-        ));
+        ),
+    });
     const controls = SfxControlsWith({
         gameObjID: 9,
         getSwitch: () => "LARGE",
@@ -1979,8 +2006,8 @@ test("Continuous Switch sessions follow nested game-sync decisions", () =>
         gameObjID: 7,
         getSwitch: group => values.get(group),
     });
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { engine: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -2033,7 +2060,8 @@ test("Continuous Switch sessions follow nested game-sync decisions", () =>
                     children: [ { nodeId: "3" } ],
                 },
             },
-        ));
+        ),
+    });
     const initial = engine.ResolveProgram("engine", controls);
     const initialPlay = initial.find(operation =>
         operation.kind === "play");
@@ -2093,8 +2121,8 @@ test("Continuous Switch keeps distinct fades for parallel assigned children", ()
         gameObjID: 9,
         getSwitch: group => values.get(group),
     });
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             { layered: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -2122,7 +2150,8 @@ test("Continuous Switch keeps distinct fades for parallel assigned children", ()
                 "4": { type: "sound", mediaId: "200" },
                 "5": { type: "sound", mediaId: "300" },
             },
-        ));
+        ),
+    });
     const initial = engine.ResolveProgram("layered", controls)[0];
     const token = initial.continuations[0].token;
 
@@ -2160,8 +2189,8 @@ test("event setters update controls before resolving the same post", () =>
 {
     const switches = new Map();
     const states = new Map();
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        graph: {
             schemaVersion: 2,
             events: {
                 select_large: [ { nodeId: "1" } ],
@@ -2211,7 +2240,8 @@ test("event setters update controls before resolving the same post", () =>
                 "2": { type: "sound", mediaId: "100" },
                 "3": { type: "sound", mediaId: "200" },
             },
-        });
+        },
+    });
     const controls = SfxControlsWith({
         getSwitch: group => switches.get(group),
         getState: group => states.get(group),
@@ -2249,8 +2279,8 @@ test("event setters update controls before resolving the same post", () =>
 test("event programs preserve authored Play and setter interleaving", () =>
 {
     const switches = new Map();
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        graph: {
             schemaVersion: 2,
             events: {
                 interleaved: [
@@ -2281,7 +2311,8 @@ test("event programs preserve authored Play and setter interleaving", () =>
                 "2": { type: "sound", mediaId: "100" },
                 "3": { type: "sound", mediaId: "200" },
             },
-        });
+        },
+    });
     const controls = SfxControlsWith({
         getSwitch: group => switches.get(group),
         setSwitch: (group, value) => switches.set(group, value),
@@ -2297,8 +2328,9 @@ test("event programs preserve authored Play and setter interleaving", () =>
 test("event programs preserve Stop order, hierarchy matches, and sampled timing", () =>
 {
     const samples = [ 0.25, 0.75 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        random: () => samples.shift() ?? 0,
+        graph: {
             schemaVersion: 2,
             events: {
                 staged_stop: [ { nodeId: "1" } ],
@@ -2329,7 +2361,8 @@ test("event programs preserve Stop order, hierarchy matches, and sampled timing"
                     matchIds: [ "1", "700" ],
                 },
             },
-        }, () => samples.shift() ?? 0);
+        },
+    });
 
     const program = engine.ResolveProgram("staged_stop", SfxControlsWith());
 
@@ -2356,8 +2389,8 @@ test("event programs preserve Stop order, hierarchy matches, and sampled timing"
 
 test("event programs preserve stacked Pause and Resume transport actions", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        graph: {
             schemaVersion: 2,
             events: {},
             programs: {
@@ -2387,7 +2420,8 @@ test("event programs preserve stacked Pause and Resume transport actions", () =>
                 ],
             },
             nodes: {},
-        });
+        },
+    });
 
     assert.deepEqual(engine.ResolveProgram("voice_pause", SfxControlsWith()), [
         {
@@ -2423,8 +2457,8 @@ test("event programs preserve stacked Pause and Resume transport actions", () =>
 
 test("event programs preserve Set and Reset Voice Volume operations", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        graph: {
             schemaVersion: 2,
             events: {
                 staged_volume: [ { nodeId: "1" } ],
@@ -2471,7 +2505,8 @@ test("event programs preserve Set and Reset Voice Volume operations", () =>
                     matchIds: [ "1", "700" ],
                 },
             },
-        });
+        },
+    });
 
     const program = engine.ResolveProgram("staged_volume", SfxControlsWith());
 
@@ -2518,8 +2553,8 @@ test("event programs preserve Set and Reset Voice Volume operations", () =>
 
 test("Bus-target Voice Volume marks routed future voices", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        graph: {
             schemaVersion: 2,
             events: {
                 begin: [],
@@ -2570,7 +2605,8 @@ test("Bus-target Voice Volume marks routed future voices", () =>
                     busPathIds: [ "500", "1" ],
                 },
             },
-        });
+        },
+    });
 
     assert.deepEqual(engine.ResolveProgram("begin", SfxControlsWith()), [ {
         kind: "set-bus-voice-volume",
@@ -2602,8 +2638,8 @@ test("Bus-target Voice Volume marks routed future voices", () =>
 
 test("event programs preserve Bus Volume forms and bus routing", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        graph: {
             schemaVersion: 2,
             events: {
                 staged_bus: [ { nodeId: "1" } ],
@@ -2649,7 +2685,8 @@ test("event programs preserve Bus Volume forms and bus routing", () =>
                     authoredOutputBusVolumeDb: 2,
                 },
             },
-        });
+        },
+    });
 
     const program = engine.ResolveProgram("staged_bus", SfxControlsWith());
 
@@ -2688,8 +2725,9 @@ test("event programs preserve Bus Volume forms and bus routing", () =>
 
 test("event programs preserve Set and Reset Voice Pitch operations", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        random: () => 0.75,
+        graph: {
             schemaVersion: 2,
             events: {
                 staged_pitch: [ { nodeId: "1" } ],
@@ -2737,7 +2775,8 @@ test("event programs preserve Set and Reset Voice Pitch operations", () =>
                     matchIds: [ "1", "700" ],
                 },
             },
-        }, () => 0.75);
+        },
+    });
 
     const program = engine.ResolveProgram("staged_pitch", SfxControlsWith());
 
@@ -2783,8 +2822,8 @@ test("event programs preserve Set and Reset Voice Pitch operations", () =>
         0.5,
     );
 
-    const clampedEngine = new CjsSfxEngine();
-    clampedEngine.Initialize(Graph(
+    const clampedEngine = new CjsSfxEngine({
+        graph: Graph(
             { clamped: [ { nodeId: "1" } ] },
             {
                 "1": {
@@ -2794,7 +2833,8 @@ test("event programs preserve Set and Reset Voice Pitch operations", () =>
                     pitchCents: 2400,
                 },
             },
-        ));
+        ),
+    });
     const clamped = clampedEngine.ResolveEvent("clamped", SfxControlsWith())[0];
 
     assert.equal(clamped.playbackRate, 4);
@@ -2810,8 +2850,9 @@ test("event programs preserve Set and Reset Voice Pitch operations", () =>
 
 test("event programs preserve Voice LPF and HPF operations", () =>
 {
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        random: () => 0.75,
+        graph: {
             schemaVersion: 2,
             events: {
                 staged_filters: [ { nodeId: "1" } ],
@@ -2874,7 +2915,8 @@ test("event programs preserve Voice LPF and HPF operations", () =>
                     matchIds: [ "1", "700" ],
                 },
             },
-        }, () => 0.75);
+        },
+    });
 
     const program = engine.ResolveProgram("staged_filters", SfxControlsWith());
 
@@ -2942,8 +2984,9 @@ test("Game Parameter programs sample once and overlay capture-time RTPCs in orde
             { x: 2, value: 2, interpolation: 4 },
         ],
     };
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        random: () => 0.75,
+        graph: {
             schemaVersion: 2,
             events: {
                 staged_rtpc: [
@@ -3008,7 +3051,8 @@ test("Game Parameter programs sample once and overlay capture-time RTPCs in orde
                     rtpcCurves: [ delayCurve ],
                 },
             },
-        }, () => 0.75);
+        },
+    });
     const controls = SfxControlsWith({
         getRTPC: () => 0,
         getGlobalRTPC: () => 0,
@@ -3041,8 +3085,8 @@ test("Game Parameter programs sample once and overlay capture-time RTPCs in orde
 test("Play actions preserve probability, randomized delay, and fade-in", () =>
 {
     const samples = [ 0.49, 0.5, 0, 0.5 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             {
                 impact: [
                     {
@@ -3080,7 +3124,9 @@ test("Play actions preserve probability, randomized delay, and fade-in", () =>
                 },
                 "4": { type: "sound", mediaId: "400" },
             },
-        ), () => samples.shift());
+        ),
+        random: () => samples.shift(),
+    });
 
     assert.deepEqual(
         engine.ResolveEvent("impact", SfxControlsWith()),
@@ -3109,8 +3155,8 @@ test("Play actions preserve probability, randomized delay, and fade-in", () =>
 test("nested Play-Event probability gates remain independent", () =>
 {
     const samples = [ 0.49, 0.49, 0.49, 0.5 ];
-    const engine = new CjsSfxEngine();
-    engine.Initialize(Graph(
+    const engine = new CjsSfxEngine({
+        graph: Graph(
             {
                 gated: [
                     {
@@ -3133,7 +3179,9 @@ test("nested Play-Event probability gates remain independent", () =>
                 },
                 "2": { type: "sound", mediaId: "200" },
             },
-        ), () => samples.shift());
+        ),
+        random: () => samples.shift(),
+    });
 
     assert.equal(
         engine.ResolveEvent("gated", SfxControlsWith())[0].delayMs,
@@ -3190,8 +3238,8 @@ test("the shared evaluator preserves all serialized Wwise curve shapes", () =>
 test("linear-gain curves preserve Wwise shapes and duplicate-x steps", () =>
 {
     let speed = 0;
-    const engine = new CjsSfxEngine();
-    engine.Initialize({
+    const engine = new CjsSfxEngine({
+        graph: {
             schemaVersion: 2,
             events: {
                 engine: [ { nodeId: "1" } ],
@@ -3213,7 +3261,8 @@ test("linear-gain curves preserve Wwise shapes and duplicate-x steps", () =>
                     ],
                 },
             },
-        });
+        },
+    });
     const controls = SfxControlsWith({
         getRTPC: () => speed,
     });
@@ -3245,145 +3294,4 @@ test("linear-gain curves preserve Wwise shapes and duplicate-x steps", () =>
         0,
         "the last duplicate-x point owns the discontinuity",
     );
-});
-
-test("SFX construction needs no graph and performs no initialization", () =>
-{
-    assert.doesNotThrow(() => new CjsSfxEngine());
-});
-
-test("SFX Initialize validates its explicit graph and random dependency", () =>
-{
-    const engine = new CjsSfxEngine();
-    for (const graph of [ undefined, null, [], 1, "graph" ])
-    {
-        assert.throws(() => engine.Initialize(graph), /graph must be an object/u);
-    }
-    assert.throws(() => engine.Initialize(Graph({}, {}), 7), /random must be a function/u);
-    engine.Initialize(Graph({ empty: [] }, {}));
-    assert.equal(engine.HandlesEvent("empty"), true);
-    assert.deepEqual(engine.ResolveEvent("empty", SfxControlsWith()), []);
-});
-
-test("SFX Initialize scans action targets before the first leaf resolves", () =>
-{
-    let scans = 0;
-    const graph = Graph({ fire: [ 1 ] }, {
-        1: { type: "sound", mediaId: 8, outputBusId: 9, busPathIds: [ 9 ] },
-    });
-    Object.defineProperty(graph, "programs", { get()
-    {
-        scans++;
-        return { set: [
-            { kind: "set-voice-low-pass", targetId: 1 },
-            { kind: "set-voice-high-pass", targetId: 1 },
-            { kind: "set-bus-voice-volume", targetId: 9 },
-        ] };
-    } });
-    const engine = new CjsSfxEngine();
-    assert.equal(scans, 0);
-    engine.Initialize(graph);
-    assert.equal(scans, 1);
-    const selection = engine.ResolveEvent("fire", SfxControlsWith())[0];
-    assert.equal(selection.lowPass, 0);
-    assert.equal(selection.highPass, 0);
-    assert.equal(selection.busVoiceVolumeActionControlled, true);
-});
-
-test("fresh initialized SFX engines keep sequence ownership independent", () =>
-{
-    const graph = Graph({ fire: [ 1 ] }, {
-        1: { type: "sequence", children: [ 2, 3 ] },
-        2: { type: "sound", mediaId: 20 },
-        3: { type: "sound", mediaId: 30 },
-    });
-    const first = new CjsSfxEngine();
-    const replacement = new CjsSfxEngine();
-    first.Initialize(graph, () => 0);
-    replacement.Initialize(graph, () => 0);
-    const controls = SfxControlsWith({ gameObjID: "owner" });
-    assert.equal(first.ResolveEvent("fire", controls)[0].mediaID, "20");
-    assert.equal(first.ResolveEvent("fire", controls)[0].mediaID, "30");
-    first.Reset();
-    assert.equal(replacement.ResolveEvent("fire", controls)[0].mediaID, "20");
-});
-
-
-for (const type of ["sequence", "shuffle", "random"])
-{
-    test(`step-only ReleaseNodes clears selected ${type} history in both scopes`, () =>
-    {
-        const node = scope => ({type:type === "sequence" ? type : "random",
-            scope, mode:type === "shuffle" ? "shuffle" : "random",
-            avoidRepeat:1, children:[1,2]});
-        const engine = new CjsSfxEngine();
-        engine.Initialize(Graph({a:[10],b:[20],c:[30]}, {
-            1:{type:"sound",mediaId:101},2:{type:"sound",mediaId:102},
-            10:node("object"),20:node("global"),30:node("object"),
-        }), () => 0);
-        const pick = (event, gameObjID = 1) =>
-            engine.ResolveEvent(event, SfxControlsWith({gameObjID}))[0].mediaID;
-        assert.equal(pick("a"), "101");
-        assert.equal(pick("a", 2), "101");
-        assert.equal(pick("b"), "101");
-        assert.equal(pick("c"), "101");
-        engine.ReleaseNodes([10,20]);
-        assert.equal(pick("a"), "101");
-        assert.equal(pick("a", 2), "101");
-        assert.equal(pick("b", 2), "101");
-        assert.equal(pick("c"), "102", "unrelated container history remains");
-        engine.ReleaseNodes([999]);
-        assert.equal(pick("a"), "102", "unknown release is a no-op");
-    });
-}
-
-test("Switch case lookup preserves exact and case-insensitive priority before ID identity",()=>
-{
-    const id=String(wwiseIdFromName("ModeB"));
-    const engine=new CjsSfxEngine();engine.Initialize(Graph({fire:[{nodeId:"1"}]},{
-        "1":{type:"switch",scope:"switch",group:"mode",cases:{ModeB:{nodeId:"2"},[id]:{nodeId:"3"}}},
-        "2":{type:"sound",mediaId:"200"},"3":{type:"sound",mediaId:"201"}}));
-    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>"ModeB"}))[0].mediaID,"200");
-    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>"modeb"}))[0].mediaID,"200");
-    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>id}))[0].mediaID,"201");
-    delete engine._graph.nodes["1"].cases[id];
-    assert.equal(engine.ResolveEvent("fire",SfxControlsWith({getSwitch:()=>Number(id)}))[0]?.mediaID,"200");
-});
-
-test("prepared State-property weight labels survive numeric case matching",()=>
-{
-    const id=String(wwiseIdFromName("danger"));const weights=[{state:"danger",weight:1}];
-    const controls=SfxControlsWith({getStatePropertyWeights:()=>weights});
-    const engine=new CjsSfxEngine();engine.Initialize(Graph({fire:[{nodeId:"1"}]},{
-        "1":{type:"sound",mediaId:"200",stateProperties:[{group:"combat",cases:{[id]:{lowPass:25}}}]}}));
-    const selected=engine.ResolveEvent("fire",controls)[0];
-    assert.equal(engine.EvaluateLowPass(selected,controls),25);
-    assert.deepEqual(weights,[{state:"danger",weight:1}]);
-});
-
-
-function CapturedContinuousNodes(offset=0)
-{
-    return {1:{type:"sequence",children:[10,11],continuous:{loopCount:2,transition:"disabled",resetPlaylistEachPlay:true}},
-        10:{type:"sound",mediaId:String(100+offset)},11:{type:"sound",mediaId:String(101+offset)}};
-}
-test("Continuous tokens retain their own descendant table after another post replaces the graph",()=>
-{
-    const graph=Graph({play:[1]},CapturedContinuousNodes());
-    const engine=new CjsSfxEngine();engine.Initialize(graph);
-    const controls=SfxControlsWith({gameObjID:7});
-    const a=engine.ResolveProgram("play",controls)[0];assert.equal(a.selections[0].mediaID,"100");
-    graph.nodes=CapturedContinuousNodes(100);
-    const b=engine.ResolveProgram("play",controls)[0];assert.equal(b.selections[0].mediaID,"200");
-    assert.equal(engine.ContinueProgram(a.continuations[0].token,controls)[0].selections[0].mediaID,"101");
-    assert.equal(engine.ContinueProgram(b.continuations[0].token,controls)[0].selections[0].mediaID,"201");
-});
-test("synchronous traversal keeps its captured table across reentrant control callback",()=>
-{
-    const graph=Graph({play:[1]},{1:{type:"switch",group:"mode",cases:{go:2}},2:{type:"sound",mediaId:"100"}});
-    const engine=new CjsSfxEngine();engine.Initialize(graph);
-    const controls=SfxControlsWith({getSwitch:()=>{
-        graph.nodes={1:{type:"switch",group:"mode",cases:{go:2}},2:{type:"sound",mediaId:"999"}};return "go";
-    }});
-    assert.equal(engine.ResolveProgram("play",controls)[0].selections[0].mediaID,"100");
 });

@@ -18,11 +18,13 @@ import { IRoot } from "#exposure/IRoot";
 
 import { meta } from "#schema";
 
+const EMITTER_METHODS = [
+  "Initialize__WithParameters", "SetPosition", "SetName", "SetPrefix", "SendEvent", "SetSwitch",
+  "SetRTPC", "SetAttenuationScalingFactor", "GetName", "SetVisibility", "Mute",
+  "Unmute", "ForceCullingStateChange", "ReleaseForcedCullingState"
+];
+
 /** Contract for an audio emitter the runtime can position, name and drive. */
-@be.interface({
-  name: "ITr2AudEmitter",
-  inherit: [ IRoot ]
-})
 export class ITr2AudEmitter extends IRoot
 {
 
@@ -36,7 +38,6 @@ export class ITr2AudEmitter extends IRoot
    * @param {Float32Array} _position Initial world position.
    * @carbon
    */
-  @meta.abstract
   Initialize__WithParameters(_name, _prefix, _position) {}
 
   /**
@@ -49,7 +50,6 @@ export class ITr2AudEmitter extends IRoot
    * @returns {number} A status code.
    * @carbon
    */
-  @meta.abstract
   SetPosition(_front, _top, _position) {}
 
   /**
@@ -59,7 +59,6 @@ export class ITr2AudEmitter extends IRoot
    * @param {string} _name The new name.
    * @carbon
    */
-  @meta.abstract
   SetName(_name) {}
 
   /**
@@ -69,7 +68,6 @@ export class ITr2AudEmitter extends IRoot
    * @param {string} _prefix The new prefix.
    * @carbon
    */
-  @meta.abstract
   SetPrefix(_prefix) {}
 
   /**
@@ -81,7 +79,6 @@ export class ITr2AudEmitter extends IRoot
    * @returns {number} The playing id, or 0 when the post failed.
    * @carbon
    */
-  @meta.abstract
   SendEvent(_name, _bypassPrefix = false) {}
 
   /**
@@ -93,7 +90,6 @@ export class ITr2AudEmitter extends IRoot
    * @returns {boolean} Whether the switch applied.
    * @carbon
    */
-  @meta.abstract
   SetSwitch(_switchGroup, _switchState) {}
 
   /**
@@ -105,7 +101,6 @@ export class ITr2AudEmitter extends IRoot
    * @returns {boolean} Whether the parameter applied.
    * @carbon
    */
-  @meta.abstract
   SetRTPC(_rtpcName, _rtpcValue) {}
 
   /**
@@ -116,7 +111,6 @@ export class ITr2AudEmitter extends IRoot
    * @returns {boolean} Whether the factor applied.
    * @carbon
    */
-  @meta.abstract
   SetAttenuationScalingFactor(_scalingFactor) {}
 
   /**
@@ -126,7 +120,6 @@ export class ITr2AudEmitter extends IRoot
    * @returns {string} The name.
    * @carbon
    */
-  @meta.abstract
   GetName() {}
 
   /**
@@ -136,7 +129,6 @@ export class ITr2AudEmitter extends IRoot
    * @param {boolean} _visible Whether the owner is visible.
    * @carbon
    */
-  @meta.abstract
   SetVisibility(_visible) {}
 
   /**
@@ -145,7 +137,6 @@ export class ITr2AudEmitter extends IRoot
    * @abstract
    * @carbon
    */
-  @meta.abstract
   Mute() {}
 
   /**
@@ -154,7 +145,6 @@ export class ITr2AudEmitter extends IRoot
    * @abstract
    * @carbon
    */
-  @meta.abstract
   Unmute() {}
 
   /**
@@ -163,7 +153,6 @@ export class ITr2AudEmitter extends IRoot
    * @abstract
    * @carbon
    */
-  @meta.abstract
   ForceCullingStateChange() {}
 
   /**
@@ -172,6 +161,11 @@ export class ITr2AudEmitter extends IRoot
    * @abstract
    * @carbon
    */
-  @meta.abstract
   ReleaseForcedCullingState() {}
 }
+
+for (const name of EMITTER_METHODS) meta.decorateMethod(ITr2AudEmitter, name, meta.abstract);
+be.interface({
+  name: "ITr2AudEmitter",
+  inherit: [ IRoot ]
+})(ITr2AudEmitter);

@@ -1,63 +1,9 @@
 import assert from "node:assert/strict";
-import test, { beforeEach, afterEach } from "node:test";
+import test from "node:test";
 
-import { CjsAudMan, AudioBufferRes } from "../../../npm/dist/audio/index.js";
-import { blue, BluePaths, BlueResMan, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
-import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
+import { CjsAudMan } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
-
-// Bank readiness uses the same resource/Paths door as normal startup. Prepared
-// media remains supplied by each test's independent media provider.
-let previousResources;
-beforeEach(() =>
-{
-    previousResources = { paths: blue.paths, resMan: blue.resMan };
-    const bytes = Uint8Array.from([ 66, 75, 72, 68, 4, 0, 0, 0, 150, 0, 0, 0 ]);
-    blue.paths = new BluePaths();
-    blue.paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({
-        paths: { res: "https://banks.invalid/" },
-        fetch: async (url, options) =>
-        {
-            assert.ok(url.endsWith(".bnk"));
-            const [, first, last] = /^bytes=(\d+)-(\d+)$/u.exec(options.headers.Range);
-            const start = Number(first);
-            const end = Math.min(Number(last), bytes.length - 1);
-            return new Response(bytes.slice(start, end + 1), {
-                status: 206,
-                headers: { "Content-Range": `bytes ${start}-${end}/${bytes.length}` },
-            });
-        },
-    }));
-    blue.resMan = new BlueResMan();
-    blue.resMan.RegisterFormat(CjsBnkFormat);
-    blue.resMan.RegisterExtension("bnk", AudioBufferRes, CjsBnkFormat);
-});
-
-afterEach(async () =>
-{
-    try
-    {
-        await blue.resMan.Wait();
-        blue.resMan.Clear();
-    }
-    finally
-    {
-        Object.assign(blue, previousResources);
-    }
-});
-
-/** Settles requested banks before a playback assertion, without changing bank-intent tests. */
-async function SettlePlaybackBanks(man)
-{
-    await blue.resMan.Wait();
-    await new Promise(resolve => setImmediate(resolve));
-    for (const bank of man.GetLoadedSoundBanks())
-    {
-        assert.equal(man.manager.GetSoundBankStatus(bank), "loaded", bank);
-    }
-    assert.equal(man.manager.GetSoundBankStatus("ships.bnk"), "loaded");
-}
 
 function CreateDocument({ direct = null, embedded = null } = {})
 {
@@ -338,7 +284,6 @@ test("CjsAudMan realizes timed silence without media I/O or long PCM", async () 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
     const emitter = man.CreateEmitter();
 
     emitter.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], [ 0, 0, 0 ]);
@@ -1141,63 +1086,6 @@ test("effective media configuration changes clear the attached music cache", () 
     man.Dispose();
 });
 
-test("CjsAudMan library replacement discards old pending banks but retains defaults", () =>
-{
-    const man = new CjsAudMan(CreateDocument(), {
-        createContext: () => PlaybackContext([]),
-        defaultSoundBanks: [ "base.bnk" ],
-    });
-
-    try
-    {
-        assert.equal(man.Enable([ "old-build.bnk" ]), true);
-        man.Disable();
-        man.LoadSoundBank("old-queued.bnk");
-        assert.deepEqual(man.banksWaitingToLoad, [
-            "Init.bnk", "base.bnk", "old-build.bnk", "old-queued.bnk",
-        ]);
-
-        man.InstallLibrary(CreateDocument());
-        assert.deepEqual(man.banksWaitingToLoad, []);
-        assert.deepEqual(man.defaultSoundBanks, [ "base.bnk" ]);
-        man.LoadSoundBank("new-build.bnk");
-        assert.equal(man.Enable(), true);
-        assert.deepEqual(man.GetLoadedSoundBanks().sort(), [
-            "Init.bnk", "base.bnk", "new-build.bnk",
-        ]);
-    }
-    finally
-    {
-        man.Dispose();
-    }
-});
-
-test("CjsAudMan failed library replacement retains pending banks", () =>
-{
-    const man = new CjsAudMan(CreateDocument(), {
-        createContext: () => PlaybackContext([]),
-    });
-
-    try
-    {
-        const installed = man.library;
-        const system = man.system;
-        man.LoadSoundBank("queued.bnk");
-        assert.throws(() => man.InstallLibrary({}));
-        assert.equal(man.library, installed);
-        assert.equal(man.system, system);
-        assert.deepEqual(man.banksWaitingToLoad, [ "queued.bnk" ]);
-        assert.equal(man.Enable(), true);
-        assert.deepEqual(man.GetLoadedSoundBanks().sort(), [
-            "Init.bnk", "queued.bnk",
-        ]);
-    }
-    finally
-    {
-        man.Dispose();
-    }
-});
-
 test("CjsAudMan owns default and disabled-state bank intent", () =>
 {
     const man = new CjsAudMan(CreateDocument(), {
@@ -1435,70 +1323,61 @@ test("CjsAudMan resolves authored switch and blend nodes before media delivery",
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
 
-    // Each node is found by what made it: the emitter's gain by its registration, which feeds its panner, and each
-    // post's gains in the order that post made them. Enable's own gains, music's included, come before.
-    const beforeEmitter = context.gains.length;
     const emitter = man.CreateEmitter();
-    const [ emitterGain ] = context.gains.slice(beforeEmitter);
 
     emitter.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], [ 0, 0, 0 ]);
     emitter.Wake();
     assert.equal(emitter.SetSwitch("ship_size", "large"), true);
-    const firstPost = context.gains.length;
     assert.ok(emitter.SendEvent("weapon_fire") > 0);
 
     await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
 
-    const first = context.gains.slice(firstPost);
     assert.deepEqual(reads.sort(), [ "prepared:777", "prepared:778" ]);
     assert.equal(context.sources.length, 2);
     assert.equal(context.sources.every(source => source.started), true);
     assert.equal(
-        first[0].connectedTo,
-        first[1],
+        context.gains[4].connectedTo,
+        context.gains[5],
         "the authored 3D leaf retains its live control gain",
     );
     assert.equal(
-        first[1].connectedTo,
-        emitterGain,
+        context.gains[5].connectedTo,
+        context.gains[3],
         "the authored 3D leaf's Stop envelope routes through the panner",
     );
     assert.equal(
-        first[2].connectedTo,
-        first[3],
+        context.gains[6].connectedTo,
+        context.gains[7],
         "the 2D sibling retains its live control gain",
     );
     assert.equal(
-        first[3].connectedTo,
-        first[4],
+        context.gains[7].connectedTo,
+        context.gains[8],
         "the 2D sibling's Stop envelope routes through the flat gain",
     );
     // The flat gain feeds the SFX bus through the emitter level analyser.
-    assert.equal(first[4].connectedTo.connectedTo, man.backend.sfxGain);
+    assert.equal(context.gains[8].connectedTo.connectedTo, context.gains[1]);
 
     missingLayer = true;
     assert.equal(man.ReleaseMedia(778), 1);
-    const secondPost = context.gains.length;
     assert.ok(emitter.SendEvent("weapon_fire") > 0);
     await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
-    const second = context.gains.slice(secondPost);
     assert.equal(
         context.sources.length,
         3,
         "a playable blend layer survives one unavailable sibling",
     );
     assert.equal(
-        second[0].connectedTo,
-        second[1],
+        context.gains[9].connectedTo,
+        context.gains[10],
         "the surviving layer keeps its independent Stop envelope",
     );
     assert.equal(
-        second[1].connectedTo,
-        emitterGain,
+        context.gains[10].connectedTo,
+        context.gains[3],
         "the surviving layer retains its own authored spatial route",
     );
     man.Dispose();
@@ -1586,7 +1465,6 @@ test("CjsAudMan acquires each Continuous Sequence child at its boundary", async 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
 
     const emitter = man.CreateEmitter();
 
@@ -1712,7 +1590,6 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
 
     const emitter = man.CreateEmitter();
 
@@ -1721,8 +1598,6 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
     assert.equal(emitter.SetRTPC("delay", 0.25), true);
     assert.equal(emitter.SetRTPC("load", 0), true);
     assert.equal(emitter.SetRTPC("speed", 0), true);
-    // The post's first gain is its leaf's live control gain.
-    const post = context.gains.length;
     assert.ok(emitter.SendEvent("engine_play") > 0);
 
     await new Promise(resolve => setImmediate(resolve));
@@ -1736,7 +1611,7 @@ test("pending SFX keeps post-time RTPC delay but realizes live gain and pitch", 
 
     assert.equal(context.sources.length, 1);
     assert.equal(context.sources[0].playbackRate.value, 2);
-    assert.equal(context.gains[post].gain.value, 0.5);
+    assert.equal(context.gains[4].gain.value, 0.5);
     assert.equal(
         context.sources[0].startedAt,
         0.25,
@@ -1831,7 +1706,6 @@ test("CjsAudMan lets the authored Stop program own metadata-related timing", asy
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
 
     const emitter = man.CreateEmitter();
 
@@ -1977,7 +1851,6 @@ test("a selective Stop releases one pending leaf without blocking its sibling", 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
     const emitter = man.CreateEmitter();
 
     emitter.SetPosition(
@@ -2124,7 +1997,6 @@ test("a selective Stop releases one pending leaf in a shared Continuous batch", 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
     const emitter = man.CreateEmitter();
 
     emitter.SetPosition(
@@ -2196,7 +2068,6 @@ test("two events share acquisition until the final playing record stops", async 
     });
 
     assert.equal(man.Enable([ "ships.bnk" ]), true);
-    await SettlePlaybackBanks(man);
     const firstEmitter = man.CreateEmitter();
     const secondEmitter = man.CreateEmitter();
 
@@ -2376,128 +2247,3 @@ function CreatePcmWem()
     view.setInt16(46, 32767, true);
     return bytes;
 }
-
-
-test("bank-native Initialize exposes existing metadata/settings doors without a document or context", async t =>
-{
-    let creates = 0;
-    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); }, defaultSoundBanks: [ "ships.bnk" ] });
-    t.after(() => man.Shutdown());
-    assert.equal(man.system, null);
-    assert.equal(creates, 0);
-    man.LoadSoundBank("queued.bnk");
-    await man.Initialize();
-    assert.ok(man.system);
-    assert.equal(man.library, null);
-    assert.equal(creates, 0);
-    const system = man.system;
-    system.repository.Initialize(CreateDocument().metadata);
-    const settings = man.manager.settings;
-    settings.soundbankLanguage = "";
-    man.manager.UpdateSettings(settings);
-    assert.equal(man.Enable(), true);
-    await SettlePlaybackBanks(man);
-    assert.equal(man.manager.GetSoundBankStatus("queued.bnk"), "loaded");
-    assert.equal(man.system.backend._loadBuffer, null);
-    assert.equal(man.system.backend._resolveSfxProgram, null);
-    assert.equal(creates, 1);
-    man.Disable();
-    assert.equal(man.Enable(), true);
-    await SettlePlaybackBanks(man);
-    assert.equal(man.system, system);
-    assert.equal(creates, 1);
-});
-
-test("bank-native explicit Enable stays recoverable until repository metadata is supplied", async t =>
-{
-    const man = new CjsAudMan(null, { createContext: () => FakeContext([]) });
-    t.after(() => man.Shutdown());
-    man.LoadSoundBank("ships.bnk");
-    assert.equal(man.Enable(), false);
-    assert.ok(man.system);
-    man.system.repository.Initialize(CreateDocument().metadata);
-    man.manager.settings.soundbankLanguage = "";
-    assert.equal(man.Enable(), true);
-    await SettlePlaybackBanks(man);
-    assert.equal(man.library, null);
-});
-
-test("document-free audio setting waits for a gesture and enables once", async t =>
-{
-    let creates = 0;
-    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
-    const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userActivation: { hasBeenActive: false } } });
-    // GetEnableAvailability needs Web Audio, which Node lacks; the case runs as a browser would.
-    const previousAudioContext = globalThis.AudioContext;
-    globalThis.AudioContext = class {};
-    CjsAudMan.audioEnabled = true;
-    t.after(() => {
-        man.Shutdown();
-        CjsAudMan.audioEnabled = false;
-        globalThis.AudioContext = previousAudioContext;
-        if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
-        else delete globalThis.navigator;
-    });
-    await man.Initialize();
-    assert.ok(man.system);
-    man.system.repository.Initialize(CreateDocument().metadata);
-    man.manager.settings.soundbankLanguage = "";
-    man.ApplyAudioEnabled(false);
-    assert.equal(creates, 0);
-    man.ApplyAudioEnabled(true);
-    await blue.resMan.Wait();
-    assert.equal(man.GetState(), 2);
-    assert.equal(creates, 1);
-    man.ApplyAudioEnabled(true);
-    assert.equal(creates, 1);
-    CjsAudMan.audioEnabled = false;
-    man.ApplyAudioEnabled(false);
-    assert.equal(man.GetState(), 1);
-});
-
-test("explicit prepared installation replaces a headless native System without creating audio", async t =>
-{
-    let creates = 0;
-    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
-    t.after(() => man.Shutdown());
-    await man.Initialize();
-    const native = man.system;
-    assert.ok(native);
-    man.LoadSoundBank("discarded.bnk");
-    man.InstallLibrary(CreateDocument());
-    assert.notEqual(man.system, native);
-    assert.ok(man.library);
-    assert.equal(man._banksWaitingToLoad.size, 0);
-    assert.equal(creates, 0);
-});
-
-
-test("saved-on startup after prior activation waits for plain metadata without latching device failure", async t =>
-{
-    let creates = 0;
-    const man = new CjsAudMan(null, { createContext: () => { creates++; return FakeContext([]); } });
-    const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userActivation: { hasBeenActive: true } } });
-    // GetEnableAvailability needs Web Audio, which Node lacks; the case runs as a browser would.
-    const previousAudioContext = globalThis.AudioContext;
-    globalThis.AudioContext = class {};
-    CjsAudMan.audioEnabled = true;
-    t.after(() => {
-        man.Shutdown();
-        CjsAudMan.audioEnabled = false;
-        globalThis.AudioContext = previousAudioContext;
-        if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
-        else delete globalThis.navigator;
-    });
-    await man.Initialize();
-    assert.equal(man.GetEnableFailure(), null);
-    assert.equal(creates, 0);
-    man.system.repository.Initialize(CreateDocument().metadata);
-    man.manager.settings.soundbankLanguage = "";
-    man.ApplyAudioEnabled(true);
-    await blue.resMan.Wait();
-    assert.equal(man.GetState(), 2);
-    assert.equal(creates, 1);
-    assert.equal(man.GetEnableFailure(), null);
-});

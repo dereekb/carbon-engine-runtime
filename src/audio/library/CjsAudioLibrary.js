@@ -32,7 +32,6 @@ const OPTIONAL_SECTIONS = [
 ];
 
 /** Immutable hydrated audio-library value with the shared model export seam. */
-@meta.define("CjsAudioLibrary")
 export class CjsAudioLibrary
 {
     /** Document schema name, `carbonenginejs.audioLibrary`. */
@@ -182,3 +181,6 @@ export class CjsAudioLibrary
         return JSON.parse(JSON.stringify(values));
     }
 }
+
+
+meta.define("CjsAudioLibrary")(CjsAudioLibrary);

@@ -1,2 +1,3 @@
-/** Encoded audio and indexed bank resources. */
-export { AudioBufferRes } from "./AudioBufferRes.js";
+/** Audio byte resources and logical file windows. */
+export { CjsAudioBufferRes } from "./CjsAudioBufferRes.js";
+export { CjsAudioRes } from "./CjsAudioRes.js";

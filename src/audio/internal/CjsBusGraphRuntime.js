@@ -3,16 +3,9 @@ import { meta } from "#schema";
 import { assertBusGraphRouteProjection } from "./busGraph.js";
 
 /**
- * Holds stable handles into one Audio Bus graph owned by CjsAudioSystem.
- * Creates no audio nodes. A prepared catalog is installed at construction;
- * bank playback may install the graph once before publishing its first route.
- *
- * Prepared Sounds and music tracks resolve by their exact catalog IDs.
- * Later bank Sounds resolve against an installed route's authored projection.
- * Handles remain valid until this runtime is disposed, including across bank
- * unloads; replacing the graph requires a new System generation.
+ * Owns stable, generation-scoped handles into one installed Audio Bus graph.
+ * This checkpoint resolves topology only; it deliberately creates no audio nodes.
  */
-@meta.define("CjsBusGraphRuntime")
 export class CjsBusGraphRuntime
 {
     _catalog = null;
@@ -28,67 +21,33 @@ export class CjsBusGraphRuntime
     /** Installs one validated portable Bus graph generation. */
     constructor(catalog)
     {
-        if (catalog === null) return;
-        this.InstallBankGraph(catalog);
-    }
-
-    /**
-     * Installs the one complete graph before any bank route is published.
-     * @param {object} catalog Validated version-1 topology.
-     * @returns {void}
-     */
-    InstallBankGraph(catalog)
-    {
-        if (this._catalog !== null || this._disposed)
-        {
-            throw new Error("Audio Bus graph is already installed or disposed");
-        }
         const value = RequireRecord(catalog, "Audio Bus graph runtime catalog");
 
         if (value.schemaVersion !== 1 || !Array.isArray(value.routes))
         {
             throw new TypeError("Audio Bus graph runtime requires a version-1 route catalog");
         }
-        const routes = value.routes.map((route, index) => ({
+        this._catalog = value;
+        this._routes = value.routes.map((route, index) => ({
             index,
             route,
         }));
-        const sfxRoutes = IndexRouteReferences(
+        this._sfxRoutes = IndexRouteReferences(
             value.sfxRoutes,
-            routes,
+            this._routes,
             "Audio Bus graph runtime SFX routes",
         );
-        const musicRoutes = IndexRouteReferences(
+        this._musicRoutes = IndexRouteReferences(
             value.musicRoutes,
-            routes,
+            this._routes,
             "Audio Bus graph runtime music routes",
         );
-        this._catalog = value;
-        this._routes = routes;
-        this._sfxRoutes = sfxRoutes;
-        this._musicRoutes = musicRoutes;
     }
 
     /** Resolves one SFX Sound's stable route handle, or null when it is unrouted. */
     ResolveSfxRoute(nodeId, projection = undefined)
     {
         return this._Resolve(this._sfxRoutes, nodeId, projection, "SFX Sound");
-    }
-
-    /**
-     * Resolves a bank route by its topology, including Sounds loaded later.
-     * @param {object} projection Authored output bus and ancestry.
-     * @returns {object} Stable handle from this System's installed generation.
-     */
-    ResolveBankRoute(projection)
-    {
-        const handle = this._routes.find(value => value.route.outputBusId === projection.outputBusId);
-        if (!handle || this._disposed)
-        {
-            throw new Error(`Uninstalled bank bus route ${projection.outputBusId}`);
-        }
-        assertBusGraphRouteProjection(handle.route, projection, "Loaded bank");
-        return handle;
     }
 
     /** Resolves one music track's stable route handle, or null when it is unrouted. */
@@ -109,11 +68,7 @@ export class CjsBusGraphRuntime
         return !this._disposed && this._routes.includes(handle);
     }
 
-    /**
-     * Invalidates every handle and releases this System generation's catalog.
-     * Safe to call more than once; this runtime owns no audio nodes to disconnect.
-     * @returns {void}
-     */
+    /** Invalidates this library generation. Safe to call more than once. */
     Dispose()
     {
         if (this._disposed) return;
@@ -188,3 +143,5 @@ function CanonicalPositiveId(value, label)
     }
     return text;
 }
+
+meta.define("CjsBusGraphRuntime")(CjsBusGraphRuntime);

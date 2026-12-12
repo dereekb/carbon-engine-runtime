@@ -6,8 +6,7 @@ import { CjsSfxEngine } from "../../../npm/dist/audio/CjsSfxEngine.js";
 function Harness(selections, is2D = false)
 {
     const man = new CjsAudMan();
-    const engine = new CjsSfxEngine();
-    engine.Initialize({ programs: { play: [] } });
+    const engine = new CjsSfxEngine({ graph: { programs: { play: [] } } });
     const calls = [];
     const buffers = new Map(selections.map(selection => [ selection.mediaID, { id: selection.mediaID } ]));
     const parent = new AbortController();
@@ -257,22 +256,3 @@ for (const disposition of [ "ordinary", "leaf-abort", "parent-abort", "abort-err
         }
     });
 }
-
-
-test("bank descriptor projection keeps original authored-pitch leaf and live edge controls",async()=>
-{
-    const {buildSfxVoiceDescriptors}=await import("../../../src/audio/internal/sfxVoiceDescriptors.js");
-    const engine=new CjsSfxEngine();
-    engine.Initialize({events:{play:[{nodeId:"layer"}]},nodes:{layer:{type:"blend",pitchCents:300,
-        children:[{nodeId:"sound",gainCurves:[{rtpc:"42",scope:"object",defaultValue:0.25,
-            points:[{x:0,gain:0,interpolation:4},{x:1,gain:1,interpolation:4}]}]}]},
-        sound:{type:"sound",mediaId:"9",pitchCents:300}}});
-    let value;const controls={gameObjID:1,getRTPC:()=>value,getGlobalRTPC:()=>undefined,
-        getVoiceVolumeDb:()=>0,getVoicePitchCents:()=>0};
-    const leaf=engine.ResolveProgram("play",controls)[0].selections[0];
-    const buffer={duration:1};const [descriptor]=buildSfxVoiceDescriptors([leaf],[buffer],engine,controls,false);
-    assert.equal(descriptor.buffer,buffer);assert.equal(descriptor.getGain(),0.25);
-    assert.ok(Math.abs(descriptor.getPlaybackRate()-2**(600/1200))<1e-10);
-    value=0.75;assert.equal(descriptor.getGain(),0.75);
-    engine._graph.nodes={};assert.equal(descriptor.getGain(),0.75);
-});

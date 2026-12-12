@@ -10,10 +10,6 @@ import { AudActionRecord } from "./AudActionRecord.js";
  *
  * @carbon
  */
-@meta.define({
-  name: "AudActionRecordSetState",
-  chainTo: AudActionRecord
-})
 export class AudActionRecordSetState extends AudActionRecord
 {
 
@@ -60,4 +56,8 @@ export class AudActionRecordSetState extends AudActionRecord
 
 }
 
+meta.define({
+  name: "AudActionRecordSetState",
+  chainTo: AudActionRecord
+})(AudActionRecordSetState);
 // Carbon gives AudActionRecordSetState no ClassInfo, so this chain is ours.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AudSettings, AudStaticDataRepository, CjsWebAudioSoundEngine, CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/index.js";
+import { CjsWebAudioSoundEngine, CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
 
@@ -70,15 +70,12 @@ function Harness(options = {})
   const context = Context();
   const finished = [];
   const emitter = { EventFinishedCallback: id => finished.push(id) };
-  const repository = new AudStaticDataRepository();
-  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
   const backend = new CjsWebAudioSoundEngine({
     context,
-    repository,
     loadBuffer: async () => ({ duration: 5 }),
     ...options,
   });
-  assert.equal(backend.Init(new AudSettings()), true);
+  assert.equal(backend.Init(), true);
   backend.RegisterGameObj(71);
   backend.RegisterGameObj(72);
   return { context, backend, emitter, finished };

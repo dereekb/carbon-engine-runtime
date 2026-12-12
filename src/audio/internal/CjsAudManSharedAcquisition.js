@@ -6,7 +6,6 @@ import { throwIfAborted } from "#utils/errors";
 // one deduplicated CjsAudMan media or whole-bank acquisition.
 
 /** Owns one shared acquisition, its caller leases, and orphan cancellation. */
-@meta.define("CjsAudManSharedAcquisition")
 export class CjsAudManSharedAcquisition
 {
     _controller = new AbortController();
@@ -157,3 +156,5 @@ function AbortReason(signal)
         ? signal.reason
         : new DOMException("Audio media load aborted", "AbortError");
 }
+
+meta.define("CjsAudManSharedAcquisition")(CjsAudManSharedAcquisition);

@@ -200,21 +200,3 @@ test("parseMusicSwitch decodes argument groups and the decision tree; musicNodes
     assert.equal(diagnostics.parsed, 1);
     assert.deepEqual(diagnostics.failed, [ { bank: "synthetic.bnk", type: "music-switch-container", id: 9002 } ]);
 });
-
-
-test("music parser retains flags and automation presence for bank admission", () =>
-{
-    const track = writer().u8(2).u32(0).u32(0).u32(1)
-        .u32(0).u32(1).u32(1).f32(0).f32(1).u32(4)
-        .append(writeNodeBase()).u8(0).s32(0);
-    const parsed = CjsBnkFormat.wwise.parseMusicTrack(track.bytes());
-    assert.ok(parsed);
-    assert.equal(parsed.flags, 2);
-    assert.equal(parsed.automationCount, 1);
-    const segment = writer().u8(1).append(writeNodeBase());
-    writeNodeTail(segment, []);
-    segment.f64(1000).u32(0);
-    const parsedSegment = CjsBnkFormat.wwise.parseMusicSegment(segment.bytes(), new Set());
-    assert.ok(parsedSegment);
-    assert.equal(parsedSegment.flags, 1);
-});

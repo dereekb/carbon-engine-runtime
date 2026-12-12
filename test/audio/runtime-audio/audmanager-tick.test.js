@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BluePaths, BlueResMan, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
-import { AudManager, AudGameObjResource, AudStaticDataRepository, AudSettings, CjsAudioSystem, CjsAudMan, CjsWebAudioSoundEngine } from "../../../npm/dist/audio/index.js";
+import { blue } from "../../../npm/dist/blue/index.js";
+import { AudManager, AudGameObjResource, AudStaticDataRepository, CjsAudioSystem, CjsAudMan, CjsWebAudioSoundEngine } from "../../../npm/dist/audio/index.js";
 import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { trinity } from "../../../npm/dist/trinity/index.js";
-import { AudioBufferRes } from "../../../npm/dist/audio/resources/index.js";
-import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
 
 function Context()
@@ -123,15 +121,13 @@ test("AudManager direct OnTick preserves Process render and log work", t =>
 test("WebAudio engine construction is inert; Init owns nodes and Term retains the host context", () =>
 {
     const context = Context();
-    const repository = new AudStaticDataRepository();
-    repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
-    const backend = new CjsWebAudioSoundEngine({ context, repository });
+    const backend = new CjsWebAudioSoundEngine({ context });
     assert.equal(context.nodes.length, 0);
     assert.equal(backend.IsInitialized(), false);
-    assert.equal(backend.Init(new AudSettings()), true);
+    assert.equal(backend.Init(), true);
     assert.equal(backend.IsInitialized(), true);
     assert.equal(context.nodes.length, 3);
-    backend.Init(new AudSettings());
+    backend.Init();
     assert.equal(context.nodes.length, 3, "repeat Init does not create another engine graph");
     backend.Term();
     assert.equal(backend.IsInitialized(), false);
@@ -269,9 +265,9 @@ test("failed engine Init followed by success composes music before Enable wakes 
     let attempts = 0;
     let musicCompositions = 0;
     let attemptsAtComposition = null;
-    t.mock.method(CjsWebAudioSoundEngine.prototype, "Init", function(settings)
+    t.mock.method(CjsWebAudioSoundEngine.prototype, "Init", function()
     {
-        return ++attempts === 1 ? false : init.call(this, settings);
+        return ++attempts === 1 ? false : init.call(this);
     });
     system._createMusicEngine = options =>
     {
@@ -333,21 +329,8 @@ test("a competing system cannot replace a live audio owner and the unused Detach
     assert.equal(AudGameObjResource.backend, engine);
 });
 
-test("complete shutdown permits fresh attachment and repeated old cleanup leaves the new owner intact", async t =>
+test("complete shutdown permits fresh attachment and repeated old cleanup leaves the new owner intact", t =>
 {
-    const previousPaths = blue.paths, previousResMan = blue.resMan;
-    const bytes = Uint8Array.from([66,75,72,68,4,0,0,0,150,0,0,0]);
-    blue.paths = new BluePaths();
-    blue.paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({paths:{res:"https://banks.invalid/"},fetch:async (_url,options)=>
-    {
-        const [,a,b]=/^bytes=(\d+)-(\d+)$/u.exec(options.headers.Range);
-        const start=Number(a),end=Math.min(Number(b),bytes.length-1);
-        return new Response(bytes.slice(start,end+1),{status:206,headers:{"Content-Range":`bytes ${start}-${end}/${bytes.length}`}});
-    }}));
-    blue.resMan = new BlueResMan();
-    blue.resMan.RegisterFormat(CjsBnkFormat);
-    blue.resMan.RegisterExtension("bnk",AudioBufferRes,CjsBnkFormat);
-    t.after(()=>{try {blue.resMan.Clear();} finally {blue.paths=previousPaths;blue.resMan=previousResMan;}});
     const { system: first } = SystemFixture(t);
     assert.equal(first.Enable(), true);
     const firstEngine = first.backend;
@@ -362,9 +345,6 @@ test("complete shutdown permits fresh attachment and repeated old cleanup leaves
     assert.equal(second.Enable(), true);
     const secondEngine = second.backend;
     second.manager.LoadBank("held.bnk");
-    assert.equal(second.manager.GetSoundBankStatus("held.bnk"), "loading");
-    await blue.resMan.Wait();
-    await new Promise(resolve => setImmediate(resolve));
     first.Dispose();
     assert.equal(firstEngine.IsInitialized(), false);
     assert.equal(secondEngine.IsInitialized(), true);

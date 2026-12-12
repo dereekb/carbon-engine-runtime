@@ -3648,7 +3648,7 @@ test("transitively nested Continuous containers are omitted per event", () =>
 
 test("one-pass Trigger Rate bursts under an infinite Delay are retained", () =>
 {
-    const build = ({ innerNodeBase = nodeBasePayload() } = {}) =>
+    const build = ({ innerNodeBase = null } = {}) =>
         CjsAudioLibraryBuilder.createSfxGraph({
             inspections: [
                 {
@@ -11425,7 +11425,7 @@ test("SFX spatial projection resolves inherited and mixed playable leaves", () =
                     id: 202,
                     payload: concatBytes(
                         nodeBasePayload(),
-                        layerPayload([ 200, 201 ], false, null),
+                        layerPayload([ 200, 201 ]),
                     ),
                 },
                 {
@@ -11972,7 +11972,7 @@ function uint32Bytes(value)
 }
 
 function randomSequencePayload({
-    nodeBase = nodeBasePayload(),
+    nodeBase = null,
     childID,
     childIDs,
     loopCount = 1,
@@ -12045,7 +12045,6 @@ function randomSequencePayload({
 }
 
 function switchPayload({
-    nodeBase = nodeBasePayload(),
     groupType = 0,
     groupId = 500,
     defaultValueId = 501,
@@ -12056,7 +12055,7 @@ function switchPayload({
 })
 {
     const writer = new TestWriter()
-        .append(nodeBase)
+        .u8(0xaa).u8(0x55).u8(0x33)
         .u8(groupType)
         .u32(groupId)
         .u32(defaultValueId)
@@ -12094,7 +12093,7 @@ function switchPayload({
     return writer.bytes();
 }
 
-function layerPayload(children, continuousValidation = false, nodeBase = nodeBasePayload())
+function layerPayload(children, continuousValidation = false)
 {
     const bytes = new Uint8Array(9 + children.length * 4);
     const view = new DataView(bytes.buffer);
@@ -12109,7 +12108,7 @@ function layerPayload(children, continuousValidation = false, nodeBase = nodeBas
         8 + children.length * 4,
         continuousValidation ? 1 : 0,
     );
-    return concatBytes(nodeBase ?? new Uint8Array(), bytes);
+    return bytes;
 }
 
 function trackedLayerPayload({
@@ -12118,11 +12117,9 @@ function trackedLayerPayload({
     associations,
     rtpcs = [],
     continuousValidation = false,
-    nodeBase = nodeBasePayload(),
 })
 {
     const writer = new TestWriter()
-        .append(nodeBase)
         .u32(children.length);
 
     for (const child of children)

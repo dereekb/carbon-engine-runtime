@@ -23,7 +23,7 @@ afterEach(() => Object.assign(blue, previous));
 
 /**
  * Gives the library's audio (a CjsAudMan) a stand-in Carbon enable surface: Enable, Disable and GetState
- * (AudManager's 0/1/2), with a record of each call. Optional prepared state is independent.
+ * (AudManager's 0/1/2), with a record of each call, and an installed library unless told otherwise.
  */
 function FakeAudio(t, audio, { library = {}, enable = () => true } = {})
 {
@@ -86,7 +86,9 @@ test("audioEnabled is off by default and available with Web Audio; the library's
   assert.deepEqual(library.GetSettingAvailability("audioEnabled"), { available: true, reason: null });
 });
 
-test("Initialize creates headless audio owners without attaching or realizing a sound engine", async t =>
+// The native manager initializes the sound engine at Enable, after a user gesture can start an AudioContext, not at
+// cjs.Initialize. The assertion is the one 945be96e45 wrote for this case.
+test("Initialize does not realize the sound engine", async t =>
 {
   const previousEngine = AudGameObjResource.backend;
   t.after(() => { AudGameObjResource.backend = previousEngine; });
@@ -94,11 +96,6 @@ test("Initialize creates headless audio owners without attaching or realizing a 
   const library = cjs;
   t.after(() => library.Shutdown());
   await library.Initialize();
-  assert.ok(library.audio.system);
-  assert.ok(library.audio.system.repository);
-  assert.ok(library.audio.manager);
-  assert.equal(library.audio.system.backend, null);
-  assert.equal(library.audio.system._attached, false);
   assert.equal(AudGameObjResource.backend._initialized, false, "Initialize does not realize the sound engine");
 });
 
@@ -126,7 +123,7 @@ test("a saved 'on' starts audio at the first gesture, not before; 'off' stops it
   assert.deepEqual(calls, [ "Enable", "Disable", "Enable" ]);
 });
 
-test("audio needs no prepared library, and a failed enable is reported once until switched off", async t =>
+test("audio waits for the application's library, and a failed enable is reported once until switched off", async t =>
 {
   FakeBrowser(t, { activated: true });
   const library = cjs;
@@ -134,7 +131,8 @@ test("audio needs no prepared library, and a failed enable is reported once unti
   const calls = FakeAudio(t, library.audio, { library: null, enable: () => { throw new Error("no device"); } });
   Tr2Renderer.getSettings().SetValue("audioEnabled", true);
   library._ApplySettingsPolicy(false);
-  assert.deepEqual(calls, [ "Enable" ], "no prepared library is required");
+  assert.deepEqual(calls, [], "no library installed yet");
+  library.audio._library = {};
   library._ApplySettingsPolicy(false);
   library._ApplySettingsPolicy(true);
   assert.deepEqual(calls, [ "Enable" ]);

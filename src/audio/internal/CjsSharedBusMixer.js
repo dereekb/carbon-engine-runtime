@@ -18,7 +18,7 @@ import {
 import { scheduleSharedBusFilter } from "./busFilter.js";
 import { scheduleSharedBusDuckGain } from "./busDuckGain.js";
 import { scheduleSharedBusFader } from "./busFader.js";
-import { wwiseControlId, wwiseDbRtpcValueToDb } from "./wwiseRtpc.js";
+import { wwiseDbRtpcValueToDb } from "./wwiseRtpc.js";
 
 const KINDS = new Set([ "sfx", "music" ]);
 const DISTRIBUTED_CONTROL_REASONS = new Set([
@@ -38,13 +38,7 @@ const SILENT_AUX_REASONS = new Set([
  * Accepts strict dry paths, source-proven static Parametric EQ and Delay
  * stages, explicit Wwise Meter telemetry omissions, and exact post-effect
  * faders for the globally shared Bus gain contributions.
- *
- * CjsAudioSystem owns this mixer. It borrows the AudioContext, route runtime
- * and destination nodes, and owns the entries and Bus nodes it allocates.
- * Common Bus ancestors, effect chains and faders are shared by all entries
- * that reach them; SFX and music retain separate category entries.
  */
-@meta.define("CjsSharedBusMixer")
 export class CjsSharedBusMixer
 {
     _context = null;
@@ -53,11 +47,7 @@ export class CjsSharedBusMixer
 
     _catalog = null;
 
-    _bankProjection = null;
-
     _destination = null;
-
-    _authoredMasterDestination = null;
 
     _buses = new Map();
 
@@ -109,7 +99,6 @@ export class CjsSharedBusMixer
         context,
         runtime,
         destination,
-        authoredMasterDestination,
         busRtpcs,
         busStates,
         busDuckingController,
@@ -125,7 +114,7 @@ export class CjsSharedBusMixer
         }
         const catalog = runtime.GetCatalog();
 
-        if (catalog !== null && catalog.schemaVersion !== 1)
+        if (!catalog || catalog.schemaVersion !== 1)
         {
             throw new TypeError("Shared Audio Bus mixer requires one live version-1 catalog");
         }
@@ -137,7 +126,6 @@ export class CjsSharedBusMixer
         this._runtime = runtime;
         this._catalog = catalog;
         this._destination = destination;
-        this._authoredMasterDestination = authoredMasterDestination;
         this._wwiseDynamics = normalizeWwiseDynamicsMode(wwiseDynamics);
         this._wwiseMeterFeedback = normalizeWwiseMeterFeedbackMode(
             wwiseMeterFeedback,
@@ -165,44 +153,8 @@ export class CjsSharedBusMixer
     }
 
     /**
-     * Installs one bank graph or checks later routes against its retained definitions.
-     * @param {object} projection Validated topology and RTPC/State catalogs.
-     * @returns {void}
-     */
-    InstallBankGraph(projection)
-    {
-        if (this._catalog !== null)
-        {
-            for (const [id, bus] of Object.entries(projection.graph.buses))
-            {
-                if (JSON.stringify(this._catalog.buses[id]) !== JSON.stringify(bus)
-                    || JSON.stringify(this._bankProjection?.rtpcs.buses[id]) !== JSON.stringify(projection.rtpcs.buses[id])
-                    || JSON.stringify(this._bankProjection?.states.buses[id]) !== JSON.stringify(projection.states.buses[id]))
-                {
-                    throw new Error(`Incompatible installed bank bus ${id}; dispose the System before changing topology`);
-                }
-            }
-            return;
-        }
-        const rtpcs = indexBusRtpcCatalog(projection.rtpcs);
-        const states = indexBusStateCatalog(projection.states);
-        this._runtime.InstallBankGraph(projection.graph);
-        this._catalog = projection.graph;
-        this._busRtpcs = rtpcs;
-        this._busStates = states;
-        this._bankProjection = projection;
-    }
-
-    /**
-     * Returns the stable gain entry for one route handle and SFX/music category.
-     * Qualification is cached per handle and precedes node allocation. A blocked
-     * route returns null without allocating nodes; a foreign or disposed handle
-     * also returns null. Consumers own the signal chain before this entry.
-     * @param {object} handle Handle owned by the supplied route runtime.
-     * @param {string} kind SFX or music category: "sfx" or "music".
-     * @param {object} [options] Route admission options.
-     * @param {boolean} [options.allowAudibleAux=true] Whether audible Aux sends are admitted.
-     * @returns {GainNode|null} Shared category entry, or null when unavailable.
+     * Gets a stable category entry for a qualified route, or null when any
+     * authored processing barrier remains on its dry ancestry.
      */
     GetInput(handle, kind, { allowAudibleAux = true } = {})
     {
@@ -347,12 +299,7 @@ export class CjsSharedBusMixer
         this.RefreshBusControls();
     }
 
-    /**
-     * Disconnects allocated entries and Bus nodes, then releases borrowed references.
-     * Does not close the AudioContext, dispose the route runtime or disconnect
-     * destination nodes; their owners end them. Safe to call repeatedly.
-     * @returns {void}
-     */
+    /** Disconnects every entry and shared Bus node. Safe to call repeatedly. */
     Dispose()
     {
         if (this._disposed) return;
@@ -394,10 +341,8 @@ export class CjsSharedBusMixer
         this._readGlobalStateTransitionBoundaries = null;
         this._categoryVolumes.clear();
         this._catalog = null;
-        this._bankProjection = null;
         this._runtime = null;
         this._destination = null;
-        this._authoredMasterDestination = null;
         this._context = null;
     }
 
@@ -1003,12 +948,9 @@ export class CjsSharedBusMixer
             busGain,
         };
         this._buses.set(id, realized);
-        const authoredMaster = this._bankProjection !== null
-            && (this._busRtpcs.get(id) ?? []).some(curve =>
-                wwiseControlId(curve.rtpc) === wwiseControlId("menu_main_master_level"));
         const destination = bus.parentBusId
             ? this._GetBusInput(bus.parentBusId)
-            : authoredMaster ? this._authoredMasterDestination : this._destination;
+            : this._destination;
 
         input.connect(effectChain?.input ?? busGain ?? destination);
         effectChain?.output?.connect(busGain ?? destination);
@@ -1170,3 +1112,5 @@ function IsDisabledHdr(value)
     return flags === (exponentialRelease ? 2 : 0)
         && value?.enabled === false;
 }
+
+meta.define("CjsSharedBusMixer")(CjsSharedBusMixer);

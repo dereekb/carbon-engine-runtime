@@ -1,4 +1,3 @@
-import { sfxNodeBaseChain, sfxContainerEdges } from "../internal/bankSfxProjection.js";
 import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
@@ -6,7 +5,6 @@ import { PARAMETRIC_EQ_PLUGIN_ID, WWISE_DELAY_PLUGIN_ID, WWISE_COMPRESSOR_PLUGIN
 import { CjsAudioLibraryBuilderUtils, WWISE_SILENCE_SOURCE_PLUGIN_ID, SFX_INITIAL_DELAY_PROPERTY, SFX_VOLUME_PROPERTY, SFX_PITCH_PROPERTY, SFX_LOW_PASS_PROPERTY, SFX_HIGH_PASS_PROPERTY, SFX_IMMEDIATE_STATE_SYNC, SFX_FILTER_ACCUMULATION, SFX_ADDITIVE_ACCUMULATION, WWISE_PRIORITY_PROPERTY, BUS_MAX_NUM_INSTANCES_RTPC_PROPERTY, WWISE_EXCLUSIVE_ACCUMULATION, WWISE_FILTERING_OVER_TIME_RAMP } from "./CjsAudioLibraryBuilderUtils.js";
 
 /** Owns recursive SFX node lowering, memoized summaries, and synthetic IDs. */
-@meta.define("CjsAudioLibraryBuilderSfxNodeLoweringSession")
 export class CjsAudioLibraryBuilderSfxNodeLoweringSession
 {
     _active = new Set();
@@ -343,10 +341,30 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
             );
         }
 
-        const children = sfxContainerEdges(source).map(edge => ({
-            ...edge,
-            nodeId: lowerChild(edge.nodeId),
-        }));
+        const playlist = source.playlist.length
+            ? source.playlist
+            : source.children.map(playId => ({
+                playId,
+                weight: 1,
+            }));
+        const children = [];
+
+        for (const item of playlist)
+        {
+            if (source.type === "random"
+                && source.usingWeight
+                && item.weight <= 0)
+            {
+                continue;
+            }
+
+            children.push({
+                nodeId: lowerChild(item.playId),
+                ...(source.type === "random" && source.usingWeight
+                    ? { weight: item.weight }
+                    : {}),
+            });
+        }
 
         if (!children.length)
         {
@@ -1841,7 +1859,18 @@ function CreateSfxNodeBasePlaybackProjection(
     names,
 )
 {
-    const chain = sfxNodeBaseChain(ancestry.Trace(rawID).entries, playableNodes);
+    const chain = [];
+    const trace = ancestry.Trace(rawID);
+
+    for (const { nodeBase, parentId } of trace.entries)
+    {
+        chain.push(nodeBase);
+
+        if (!parentId || playableNodes.has(parentId))
+        {
+            break;
+        }
+    }
 
     let gainDb = 0;
     let pitchCents = 0;
@@ -2083,3 +2112,5 @@ function IsSupportedSfxStateValue(value, definitions)
                 : SFX_ADDITIVE_ACCUMULATION
         );
 }
+
+meta.define("CjsAudioLibraryBuilderSfxNodeLoweringSession")(CjsAudioLibraryBuilderSfxNodeLoweringSession);

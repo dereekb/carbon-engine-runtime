@@ -6,7 +6,6 @@ const FILTER_SETTLE_MULTIPLIER = 2;
 const FILTER_REMAINING_AT_AUTHORED_TIME = 0.005;
 
 /** Owns one voice-local approximation of a filtered Wwise control timeline. */
-@meta.define("CjsWwiseFilteredControl")
 export class CjsWwiseFilteredControl
 {
     _from = 0;
@@ -69,3 +68,5 @@ export class CjsWwiseFilteredControl
                 * Math.exp(-elapsed / this._timeConstant);
     }
 }
+
+meta.define("CjsWwiseFilteredControl")(CjsWwiseFilteredControl);

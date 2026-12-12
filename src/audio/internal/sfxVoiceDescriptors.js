@@ -1,4 +1,4 @@
-// CarbonEngineJS original: descriptor projection for resolved SFX selections.
+// CarbonEngineJS original: descriptor projection for prepared SFX selections.
 // This module performs no acquisition, program resolution or lifetime management.
 
 /**

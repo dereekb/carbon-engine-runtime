@@ -11,7 +11,6 @@ import { meta } from "#schema";
  * `gameObjID` (the posting game object) and `signal` (an AbortSignal for the
  * post, or null).
  */
-@meta.interface("ICjsSfxControls")
 export class ICjsSfxControls
 {
 
@@ -22,7 +21,6 @@ export class ICjsSfxControls
      * @param {Array<object>} _program - Resolved program.
      * @returns {Array<object>|null}
      */
-    @meta.abstract
     installSfxProgram(_program) {}
 
     /**
@@ -32,7 +30,6 @@ export class ICjsSfxControls
      * @param {string|number} _group - Switch group name or id.
      * @returns {string|number|null}
      */
-    @meta.abstract
     getSwitch(_group) {}
 
     /**
@@ -42,7 +39,6 @@ export class ICjsSfxControls
      * @param {string|number} _group - State group name or id.
      * @returns {string|number|null}
      */
-    @meta.abstract
     getState(_group) {}
 
     /**
@@ -53,7 +49,6 @@ export class ICjsSfxControls
      * @param {number} [_at] - AudioContext time; now when omitted.
      * @returns {Array<{ state: string|number, weight: number }>}
      */
-    @meta.abstract
     getStatePropertyWeights(_group, _at) {}
 
     /**
@@ -64,7 +59,6 @@ export class ICjsSfxControls
      * @param {number} [_at] - AudioContext time; now when omitted.
      * @returns {number|null|undefined} The value, or nothing when unset.
      */
-    @meta.abstract
     getRTPC(_name, _at) {}
 
     /**
@@ -75,7 +69,6 @@ export class ICjsSfxControls
      * @param {number} [_at] - AudioContext time; now when omitted.
      * @returns {number|null|undefined} The value, or nothing when unset.
      */
-    @meta.abstract
     getGlobalRTPC(_name, _at) {}
 
     /**
@@ -85,7 +78,6 @@ export class ICjsSfxControls
      * @param {Array<string|number>} _matchIds - Authored object ids.
      * @returns {number}
      */
-    @meta.abstract
     getVoiceVolumeDb(_matchIds) {}
 
     /**
@@ -95,7 +87,6 @@ export class ICjsSfxControls
      * @param {Array<string|number>} _matchIds - Authored object ids.
      * @returns {number}
      */
-    @meta.abstract
     getVoicePitchCents(_matchIds) {}
 
     /**
@@ -106,7 +97,6 @@ export class ICjsSfxControls
      * @param {number} [_at] - AudioContext time; now when omitted.
      * @returns {number}
      */
-    @meta.abstract
     getVoiceLowPass(_matchIds, _at) {}
 
     /**
@@ -117,7 +107,6 @@ export class ICjsSfxControls
      * @param {number} [_at] - AudioContext time; now when omitted.
      * @returns {number}
      */
-    @meta.abstract
     getVoiceHighPass(_matchIds, _at) {}
 
     /**
@@ -127,7 +116,6 @@ export class ICjsSfxControls
      * @param {string|number} _group - Switch group name or id.
      * @param {string|number} _value - Switch name or id.
      */
-    @meta.abstract
     setSwitch(_group, _value) {}
 
     /**
@@ -137,7 +125,6 @@ export class ICjsSfxControls
      * @param {string|number} _group - State group name or id.
      * @param {string|number} _value - State name or id.
      */
-    @meta.abstract
     setState(_group, _value) {}
 
     /**
@@ -151,7 +138,13 @@ export class ICjsSfxControls
      * @param {string|number} [_programBatchId] - Program batch id.
      * @returns {AbortSignal|null}
      */
-    @meta.abstract
     getSfxProgramSignal(_programSlotId, _actionIndex, _leafIndex, _programBatchId) {}
 
 }
+
+for (const method of Object.getOwnPropertyNames(ICjsSfxControls.prototype))
+{
+    if (method !== "constructor") meta.decorateMethod(ICjsSfxControls, method, meta.abstract);
+}
+
+meta.interface("ICjsSfxControls")(ICjsSfxControls);

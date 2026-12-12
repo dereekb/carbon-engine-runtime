@@ -3,7 +3,6 @@ import { meta } from "#schema";
 // CarbonEngineJS original (no Carbon counterpart).
 
 /** One retained music clip whose disposable Web Audio source may be resumed. */
-@meta.define("CjsMusicEngineScheduledClip")
 export class CjsMusicEngineScheduledClip
 {
     _acquireBuffer = null;
@@ -384,3 +383,5 @@ export class CjsMusicEngineScheduledClip
         }
     }
 }
+
+meta.define("CjsMusicEngineScheduledClip")(CjsMusicEngineScheduledClip);

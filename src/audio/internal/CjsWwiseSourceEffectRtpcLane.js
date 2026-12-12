@@ -39,7 +39,6 @@ const MAX_TREMOLO_DEPTH_PERCENT = 100;
  * later. The lane belongs to one voice, so a new voice starts from the
  * current control value and never inherits another voice's filter history.
  */
-@meta.define("CjsWwiseSourceEffectRtpcLane")
 export class CjsWwiseSourceEffectRtpcLane
 {
     _bindings = null;
@@ -300,3 +299,5 @@ function FilteredControlKey(curve)
 {
     return `${curve.scope}\0${curve.rtpc}`;
 }
+
+meta.define("CjsWwiseSourceEffectRtpcLane")(CjsWwiseSourceEffectRtpcLane);

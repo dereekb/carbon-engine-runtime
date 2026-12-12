@@ -1,8 +1,3 @@
-import { buildSfxVoiceDescriptors } from "./internal/sfxVoiceDescriptors.js";
-import { CjsSfxEngine } from "./CjsSfxEngine.js";
-import { createBankSfxNodes, createDirectBankSoundDescriptor } from "./internal/bankSfxProjection.js";
-import { createBankBusProjection, bankStateTransitions } from "./internal/bankBusProjection.js";
-import { wwiseControlId } from "./internal/wwiseRtpc.js";
 // CarbonEngineJS original (no Carbon counterpart). WebAudio realization of the
 // AudGameObjResource.backend seam. Signal chain:
 // source -> authored source effects -> voice/bus filters -> source/distance and Bus gains
@@ -12,7 +7,7 @@ import { wwiseControlId } from "./internal/wwiseRtpc.js";
 // the source gain so
 // stop-fades and replays cannot bleed across concurrent events on one emitter.
 //
-// Typed banks use resources and shared decoding; unmigrated catalog inputs remain:
+// Injectables keep this node-testable and decode-agnostic:
 // - context: an AudioContext (or compatible fake); never created here.
 // - resolveSfxProgram(eventID, eventName, controls) -> program|null
 //   - runs synchronously so authored controls and Stops exist before rendering.
@@ -20,12 +15,6 @@ import { wwiseControlId } from "./internal/wwiseRtpc.js";
 //   -> Promise<AudioBuffer|voice set>
 //   - the app wires the resource layer's wem->ogg->decode chain behind this.
 // - isLoop(eventName) - loop flag source (usually the static data repository).
-import { blue } from "../blue/blue.js";
-import { CjsBnkFormat } from "../resource/formats/bnk/CjsBnkFormat.js";
-import { throwIfAborted } from "#utils/errors";
-import { LowLevelIOHook } from "./trinity/audio/LowLevelIO/LowLevelIOHook.js";
-import { acquireBankMedia } from "./internal/bankMedia.js";
-import { createBankMusicProjection } from "./internal/bankMusicProjection.js";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "../global/audio/ICjsWwiseSoundEngine.js";
@@ -102,24 +91,8 @@ const SPATIAL_POSE_TIME_CONSTANT_SECONDS = 0.005;
  *
  * Shared-bus route qualification is all-or-nothing.
  */
-@meta.define({
-    name: "CjsWebAudioSoundEngine",
-    interfaces: [ ICjsWwiseSoundEngine ]
-})
 export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 {
-    /** Typed HIRC objects owned by each explicitly registered bank. */
-    _bankObjects = new Map();
-
-    /** Existing selector and owner-supplied synchronous step graph; no bank cache. */
-    _bankSfxEngine = null;
-
-    _bankSfxGraph = null;
-
-    _lowLevelIO = new LowLevelIOHook();
-
-    _repository = null;
-
     _context = null;
 
     _initialized = false;
@@ -181,10 +154,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     _busRtpcCatalog = new Map();
 
-    _useLegacyMasterVolume = true;
-
-    _useLegacyMusicVolume = true;
-
     _busStateCatalog = new Map();
 
     _busDuckingController = null;
@@ -224,13 +193,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     // Optional interactive-music engine (CjsMusicEngine); owns events found
     // in its graph and plays through its own gain into the master gain.
     _musicEngine = null;
-    /** Whether System supplied its built-in engine with bank-plan support. */
-    _bankMusicPlayback = false;
 
     /** Creates the Web Audio realization over an optional context and loaders. */
     constructor({
         context,
-        repository,
         loadBuffer,
         isLoop,
         hasEventStops,
@@ -259,7 +225,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         super();
         this._context = context ?? null;
-        this._repository = repository;
         this._loadBuffer = loadBuffer ?? null;
         this._isLoop = isLoop ?? (() => false);
         this._hasEventStops = typeof hasEventStops === "function"
@@ -283,12 +248,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._distanceScale = Number(distanceScale) || 1;
         this._applyRTPC = typeof applyRTPC === "function" ? applyRTPC : null;
         this._busRtpcCatalog = indexBusRtpcCatalog(busRtpcs);
-        this._useLegacyMasterVolume = !busRtpcCatalogUsesControl(
-            this._busRtpcCatalog, "menu_main_master_level",
-        );
-        this._useLegacyMusicVolume = !busRtpcCatalogUsesControl(
-            this._busRtpcCatalog, "menu_main_music_level",
-        );
         this._busStateCatalog = indexBusStateCatalog(busStates);
         this._busDuckingController = busDuckingController ?? null;
         this._busEffectCatalog = indexBusEffectCatalog(busEffects);
@@ -356,15 +315,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Replaces the music engine without leaving voices owned by the previous
      * engine in backend bookkeeping. Disposal remains the composition root's
      * responsibility so an injected engine can choose its own lifecycle.
-     * @adapted System explicitly grants bank-plan support only to its built-in music owner.
-     * @param {object|null} engine Existing music engine.
-     * @param {object} [options={}] Internal System composition inputs.
-     * @param {boolean} [options.bankPlayback=false] Whether the built-in engine accepts captured bank plans.
-     * @returns {void}
      */
-    SetMusicEngine(engine, { bankPlayback = false } = {})
+    SetMusicEngine(engine)
     {
-        this._bankMusicPlayback = bankPlayback;
         const next = engine ?? null;
         if (next === this._musicEngine)
         {
@@ -385,14 +338,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Initializes WebAudio engine nodes when the native manager starts the engine.
      * Construction only retains inputs; the host owns the AudioContext.
-     * @param {import("./generated/audio/AudSettings.js").AudSettings} settings Configured native bank paths and language.
      * @returns {boolean} Whether engine nodes are initialized.
      */
-    Init(settings)
+    Init()
     {
         if (this._initialized) return true;
         if (!this._context) return false;
-        this._lowLevelIO.Init(settings, this._repository);
         this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
             () => this._RefreshBusDucking(),
         ) ?? null;
@@ -419,9 +370,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._sfxGain = this._context.createGain();
             this._sfxGain.connect(this._masterGain);
         }
-        this._bankSfxGraph = { events: {}, programs: {}, nodes: {} };
-        this._bankSfxEngine = new CjsSfxEngine();
-        this._bankSfxEngine.Initialize(this._bankSfxGraph);
         this._initialized = true;
         return true;
     }
@@ -489,7 +437,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     UnregisterGameObj(gameObjID)
     {
-        this._bankSfxEngine?.ReleaseGameObj(gameObjID);
         const nodes = this._emitterNodes.get(gameObjID);
         if (nodes)
         {
@@ -613,7 +560,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Permanently releases an emitter and every loaded or pending sound it owns. */
     ReleaseGameObj(gameObjID)
     {
-        this._bankSfxEngine?.ReleaseGameObj(gameObjID);
         this._CancelObjectRtpcTransitions(gameObjID);
         for (const [playingID, record] of [ ...this._playing ])
         {
@@ -671,7 +617,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Starts an event: allocates the playing id synchronously, starts when the media resolves.
-     * @adapted Registered banks use qualified SFX or ordinary Segment plans; prepared and custom music keep their existing route.
      *
      * An event owned by both the music engine and the SFX program starts both
      * sides under one playing ID and completes after both have ended.
@@ -680,19 +625,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         this._CommitHeardCrossfadeTransactions();
         this._ProcessScheduledSfxActions();
-        const bankEvent = [ ...this._bankObjects.values() ].some(bank => bank.objects.has(eventID));
-        if (bankEvent && this._IsBankMusicEvent(eventID))
-        {
-            if (!this._bankMusicPlayback || !this._context || !this._emitterNodes.has(gameObjID)) return 0;
-            let bankPlan;
-            try { bankPlan = this._ResolveBankMusicPlan(eventID, String(eventName)); }
-            catch { return 0; }
-            return this._PostMusicEvent(eventName, { gameObjID, emitter, bankPlan });
-        }
-        const music = !bankEvent && this._musicEngine?.HandlesEvent(eventName) === true;
-        const sfx = bankEvent || (this._hasSfxEvent
+        const music = this._musicEngine?.HandlesEvent(eventName) === true;
+        const sfx = this._hasSfxEvent
             ? this._hasSfxEvent(String(eventName)) === true
-            : true);
+            : true;
 
         if (music && !sfx)
         {
@@ -703,7 +639,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return 0;
         }
         const nodes = this._emitterNodes.get(gameObjID);
-        if (!this._context || (!bankEvent && !this._loadBuffer) || !nodes)
+        if (!this._context || !this._loadBuffer || !nodes)
         {
             return 0;
         }
@@ -736,7 +672,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             loading: false,
             posting: true,
             sfxControls: null,
-            bankPlan: null,
         };
         this._playing.set(playingID, record);
 
@@ -754,18 +689,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         record.sfxControls = controls;
 
         let resolvedProgram = null;
-        let bankPlan = null;
 
         try
         {
-            if (bankEvent)
-            {
-                bankPlan = this._ResolveBankVoices(eventID, controls);
-                record.bankPlan = bankPlan;
-                if (bankPlan.hasContinuations)
-                    resolvedProgram = this._InstallSfxProgram(playingID, record, bankPlan.program);
-            }
-            else if (this._resolveSfxProgram)
+            if (this._resolveSfxProgram)
             {
                 resolvedProgram = this._resolveSfxProgram(
                     eventID,
@@ -804,7 +731,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
 
             record.loading = true;
-            if (bankPlan) return this._LoadBankEvent(eventID, controls.signal, bankPlan, resolvedProgram);
             return this._loadBuffer(
                 eventID,
                 eventName,
@@ -838,14 +764,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 result = { voices: [] };
             }
 
-            if (record.bankPlan) this._CheckBankPlan(record.bankPlan, controller.signal);
-
             const descriptors = NormalizeVoiceDescriptors(
                 result,
                 () => !!this._isLoop(record.eventName),
             );
 
-            if (record.bankPlan && record.sfxProgram) QualifyBankCrossfadeVoices(descriptors, record.programSlots.values());
             const realizedSlots = new Set();
             const initialVoices = [];
 
@@ -1556,8 +1479,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Per-object switch store. Only the fixed music object steers the built-in
-     * global music tree; ordinary scene emitters remain isolated. Names and IDs
-     * share the existing group entry; forwarding retains the caller's spelling.
+     * global music tree; ordinary scene emitters remain isolated.
      */
     SetSwitch(switchGroup, switchState, gameObjID)
     {
@@ -1569,12 +1491,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             values = new Map();
             this._objectSwitchValues.set(gameObjID, values);
         }
-        const key = FindControlKey(values, group);
-        const previous = values.get(key);
-        const changed = previous === undefined
-            || (previous !== state && wwiseControlId(previous) !== wwiseControlId(state));
+        const changed = values.get(group) !== state;
 
-        values.set(key, state);
+        values.set(group, state);
         if (changed)
         {
             this._AdvanceContinuousSwitchSlots(
@@ -1592,8 +1511,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Per-object switch query for adapters, diagnostics, and tests. */
     GetSwitchValue(switchGroup, gameObjID)
     {
-        const values = this._objectSwitchValues.get(gameObjID);
-        return values?.get(FindControlKey(values, switchGroup));
+        return this._objectSwitchValues.get(gameObjID)?.get(String(switchGroup));
     }
 
     /**
@@ -1637,9 +1555,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     SetGlobalState(stateGroup, stateName)
     {
         const catalogGroup = this._stateTransitionCatalog.get(
-            FindControlKey(this._stateTransitionCatalog, NormalizeStateIdentity(stateGroup)),
+            NormalizeStateIdentity(stateGroup),
         );
-        const group = FindControlKey(this._globalStateValues, CanonicalStateGroup(catalogGroup, stateGroup));
+        const group = CanonicalStateGroup(catalogGroup, stateGroup);
         const state = CanonicalStateValue(catalogGroup, stateName);
         const previous = this._globalStateValues.get(group);
         const changed = previous !== state;
@@ -1662,7 +1580,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 && !StateWeightsEqualTarget(fromWeights, state))
             {
                 this._statePropertyTransitions.set(
-                    FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
+                    NormalizeStateIdentity(group),
                     {
                         fromWeights,
                         toState: state,
@@ -1674,13 +1592,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             else
             {
                 this._statePropertyTransitions.delete(
-                    FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
+                    NormalizeStateIdentity(group),
                 );
             }
         }
         this._globalStateValues.set(group, state);
         const transition = this._statePropertyTransitions.get(
-            FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
+            NormalizeStateIdentity(group),
         );
 
         this._RefreshSfxControls(
@@ -1701,11 +1619,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     GetGlobalState(stateGroup)
     {
         const catalogGroup = this._stateTransitionCatalog.get(
-            FindControlKey(this._stateTransitionCatalog, NormalizeStateIdentity(stateGroup)),
+            NormalizeStateIdentity(stateGroup),
         );
 
         return this._globalStateValues.get(
-            FindControlKey(this._globalStateValues, CanonicalStateGroup(catalogGroup, stateGroup)),
+            CanonicalStateGroup(catalogGroup, stateGroup),
         );
     }
 
@@ -1744,7 +1662,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         const group = String(stateGroup);
         const transition = this._statePropertyTransitions.get(
-            FindControlKey(this._statePropertyTransitions, NormalizeStateIdentity(group)),
+            NormalizeStateIdentity(group),
         );
 
         if (transition)
@@ -1762,7 +1680,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     _StateTransitionDuration(stateGroup, fromState, toState)
     {
         const group = this._stateTransitionCatalog.get(
-            FindControlKey(this._stateTransitionCatalog, NormalizeStateIdentity(stateGroup)),
+            NormalizeStateIdentity(stateGroup),
         );
 
         if (!group)
@@ -1837,663 +1755,21 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return [ ...new Set(result) ].sort((left, right) => left - right);
     }
 
-    /**
-     * Acquires indexed bank metadata before publishing the existing typed registration.
-     * @adapted Publish pending identity before retired-post callbacks; superseding bank operations win before I/O.
-     * @param {string} name Authored bank file name.
-     * @param {Function} [callback] Receives success after registration, or false on failure/cancellation.
-     * @returns {Promise<void>}
-     */
-    async LoadBank(name, callback)
+    /** Banks are virtual on the catalog route: media resolves per event, so loads complete immediately. */
+    LoadBank(name, callback)
     {
-        if (!this._initialized)
-        {
-            callback?.(false);
-            return;
-        }
-        const key = name.toLowerCase();
-        const retired = this._RemoveBankRegistration(key);
-        const pending = { objects: new Map(), resource: null, nodeBases: null };
-        this._bankObjects.set(key, pending);
-        this._FinishRetiredBankPlans(retired);
-        if (!this._initialized || this._bankObjects.get(key) !== pending)
-        {
-            callback?.(false);
-            return;
-        }
-        let success = false;
-        try
-        {
-            const resource = await this._lowLevelIO.Open({
-                fileName: name,
-                fileID: 0,
-                flags: { isBank: true, isLanguageSpecific: true },
-                mode: "read",
-            });
-            if (this._bankObjects.get(key) === pending)
-            {
-                const { hirc, bankVersion, globalSettings } = resource.GetBankInfo();
-                const registered = this._RegisterBank(name, hirc, resource, bankVersion, globalSettings);
-                success = this._initialized && this._bankObjects.get(key) === registered;
-            }
-        }
-        catch (error)
-        {
-            if (this._bankObjects.get(key) === pending) this._bankObjects.delete(key);
-            CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("audio"), "Bank load failed", name, error);
-        }
-        callback?.(success);
+        callback?.(true);
     }
 
-    /**
-     * Drops typed objects and invalidates pending acquisition without cancelling shared resource work.
-     * @adapted Crossfade transactions settle before history removal; published tails and fades survive bank retirement.
-     * @param {string} name Authored bank name.
-     * @param {Function} [callback] Completion after removal and post settlement.
-     * @returns {void}
-     */
+    /** Virtual unload. */
     UnloadBank(name, callback)
     {
-        const retired = this._RemoveBankRegistration(name.toLowerCase());
-        this._FinishRetiredBankPlans(retired);
         callback?.();
     }
 
-    /**
-     * Drops every registered bank's typed objects.
-     * @adapted Bank Crossfade settlement precedes Reset and completion callbacks, preserving published tails.
-     */
+    /** Virtual clear. */
     ClearBanks()
     {
-        const retired = this._RetireBankCrossfadePlans(null);
-        this._bankObjects.clear();
-        this._bankSfxEngine?.Reset();
-        if (this._bankSfxGraph) Object.assign(this._bankSfxGraph, { events: {}, programs: {}, nodes: {} });
-        this._FinishRetiredBankPlans(retired);
-    }
-
-    /**
-     * Removes one registration without delivering post-completion callbacks.
-     * @adapted Browser bank retirement settles speculative selection before history removal.
-     * @param {string} key Existing lower-case bank key.
-     * @returns {Array} Local playing-record pairs to finish after the caller publishes its mutation.
-     */
-    _RemoveBankRegistration(key)
-    {
-        const bank = this._bankObjects.get(key);
-        const retired = bank ? this._RetireBankCrossfadePlans(bank) : [];
-        this._bankSfxEngine?.ReleaseNodes(bank?.sfxNodes?.keys() ?? []);
-        this._bankObjects.delete(key);
-        if (this._bankSfxGraph) Object.assign(this._bankSfxGraph, { events: {}, programs: {}, nodes: {} });
-        return retired;
-    }
-
-    /**
-     * Retires traversal but preserves already-published sources and scheduled fades.
-     * @adapted Bank removal commits clock-heard choices and withdraws unheard history even when the published source will later play.
-     * @param {object|null} bank Exact outgoing registration, or null for all banks.
-     * @returns {Array} Temporary affected playing records; no completion is delivered here.
-     */
-    _RetireBankCrossfadePlans(bank)
-    {
-        const retired = [];
-        for (const [playingID, record] of this._playing)
-        {
-            if (!record.bankPlan || !record.sfxProgram || (bank !== null && ![...record.bankPlan.banks.values()].includes(bank))) continue;
-            let affected = false;
-            for (const slot of record.programSlots.values())
-            {
-                if (slot.advanceMode !== "crossfade") continue;
-                this._FailOverlappingSlot(slot);
-                affected = true;
-            }
-            if (affected) retired.push([playingID, record]);
-        }
-        return retired;
-    }
-
-    /**
-     * Delivers completion only after bank mutation, so reentrant registrations win.
-     * @adapted Uses the existing playing owner after synchronous bank retirement; no deferred callback queue is retained.
-     * @param {Array} retired Temporary playing-record pairs from this operation.
-     * @returns {void}
-     */
-    _FinishRetiredBankPlans(retired)
-    {
-        for (const [playingID, record] of retired) this._MaybeFinishSfxProgram(playingID, record);
-    }
-
-    /**
-     * Registers parsed execution fields without retaining their encoded parser views; this does not acquire bank bytes.
-     * @adapted Complete publication precedes retired-post callbacks, which may supersede this exact registration.
-     * @param {string} name Bank name.
-     * @param {object[]} objects Existing typed HIRC reader entries.
-     * @param {import("./resources/AudioBufferRes.js").AudioBufferRes|null} [resource=null] Indexed bank, or null for metadata-only banks.
-     * @param {number|null} [bankVersion=null] Actual BKHD version; null retains ID-only registration.
-     * @param {object|null} [globalSettings=null] Parsed STMG defaults and transition timing.
-     * @returns {object} Exact published registration; reentrant completion may already have superseded it.
-     */
-    _RegisterBank(name, objects, resource = null, bankVersion = null, globalSettings = null)
-    {
-        const parsed = bankVersion === null ? null : CjsBnkFormat.wwise.sfxNodesFromBanks([
-            { source: name, bankVersion, hirc: objects },
-        ]);
-        const busResult = bankVersion === null ? {buses:new Map(),diagnostics:{failed:[],duplicates:[],unsupportedVersions:[]}}
-            : CjsBnkFormat.wwise.busNodesFromBanks([{source:name,bankVersion,hirc:objects}]);
-        const musicResult = bankVersion === null ? { nodes: new Map(), diagnostics: { failed: [] } }
-            : CjsBnkFormat.wwise.musicNodesFromBanks([{ source: name, bankVersion, hirc: objects }]);
-        const transitions = new Map(this._stateTransitionCatalog);
-        if (globalSettings !== null)
-        {
-            const added = IndexStateTransitionCatalog(bankStateTransitions(globalSettings));
-            for (const [id, group] of added)
-            {
-                const key = FindControlKey(transitions,id);
-                const old = transitions.get(key);
-                if (old && (old.defaultTransitionMs !== group.defaultTransitionMs
-                    || old.transitions.length !== group.transitions.length
-                    || old.transitions.some((row,index) => row.fromId !== group.transitions[index].fromId
-                        || row.toId !== group.transitions[index].toId || row.transitionMs !== group.transitions[index].transitionMs)))
-                {
-                    throw new Error(`Conflicting loaded bank State timing ${id}`);
-                }
-                if (!old) transitions.set(id,group);
-            }
-        }
-        // Publish the full replacement before completion can reenter bank operations.
-        const key = name.toLowerCase();
-        const retired = this._RemoveBankRegistration(key);
-        const registered = {
-            objects: new Map(objects.map(({ payload, ...object }) => [ object.id, object ])),
-            resource,
-            nodeBases: parsed?.nodeBases ?? null,
-            sfxNodes: parsed?.nodes ?? null,
-            sfxDiagnostics: parsed?.diagnostics ?? null,
-            musicNodes: musicResult.nodes,
-            musicDiagnostics: musicResult.diagnostics,
-            buses:busResult.buses,
-            busDiagnostics:busResult.diagnostics,
-            globalSettings,
-        };
-        this._bankObjects.set(key, registered);
-        this._stateTransitionCatalog = transitions;
-        this._FinishRetiredBankPlans(retired);
-        return registered;
-    }
-
-    /**
-     * Finds one unambiguous object across loaded bank sets.
-     * @param {number} id HIRC object ID.
-     * @returns {object} Typed object.
-     */
-    _FindBankObject(id)
-    {
-        return this._FindBankRecord(id).objects.get(id);
-    }
-
-    /**
-     * Finds the one existing registration that owns a typed object.
-     * @param {number} id HIRC ID.
-     * @returns {object} Existing bank record.
-     */
-    _FindBankRecord(id)
-    {
-        let found = null;
-        for (const bank of this._bankObjects.values())
-        {
-            if (!bank.objects.has(id)) continue;
-            if (found !== null) throw new Error(`Ambiguous loaded bank object ${id}`);
-            found = bank;
-        }
-        if (found === null) throw new Error(`Missing loaded bank object ${id}`);
-        return found;
-    }
-
-    /**
-     * Recognizes music targets without changing admission of ordinary bank SFX.
-     * @param {number} eventID Typed Event ID.
-     * @returns {boolean} Whether any referenced action targets a music object.
-     */
-    _IsBankMusicEvent(eventID)
-    {
-        for (const bank of this._bankObjects.values())
-        {
-            const event = bank.objects.get(eventID);
-            if (!event || event.type !== 4) continue;
-            for (const actionID of event.actionIds)
-            {
-                for (const actionBank of this._bankObjects.values())
-                {
-                    const action = actionBank.objects.get(actionID);
-                    if (!action || action.type !== 3) continue;
-                    for (const targetBank of this._bankObjects.values())
-                    {
-                        const target = targetBank.objects.get(action.targetId);
-                        if (target && [10,11,12,13].includes(target.type)) return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Qualifies one ordinary Segment and its complete bank/media/bus dependencies.
-     * @adapted Browser music captures plain definitions and existing registration identities before scheduling.
-     * @param {number} eventID Typed Event ID.
-     * @param {string} eventName Existing event name.
-     * @returns {object} Immutable-by-ownership playback inputs for the existing music instance.
-     */
-    _ResolveBankMusicPlan(eventID, eventName)
-    {
-        const banks = new Map();
-        const object = id =>
-        {
-            const bank = this._FindBankRecord(id);
-            if (bank.sfxDiagnostics?.duplicates.some(value => value.id === id))
-                throw new Error(`Ambiguous loaded bank object ${id}`);
-            const name = [...this._bankObjects].find(([, value]) => value === bank)[0];
-            banks.set(name, bank);
-            return { bank, entry: bank.objects.get(id) };
-        };
-        const event = object(eventID).entry;
-        if (event.type !== 4 || event.actionIds.length !== 1) throw new Error("Unsupported loaded bank music event");
-        const action = object(event.actionIds[0]).entry;
-        if (action.type !== 3 || action.actionType !== 0x0403 || !action.action
-            || action.action.properties.length || action.action.ranges.length)
-            throw new Error("Unsupported loaded bank music action");
-        const { bank, entry } = object(action.targetId);
-        if (entry.type !== 10) throw new Error("Unsupported loaded bank music target");
-        const segment = bank.musicNodes.get(entry.id);
-        if (!segment) throw new Error("Invalid loaded bank music segment");
-        const tracks = new Map();
-        for (const id of segment.children)
-        {
-            const child = object(id);
-            if (child.bank !== bank || child.entry.type !== 11) throw new Error("Unsupported loaded bank music track bank");
-            tracks.set(id, bank.musicNodes.get(id));
-        }
-        const projected = createBankMusicProjection(eventName, segment, tracks);
-        const sources = new Map();
-        for (const mediaID of projected.mediaIDs)
-        {
-            let resource = null;
-            for (const [name, owner] of this._bankObjects)
-            {
-                if (owner.resource === null || !owner.resource.GetMediaIndex().has(mediaID)) continue;
-                if (resource !== null) throw new Error(`Ambiguous loaded bank media ${mediaID}`);
-                resource = owner.resource;
-                banks.set(name, owner);
-            }
-            if (resource === null) throw new Error(`Missing loaded bank media ${mediaID}`);
-            sources.set(mediaID, { resource, mediaID });
-        }
-        const buses = new Map();
-        const settings = { rtpcParameters: [], stateGroups: [] };
-        for (const [, busID] of projected.trackRoutes)
-        {
-            if (buses.has(Number(busID))) continue;
-            const owner = object(Number(busID)).bank;
-            const bus = owner.buses.get(Number(busID));
-            if (!bus || owner.busDiagnostics.failed.length || owner.busDiagnostics.duplicates.length
-                || owner.busDiagnostics.unsupportedVersions.length) throw new Error(`Invalid loaded bank bus ${busID}`);
-            buses.set(Number(busID), bus);
-            for (const [field, ids] of [["rtpcParameters", bus.rtpcs.map(curve => curve.controlId)],
-                ["stateGroups", bus.state.groups.map(group => group.groupId)]])
-            {
-                for (const id of ids)
-                {
-                    let found = null;
-                    for (const [name, supplier] of this._bankObjects)
-                    {
-                        for (const row of supplier.globalSettings?.[field] ?? [])
-                        {
-                            if (row.id !== id) continue;
-                            if (found !== null) throw new Error(`Ambiguous loaded bank settings ${id}`);
-                            found = row;
-                            banks.set(name, supplier);
-                        }
-                    }
-                    if (found === null) throw new Error(`Missing loaded bank settings ${id}`);
-                    if (!settings[field].includes(found)) settings[field].push(found);
-                }
-            }
-        }
-        const routes = new Map();
-        if (buses.size)
-        {
-            const projection = createBankBusProjection(buses, settings, [], projected.trackRoutes);
-            this._busMixer.InstallBankGraph(projection);
-            for (const [id, curves] of indexBusRtpcCatalog(projection.rtpcs)) this._busRtpcCatalog.set(id, curves);
-            for (const [id, groups] of indexBusStateCatalog(projection.states)) this._busStateCatalog.set(id, groups);
-            for (const [trackID, busID] of projected.trackRoutes)
-            {
-                const route = projection.graph.routes.find(value => value.outputBusId === busID);
-                const handle = this._busGraphRuntime.ResolveBankRoute(route);
-                if (this._busMixer.GetInput(handle, "music") === null) throw new Error(`Unsupported loaded bank music bus ${busID}`);
-                routes.set(trackID, handle);
-            }
-        }
-        return { graph: projected.graph, banks, registry: this._bankObjects, sources, routes, signal: null };
-    }
-
-    /**
-     * Resolves only direct Play actions to ordered media IDs, without playback.
-     * @param {number} eventID Existing typed Event ID.
-     * @returns {number[]} Source/media IDs in authored action order.
-     */
-    _ResolveBankEvent(eventID)
-    {
-        const event = this._FindBankObject(eventID);
-        if (event.type !== 4) throw new Error(`Unsupported loaded bank event ${eventID}`);
-        const media = [];
-        for (const id of event.actionIds)
-        {
-            const action = this._FindBankObject(id);
-            if (action.type !== 3 || action.actionType !== 0x0403)
-            {
-                throw new Error(`Unsupported loaded bank action ${id}`);
-            }
-            const sound = this._FindBankObject(action.targetId);
-            if (sound.type !== 2 || (sound.pluginId & 0x0f) !== 1)
-            {
-                throw new Error(`Unsupported loaded bank target ${action.targetId}`);
-            }
-            media.push(sound.sourceId);
-        }
-        return media;
-    }
-
-    /**
-     * Captures a complete Play closure before resolving step containers through the existing selector.
-     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch, reset-on-post completion/fixed-delay/Trigger Rate/Crossfade Random/Sequence and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
-     * @param {number} eventID Typed event ID.
-     * @param {object} [controls] Existing posting-object controls.
-     * @returns {object} Voice selections and the exact bank registrations they depend on.
-     */
-    _ResolveBankVoices(eventID, controls = this._CreateSfxControls(0))
-    {
-        const banks = new Map();
-        const buses = new Map();
-        const settings = {rtpcParameters:[],stateGroups:[]};
-        const setting = (field, id) =>
-        {
-            let found = null;
-            for (const [name, bank] of this._bankObjects)
-            {
-                for (const row of bank.globalSettings?.[field] ?? [])
-                {
-                    if (row.id !== id) continue;
-                    if (found !== null) throw new Error(`Ambiguous loaded bank settings ${id}`);
-                    found = row;
-                    banks.set(name, bank);
-                }
-            }
-            if (found === null) throw new Error(`Missing loaded bank settings ${id}`);
-            if (!settings[field].includes(found)) settings[field].push(found);
-            return found;
-        };
-        const object = id =>
-        {
-            const bank = this._FindBankRecord(id);
-            if (bank.sfxDiagnostics?.duplicates.some(value=>value.id===id))
-                throw new Error(`Ambiguous loaded bank object ${id}`);
-            const name = [ ...this._bankObjects ].find(([, value]) => value === bank)[0];
-            banks.set(name, bank);
-            return { bank, entry: bank.objects.get(id) };
-        };
-        const entries = new Map();
-        const playable = new Set();
-        const active = new Set();
-        const fact = id =>
-        {
-            if (!entries.has(id))
-            {
-                const {bank,entry} = object(id);
-                if (![2,5,6,7,9].includes(entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
-                entries.set(id,{entry,base:bank.nodeBases?.get(id),node:bank.sfxNodes?.get(id)});
-            }
-            return entries.get(id);
-        };
-        const visit = id =>
-        {
-            if (active.has(id)) throw new Error(`Loaded bank container cycle ${id}`);
-            if (playable.has(id)) return;
-            active.add(id);
-            const value = fact(id);
-            if (![2,5,6,9].includes(value.entry.type)) throw new Error(`Unsupported loaded bank target ${id}`);
-            const ancestry = new Set();
-            let current = id;
-            while (current)
-            {
-                if (ancestry.has(current)) throw new Error(`Loaded bank ancestry cycle ${current}`);
-                ancestry.add(current);
-                const ancestor = fact(current);
-                if (!ancestor.base) throw new Error(`Missing loaded bank NodeBase ${current}`);
-                current = ancestor.base.directParentId;
-            }
-            if (value.entry.type === 5 || value.entry.type === 6 || value.entry.type === 9)
-            {
-                if (!value.node) throw new Error(`Invalid loaded bank container ${id}`);
-                for (const child of value.node.children) visit(child);
-                if (value.entry.type === 6)
-                {
-                    for (const assignment of value.node.assignments)
-                    {
-                        for (const child of assignment.childIds) visit(child);
-                    }
-                }
-            }
-            active.delete(id);
-            playable.add(id);
-        };
-        const event = object(eventID).entry;
-        if (event.type !== 4) throw new Error(`Unsupported loaded bank event ${eventID}`);
-        const actions = [];
-        const roots = event.actionIds.map(id =>
-        {
-            const entry = object(id).entry;
-            if (entry.type !== 3 || entry.actionType !== 0x0403) throw new Error(`Unsupported loaded bank action ${id}`);
-            const action = entry.action;
-            if (!action || action.ranges.length || action.properties.some(property=>property.id!==0x39&&property.id!==0x3a))
-                throw new Error(`Unsupported loaded bank action properties ${id}`);
-            visit(entry.targetId);
-            actions.push(action);
-            return {nodeId:String(entry.targetId),delayMs:action.delayTimeMs??0,
-                fadeInMs:action.transitionTimeMs??0,fadeCurve:action.fadeCurve};
-        });
-        const parameters = new Map();
-        for (const id of playable)
-        {
-            const {entry, node} = entries.get(id);
-            if (entry.type !== 9) continue;
-            for (const layer of node.layers)
-            {
-                if (layer.associations.some(value => value.points.length) && !parameters.has(layer.controlId))
-                    parameters.set(layer.controlId, setting("rtpcParameters", layer.controlId));
-            }
-        }
-        const nodes = createBankSfxNodes(entries,playable,roots.map(root=>Number(root.nodeId)),parameters);
-        const selections = Object.entries(nodes).filter(([,node])=>node.type==="sound").map(([id,node])=>
-        {
-            const sound = entries.get(Number(id)).entry;
-            const descriptor = {};
-            let mediaBank = null;
-            for (const [name, bank] of this._bankObjects)
-            {
-                if (bank.resource === null || !bank.resource.GetMediaIndex().has(sound.sourceId)) continue;
-                if (mediaBank !== null) throw new Error(`Ambiguous loaded bank media ${sound.sourceId}`);
-                mediaBank = bank;
-                banks.set(name, bank);
-            }
-            if (mediaBank === null) throw new Error(`Missing loaded bank media ${sound.sourceId}`);
-            if (node.outputBusId)
-            {
-                const busOwner = object(Number(node.outputBusId)).bank;
-                const bus = busOwner.buses.get(Number(node.outputBusId));
-                if (!bus || busOwner.busDiagnostics.failed.length || busOwner.busDiagnostics.duplicates.length
-                    || busOwner.busDiagnostics.unsupportedVersions.length) throw new Error(`Invalid loaded bank bus ${node.outputBusId}`);
-                buses.set(Number(node.outputBusId),bus);
-                descriptor.busRouteNodeId = String(sound.id);
-                descriptor.busPathIds = [String(node.outputBusId)];
-                for (const [field,ids] of [["rtpcParameters",bus.rtpcs.map(curve=>curve.controlId)],
-                    ["stateGroups",bus.state.groups.map(group=>group.groupId)]])
-                {
-                    for (const required of ids)
-                    {
-                        setting(field, required);
-                    }
-                }
-            }
-            return { resource: mediaBank.resource, mediaID: sound.sourceId, descriptor, nodeId:id };
-        });
-        if (buses.size)
-        {
-            const projection = createBankBusProjection(buses,settings, selections
-                .filter(value=>value.descriptor.busPathIds)
-                .map(value=>[value.descriptor.busRouteNodeId,value.descriptor.busPathIds[0]]));
-            this._busMixer.InstallBankGraph(projection);
-            for (const [id,curves] of indexBusRtpcCatalog(projection.rtpcs)) this._busRtpcCatalog.set(id,curves);
-            for (const [id,groups] of indexBusStateCatalog(projection.states)) this._busStateCatalog.set(id,groups);
-            for (const selection of selections)
-            {
-                const descriptor = selection.descriptor;
-                if (!descriptor.busPathIds) continue;
-                const route = projection.graph.routes.find(value=>value.outputBusId===descriptor.busPathIds[0]);
-                Object.assign(descriptor,route);
-                descriptor.busGraphRoute = this._busGraphRuntime.ResolveBankRoute(route);
-                if (this._busMixer.GetInput(descriptor.busGraphRoute,"sfx") === null)
-                    throw new Error(`Unsupported loaded bank bus realization ${route.outputBusId}`);
-            }
-        }
-        // The entire closure, all alternatives and physical routes qualify before
-        // the existing selector consumes any step/random/shuffle history.
-        const direct = roots.map(root =>
-        {
-            const fact = entries.get(Number(root.nodeId));
-            return fact.entry.type === 2 && fact.base.directParentId === 0;
-        });
-        const selectorRoots = roots.filter((_, index) => !direct[index]);
-        const authoredIndices = roots.flatMap((_, index) => direct[index] ? [] : [index]);
-        Object.assign(this._bankSfxGraph,{events:{},programs:{[eventID]:selectorRoots.map(child=>({kind:"play",child}))},nodes});
-        const resolved = selectorRoots.length
-            ? this._bankSfxEngine.ResolveProgram(String(eventID),controls) : [];
-        for (const operation of resolved)
-        {
-            const actionIndex = authoredIndices[operation.actionIndex];
-            const rebase = value => value === undefined ? undefined : `${actionIndex}${value.slice(value.indexOf(":"))}`;
-            operation.actionIndex = actionIndex;
-            for (const selection of operation.selections)
-            {
-                selection.actionIndex = actionIndex;
-                if (selection.programSlotId !== undefined) selection.programSlotId = rebase(selection.programSlotId);
-                if (selection.programBatchId !== undefined) selection.programBatchId = rebase(selection.programBatchId);
-            }
-            for (const continuation of operation.continuations ?? [])
-            {
-                continuation.programSlotId = rebase(continuation.programSlotId);
-                continuation.programBatchId = rebase(continuation.programBatchId);
-                continuation.token.actionIndex = actionIndex;
-                continuation.token.programSlotId = continuation.programSlotId;
-            }
-        }
-        const directDescriptors = roots.map((root,index) => direct[index]
-            ? createDirectBankSoundDescriptor(entries.get(Number(root.nodeId)).base,actions[index]) : null);
-        let selectedIndex = 0;
-        const program = roots.map((root, actionIndex) =>
-        {
-            if (!direct[actionIndex]) return resolved[selectedIndex++];
-            const source = selections.find(value=>value.nodeId===root.nodeId);
-            return {kind:"play",actionIndex,selections:[{...source.descriptor,...directDescriptors[actionIndex],
-                actionIndex,leafIndex:0,busRouteNodeId:root.nodeId,matchIds:[root.nodeId]}]};
-        });
-        const hasContinuations = program.some(operation=>operation.continuations?.length);
-        const plan = {sources:selections,program,banks,controls,directDescriptors,hasContinuations};
-        plan.selections = this._DescribeBankSelections(plan,program);
-        return plan;
-    }
-
-    /**
-     * Describes the selected initial or completion batch using the post's qualified sources.
-     * @param {object} plan Captured bank execution data.
-     * @param {object[]} program Existing ordered Play operations.
-     * @returns {object[]} Member acquisitions and original scalar/live descriptor data.
-     */
-    _DescribeBankSelections(plan, program)
-    {
-        return program.flatMap(operation => operation.selections.map(selection =>
-        {
-            const source = plan.sources.find(value=>value.nodeId===selection.busRouteNodeId);
-            if (!source) throw new Error(`Unqualified loaded bank selection ${selection.busRouteNodeId}`);
-            const identity = plan.hasContinuations ? {
-                actionIndex:selection.actionIndex,leafIndex:selection.leafIndex,
-                programSlotId:selection.programSlotId??`${selection.actionIndex}:${selection.leafIndex}`,
-                ...(selection.programBatchId===undefined?{}:{programBatchId:selection.programBatchId}),
-            } : {};
-            const direct = plan.directDescriptors[selection.actionIndex];
-            if (direct !== null && direct !== undefined)
-                return {resource:source.resource,mediaID:source.mediaID,
-                    descriptor:{...source.descriptor,...direct,...identity}};
-            if (selection.gainCurves.length)
-                return {resource:source.resource,mediaID:source.mediaID,
-                    descriptor:{...source.descriptor,...identity},leaf:selection};
-            const controls = plan.controls;
-            const descriptor = {...source.descriptor,
-                actionIndex:selection.actionIndex,matchIds:selection.matchIds,spatial:selection.spatial,
-                gain:this._bankSfxEngine.EvaluateGain(selection,controls,0),
-                playbackRate:this._bankSfxEngine.EvaluatePlaybackRate(selection,controls,0),
-                ...(selection.lowPass===undefined?{}:{lowPass:this._bankSfxEngine.EvaluateLowPass(selection,controls)}),
-                ...(selection.highPass===undefined?{}:{highPass:this._bankSfxEngine.EvaluateHighPass(selection,controls)}),
-                delayMs:selection.delayMs??0,fadeInMs:selection.fadeInMs??0,fadeCurve:selection.fadeCurve,
-                ...(selection.loop===undefined?{}:{loop:selection.loop}),
-                ...(selection.playCount===undefined?{}:{playCount:selection.playCount}),...identity};
-            return {resource:source.resource,mediaID:source.mediaID,descriptor};
-        }));
-    }
-
-    /**
-     * Validates the same registrations before selection, acquisition and realization.
-     * @param {object} plan Captured exact bank registrations.
-     * @param {AbortSignal|null} signal The owning post or batch signal.
-     * @returns {void}
-     */
-    _CheckBankPlan(plan, signal)
-    {
-        throwIfAborted(signal, "Stopped bank event");
-        for (const [name, bank] of plan.banks)
-        {
-            if (this._bankObjects.get(name) !== bank) throw new Error(`Loaded bank registration changed: ${name}`);
-        }
-    }
-
-    /**
-     * Acquires selected member resources and decodes them for the existing voice realization.
-     * @adapted Asynchronous resources replace native engine bank reads; cancelling one post never cancels a shared load.
-     * @param {number} eventID Typed event ID.
-     * @param {AbortSignal} signal This playing record's stop signal.
-     * @param {object} [plan] Plan captured synchronously when the event was posted.
-     * @param {object[]|null} [program=null] Installed initial or completion-batch operations.
-     * @returns {Promise<object>} Decoded voice descriptors in authored order.
-     */
-    async _LoadBankEvent(eventID, signal, plan = this._ResolveBankVoices(eventID), program = null)
-    {
-        const current = () => this._CheckBankPlan(plan,signal);
-        current();
-        const selections = program === null ? plan.selections : this._DescribeBankSelections(plan,program);
-        const voices = await Promise.all(selections.map(async selection =>
-        {
-            const buffer = await acquireBankMedia(this._context, selection,
-                { banks: plan.banks, registry: this._bankObjects, signal });
-            if (selection.leaf)
-            {
-                const [descriptor] = buildSfxVoiceDescriptors([selection.leaf], [buffer],
-                    this._bankSfxEngine, plan.controls, selection.leaf.spatial ?? false);
-                return { ...descriptor, ...selection.descriptor };
-            }
-            return { ...selection.descriptor, buffer };
-        }));
-        current();
-        return { voices };
     }
 
     /** WebAudio renders continuously; the tick drives music-engine lookahead scheduling. */
@@ -2804,9 +2080,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     Term()
     {
         this.StopAll();
-        this.ClearBanks();
-        this._bankSfxEngine = null;
-        this._bankSfxGraph = null;
         this.SetMusicEngine(null);
         for (const gameObjID of [ ...this._emitterNodes.keys() ])
         {
@@ -2926,22 +2199,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /**
-     * Allocates and posts one event owned by the active music engine.
-     * @adapted Bank music retains its own post signal and captured registrations on the existing playing record.
-     * @param {string} eventName Event name.
-     * @param {object} [options={}] Existing emitter/completion inputs and optional captured bank plan.
-     * @returns {number} Playing ID, or zero when the engine does not handle the event.
-     */
-    _PostMusicEvent(eventName, { gameObjID = 3, emitter = null, onFinished = null, bankPlan = null } = {})
+    /** Allocates and posts one event owned by the active music engine. */
+    _PostMusicEvent(eventName, { gameObjID = 3, emitter = null, onFinished = null } = {})
     {
         const musicEngine = this._musicEngine;
-        if (!(bankPlan ? musicEngine.HandlesEvent(eventName, bankPlan) : musicEngine?.HandlesEvent(eventName)))
+        if (!musicEngine?.HandlesEvent(eventName))
         {
             return 0;
         }
-        const controller = bankPlan === null ? null : new AbortController();
-        if (bankPlan !== null) bankPlan.signal = controller.signal;
         const playingID = this._nextPlayingID++;
         const record = {
             gameObjID,
@@ -2949,15 +2214,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             callbacksCancelled: false,
             emitterNodes: this._emitterNodes.get(gameObjID) ?? null,
             eventName: String(eventName),
+            source: null,
+            sourceGain: null,
             stopped: false,
             sfx: false,
             sfxFinished: true,
             music: true,
             musicFinished: false,
             musicEngine,
-            onFinished,
-            bankPlan,
-            controller,
+            onFinished
         };
         this._playing.set(playingID, record);
         this._StartMusicComponent(playingID, record);
@@ -2967,7 +2232,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Starts one music side of an authored event and defers a synchronous
      * custom-engine completion until the posting caller can retain its id.
-     * @adapted Captured bank inputs are supplied only for built-in bank posts; custom-engine options stay unchanged.
      */
     _StartMusicComponent(playingID, record)
     {
@@ -2993,7 +2257,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     busVolumeStates: record.emitterNodes?.busVolumes
                         ?? this._globalBusVolumes,
                     gameObjID: record.gameObjID,
-                    ...(record.bankPlan ? { bankPlan: record.bankPlan } : {}),
                 },
             );
         }
@@ -3885,8 +3148,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return EvaluateRtpcTransition(transition, at);
         }
-        const values = scope === "global" ? this._globalRtpcValues : this._objectRtpcValues.get(gameObjID);
-        return values?.get(FindControlKey(values, name));
+        return scope === "global"
+            ? this._globalRtpcValues.get(name)
+            : this._objectRtpcValues.get(gameObjID)?.get(name);
     }
 
     /** Advances affected SFX voice transport before an RTPC mutation. */
@@ -3961,12 +3225,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return [ ...boundaries ].sort((left, right) => left - right);
     }
 
-    /** Creates one scoped semantic Wwise identity for RTPC cancellation and interruption. */
+    /** Creates the stable map key for one scoped RTPC transition. */
     _RtpcTransitionKey(scope, name, gameObjID = "")
     {
         return scope === "global"
-            ? `g\0${wwiseControlId(name)}`
-            : `o\0${String(gameObjID)}\0${wwiseControlId(name)}`;
+            ? `g\0${name}`
+            : `o\0${String(gameObjID)}\0${name}`;
     }
 
     /** Cancels one active scoped RTPC transition. */
@@ -4000,7 +3264,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : this._WriteObjectRtpcValue(name, value, gameObjID);
     }
 
-    /** Stores one semantic object RTPC value, retaining held spelling and forwarding the caller spelling. */
+    /** Stores one object RTPC value and refreshes affected realization. */
     _WriteObjectRtpcValue(name, value, gameObjID)
     {
         let values = this._objectRtpcValues.get(gameObjID);
@@ -4010,7 +3274,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             values = new Map();
             this._objectRtpcValues.set(gameObjID, values);
         }
-        values.set(FindControlKey(values, name), value);
+        values.set(name, value);
         this._RefreshSfxControls(gameObjID);
         const nodes = this._emitterNodes.get(gameObjID) ?? null;
 
@@ -4021,13 +3285,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Stores one global RTPC value and refreshes affected realization. */
     _WriteGlobalRtpcValue(name, value)
     {
-        this._globalRtpcValues.set(FindControlKey(this._globalRtpcValues, name), value);
+        this._globalRtpcValues.set(name, value);
         this._RefreshSfxControls();
-        // The initially supplied catalog owns these fallbacks for this backend's
-        // lifetime. Later bank curves have their own routes, not the legacy mix.
-        const identity = wwiseControlId(name);
-        if (this._useLegacyMasterVolume
-            && identity === wwiseControlId("menu_main_master_level"))
+        const authoredBusControl = busRtpcCatalogUsesControl(
+            this._busRtpcCatalog,
+            name,
+        );
+
+        if (!authoredBusControl && name === "menu_main_master_level")
         {
             SetAudioParam(
                 this._masterGain?.gain,
@@ -4035,8 +3300,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 this._context,
             );
         }
-        else if (this._useLegacyMusicVolume
-            && identity === wwiseControlId("menu_main_music_level"))
+        else if (!authoredBusControl && name === "menu_main_music_level")
         {
             this._musicEngine?.SetMusicVolume(value);
         }
@@ -4434,8 +3698,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     || slot.broken
                     || !slot.switchGroups.some(value =>
                         value.scope === normalizedScope
-                        && (value.group === normalizedGroup
-                            || wwiseControlId(value.group) === wwiseControlId(normalizedGroup))))
+                        && value.group === normalizedGroup))
                 {
                     continue;
                 }
@@ -5567,7 +4830,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Creates one decoded SFX voice and its independent gain stage. */
     _CreateVoice(descriptor, emitterNodes, gameObjID)
     {
-        const busGraphRoute = descriptor.busGraphRoute ?? this._busGraphRuntime?.ResolveSfxRoute(
+        const busGraphRoute = this._busGraphRuntime?.ResolveSfxRoute(
             descriptor.busRouteNodeId,
             {
                 ...descriptor,
@@ -6346,24 +5609,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            if (record.bankPlan)
-            {
-                this._CheckBankPlan(record.bankPlan,record.controller.signal);
-                program = this._bankSfxEngine.ContinueProgram(slot.continuation,record.sfxControls);
-            }
-            else program = this._continueSfxProgram?.(
+            program = this._continueSfxProgram?.(
                 slot.continuation,
                 record.sfxControls,
             ) ?? [];
         }
         catch
         {
-            if (record.bankPlan)
-            {
-                this._ExhaustSfxProgramSlot(slot);
-                this._MaybeFinishSfxProgram(playingID,record);
-            }
-            else slot.state = "ended";
+            slot.state = "ended";
             return;
         }
 
@@ -6486,9 +5739,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             slot.currentBatch = overlappingBatch;
         }
 
-        Promise.resolve().then(() => record.bankPlan
-            ? this._LoadBankEvent(record.eventID,slot.controller.signal,record.bankPlan,program)
-            : this._loadBuffer(
+        Promise.resolve().then(() => this._loadBuffer(
                 record.eventID,
                 record.eventName,
                 record.sfxControls,
@@ -6506,7 +5757,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
-            if (record.bankPlan) this._CheckBankPlan(record.bankPlan,slot.controller.signal);
             const descriptors = NormalizeVoiceDescriptors(
                 result,
                 () => !!this._isLoop(record.eventName),
@@ -6627,15 +5877,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /**
-     * Loads one Trigger Rate child without serializing the authored clock.
-     * @adapted Bank batches reuse the existing resource loader and captured batch signal; prepared callback dispatch remains unchanged.
-     * @param {number} playingID Owning post identity.
-     * @param {object} record Existing playing record.
-     * @param {object} slot Existing overlapping program slot.
-     * @param {number} boundaryContextTime Current authored clock boundary.
-     * @returns {void}
-     */
+    /** Loads one Trigger Rate child without serializing the authored clock. */
     _AdvanceTriggerRateSlot(
         playingID,
         record,
@@ -6657,15 +5899,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            if (record.bankPlan)
-            {
-                this._CheckBankPlan(record.bankPlan, record.controller.signal);
-                program = this._bankSfxEngine.ContinueProgram(
-                    slot.continuation,
-                    record.sfxControls,
-                );
-            }
-            else program = this._continueSfxProgram?.(
+            program = this._continueSfxProgram?.(
                 slot.continuation,
                 record.sfxControls,
             ) ?? [];
@@ -6786,9 +6020,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
 
-        Promise.resolve().then(() => record.bankPlan
-            ? this._LoadBankEvent(record.eventID, batch.controller.signal, record.bankPlan, program)
-            : this._loadBuffer(
+        Promise.resolve().then(() => this._loadBuffer(
                 record.eventID,
                 record.eventName,
                 record.sfxControls,
@@ -6804,7 +6036,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
-            if (record.bankPlan) this._CheckBankPlan(record.bankPlan, batch.controller.signal);
             const descriptors = NormalizeVoiceDescriptors(
                 result,
                 () => !!this._isLoop(record.eventName),
@@ -6915,14 +6146,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /**
-     * Prefetches and schedules one duration-clamped Crossfade successor.
-     * @adapted Bank successors use the existing selector transaction and batch-owned resource signal; prepared callbacks retain their path.
-     * @param {number} playingID Owning post identity.
-     * @param {object} record Existing playing record.
-     * @param {object} slot Existing Crossfade program slot.
-     * @returns {void}
-     */
+    /** Prefetches and schedules one duration-clamped Crossfade successor. */
     _PrepareCrossfadeSuccessor(
         playingID,
         record,
@@ -6979,23 +6203,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            if (record.bankPlan)
+            if (!this._prepareSfxProgram)
             {
-                this._CheckBankPlan(record.bankPlan, record.controller.signal);
-                transaction = this._bankSfxEngine.PrepareProgram(slot.continuation, record.sfxControls);
+                this._FailOverlappingSlot(slot);
+                return;
             }
-            else
-            {
-                if (!this._prepareSfxProgram)
-                {
-                    this._FailOverlappingSlot(slot);
-                    return;
-                }
-                transaction = this._prepareSfxProgram(
-                    slot.continuation,
-                    record.sfxControls,
-                );
-            }
+            transaction = this._prepareSfxProgram(
+                slot.continuation,
+                record.sfxControls,
+            );
             if (!transaction
                 || typeof transaction.commit !== "function"
                 || typeof transaction.rollback !== "function")
@@ -7109,9 +6325,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         slot.batches.set(batch.id, batch);
         slot.state = "active";
 
-        Promise.resolve().then(() => record.bankPlan
-            ? this._LoadBankEvent(record.eventID, batch.controller.signal, record.bankPlan, program)
-            : this._loadBuffer(
+        Promise.resolve().then(() => this._loadBuffer(
                 record.eventID,
                 record.eventName,
                 record.sfxControls,
@@ -7127,7 +6341,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
-            if (record.bankPlan) this._CheckBankPlan(record.bankPlan, batch.controller.signal);
             const descriptors = NormalizeVoiceDescriptors(
                 result,
                 () => !!this._isLoop(record.eventName),
@@ -7146,7 +6359,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
-            if (record.bankPlan) QualifyBankCrossfadeVoices(descriptors, [slot]);
             const now = Number(this._context.currentTime) || 0;
             const boundary = outgoingVoice.ended
                 ? now + RenderQuantumSeconds(this._context)
@@ -7316,12 +6528,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._DisposeEndedSlotVoices(record, slot);
     }
 
-    /**
-     * Ends overlapping traversal, settling speculative choices without stopping published tails.
-     * @adapted Bank retirement also uses this failure boundary; scheduled unheard history is withdrawn without unscheduling its source or fades.
-     * @param {object} slot Existing overlapping program slot.
-     * @returns {void}
-     */
+    /** Cancels one Trigger Rate traversal after an acquisition failure. */
     _FailOverlappingSlot(slot)
     {
         const record = this._playing.get(slot.playingID);
@@ -8273,6 +7480,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 voice.DisconnectNodes();
             }
 
+            if (record.source)
+            {
+                record.source.onended = null;
+            }
+            record.source?.disconnect();
+            record.sourceGain?.disconnect();
             if (!record.callbacksCancelled)
             {
                 record.emitter?.EventFinishedCallback(playingID);
@@ -8743,7 +7956,7 @@ function CanonicalStateGroup(group, fallback)
 
 function CanonicalStateValue(group, fallback)
 {
-    return group?.stateAliases.get(FindControlKey(group.stateAliases, NormalizeStateIdentity(fallback)))
+    return group?.stateAliases.get(NormalizeStateIdentity(fallback))
         ?? String(fallback);
 }
 
@@ -8753,13 +7966,13 @@ function StateTransitionEndpointMatches(name, id, value)
     {
         return value !== undefined
             && value !== null
-            && (wwiseControlId(name)
-                    === wwiseControlId(value)
+            && (NormalizeStateIdentity(name)
+                    === NormalizeStateIdentity(value)
                 || String(id) === String(value));
     }
     return value !== undefined
         && value !== null
-        && wwiseControlId(id) === wwiseControlId(value);
+        && String(id) === String(value);
 }
 
 function EvaluateStatePropertyTransition(transition, at)
@@ -8828,13 +8041,11 @@ function EvaluateRtpcTransition(transition, at)
 
 function ReadRetiredRtpcValue(nodes, name, at)
 {
-    const transitions = nodes.retiredRtpcTransitions;
-    const values = nodes.retiredRtpcValues;
-    const transition = transitions?.get(FindControlKey(transitions, name));
+    const transition = nodes.retiredRtpcTransitions?.get(name);
 
     return transition
         ? EvaluateRtpcTransition(transition, at)
-        : values?.get(FindControlKey(values, name));
+        : nodes.retiredRtpcValues?.get(name);
 }
 
 function ApplyVoiceFilter(
@@ -9567,7 +8778,6 @@ function NormalizeVoiceDescriptors(result, eventLoop)
             matchIds: (value.matchIds ?? []).map(String),
             ...(busRouteNodeId === undefined ? {} : { busRouteNodeId }),
             busPathIds: busPathIds,
-            ...(value.busGraphRoute === undefined ? {} : {busGraphRoute:value.busGraphRoute}),
             ...(value.busVoiceVolumeActionControlled === true
                 ? { busVoiceVolumeActionControlled: true }
                 : {}),
@@ -9992,17 +9202,37 @@ function ScheduleVoiceVolumeGain(
     }
 }
 
-/**
- * Schedules a computed gain timeline without changing its evaluator or boundaries.
- * @param {AudioParam} param Gain parameter receiving automation.
- * @param {number} now Current audio-context time.
- * @param {number[]} boundaries Ordered future segment ends.
- * @param {function(number): number} evaluate Gain at a supplied time.
- * @param {number} startValue Already evaluated gain at now.
- * @returns {void}
- */
-function ScheduleGainAutomation(param, now, boundaries, evaluate, startValue)
+function ScheduleBusVoiceRtpcGain(
+    param,
+    voice,
+    context,
+    busRtpcCatalog,
+    readGlobalRtpc,
+)
 {
+    if (!param)
+    {
+        return;
+    }
+    const now = Number(context?.currentTime) || 0;
+    const busPathIds = Array.isArray(voice.busPathIds)
+        ? voice.busPathIds
+        : [];
+    const boundaries = [ ...new Set(
+        (voice.controlTransitionBoundaries ?? [])
+            .map(Number)
+            .filter(value => Number.isFinite(value) && value > now),
+    ) ].sort((left, right) => left - right);
+    const evaluate = at => 10 ** (
+        evaluateBusVoiceRtpcGainDb(
+            busRtpcCatalog,
+            busPathIds,
+            readGlobalRtpc,
+            at,
+        ) / 20
+    );
+    const startValue = evaluate(now);
+
     if (typeof param.cancelAndHoldAtTime === "function")
     {
         param.cancelAndHoldAtTime(now);
@@ -10050,40 +9280,6 @@ function ScheduleGainAutomation(param, now, boundaries, evaluate, startValue)
     }
 }
 
-function ScheduleBusVoiceRtpcGain(
-    param,
-    voice,
-    context,
-    busRtpcCatalog,
-    readGlobalRtpc,
-)
-{
-    if (!param)
-    {
-        return;
-    }
-    const now = Number(context?.currentTime) || 0;
-    const busPathIds = Array.isArray(voice.busPathIds)
-        ? voice.busPathIds
-        : [];
-    const boundaries = [ ...new Set(
-        (voice.controlTransitionBoundaries ?? [])
-            .map(Number)
-            .filter(value => Number.isFinite(value) && value > now),
-    ) ].sort((left, right) => left - right);
-    const evaluate = at => 10 ** (
-        evaluateBusVoiceRtpcGainDb(
-            busRtpcCatalog,
-            busPathIds,
-            readGlobalRtpc,
-            at,
-        ) / 20
-    );
-    const startValue = evaluate(now);
-
-    ScheduleGainAutomation(param, now, boundaries, evaluate, startValue);
-}
-
 function ScheduleBusVoiceActionGain(param, voice, context)
 {
     if (!param)
@@ -10105,7 +9301,51 @@ function ScheduleBusVoiceActionGain(param, voice, context)
     );
     const startValue = evaluate(now);
 
-    ScheduleGainAutomation(param, now, boundaries, evaluate, startValue);
+    if (typeof param.cancelAndHoldAtTime === "function")
+    {
+        param.cancelAndHoldAtTime(now);
+    }
+    else
+    {
+        param.cancelScheduledValues(0);
+    }
+    param.setValueAtTime(startValue, now);
+    if ("value" in param)
+    {
+        param.value = startValue;
+    }
+    let segmentStart = now;
+
+    for (const segmentEnd of boundaries)
+    {
+        if (typeof param.setValueCurveAtTime === "function")
+        {
+            const values = new Float32Array(FADE_CURVE_SAMPLES);
+
+            for (let index = 0; index < values.length; index++)
+            {
+                const ratio = index / (values.length - 1);
+
+                values[index] = evaluate(
+                    segmentStart
+                    + (segmentEnd - segmentStart) * ratio,
+                );
+            }
+            param.setValueCurveAtTime(
+                values,
+                segmentStart,
+                segmentEnd - segmentStart,
+            );
+        }
+        else
+        {
+            param.linearRampToValueAtTime(
+                evaluate(segmentEnd),
+                segmentEnd,
+            );
+        }
+        segmentStart = segmentEnd;
+    }
 }
 
 function ScheduleBusVolumeGain(
@@ -10655,27 +9895,6 @@ function ScheduleWwiseFade(
     param.setValueCurveAtTime(values, when, duration);
 }
 
-/** Returns whether a decoded source has the finite physical extent Crossfade requires. */
-function HasFiniteCrossfadeSource(voice)
-{
-    const duration = Number(voice?.buffer?.duration);
-    const rate = Number(voice?.playbackRate);
-    return !voice?.loop && Number.isFinite(duration) && duration > 0
-        && Number.isFinite(rate) && rate > 0;
-}
-
-/** Qualifies every selected bank Crossfade slot before any physical voice is published. */
-function QualifyBankCrossfadeVoices(descriptors, slots)
-{
-    for (const slot of slots)
-    {
-        if (slot.advanceMode !== "crossfade") continue;
-        const voices = descriptors.filter(value => value.programSlotId === slot.id);
-        if (voices.length !== 1 || !HasFiniteCrossfadeSource(voices[0]))
-            throw new Error("Loaded bank Crossfade requires one finite nonlooping voice");
-    }
-}
-
 function CrossfadeTiming(voice, transitionMs)
 {
     const duration = Number(voice?.buffer?.duration);
@@ -10687,7 +9906,12 @@ function CrossfadeTiming(voice, transitionMs)
         Number(voice?.playCount) || 1,
     );
 
-    if (!HasFiniteCrossfadeSource(voice) || !Number.isFinite(start))
+    if (voice?.loop
+        || !Number.isFinite(duration)
+        || duration <= 0
+        || !Number.isFinite(rate)
+        || rate <= 0
+        || !Number.isFinite(start))
     {
         return null;
     }
@@ -10773,15 +9997,7 @@ function EvaluateCrossfadeGain(from, to, progress, mode)
     return from + (to - from) * ratio;
 }
 
-/** Resolves one semantic Wwise key in an existing store, retaining its spelling. */
-function FindControlKey(values, value)
-{
-    const name = String(value);
-    if (values.has(name)) return name;
-    const id = wwiseControlId(name);
-    for (const key of values.keys())
-    {
-        if (wwiseControlId(key) === id) return key;
-    }
-    return name;
-}
+meta.define({
+    name: "CjsWebAudioSoundEngine",
+    interfaces: [ ICjsWwiseSoundEngine ]
+})(CjsWebAudioSoundEngine);

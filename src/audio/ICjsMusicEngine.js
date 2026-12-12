@@ -10,7 +10,6 @@ import { meta } from "#schema";
  * method is required; an engine with nothing to do for one says so in its own
  * body. `CjsMusicEngine` implements it, and a host-injected engine must too.
  */
-@meta.interface("ICjsMusicEngine")
 export class ICjsMusicEngine
 {
 
@@ -21,7 +20,6 @@ export class ICjsMusicEngine
      * @param {string} _eventName - Event name.
      * @returns {boolean}
      */
-    @meta.abstract
     HandlesEvent(_eventName) {}
 
     /**
@@ -34,7 +32,6 @@ export class ICjsMusicEngine
      * @param {{ busVolumeStates?: object|null, gameObjID?: number }} [_options]
      * @returns {boolean} Whether the id stays live.
      */
-    @meta.abstract
     PostEvent(_eventName, _playingID, _onFinished, _options) {}
 
     /**
@@ -45,7 +42,6 @@ export class ICjsMusicEngine
      * @param {number} _playingID - Playing id.
      * @param {number} [_fadeOutDuration] - Fade in milliseconds.
      */
-    @meta.abstract
     ExecuteAction(_action, _playingID, _fadeOutDuration) {}
 
     /**
@@ -55,7 +51,6 @@ export class ICjsMusicEngine
      * @param {number} _playingID - Playing id.
      * @returns {number}
      */
-    @meta.abstract
     GetSourcePlayPosition(_playingID) {}
 
     /**
@@ -66,7 +61,6 @@ export class ICjsMusicEngine
      * @param {string|number} _value - Switch name or id.
      * @param {number} [_gameObjID] - Posting game object.
      */
-    @meta.abstract
     SetSwitch(_group, _value, _gameObjID) {}
 
     /**
@@ -76,7 +70,6 @@ export class ICjsMusicEngine
      * @param {string|number} _group - State group name or id.
      * @param {string|number} _value - State name or id.
      */
-    @meta.abstract
     SetState(_group, _value) {}
 
     /**
@@ -85,7 +78,6 @@ export class ICjsMusicEngine
      * @abstract
      * @param {number} _value - Linear volume.
      */
-    @meta.abstract
     SetMusicVolume(_value) {}
 
     /**
@@ -93,7 +85,6 @@ export class ICjsMusicEngine
      *
      * @abstract
      */
-    @meta.abstract
     RefreshBusVolumeGains() {}
 
     /**
@@ -101,7 +92,6 @@ export class ICjsMusicEngine
      *
      * @abstract
      */
-    @meta.abstract
     RefreshBusRtpcs() {}
 
     /**
@@ -109,7 +99,6 @@ export class ICjsMusicEngine
      *
      * @abstract
      */
-    @meta.abstract
     RefreshBusStates() {}
 
     /**
@@ -117,7 +106,6 @@ export class ICjsMusicEngine
      *
      * @abstract
      */
-    @meta.abstract
     RefreshBusDucking() {}
 
     /**
@@ -125,7 +113,6 @@ export class ICjsMusicEngine
      *
      * @abstract
      */
-    @meta.abstract
     Process() {}
 
     /**
@@ -135,7 +122,6 @@ export class ICjsMusicEngine
      * @param {string} _sourceId - Media source id.
      * @returns {boolean} Whether a cached source was released.
      */
-    @meta.abstract
     ReleaseMedia(_sourceId) {}
 
     /**
@@ -144,7 +130,6 @@ export class ICjsMusicEngine
      * @abstract
      * @returns {number} The number released.
      */
-    @meta.abstract
     ClearMedia() {}
 
     /**
@@ -152,7 +137,13 @@ export class ICjsMusicEngine
      *
      * @abstract
      */
-    @meta.abstract
     Dispose() {}
 
 }
+
+for (const method of Object.getOwnPropertyNames(ICjsMusicEngine.prototype))
+{
+    if (method !== "constructor") meta.decorateMethod(ICjsMusicEngine, method, meta.abstract);
+}
+
+meta.interface("ICjsMusicEngine")(ICjsMusicEngine);

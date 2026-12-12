@@ -13,22 +13,15 @@
 //   EffectListPanel  the searchable effect list on the left
 //   DemoApp          CjsAudMan wiring, enablement, and the frame loop
 
-import { blue, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 import {
     CjsAudMan,
-    CjsAudioSystem,
-    AudListener,
-    AudioBufferRes,
-    audioMetadataFromSoundbanksInfo,
-    AudSettings,
     CjsMusicEngine,
 } from "../../../npm/dist/audio/index.js";
 import { CjsAudioMediaProvider } from "./CjsAudioMediaProvider.js";
 import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
 import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
 import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
-
-import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
 
 // One acoustic scale everywhere: world units -> panner units.
 const ACOUSTIC_SCALE = 1 / 150;
@@ -4727,244 +4720,6 @@ class DemoApp
 
 
 /**
- * Normal bank-loading proof, selected by ?bank-proof=<host configuration URL>.
- * The host supplies matching build/name metadata and stored addressed bank URLs.
- * Missing stored files fail; this branch never substitutes a logical download route.
- * Metadata requests skip DATA chunks; playback reads the selected DATA member.
- * This proof requires previously verified stored 206 responses. Generic BufferRes can accept a whole-file 200 fallback elsewhere.
- * Name metadata needs no AudioContext or prepared library. The Post button
- * enables normal bank loading and a short preview through the system/emitter.
- * The selected root bus must qualify through its authored RTPC/State projection.
- * @param {string} configurationPath Host JSON: build, eventName, namesPath, init, common
- * and media records. Each bank record supplies name, path and byteLength.
- * Optional stateControl supplies an authored group and value name for inspection.
- * @returns {Promise<object>} Displayed event and ordered media IDs.
- */
-async function RunBankEventProof(configurationPath)
-{
-    const status = document.getElementById("sfxStatus");
-    status.textContent = "Reading supplied event names (no playback)...";
-    const rangeResponses = [];
-    const bankPaths = new Map();
-    blue.paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({
-        pathResolver: path => bankPaths.get(path) ?? path,
-        fetch: async (url, init) =>
-    {
-        const response = await globalThis.fetch(url, init);
-        const requestRange = new Headers(init?.headers).get("Range");
-        if (requestRange)
-        {
-            rangeResponses.push({ url: String(url), requestRange,
-                status: response.status, contentRange: response.headers.get("Content-Range") });
-            checkResponses(); // This proof requires stored range responses; generic filesystem policy is unchanged.
-        }
-        return response; // Observe headers only; the existing filesystem consumes and validates the body.
-    } }));
-    blue.resMan.RegisterExtension("bnk", AudioBufferRes, { Format: CjsBnkFormat });
-    await blue.Initialize();
-
-    const configuration = JSON.parse(new TextDecoder().decode(await blue.resMan.ReadResource(configurationPath)));
-    const { eventName } = configuration;
-    const suppliedBanks = [configuration.init, configuration.common, configuration.media];
-    for (const bank of suppliedBanks)
-    {
-        bankPaths.set(`res:/audio/${bank.name.toLowerCase()}`, bank.path);
-    }
-
-    function checkResponses()
-    {
-        for (const record of rangeResponses)
-        {
-            const bank = suppliedBanks.find(item => item.path === record.url);
-            const coverage = /^bytes (\d+)-(\d+)\/(\d+)$/u.exec(record.contentRange ?? "");
-            const requested = /^bytes=(\d+)-(\d+)$/u.exec(record.requestRange);
-            if (!bank || record.status !== 206 || !coverage || !requested) throw new Error("Proof requires a recorded 206 bank interval");
-            const [start,end,total] = coverage.slice(1).map(Number);
-            if (start !== Number(requested[1]) || end !== Number(requested[2]) || total !== bank.byteLength)
-                throw new Error("Proof response interval differs from its indexed request");
-            // Header-derived coverage; the existing filesystem checks the actual body length before Ready succeeds.
-            Object.assign(record,{start,end,total,coverageByteLength:end-start+1});
-        }
-    }
-
-    const names = JSON.parse(new TextDecoder().decode(await blue.resMan.ReadResource(
-        configuration.namesPath,
-    )));
-    const metadata = audioMetadataFromSoundbanksInfo(names);
-    const event = metadata.Events[eventName];
-    if (!event) throw new Error("Unknown bank event name: " + eventName);
-    const result = {build:configuration.build,eventName,eventID:event.eventID,mediaIDs:null,unloadError:null,rangeResponses};
-    const post = document.getElementById("sfxPost");
-    const stop = document.getElementById("sfxReset");
-    const volume = document.getElementById("sfxVol");
-    const enable = document.getElementById("enable");
-    post.textContent = "Play bank preview";
-    post.disabled = false;
-    stop.textContent = "Stop preview";
-    stop.disabled = false;
-    enable.disabled = true;
-    volume.value = "35";
-    let system = null, context = null, emitter = null, playingID = 0, frame = 0;
-    const playback = result.playback = { state: "ready", library: false,
-        authoredBusProcessing: "not initialized", overrideBusId: null, starts: 0 };
-    let stateButton = null;
-    if (configuration.stateControl)
-    {
-        stateButton = document.createElement("button");
-        const { group, value } = configuration.stateControl;
-        stateButton.textContent = `Apply ${group}: ${value}`;
-        stateButton.disabled = true;
-        stateButton.onclick = () =>
-        {
-            const from = system.backend.GetGlobalState(group);
-            const durationMs = system.backend._StateTransitionDuration(group, from, value);
-            system.backend.SetGlobalState(group, value);
-            playback.stateControl = { group, value, durationMs, startedAt: context.currentTime };
-            stateButton.disabled = true;
-        };
-        document.getElementById("sfxControls").append(stateButton);
-    }
-
-    function display()
-    {
-        status.textContent = JSON.stringify(result);
-    }
-
-    function tick()
-    {
-        blue.os.PumpOS(); // Existing host pump drives the registered native manager and resource queues.
-        if (playback.bus)
-        {
-            const physical = system._busMixer._buses.get(String(playback.overrideBusId));
-            playback.bus.currentGain = physical.busGain.gain.value;
-        }
-        if (playback.stateControl)
-        {
-            const control = playback.stateControl;
-            control.elapsedMs = (context.currentTime - control.startedAt) * 1000;
-            control.weights = system.backend.GetGlobalStatePropertyWeights(control.group, context.currentTime);
-            if (control.elapsedMs > 0 && control.elapsedMs < control.durationMs)
-                control.intermediate = { elapsedMs: control.elapsedMs, weights: control.weights };
-            if (control.elapsedMs >= control.durationMs && control.completedAt === undefined)
-                control.completedAt = context.currentTime;
-        }
-        const record = system?.backend?._playing.get(playingID);
-        if (record?.voices.some(voice => voice.sourceStarted))
-        {
-            if (playback.state !== "playing") playback.starts++;
-            playback.state = "playing";
-            playback.contextState = context.state;
-            playback.duration = record.voices[0].buffer.duration;
-        }
-        else if (playingID && !record)
-        {
-            playback.state = playback.state === "playing" ? "finished" : "finished without observed source start";
-            playingID = 0;
-            post.disabled = false;
-        }
-        display();
-        frame = requestAnimationFrame(tick);
-    }
-
-    post.onclick = async () =>
-    {
-        post.disabled = true;
-        try
-        {
-            if (!system)
-            {
-                context = new AudioContext(); // Explicit page gesture; the host retains context ownership.
-                system = new CjsAudioSystem({ createContext: () => context, audioMetadata: metadata });
-                const settings = new AudSettings();
-                settings.soundbankLanguage = ""; // These supplied host files are the unlocalized bank set.
-                system.manager.UpdateSettings(settings);
-                system.Attach();
-                if (!system.Enable([configuration.common.name, configuration.media.name])) throw new Error("Audio system did not enable");
-                const listener = new AudListener();
-                listener.SetPosition([0, 0, 1], [0, 1, 0], [0, 0, 0]);
-                // Same placement adaptation as CjsAudMan's existing listener composition.
-                listener._hasReceivedPosition = true;
-                system.AdoptEmitter(listener);
-                emitter = system.CreateEmitter({ name: "bank-preview", position: [0, 0, 0] });
-                frame = requestAnimationFrame(tick);
-                await blue.resMan.Wait();
-                await new Promise(requestAnimationFrame); // Let normal load callbacks settle before reading manager status.
-                for (const bank of suppliedBanks)
-                {
-                    if (system.manager.GetSoundBankStatus(bank.name) !== "loaded") throw new Error("Bank did not load: " + bank.name);
-                }
-                checkResponses();
-                result.mediaIDs = system.backend._ResolveBankEvent(event.eventID);
-                system.manager.UnloadBank(configuration.media.name);
-                try { system.backend._ResolveBankEvent(event.eventID); }
-                catch (error) { result.unloadError = error.message; }
-                if (!result.unloadError?.startsWith("Missing loaded bank object ")) throw new Error("Media-bank unload did not remove the target");
-                system.manager.LoadBank(configuration.media.name);
-                await blue.resMan.Wait();
-                await new Promise(requestAnimationFrame);
-                if (system.manager.GetSoundBankStatus(configuration.media.name) !== "loaded"
-                    || JSON.stringify(system.backend._ResolveBankEvent(event.eventID)) !== JSON.stringify(result.mediaIDs))
-                    throw new Error("Normal bank reload changed the ordered media IDs");
-                result.bankStates = Object.fromEntries(suppliedBanks.map(bank => [bank.name,system.manager.GetSoundBankStatus(bank.name)]));
-                const plan = system.backend._ResolveBankVoices(event.eventID);
-                const eventEntry = system.backend._FindBankObject(event.eventID);
-                const action = system.backend._FindBankObject(eventEntry.actionIds[0]);
-                const soundBank = system.backend._FindBankRecord(action.targetId);
-                playback.overrideBusId = soundBank.nodeBases.get(action.targetId).overrideBusId;
-                playback.authoredBusProcessing = "root Bus Volume RTPC/State";
-                playback.localDescriptors = plan.selections.map(({ descriptor }) => descriptor);
-                const busID = String(playback.overrideBusId);
-                const physical = system._busMixer._buses.get(busID);
-                playback.bus = {
-                    routeInstalled: plan.selections.every(({ descriptor }) => descriptor.busGraphRoute !== undefined),
-                    sharedFader: physical.busGain !== null,
-                    initialGain: physical.busGain.gain.value,
-                    initialGainDb: 20 * Math.log10(physical.busGain.gain.value),
-                    rtpcs: system.backend._busRtpcCatalog.get(busID),
-                };
-                if (stateButton) stateButton.disabled = false;
-            }
-            await context.resume();
-            system.backend.SetSfxVolume(FaderPercentToGain(volume.value));
-            // Wake/adoption and native culling run normally before posting through the actual emitter.
-            blue.os.PumpOS();
-            playback.state = "loading";
-            playingID = emitter.PostEvent(eventName);
-            playback.playingID = playingID;
-            if (!playingID) throw new Error("Emitter did not post the selected event");
-            enable.checked = true;
-            display();
-        }
-        catch (error)
-        {
-            playback.state = "failed";
-            playback.error = error.message;
-            post.disabled = false;
-            display();
-        }
-    };
-    stop.onclick = () =>
-    {
-        if (playingID) emitter.StopSound(playingID, 0);
-        playingID = 0;
-        playback.state = "stopped";
-        post.disabled = false;
-        display();
-    };
-    volume.oninput = () => system?.backend?.SetSfxVolume(FaderPercentToGain(volume.value));
-    globalThis.addEventListener("pagehide", () =>
-    {
-        cancelAnimationFrame(frame);
-        system?.Dispose();
-        void context?.close(); // Context belongs to this demo, not its backend.
-    }, { once: true });
-    display();
-    return result;
-}
-
-
-
-/**
  * Builds the demo against its libraries.
  *
  * EXPORTED RATHER THAN RUN AT IMPORT, as the WebGPU demo is, because `node --test`
@@ -4975,9 +4730,6 @@ async function RunBankEventProof(configurationPath)
  */
 export async function RunDemo()
 {
-    const bankProof = new URLSearchParams(globalThis.location?.search ?? "").get("bank-proof");
-    if (bankProof) return RunBankEventProof(bankProof);
-
     const [ audioLibrary, jukeboxLibrary ] = await Promise.all([
         AudioLibrary.Load(),
         JukeboxLibrary.Load(),

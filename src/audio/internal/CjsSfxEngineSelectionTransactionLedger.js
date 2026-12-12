@@ -4,7 +4,6 @@ import { meta } from "#schema";
 // Owns the SFX engine's speculative selection state; moved without behavior changes.
 
 /** Owns speculative SFX selection leases, snapshots, and settlement. */
-@meta.define("CjsSfxEngineSelectionTransactionLedger")
 export class CjsSfxEngineSelectionTransactionLedger
 {
     _activeTransaction = null;
@@ -23,15 +22,13 @@ export class CjsSfxEngineSelectionTransactionLedger
 
     _shufflePools = null;
 
-    /**
-     * Attaches the fresh journal to its interpreter's existing state maps.
-     * @param {Map} randomHistory Per-container random history.
-     * @param {Map} shufflePools Per-container remaining shuffle children.
-     * @param {Map} sequencePositions Step-sequence cursors.
-     * @param {Map} continuousSequencePositions Persistent continuous cursors.
-     * @returns {void}
-     */
-    Initialize(randomHistory, shufflePools, sequencePositions, continuousSequencePositions)
+    /** Creates a ledger over the engine's mutable selection state maps. */
+    constructor({
+        randomHistory,
+        shufflePools,
+        sequencePositions,
+        continuousSequencePositions,
+    })
     {
         this._randomHistory = randomHistory;
         this._shufflePools = shufflePools;
@@ -176,26 +173,6 @@ export class CjsSfxEngineSelectionTransactionLedger
         this._shufflePools.clear();
         this._sequencePositions.clear();
         this._continuousSequencePositions.clear();
-    }
-
-    /**
-     * Clears only removed step-container histories, in global and object scopes.
-     * The bank caller settles outgoing speculative transactions before releasing histories;
-     * reset-on-post traversal admits no persistent Continuous cursor here.
-     * @param {Iterable<string|number>} nodeIds Removed container IDs.
-     * @returns {void}
-     */
-    ReleaseNodes(nodeIds)
-    {
-        const ids = new Set(Array.from(nodeIds, String));
-        if (!ids.size) return;
-        for (const map of [this._randomHistory, this._shufflePools, this._sequencePositions])
-        {
-            for (const key of map.keys())
-            {
-                if (ids.has(key.slice(key.indexOf("\0") + 1))) map.delete(key);
-            }
-        }
     }
 
     /** Invalidates reserved work and clears one game object's selection state. */
@@ -455,3 +432,5 @@ function DeleteKeysWithPrefix(map, prefix)
         }
     }
 }
+
+meta.define("CjsSfxEngineSelectionTransactionLedger")(CjsSfxEngineSelectionTransactionLedger);

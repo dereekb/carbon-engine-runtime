@@ -17,9 +17,9 @@ null-manager behavior.
 
 Realization is strict by default. Wwise behavior the browser cannot
 reproduce faithfully is either omitted or admitted only through an explicit
-host policy (see the `CjsAudMan` constructor). Document-driven routes that
-the shared bus mixer rejects retain their legacy SFX or music fallback.
-Bank-native routes reject unsupported authored processing before playing.
+host policy (see the `CjsAudMan` constructor). A route the shared bus
+mixer rejects stays audible on the legacy SFX or music path, with the
+blocked authored bus stages omitted.
 
 Not emulated: Wwise device enumeration and device-change callbacks, OS device
 selection, profiler capture, audio-input source plug-ins, Web Audio rendering
@@ -51,107 +51,10 @@ Owned elsewhere:
 - `runtime/core` composes an audio-manager service without taking on audio
   semantics.
 
-## Bank-backed playback
-
-`AudManager.LoadBank` acquires `AudioBufferRes` through the backend's
-`LowLevelIOHook` and registers its typed HIRC records before reporting success.
-The resource reads BKHD/HIRC/STMG/DIDX and chunk headers, skipping DATA when
-bounded reads are honored; whole responses are retained/reused. Metadata-only
-banks are valid. Play events resolve across loaded records;
-DIDX selects the media-owning bank. `PostEvent` reads the member through resMan,
-decodes it with the existing format path and realizes normal emitter voices.
-This route needs no prepared library. Plain SoundbanksInfo metadata supplies
-names and bank gates; existing optional enrichment supplies supplementary flags
-and radii with their current defaults.
-
-`CjsAudMan.Initialize()` exposes its headless System, repository and manager
-without a prepared document. Supply plain metadata through `system.repository`
-and settings through `manager.UpdateSettings()` before gesture enable.
-
-Bank music supports one ordinary Play action targeting a Music Segment with
-normal audio Tracks defined in that same bank. Media may belong to another loaded
-bank. The existing music scheduler retains authored clip positions/trims and
-captures definitions, resource bindings and qualified bus handles per instance.
-Unloading a dependency cancels unsourced clips and future traversal; sources
-already created, including future-start sources, finish under their existing owner.
-Prepared/custom music remains a separate supported input. Music playlists,
-Switch Tracks, clip automation, stingers, mixed music/SFX actions and unsupported
-NodeBase processing are refused before playback. These limits do not imply full
-interactive-music parity.
-
-The bounded route supports scalar gain, pitch, filters, Sound loops and delays,
-plus non-continuous Random/Sequence and one-shot Switch (including State-group)
-selection through `CjsSfxEngine`. Switch assignments may select parallel children
-or authored silence. Non-continuous Layers support live game-parameter gain
-associations on child edges: all children start once, including those initially
-at zero gain, and existing controls update their gains without replay. STMG
-provides finite authored defaults, with object then global override precedence;
-it never seeds control stores. InitialRTPC properties, built-in parameters and
-authored parameter ramps remain unsupported on this route.
-Names and IDs share the existing object Switch and RTPC stores;
-choices remain fixed while their media is pending. The backend
-qualifies all reachable children, ancestry, media and routes before consuming a
-choice. Step history survives unrelated bank loads; replacing or unloading a
-container clears only its own history. Hierarchy terms are applied once. Fully
-unparented children may inherit through container traversal; nonzero ancestry
-must agree with the nearest reachable playable parent. A direct root that also
-has a reachable playable ancestor is refused before route installation.
-Already-supported parentless direct Sounds retain their original scalar conversion.
-Continuous Random/Sequence supports forward, per-object playback with
-`resetPlaylistEachPlay=true`, no loop-count modulation, and either completion
-advancement, a fixed nonnegative delay after the whole batch ends, or fixed
-Trigger Rate intervals with overlapping batches. Fixed amplitude/power Crossfade
-also uses the existing scheduler, with direct nonlooping Sound alternatives only.
-Every selected Crossfade buffer must have finite positive duration and rate before
-voice publication; overlap retains the existing outgoing-duration clamp.
-Trigger Rate uses the existing
-render clock: a late tick issues one batch and rebases its next deadline; a zero
-interval issues at most one batch per render call. Each post
-captures its node table; later posts cannot replace its continuation data. Mixed
-direct and container actions keep authored order and existing program identities.
-Nested Continuous containers, reverse traversal, reset=false and
-randomized transition delays remain refused on this bank route.
-Unloading or replacing a dependency prevents its next batch from selecting or
-publishing; already playing voices finish on their existing routes. Stop and Term
-use the existing slot and batch controllers without cancelling shared resource
-acquisition. Trigger Rate batches retain their own signals and identities when
-decoding completes out of order; acquisition failure ends future cadence while
-already published tails keep their existing lifetime.
-Crossfade bank retirement settles selection before clearing history: choices whose
-source start has crossed the context clock commit; unheard choices roll back.
-An already-published future-start source and its scheduled fades still play, but
-its retired selection never commits later. This is the browser bank-lifetime
-adaptation, not a claim of middleware parity. Completion callbacks run only after
-bank removal/replacement is published; a reentrant newer registration wins.
-The route also supports
-root Audio Bus Volume RTPCs and immediate Bus Volume States. STMG supplies
-parameter defaults and default/directed State transition durations; it does not
-select an initial State or overwrite a host control value. Names, numeric IDs
-and canonical decimal IDs address the same existing global control stores.
-Prepared State query labels remain unchanged.
-
-The System owns one bus generation until disposal. Later Sounds can reuse its
-routes; changed topology or control definitions require a new System. Continuous Switch,
-Layer Continuous/InitialRTPC processing, conflicting playable ancestry, other dynamic voice processing,
-bus effects and other bus processing fail without
-a dry fallback. Bank unload/replacement invalidates pending loads and posts without
-cancelling another resource consumer's work. The System supplies default
-`AudSettings` once; caller `manager.UpdateSettings(settings)` replacement wins
-before initialization. The hook snapshots those settings and uses the System's
-real repository. A configured language folder is tried first, with default-path
-fallback only on exact resource-not-found. This is the browser bank-read
-adaptation, not a Wwise device/stream implementation. Already playing voices keep
-their existing bus routes through bank unload; System disposal releases them.
-Existing document-driven
-music/container paths and `CjsAudMan` startup remain until separately migrated.
-
 ## SFX program playback
 
-`CjsSfxEngine` is constructed with defaults, then the installing owner calls
-`Initialize(graph, random)` before resolving an installed `sfx` program. Each
-replacement library receives a fresh interpreter; its history, continuation
-tokens and selection journal stay together. A stateless helper constructs leaf
-records. `CjsWebAudioSoundEngine` schedules the actions and owns the voices. The document
+`CjsSfxEngine` resolves an installed `sfx` program into selections;
+`CjsWebAudioSoundEngine` schedules its actions and owns the voices. The document
 shape and the per-kind validation rules live in `library/README.md`.
 
 **Scheduling.** Every delayed action (Stop, Pause, Resume, property setters,

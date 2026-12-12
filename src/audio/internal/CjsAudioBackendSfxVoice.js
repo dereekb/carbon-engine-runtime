@@ -4,7 +4,6 @@ import { meta } from "#schema";
 // state owner for CjsWebAudioSoundEngine's authored SFX playback.
 
 /** Owns one realized SFX voice's authored, runtime, and Web Audio state. */
-@meta.define("CjsAudioBackendSfxVoice")
 export class CjsAudioBackendSfxVoice
 {
     /** Initializes one voice from its resolved descriptor and owned nodes. */
@@ -198,3 +197,5 @@ export class CjsAudioBackendSfxVoice
         this.stopGain?.disconnect();
     }
 }
+
+meta.define("CjsAudioBackendSfxVoice")(CjsAudioBackendSfxVoice);

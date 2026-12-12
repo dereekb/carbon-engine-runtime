@@ -141,7 +141,6 @@ export function indexBusDuckingCatalog(value)
  * matching targets sum in dB and clamp at its `maxDuckVolumeDb`; different
  * sources add in dB.
  */
-@meta.define("CjsBusDuckingController")
 export class CjsBusDuckingController
 {
     _catalog = new Map();
@@ -621,3 +620,5 @@ function FiniteDb(value, label)
     }
     return number;
 }
+
+meta.define("CjsBusDuckingController")(CjsBusDuckingController);

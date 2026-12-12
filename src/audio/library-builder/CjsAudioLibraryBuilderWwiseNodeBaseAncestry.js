@@ -4,7 +4,6 @@ import { meta } from "#schema";
 
 
 /** Traces and caches mechanical Wwise NodeBase parent ancestry. */
-@meta.define("CjsAudioLibraryBuilderWwiseNodeBaseAncestry")
 export class CjsAudioLibraryBuilderWwiseNodeBaseAncestry
 {
     _cache = new Map();
@@ -65,3 +64,5 @@ export class CjsAudioLibraryBuilderWwiseNodeBaseAncestry
         return result;
     }
 }
+
+meta.define("CjsAudioLibraryBuilderWwiseNodeBaseAncestry")(CjsAudioLibraryBuilderWwiseNodeBaseAncestry);

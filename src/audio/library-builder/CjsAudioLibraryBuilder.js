@@ -1,5 +1,3 @@
-import { CreateBusRtpcCatalog, CreateBusStateCatalog } from "../internal/bankBusProjection.js";
-import { mediaTypeFromMagic } from "../../resource/formats/bnk/core/helpers.js";
 import { meta } from "#schema";
 
 import { throwIfAborted } from "#utils/errors";
@@ -55,6 +53,16 @@ const AUTO_MUSIC_BANK_NAMES = [ "common.bnk", ...MUSIC_BANK_NAMES ];
 const MUSIC_HIRC_TYPES = new Set([ 10, 11, 12, 13 ]);
 const EFFECT_HIRC_TYPES = new Set([ 16, 17 ]);
 
+const BUS_PITCH_STATE_PROPERTY = 1;
+const BUS_LOW_PASS_STATE_PROPERTY = 2;
+const BUS_HIGH_PASS_STATE_PROPERTY = 3;
+const BUS_VOLUME_STATE_PROPERTY = 4;
+const BUS_STATE_FIELDS = new Map([
+    [ BUS_PITCH_STATE_PROPERTY, "pitchCents" ],
+    [ BUS_LOW_PASS_STATE_PROPERTY, "lowPass" ],
+    [ BUS_HIGH_PASS_STATE_PROPERTY, "highPass" ],
+    [ BUS_VOLUME_STATE_PROPERTY, "gainDb" ],
+]);
 const DUCK_VOICE_VOLUME_PROPERTY = 0;
 const DUCK_BUS_VOLUME_PROPERTY = 4;
 
@@ -83,7 +91,6 @@ const AUDIO_LANGUAGE_TAGS = {
  * inspection; `build()` alone yields a source catalog, not an
  * event-to-playable-media index.
  */
-@meta.define("CjsAudioLibraryBuilder")
 export class CjsAudioLibraryBuilder
 {
 
@@ -574,13 +581,37 @@ export class CjsAudioLibraryBuilder
      * `154360724` in `hangar.bnk` is a `PLUG` payload, not audio. The bytes
      * decide: `RIFF`/`RIFX` is `wem`, `MIDI` is `midi`, `PLUG` is `plugin`,
      * anything else (or too short to hold a magic) is `unknown`.
-     * @param {ArrayBuffer|ArrayBufferView} bytes Encoded media bytes.
-     * @param {number} [offset=0] Byte offset of the media magic.
-     * @returns {string} Container type, or unknown.
      */
     static mediaTypeFromMagic(bytes, offset = 0)
     {
-        return mediaTypeFromMagic(bytes, offset);
+        const value = CjsAudioLibraryBuilderUtils.toUint8Array(bytes);
+        const at = Number(offset);
+
+        if (!Number.isSafeInteger(at) || at < 0 || at + 4 > value.byteLength)
+        {
+            return "unknown";
+        }
+
+        const magic = String.fromCharCode(
+            value[at],
+            value[at + 1],
+            value[at + 2],
+            value[at + 3],
+        );
+
+        if (magic === "RIFF" || magic === "RIFX")
+        {
+            return "wem";
+        }
+        if (magic === "MIDI")
+        {
+            return "midi";
+        }
+        if (magic === "PLUG")
+        {
+            return "plugin";
+        }
+        return "unknown";
     }
 
     /** Applies additive audio metadata enrichment over a built library. */
@@ -1425,6 +1456,129 @@ function CreateTypedBusCatalog(inspections)
     return result.buses;
 }
 
+function CreateBusRtpcCatalog(buses, names)
+{
+    const result = {};
+
+    for (const [ rawBusId, bus ] of [ ...buses.entries() ]
+        .sort(([ left ], [ right ]) => left - right))
+    {
+        const curves = (bus.rtpcs ?? [])
+            .filter(rtpc => BUS_RTPC_PROPERTIES.has(
+                Number(rtpc.parameterId),
+            ))
+            .map(rtpc => CreateBusRtpcCurve(
+                rtpc,
+                names,
+                BUS_RTPC_PROPERTIES.get(Number(rtpc.parameterId)),
+            ))
+            .sort((left, right) => left.curveId - right.curveId);
+
+        if (curves.length)
+        {
+            result[String(Number(rawBusId) >>> 0)] = curves;
+        }
+    }
+
+    return {
+        schemaVersion: 2,
+        buses: result,
+    };
+}
+
+function CreateBusRtpcCurve(rtpc, names, property)
+{
+    const label = property === "voice-volume"
+        ? "Audio Bus Voice Volume"
+        : "Audio Bus Volume";
+    const curveId = CjsAudioLibraryBuilderUtils.normalizeWwiseUint32(
+        rtpc.curveId,
+        `${label} RTPC curve id`,
+    );
+    const controlId = CjsAudioLibraryBuilderUtils.normalizeWwiseUint32(
+        rtpc.controlId,
+        `${label} RTPC ${curveId} control id`,
+    );
+    const rtpcName = names.parameters.get(controlId);
+    const defaultValue = names.parameterDefaults.get(controlId);
+
+    if (Number(rtpc.controlType) !== 0)
+    {
+        throw new Error(
+            `unsupported ${label} RTPC control type ${rtpc.controlType}`,
+        );
+    }
+    if (Number(rtpc.accumulation) !== SFX_ADDITIVE_ACCUMULATION)
+    {
+        throw new Error(
+            `unsupported ${label} RTPC accumulation ${rtpc.accumulation}`,
+        );
+    }
+    if (Number(rtpc.scaling) !== 2)
+    {
+        throw new Error(
+            `unsupported ${label} RTPC scaling ${rtpc.scaling}`,
+        );
+    }
+    if (!rtpcName)
+    {
+        throw new Error(`unnamed ${label} game parameter ${controlId}`);
+    }
+    if (!Number.isFinite(defaultValue))
+    {
+        throw new Error(
+            `missing ${label} game parameter default ${controlId}`,
+        );
+    }
+    if (!rtpc.points?.length)
+    {
+        throw new Error(`empty ${label} RTPC curve ${curveId}`);
+    }
+
+    let previous = -Infinity;
+    const points = rtpc.points.map((point, index) =>
+    {
+        const x = Number(point.from);
+        const value = Number(point.to);
+        const interpolation = Number(point.interpolation);
+
+        if (!Number.isFinite(x) || !Number.isFinite(value))
+        {
+            throw new Error(`non-finite ${label} RTPC curve ${curveId}`);
+        }
+        if (value < -1 || value > 1)
+        {
+            throw new Error(
+                `out-of-range ${label} RTPC curve ${curveId} point ${index}`,
+            );
+        }
+        if (!Number.isSafeInteger(interpolation)
+            || interpolation < 0
+            || interpolation > 9)
+        {
+            throw new Error(
+                `invalid ${label} RTPC interpolation ${curveId}`,
+            );
+        }
+        if (x < previous)
+        {
+            throw new Error(`unsorted ${label} RTPC curve ${curveId}`);
+        }
+        previous = x;
+
+        return { x, value, interpolation };
+    });
+
+    return {
+        curveId,
+        property,
+        rtpc: String(rtpcName),
+        defaultValue,
+        scaling: 2,
+        points,
+    };
+}
+
 function NormalizeBusRtpcCatalog(value)
 {
     const buses = {};
@@ -1451,6 +1605,198 @@ function NormalizeBusRtpcCatalog(value)
     return {
         schemaVersion: 2,
         buses,
+    };
+}
+
+function CreateBusStateCatalog(buses, names, musicBusIds)
+{
+    const result = {};
+    const usedGroupIds = new Set();
+    let usesFilters = false;
+
+    for (const [ rawBusId, bus ] of [ ...buses.entries() ]
+        .sort(([ left ], [ right ]) => left - right))
+    {
+        const definitions = new Map();
+
+        for (const definition of bus.state?.properties ?? [])
+        {
+            const propertyId = Number(definition.propertyId);
+
+            if (definitions.has(propertyId))
+            {
+                throw new Error(
+                    `duplicate Audio Bus state property ${propertyId}`,
+                );
+            }
+            definitions.set(propertyId, definition);
+        }
+
+        const groups = (bus.state?.groups ?? [])
+            .map(group => CreateBusStateGroup(
+                group,
+                definitions,
+                names,
+                musicBusIds.has(String(Number(rawBusId) >>> 0)),
+            ))
+            .filter(Boolean)
+            .sort((left, right) => Number(left.groupId) - Number(right.groupId));
+
+        if (groups.length)
+        {
+            result[String(Number(rawBusId) >>> 0)] = groups;
+            for (const group of groups)
+            {
+                usedGroupIds.add(group.groupId);
+                usesFilters ||= group.states.some(state =>
+                    state.lowPass !== undefined
+                    || state.highPass !== undefined);
+            }
+        }
+    }
+
+    const stateTransitions = names.stateTransitions.filter(group =>
+        usedGroupIds.has(String(group.groupId)));
+
+    if (stateTransitions.length !== usedGroupIds.size)
+    {
+        throw new Error("Audio Bus State group is missing STMG transition data");
+    }
+
+    if (usesFilters && names.stateFilterBehavior !== 0)
+    {
+        throw new Error(
+            `unsupported Audio Bus State filter behavior ${names.stateFilterBehavior}`,
+        );
+    }
+
+    return {
+        schemaVersion: 2,
+        ...(usesFilters ? { filterBehavior: "additive" } : {}),
+        stateTransitions,
+        buses: result,
+    };
+}
+
+function CreateBusStateGroup(group, definitions, names, musicRouted)
+{
+    const groupId = CjsAudioLibraryBuilderUtils.normalizeWwiseUint32(
+        group.groupId,
+        "Audio Bus state group id",
+    );
+    const syncType = Number(group.syncType);
+    const namedGroup = names.groups.get(`state:${groupId}`);
+    const states = [];
+    const unsupportedValue = (group.states ?? [])
+        .flatMap(state => state.values ?? [])
+        .find(value => !BUS_STATE_FIELDS.has(Number(value.propertyId)));
+
+    if (unsupportedValue)
+    {
+        throw new Error(
+            `unsupported Audio Bus state property ${unsupportedValue.propertyId}`
+            + ` in group ${groupId}`,
+        );
+    }
+    const authoredStates = (group.states ?? []).filter(state =>
+        (state.values ?? []).some(value =>
+            BUS_STATE_FIELDS.has(Number(value.propertyId))));
+
+    if (!authoredStates.length) return null;
+
+    if (!Number.isSafeInteger(syncType) || syncType < 0 || syncType > 9)
+    {
+        throw new Error(`invalid Audio Bus state sync type ${syncType}`);
+    }
+    if (!namedGroup?.name)
+    {
+        throw new Error(`unnamed Audio Bus state group ${groupId}`);
+    }
+    const affectsMusic = authoredStates.some(state =>
+        (state.values ?? []).some(value =>
+            Number(value.propertyId) !== BUS_PITCH_STATE_PROPERTY));
+
+    if (syncType !== 0 && musicRouted && affectsMusic)
+    {
+        throw new Error(
+            `unsupported music-synchronized Audio Bus state group ${groupId}`,
+        );
+    }
+
+    for (const state of authoredStates)
+    {
+        const values = (state.values ?? []).filter(value =>
+            BUS_STATE_FIELDS.has(Number(value.propertyId)));
+
+        if (!values.length) continue;
+
+        const stateId = CjsAudioLibraryBuilderUtils.normalizeWwiseUint32(
+            state.stateId,
+            `Audio Bus state group ${groupId} state id`,
+        );
+        const stateName = namedGroup.values.get(stateId);
+
+        if (!stateName)
+        {
+            throw new Error(
+                `unnamed Audio Bus state ${stateId} in group ${groupId}`,
+            );
+        }
+        const normalized = {
+            stateId: String(stateId),
+            state: stateName,
+        };
+        const seenProperties = new Set();
+
+        for (const value of values)
+        {
+            const propertyId = Number(value.propertyId);
+            const field = BUS_STATE_FIELDS.get(propertyId);
+            const definition = definitions.get(propertyId);
+            const filter = propertyId === BUS_LOW_PASS_STATE_PROPERTY
+                || propertyId === BUS_HIGH_PASS_STATE_PROPERTY;
+            const expectedAccumulation = filter
+                ? SFX_FILTER_ACCUMULATION
+                : SFX_ADDITIVE_ACCUMULATION;
+            const expectedInDb = propertyId === BUS_VOLUME_STATE_PROPERTY;
+
+            if (seenProperties.has(propertyId))
+            {
+                throw new Error(
+                    `duplicate Audio Bus ${field} state value in group ${groupId}`,
+                );
+            }
+            seenProperties.add(propertyId);
+            if (!definition
+                || Number(definition.accumulation) !== expectedAccumulation
+                || definition.inDb !== expectedInDb)
+            {
+                throw new Error(
+                    `unsupported Audio Bus ${field} state definition in group ${groupId}`,
+                );
+            }
+            const number = Number(value.value);
+
+            if (!Number.isFinite(number))
+            {
+                throw new Error(
+                    `non-finite Audio Bus ${field} state ${stateId} in group ${groupId}`,
+                );
+            }
+            normalized[field] = number;
+        }
+        states.push(normalized);
+    }
+
+    if (!states.length) return null;
+    states.sort((left, right) => Number(left.stateId) - Number(right.stateId));
+
+    return {
+        groupId: String(groupId),
+        group: namedGroup.name,
+        syncType,
+        effectiveSyncType: 0,
+        states,
     };
 }
 
@@ -3960,3 +4306,5 @@ function sortedKeys(value)
     }
     return sorted;
 }
+
+meta.define("CjsAudioLibraryBuilder")(CjsAudioLibraryBuilder);

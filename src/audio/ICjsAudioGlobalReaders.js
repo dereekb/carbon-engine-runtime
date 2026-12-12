@@ -9,7 +9,6 @@ import { meta } from "#schema";
  * read. Every method is required. A consumer given no readers (null) treats
  * routes that need them as unrealizable, rather than reading a default.
  */
-@meta.interface("ICjsAudioGlobalReaders")
 export class ICjsAudioGlobalReaders
 {
 
@@ -21,7 +20,6 @@ export class ICjsAudioGlobalReaders
      * @param {number} [_at] - AudioContext time; now when omitted.
      * @returns {number|null} The value, or null when it is unset.
      */
-    @meta.abstract
     getGlobalRTPC(_name, _at) {}
 
     /**
@@ -31,7 +29,6 @@ export class ICjsAudioGlobalReaders
      * @param {number} _from - AudioContext time.
      * @returns {number[]}
      */
-    @meta.abstract
     getGlobalRTPCTransitionBoundaries(_from) {}
 
     /**
@@ -42,7 +39,6 @@ export class ICjsAudioGlobalReaders
      * @param {number} [_at] - AudioContext time; now when omitted.
      * @returns {Array<{ state: string|number, weight: number }>}
      */
-    @meta.abstract
     getGlobalStatePropertyWeights(_group, _at) {}
 
     /**
@@ -52,7 +48,13 @@ export class ICjsAudioGlobalReaders
      * @param {number} _from - AudioContext time.
      * @returns {number[]}
      */
-    @meta.abstract
     getGlobalStateTransitionBoundaries(_from) {}
 
 }
+
+for (const method of Object.getOwnPropertyNames(ICjsAudioGlobalReaders.prototype))
+{
+    if (method !== "constructor") meta.decorateMethod(ICjsAudioGlobalReaders, method, meta.abstract);
+}
+
+meta.interface("ICjsAudioGlobalReaders")(ICjsAudioGlobalReaders);

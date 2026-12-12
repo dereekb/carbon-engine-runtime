@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { wwiseIdFromName, AudSettings, AudStaticDataRepository, CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/index.js";
+import { CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/index.js";
 import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
 import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
 import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
@@ -267,11 +267,8 @@ function Harness({
   const resolvedBusMixer = busMixerFactory?.(context) ?? busMixer;
   const finished = [];
   const emitter = { EventFinishedCallback: playingID => finished.push(playingID) };
-  const repository = new AudStaticDataRepository();
-  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
   const backend = new CjsWebAudioSoundEngine({
     context,
-    repository,
     loadBuffer: loadBuffer ?? (async () => ({ fake: "buffer" })),
     isLoop: isLoop ?? (eventName => String(eventName).includes("loop")),
     applyRTPC,
@@ -304,7 +301,7 @@ function Harness({
     busMixer: resolvedBusMixer,
     distanceScale,
   });
-  assert.equal(backend.Init(new AudSettings()), true);
+  assert.equal(backend.Init(), true);
   backend.RegisterGameObj(1);
   return { context, finished, emitter, backend };
 }
@@ -1381,8 +1378,9 @@ function ProgramVoiceResult(program, duration = 1)
 
 function ContinuousSwitchHarness({ loadBuffer, continueProgram } = {})
 {
-  const engine = new CjsSfxEngine();
-  engine.Initialize(ContinuousSwitchGraph());
+  const engine = new CjsSfxEngine({
+    graph: ContinuousSwitchGraph(),
+  });
   return {
     engine,
     ...Harness({
@@ -1618,8 +1616,7 @@ test("Continuous Switch replaces a pending reservation for the same capped Sound
     maxInstances: 1,
     behavior: "reject-newest",
   };
-  const engine = new CjsSfxEngine();
-  engine.Initialize(graph);
+  const engine = new CjsSfxEngine({ graph });
   const { backend, context, emitter } = Harness({
     resolveSfxProgram: (_eventID, eventName, controls) =>
       engine.ResolveProgram(eventName, controls),
@@ -1895,8 +1892,7 @@ test("rapid Continuous Switch changes discard stale route loads", async () =>
 
 test("malformed Continuous Switch continuation settles a dormant session", async () =>
 {
-  const engine = new CjsSfxEngine();
-  engine.Initialize(ContinuousSwitchGraph());
+  const engine = new CjsSfxEngine({ graph: ContinuousSwitchGraph() });
   const { backend, context, emitter, finished } = Harness({
     resolveSfxProgram: (_eventID, eventName, controls) =>
       engine.ResolveProgram(eventName, controls),
@@ -1932,8 +1928,8 @@ test("malformed Continuous Switch continuation settles a dormant session", async
 
 test("Continuous Switch sessions crossfade, remain dormant, and stop by container", async () =>
 {
-  const engine = new CjsSfxEngine();
-  engine.Initialize({
+  const engine = new CjsSfxEngine({
+    graph: {
       schemaVersion: 2,
       events: {
         start_switch: [ { nodeId: "1" } ],
@@ -1978,7 +1974,8 @@ test("Continuous Switch sessions crossfade, remain dormant, and stop by containe
         "3": { type: "sound", mediaId: "200", loop: false },
         "4": { type: "silence" },
       },
-    });
+    },
+  });
   const loadBuffer = async (
     _eventID,
     _eventName,
@@ -2080,8 +2077,8 @@ test("Continuous Switch sessions recover from missing and stale route loads", as
 {
   const pendingB = Deferred();
   let pendingBResult = null;
-  const engine = new CjsSfxEngine();
-  engine.Initialize({
+  const engine = new CjsSfxEngine({
+    graph: {
       schemaVersion: 2,
       events: {
         live_switch: [ { nodeId: "1" } ],
@@ -2112,7 +2109,8 @@ test("Continuous Switch sessions recover from missing and stale route loads", as
         "4": { type: "sound", mediaId: "200" },
         "5": { type: "sound", mediaId: "300" },
       },
-    });
+    },
+  });
   const voiceResult = program => ({
     voices: program.flatMap(operation =>
       operation.kind === "play"
@@ -2805,11 +2803,8 @@ test("a Crossfade successor start failure discards its batch and settles", async
     EventFinishedCallback: playingID =>
       finished.push(playingID),
   };
-  const repository = new AudStaticDataRepository();
-  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
   const backend = new CjsWebAudioSoundEngine({
     context,
-    repository,
     resolveSfxProgram: () => play(0),
     prepareSfxProgram: () => ({
       program: play(1, true),
@@ -2825,7 +2820,7 @@ test("a Crossfade successor start failure discards its batch and settles", async
         }))),
     }),
   });
-  assert.equal(backend.Init(new AudSettings()), true);
+  assert.equal(backend.Init(), true);
 
   backend.RegisterGameObj(1);
   const playingID = backend.PostEvent(
@@ -6313,8 +6308,7 @@ test("authored State timing rebases interrupted gain, pitch, and filter blends",
       ],
     } ],
   };
-  const engine = new CjsSfxEngine();
-  engine.Initialize(graph);
+  const engine = new CjsSfxEngine({ graph });
   let controls;
   const { context, emitter, backend } = Harness({
     stateTransitions: graph.stateTransitions,
@@ -6525,8 +6519,7 @@ test("a shorter State transition preserves concurrent longer automation", async 
       } ],
     },
   ];
-  const engine = new CjsSfxEngine();
-  engine.Initialize(graph);
+  const engine = new CjsSfxEngine({ graph });
   let controls;
   const { context, emitter, backend } = Harness({
     stateTransitions: transitions,
@@ -6778,8 +6771,8 @@ test("a state changed during acquisition is applied before the source starts", a
 
 test("setter-only authored events update controls and complete without a voice", async () =>
 {
-  const engine = new CjsSfxEngine();
-  engine.Initialize({
+  const engine = new CjsSfxEngine({
+    graph: {
       schemaVersion: 2,
       events: {},
       programs: {
@@ -6788,7 +6781,8 @@ test("setter-only authored events update controls and complete without a voice",
         ],
       },
       nodes: {},
-    });
+    },
+  });
   const { backend, emitter, finished, context } = Harness({
     loadBuffer: async (_eventID, eventName, controls) =>
     {
@@ -12279,185 +12273,4 @@ test("spatial-audio geometry is declared not implemented and reports failure", a
   assert.equal(backend.RemoveGeometryInstance(2), undefined);
   assert.equal(backend.RemoveGeometry(1), undefined);
   assert.equal(warnings.filter(message => message.includes("spatial-audio geometry is not ported")).length, 1);
-});
-
-for (const idFirst of [false,true]) test(`prepared Continuous Switch aliases wake once (${idFirst?"ID first":"name first"})`,async()=>
-{
-    let wakes=0;
-    const h=ContinuousSwitchHarness({continueProgram:(token,controls)=>{wakes++;return h.engine.ContinueProgram(token,controls);}});
-    const {backend,context,emitter}=h;
-    const group=wwiseIdFromName("mode"),a=wwiseIdFromName("a"),b=wwiseIdFromName("b");
-    backend.SetSwitch(idFirst?group:"mode",idFirst?a:"a",1);
-    backend.PostEvent(7,1,0,emitter,"continuous_switch");await tick();
-    assert.equal(context.sources.length,1);
-    backend.SetSwitch(idFirst?"mode":group,idFirst?"b":b,1);await tick();
-    assert.equal(wakes,1);assert.equal(context.sources.length,2);
-    assert.equal(backend._objectSwitchValues.get(1).size,1);
-    assert.equal(backend.GetSwitchValue(group,1),idFirst?"b":String(b));
-    backend.SetSwitch("mode",String(b),1);await tick();assert.equal(wakes,1);
-    backend.SetSwitch("unrelated","a",1);backend.SetSwitch("mode","a",2);await tick();assert.equal(wakes,1);
-    backend.Term();
-});
-
-test("Switch aliases preserve original incoming spelling forwarded to music object",()=>
-{
-    const {backend}=Harness();const calls=[];
-    backend.SetMusicEngine(MusicEngineWith({SetSwitch:(...args)=>calls.push(args)}));
-    const id=wwiseIdFromName("mode");backend.SetSwitch(id,"a",3);backend.SetSwitch("mode","b",3);
-    assert.deepEqual(calls,[[String(id),"a",3],["mode","b",3]]);
-    assert.equal(backend._objectSwitchValues.get(3).size,1);backend.Term();
-});
-
-test("prepared Continuous Switch first write wakes an initially unset group",async()=>
-{
-    let wakes=0;
-    const h=ContinuousSwitchHarness({continueProgram:(token,controls)=>{wakes++;return h.engine.ContinueProgram(token,controls);}});
-    h.backend.PostEvent(7,1,0,h.emitter,"continuous_switch");await tick();
-    assert.equal(h.backend.GetSwitchValue("mode",1),undefined);
-    h.backend.SetSwitch("mode","a",1);await tick();assert.equal(wakes,1);
-    h.backend.SetSwitch(wwiseIdFromName("mode"),wwiseIdFromName("a"),1);await tick();assert.equal(wakes,1);
-    assert.equal(h.context.sources.length,1);h.backend.Term();
-});
-
-
-for (const numericFirst of [false,true])
-test(`object RTPC aliases share one value and preserve adapter spelling (${numericFirst})`, t =>
-{
-  const applied=[];
-  const {backend}=Harness({applyRTPC:value=>applied.push(value)});t.after(()=>backend.Term());
-  const name="layer_blend",id=String(wwiseIdFromName(name));
-  const first=numericFirst?id:name,second=numericFirst?name:id;
-  backend.SetRTPCValue(first,0.25,1);
-  assert.equal(backend.GetRTPCValue(second,1),0.25);
-  backend.SetRTPCValue(second,0.75,1);
-  assert.equal(backend.GetRTPCValue(first,1),0.75);
-  assert.equal(backend._objectRtpcValues.get(1).size,1);
-  assert.equal([...backend._objectRtpcValues.get(1).keys()][0],first);
-  assert.equal(applied.at(-1).rtpcName,second);
-});
-test("object RTPC transition-only aliases interrupt reset and cancel one timeline",t=>
-{
-  const {backend,context}=Harness();t.after(()=>backend.Term());
-  const name="layer_blend",id=String(wwiseIdFromName(name));
-  const action=(rtpc,value,kind="set-game-parameter")=>({kind,scope:"game-object",rtpc,gameObjID:1,
-    emitterNodes:backend._emitterNodes.get(1),defaultValue:0,gameParameterValue:value,
-    actionTime:context.currentTime,transitionMs:1000,curve:4});
-  backend._ApplySfxGameParameter(action(name,1),0);
-  assert.equal(backend._objectRtpcValues.has(1),false);
-  context.currentTime=0.25;
-  assert.equal(backend.GetRTPCValue(id,1),0.25);
-  backend._ApplySfxGameParameter(action(id,0,"reset-game-parameter"),0.25);
-  assert.equal(backend._rtpcTransitions.size,1);
-  context.currentTime=0.75;
-  assert.equal(backend.GetRTPCValue(name,1),0.125);
-  backend.SetRTPCValue(name,0.6,1);
-  assert.equal(backend._rtpcTransitions.size,0);
-  assert.equal(backend.GetRTPCValue(id,1),0.6);
-});
-test("retired object RTPC aliases read their own snapshot and transition",t=>
-{
-  const {backend,context}=Harness();t.after(()=>backend.Term());
-  const name="layer_blend",id=String(wwiseIdFromName(name));
-  backend.SetRTPCValue(name,0.2,1);
-  const record={emitterNodes:backend._emitterNodes.get(1)};
-  // The normal active playing record retains its emitter generation.
-  backend._playing.set(999,{...record,sfx:true,voices:[],stopped:false});
-  backend._ApplySfxGameParameter({kind:"set-game-parameter",scope:"game-object",rtpc:name,gameObjID:1,
-    emitterNodes:record.emitterNodes,defaultValue:0,gameParameterValue:1,actionTime:0,transitionMs:1000,curve:4},0);
-  backend.UnregisterGameObj(1);backend.RegisterGameObj(1);backend.SetRTPCValue(id,0.9,1);
-  context.currentTime=0.5;
-  assert.ok(Math.abs(backend._ReadSfxObjectRtpc(record,1,id,0.5)-0.6)<1e-10);
-  assert.equal(backend.GetRTPCValue(name,1),0.9);
-  backend._playing.delete(999);
-});
-
-
-test("prepared completion keeps its callback owner and never enters bank or speculative loading",async () =>
-{
-  const token={};let advances=0,loads=0;
-  const play=()=>[{kind:"play",actionIndex:0,selections:[{
-    mediaID:"100",actionIndex:0,leafIndex:0,programSlotId:"0:prepared",
-  }],continuations:[{programSlotId:"0:prepared",token}]}];
-  const {backend,context,emitter,finished}=Harness({
-    resolveSfxProgram:play,
-    continueSfxProgram:value=>{assert.equal(value,token);return ++advances===1?play():[];},
-    prepareSfxProgram:()=>assert.fail("completion must not speculate"),
-    loadBuffer:async (_id,_name,_controls,program)=>{loads++;return ProgramVoiceResult(program);},
-  });
-  backend._LoadBankEvent=()=>assert.fail("prepared callback must remain its acquisition owner");
-  const id=backend.PostEvent(7,1,0,emitter,"prepared");await tick();
-  assert.equal(backend._playing.get(id).bankPlan,null);
-  context.currentTime=1;context.sources[0].onended();await tick();await tick();
-  assert.equal(context.sources.length,2);assert.equal(loads,2);assert.equal(advances,1);
-  context.currentTime=2;context.sources[1].onended();await tick();
-  assert.equal(advances,2);assert.deepEqual(finished,[id]);assert.equal(backend._playing.has(id),false);
-  backend.Term();
-});
-
-test("prepared throwing continuation retains its prior ended-slot behavior",async () =>
-{
-  const token={};
-  const {backend,context,emitter}=Harness({
-    resolveSfxProgram:()=>[{kind:"play",actionIndex:0,selections:[{
-      mediaID:"100",actionIndex:0,leafIndex:0,programSlotId:"0:prepared",
-    }],continuations:[{programSlotId:"0:prepared",token}]}],
-    continueSfxProgram:()=>{throw new Error("prepared callback failure");},
-    loadBuffer:async (_id,_name,_controls,program)=>ProgramVoiceResult(program),
-  });
-  const id=backend.PostEvent(7,1,0,emitter,"prepared");await tick();
-  const slot=backend._playing.get(id).programSlots.get("0:prepared");
-  context.currentTime=1;context.sources[0].onended();await tick();
-  assert.equal(slot.state,"ended");assert.equal(slot.continuation,token);assert.equal(slot.exhausted,false);
-  assert.equal(context.sources.length,1);backend.Term();
-});
-
-
-test("prepared Trigger Rate retains callbacks and overlapping tails without bank or speculative dispatch",async () =>
-{
-  const token={};let advances=0,loads=0;
-  const play=batch=>[{kind:"play",actionIndex:0,selections:[{
-    mediaID:"100",actionIndex:0,leafIndex:0,programSlotId:"0:prepared",programBatchId:`0:prepared:b${batch}`,
-  }],continuations:[{programSlotId:"0:prepared",programBatchId:`0:prepared:b${batch}`,token,
-    advance:"trigger-rate",delayMs:100,doneAfterBatch:batch===1}]}];
-  const {backend,context,emitter,finished}=Harness({
-    resolveSfxProgram:()=>play(0),continueSfxProgram:value=>{assert.equal(value,token);return play(++advances);},
-    prepareSfxProgram:()=>assert.fail("Trigger Rate must not speculate"),
-    loadBuffer:async (_id,_name,_controls,program)=>{loads++;return ProgramVoiceResult(program);},
-  });
-  backend._LoadBankEvent=()=>assert.fail("prepared acquisition must stay with its callback");
-  const id=backend.PostEvent(7,1,0,emitter,"prepared_trigger");await tick();
-  context.currentTime=0.1;backend.RenderAudio();await tick();await tick();
-  assert.equal(context.sources.length,2);assert.equal(advances,1);assert.equal(loads,2);
-  assert.equal(context.sources[0].stoppedAt,null);assert.deepEqual(finished,[]);
-  context.currentTime=2;context.sources[1].onended();assert.deepEqual(finished,[]);
-  context.sources[0].onended();assert.deepEqual(finished,[id]);backend.Term();
-});
-
-test("bank unload and clear do not retire a prepared-callback Crossfade transaction", async () =>
-{
-  const token = {}, counts = { commit: 0, rollback: 0 };
-  const play = batch => [{
-    kind: "play", actionIndex: 0,
-    selections: [{ actionIndex: 0, leafIndex: 0, programSlotId: "0:c0", programBatchId: `0:c0:b${batch}`, matchIds: ["10"] }],
-    continuations: [{ programSlotId: "0:c0", programBatchId: `0:c0:b${batch}`, token,
-      containerId: "10", advance: "crossfade", crossfadeMode: "crossfade-amplitude", delayMs: 200, doneAfterBatch: batch === 1 }],
-  }];
-  const { backend, context, emitter, finished } = Harness({
-    resolveSfxProgram: () => play(0),
-    prepareSfxProgram: () => ({ program: play(1), commit() { counts.commit++; }, rollback() { counts.rollback++; } }),
-    loadBuffer: async (_id, _name, _controls, program) => ({ voices: program.flatMap(operation => operation.selections.map(selection => ({
-      buffer: { duration: 1 }, programSlotId: selection.programSlotId, programBatchId: selection.programBatchId,
-    }))) }),
-  });
-  const id = backend.PostEvent(7, 1, 0, emitter, "prepared_crossfade");
-  await tick(); await tick(); await tick();
-  const record = backend._playing.get(id), batch = record.programSlots.get("0:c0").preparedBatch;
-  assert.ok(batch.transaction);
-  backend._RegisterBank("Unrelated.bnk", []);
-  backend.UnloadBank("Unrelated.bnk"); backend.ClearBanks();
-  assert.deepEqual(counts, { commit: 0, rollback: 0 }); assert.ok(batch.transaction);
-  context.currentTime = [...batch.voices][0].startContextTime; backend.RenderAudio();
-  assert.deepEqual(counts, { commit: 1, rollback: 0 });
-  context.currentTime = 3; for (const source of context.sources) source.onended();
-  assert.deepEqual(finished, [id]); backend.Term();
 });

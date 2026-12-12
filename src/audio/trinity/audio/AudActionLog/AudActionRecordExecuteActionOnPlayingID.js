@@ -10,10 +10,6 @@ import { AudActionRecord } from "./AudActionRecord.js";
  *
  * @carbon
  */
-@meta.define({
-  name: "AudActionRecordExecuteActionOnPlayingID",
-  chainTo: AudActionRecord
-})
 export class AudActionRecordExecuteActionOnPlayingID extends AudActionRecord
 {
 
@@ -68,4 +64,8 @@ export class AudActionRecordExecuteActionOnPlayingID extends AudActionRecord
 
 }
 
+meta.define({
+  name: "AudActionRecordExecuteActionOnPlayingID",
+  chainTo: AudActionRecord
+})(AudActionRecordExecuteActionOnPlayingID);
 // Carbon gives AudActionRecordExecuteActionOnPlayingID no ClassInfo, so this chain is ours.

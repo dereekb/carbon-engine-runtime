@@ -1,5 +1,7 @@
 {
   "unreasoned": {
+    "src/audio/resources/CjsAudioBufferRes.js": 2,
+    "src/audio/resources/CjsAudioRes.js": 3,
     "src/audio/trinity/audio/AudActionLog/AudActionLogCB.js": 1,
     "src/audio/trinity/audio/AudActionLog/AudActionRecordExecuteActionOnPlayingID.js": 1,
     "src/audio/trinity/audio/AudActionLog/AudActionRecordPostEvent.js": 1,

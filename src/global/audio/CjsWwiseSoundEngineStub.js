@@ -7,10 +7,6 @@ import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "./ICjsWwiseSoundEngine.js";
 
 /** A headless `ICjsWwiseSoundEngine`: coherent state, no sound. */
-@meta.define({
-    name: "CjsWwiseSoundEngineStub",
-    interfaces: [ ICjsWwiseSoundEngine ]
-})
 export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
 {
     /** Whether Init has run. */
@@ -351,3 +347,8 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         }
     }
 }
+
+meta.define({
+    name: "CjsWwiseSoundEngineStub",
+    interfaces: [ ICjsWwiseSoundEngine ]
+})(CjsWwiseSoundEngineStub);

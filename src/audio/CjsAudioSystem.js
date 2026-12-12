@@ -12,7 +12,6 @@ import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../global/audio/CjsWwiseSoundEngineStub.js";
 import { AudEmitter } from "./trinity/audio/AudEmitter.js";
 import { AudManager } from "./trinity/audio/AudManager.js";
-import { AudSettings } from "./generated/audio/AudSettings.js";
 import { AudStaticDataRepository } from "./trinity/audio/AudStaticDataRepository.js";
 import { AudioCurveSetDriver } from "./trinity/audio/AudioCurveSetDriver.js";
 import { CjsWebAudioSoundEngine } from "./CjsWebAudioSoundEngine.js";
@@ -36,33 +35,21 @@ import {
 } from "./internal/obstructionOcclusion.js";
 import { meta } from "#schema";
 
-/**
- * Composes the repository, native manager, backend and optional music engine.
- * Attach permits one System at a time; Enable initializes its backend before
- * connecting the shared mixer and enabling manager ticks. Normal hosts pump
- * Blue instead of processing audio a second time each frame.
- *
- * This System owns the bus runtime and mixer for its enabled backend generation.
- * Disable retains that generation for reuse; Dispose ends it. The AudioContext
- * remains host-owned and is never closed by this System.
- */
-@meta.define("CjsAudioSystem")
+/** Audio system composition root: repository + manager + backend, attached to the graph seams. */
 export class CjsAudioSystem
 {
     /**
      * Validates the small host-owned music-engine contract.
      *
-     * An engine must implement every method declared by ICjsMusicEngine,
-     * including its control, refresh and media methods. PostEvent must call
-     * its completion callback exactly once. A createMusicEngine(options) factory
-     * is called
+     * An engine implements `HandlesEvent(name)`, `PostEvent(...)`,
+     * `ExecuteAction(action, playingID, fadeOutDuration)`, `Process()` and
+     * `Dispose()`; switch, state, volume, play-position, seek and media-cache
+     * methods are optional. `PostEvent` must call its completion callback
+     * exactly once. A `createMusicEngine(options)` factory is called
      * synchronously at `Enable()` with `{ context, destination, graph,
      * loadMedia, ... }` and must return the engine, not a promise. Without a
      * factory or injected engine, a `musicGraph` selects the built-in
      * `CjsMusicEngine`.
-     * @param {ICjsMusicEngine|null|undefined} engine Injected engine, or no engine.
-     * @returns {ICjsMusicEngine|null} The supplied engine, or null.
-     * @throws {TypeError} For an asynchronous factory result or missing methods.
      */
     static ValidateMusicEngine(engine)
     {
@@ -195,7 +182,6 @@ export class CjsAudioSystem
         wwiseVoiceLimits = "strict",
     } = {})
     {
-        this.manager.UpdateSettings(new AudSettings());
         this._createContext = createContext ?? null;
         this._loadBuffer = loadBuffer ?? null;
         this._hasEventStops = typeof hasEventStops === "function"
@@ -276,9 +262,6 @@ export class CjsAudioSystem
      * tracked, posts return 0 and queue emitter-side for replay on a later
      * successful Enable's wake pass. This system must be attached before enabling;
      * engine Init belongs to its native manager and runs before JS music/bus composition.
-     * @adapted System grants captured-bank playback only to its built-in music engine; injected engines retain their existing contract.
-     * @param {string[]} [soundBanksToLoad=[]] Bank names requested on enablement.
-     * @returns {boolean} Whether the attached engine enabled successfully.
      */
     Enable(soundBanksToLoad = [])
     {
@@ -288,13 +271,14 @@ export class CjsAudioSystem
             const context = this._createContext();
             if (context)
             {
-                this._busGraphRuntime = new CjsBusGraphRuntime(this._busGraph);
+                this._busGraphRuntime = this._busGraph
+                    ? new CjsBusGraphRuntime(this._busGraph)
+                    : null;
                 this._busDuckingController = new CjsBusDuckingController(
                     this._busDucking,
                 );
                 this.backend = new CjsWebAudioSoundEngine({
                     context,
-                    repository: this.repository,
                     loadBuffer: this._loadBuffer,
                     isLoop: eventName => this.repository.EventIsLoop(eventName),
                     hasEventStops: this._hasEventStops,
@@ -340,7 +324,6 @@ export class CjsAudioSystem
                 context: this.backend._context,
                 runtime: this._busGraphRuntime,
                 destination: this.backend.masterGain,
-                authoredMasterDestination: this.backend._limiter,
                 busRtpcs: this._busRtpcs,
                 busStates: this._busStates,
                 busDuckingController: this._busDuckingController,
@@ -355,9 +338,7 @@ export class CjsAudioSystem
         {
             this.musicEngine = this._CreateMusicEngine(this.backend._context);
         }
-        this.backend.SetMusicEngine(this.musicEngine, {
-            bankPlayback: this._providedMusicEngine === null && this._createMusicEngine === null,
-        });
+        this.backend.SetMusicEngine(this.musicEngine);
         for (const emitter of this._adoptedEmitters)
         {
             this._RecoverInitialEvent(emitter);
@@ -383,12 +364,7 @@ export class CjsAudioSystem
         return new CjsAudioBackendGlobalReaders(this.backend);
     }
 
-    /**
-     * Creates or validates the configured music engine for one backend.
-     * @adapted The built-in owner accepts captured bank graphs without requiring a prepared graph at construction.
-     * @param {AudioContext} context Borrowed playback context.
-     * @returns {object} Existing built-in or explicitly supplied music engine.
-     */
+    /** Creates or validates the configured music engine for one backend. */
     _CreateMusicEngine(context)
     {
         if (this._providedMusicEngine)
@@ -418,14 +394,12 @@ export class CjsAudioSystem
                 this._createMusicEngine(options),
             );
         }
-        return new CjsMusicEngine(options);
+        return this._musicGraph
+            ? new CjsMusicEngine(options)
+            : null;
     }
 
-    /**
-     * Culls emitters, clears banks, unregisters manager ticks and stops playback.
-     * Retains the initialized backend and bus generation for a later Enable.
-     * @returns {void}
-     */
+    /** Culls, clears banks, drops the engine to disabled. */
     Disable()
     {
         this.manager.Disable();
@@ -662,12 +636,7 @@ export class CjsAudioSystem
         return released;
     }
 
-    /**
-     * Ends the native manager/engine, releases owned music/buses and detaches its seams.
-     * The manager terminates the backend; this System disposes its mixer and route
-     * runtime. The host AudioContext stays open. Use a new System after disposal.
-     * @returns {void}
-     */
+    /** Ends the native manager/engine, releases system-owned music/buses and detaches graph seams. */
     Dispose()
     {
         this.manager.Disable();
@@ -700,3 +669,5 @@ export class CjsAudioSystem
         this._attached = false;
     }
 }
+
+meta.define("CjsAudioSystem")(CjsAudioSystem);

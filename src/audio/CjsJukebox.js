@@ -26,7 +26,6 @@ const REPEAT_MODES = new Set([ "none", "playlist", "song" ]);
  * global `menu_main_music_level` RTPC sets its output volume. Repeat modes
  * are `none`, `playlist` and `song`.
  */
-@meta.define("CjsJukebox")
 export class CjsJukebox
 {
     _context = null;
@@ -942,3 +941,5 @@ function SetAudioParam(param, value, context)
         param.value = value;
     }
 }
+
+meta.define("CjsJukebox")(CjsJukebox);

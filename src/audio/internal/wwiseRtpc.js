@@ -1,5 +1,3 @@
-import { wwiseIdFromName } from "../../resource/formats/bnk/core/soundbanksInfo.js";
-
 import { evaluateWwiseInterpolation } from "./wwiseCurve.js";
 
 /** Evaluates one ordered Wwise RTPC point list at a control value. */
@@ -57,18 +55,4 @@ export function wwiseDbRtpcValueToDb(value)
     const raw = Math.min(1, Math.max(-1, Number(value) || 0));
 
     return raw === -1 ? -96.3 : 20 * Math.log10(raw + 1);
-}
-
-/**
- * Returns the Wwise identity of a name or an already numeric uint32 ID.
- * Canonical decimal strings are IDs; other strings are names hashed once.
- * @param {string|number} value Name or ID.
- * @returns {number} Unsigned Wwise identity.
- */
-export function wwiseControlId(value)
-{
-    const text = String(value);
-    const number = Number(text);
-    return Number.isInteger(number) && number >= 0 && number <= 0xffffffff
-        && String(number) === text ? number : wwiseIdFromName(text);
 }
