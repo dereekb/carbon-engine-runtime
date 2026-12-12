@@ -45,6 +45,10 @@ const INVERSE_WORLD_SCRATCH = mat4.create();
  */
 @be.define({
   name: "EveChildTurret",
+  // A fresh copy of firingEffectResPath, loaded by this turret alone (EveChildTurret.cpp:56; BlueResMan.cpp:766-775).
+  boundaries: [
+    "_firingEffect"
+  ],
   // EveChildTurret.h:16-19: the C++ base list, in Carbon's order.
   inherit: [ EveChildMesh, ITr2PoseModifier, IEveUnboundedRenderable ],
   // EveChildTurret_Blue.cpp:13-108, in Carbon's order.
@@ -168,6 +172,7 @@ export class EveChildTurret extends EveChildMesh
    */
 
   /** Carbon: m_firingEffect (trinity/trinity/Eve/SpaceObject/Children/EveChildTurret.h:139).
+   * A boundary member: a firing effect set here is ended with the turret's.
    */
   @type.object.ref("EveTurretFiringFX")
   _firingEffect = null;

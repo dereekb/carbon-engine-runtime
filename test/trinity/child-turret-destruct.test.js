@@ -24,7 +24,7 @@ test("child-turret teardown detaches its surviving updater and stops its firing 
   assert.equal(peerUpdater.GetPoseModifier(), peer);
   assert.equal(firing.isFiring, false);
   assert.equal(turret._firingEffect, null, "member release lets go of the firing effect");
-  assert.equal(firing.IsPendingDestruct(), true);
+  assert.equal(firing.IsDestructed(), true, "a boundary member ends at once");
   assert.equal(turret._cachedGeometryRes, null);
   assert.equal(turret._firingEffectMuzzlePosSet, false);
   assert.equal(turret._pendingFiringEffectCalls, null);
