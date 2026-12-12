@@ -69,7 +69,7 @@ export class Tr2TextureAtlasMan extends IRoot
   {
     const atlas = new Tr2TextureAtlas();
     atlas.Initialize(fmt, width, height);
-    this.atlases.push(atlas);
+    this.atlases.Insert(-1, atlas);
   }
 
   /**
@@ -90,7 +90,7 @@ export class Tr2TextureAtlasMan extends IRoot
     {
       if (this.atlases[ix].GetFormat() === fmt)
       {
-        this.atlases.splice(ix, 1);
+        this.atlases.Remove(ix);
         break;
       }
     }

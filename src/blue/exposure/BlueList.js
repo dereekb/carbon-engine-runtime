@@ -4,7 +4,7 @@ import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { BeClasses, getRegisteredConstructor } from "./classes/registry.js";
-import { IList } from "./IList.js";
+import { IList, LIST_NOINSERT, LIST_NOREMOVE, LIST_NOSWAP } from "./IList.js";
 import { IListNotify } from "./IListNotify.js";
 import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
 import { exposure as be } from "#be";
@@ -486,11 +486,15 @@ export class BlueList extends Array
    *
    * JavaScript callers change a list through Array's names.
    *
+   * Carbon: the script append refuses a LIST_NOINSERT list (BluePythonThunkers.cpp:245-249).
+   *
    * @param {...object} items Items to append.
    * @returns {number} The new length.
+   * @throws {Error} When the list's flags refuse inserts.
    */
   push(...items)
   {
+    if (BlueList._ListOps(this) & LIST_NOINSERT) throw new Error("No appends allowed on this list.");
     for (let i = 0; i < items.length; i++)
     {
       if (items[i]) BeClasses.graph.desMan.Claim(items[i]);
@@ -505,10 +509,14 @@ export class BlueList extends Array
    *
    * JavaScript callers change a list through Array's names.
    *
+   * Carbon: the script pop refuses a LIST_NOREMOVE list (BluePythonThunkers.cpp:389-393).
+   *
    * @returns {object|undefined} The removed item, or undefined for an empty list.
+   * @throws {Error} When the list's flags refuse removes.
    */
   pop()
   {
+    if (BlueList._ListOps(this) & LIST_NOREMOVE) throw new Error("No pops allowed on this list.");
     if (!this.length) return undefined;
     const value = this[this.length - 1];
     this.Remove(this.length - 1);
@@ -520,10 +528,14 @@ export class BlueList extends Array
    *
    * JavaScript callers change a list through Array's names.
    *
+   * Carbon: the script pop, which shift is at index 0, refuses a LIST_NOREMOVE list (BluePythonThunkers.cpp:389-393).
+   *
    * @returns {object|undefined} The removed item, or undefined for an empty list.
+   * @throws {Error} When the list's flags refuse removes.
    */
   shift()
   {
+    if (BlueList._ListOps(this) & LIST_NOREMOVE) throw new Error("No pops allowed on this list.");
     if (!this.length) return undefined;
     const value = this[0];
     this.Remove(0);
@@ -535,11 +547,15 @@ export class BlueList extends Array
    *
    * JavaScript callers change a list through Array's names.
    *
+   * Carbon: the script insert refuses a LIST_NOINSERT list (BluePythonThunkers.cpp:293-297).
+   *
    * @param {...object} items Items to insert at the front.
    * @returns {number} The new length.
+   * @throws {TypeError} When the list's flags refuse inserts.
    */
   unshift(...items)
   {
+    if (BlueList._ListOps(this) & LIST_NOINSERT) throw new TypeError("No inserts allowed on this list.");
     for (let i = 0; i < items.length; i++) BlueList._InsertAt(this, i, items[i]);
     return this.length;
   }
@@ -553,8 +569,12 @@ export class BlueList extends Array
    *
    * @param {number} [start] First index; negative counts from the end.
    * @param {number} [deleteCount] Items to remove; omitted means to the end.
+   * A splice that removes is refused on a LIST_NOREMOVE list, as the script removeAt is (BluePythonThunkers.cpp:463-467);
+   * one that inserts on a LIST_NOINSERT list, as the script insert is (:293-297). A refused splice changes nothing.
+   *
    * @param {...object} items Items to insert at start.
    * @returns {object[]} The removed items, in a plain array.
+   * @throws {Error|TypeError} When the list's flags refuse the removal or the insert.
    */
   splice(start, deleteCount, ...items)
   {
@@ -565,6 +585,10 @@ export class BlueList extends Array
     let count = 0;
     if (arguments.length === 1) count = size - index;
     else if (arguments.length > 1) count = Math.min(Math.max(Math.trunc(deleteCount) || 0, 0), size - index);
+
+    const ops = BlueList._ListOps(this);
+    if (count && (ops & LIST_NOREMOVE)) throw new Error("No removes allowed on this list.");
+    if (items.length && (ops & LIST_NOINSERT)) throw new TypeError("No inserts allowed on this list.");
 
     const removed = new Array(count);
     for (let i = 0; i < count; i++)
@@ -603,10 +627,14 @@ export class BlueList extends Array
    *
    * JavaScript callers change a list through Array's names.
    *
+   * Carbon: the script reverse refuses a LIST_NOSWAP list (BluePythonThunkers.cpp:584-588).
+   *
    * @returns {BlueList} This list.
+   * @throws {Error} When the list's flags refuse swaps.
    */
   reverse()
   {
+    if (BlueList._ListOps(this) & LIST_NOSWAP) throw new Error("No reverse allowed on this list.");
     if (!this._notify) return Array.prototype.reverse.call(this);
 
     for (let i = 0, j = this.length - 1; i < j; i++, j--) this.Swap(i, j);
@@ -710,6 +738,13 @@ export class BlueList extends Array
   static _FromRow(list)
   {
     if (list._ownerClass !== null) list._GetRow();
+  }
+
+  /** Ours: the list's LISTOPS flags, which the Array-named methods check as Carbon's script methods do. */
+  static _ListOps(list)
+  {
+    BlueList._FromRow(list);
+    return list._listOps;
   }
 
   /** C++ fixes these facts in the list's template type; JavaScript stores them on each list. */

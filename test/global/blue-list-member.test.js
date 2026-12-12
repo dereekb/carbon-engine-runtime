@@ -16,13 +16,13 @@ const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.
 /** Compiles decorated source as the build does (2023-11 decorators) and imports it. */
 function load(source)
 {
-  const header = `import { IRoot, BlueList, LIST_NOREMOVE, LIST_NOSWAP } from ${JSON.stringify(blueUrl)};
+  const header = `import { IRoot, BlueList, LIST_NOREMOVE, LIST_NOSWAP, LIST_READONLY } from ${JSON.stringify(blueUrl)};
 import { exposure as be } from ${JSON.stringify(beUrl)}; import { type } from ${JSON.stringify(schemaUrl)};\n`;
   const code = transformSync(header + source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 }
 
-const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained, IListMemberShape, ListMemberShape, ListMemberBare } = await load(`
+const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained, IListMemberShape, ListMemberShape, ListMemberBare, ListMemberReadOnly } = await load(`
   @be.define({ name: "ListMemberLeaf", inherit: [ IRoot ], chainTo: IRoot, members: [] })
   export class ListMemberLeaf extends IRoot {}
 
@@ -61,6 +61,13 @@ const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained,
 
     @type.list("IListMemberShape")
     shapes = new BlueList();
+  }
+
+  @be.define({ name: "ListMemberReadOnly", inherit: [ IRoot ], chainTo: IRoot, members: [ [ be.ATTR, "items", be.READ ] ] })
+  export class ListMemberReadOnly extends IRoot
+  {
+    @type.list("ListMemberLeaf", LIST_READONLY)
+    items = new BlueList();
   }
 `);
 
@@ -158,4 +165,36 @@ test("two lists of the same member are the same list type", () =>
   dest.AssignFrom(source);
   assert.equal(dest.length, 1);
   assert.throws(() => new ListMemberBare().shapes.AssignFrom(source), /same configured list type/u);
+});
+
+test("the Array-named methods refuse what the member's flags refuse, with Carbon's script messages", () =>
+{
+  const list = new ListMemberReadOnly().items;
+  const refused = (name, message) => ({ name, message });
+
+  assert.equal(list.Append(new ListMemberLeaf()), true, "Append is the C++ method, which Carbon does not check");
+  assert.throws(() => list.push(new ListMemberLeaf()), refused("Error", "No appends allowed on this list."));
+  assert.throws(() => list.unshift(new ListMemberLeaf()), refused("TypeError", "No inserts allowed on this list."));
+  assert.throws(() => list.splice(0, 0, new ListMemberLeaf()), refused("TypeError", "No inserts allowed on this list."));
+  assert.throws(() => list.splice(0, 1), refused("Error", "No removes allowed on this list."));
+  assert.throws(() => list.pop(), refused("Error", "No pops allowed on this list."));
+  assert.throws(() => list.shift(), refused("Error", "No pops allowed on this list."));
+  assert.throws(() => list.reverse(), refused("Error", "No reverse allowed on this list."));
+  assert.equal(list.sort(), list, "Carbon's script sort has no check to port");
+  assert.equal(list.length, 1, "a refused call changes nothing");
+  assert.equal(list.Insert(-1, new ListMemberLeaf()), true);
+  assert.equal(list.Remove(0), true);
+  assert.equal(list.length, 1);
+});
+
+test("a list whose member has no flags is not checked", () =>
+{
+  const list = new ListMemberOwner()._hidden;
+
+  assert.equal(list.push(new ListMemberLeaf()), 1);
+  assert.equal(list.unshift(new ListMemberLeaf()), 2);
+  assert.equal(list.reverse(), list);
+  assert.equal(list.splice(0, 1).length, 1);
+  assert.notEqual(list.pop(), undefined);
+  assert.equal(list.length, 0);
 });
