@@ -13,7 +13,7 @@ import {
     CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarPart, CjsAvatarSources, CjsAvatarTattooBake,
     CjsCharacterTextureRoles, Tr2SkinnedModel
 } from "../../../npm/dist/character/index.js";
-import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
+import { BlueResFileSystemRemote, BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/index.js";
 import { Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { RenderingMode, TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
@@ -39,6 +39,8 @@ async function Manager(t)
     const previous = blue.resMan;
     const manager = new BlueResMan({ motherLode: new MotherLode(), autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(manager);
+    // configureResourceManager installs a new blue.paths; the catalogue lists the client's files through it.
+    blue.paths.RegisterFileSystem(new BlueResFileSystemRemote(resources.cache));
     t.after(() =>
     {
         try { manager.Clear(); }
