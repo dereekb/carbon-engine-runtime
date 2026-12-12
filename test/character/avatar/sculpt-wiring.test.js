@@ -307,15 +307,21 @@ test("the controller's highlight: shown on the doll, kept by a sculpt and a colo
         assert.equal(controller.ShowSculptZone("body", 30, [ 0, 1, 0 ]), true);
         assert.ok(Copies(back, effects).length > 0, sex + ": the highlight shows again");
 
-        // The avatar's Destruct ends the highlight, shown: its copies leave the doll and its effects end; the doll it
-        // releases waits for the desMan's pass.
+        // The avatar's Destruct releases the highlight, shown, and the doll, the highlight first: the desMan's passes
+        // end the highlight, whose copies leave the doll and whose effects end, then the doll.
         scene.RemoveDynamic(avatar);
         const copies = Copies(back, effects), meshesOfBack = Array.from(back.model.GetMeshes());
+        const removed = [], onDestruct = back.OnDestruct;
+        t.mock.method(back, "OnDestruct", function (...args)
+        {
+            removed.push(meshesOfBack.flatMap(mesh => mesh.GetAllAreas()).filter(area => copies.includes(area)).length);
+            return onDestruct.apply(this, args);
+        });
         avatar.Destruct();
         assert.equal(back.IsPendingDestruct(), true, sex + ": the avatar's ending releases its doll");
-        assert.equal(meshesOfBack.flatMap(mesh => mesh.GetAllAreas()).filter(area => copies.includes(area)).length, 0, sex + ": the copies left the front doll before it ended");
         // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the doll.
         while (back.IsPendingDestruct()) blue.desMan.Tick();
+        assert.deepEqual(removed, [ 0 ], sex + ": the copies left the front doll before it ended");
         assert.equal(back.IsDestructed(), true, sex + ": the desMan's pass ends the doll");
         assert.equal(overlay.Destruct(), false, sex + ": the highlight ended, so a second Destruct runs nothing");
         assert.ok(effects.every(effect => effect.IsDestructed()), sex + ": its effects ended");

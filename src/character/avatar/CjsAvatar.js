@@ -251,13 +251,19 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * Gives the avatar its sculpt zone highlight (`CjsAvatarFactory.CreateSculptOverlay`), which it keeps alive each
-     * frame, hides before an edit is put in (`SetLOD`) and ends with it. One already held ends, hidden.
+     * frame, hides before an edit is put in (`SetLOD`) and owns (`_sculptOverlay`). One already held is hidden and
+     * released to the desMan (`CjsBlueDesMan.DestructChild`), whose next pass ends it.
      * @param {CjsAvatarSculptOverlay} overlay The highlight.
      * @returns {void}
      */
     SetSculptOverlay(overlay)
     {
-        if (this._sculptOverlay !== null && this._sculptOverlay !== overlay) this._sculptOverlay.Destruct();
+        const held = this._sculptOverlay;
+        if (held !== null && held !== overlay)
+        {
+            held.Hide();
+            blue.desMan.DestructChild({ parent: this, member: "_sculptOverlay", child: held });
+        }
         this._sculptOverlay = overlay;
     }
 
@@ -749,24 +755,22 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the doll
-     * first; unlinks its controllers, which stops them and lets
+     * What graph `Destruct` does for the avatar: unlinks its controllers, which stops them and lets
      * their actions leave the avatar (`Tr2Controller::Unlink`, `Tr2Controller.cpp:158-195`); empties its updateables and its pose
      * modifier's producers, which are the plugins' and are not ended, and ends the pose modifier, which unhooks it
      * from the updater (`CjsAvatarPoseModifier.OnDestruct`); then its animation updater, once the avatar is
      * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
      * instances. The avatar holds the only reference to the updater and the graph instances the factory hands it, and Carbon's
      * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar releases these owned instances in `OnDestruct`.
-     * The doll it holds is an owned member (`_front`): after this body, member release hands it to the desMan, whose next
-     * pass ends it, which drops its notify links.
+     * The sculpt zone highlight and the doll are owned members (`_sculptOverlay`, `_front`): after this body, member
+     * release hands both to the desMan, the highlight first, as members release in reverse declaration order. The
+     * desMan's passes end them in that order, so the highlight takes its copies off the doll before the doll ends,
+     * which drops its notify links.
      * @param {object} [options] The graph's destruct options, handed on.
      * @returns {boolean} The base's answer.
      */
     OnDestruct(options)
     {
-        if (this._sculptOverlay) this._sculptOverlay.Destruct();
-        this._sculptOverlay = null;
-
         for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Unlink();
         this.controllers.Remove(-1);
 
