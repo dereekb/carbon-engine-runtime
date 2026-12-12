@@ -107,7 +107,7 @@ test("BlueList removal uses its observer door after checking the caller's index"
   assert.equal(child.IsPendingDestruct(), true);
 });
 
-test("a throwing BlueList notification does not cancel an erased item's release", async () =>
+test("a throwing BlueList notification undoes nothing: the item stays erased and the throw leaves before its release", async () =>
 {
   const manager = await makeManager(), parent = new Holder(), child = new Child();
   parent.list.Append(child);
@@ -121,8 +121,8 @@ test("a throwing BlueList notification does not cancel an erased item's release"
   parent.list.SetNotify(observer);
   assert.throws(() => manager.DestructChild({parent, member: "list", child}), /list notify failed/);
   assert.equal(parent.list.GetSize(), 0);
-  assert.equal(child.IsPendingDestruct(), true);
-  assert.equal(manager._pending.length, 1);
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(manager._pending.length, 0);
 });
 
 test("releasing a borrowed or indestructible child clears only the link", async () =>
@@ -188,7 +188,7 @@ test("ending an owner also ends the exclusive trees released from its boundary m
   assert.equal(manager._pending.length, 0);
 });
 
-test("a boundary list notifies before ending, including a false or throwing observer", async () =>
+test("a boundary list notifies before ending; a false answer still ends, a throw leaves before the end", async () =>
 {
   for (const mode of ["success", "false", "throw"])
   {
@@ -210,8 +210,9 @@ test("a boundary list notifies before ending, including a false or throwing obse
     const remove = () => manager.DestructChild({parent, member: "roots", child});
     if (mode === "throw") assert.throws(remove, /boundary list notify failed/);
     else assert.equal(remove(), true);
-    assert.deepEqual(order, ["notify", "end"]);
-    assert.equal(child.IsDestructed(), true);
+    assert.deepEqual(order, mode === "throw" ? ["notify"] : ["notify", "end"]);
+    assert.equal(child.IsDestructed(), mode !== "throw");
+    assert.equal(parent.roots.GetSize(), 0, "the erase stands");
     assert.equal(manager._pending.length, 0);
   }
 });
@@ -575,7 +576,7 @@ for (const throws of [false, true])
 
 for (const throws of [false, true])
 {
-  test(`skipNotify retains native list notification and release when its observer ${throws ? "throws" : "returns"}`, async () =>
+  test(`skipNotify keeps the native list notification ${throws ? "and a throwing observer leaves before the release" : "and the release"}`, async () =>
   {
     const manager = await makeManager(), parent = new Holder(), child = new Child();
     parent.list.Append(child);
@@ -591,8 +592,8 @@ for (const throws of [false, true])
     else assert.equal(remove(), true);
     assert.deepEqual(calls, [[child, 0, false]]);
     assert.equal(parent.list.GetSize(), 0);
-    assert.equal(child.IsPendingDestruct(), true);
-    assert.equal(manager._pending.length, 1);
+    assert.equal(child.IsPendingDestruct(), !throws);
+    assert.equal(manager._pending.length, throws ? 0 : 1);
   });
 }
 

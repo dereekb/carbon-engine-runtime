@@ -172,14 +172,11 @@ export class CjsBlueDesMan
         // BlueList erases, notifies, then releases the item itself, without this removal's boundary or options.
         // An item left waiting for claims is taken back and released with them; one that ended at once (a boundary
         // member), or was left alone, is not released twice.
-        try { held.Remove(position); }
-        finally
+        held.Remove(position);
+        if (CjsBlueDesMan._isPending(child))
         {
-          if (CjsBlueDesMan._isPending(child))
-          {
-            this.Claim(child);
-            this.ReleaseChild(row, child, boundary, options);
-          }
+          this.Claim(child);
+          this.ReleaseChild(row, child, boundary, options);
         }
         return true;
       }

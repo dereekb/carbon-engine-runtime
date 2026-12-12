@@ -77,7 +77,7 @@ test("Clear and Replace release through the row too", t =>
   assert.equal(c.IsDestructed(), true);
 });
 
-test("a throwing observer cannot keep a removed item from its release", t =>
+test("a throwing observer undoes nothing: the item stays erased and the throw leaves before its release", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
   const owner = new ReleaseOwner(), item = new ReleaseLeaf();
@@ -88,7 +88,7 @@ test("a throwing observer cannot keep a removed item from its release", t =>
 
   assert.throws(() => owner.items.Remove(0), /list notify failed/);
   assert.equal(owner.items.length, 0);
-  assert.equal(item.IsPendingDestruct(), true);
+  assert.equal(item.IsPendingDestruct(), false);
 });
 
 test("DestructChild re-releases a waiting item with its own options", t =>

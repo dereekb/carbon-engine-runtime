@@ -224,7 +224,7 @@ export class BlueList extends Array
    *
    * @carbon
    * @adapted JavaScript storage replaces the native vector. Where Carbon unlocks an item, it goes to the desMan
-   *   (`_release`). A JavaScript observer may throw, so a removed item is released in a `finally`.
+   *   (`_release`).
    * @param {number} key Item index or -1 to clear.
    * @returns {boolean} Whether the index was valid.
    */
@@ -243,14 +243,8 @@ export class BlueList extends Array
     this.length--;
     if (value)
     {
-      try
-      {
-        if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
-      }
-      finally
-      {
-        BlueList._release(this, value);
-      }
+      if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
+      BlueList._release(this, value);
     }
     return true;
   }
