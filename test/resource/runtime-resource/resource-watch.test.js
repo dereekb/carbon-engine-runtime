@@ -75,16 +75,16 @@ test("a watch renews on half the idle limit, and stops renewing when the limit i
   texture.KeepAlive = () => { renewals++; };
   const outcome = track(resMan.Watch(effect, null, { timeoutMilliseconds: 1e12, stallMilliseconds: 1e12 }));
 
-  // The default limit is 30000 ms, so a watch renews every 15000.
+  // The default limit is 300000 ms, so a watch renews every 150000.
   resMan.UpdateWatched({ time: 0 });
   const first = renewals;
-  resMan.UpdateWatched({ time: 20000 });
+  resMan.UpdateWatched({ time: 200000 });
   assert.ok(renewals > first, "a positive limit renews");
 
   resMan.autoPurgeMaxIdleMilliseconds = 0;
   const before = renewals;
-  resMan.UpdateWatched({ time: 40000 });
-  resMan.UpdateWatched({ time: 55000 });
+  resMan.UpdateWatched({ time: 400000 });
+  resMan.UpdateWatched({ time: 550000 });
   await tick();
   assert.equal(renewals, before, "no idle limit: nothing to renew against");
   assert.equal(outcome.settled, false, "the watch is still live");
