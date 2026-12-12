@@ -22,11 +22,10 @@ import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
 
-const resources = await clientResources();
-const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
-
-/** Today's answers (`fixtures/capture/catalogue-stage.mjs`). */
+/** Today's answers (`fixtures/capture/catalogue-stage.mjs`), compared on the build they were recorded on. */
 const TODAY = ReadFixture("catalogue-stage", "old-stage");
+const resources = await clientResources(TODAY.clientBuild);
+const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
 /** A catalogue with the shipped data. */
 function Catalogue()
@@ -91,7 +90,6 @@ async function Content(t)
         resMan.Clear();
     });
     CjsAvatarFactory.registerObjectBuilders(resMan);
-    if (TODAY.clientBuild !== resources.build) t.diagnostic("today's answers are build " + TODAY.clientBuild + "'s; the content is build " + resources.build + "'s");
     return { today: TODAY.answer, mgr: Catalogue() };
 }
 

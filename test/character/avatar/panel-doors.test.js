@@ -28,7 +28,17 @@ import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
 
-const resources = await clientResources();
+/**
+ * What Graphene's panel showed over today's records (`fixtures/capture/panel-doors.mjs`, at runtime cbde4be24): per sex
+ * and part type, today's options (`FetchOptions`) and each option's palette menu and secondary menu, made by Graphene's
+ * rules (`paletteMenus.js:69-113`; `preparePaletteMenus` :36-60 for a catalog part, whose one menu spans every option;
+ * the hair source's lists, `CjsPaperDollHairSource.js:76-78`, labelled as `hairSupport.js:20` asks; a private accessory
+ * slot's labels, `CjsPaperDollInstance.js:1770`) over today's palette records (`FetchPalettes`) and part classes; and
+ * today's colours of the palettes the colour tests read (`FetchPalette`), by path.
+ * Compared on the build it was recorded on.
+ */
+const PANEL = ReadFixture("panel-doors", "old-panel");
+const resources = await clientResources(PANEL.clientBuild);
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
 /**
@@ -80,7 +90,6 @@ async function Content(t)
         resMan.Clear();
     });
     CjsAvatarFactory.registerObjectBuilders(resMan);
-    if (PANEL.clientBuild !== resources.build) t.diagnostic("today's answers are build " + PANEL.clientBuild + "'s; the content is build " + resources.build + "'s");
     return { resMan };
 }
 
@@ -157,15 +166,6 @@ function Values(part)
     return part.GetValues();
 }
 
-/**
- * What Graphene's panel showed over today's records (`fixtures/capture/panel-doors.mjs`, at runtime cbde4be24): per sex
- * and part type, today's options (`FetchOptions`) and each option's palette menu and secondary menu, made by Graphene's
- * rules (`paletteMenus.js:69-113`; `preparePaletteMenus` :36-60 for a catalog part, whose one menu spans every option;
- * the hair source's lists, `CjsPaperDollHairSource.js:76-78`, labelled as `hairSupport.js:20` asks; a private accessory
- * slot's labels, `CjsPaperDollInstance.js:1770`) over today's palette records (`FetchPalettes`) and part classes; and
- * today's colours of the palettes the colour tests read (`FetchPalette`), by path.
- */
-const PANEL = ReadFixture("panel-doors", "old-panel");
 
 /** Today's options of a part type, as its option dropdown lists them, and their menus. */
 function TodayOptions(sex, name)

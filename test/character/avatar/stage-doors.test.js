@@ -26,12 +26,11 @@ import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
 
-const resources = await clientResources();
+/** Today's answers (`fixtures/capture/stage-doors.mjs`), compared on the build they were recorded on. */
+const RECORDED = ReadFixture("stage-doors", "old-stage-doors"), TODAY = RECORDED.answer;
+const resources = await clientResources(RECORDED.clientBuild);
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 const skip = resources.skip ?? false;
-
-/** Today's answers (`fixtures/capture/stage-doors.mjs`). */
-const TODAY = ReadFixture("stage-doors", "old-stage-doors").answer;
 
 let lines = null;
 

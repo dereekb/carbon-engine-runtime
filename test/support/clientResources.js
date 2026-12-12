@@ -40,22 +40,24 @@ async function fetchRetryingOnce(input, init)
 }
 
 /**
- * Composes the client's resources once per process.
+ * Composes the client's resources once per process: the first call's build holds for the process.
  *
+ * @param {string} [build] The client build. A comparison with recorded answers passes the build they were recorded on;
+ *   omitted, CJS_CLIENT_BUILD, else the build tools-core calls latest.
  * @returns {Promise<{build: string, cache: RemoteFileCache, Read: (resPath: string) => Promise<Uint8Array>,
  *   Paths: (extension: string) => string[], Sample: (extension: string, count: number) => string[]} | {skip: string}>}
  */
-export function clientResources()
+export function clientResources(build = process.env.CJS_CLIENT_BUILD)
 {
-  pending ??= compose();
+  pending ??= compose(build);
   return pending;
 }
 
-async function compose()
+async function compose(pinned)
 {
-  // CJS_CLIENT_BUILD pins the client build, e.g. while tools-core is still fetching a new one. A pinned build skips
+  // A pinned build (CJS_CLIENT_BUILD, e.g. while tools-core is still fetching a new one, or a recorded answer's) skips
   // as the latest does when tools-core is not running.
-  let build = process.env.CJS_CLIENT_BUILD, index;
+  let build = pinned, index;
   try
   {
     if (!build)
