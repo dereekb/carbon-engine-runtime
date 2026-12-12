@@ -27,6 +27,6 @@ export class CjsCharacterFieldVertexData extends ICjsGraphRoot
 
     /** Its named values, in file order. */
     @type.list("CjsDataDouble")
-    parameters = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
+    parameters = new BlueList();
 
 }

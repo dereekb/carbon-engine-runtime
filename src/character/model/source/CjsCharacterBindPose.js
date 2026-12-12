@@ -26,6 +26,6 @@ export class CjsCharacterBindPose extends CjsCharacterRecord
 
     /** The bind pose's bone records, each named by its bone. */
     @type.list("CjsCharacterPoseTransform")
-    value = new BlueList(CjsCharacterPoseTransform, { className: "CjsCharacterPoseTransform" });
+    value = new BlueList();
 
 }

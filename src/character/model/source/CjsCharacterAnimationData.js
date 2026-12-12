@@ -26,6 +26,6 @@ export class CjsCharacterAnimationData extends CjsCharacterRecord
 
     /** The file's entries, each named by its key. */
     @type.list("CjsCharacterAnimationDataEntry")
-    value = new BlueList(CjsCharacterAnimationDataEntry, { className: "CjsCharacterAnimationDataEntry" });
+    value = new BlueList();
 
 }

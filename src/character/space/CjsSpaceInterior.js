@@ -38,11 +38,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /** The dynamic objects (avatars) it holds, as `Tr2InteriorScene.dynamics` (Tr2InteriorScene_Blue.cpp:337). */
   @type.list("ITr2InteriorDynamic")
-  dynamics = new BlueList(ITr2InteriorDynamic);
+  dynamics = new BlueList();
 
   /** The cells it holds, as `Tr2InteriorScene.cells`; placeholders until our own cell class exists. */
   @type.list("CjsSpaceInteriorCell")
-  cells = new BlueList(CjsSpaceInteriorCell, { className: "CjsSpaceInteriorCell" });
+  cells = new BlueList();
 
   /** The statics and dynamics `UpdateVisibility` found in the frustum, which `GetRenderables__Impostors` hands out. */
   _visibleObjects = [];

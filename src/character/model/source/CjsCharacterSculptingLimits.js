@@ -31,6 +31,6 @@ export class CjsCharacterSculptingLimits extends CjsCharacterRecord
 
     /** The shapes' limits, each named by its shape, the key in the file (a repeated key keeps its last pair). */
     @type.list("CjsCharacterSculptingLimit")
-    limits = new BlueList(CjsCharacterSculptingLimit, { className: "CjsCharacterSculptingLimit" });
+    limits = new BlueList();
 
 }

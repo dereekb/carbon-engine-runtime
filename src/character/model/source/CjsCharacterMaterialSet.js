@@ -21,6 +21,6 @@ export class CjsCharacterMaterialSet extends CjsCharacterRecord
 
     /** The file's materials, each named by its key. */
     @type.list("CjsCharacterMaterial")
-    Materials = new BlueList(CjsCharacterMaterial, { className: "CjsCharacterMaterial" });
+    Materials = new BlueList();
 
 }

@@ -27,6 +27,6 @@ export class CjsCharacterFaceMapping extends CjsCharacterRecord
 
     /** The joints' mappings, each named by its joint, the key in the file. */
     @type.list("CjsCharacterFaceMappingEntry")
-    value = new BlueList(CjsCharacterFaceMappingEntry, { className: "CjsCharacterFaceMappingEntry" });
+    value = new BlueList();
 
 }

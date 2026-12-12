@@ -26,6 +26,6 @@ export class CjsCharacterAnimationOffsets extends CjsCharacterRecord
 
     /** The bones' offsets, each named by its bone, the key in the file. */
     @type.list("CjsCharacterAnimationOffset")
-    value = new BlueList(CjsCharacterAnimationOffset, { className: "CjsCharacterAnimationOffset" });
+    value = new BlueList();
 
 }

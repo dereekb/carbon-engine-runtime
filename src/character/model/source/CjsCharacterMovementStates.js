@@ -26,6 +26,6 @@ export class CjsCharacterMovementStates extends CjsCharacterRecord
 
     /** Authored movement states in source order. */
     @type.list("CjsCharacterMovementState")
-    value = new BlueList(CjsCharacterMovementState, { className: "CjsCharacterMovementState" });
+    value = new BlueList();
 
 }

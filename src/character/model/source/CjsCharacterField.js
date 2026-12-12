@@ -43,18 +43,18 @@ export class CjsCharacterField extends ICjsGraphRoot
 
     /** Its triangles, each with its key in the file and three vertex indices. */
     @type.list("CjsCharacterFieldTriangle")
-    Triangles = new BlueList(CjsCharacterFieldTriangle, { className: "CjsCharacterFieldTriangle" });
+    Triangles = new BlueList();
 
     /** Its triangles as corners: each corner a vertex and its position in the field's plane. */
     @type.list("CjsCharacterFieldTri")
-    Tris = new BlueList(CjsCharacterFieldTri, { className: "CjsCharacterFieldTri" });
+    Tris = new BlueList();
 
     /** Its vertices' named values, each with its vertex index, the key in the file. */
     @type.list("CjsCharacterFieldVertexData")
-    VertData = new BlueList(CjsCharacterFieldVertexData, { className: "CjsCharacterFieldVertexData" });
+    VertData = new BlueList();
 
     /** Its vertices' points, each with its vertex index, the key in the file. */
     @type.list("CjsCharacterFieldVertexPosition")
-    VertPositions = new BlueList(CjsCharacterFieldVertexPosition, { className: "CjsCharacterFieldVertexPosition" });
+    VertPositions = new BlueList();
 
 }

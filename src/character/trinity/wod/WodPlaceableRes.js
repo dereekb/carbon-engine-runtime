@@ -42,7 +42,7 @@ export class WodPlaceableRes extends IRoot
   /** Curves animating the placeable graph. */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** Whether this resource participates in shadow casting. */
 

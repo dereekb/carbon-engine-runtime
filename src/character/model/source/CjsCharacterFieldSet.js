@@ -21,6 +21,6 @@ export class CjsCharacterFieldSet extends CjsCharacterRecord
 
     /** The file's fields, each named by its key. */
     @type.list("CjsCharacterField")
-    Fields = new BlueList(CjsCharacterField, { className: "CjsCharacterField" });
+    Fields = new BlueList();
 
 }

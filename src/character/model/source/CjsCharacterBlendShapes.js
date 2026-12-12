@@ -26,6 +26,6 @@ export class CjsCharacterBlendShapes extends CjsCharacterRecord
 
     /** The blend shapes' weights, each named by its shape, the key in the file. */
     @type.list("CjsDataDouble")
-    value = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
+    value = new BlueList();
 
 }

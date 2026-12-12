@@ -91,7 +91,7 @@ export class Tr2InteriorLightSource extends INotify
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_primaryLighting (bool) [READWRITE, PERSIST, NOTIFY] */
 

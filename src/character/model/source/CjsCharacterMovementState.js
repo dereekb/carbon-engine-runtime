@@ -43,10 +43,10 @@ export class CjsCharacterMovementState extends ICjsGraphRoot
 
     /** Ordered authored static states. */
     @type.list("CjsCharacterStaticState")
-    staticStates = new BlueList(CjsCharacterStaticState, { className: "CjsCharacterStaticState" });
+    staticStates = new BlueList();
 
     /** Ordered authored input mappings. */
     @type.list("CjsCharacterKeymap")
-    keymaplist = new BlueList(CjsCharacterKeymap, { className: "CjsCharacterKeymap" });
+    keymaplist = new BlueList();
 
 }

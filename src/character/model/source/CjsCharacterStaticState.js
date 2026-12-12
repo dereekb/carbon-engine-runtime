@@ -43,7 +43,7 @@ export class CjsCharacterStaticState extends ICjsGraphRoot
 
     /** Ordered authored transitions. */
     @type.list("CjsCharacterTransition")
-    transitions = new BlueList(CjsCharacterTransition, { className: "CjsCharacterTransition" });
+    transitions = new BlueList();
 
     /** Authored numeric value, retained at JavaScript number precision. */
     @type.float64

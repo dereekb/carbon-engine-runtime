@@ -22,6 +22,6 @@ export class CjsCharacterLightRig extends CjsCharacterRecord
 
     /** The rig's lights, as the file's scene held them. */
     @type.list("Tr2InteriorLightSource")
-    lights = new BlueList(Tr2InteriorLightSource, { className: "Tr2InteriorLightSource" });
+    lights = new BlueList();
 
 }

@@ -31,7 +31,7 @@ export class Tr2Model extends IRoot
   /** m_meshes (PTr2MeshVector) [READ, PERSIST] */
 
   @type.list("Tr2Mesh")
-  meshes = new BlueList(Tr2Mesh, { className: "Tr2Mesh" });
+  meshes = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 

@@ -36,7 +36,7 @@ export class CjsCharacterAnimationInfoEntry extends ICjsGraphRoot
 
     /** Its control parameters, each named by its key in the file. */
     @type.list("CjsDataDouble")
-    ControlParameters = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
+    ControlParameters = new BlueList();
 
     /** Authored string, retained without normalization of spelling. */
     @type.string

@@ -60,10 +60,10 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
     numColorAreas = -1;
 
     @type.list("CjsCharacterModifier")
-    dependantModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
+    dependantModifiers = new BlueList();
 
     @type.list("CjsCharacterModifier")
-    occludesModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
+    occludesModifiers = new BlueList();
 
     /** The part's sound tag; 0 when the file states none. */
     @type.int32

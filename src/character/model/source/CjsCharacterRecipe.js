@@ -36,6 +36,6 @@ export class CjsCharacterRecipe extends CjsCharacterRecord
 
     /** The file's modifier records, in file order. */
     @type.list("CjsCharacterRecipeModifier")
-    modifiers = new BlueList(CjsCharacterRecipeModifier, { className: "CjsCharacterRecipeModifier" });
+    modifiers = new BlueList();
 
 }

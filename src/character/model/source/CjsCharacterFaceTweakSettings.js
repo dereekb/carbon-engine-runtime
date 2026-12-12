@@ -23,7 +23,7 @@ export class CjsCharacterFaceTweakSettings extends CjsCharacterRecord
 
     /** The wrinkle maps' fade-in powers, each named by its joint pair (or `default`), the key in the file. */
     @type.list("CjsDataDouble")
-    gammaCurves = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
+    gammaCurves = new BlueList();
 
     /** Authored numeric value, retained at JavaScript number precision. */
     @type.float64

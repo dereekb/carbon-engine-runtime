@@ -132,7 +132,7 @@ export class Tr2GStateAnimation extends IRoot
 
   /** m_gStateParameterList (PTr2GStateParameterVector) [READ, PERSIST] */
   @type.list("Tr2GStateParameter")
-  parameters = new BlueList(Tr2GStateParameter, { className: "Tr2GStateParameter" });
+  parameters = new BlueList();
 
   /** m_grannyRes (TriGrannyResPtr) [READ] */
   @type.object.ref("TriGrannyRes")

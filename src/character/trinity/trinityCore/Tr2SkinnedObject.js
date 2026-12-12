@@ -317,7 +317,7 @@ export class Tr2SkinnedObject extends IRoot
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_maxBounds (Vector3) [READWRITE, PERSIST, NOTIFY] */
 

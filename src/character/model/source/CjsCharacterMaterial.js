@@ -31,6 +31,6 @@ export class CjsCharacterMaterial extends ICjsGraphRoot
 
     /** Its textures by name. Every shipped file writes none (`Textures: {}`), so the value's type is not evidenced; it is read as a string (a number or list warns and reads "", a mapping reads as its text). */
     @type.list("CjsDataString")
-    Textures = new BlueList(CjsDataString, { className: "CjsDataString" });
+    Textures = new BlueList();
 
 }

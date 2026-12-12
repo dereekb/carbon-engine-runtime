@@ -22,6 +22,6 @@ export class CjsCharacterFieldTri extends ICjsGraphRoot
 
     /** Its corners, in file order. */
     @type.list("CjsCharacterFieldTriCorner")
-    corners = new BlueList(CjsCharacterFieldTriCorner, { className: "CjsCharacterFieldTriCorner" });
+    corners = new BlueList();
 
 }

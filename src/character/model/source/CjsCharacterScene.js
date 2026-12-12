@@ -21,6 +21,6 @@ export class CjsCharacterScene extends CjsCharacterRecord
 
     /** Ordered authored character records. */
     @type.list("CjsCharacterSceneCharacter")
-    characters = new BlueList(CjsCharacterSceneCharacter, { className: "CjsCharacterSceneCharacter" });
+    characters = new BlueList();
 
 }

@@ -41,22 +41,22 @@ export class CjsCharacterPart extends CjsCharacterRecord
 
     /** The part's types, each identified by its library ID (`_pdpID`, its file). */
     @type.list("CjsCharacterType")
-    types = new BlueList(CjsCharacterType, { className: "CjsCharacterType" });
+    types = new BlueList();
 
     /** The part's colour variations, each identified by its library ID (`_pdpID`, its file). */
     @type.list("CjsCharacterColorVariation")
-    colorVariations = new BlueList(CjsCharacterColorVariation, { className: "CjsCharacterColorVariation" });
+    colorVariations = new BlueList();
 
     /** The part's projections, each identified by its library ID (`_pdpID`, its file). */
     @type.list("paperDoll.ProjectedDecal")
-    projectedDecals = new BlueList(CjsProjectedDecal, { className: "paperDoll.ProjectedDecal" });
+    projectedDecals = new BlueList();
 
     /** Parsed dependencies beside the raw metadata strings. */
     @type.list("CjsCharacterModifier")
-    dependantModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
+    dependantModifiers = new BlueList();
 
     /** Parsed occlusions beside the raw metadata strings. */
     @type.list("CjsCharacterModifier")
-    occludesModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
+    occludesModifiers = new BlueList();
 
 }

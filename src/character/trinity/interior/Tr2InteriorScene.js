@@ -343,7 +343,7 @@ export class Tr2InteriorScene extends IInitialize
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
 
   @type.list("TriCurveSet")
-  curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
+  curveSets = new BlueList();
 
   /** m_renderShadows (bool) [READWRITE, NOTIFY] */
 
@@ -379,7 +379,7 @@ export class Tr2InteriorScene extends IInitialize
 
 
   @type.list("ITr2InteriorDynamic")
-  dynamics = new BlueList(ITr2InteriorDynamic);
+  dynamics = new BlueList();
 
   /**
    * m_cells (PTr2InteriorCellVector) [READWRITE, PERSIST, NOTIFY]: "List of all
@@ -391,13 +391,13 @@ export class Tr2InteriorScene extends IInitialize
    * CjsSpaceInteriorCell placeholders until our own cell class exists.
    */
   @type.list("CjsSpaceInteriorCell")
-  cells = new BlueList(CjsSpaceInteriorCell, { className: "CjsSpaceInteriorCell" });
+  cells = new BlueList();
 
   /** m_lights (PITr2InteriorLightVector) [READ, PERSIST, NOTIFY] */
 
 
   @type.list("ITr2InteriorLight")
-  lights = new BlueList(ITr2InteriorLight);
+  lights = new BlueList();
 
   /** m_maxFogAmount (float) [READWRITE, PERSIST] */
 
@@ -429,7 +429,7 @@ export class Tr2InteriorScene extends IInitialize
 
   /** m_lightRenderTargets (PTr2RenderTargetVector) [READ] */
   @type.list("Tr2RenderTarget")
-  lightRenderTargets = new BlueList(Tr2RenderTarget, { className: "Tr2RenderTarget" });
+  lightRenderTargets = new BlueList();
 
   /** m_sunDiffuseColor (Color) [READWRITE, PERSIST] */
 
