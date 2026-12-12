@@ -159,7 +159,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   /**
    * Relinks the destination on the native destinationOwner notification.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

@@ -114,7 +114,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * Writes the value before marking the dirty bit. Missing destinations are
    * ignored; errors from an installed destination callback propagate.
    *
-   * @implemented
    * @param {string|null} _propertyName Unused modified member name.
    * @returns {boolean} Always true after both operations succeed.
    * @carbon

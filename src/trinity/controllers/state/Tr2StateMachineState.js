@@ -98,7 +98,6 @@ export class Tr2StateMachineState extends IListNotify
   /**
    * Relinks the finalizer after it is modified.
    *
-   * @implemented
    * @param {string} propertyName Exposed member name.
    * @returns {boolean} True after the notification is handled.
    * @carbon

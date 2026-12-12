@@ -203,7 +203,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
   /**
    * Recompiles when the authored value receives its notification.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

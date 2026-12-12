@@ -161,7 +161,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   /**
    * Recompiles when the expression changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

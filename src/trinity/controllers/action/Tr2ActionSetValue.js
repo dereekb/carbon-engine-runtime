@@ -176,7 +176,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
   /**
    * Relinks or recompiles when authored fields change.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

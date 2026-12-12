@@ -189,7 +189,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
   /**
    * Clamps the FOV multiplier or captures camera state for an enabled change.
    *
-   * @implemented
    * @param {string|null} [propertyName=null] Changed field name.
    * @returns {boolean} True.
    * @carbon

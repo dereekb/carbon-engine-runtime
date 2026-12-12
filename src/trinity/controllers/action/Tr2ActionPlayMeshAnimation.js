@@ -282,7 +282,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
   /**
    * Relinks after authored destination changes.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

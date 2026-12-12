@@ -86,7 +86,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * the resource; a new name or group rebuilds the curves. The two checks are
    * independent, so a batched change runs both.
    *
-   * @implemented
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */

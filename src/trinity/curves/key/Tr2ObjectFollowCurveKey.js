@@ -152,7 +152,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Re-resolves the locator after object or locator-name changes.
    * JavaScript property-name tokens replace native Be::Var member matching.
    *
-   * @implemented
    * @param {string|null} propertyName Changed member name.
    * @returns {boolean} True.
    * @carbon

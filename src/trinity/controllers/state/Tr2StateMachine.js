@@ -151,7 +151,6 @@ export class Tr2StateMachine extends IListNotify
   /**
    * Relinks the start state after it is modified.
    *
-   * @implemented
    * @param {string} propertyName Exposed member name.
    * @returns {boolean} True after the notification is handled.
    * @carbon
