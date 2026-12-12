@@ -83,7 +83,7 @@ export class CjsTextureArrayBridge
         const resource = this._resource;
         const complete = () =>
         {
-          if (resource === this._resource && !this._effect._destroyed) this._effect.ResourceChanged();
+          if (resource === this._resource && !this._effect.IsDestructed()) this._effect.ResourceChanged();
         };
         blue.resMan.Ready(resource).then(complete, complete);
       }

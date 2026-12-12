@@ -44,13 +44,13 @@ test("fallback effect teardown preserves shared authored material associations a
   assert.deepEqual(new Set(texture._materials), new Set(shared));
   for (const effect of privateEffects)
   {
-    assert.equal(effect._destroyed, true);
+    assert.equal(effect.IsDestructed(), true);
     assert.equal(effect.resources, null, "an ended effect lets go of its lists");
   }
   // The system lets go of its authored effects; they wait for the claims pass and are not ended.
   for (const effect of shared)
   {
-    assert.equal(effect._destroyed, false);
+    assert.equal(effect.IsDestructed(), false);
     assert.equal(effect.resources[0], texture);
     assert.equal(effect.parameters[0], parameter);
     effect.Initialize();

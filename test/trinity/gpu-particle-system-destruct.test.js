@@ -30,7 +30,7 @@ test("Tr2GpuParticleSystem public teardown detaches all nine authored effect sto
     assert.equal(system[slot], null, slot);
     assert.equal(effect.IsPendingDestruct(), true, slot);
     assert.equal(effect.variableStore, null, slot);
-    assert.equal(effect._destroyed, false, slot);
+    assert.equal(effect.IsDestructed(), false, slot);
     effect.SetVariableStore(store);
     assert.equal(effect.GetVariableStore(), store, `${slot} remains usable`);
     effect.Destruct();

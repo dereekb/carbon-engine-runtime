@@ -269,12 +269,6 @@ export class Tr2Effect extends Tr2Material
    */
   _ownedProviders = new Map();
 
-  /**
-   * Whether the explicit final owner has retired this effect.
-   * @type {boolean}
-   */
-  _destroyed = false;
-
   /** Releases a provider minted for one parameter, preserving caller-owned providers. */
   _ReleaseOwnedProvider(parameter)
   {
@@ -1050,7 +1044,6 @@ export class Tr2Effect extends Tr2Material
    */
   RebuildCachedDataInternal()
   {
-    if (this._destroyed) return;
     this._PruneOwnedProviders();
     if (this.insideStartUpdate)
     {
@@ -1136,7 +1129,9 @@ export class Tr2Effect extends Tr2Material
    */
   IsGood()
   {
-    if (this._destroyed) return false;
+    // Carbon's areas count the effect they share (Tr2MeshArea.h:77); ours has one owner, so the first area to end
+    // ends it while another still draws with it. This goes when shared effects are counted.
+    if (this.IsDestructed()) return false;
     this.KeepAlive();
     for (const parameter of this.resources) parameter.KeepAlive();
 
@@ -1247,17 +1242,13 @@ export class Tr2Effect extends Tr2Material
    * @adapted No renderer effect registry exists here, so there is no UnregisterEffect call.
    * @adapted Explicitly releases minted provider adapters because JS has no member RAII.
    * @returns {void}
-   * @adapted Preserves existing explicit Destruct fences and owned-slot clearing after native cleanup.
    */
   _Destructor()
   {
-    if (this._destroyed) return;
-    this._destroyed = true;
     for (const resource of this.resources) resource.OnRemovedFromMaterial(this);
     for (const parameter of this._ownedProviders.keys()) this._ReleaseOwnedProvider(parameter);
-    // Release handles while resources remain reachable; this also retires pass bindings.
+    // Release handles while resources remain reachable; this also retires pass bindings. The resources go as a member.
     this.RemoveCachedData(this.effectResource);
-    this.resources.Clear();
   }
 
   /**

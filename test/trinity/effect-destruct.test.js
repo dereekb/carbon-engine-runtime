@@ -6,6 +6,34 @@ import { Tr2EffectTechniqueInputs } from "../../npm/dist/trinity/shader/material
 import { Tr2EffectPassParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectPassParameters.js";
 import { Tr2EffectLibraryParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectLibraryParameters.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
+import { EveChildMesh, EveEffectRoot2, EveSpaceScene, Tr2Mesh, Tr2MeshArea } from "../../npm/dist/trinity/index.js";
+
+test("an effect ended inside a boundary tree ends its texture parameters at once, leaving none for a claims walk", () =>
+{
+  const scene = new EveSpaceScene(), root = new EveEffectRoot2(), child = new EveChildMesh();
+  const mesh = new Tr2Mesh(), area = new Tr2MeshArea();
+  const effect = new Tr2Effect(), normal = new TriTextureParameter(), layer = new TriTextureParameter();
+  normal.name = "NormalMap1";
+  layer.name = "TexMapLayer1";
+  effect.resources.Append(normal);
+  effect.resources.Append(layer);
+  area.effect = effect;
+  mesh.opaqueAreas.Append(area);
+  child.mesh = mesh;
+  root.effectChildren.Append(child);
+  assert.equal(scene.objects.Append(root), true);
+
+  // scene.objects is a boundary member, so the root ends at once with its tree; the effect's resources go as its
+  // member, released with that ending (Tr2Effect.cpp:266-280 leaves m_resources to member release).
+  scene.objects.Remove(scene.objects.indexOf(root));
+  assert.equal(effect.IsDestructed(), true);
+  for (const parameter of [ normal, layer ])
+  {
+    assert.equal(parameter.IsDestructed(), true, parameter.name);
+    assert.equal(parameter.IsPendingDestruct(), false, parameter.name);
+  }
+  scene.Destruct();
+});
 
 test("effect teardown detaches shared material resources and cached handles while preserving peer ownership", () =>
 {
