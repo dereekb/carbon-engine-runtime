@@ -5,7 +5,7 @@ import { setWgslDeviceFeatures } from "../../resource/formats/webgpu/core/wgsl/w
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
-// Ours (non-carbon-extensions: load readout counters): what this backend uploads and creates each frame. Carbon
+// Ours (a load readout counter): what this backend uploads and creates each frame. Carbon
 // counts neither: a WebGPU write is a whole copy where Carbon maps memory, and a creation can stall on a GPU-process
 // compile.
 export const g_ccpStatistics_bufferBytesWritten = new CcpStaticStatisticsEntry("Trinity/AL/bufferBytesWritten", true, CcpStatisticsType_t.CST_MEMORY, "Bytes passed to GPUQueue.writeBuffer: device buffers and constant-arena pages");

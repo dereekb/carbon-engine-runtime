@@ -141,7 +141,7 @@ test("exposure chain stays separate from JavaScript ancestry", () =>
   assert.deepEqual(bucket.memberTable.map(row => row.name), [
     "name", "attributeModifiers", "attributeMultiplier", "active", "startsActive",
     "crossFadeDuration", "crossFadeIntensity", "activationValue", "finalAttributeMultiplier",
-    // Content compatibility (non-carbon-extensions.md, "Smart-light content fields").
+    // Content compatibility: our smart-light content fields.
     "crossFadeCurve"
   ]);
   for (const Type of [Color, Noise])

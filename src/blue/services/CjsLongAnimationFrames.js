@@ -1,7 +1,7 @@
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
-// Ours (non-carbon-extensions: long animation frames): the frames the browser reports as long, and how long they
+// Ours (an extension): the frames the browser reports as long, and how long they
 // blocked it, each frame.
 const longAnimationFrameCount = new CcpStaticStatisticsEntry("Blue/longAnimationFrameCount", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Long animation frames the browser reported");
 const longAnimationFrameBlockingTime = new CcpStaticStatisticsEntry("Blue/longAnimationFrameBlockingTime", true, CcpStatisticsType_t.CST_TIME, "Time the long animation frames the browser reported blocked it");

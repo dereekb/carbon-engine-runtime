@@ -10,10 +10,10 @@ import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStati
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
 // BlueClasses.cpp:19, :21: Carbon's pending-delete statistics, which it declares but has commented out; revived here
-// (non-carbon-extensions: the scheduler's statistics entries).
+// (the scheduler's statistics entries).
 const pendingDeletes = new CcpStaticStatisticsEntry("Blue/Classes/PendingDeletes", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of pending object deletes per frame");
 const performedDeletes = new CcpStaticStatisticsEntry("Blue/Classes/PerformedDeletes", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of objects deleted per frame");
-// Ours (non-carbon-extensions: the scheduler's statistics entries): the pass's time each frame, which Carbon marks only
+// Ours (a scheduler statistics entry): the pass's time each frame, which Carbon marks only
 // with a zone (BlueClasses.cpp:520).
 const pendingDeletesTime = new CcpStaticStatisticsEntry("Blue/Classes/PendingDeletesTime", true, CcpStatisticsType_t.CST_TIME, "Time the pending-delete pass took per frame");
 

@@ -375,7 +375,7 @@ class MappedList extends Array
     for (const item of items) this.push(item);
   }
 
-  // A live set empties and refills through IList (non-carbon-extensions.md, Live list edits through Values).
+  // A live set empties and refills through IList: our live list edits through values.
   Remove(index)
   {
     this.calls.push(this.length);

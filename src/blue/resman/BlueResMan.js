@@ -63,7 +63,7 @@ const resManGetResourceCalls = new CcpStaticStatisticsEntry("Blue/resMan/GetReso
 new CcpStaticStatisticsEntry("Blue/resMan/GetResourceCacheHit", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of cache hits in GetResource");
 new CcpStaticStatisticsEntry("Blue/resMan/GetResourceShared", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of times GetResource results in a shared resource");
 const resManLoadObject = new CcpStaticStatisticsEntry("Blue/resMan/LoadObject", false, CcpStatisticsType_t.CST_TIME, "Accumulated time in LoadObject");
-// Ours (non-carbon-extensions: load readout counters): each frame's prepares and their time, which Carbon keeps only as
+// Ours (a load readout counter): each frame's prepares and their time, which Carbon keeps only as
 // a total and a maximum (BlueResMan.cpp:466-475), and the loads the workers have pending and the resources MotherLode
 // holds.
 const resManPreparesHandled = new CcpStaticStatisticsEntry("Blue/resMan/PreparesHandled", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Prepares run by resMan's Update");

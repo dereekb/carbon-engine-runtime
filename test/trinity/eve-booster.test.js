@@ -152,7 +152,7 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
 
   // Values carry the booster and trail records; a set built from them derives
   // the same flares, bounds and max size as the set Add built. trailData is ours with PERSISTONLY
-  // (non-carbon-extensions.md): the values carry it, and a trail set built from them reads it back.
+  // (an extension): the values carry it, and a trail set built from them reads it back.
   const values = boosters.GetValues();
   assert.equal(values._singleBoosters.length, 2);
   assert.equal(values.trails.trailData.length, 1);

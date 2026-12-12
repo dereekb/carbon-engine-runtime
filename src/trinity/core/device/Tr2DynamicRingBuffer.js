@@ -15,7 +15,7 @@ import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
-// Ours (non-carbon-extensions: load readout counters): what the rings' users wrote each frame, to set beside what the
+// Ours (a load readout counter): what the rings' users wrote each frame, to set beside what the
 // backend uploads for them ("Trinity/AL/bufferWholeUploadBytes"). Carbon declares no counter for ring writes.
 const ringBytesWritten = new CcpStaticStatisticsEntry("Trinity/DynamicRingBuffer/BytesWritten", true, CcpStatisticsType_t.CST_MEMORY, "Bytes the rings' users copied in through UpdateBuffer");
 

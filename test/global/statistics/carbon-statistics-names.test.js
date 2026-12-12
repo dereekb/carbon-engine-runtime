@@ -17,7 +17,7 @@ const declared = new Map(carbon.entries.map(entry => [ entry.name, entry ]));
 const DERIVED = new Set([ "Trinity/FrameTime/ActiveMean", "Trinity/FrameTime/ActiveStdDev" ]);
 
 /**
- * Ours, which Carbon does not declare, each with its reset rule (non-carbon-extensions: load readout counters, long
+ * Ours, which Carbon does not declare, each with its reset rule (load readout counters, long
  * animation frames).
  */
 const OURS = new Map([
@@ -33,7 +33,7 @@ const OURS = new Map([
     [ "Blue/resMan/PrepareTime", true ],
     [ "Blue/resMan/PendingWorkers", false ],
     [ "Blue/resMan/ResourcesHeld", false ],
-    // Long animation frames (non-carbon-extensions).
+    // Long animation frames, an extension.
     [ "Blue/longAnimationFrameCount", true ],
     [ "Blue/longAnimationFrameBlockingTime", true ],
     // The scheduler's own costs, which Carbon does not have.
