@@ -810,17 +810,26 @@ export class BlackReader extends IBlueObjectBuilder
    * Bug (BlackReader.cpp:442-447; Carbon known defect CE-271): it does not check that the floats are within the
    * data, so a corrupt file reads past it; here the DataView throws a RangeError.
    *
-   * @adapted `memcpy` is each float decoded from the data into `dest`, the copy of the member's floats the base gives
-   * @param {Float32Array|number[]} dest The floats filled.
+   * @adapted `memcpy` is one copy through a float view of the data when the floats are 4-byte aligned and inside it,
+   *   otherwise each float decoded from the data, into `dest`, the typed array the base gives
+   * @param {Float32Array} dest The floats filled.
    * @param {number} count The number of floats.
    * @returns {void}
    */
   _ReadFloatArray(dest, count)
   {
     const toCopy = 4 * count;
-    for (let i = 0; i < count; ++i)
+    const at = this._data.byteOffset + this._curData;
+    if (at % 4 === 0 && this._curData + toCopy <= this._data.byteLength)
     {
-      dest[i] = this._data.getFloat32(this._curData + i * 4, true);
+      dest.set(new Float32Array(this._data.buffer, at, count));
+    }
+    else
+    {
+      for (let i = 0; i < count; ++i)
+      {
+        dest[i] = this._data.getFloat32(this._curData + i * 4, true);
+      }
     }
     this._curData += toCopy;
   }

@@ -374,9 +374,9 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::HandlePropertyFloatArray (blue/src/IRootReader.cpp:146-149)
    *
-   * @adapted the format fills a copy of the member's floats, which BlueVariable then stores, where Carbon's fills the
-   *   member in place; so a format that reads fewer floats leaves the rest as they were, as Carbon's does. A non-finite
-   *   number reads as 0, not in Carbon
+   * @adapted the format fills a new typed array of the row's count (`GetFloatArraySize`), holding the member's floats
+   *   when its storage has that count, which the member's BlueVariable then writes into its storage (`_Store`), where
+   *   Carbon's fills the member in place; so a format that reads fewer floats leaves the rest as they were, as Carbon's does
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -384,12 +384,11 @@ export class IRootReaderBase
    */
   _HandlePropertyFloatArray(holder, key, entry)
   {
-    const values = Array.from(entry.variable.ConvertToCarbon(entry, holder[key])); // alloc: the member's floats, filled
-    this._ReadFloatArray(values, entry.GetFloatArraySize());
-    for (let i = 0; i < values.length; i++)
-    {
-      values[i] = IRootReaderBase.finiteOrZero(values[i], entry);
-    }
+    const count = entry.GetFloatArraySize();
+    const values = new Float32Array(count); // alloc: the file's floats, which the member's storage takes
+    const current = holder[key];
+    if (current !== null && current.length === count) values.set(current);
+    this._ReadFloatArray(values, count);
     this._Store(entry, holder, key, values);
   }
 

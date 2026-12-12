@@ -867,16 +867,44 @@ export class BlueVariable
       if (integers ? !Number.isInteger(item) : typeof item !== "number") return false;
     }
 
-    let storage = holder[key];
+    const storage = holder[key];
     if (storage === null || storage === undefined || (entry.length === 0 && storage.length !== count))
     {
       const Storage = entry.ctor ?? (entry.type === VARTYPE.DOUBLEARRAY ? Float64Array : Float32Array);
-      storage = new Storage(count); // alloc: owned storage only when none is held or a length changes.
-      holder[key] = storage;
+      holder[key] = new Storage(value); // alloc: owned storage only when none is held or a length changes.
+      return true;
     }
     // A typed view may share its buffer with the storage: `set` copies as memmove does.
     if (ArrayBuffer.isView(value)) storage.set(value);
     else for (let i = 0; i < count; i++) storage[i] = value[i];
+    return true;
+  }
+
+  /**
+   * Ours: a float array member's native value, the floats a file holds: stored as values store it
+   * (convertFromValues__FLOATARRAY), then each non-finite element read as 0, logged once for the member. A non-finite
+   * number in a file is an authoring error, and every reader reads it as 0.
+   *
+   * Carbon copies the bits (`BlackReader::ReadFloatArray`, blue/src/BlackReader.cpp:442-447).
+   *
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The floats read.
+   * @returns {boolean} False for a value that is not a sequence of the right count and element type.
+   */
+  static convertFromCarbon__FLOATARRAY(entry, holder, key, value)
+  {
+    if (!BlueVariable.convertFromValues__FLOATARRAY(entry, holder, key, value)) return false;
+    const storage = holder[key];
+    let replaced = false;
+    for (let i = 0; i < storage.length; i++)
+    {
+      if (Number.isFinite(storage[i])) continue;
+      storage[i] = 0;
+      replaced = true;
+    }
+    if (replaced) CcpLog.CCP_LOGWARN("Non-finite number in %s, read as 0", entry.name);
     return true;
   }
 
@@ -1482,8 +1510,8 @@ export class BlueVariable
     // only) writes a non-finite element as text.
     const intArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY,
       B.convertFromValues__FLOATARRAY, B.convertToValues__value);
-    const floatArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY,
-      B.convertFromValues__FLOATARRAY, B.convertToValues__value, B.convertFromJSON__FLOATARRAY, B.convertToJSON__FLOATARRAY);
+    const floatArray = (areEqual, convertFromCarbon) => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY,
+      B.copy__FLOATARRAY, convertFromCarbon, B.convertToValues__value, B.convertFromJSON__FLOATARRAY, B.convertToJSON__FLOATARRAY);
 
     table.set(VARTYPE.INVALID, B._define(B.areEqual, B.convertFromValues__INVALID, B.convertToValues__INVALID, B.copy));
     table.set(VARTYPE.LONG, value(B.convertFromValues__LONG));
@@ -1512,8 +1540,9 @@ export class BlueVariable
     table.set(VARTYPE.REFERENCE, cstring);
     table.set(VARTYPE.WCSTRING, cstring);
     table.set(VARTYPE.WREFERENCE, cstring);
-    table.set(VARTYPE.FLOATARRAY, floatArray(B.areEqual__FLOATARRAY));
-    table.set(VARTYPE.DOUBLEARRAY, floatArray(B.areEqual__DOUBLEARRAY));
+    // A file's float array reads a non-finite element as 0 (convertFromCarbon__FLOATARRAY); no reader reads a double array.
+    table.set(VARTYPE.FLOATARRAY, floatArray(B.areEqual__FLOATARRAY, B.convertFromCarbon__FLOATARRAY));
+    table.set(VARTYPE.DOUBLEARRAY, floatArray(B.areEqual__DOUBLEARRAY, B.convertFromValues__FLOATARRAY));
     table.set(VARTYPE.INTARRAY, intArray(B.areEqual__INTARRAY));
     table.set(VARTYPE.ROTREFERENCE, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     table.set(VARTYPE.IROOTWEAKREF, B._define(B.areEqual__identity, B.convertFromValues__IROOTWEAKREF, B.convertToValues__IROOTPTR, B.copy__IROOTWEAKREF));
