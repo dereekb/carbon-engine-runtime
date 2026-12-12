@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
-import { BlueOS } from "../../src/blue/services/BlueOS.js";
-import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
-import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
-import { CjsBlueTraversalWalk } from "../../src/blue/services/CjsBlueTraversalWalk.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { CjsGraphState, ICjsGraphRoot } from "../../src/global/graph/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueOS } from "../../npm/dist/blue/services/BlueOS.js";
+import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
+import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
+import { CjsBlueTraversalWalk } from "../../npm/dist/blue/services/CjsBlueTraversalWalk.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { CjsGraphState, ICjsGraphRoot } from "../../npm/dist/global/graph/index.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
