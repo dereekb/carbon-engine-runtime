@@ -22,7 +22,7 @@ import { exposure as be } from ${JSON.stringify(beUrl)}; import { type } from ${
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 }
 
-const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained } = await load(`
+const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained, IListMemberShape, ListMemberShape, ListMemberBare } = await load(`
   @be.define({ name: "ListMemberLeaf", inherit: [ IRoot ], chainTo: IRoot, members: [] })
   export class ListMemberLeaf extends IRoot {}
 
@@ -45,6 +45,23 @@ const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained 
 
   @be.define({ name: "ListMemberUnchained", inherit: [ ListMemberOwner ], members: [] })
   export class ListMemberUnchained extends ListMemberOwner {}
+
+  @be.interface({ name: "IListMemberShape", inherit: [ IRoot ] })
+  export class IListMemberShape extends IRoot {}
+
+  @be.define({ name: "ListMemberShape", inherit: [ IListMemberShape ], interfaces: [ IListMemberShape ], chainTo: IRoot, members: [] })
+  export class ListMemberShape extends IListMemberShape {}
+
+  @be.define({ name: "ListMemberBare", inherit: [ IRoot ], chainTo: IRoot,
+    members: [ [ be.ATTR, "leaves", be.READ ], [ be.ATTR, "shapes", be.READ ] ] })
+  export class ListMemberBare extends IRoot
+  {
+    @type.list("ListMemberLeaf", LIST_NOREMOVE)
+    leaves = new BlueList();
+
+    @type.list("IListMemberShape")
+    shapes = new BlueList(ListMemberLeaf, { className: "Other", listOps: LIST_NOSWAP });
+  }
 `);
 
 test("Carbon's LISTOPS names are exported beside BlueList", () =>
@@ -105,4 +122,40 @@ test("a declaration applied after the fact has no initializer, so its list is no
   }
   assert.equal(type.list("ListMemberLeaf")(Later.prototype, "items"), undefined);
   assert.equal(new Later().items._ownerClass, null);
+});
+
+test("a bare list a member holds takes its item type, class name and flags from the row", () =>
+{
+  const list = new ListMemberBare().leaves;
+  const info = {};
+
+  assert.equal(list.Append(new ListMemberLeaf()), true);
+  assert.equal(list.length, 1);
+  list.GetInfo(info);
+  assert.equal(info.iid, ListMemberLeaf);
+  assert.equal(info.clsid, "ListMemberLeaf", "a class item type gives its name");
+  assert.equal(info.listOps, LIST_NOREMOVE);
+});
+
+test("the row's facts replace the constructor's, and an interface item type gives no class name", () =>
+{
+  const list = new ListMemberBare().shapes;
+  const info = {};
+
+  list.GetInfo(info);
+  assert.equal(info.iid, IListMemberShape);
+  assert.equal(info.clsid, null);
+  assert.equal(info.listOps, 0);
+  assert.equal(list.Append(new ListMemberShape()), true);
+});
+
+test("two lists of the same member are the same list type", () =>
+{
+  const source = new ListMemberBare().leaves;
+  const dest = new ListMemberBare().leaves;
+
+  source.Append(new ListMemberLeaf());
+  dest.AssignFrom(source);
+  assert.equal(dest.length, 1);
+  assert.throws(() => new ListMemberBare().shapes.AssignFrom(source), /same configured list type/u);
 });

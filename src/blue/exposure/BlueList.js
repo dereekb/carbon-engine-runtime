@@ -3,7 +3,7 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { BlueClasses } from "./BlueClasses.js";
-import { BeClasses } from "./classes/registry.js";
+import { BeClasses, getRegisteredConstructor } from "./classes/registry.js";
 import { IList } from "./IList.js";
 import { IListNotify } from "./IListNotify.js";
 import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
@@ -40,13 +40,13 @@ export class BlueList extends Array
   /** Carbon's template name; never Function.name. */
   static className = "BlueList";
 
-  /** Element-interface constructor items must expose. Set by the constructor. */
+  /** Element-interface constructor items must expose: the row's item type (_GetRow), or the constructor's. */
   _itemType = null;
 
-  /** Optional native element CLSID, or null. Set by the constructor. */
+  /** Native element CLSID, or null: from the row's item type (_GetRow), or the constructor's. */
   _className = null;
 
-  /** ListInfo listOps flag word; metadata only. Set by the constructor. */
+  /** ListInfo listOps flag word: the row's (_GetRow), or the constructor's. */
   _listOps = 0;
 
   /** The single IListNotify observer, or null (SetNotify). */
@@ -62,16 +62,17 @@ export class BlueList extends Array
   _row = null;
 
   /**
-   * Creates an empty list with an exact element-interface identity.
+   * Creates an empty list. A list a member holds takes its facts from the member's row (_GetRow), so it needs no
+   * arguments; the arguments serve a list no member holds.
    * Adapted: className explicitly supplies the optional native element CLSID;
    * it is not inferred from interface registration. listOps is metadata only.
-   * @param {Function} ItemType Constructor identity required by QueryInterface.
+   * @param {?Function} [ItemType=null] Constructor identity required by QueryInterface.
    * @param {{className?: string|null, listOps?: number}} [options={}] Template facts.
    */
-  constructor(ItemType, { className = null, listOps = 0 } = {})
+  constructor(ItemType = null, { className = null, listOps = 0 } = {})
   {
     super();
-    if (typeof ItemType !== "function" || !ItemType.prototype)
+    if (ItemType !== null && (typeof ItemType !== "function" || !ItemType.prototype))
       throw new TypeError("BlueList requires an element-interface constructor.");
     if (className !== null && (typeof className !== "string" || !className.trim()))
       throw new TypeError("BlueList className must be a non-empty string or null.");
@@ -111,7 +112,9 @@ export class BlueList extends Array
 
   /**
    * Ours: the row of the member that holds this list, found once: its owner class's object rows, unexposed (CJS)
-   * rows included, by the member's key.
+   * rows included, by the member's key. Finding it sets the list's facts, which Carbon's list has from its template
+   * (BlueListUtil.h:455-469): the item type the row names, its class name as `GetClassClsid` gives it (a class its
+   * name, an interface none; BlueListUtil.h:72-81) and the row's `listOps`.
    *
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry} The row.
    */
@@ -120,7 +123,14 @@ export class BlueList extends Array
     if (this._row === null)
     {
       const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
-      this._row = ClassInfo.exposeToBlue(this._ownerClass).GetAllObjectMembers(mask).find(row => row.key === this._memberKey && row.index === -1);
+      const row = ClassInfo.exposeToBlue(this._ownerClass).GetAllObjectMembers(mask).find(entry => entry.key === this._memberKey && entry.index === -1);
+      const ItemType = getRegisteredConstructor(row.edgeType[0]);
+      const info = ClassInfo.findNearest(ItemType);
+
+      this._itemType = ItemType;
+      this._className = info.interface ? null : info.classId;
+      this._listOps = row.listOps;
+      this._row = row;
     }
     return this._row;
   }
@@ -146,6 +156,7 @@ export class BlueList extends Array
    */
   GetInfo(info)
   {
+    BlueList._FromRow(this);
     info.iid = this._itemType;
     info.clsid = this._className;
     info.listOps = this._listOps;
@@ -658,10 +669,11 @@ export class BlueList extends Array
     else BeClasses.graph.desMan.ReleaseChild(list._GetRow(), value);
   }
 
-  /** Admission for Append and Insert: a refused item is logged, so a drop is never silent. */
+  /** Admission for Append and Insert: a refused item is logged, so a drop is never silent. A list with no item type throws. */
   static _Admit(list, value)
   {
     if (BlueList._AcceptsItem(list, value)) return true;
+    if (list._itemType === null) throw new TypeError("BlueList: a list no member holds needs its item type.");
 
     CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "BlueList of %s refused %s",
       ClassInfo.findNearest(list._itemType)?.classId ?? list._itemType.name, ClassInfo.findNearest(value?.constructor)?.classId ?? String(value));
@@ -671,6 +683,7 @@ export class BlueList extends Array
   /** Native QI admission, represented by the exact constructor identity in the exposure table. */
   static _AcceptsItem(list, value)
   {
+    BlueList._FromRow(list);
     return value !== null && typeof value === "object" && BeClasses.QueryThisInterface(value, list._itemType, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null;
   }
 
@@ -705,12 +718,20 @@ export class BlueList extends Array
     return list[index];
   }
 
+  /** Ours: a list a member holds takes its facts from the member's row before they are read. */
+  static _FromRow(list)
+  {
+    if (list._ownerClass !== null) list._GetRow();
+  }
+
   /** C++ fixes these facts in the list's template type; JavaScript stores them on each list. */
   static _SameListType(source, dest)
   {
-    return Array.isArray(dest) && dest.constructor === source.constructor
-      && dest._itemType === source._itemType && dest._className === source._className
-      && dest._listOps === source._listOps;
+    if (!Array.isArray(dest) || dest.constructor !== source.constructor) return false;
+
+    BlueList._FromRow(source);
+    BlueList._FromRow(dest);
+    return dest._itemType === source._itemType && dest._className === source._className && dest._listOps === source._listOps;
   }
 
   /**

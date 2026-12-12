@@ -96,7 +96,7 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
 
 test("explicit template information and one observer are separate from operation enforcement", () =>
 {
-  assert.throws(() => new BlueList(), /element-interface constructor/u);
+  assert.throws(() => new BlueList().Append(MakeItem(0)), /no member holds needs its item type/u, "a bare list no member holds throws at its first admission");
   assert.throws(() => new BlueList(Item, { className: "" }), /className/u);
   assert.throws(() => new BlueList(Item, { listOps: 1.5 }), /listOps/u);
   const list = new BlueList(Item, { className: "ExplicitItemAlias", listOps: IList.LISTOPS.LIST_READONLY });
