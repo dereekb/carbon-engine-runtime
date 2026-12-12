@@ -32,10 +32,10 @@ export class CjsAvatarDataEffectSetup extends ICjsGraphRoot
 
     /** The textures set on the effect by path, each replacing a binding of its name. */
     @type.list("CjsDataPath")
-    textures = new BlueList(CjsDataPath, { className: "CjsDataPath" });
+    textures = new BlueList();
 
     /** The Vector4 parameters set on the effect, each replacing the authored value of its name. */
     @type.list("CjsDataVector4")
-    parameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
+    parameters = new BlueList();
 
 }

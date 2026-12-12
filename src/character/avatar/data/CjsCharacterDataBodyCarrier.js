@@ -27,6 +27,6 @@ export class CjsCharacterDataBodyCarrier extends ICjsGraphRoot
 
     /** The dependant categories whose dependants its metadata names as its own carriers (the torso's sleeves). */
     @type.list("CjsCharacterDataString")
-    dependants = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    dependants = new BlueList();
 
 }

@@ -31,6 +31,6 @@ export class CjsCharacterDataMorphCorrectionMesh extends ICjsGraphRoot
 
     /** The regions in which the mesh is mirrored; empty for a carried mesh. */
     @type.list("CjsCharacterDataMirrorRegion")
-    mirror = new BlueList(CjsCharacterDataMirrorRegion, { className: "CjsCharacterDataMirrorRegion" });
+    mirror = new BlueList();
 
 }

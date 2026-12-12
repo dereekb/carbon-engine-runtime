@@ -37,10 +37,10 @@ export class CjsAvatarData extends IRoot
 
     /** @type {CjsAvatarDataPartType[]} Every part type's rules. */
     @type.list("CjsAvatarDataPartType")
-    partType = new BlueList(CjsAvatarDataPartType, { className: "CjsAvatarDataPartType" });
+    partType = new BlueList();
 
     /** @type {CjsCharacterPart[]} Every item of every part type that is loaded. */
     @type.list("CjsCharacterPart")
-    part = new BlueList(CjsCharacterPart, { className: "CjsCharacterPart" });
+    part = new BlueList();
 
 }

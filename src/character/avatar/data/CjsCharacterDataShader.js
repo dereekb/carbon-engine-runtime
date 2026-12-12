@@ -38,11 +38,11 @@ export class CjsCharacterDataShader extends IRoot
      * Carbon holds `EveSOFDataGenericString` records (EveSOFData.h:2241).
      */
     @type.list("CjsCharacterDataString")
-    parameters = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    parameters = new BlueList();
 
     /** The textures an area starts from, each filling only a slot the area leaves empty. */
     @type.list("CjsDataPath")
-    defaultTextures = new BlueList(CjsDataPath, { className: "CjsDataPath" });
+    defaultTextures = new BlueList();
 
     /**
      * The parameters an area starts from, each set as a Vector4 parameter: a one-component shader constant takes only
@@ -50,10 +50,10 @@ export class CjsCharacterDataShader extends IRoot
      * so a one-component value may also be written [ value, 0, 0, 0 ].
      */
     @type.list("CjsDataVector4")
-    defaultParameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
+    defaultParameters = new BlueList();
 
     /** The rules that set more parameters on some of its areas. */
     @type.list("CjsCharacterDataShaderRule")
-    rules = new BlueList(CjsCharacterDataShaderRule, { className: "CjsCharacterDataShaderRule" });
+    rules = new BlueList();
 
 }

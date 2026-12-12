@@ -174,7 +174,7 @@ export class CjsAvatarPart extends INotify
      * @type {BlueList<CjsDataFloat>}
      */
     @type.list("CjsDataFloat")
-    sculpt = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
+    sculpt = new BlueList();
 
     /**
      * The part folder below the sex's root that a recipe names when no `.type` presets its entry, or empty. Persisted,

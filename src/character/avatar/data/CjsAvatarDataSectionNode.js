@@ -45,7 +45,7 @@ export class CjsAvatarDataSectionNode extends ICjsGraphRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    sexTitles = new BlueList(CjsDataString, { className: "CjsDataString" });
+    sexTitles = new BlueList();
 
     /** The part type whose section the row places (`eyeshadow`); "" for a heading. */
     @type.string
@@ -56,6 +56,6 @@ export class CjsAvatarDataSectionNode extends ICjsGraphRoot
      * @type {CjsAvatarDataSectionNode[]}
      */
     @type.list("CjsAvatarDataSectionNode")
-    contents = new BlueList(CjsAvatarDataSectionNode, { className: "CjsAvatarDataSectionNode" });
+    contents = new BlueList();
 
 }

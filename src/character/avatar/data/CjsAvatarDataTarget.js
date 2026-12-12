@@ -59,6 +59,6 @@ export class CjsAvatarDataTarget extends ICjsGraphRoot
      * @type {CjsAvatarDataOutput[]}
      */
     @type.list("CjsAvatarDataOutput")
-    outputs = new BlueList(CjsAvatarDataOutput, { className: "CjsAvatarDataOutput" });
+    outputs = new BlueList();
 
 }

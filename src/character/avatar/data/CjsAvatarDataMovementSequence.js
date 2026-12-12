@@ -55,6 +55,6 @@ export class CjsAvatarDataMovementSequence extends ICjsGraphRoot
      * @type {import("./CjsAvatarDataMovementStep.js").CjsAvatarDataMovementStep[]}
      */
     @type.list("CjsAvatarDataMovementStep")
-    steps = new BlueList(CjsAvatarDataMovementStep, { className: "CjsAvatarDataMovementStep" });
+    steps = new BlueList();
 
 }

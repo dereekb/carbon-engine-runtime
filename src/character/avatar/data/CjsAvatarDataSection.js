@@ -45,7 +45,7 @@ export class CjsAvatarDataSection extends ICjsGraphRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    sexTitles = new BlueList(CjsDataString, { className: "CjsDataString" });
+    sexTitles = new BlueList();
 
     /** Whether its palette menu offers a neutral, unpainted choice. */
     @type.boolean

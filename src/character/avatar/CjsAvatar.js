@@ -107,7 +107,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {Tr2GStateAnimation[]}
      */
     @type.list("Tr2GStateAnimation")
-    gStateAnimations = new BlueList(Tr2GStateAnimation, { className: "Tr2GStateAnimation" });
+    gStateAnimations = new BlueList();
 
     /**
      * Each named layer whose row names a parameter, with that parameter's object, found once when the layers are set
@@ -140,7 +140,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {import("../../trinity/controllers/ITr2Controller/ITr2Controller.js").ITr2Controller[]}
      */
     @type.list("ITr2Controller")
-    controllers = new BlueList(ITr2Controller);
+    controllers = new BlueList();
 
     /**
      * The place the character stood at its first movement request: x, z and its heading in degrees

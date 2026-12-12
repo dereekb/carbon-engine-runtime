@@ -45,7 +45,7 @@ export class CjsAvatarSculptOverlay
 
     /** @type {Tr2Effect[]} Each region's highlight effect, in the generic's `sculptZoneMaps` order. */
     @type.list("Tr2Effect")
-    transparentEffects = new BlueList(Tr2Effect, { className: "Tr2Effect" });
+    transparentEffects = new BlueList();
 
     /**
      * @type {Map<string, { effect: Tr2Effect, consumer: string }>} Each region's effect and the consumer group whose

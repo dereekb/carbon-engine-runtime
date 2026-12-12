@@ -42,7 +42,7 @@ export class CjsCharacterDataTextureRole extends ICjsGraphRoot
 
     /** The name prefixes it is sourced for (`comp`, `colorize`). */
     @type.list("CjsCharacterDataString")
-    families = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    families = new BlueList();
 
     /** The effect texture parameter the composed map feeds (`DiffuseMap`). */
     @type.string
@@ -50,7 +50,7 @@ export class CjsCharacterDataTextureRole extends ICjsGraphRoot
 
     /** What each of the file's channels holds, by channel `name` (`rgb`, `a`). */
     @type.list("CjsDataString")
-    channels = new BlueList(CjsDataString, { className: "CjsDataString" });
+    channels = new BlueList();
 
     /** The generic's operation (`CjsAvatarDataOperation`) that draws it; empty for an input of another role's. */
     @type.string

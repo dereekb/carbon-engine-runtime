@@ -55,15 +55,15 @@ export class CjsCharacterDataSex extends ICjsGraphRoot
 
     /** The generic head's meshes carrying the composed face maps and sculpt-zone UVs. */
     @type.list("CjsCharacterDataString")
-    headSkinMeshes = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    headSkinMeshes = new BlueList();
 
     /** The generic head's meshes receiving the composed iris material. */
     @type.list("CjsCharacterDataString")
-    headEyeMeshes = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    headEyeMeshes = new BlueList();
 
     /** The generic head's meshes receiving the composed lash material. */
     @type.list("CjsCharacterDataString")
-    headLashMeshes = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    headLashMeshes = new BlueList();
 
     /** The category supplying the generic head's eyelash material. */
     @type.string
@@ -87,11 +87,11 @@ export class CjsCharacterDataSex extends ICjsGraphRoot
 
     /** By foundation texture `name` (`region.Channel`), the folder below the root that supplies it when an archetype ships none. */
     @type.list("CjsDataString")
-    bodyFallbacks = new BlueList(CjsDataString, { className: "CjsDataString" });
+    bodyFallbacks = new BlueList();
 
     /** The morph weights every character of the sex starts from, by morph `name`, under any sculpt. */
     @type.list("CjsDataFloat")
-    defaultMorphs = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
+    defaultMorphs = new BlueList();
 
     /**
      * A workaround (`CjsAvatarDataMgr.GetEyeWetData`): the baked character-select model whose matching area's

@@ -69,6 +69,6 @@ export class CjsAvatarDataBuildStep extends ICjsGraphRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    reads = new BlueList(CjsDataString, { className: "CjsDataString" });
+    reads = new BlueList();
 
 }

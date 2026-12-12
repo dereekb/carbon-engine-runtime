@@ -27,18 +27,18 @@ export class CjsCharacterDataShaderRule extends ICjsGraphRoot
 
     /** The part categories it applies to (`hair`, `topinner`); empty for any. */
     @type.list("CjsCharacterDataString")
-    categories = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    categories = new BlueList();
 
     /** The batches it applies to, by `TriBatchType` name (`TRIBATCHTYPE_DECAL`); empty for any. */
     @type.list("CjsCharacterDataString")
-    batches = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    batches = new BlueList();
 
     /** The atlas regions it applies to (the generic's `textureAtlas`: `body`, `head`, `hair`, `acc`); empty for any. */
     @type.list("CjsCharacterDataString")
-    regions = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    regions = new BlueList();
 
     /** The parameters it sets. */
     @type.list("CjsDataVector4")
-    parameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
+    parameters = new BlueList();
 
 }

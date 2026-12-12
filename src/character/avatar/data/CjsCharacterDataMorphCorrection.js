@@ -41,7 +41,7 @@ export class CjsCharacterDataMorphCorrection extends ICjsGraphRoot
 
     /** The meshes it covers, each by `name`. */
     @type.list("CjsCharacterDataMorphCorrectionMesh")
-    meshes = new BlueList(CjsCharacterDataMorphCorrectionMesh, { className: "CjsCharacterDataMorphCorrectionMesh" });
+    meshes = new BlueList();
 
     /** How far, in metres, a mirror partner may sit from the mirrored position. */
     @type.float32

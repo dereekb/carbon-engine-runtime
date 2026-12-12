@@ -150,7 +150,7 @@ export class CjsAvatarDoll extends IRoot
      *   its effect and its tattoo bake, by output in the generic's order, then the full-colour copies'.
      */
     @type.list("CjsAvatarDollLayer")
-    layers = new BlueList(CjsAvatarDollLayer, { className: "CjsAvatarDollLayer" });
+    layers = new BlueList();
 
     /** @type {Array<{ name: string, reads: string }>} The outputs whose base is another output, and that output. */
     readers = [];

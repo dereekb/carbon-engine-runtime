@@ -22,6 +22,6 @@ export class CjsCharacterDataPartGroup extends ICjsGraphRoot
 
     /** The group's definition members (`topMiddle`, `topOuter`), in order: with no earlier state, the later one stays. */
     @type.list("CjsCharacterDataString")
-    members = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
+    members = new BlueList();
 
 }

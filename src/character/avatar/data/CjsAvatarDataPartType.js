@@ -332,7 +332,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    regions = new BlueList(CjsDataString, { className: "CjsDataString" });
+    regions = new BlueList();
 
     /**
      * The operations its maps of a channel draw with, in place of their texture role's own: one layer per entry of the
@@ -340,7 +340,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    channelOperations = new BlueList(CjsDataString, { className: "CjsDataString" });
+    channelOperations = new BlueList();
 
     /**
      * Whether its layers first clear each channel the generic's `coverageClears` names under its diffuse coverage (the
@@ -385,21 +385,21 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataVector4[]}
      */
     @type.list("CjsDataVector4")
-    bakeVectors = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
+    bakeVectors = new BlueList();
 
     /**
      * The bake effect's float parameters that are not the projection's own, by name.
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    bakeFloats = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
+    bakeFloats = new BlueList();
 
     /**
      * The bake effect's textures that are not the projection's own: the texture path (`value`) by parameter (`name`).
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bakeTextures = new BlueList(CjsDataString, { className: "CjsDataString" });
+    bakeTextures = new BlueList();
 
     /**
      * The bake effect's textures that are the projection's own: the projection's path field (`value`, a
@@ -407,14 +407,14 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bakeDecalTextures = new BlueList(CjsDataString, { className: "CjsDataString" });
+    bakeDecalTextures = new BlueList();
 
     /**
      * How the projection's fields pack into the bake effect's Vector4 parameters (`CjsAvatarSources.getBake`).
      * @type {CjsAvatarDataBakeValue[]}
      */
     @type.list("CjsAvatarDataBakeValue")
-    bakeDecalValues = new BlueList(CjsAvatarDataBakeValue, { className: "CjsAvatarDataBakeValue" });
+    bakeDecalValues = new BlueList();
 
     /**
      * The bake effect's float parameters that are a projection field: the field (`value`, a `CjsProjectedDecal` member)
@@ -422,7 +422,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bakeDecalFloats = new BlueList(CjsDataString, { className: "CjsDataString" });
+    bakeDecalFloats = new BlueList();
 
     /**
      * The consumer group (`CjsAvatarDataBinding.consumer`) a part's built areas join, whose composed maps the binding
@@ -437,7 +437,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsAvatarDataAreaConsumer[]}
      */
     @type.list("CjsAvatarDataAreaConsumer")
-    areaConsumers = new BlueList(CjsAvatarDataAreaConsumer, { className: "CjsAvatarDataAreaConsumer" });
+    areaConsumers = new BlueList();
 
     /**
      * The batch type each built area is drawn in, each area the first row it matches by its effect name and authored
@@ -447,7 +447,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsAvatarDataAreaBatch[]}
      */
     @type.list("CjsAvatarDataAreaBatch")
-    areaBatches = new BlueList(CjsAvatarDataAreaBatch, { className: "CjsAvatarDataAreaBatch" });
+    areaBatches = new BlueList();
 
     /**
      * What the part's chosen palettes do when its option changes (`OptionPalette`); empty for no rule, as `keep`.

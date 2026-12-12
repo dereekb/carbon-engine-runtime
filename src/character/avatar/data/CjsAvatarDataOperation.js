@@ -72,7 +72,7 @@ export class CjsAvatarDataOperation extends ICjsGraphRoot
      * @type {CjsAvatarDataOperationTexture[]}
      */
     @type.list("CjsAvatarDataOperationTexture")
-    textures = new BlueList(CjsAvatarDataOperationTexture, { className: "CjsAvatarDataOperationTexture" });
+    textures = new BlueList();
 
     /**
      * The vector parameters (`name`) that take the cutout (x, y, width, height) of the texture bound to a texture
@@ -80,7 +80,7 @@ export class CjsAvatarDataOperation extends ICjsGraphRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    cutouts = new BlueList(CjsDataString, { className: "CjsDataString" });
+    cutouts = new BlueList();
 
     /**
      * The vector parameters (`name`) that take the bounds (x0, y0, x1, y1) of the cutout of the texture bound to a
@@ -88,7 +88,7 @@ export class CjsAvatarDataOperation extends ICjsGraphRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bounds = new BlueList(CjsDataString, { className: "CjsDataString" });
+    bounds = new BlueList();
 
     /**
      * The encoding flag prefixes (`name`, as `texture` in `texture_L8`) set from the pixel format of the texture bound
@@ -96,14 +96,14 @@ export class CjsAvatarDataOperation extends ICjsGraphRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    encodings = new BlueList(CjsDataString, { className: "CjsDataString" });
+    encodings = new BlueList();
 
     /**
      * The float parameters set as they are.
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    floats = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
+    floats = new BlueList();
 
     /** The vector parameters a layer's colours for areas 1 to 3 write; an area without a colour leaves its unset. */
     @type.string.array()
