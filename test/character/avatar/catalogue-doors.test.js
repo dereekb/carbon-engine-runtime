@@ -15,7 +15,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
-import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, blue } from "../../../npm/dist/blue/index.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
@@ -27,7 +27,6 @@ import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
-const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
 /** The values today's code held as literals (`fixtures/capture/catalogue-doors.mjs`, at runtime cbde4be24). */
 const LITERALS = ReadFixture("catalogue-doors", "old-literals").answer;
@@ -38,6 +37,20 @@ function Catalogue()
     const mgr = new CjsAvatarDataMgr();
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     return mgr;
+}
+
+/**
+ * Today's answers with each modifier's null weight read as 1: today's library left the weight null when the file
+ * states none, and the catalogue gives 1, the weight its rules read for none (`CjsCharacterModifier.weight`).
+ * @param {*} value Today's answer, or a piece of it; changed in place.
+ * @returns {*} The same value.
+ */
+function ModifierWeights(value)
+{
+    if (value === null || typeof value !== "object") return value;
+    if (Object.hasOwn(value, "targetName") && value.weight === null) value.weight = 1;
+    for (const key of Object.keys(value)) ModifierWeights(value[key]);
+    return value;
 }
 
 test("the build order's rows name registered build classes, every part type once with its own class, and generic members", () =>
@@ -130,11 +143,9 @@ test("the literals moved into data equal their old sources", () =>
  */
 async function Content(t)
 {
-    const index = (await (await fetch(base + "/app/resfileindex.txt")).text()).split("\n").filter(line => line.startsWith("res:/graphics/character/"));
-    const cache = new RemoteFileCache();
-    cache.AddFileIndex(index.join("\n"));
+    // The client's index, which clientResources already read.
     const paths = new BluePaths();
-    paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
+    paths.RegisterFileSystem(new BlueResFileSystemRemote(resources.cache));
     const resMan = new BlueResMan({ source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
     const previous = { paths: blue.paths, resMan: blue.resMan };
@@ -155,7 +166,7 @@ test("each catalogue door answers as today's library door, both sexes, on real c
     // Today's answers (`fixtures/capture/catalogue-doors.mjs`, at runtime cbde4be24, from `CjsCharacterLibraryManager`).
     const today = ReadFixture("catalogue-doors", "old-doors");
     if (today.clientBuild !== resources.build) t.diagnostic("today's answers are build " + today.clientBuild + "'s; the content is build " + resources.build + "'s");
-    const old = today.answer;
+    const old = ModifierWeights(today.answer);
     const load = path => blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
     // A model's authored values, read as today's library read them for its area door (`_FetchModelValues`): built
     // without initializing through resMan, its values copied whole (the catalogue's own `GetModelData`).
