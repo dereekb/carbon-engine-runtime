@@ -12,6 +12,8 @@ import { EveMultiEffect } from "../../npm/dist/trinity/eve/effect/multiEffect/Ev
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { EveMeshOverlayEffect } from "../../npm/dist/trinity/eve/overlays/EveMeshOverlayEffect.js";
+import { EveLocatorSets } from "../../npm/dist/trinity/eve/locator/EveLocatorSets.js";
+import { Locator } from "../../npm/dist/trinity/eve/locator/Locator.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
@@ -28,6 +30,21 @@ const SHIP_DNA = "ship:faction:race";
  * point beside the small bay.
  * @returns {EveStation2}
  */
+/**
+ * A locator set as the hull's ownedLocatorSets holds it: one locator at a position.
+ * @param {string} name The set's name.
+ * @param {number[]} position The locator's position.
+ * @returns {EveLocatorSets}
+ */
+function LocatorSet(name, position)
+{
+    const set = new EveLocatorSets(), locator = new Locator();
+    set.name = name;
+    locator.position.set(position);
+    set.locators.Append(locator);
+    return set;
+}
+
 function LayoutHangar()
 {
     const station = new EveStation2();
@@ -41,13 +58,13 @@ function LayoutHangar()
         container.name = placement;
         const hull = new EveChildMesh();
         hull.translation.set(translation);
-        hull.ownedLocatorSets = [ { name: `${size}_dock_camera_transition_points`, locators: [ { position: camera } ] } ];
+        hull.ownedLocatorSets = [ LocatorSet(`${size}_dock_camera_transition_points`, camera) ];
         container.objects.Append(hull);
         layouts.objects.Append(container);
     }
     const hull = new EveChildMesh();
     hull.name = "Hull";
-    hull.ownedLocatorSets = [ { name: "small_dock_exit_points", locators: [ { position: [ 100, 0, 50 ] } ] } ];
+    hull.ownedLocatorSets = [ LocatorSet("small_dock_exit_points", [ 100, 0, 50 ]) ];
     layouts.objects.Append(hull);
     station.effectChildren.Append(layouts);
     return station;
