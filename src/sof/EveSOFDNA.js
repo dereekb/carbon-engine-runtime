@@ -141,6 +141,13 @@ export class EveSOFDNA extends IRoot
   _parseError = null;
 
   /**
+   * Ours: the log line a descriptor Setup failed with (EveSOFDNA.cpp:349-380), as format and arguments, or null. The
+   * layout planner runs twice in a build (resource collection, then assembly), so EveSOF.SetupLayout writes it once.
+   * @type {?Array<string>}
+   */
+  _setupError = null;
+
+  /**
    * Carbon's Setup( dnaString, dataMgr ) (EveSOFDNA.cpp:216): resolves a
    * complete DNA string.
    *
@@ -1747,6 +1754,8 @@ export class EveSOFDNA extends IRoot
   /**
    * Resets and repopulates this nested resolver from a layout descriptor while
    * inheriting the parent's command and bounds context.
+   *
+   * @adapted browser async I/O: the build's resource collection pass runs the layout planner a second time, so a failure's log line is kept in `_setupError` for EveSOF.SetupLayout to write once.
    */
   _setupFromDescriptor(layoutName, descriptor, parent, dataMgr)
   {
@@ -1757,12 +1766,14 @@ export class EveSOFDNA extends IRoot
       return;
     }
 
+    // Carbon logs each failure here (EveSOFDNA.cpp:349-380); it is kept in _setupError for EveSOF.SetupLayout.
     this.hullNames = splitCarbon(String(descriptor.hull ?? ""), ";");
     for (const name of this.hullNames)
     {
       const hull = dataMgr.GetHullData(name);
       if (!hull)
       {
+        this._setupError = ["Couldn't find the requested hull: %s for layout: %s", name, layoutName];
         this._parseError = "unknown-hull";
         return;
       }
@@ -1770,6 +1781,7 @@ export class EveSOFDNA extends IRoot
     }
     if (this.hullDatas.length === 0)
     {
+      this._setupError = ["Couldn't find at least one hull name for layout: %s", layoutName];
       this._parseError = "missing-hull";
       return;
     }
@@ -1777,10 +1789,17 @@ export class EveSOFDNA extends IRoot
     this.factionName = descriptor.faction || parent.factionName;
     this.raceName = descriptor.race || parent.raceName;
     this.factionData = dataMgr.GetFactionData(this.factionName);
-    this.raceData = dataMgr.GetRaceData(this.raceName);
-    if (!this.factionData || !this.raceData)
+    if (!this.factionData)
     {
-      this._parseError = "unknown-faction-or-race";
+      this._setupError = ["Couldn't find the requested faction: %s for layout: %s", this.factionName, layoutName];
+      this._parseError = "unknown-faction";
+      return;
+    }
+    this.raceData = dataMgr.GetRaceData(this.raceName);
+    if (!this.raceData)
+    {
+      this._setupError = ["Couldn't find the requested race: %s for layout: %s", this.raceName, layoutName];
+      this._parseError = "unknown-race";
       return;
     }
 
@@ -1818,7 +1837,6 @@ export class EveSOFDNA extends IRoot
     this.parentBoundingSphere = parent.GetParentBoundingSphere();
     this.parentHullShapeEllipsoid = EveSOFDNA._CopyEllipsoid(parent.GetParentHullShapeEllipsoid());
     this.isSkinned = this.hullDatas[0]?.isSkinned === true;
-    void layoutName;
   }
 
   /**
@@ -1871,6 +1889,7 @@ export class EveSOFDNA extends IRoot
     this.isSkinned = false;
     this._commands.clear();
     this._parseError = null;
+    this._setupError = null;
   }
 
 }

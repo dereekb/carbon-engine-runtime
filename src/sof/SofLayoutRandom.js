@@ -275,8 +275,10 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, man
   if (placement.isInstanced) extensionDna.DisableAnimation();
   if (!extensionDna.IsValid())
   {
-    // EveSOF.SetupLayout logs it with this DNA (EveSOF.cpp:3896-3900).
-    skip(context, layoutPlan, path, placement, "invalid-extension-dna").dna = extensionDna.GetDnaString();
+    // EveSOF.SetupLayout logs the setup's failure, then this DNA (EveSOFDNA.cpp:349-380, EveSOF.cpp:3896-3900).
+    const skipped = skip(context, layoutPlan, path, placement, "invalid-extension-dna");
+    skipped.setupError = extensionDna._setupError;
+    skipped.dna = extensionDna.GetDnaString();
     return;
   }
   if (locators.length === 0)

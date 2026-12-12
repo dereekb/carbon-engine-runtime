@@ -132,3 +132,35 @@ test("a layout placement whose extension DNA is invalid is logged and skipped", 
   const layouts = values.effectChildren.find(child => child.name === "layouts");
   assert.deepEqual(layouts.objects.map(object => object.mesh.geometryResPath), ["res:/before.gr2", "res:/after.gr2"]);
 });
+
+test("a layout part's missing hull, faction or race logs the setup's error, then the placement's, once per build", async () =>
+{
+  const { sof, records } = (await fixture({ indexed: true }));
+  const placement = (name, descriptor) => ({ name, locatorSetName: "spots", descriptor, isInstanced: false, isShared: false });
+  records.set(base + "/layouts/hangar.black", { name: "hangar", seed: 1, placements: [
+    placement("unknown hull", { hull: "missing" }),
+    placement("no hull", { hull: "" }),
+    placement("unknown faction", { hull: "before", faction: "nofaction" }),
+    placement("unknown race", { hull: "before", race: "norace" }),
+    placement("placed", { hull: "after" })
+  ] });
+  const errors = [];
+  const echo = (channel, type, userData, message) => errors.push(message);
+  RegisterLogEcho(echo, LogType.LOGTYPE_ERR);
+  let values;
+  try
+  {
+    values = await sof.BuildValuesFromDNA(dna);
+  }
+  finally { UnregisterLogEcho(echo); }
+  // EveSOFDNA.cpp:349-380, then EveSOF.cpp:3896-3900; setup returns before it composes the DNA string, so it is empty.
+  const invalid = "Creating layout placement failed because extentionDNA is invalid (probably missing assets): ";
+  assert.deepEqual(errors, [
+    "Couldn't find the requested hull: missing for layout: hangar", invalid,
+    "Couldn't find at least one hull name for layout: hangar", invalid,
+    "Couldn't find the requested faction: nofaction for layout: hangar", invalid,
+    "Couldn't find the requested race: norace for layout: hangar", invalid
+  ]);
+  const layouts = values.effectChildren.find(child => child.name === "layouts");
+  assert.deepEqual(layouts.objects.map(object => object.mesh.geometryResPath), ["res:/after.gr2"]);
+});
