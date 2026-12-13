@@ -49,7 +49,6 @@
   "trinity/trinity/Eve/Turret/EveTurretSet.h#EveTurretSetPSData": "No exact live class declaration for struct EveTurretSetPSData (trinity/trinity/Eve/Turret/EveTurretSet.h:62); review missing port or explicit JS equivalent.",
   "trinity/trinity/Eve/Turret/EveTurretSet.h#EveTurretSetVSData": "No exact live class declaration for struct EveTurretSetVSData (trinity/trinity/Eve/Turret/EveTurretSet.h:46); review missing port or explicit JS equivalent.",
   "trinity/trinity/ITr2Renderable.h#ITr2RenderableEntry": "No exact live class declaration for struct ITr2RenderableEntry (trinity/trinity/ITr2Renderable.h:60); review missing port or explicit JS equivalent.",
-  "trinity/trinity/Include/Tr2Curve.h#Tr2Curve": "No exact live class declaration for class Tr2Curve (trinity/trinity/Include/Tr2Curve.h:113); review missing port or explicit JS equivalent.",
   "trinity/trinity/PriorityBlend.h#PriorityBlend::Attribute": "No exact live class declaration for struct PriorityBlend::Attribute (trinity/trinity/PriorityBlend.h:12); review missing port or explicit JS equivalent.",
   "trinity/trinity/PriorityBlend.h#PriorityBlend::AttributesDebugObserver": "No exact live class declaration for class PriorityBlend::AttributesDebugObserver (trinity/trinity/PriorityBlend.h:189); review missing port or explicit JS equivalent.",
   "trinity/trinity/PriorityBlend.h#PriorityBlend::DefaultAccumulator": "No exact live class declaration for struct PriorityBlend::DefaultAccumulator (trinity/trinity/PriorityBlend.h:171); review missing port or explicit JS equivalent.",
