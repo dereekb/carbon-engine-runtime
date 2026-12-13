@@ -4,7 +4,6 @@ import { test } from "node:test";
 import { CjsByteReader } from "../../../../npm/dist/resource/format/CjsByteReader.js";
 import { CjsReader } from "../../../../npm/dist/resource/format/CjsReader.js";
 import { CjsCarbonEffectReader } from "../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
-import { HlslReader } from "../../../../src/resource/formats/hlsl/core/HlslReader.js";
 import { DxbcReader } from "../../../../npm/dist/resource/formats/dxbc/core/DxbcReader.js";
 import { DxbcReadError } from "../../../../npm/dist/resource/formats/dxbc/core/DxbcReadError.js";
 import { YamlReader } from "../../../../npm/dist/blue/formats/yaml/YamlReader.js";
@@ -23,8 +22,9 @@ test("byte-cursor readers share one little-endian implementation", () =>
 {
     // Both backend chunk readers are gone. WebgpuReader went with the WebGPU
     // chunk package and WebglReader with the WebGL one; both backends read
-    // through CjsCarbonEffectReader now, which this list covers.
-    for (const Reader of [ HlslReader, DxbcReader, CjsCarbonEffectReader ])
+    // through CjsCarbonEffectReader now, which this list covers. HlslReader, which the build does not emit, is
+    // covered from source by hlsl/binary-reader.test.js.
+    for (const Reader of [ DxbcReader, CjsCarbonEffectReader ])
     {
         assert.equal(Reader.prototype instanceof CjsByteReader, true);
         assert.equal(Reader.prototype instanceof CjsReader, true);
@@ -35,7 +35,6 @@ test("byte-cursor readers share one little-endian implementation", () =>
 
     // Each format keeps its own error identity while sharing the cursor.
     const bytes = new Uint8Array(2);
-    assert.throws(() => new HlslReader(bytes).ReadUint32(), /Unexpected end of effect data/);
     assert.throws(
         () => new CjsCarbonEffectReader(bytes).ReadUint32(),
         /Unexpected end of Carbon effect data/u
