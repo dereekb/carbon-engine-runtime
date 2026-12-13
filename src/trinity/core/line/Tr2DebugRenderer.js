@@ -56,6 +56,29 @@ const SPEAKER_BASE = vec3.create();
 const SPEAKER_OFFSET = vec3.create();
 const TEXT_SCREEN_POS = vec3.create();
 
+// Per-call scratch, one set per method so that no method overwrites what a caller still holds: the sphere's
+// four unit points, their placed positions and normals; the extrusion's four placed points and normals; the
+// speaker arc's two alternating points; and the matrices and points of the line-based shapes. Every draw
+// copies the points it is given into its vertices.
+const SPHERE_CENTER = vec3.create();
+const SPHERE_COORDS = [ vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
+const SPHERE_PLACED = [ vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
+const SPHERE_NORMALS = [ vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
+const EXTRUSION_PLACED = [ vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
+const EXTRUSION_NORMALS = [ vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
+const SPEAKER_ARC = [ vec3.create(), vec3.create() ];
+const BOX_CORNERS = [ vec3.create(), vec3.create(), vec3.create(), vec3.create(), vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
+const CYLINDER_CAPS_TRANSFORM = mat4.create();
+const CONE_TRANSFORM = mat4.create();
+const CAPSULE_TRANSFORM = mat4.create();
+const ARROW_TRANSFORM = mat4.create();
+const ARROW_SHAFT_END = vec3.create();
+const DOUBLE_ARROW_TRANSFORM = mat4.create();
+const DOUBLE_ARROW_LINE_START = vec3.create();
+const DOUBLE_ARROW_LINE_END = vec3.create();
+const SPHERE_ARROW_TRANSFORM = mat4.create();
+const AXIS_ORIGIN = vec3.create();
+
 /** The axis colours DrawAxis passes (cpp:662-664). */
 const AXIS_X_COLOR = colorMath.fromValues(1, 0, 0, 1);
 const AXIS_Y_COLOR = colorMath.fromValues(0, 1, 0, 1);
@@ -146,6 +169,48 @@ function LineNormal(p0, p1)
  * @param {mat4} m
  * @returns {vec3} out
  */
+/**
+ * DrawSphere__TransformCenterRadius' unit point at (alpha, betta).
+ *
+ * @param {vec3} out Receives the point.
+ * @param {number} alpha Angle from the top.
+ * @param {number} betta Angle around the axis.
+ * @returns {vec3} out.
+ */
+function SphereCoords(out, alpha, betta)
+{
+  const ca = Math.cos(alpha - Math.PI / 2);
+  return vec3.set(out, Math.sin(betta) * ca, Math.sin(alpha - Math.PI / 2), Math.cos(betta) * ca);
+}
+
+/**
+ * A unit sphere point scaled about the centre and transformed.
+ *
+ * @param {vec3} out Receives the position.
+ * @param {vec3} p The unit point.
+ * @param {vec3} center The centre.
+ * @param {number} radius The radius.
+ * @param {mat4} transform The transform.
+ * @returns {vec3} out.
+ */
+function SpherePlace(out, p, center, radius, transform)
+{
+  return vec3.transformMat4(out, vec3.scaleAndAdd(out, center, p, radius), transform);
+}
+
+/**
+ * DrawExtrusionShape's profile point `e` swept to angle alpha.
+ *
+ * @param {vec3} out Receives the point.
+ * @param {number} alpha The sweep angle.
+ * @param {number[]} e The profile point (height, distance from the axis).
+ * @returns {vec3} out.
+ */
+function ExtrusionCoords(out, alpha, e)
+{
+  return vec3.set(out, Math.sin(alpha) * e[1], e[0], Math.cos(alpha) * e[1]);
+}
+
 function TransformNormal(out, v, m)
 {
   const x = v[0], y = v[1], z = v[2];
@@ -501,15 +566,15 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   DrawBox__Transform(owner, transform, min, max, effect, color)
   {
-    const corner = (x, y, z) => vec3.transformMat4(vec3.create(), vec3.set(BOX_CORNER, x, y, z), transform);
-    const v000 = corner(min[0], min[1], min[2]);
-    const v100 = corner(max[0], min[1], min[2]);
-    const v010 = corner(min[0], max[1], min[2]);
-    const v110 = corner(max[0], max[1], min[2]);
-    const v001 = corner(min[0], min[1], max[2]);
-    const v101 = corner(max[0], min[1], max[2]);
-    const v011 = corner(min[0], max[1], max[2]);
-    const v111 = corner(max[0], max[1], max[2]);
+    const [ v000, v100, v010, v110, v001, v101, v011, v111 ] = BOX_CORNERS;
+    vec3.transformMat4(v000, vec3.set(v000, min[0], min[1], min[2]), transform);
+    vec3.transformMat4(v100, vec3.set(v100, max[0], min[1], min[2]), transform);
+    vec3.transformMat4(v010, vec3.set(v010, min[0], max[1], min[2]), transform);
+    vec3.transformMat4(v110, vec3.set(v110, max[0], max[1], min[2]), transform);
+    vec3.transformMat4(v001, vec3.set(v001, min[0], min[1], max[2]), transform);
+    vec3.transformMat4(v101, vec3.set(v101, max[0], min[1], max[2]), transform);
+    vec3.transformMat4(v011, vec3.set(v011, min[0], max[1], max[2]), transform);
+    vec3.transformMat4(v111, vec3.set(v111, max[0], max[1], max[2]), transform);
 
     if (effect === ITr2DebugRenderer2.Effect.Wireframe)
     {
@@ -577,7 +642,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   DrawSphere__Sphere(owner, sphere, segments, effect, color)
   {
-    this.DrawSphere__TransformCenterRadius(owner, IDENTITY, vec3.fromValues(sphere[0], sphere[1], sphere[2]), sphere[3], segments, effect, color);
+    this.DrawSphere__TransformCenterRadius(owner, IDENTITY, vec3.set(SPHERE_CENTER, sphere[0], sphere[1], sphere[2]), sphere[3], segments, effect, color);
   }
 
   /**
@@ -653,13 +718,9 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
       segments = 4;
     }
 
-    const Coords = (alpha, betta) =>
-    {
-      const ca = Math.cos(alpha - Math.PI / 2);
-      return vec3.fromValues(Math.sin(betta) * ca, Math.sin(alpha - Math.PI / 2), Math.cos(betta) * ca);
-    };
-    const place = p => vec3.transformMat4(vec3.create(), vec3.scaleAndAdd(vec3.create(), center, p, radius), transform);
-    const normal = p => TransformNormal(vec3.create(), p, transform);
+    const [ p00, p10, p01, p11 ] = SPHERE_COORDS;
+    const [ w00, w10, w01, w11 ] = SPHERE_PLACED;
+    const [ n00, n10, n01, n11 ] = SPHERE_NORMALS;
 
     // Carbon's segments / 2 is unsigned integer division.
     const rings = Math.floor(segments / 2);
@@ -672,24 +733,32 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
         const betta0 = i / segments * 2 * Math.PI;
         const betta1 = (i + 1) / segments * 2 * Math.PI;
 
-        const p00 = Coords(alpha0, betta0);
-        const p10 = Coords(alpha0, betta1);
-        const p01 = Coords(alpha1, betta0);
-        const p11 = Coords(alpha1, betta1);
+        SphereCoords(p00, alpha0, betta0);
+        SphereCoords(p10, alpha0, betta1);
+        SphereCoords(p01, alpha1, betta0);
+        SphereCoords(p11, alpha1, betta1);
+        SpherePlace(w00, p00, center, radius, transform);
+        SpherePlace(w10, p10, center, radius, transform);
+        SpherePlace(w01, p01, center, radius, transform);
+        SpherePlace(w11, p11, center, radius, transform);
 
         switch (effect)
         {
           case ITr2DebugRenderer2.Effect.Wireframe:
-            this.DrawLine(owner, place(p00), place(p01), color);
-            this.DrawLine(owner, place(p00), place(p10), color);
+            this.DrawLine(owner, w00, w01, color);
+            this.DrawLine(owner, w00, w10, color);
             break;
           case ITr2DebugRenderer2.Effect.Solid:
-            this.DrawTriangle__FaceNormal(owner, place(p00), place(p10), place(p01), ZERO, color);
-            this.DrawTriangle__FaceNormal(owner, place(p10), place(p11), place(p01), ZERO, color);
+            this.DrawTriangle__FaceNormal(owner, w00, w10, w01, ZERO, color);
+            this.DrawTriangle__FaceNormal(owner, w10, w11, w01, ZERO, color);
             break;
           default:
-            this.DrawTriangle__VertexNormals(owner, place(p00), normal(p00), place(p10), normal(p10), place(p01), normal(p01), color);
-            this.DrawTriangle__VertexNormals(owner, place(p10), normal(p10), place(p11), normal(p11), place(p01), normal(p01), color);
+            TransformNormal(n00, p00, transform);
+            TransformNormal(n10, p10, transform);
+            TransformNormal(n01, p01, transform);
+            TransformNormal(n11, p11, transform);
+            this.DrawTriangle__VertexNormals(owner, w00, n00, w10, n10, w01, n01, color);
+            this.DrawTriangle__VertexNormals(owner, w10, n10, w11, n11, w01, n01, color);
         }
       }
     }
@@ -751,7 +820,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
   DrawCylinder__TransformCaps(owner, transform, cap0, cap1, radius, segments, effect, color)
   {
     // Carbon (row-vector): LineTransform( cap0, cap1 ) * transform.
-    const t = mat4.multiply(mat4.create(), transform, LineTransform(LINE_TRANSFORM, cap0, cap1));
+    const t = mat4.multiply(CYLINDER_CAPS_TRANSFORM, transform, LineTransform(LINE_TRANSFORM, cap0, cap1));
     this.DrawCylinder__TransformHeight(owner, t, radius, vec3.distance(cap1, cap0), segments, effect, color);
   }
 
@@ -791,7 +860,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   DrawCone__BaseFocal(owner, base, focal, radius, segments, effect, color)
   {
-    const transform = LineTransform(mat4.create(), base, focal);
+    const transform = LineTransform(CONE_TRANSFORM, base, focal);
     this.DrawCone__TransformRadius(owner, transform, radius, vec3.distance(focal, base), segments, effect, color);
   }
 
@@ -900,7 +969,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   DrawCapsule__Caps(owner, cap0, cap1, radius, segments, effect, color)
   {
-    const transform = LineTransform(mat4.create(), cap0, cap1);
+    const transform = LineTransform(CAPSULE_TRANSFORM, cap0, cap1);
     this.DrawCapsule__TransformHeight(owner, transform, radius, vec3.distance(cap1, cap0), segments, effect, color);
   }
 
@@ -922,7 +991,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   DrawArrow(owner, start, end, radius, pointerLength, segments, effect, color)
   {
-    const transform = LineTransform(mat4.create(), start, end);
+    const transform = LineTransform(ARROW_TRANSFORM, start, end);
     const length = vec3.distance(start, end);
 
     if (radius <= 0)
@@ -939,7 +1008,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
       this.DrawExtrusionShape(owner, transform, vertices, normals, vertices.length, segments, effect, color);
 
       // start + transform.GetY() * length * ( 1 - pointerLength ).
-      const shaftEnd = vec3.fromValues(transform[4], transform[5], transform[6]);
+      const shaftEnd = vec3.set(ARROW_SHAFT_END, transform[4], transform[5], transform[6]);
       vec3.scaleAndAdd(shaftEnd, start, shaftEnd, length * (1 - pointerLength));
       this.DrawLine(owner, start, shaftEnd, color);
       return;
@@ -979,7 +1048,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   DrawDoubleArrow(owner, start, end, radius, pointerLength, segments, effect, color)
   {
-    const transform = LineTransform(mat4.create(), start, end);
+    const transform = LineTransform(DOUBLE_ARROW_TRANSFORM, start, end);
     const length = vec3.distance(start, end);
 
     if (radius <= 0)
@@ -1006,8 +1075,8 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
 
       // start + Y * length * pointerLength to start + Y * length * ( 1 - pointerLength ).
       vec3.set(DELTA, transform[4], transform[5], transform[6]);
-      const lineStart = vec3.scaleAndAdd(vec3.create(), start, DELTA, length * pointerLength);
-      const lineEnd = vec3.scaleAndAdd(vec3.create(), start, DELTA, length * (1 - pointerLength));
+      const lineStart = vec3.scaleAndAdd(DOUBLE_ARROW_LINE_START, start, DELTA, length * pointerLength);
+      const lineEnd = vec3.scaleAndAdd(DOUBLE_ARROW_LINE_END, start, DELTA, length * (1 - pointerLength));
       this.DrawLine(owner, lineStart, lineEnd, color);
       return;
     }
@@ -1053,7 +1122,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
       segments = 3;
     }
 
-    const transform = LineTransform(mat4.create(),
+    const transform = LineTransform(SPHERE_ARROW_TRANSFORM,
       vec3.subtract(LINE_START, center, direction),
       vec3.add(LINE_END, center, direction));
 
@@ -1112,7 +1181,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   DrawAxis(owner, transform, effect)
   {
-    const origin = vec3.fromValues(transform[12], transform[13], transform[14]);
+    const origin = vec3.set(AXIS_ORIGIN, transform[12], transform[13], transform[14]);
 
     for (const [ row, axisColor ] of [ [ 0, AXIS_X_COLOR ], [ 4, AXIS_Y_COLOR ], [ 8, AXIS_Z_COLOR ] ])
     {
@@ -1144,9 +1213,8 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
       segments = 3;
     }
 
-    const Coords = (alpha, e) => vec3.fromValues(Math.sin(alpha) * e[1], e[0], Math.cos(alpha) * e[1]);
-    const place = (alpha, e) => vec3.transformMat4(vec3.create(), Coords(alpha, e), transform);
-    const normal = (alpha, e) => TransformNormal(vec3.create(), Coords(alpha, e), transform);
+    const [ p00, p10, p01, p11 ] = EXTRUSION_PLACED;
+    const [ n00, n10, n01, n11 ] = EXTRUSION_NORMALS;
 
     for (let j = 0; j + 1 < vertexCount; ++j)
     {
@@ -1157,10 +1225,10 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
         const alpha0 = i / segments * 2 * Math.PI;
         const alpha1 = (i + 1) / segments * 2 * Math.PI;
 
-        const p00 = place(alpha0, e0);
-        const p10 = place(alpha1, e0);
-        const p01 = place(alpha0, e1);
-        const p11 = place(alpha1, e1);
+        vec3.transformMat4(p00, ExtrusionCoords(p00, alpha0, e0), transform);
+        vec3.transformMat4(p10, ExtrusionCoords(p10, alpha1, e0), transform);
+        vec3.transformMat4(p01, ExtrusionCoords(p01, alpha0, e1), transform);
+        vec3.transformMat4(p11, ExtrusionCoords(p11, alpha1, e1), transform);
 
         switch (effect)
         {
@@ -1178,10 +1246,10 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
             const n0 = normals[j * 2];
             const n1 = normals[j * 2 + 1];
 
-            const n00 = normal(alpha0, n0);
-            const n10 = normal(alpha1, n0);
-            const n01 = normal(alpha0, n1);
-            const n11 = normal(alpha1, n1);
+            TransformNormal(n00, ExtrusionCoords(n00, alpha0, n0), transform);
+            TransformNormal(n10, ExtrusionCoords(n10, alpha1, n0), transform);
+            TransformNormal(n01, ExtrusionCoords(n01, alpha0, n1), transform);
+            TransformNormal(n11, ExtrusionCoords(n11, alpha1, n1), transform);
 
             this.DrawTriangle__VertexNormals(owner, p00, n00, p10, n10, p01, n01, color);
             this.DrawTriangle__VertexNormals(owner, p10, n10, p11, n11, p01, n01, color);
@@ -1240,20 +1308,16 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
     for (let wave = 0; wave < 3; ++wave)
     {
       const waveRadius = waveOffset + wave * waveSpacing;
-      const arcPoints = [];
       const arcCount = waveSegments + 1;
 
+      // Each arc point is drawn to the one before it, so two points alternate.
       for (let i = 0; i < arcCount; ++i)
       {
         const angle = -halfArcAngle + i * arcStep;
         vec3.set(SPEAKER_OFFSET, 0, Math.cos(angle) * waveRadius, Math.sin(angle) * waveRadius);
         const transformedOffset = TransformNormal(SPEAKER_OFFSET, SPEAKER_OFFSET, transform);
-        arcPoints.push(vec3.add(vec3.create(), transformedWaveBase, transformedOffset));
-      }
-
-      for (let i = 0; i < waveSegments; ++i)
-      {
-        this.DrawLine(owner, arcPoints[i], arcPoints[i + 1], color);
+        const point = vec3.add(SPEAKER_ARC[i & 1], transformedWaveBase, transformedOffset);
+        if (i > 0) this.DrawLine(owner, SPEAKER_ARC[(i - 1) & 1], point, color);
       }
     }
   }
@@ -1444,7 +1508,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
   GetColorForOption(option)
   {
     const found = this._optionColors.get(option);
-    return found === undefined ? null : vec4.clone(found);
+    return found === undefined ? null : vec4.clone(found); // alloc: the caller's copy, where Carbon writes the caller's out-parameter
   }
 
   /**
@@ -1456,7 +1520,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    */
   SetColorForOption(option, color)
   {
-    this._optionColors.set(option, vec4.clone(color));
+    this._optionColors.set(option, vec4.clone(color)); // alloc: the map's own copy of the colour
   }
 
   /**
