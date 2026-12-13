@@ -119,36 +119,47 @@ export class Tr2VolumetricsRenderer extends IRoot
   @type.float32
   gameBackClip = 1e6;
 
+  /** m_froxelFogSettings.backgroundVisibility.value [READ] */
   @type.float32
   backgroundVisibility = 0;
 
+  /** m_froxelFogSettings.thickness.value [READ] */
   @type.float32
   thickness = 0;
 
+  /** m_froxelFogSettings.environmentDirectionality.value [READ] */
   @type.float32
   environmentDirectionality = 0;
 
+  /** m_froxelFogSettings.lightDirectionality.value [READ] */
   @type.float32
   lightDirectionality = 0;
 
+  /** m_froxelFogSettings.godRayNoiseAnimationSpeed.value [READ] */
   @type.float32
   godRayNoiseAnimationSpeed = 0;
 
+  /** m_froxelFogSettings.fogNoiseMovementSpeed.value [READ] */
   @type.vec3
   fogNoiseMovementSpeed = vec3.create();
 
+  /** m_froxelFogSettings.fogColor.value [READ] */
   @type.color
   fogColor = vec4.create();
 
+  /** m_froxelFogSettings.godRayNoiseFrequency.value [READ] */
   @type.float32
   godRayNoiseFrequency = 0;
 
+  /** m_froxelFogSettings.fogNoiseFrequency.value [READ] */
   @type.float32
   fogNoiseFrequency = 0;
 
+  /** m_froxelFogSettings.godRayNoiseIntensity.value [READ] */
   @type.float32
   godRayNoiseIntensity = 0;
 
+  /** m_froxelFogSettings.fogNoiseIntensity.value [READ] */
   @type.float32
   fogNoiseIntensity = 0;
 
@@ -156,6 +167,7 @@ export class Tr2VolumetricsRenderer extends IRoot
   @type.float64
   logBlendingSmoothness = 4;
 
+  /** m_froxelFogSettings.environmentIntensity.value [READ] */
   @type.float32
   environmentIntensity = 0;
 
@@ -250,6 +262,7 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @carbon
    */
   _fogConstantBuffer = new Tr2ConstantBufferAL();
+  /** The FogPerObjectData record _fogConstantBuffer's bytes are filled from. */
   _fogPerObjectData = RawData.create("FogPerObjectData");
 
   /**

@@ -151,6 +151,7 @@ export class Tr2ShadowMap extends INotify
   @type.object.ref("Tr2Denoiser")
   denoiser = new Tr2Denoiser();
 
+  /** m_shadowEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   cascadeEffect = createShadowEffect();
 
@@ -164,51 +165,67 @@ export class Tr2ShadowMap extends INotify
   @type.boolean
   debugColorSplit = false;
 
+  /** m_splitValues[15] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr15 = STATIC_SPLITS[15];
 
+  /** m_splitValues[8] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr8 = STATIC_SPLITS[8];
 
+  /** m_splitValues[6] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr6 = STATIC_SPLITS[6];
 
+  /** m_splitValues[5] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr5 = STATIC_SPLITS[5];
 
+  /** m_splitValues[14] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr14 = STATIC_SPLITS[14];
 
+  /** m_splitValues[10] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr10 = STATIC_SPLITS[10];
 
+  /** m_splitValues[13] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr13 = STATIC_SPLITS[13];
 
+  /** m_splitValues[4] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr4 = STATIC_SPLITS[4];
 
+  /** m_splitValues[3] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr3 = STATIC_SPLITS[3];
 
+  /** m_splitValues[7] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr7 = STATIC_SPLITS[7];
 
+  /** m_splitValues[1] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr1 = STATIC_SPLITS[1];
 
+  /** m_splitValues[9] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr9 = STATIC_SPLITS[9];
 
+  /** m_splitValues[0] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr0 = STATIC_SPLITS[0];
 
+  /** m_splitValues[11] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr11 = STATIC_SPLITS[11];
 
+  /** m_splitValues[12] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr12 = STATIC_SPLITS[12];
 
+  /** m_splitValues[2] (float, zFar) [READWRITE] */
   @type.float32
   SplitNr2 = STATIC_SPLITS[2];
 
@@ -250,6 +267,7 @@ export class Tr2ShadowMap extends INotify
   /** @carbon */
   _lastFarClip = 0;
 
+  /** One ShadowMap::SplitSetup (h:44) per split, reused where Carbon returns one from SetupShadowSplit. */
   _splitSetups = Array.from({ length: SHADOW_FRUSTUM_COUNT }, () => createSplitSetup());
 
   /**

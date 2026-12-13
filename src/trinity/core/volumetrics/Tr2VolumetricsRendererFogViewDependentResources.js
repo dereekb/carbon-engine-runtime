@@ -17,13 +17,21 @@ const FOG_PATH = "res:/Graphics/Effect/Managed/Space/SpecialFX/Volumetric/Fog/";
  */
 export class Tr2VolumetricsRendererFogViewDependentResources
 {
+  /** useTemporalFroxels (bool) */
   useTemporalFroxels = false;
+  /** currentTemporalFroxels (bool) */
   currentTemporalFroxels = false;
+  /** froxelJitter (Vector3) */
   froxelJitter = vec3.create();
+  /** calculateFroxels (Tr2EffectPtr) */
   calculateFroxels = new Tr2Effect();
+  /** rtCalculateFroxels (Tr2EffectPtr) */
   rtCalculateFroxels = new Tr2Effect();
+  /** filterFroxels (Tr2EffectPtr) */
   filterFroxels = new Tr2Effect();
+  /** raymarchFroxels (Tr2EffectPtr) */
   raymarchFroxels = new Tr2Effect();
+  /** applyFroxels (Tr2EffectPtr) */
   applyFroxels = new Tr2Effect();
 
   /**

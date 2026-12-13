@@ -152,40 +152,33 @@ const toHalf = num.toHalfFloatCarbon;
 })
 export class Tr2LightManager extends Tr2DeviceResource
 {
-  // Carbon m_lightData after the TLS flatten: the frame's accepted records,
-  // plain-object copies (every producer reuses a static scratch record, so
-  // AddLight copies by value exactly as std::vector::push_back does).
+  /** m_lightData after the TLS flatten: the frame's accepted records, copied by value as std::vector::push_back does. @carbon */
   @type.array({ kind: "rawStruct", className: "Tr2LightManager::PerLightData" })
   _records = [];
 
-  // Carbon m_volumetricLights / m_shadowCastingLights: indices into _records.
+  /** m_volumetricLights: indices into _records. @carbon */
   @type.uint32.array()
   _volumetricLights = [];
 
+  /** m_shadowCastingLights: indices into _records. @carbon */
   @type.uint32.array()
   _shadowCastingLights = [];
 
-  // Carbon m_frustum, by reference (SetFrustum copies by value in C++; the
-  // stamped frame frustum is not mutated during the gather, so a reference
-  // carries the same guarantee here).
+  /** m_frustum, held by reference where SetFrustum copies; the frame frustum does not change during the gather. @carbon */
   _frustum = null;
 
-  // Carbon m_adjustedCutoff (cpp:249-252).
   /** m_adjustedCutoff (float) @carbon */
   @type.float32
   _adjustedCutoff = CUTOFF_PIXEL_SIZE;
 
-  // Carbon m_currentSpaceSceneShadowQuality (h:197).
   /** m_currentSpaceSceneShadowQuality (ShadowQuality) @carbon */
   @type.int32
   _currentSpaceSceneShadowQuality = ShadowQuality.SHADOW_DISABLED;
 
-  // Carbon nextFrameShadowQuality (h:196) - a bitmask collecting every
-  // scene's requested quality during the current frame.
+  /** nextFrameShadowQuality (h:196): a bitmask of every scene's requested quality this frame. @carbon */
   @type.uint32
   _nextFrameShadowQuality = 0;
 
-  // Carbon m_currentFrameCounter (h:198; ctor sets -1, cpp:164).
   /** m_currentFrameCounter (uint64_t) @carbon */
   _currentFrameCounter = -1;
 
@@ -202,22 +195,22 @@ export class Tr2LightManager extends Tr2DeviceResource
   @type.enum("trinity.ReflectionQuality")
   _reflectionQuality = ReflectionQuality.OFF;
 
-  // Carbon's anonymous m_ShadowMap block (h:200-205): the atlas settings,
-  // the guillotine node tree, and the quality the atlas was last sized for.
+  /** m_ShadowMap (h:200-205): the atlas settings, the guillotine node tree, and the quality the atlas was last sized for. @carbon */
   _shadowMap = {
     atlasSettings: calculateShadowMapAtlasSettings(ShadowQuality.SHADOW_DISABLED),
     atlasNodes: [],
     qualityUsedByAtlas: ShadowQuality.SHADOW_DISABLED
   };
 
-  // The packed PerLightData buffer (contract: 48 bytes / 3 RGBA32 texels per
-  // light), built by ResolveLightData, uploaded by the AL.
+  /** The packed PerLightData buffer, 48 bytes (3 RGBA32 texels) a light, built by ResolveLightData and uploaded by the AL. */
   @type.float32Array
   _packed = new Float32Array(LIGHT_BUFFER_SIZE * FLOATS_PER_LIGHT);
 
+  /** A Uint32Array view over _packed. */
   @type.uint32Array
   _packedBits = new Uint32Array(this._packed.buffer);
 
+  /** The number of lights packed into _packed. */
   _packedCount = 0;
 
   /** @adapted Temporary non-compute list producer; see _UpdateCpuLightLists. */
@@ -225,12 +218,16 @@ export class Tr2LightManager extends Tr2DeviceResource
 
   /** The flags the CPU lists were built with, one per light. */
   _cpuListFlags = new Uint16Array(0);
+  /** The CPU light-list grid width, in tiles. */
   _cpuListWidth = 0;
+  /** The CPU light-list grid height, in tiles. */
   _cpuListHeight = 0;
+  /** Whether the CPU lists must be rebuilt. */
   _cpuListDirty = true;
 
   /** The view and projection the CPU lists were built with; a change rebuilds them. */
   _cpuListView = new Float32Array(16);
+  /** See _cpuListView. */
   _cpuListProjection = new Float32Array(16);
 
   /** Each light's position and radius the CPU lists were built with, four floats a light. */
@@ -245,7 +242,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     chains: new Map()
   };
 
-  // Non-Carbon: bumped by ResolveLightData so the AL can skip re-uploads.
+  /** Ours: bumped by ResolveLightData and read through GetDataRevision. */
   _revision = 0;
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
@@ -935,15 +932,19 @@ export class Tr2LightManager extends Tr2DeviceResource
   /** The PerFrameData record filled each dispatch, and its float and uint views. */
   _perFrameRecord = new ArrayBuffer(PER_FRAME_WORDS * 4);
 
+  /** A Float32Array view over _perFrameRecord. */
   @type.float32Array
   _perFrameFloats = new Float32Array(this._perFrameRecord);
 
+  /** A Uint32Array view over _perFrameRecord. */
   @type.uint32Array
   _perFrameWords = new Uint32Array(this._perFrameRecord);
 
+  /** The inverse view matrix inside _perFrameFloats. */
   @type.mat4
   _perFrameViewInverse = this._perFrameFloats.subarray(PER_FRAME_VIEW_INVERSE, PER_FRAME_VIEW_INVERSE + 16);
 
+  /** The inverse projection matrix inside _perFrameFloats. */
   @type.mat4
   _perFrameProjInverse = this._perFrameFloats.subarray(PER_FRAME_PROJ_INVERSE, PER_FRAME_PROJ_INVERSE + 16);
 
