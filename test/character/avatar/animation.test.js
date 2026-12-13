@@ -25,6 +25,7 @@ import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { runDesManUntil } from "../../support/claimsRounds.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -345,7 +346,7 @@ test("a skeleton reload keeps each layer's mask, clip and base: the avatar, a no
     assert.equal(avatar.animationUpdater, null);
     assert.equal(updater._notifyTargets.length, 0, "the avatar is no longer its updater's notify target");
     assert.equal(updater.IsPendingDestruct(), true);
-    while (updater.IsPendingDestruct()) blue.desMan.Tick();
+    runDesManUntil(blue.desMan, () => updater.IsPendingDestruct());
     assert.equal(updater.IsDestructed(), true);
 });
 

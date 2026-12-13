@@ -21,6 +21,7 @@ import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { runDesManUntil } from "../../support/claimsRounds.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -238,7 +239,7 @@ test("the factory gives the avatar one graph instance per graph, its parameters 
         assert.equal(avatar.Destruct(), true);
         assert.ok(animations.every(animation => animation.IsPendingDestruct()), sex + ": the avatar releases its graph instances");
         assert.equal(avatar.gStateAnimations, null, sex + ": the ended avatar's list is released");
-        while (animations.some(animation => animation.IsPendingDestruct())) blue.desMan.Tick();
+        runDesManUntil(blue.desMan, () => animations.some(animation => animation.IsPendingDestruct()));
         assert.ok(animations.every(animation => animation.IsDestructed()), sex + ": the desMan's passes end them");
     }
 });

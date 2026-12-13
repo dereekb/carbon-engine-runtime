@@ -30,6 +30,7 @@ import "../../support/frameLoop.js";
 // The avatar's ending releases its doll to the desMan; the test runs the desMan's pass (claims, then pending deletes).
 await blue.desMan.Initialize(blue);
 import { clientResources } from "../../support/clientResources.js";
+import { runDesManUntil } from "../../support/claimsRounds.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -646,7 +647,7 @@ test("a sex switch returns a new avatar: another rig and updater; the old avatar
     assert.equal(oldUpdater.IsPendingDestruct(), true, "and its updater");
     // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the updater, which
     // the base class releases after the doll.
-    while (oldUpdater.IsPendingDestruct()) blue.desMan.Tick();
+    runDesManUntil(blue.desMan, () => oldUpdater.IsPendingDestruct());
     assert.equal(oldDoll.IsDestructed(), true, "the desMan's pass ends the old doll, which nothing holds");
     assert.equal(oldUpdater.IsDestructed(), true, "then the updater");
     for (let frame = 1; frame <= 3; frame++) await Frame(gpu, scene, frame);

@@ -20,6 +20,14 @@ const wholeWalks = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalks", tru
  */
 
 /**
+ * A manager whose claims round the scheduler starts when the waiting entries are due.
+ * @typedef {object} CjsBlueSchedulerClaims
+ * @property {object} manager The manager, which reports `GetClaimsWaiting` and `GetClaimsWaitAge` and runs `ProcessClaims`.
+ * @property {number} maxWait Milliseconds the oldest waiting entry may wait before a round starts.
+ * @property {number} maxWaiting How many may wait before a round starts.
+ */
+
+/**
  * A walk that runs in the scheduler's own time.
  *
  * @typedef {object} CjsBlueSchedulerWalk
@@ -83,6 +91,12 @@ export class CjsBlueScheduler
   _managers = [];
 
   /**
+   * The managers whose claims rounds it starts.
+   * @type {CjsBlueSchedulerClaims[]}
+   */
+  _claims = [];
+
+  /**
    * The walks, in the order they were added.
    * @type {CjsBlueSchedulerWalk[]}
    */
@@ -143,6 +157,22 @@ export class CjsBlueScheduler
       unit
     };
     this._managers.push(entry);
+    return entry;
+  }
+
+  /**
+   * Adds a manager whose claims round the scheduler starts: when the oldest waiting entry reaches `maxWait`, or
+   * `maxWaiting` entries wait. The limits are applied as given.
+   *
+   * @param {object} manager The manager, such as the desMan.
+   * @param {number} maxWait Milliseconds the oldest entry may wait.
+   * @param {number} maxWaiting How many may wait.
+   * @returns {CjsBlueSchedulerClaims} Its entry, whose limits settings may own.
+   */
+  AddClaims(manager, maxWait, maxWaiting)
+  {
+    const entry = { manager, maxWait, maxWaiting };
+    this._claims.push(entry);
     return entry;
   }
 
@@ -365,11 +395,20 @@ export class CjsBlueScheduler
    * roots, each root's walk taking what `GetWalkTime` allows and recording what it used. A pass begins at the first
    * frame its walk's previous pass's deadline has run, or at once for a walk's first, and reads its roots then; it
    * ends with `EndPass` after its last root. Roots queued with `QueueKeepAlive` are walked first, whole.
+   * Before them, each claims round that is due runs whole.
    * Blue's Tick calls it after the OS pump.
    * @returns {void}
    */
   RunWalks()
   {
+    for (let i = 0; i < this._claims.length; i++)
+    {
+      const entry = this._claims[i];
+      const waiting = entry.manager.GetClaimsWaiting();
+      if (waiting > 0 && (waiting >= entry.maxWaiting || entry.manager.GetClaimsWaitAge(performance.now()) >= entry.maxWait))
+        entry.manager.ProcessClaims();
+    }
+
     for (const root of this._keepAliveRoots) this._RunWhole(root, null);
     this._keepAliveRoots.clear();
 

@@ -235,6 +235,7 @@ test("SetLOD puts a pending edit in only once it is good and composed; Destruct 
     assert.equal(avatar.Destruct(), true);
     assert.equal(avatar.GetFrontDoll(), null);
     assert.equal(doll.IsPendingDestruct(), true, "the avatar's ending releases the doll it owns");
+    blue.desMan.ProcessClaims();
     blue.desMan.Tick();
     assert.equal(doll.IsDestructed(), true, "nothing else holds it: the desMan's pass ends it");
     assert.equal(avatar.Destruct(), false, "second Destruct");

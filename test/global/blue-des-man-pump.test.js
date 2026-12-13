@@ -1,15 +1,22 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after } from "node:test";
 import { blue, BlueOS, IBlueEvents } from "../../npm/dist/blue/index.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 
-// blue.Tick: the scheduler's frame start, the OS pump, then the desMan's claims pass and pending deletes, as
-// Carbon's PumpOSInternal calls BeClasses->ProcessPendingDeletes() after TickTickers (blue/src/BlueOS.cpp:731, :763).
+// blue.Tick: the scheduler's frame start, the OS pump, the scheduler's walks with the desMan's claims round when it is
+// due, then the desMan's pending deletes, as Carbon's PumpOSInternal calls BeClasses->ProcessPendingDeletes() after
+// TickTickers (blue/src/BlueOS.cpp:731, :763).
 
 const desMan = blue.desMan;
 await desMan.Initialize(blue);
+
+// These tests end a released object on the next tick: a round is due at once. The tests of the wait set their own.
+const claimsLimits = blue.settings.GetValues().resources;
+const { desManClaimsMaxWait, desManClaimsMaxWaiting } = claimsLimits;
+blue.settings.SetValues({ desManClaimsMaxWait: 0 });
+after(() => blue.settings.SetValues({ desManClaimsMaxWait, desManClaimsMaxWaiting }));
 
 /** Every ending and tick, in order. */
 const calls = [];
@@ -73,13 +80,13 @@ test("blue.Tick runs the scheduler, then the OS pump, then the desMan", t =>
   assert.deepEqual(order, [ "scheduler", "pump", "desMan" ]);
 });
 
-test("the desMan's Tick runs the claims pass, then the pending deletes", t =>
+test("the desMan's Tick runs the pending deletes; the scheduler starts the claims round", t =>
 {
   const order = [];
   t.mock.method(desMan, "ProcessClaims", () => order.push("claims"));
   t.mock.method(desMan, "ProcessPendingDeletes", () => order.push("deletes"));
   desMan.Tick();
-  assert.deepEqual(order, [ "claims", "deletes" ]);
+  assert.deepEqual(order, [ "deletes" ]);
 });
 
 test("a pending object ends in the same blue.Tick, after the tickers", t =>
@@ -220,4 +227,75 @@ test("resMan's keep-alive walk runs over the scenes each frame, its slice the se
   const run = t.mock.method(blue.scheduler, "RunWalks");
   blue.Tick();
   assert.equal(run.mock.callCount(), 1);
+});
+
+test("the claims round waits until the oldest released object reaches the scheduler's wait, 5 s by default", t =>
+{
+  const defaults = blue.settings.GetValues().resources;
+  t.after(() => blue.settings.SetValues({ desManClaimsMaxWait: 0 }));
+  assert.equal(desManClaimsMaxWait, 5000);
+  assert.equal(defaults.desManClaimsMaxWaiting, 10000, "Carbon's backlog limit (BlueClasses.cpp:242)");
+  blue.settings.SetValues({ desManClaimsMaxWait: 5000 });
+
+  const lost = make("lost");
+  addScene(t);
+  desMan._QueueDelete(lost, null);
+  assert.equal(desMan.GetClaimsWaiting(), 1);
+  blue.Tick();
+  assert.equal(lost.IsPendingDestruct(), true, "not due yet");
+
+  blue.settings.SetValues({ desManClaimsMaxWait: 0 });
+  blue.Tick();
+  assert.equal(lost.IsDestructed(), true);
+  assert.equal(desMan.GetClaimsWaiting(), 0);
+});
+
+test("the claims round starts when the waiting count reaches the scheduler's limit", t =>
+{
+  t.after(() => blue.settings.SetValues({ desManClaimsMaxWait: 0, desManClaimsMaxWaiting }));
+  blue.settings.SetValues({ desManClaimsMaxWait: 5000, desManClaimsMaxWaiting: 2 });
+
+  const first = make("first"), second = make("second");
+  addScene(t);
+  desMan._QueueDelete(first, null);
+  blue.Tick();
+  assert.equal(first.IsPendingDestruct(), true);
+  desMan._QueueDelete(second, null);
+  blue.Tick();
+  assert.equal(first.IsDestructed(), true);
+  assert.equal(second.IsDestructed(), true);
+});
+
+test("an object put back in a scene within the wait is claimed back by the round", t =>
+{
+  t.after(() => blue.settings.SetValues({ desManClaimsMaxWait: 0 }));
+  blue.settings.SetValues({ desManClaimsMaxWait: 5000 });
+
+  const moved = make("moved");
+  addScene(t);
+  desMan._QueueDelete(moved, null);
+  blue.Tick();
+  addScene(t, moved);
+  blue.settings.SetValues({ desManClaimsMaxWait: 0 });
+  blue.Tick();
+  assert.equal(moved.IsDestructed(), false);
+  assert.equal(moved.IsPendingDestruct(), false);
+});
+
+test("the desMan reports its claims job: the count waiting and how long the first has waited", () =>
+{
+  const manager = new CjsBlueDesMan(), a = make("a"), b = make("b");
+  assert.equal(manager.GetClaimsWaiting(), 0);
+  assert.equal(manager.GetClaimsWaitAge(performance.now()), 0);
+  manager._QueueDelete(a, null);
+  const since = manager._waitingSince;
+  manager._QueueDelete(b, null);
+  assert.equal(manager.GetClaimsWaiting(), 2);
+  assert.equal(manager.GetClaimsWaitAge(since + 100), 100);
+  manager.Claim(b);
+  assert.equal(manager.GetClaimsWaiting(), 1);
+  manager.BeginClaimsWalk();
+  assert.equal(manager.GetClaimsWaiting(), 0, "a round takes them on");
+  manager.EndClaimsWalk();
+  manager.ProcessAllPendingDeletes();
 });

@@ -26,6 +26,7 @@ import "../../support/frameLoop.js";
 // The avatar's ending releases its doll to the desMan; the test runs the desMan's pass (claims, then pending deletes).
 await blue.desMan.Initialize(blue);
 import { clientResources } from "../../support/clientResources.js";
+import { runDesManUntil } from "../../support/claimsRounds.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -320,7 +321,7 @@ test("the controller's highlight: shown on the doll, kept by a sculpt and a colo
         avatar.Destruct();
         assert.equal(back.IsPendingDestruct(), true, sex + ": the avatar's ending releases its doll");
         // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the doll.
-        while (back.IsPendingDestruct()) blue.desMan.Tick();
+        runDesManUntil(blue.desMan, () => back.IsPendingDestruct());
         assert.deepEqual(removed, [ 0 ], sex + ": the copies left the front doll before it ended");
         assert.equal(back.IsDestructed(), true, sex + ": the desMan's pass ends the doll");
         assert.equal(overlay.Destruct(), false, sex + ": the highlight ended, so a second Destruct runs nothing");

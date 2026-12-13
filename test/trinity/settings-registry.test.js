@@ -108,7 +108,7 @@ test("only the extension names listed here are exempt from Carbon setting-name c
     "callbackManMainThreadTimeSlice", "callbackManThreadCount", "callbackManUseWorkers",
     "resManCacheSize", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",
     "resManMaxPrepareTime", "resManUrgentResourceLoads", "resManUseWorkerLoading", "resManKeepAliveSlice",
-    "desManMaxTimeForPendingDeletes"].sort());
+    "desManMaxTimeForPendingDeletes", "desManClaimsMaxWait", "desManClaimsMaxWaiting"].sort());
   const webgl2 = settings.GetSettingInfo("webgl2LightAveraging"), webgpu = settings.GetSettingInfo("webgpuLightAveraging");
   assert.equal(settings.FindSetting("webgl2LightAveraging").owner, Tr2PlatformInfo);
   assert.deepEqual(Object.keys(webgl2.enum), [ "OFF", "APPROXIMATION", "WEB_CODEC" ], "each backend offers only its own options");

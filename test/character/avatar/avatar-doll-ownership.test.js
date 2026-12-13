@@ -12,10 +12,11 @@ import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { CjsGraphState } from "../../../npm/dist/global/graph/CjsGraphState.js";
 import { listHolders } from "../../support/listMembers.js";
+import { runDesManUntil } from "../../support/claimsRounds.js";
 
 const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
 
-// The claims pass reads Blue's scene list; the test drives it with the desMan's Tick (claims, then pending deletes).
+// The claims pass reads Blue's scene list; the test runs a claims round, then the desMan's Tick (pending deletes).
 await blue.desMan.Initialize(blue);
 
 const { ACTIVE, DESTRUCTED } = CjsGraphState.State;
@@ -39,6 +40,7 @@ test("an object only the avatar's doll holds survives the claims pass; the doll 
     list.Append(mesh);
     list.Remove(0);
     assert.equal(state(mesh), CjsGraphState.State.PENDING, "the list's release queues the mesh");
+    blue.desMan.ProcessClaims();
     blue.desMan.Tick();
     assert.equal(state(mesh), ACTIVE, "the claims pass reaches the mesh through the avatar's doll");
 
@@ -48,6 +50,7 @@ test("an object only the avatar's doll holds survives the claims pass; the doll 
 
     // The avatar's ending ends the doll it owns, through member release.
     avatar.Destruct();
+    blue.desMan.ProcessClaims();
     blue.desMan.Tick();
     assert.equal(state(doll), DESTRUCTED, "the avatar's ending ends its doll");
     scene.Destruct();
@@ -65,6 +68,6 @@ test("the doll's model is the avatar's (visualModel): ending the doll leaves it,
     assert.equal(model.IsDestructed(), false, "the doll does not own its model");
 
     avatar.Destruct();
-    while (model.IsPendingDestruct()) blue.desMan.Tick();
+    runDesManUntil(blue.desMan, () => model.IsPendingDestruct());
     assert.equal(model.IsDestructed(), true, "the avatar's visualModel ends it");
 });

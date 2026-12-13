@@ -33,6 +33,7 @@ import "../../support/frameLoop.js";
 // The avatar's ending releases its doll to the desMan; the test runs the desMan's pass (claims, then pending deletes).
 await blue.desMan.Initialize(blue);
 import { clientResources } from "../../support/clientResources.js";
+import { runDesManUntil } from "../../support/claimsRounds.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -414,7 +415,7 @@ test("the flat debug mode binds each drawn area's own effect to flat maps; an ed
     scene.RemoveDynamic(avatar);
     avatar.Destruct();
     // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the doll.
-    while (doll.IsPendingDestruct()) blue.desMan.Tick();
+    runDesManUntil(blue.desMan, () => doll.IsPendingDestruct());
     assert.ok(doll._debugSaved.size === 0 && doll._debugBinds === null && doll._debugGeneric === null, "the mode ends with the avatar's doll");
     const male = await controller.LoadDefault("male");
     t.after(() => male.Destruct());

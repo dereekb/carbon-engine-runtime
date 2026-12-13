@@ -194,6 +194,13 @@ blue.scheduler.traversal = blue.traversal;
 registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes", 1, 1), "slice",
   { name: "desManMaxTimeForPendingDeletes", category: SettingCategory.RESOURCES }, false);
 
+// The desMan's claims rounds start when its oldest waiting entry reaches the wait, or the count reaches the limit; the
+// scheduler applies both as given. The count is Carbon's backlog limit, past which its pass budget stops applying
+// (10000, BlueClasses.cpp:242); the wait, 5 s, is ours.
+const desManClaims = blue.scheduler.AddClaims(blue.desMan, 5000, 10000);
+registerSetting(desManClaims, "maxWait", { name: "desManClaimsMaxWait", category: SettingCategory.RESOURCES }, false);
+registerSetting(desManClaims, "maxWaiting", { name: "desManClaimsMaxWaiting", category: SettingCategory.RESOURCES }, false);
+
 // resMan's job: the keep-alive walk over the scenes, drawn or not, each pass spread over half the purge window and the
 // next begun only when that has run. Its slice, the most it may take in a frame, is the scheduler's setting.
 registerSetting(blue.scheduler.AddWalk(blue.traversal.keepAlivePlan, blue.scenes, 1,

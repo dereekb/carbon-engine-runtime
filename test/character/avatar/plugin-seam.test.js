@@ -27,6 +27,7 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { runDesManUntil } from "../../support/claimsRounds.js";
 
 /**
  * Whether a list holds exactly the given items, by identity. A failing deepEqual on live objects prints their whole
@@ -532,7 +533,7 @@ test("ending the avatar empties both lists, leaves the updater with no modifier 
         assert.ok(SameItems(avatar._updateables, []), sex + ": no updateables");
         assert.equal(avatar.poseModifier, null);
         // The desMan's passes end what the avatar released, the pose modifier before the updater.
-        while (updater.IsPendingDestruct()) blue.desMan.Tick();
+        runDesManUntil(blue.desMan, () => updater.IsPendingDestruct());
         assert.equal(updater.GetPoseModifier(), null, sex + ": unhooked");
         assert.ok(SameItems(modifier.producers, []), sex + ": no producers");
         assert.equal(modifier.Destruct(), false, sex + ": the pose modifier ended with the avatar");

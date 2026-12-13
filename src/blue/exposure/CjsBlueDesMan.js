@@ -87,6 +87,19 @@ export class CjsBlueDesMan
   _pendingCount = 0;
 
   /**
+   * How many scene-wide entries were marked since the last claims round began and still wait: the round's job,
+   * which `GetClaimsWaiting` reports.
+   * @type {number}
+   */
+  _waiting = 0;
+
+  /**
+   * When the first of those was marked, in `performance.now()` milliseconds.
+   * @type {number}
+   */
+  _waitingSince = 0;
+
+  /**
    * How many claims walks have begun.
    * @type {number}
    */
@@ -418,6 +431,7 @@ export class CjsBlueDesMan
     state.pendingIndex = this._pending.length;
     this._pendingCount++;
     this._pending.push({ object: child, options, boundary, claimsWalk: this._claimsWalksBegun });
+    if (boundary === null && this._waiting++ === 0) this._waitingSince = performance.now();
   }
 
   /**
@@ -428,6 +442,9 @@ export class CjsBlueDesMan
    */
   _Unqueue(state)
   {
+    const entry = this._pending[state.pendingIndex];
+    if (entry.boundary === null && entry.claimsWalk === this._claimsWalksBegun) this._waiting--;
+
     this._pending[state.pendingIndex] = null;
     state.pendingIndex = -1;
     this._pendingCount--;
@@ -478,6 +495,30 @@ export class CjsBlueDesMan
   BeginClaimsWalk()
   {
     this._claimsWalksBegun++;
+    this._waiting = 0;
+  }
+
+  /**
+   * The claims round's job: how many scene-wide entries were marked since the last round began and still wait.
+   * The scheduler reads it to decide when to start a round.
+   *
+   * @returns {number} The count.
+   */
+  GetClaimsWaiting()
+  {
+    return this._waiting;
+  }
+
+  /**
+   * How long those have waited: since the first of them was marked, 0 when none waits. It is the first one's age even
+   * when that one has been claimed and later ones still wait.
+   *
+   * @param {number} now The time, in `performance.now()` milliseconds.
+   * @returns {number} Milliseconds.
+   */
+  GetClaimsWaitAge(now)
+  {
+    return this._waiting === 0 ? 0 : now - this._waitingSince;
   }
 
   /**
@@ -503,33 +544,26 @@ export class CjsBlueDesMan
   }
 
   /**
-   * One frame: the scene-wide claims pass, then the pending deletes.
+   * One frame: the pending deletes. The scheduler starts the claims round when it is due (`ProcessClaims`).
    * @adapted Carbon's pump calls BeClasses->ProcessPendingDeletes() after TickTickers (BlueOS.cpp:731, :763); here the library tick calls it after the pump.
    * @returns {void}
    */
   Tick()
   {
-    this.ProcessClaims();
     this.ProcessPendingDeletes();
   }
 
   /**
-   * The scene-wide claims pass. When an object waits for the scene-wide claims walk, it has the scene list drop
-   * ended scenes, then has the scheduler walk every scene whole between BeginClaimsWalk and EndClaimsWalk. With none waiting it does
-   * nothing. It is apart from ProcessPendingDeletes, so the walk does not spend that pass's time; the walk is whole,
-   * never sliced. The name is a working one: the plan's name for the claim is open.
+   * The claims round: the scene list drops ended scenes, then the scheduler walks every scene whole between
+   * BeginClaimsWalk and EndClaimsWalk. The scheduler starts it when its limits say the waiting entries are due
+   * (`GetClaimsWaiting`, `GetClaimsWaitAge`). It is apart from ProcessPendingDeletes, so the walk does not spend that
+   * pass's time; the walk is whole, never sliced. Carbon has no claims round, so the name is ours.
    *
    * @adapted Carbon has no claims pass: an object's reference count reaching 0 queues it (blueexposure/include/BlueClass.h:146-155).
    * @returns {void}
    */
   ProcessClaims()
   {
-    const pending = this._pending;
-    let index = 0;
-    while (index < pending.length && (pending[index] === null || pending[index].boundary !== null
-      || pending[index].claimsWalk < this._claimsWalksEnded)) index++;
-    if (index === pending.length) return;
-
     this._scenes.Update();
     this.BeginClaimsWalk();
     this._scheduler.Run(this._claimsPlan, this._scenes);
