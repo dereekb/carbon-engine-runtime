@@ -47,6 +47,7 @@ import { Tr2PointLight } from "./Tr2PointLight.js";
 })
 export class Tr2TexturedPointLight extends Tr2PointLight
 {
+  /** m_texture (TriTextureResPtr) [READ] */
   @type.object.ref("TriTextureRes")
   texture = null;
 
