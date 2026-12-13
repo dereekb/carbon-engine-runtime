@@ -382,10 +382,7 @@ export class AudEventCurve extends ITriFunction
     }
   }
 
-  // Carbon enum TRIEXTRAPOLATION (blue/include/ITriConstants.h:33) - shared
-  // vocabulary owned by the global foundation; aliased as a class static per the org
-  // enum rule so @type.enum("blue.TRIEXTRAPOLATION") resolves and users address
-  // AudEventCurve.TRIEXTRAPOLATION.TRIEXT_CYCLE (TRIOPERATOR pattern).
+  /** TRIEXTRAPOLATION (blue/include/ITriConstants.h:33), aliased as a class static: AudEventCurve.TRIEXTRAPOLATION.TRIEXT_CYCLE. */
   static TRIEXTRAPOLATION = TRIEXTRAPOLATION;
 
 }

@@ -1384,10 +1384,10 @@ export class AudGameObjResource extends IInitialize
     return PrepareEvent(this.eventPrefix, event, bypassPrefix);
   }
 
-  // Realization seams (Carbon globals g_audioManager / g_staticDataRepository
-  // and the AK:: call surface). Managers remain optional.
+  /** Carbon's global g_audioManager (AudManager.h:494), held as a class static; null until the audio system installs one. */
   static manager = null;
 
+  /** Carbon's global g_staticDataRepository (AudStaticDataRepository.h:105), held as a class static, or null. */
   static staticDataRepository = null;
 
   /**
