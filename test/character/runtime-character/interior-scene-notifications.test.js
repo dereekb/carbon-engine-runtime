@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { blue, INotify, IInitialize } from '../../../npm/dist/blue/index.js';
 import {Tr2InteriorLightSource,Tr2InteriorScene} from '../../../npm/dist/character/index.js';
-import {Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext,Tr2VariableStore} from '../../../npm/dist/trinity/index.js';
+import {Tr2Effect,Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext,Tr2VariableStore} from '../../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub} from '../../../npm/dist/trinityal/index.js';
 import {PixelFormat,Tr2GpuUsage} from '../../../npm/dist/global/consts/renderContext/index.js';
 import {StubResMan} from '../../support/stubResMan.js';
@@ -19,7 +19,7 @@ function setup(t) {
 function fillLights(s,count){s.lights.ReplaceItems(Array.from({length:count},()=>Tr2InteriorLightSource.from({})));}
 
 test('interior scene initialization acquires cubemap and native white shadows and preserves the assigned effect',t=>{
-  const {scene,manager}=setup(t),s=scene(),effect={};s.backgroundCubemapPath='res:/environment.dds';s.backgroundEffect=effect;
+  const {scene,manager}=setup(t),s=scene(),effect=new Tr2Effect();s.backgroundCubemapPath='res:/environment.dds';s.backgroundEffect=effect;
   assert.equal(BeClasses.DynamicCast(s,IInitialize),s);assert.equal(BeClasses.DynamicCast(s,INotify),s);assert.equal(s.Initialize(),true);
   assert.equal(s.backgroundCubemapRes,manager.resources.get('res:/environment.dds'));
   // Carbon requests by path alone; the extension picks the factory (Tr2InteriorScene.cpp:181,1399).
