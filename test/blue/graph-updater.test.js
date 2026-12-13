@@ -310,10 +310,11 @@ test("shipped files: values out, then Update a new object or FromValues, then va
       const writer = new LibraryGraphWriter();
       writer._skipDefaults = false;
       const read = new LibraryGraphReader().CreateObjectFromString(writer.WriteObjectToString(root));
-      const before = withoutGuids(blue.classes.graph.GetValues(read));
-      // A file carries no guids (skipGUIDs), so its lists match the read object's items by place.
-      if (blue.classes.graph.SetValues(read, blue.classes.graph.GetValues(root, { skipGUIDs: true })) === false) unchanged++;
-      assertSameValues(withoutGuids(blue.classes.graph.GetValues(read)), before, "library GraphReader's object");
+      // Its own values, guids included, name every item it holds, so Update matches each item by guid and changes
+      // nothing. Values without guids would append their items to the lists instead.
+      const before = blue.classes.graph.GetValues(read);
+      if (blue.classes.graph.SetValues(read, before) === false) unchanged++;
+      assertSameValues(withoutGuids(blue.classes.graph.GetValues(read)), withoutGuids(before), "library GraphReader's object");
     }
     catch (error)
     {
