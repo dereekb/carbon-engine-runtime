@@ -138,6 +138,7 @@ export class EveSOFDNA extends IRoot
   /** @carbon */
   _commands = new Map();
 
+  /** Ours: why the DNA string failed to parse, or null; read through GetParseError. */
   _parseError = null;
 
   /**

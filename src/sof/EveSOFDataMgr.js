@@ -87,6 +87,7 @@ export class EveSOFDataMgr extends IRoot
   /** @carbon */
   _genericData = createGenericData(null);
 
+  /** Ours: whether generic catalog data has been installed (HasGenericData). */
   _hasGenericData = false;
 
   /**

@@ -102,10 +102,13 @@ const CATALOGS = {
 export class CjsSofLibraryBuilder
 {
 
+  /** The EveSOFDataMgr the built records go into, set at construction. */
   _dataMgr = null;
 
+  /** Reads a record file by resource path: the source given at construction, or resMan's LoadObject. */
   _readObject = null;
 
+  /** The record reads in flight, keyed `kind:name`, so a second request shares the first. */
   _pending = new Map();
 
   /** Failed source reads, keyed by their resource paths; cleared on successful retry. */
@@ -117,6 +120,7 @@ export class CjsSofLibraryBuilder
     return Array.from(this._loadErrors, ([path, error]) => ({ path, error }));
   }
 
+  /** The boot in flight or done (the generic record and its materials), or null before the first. */
   _bootOperation = null;
 
   /** True only after the generic record and its dependent materials are ready. */

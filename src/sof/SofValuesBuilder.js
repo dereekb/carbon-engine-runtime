@@ -17,8 +17,10 @@ import { ApplyInstanceData, CopyChildPartTags, IsModelValuesReference, IsModelVa
 export class SofValuesBuilder
 {
 
+  /** The document's nodes; a node's id is its index plus one. */
   _nodes = [];
 
+  /** The named roots, each a name and a node reference, in the order added. */
   _roots = [];
 
   /**
