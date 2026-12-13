@@ -52,7 +52,7 @@ const DECLARATIONS = [
   [ "trinity/controllers/expression/Tr2BindingPoint.js", "Tr2BindingPoint", ["object"] ],
   [ "character/avatar/compose/CjsAvatarTattooBake.js", "CjsAvatarTattooBake", ["model"] ],
   [ "blue/services/BlueObjectProxy.js", "BlueObjectProxy", ["builder"] ],
-  [ "audio/trinity/audio/AudEventCurve.js", "AudEventCurve", ["sourceTriObserver", "audioEmitter"] ],
+  [ "audio/trinity/audio/AudEventCurve.js", "AudEventCurve", ["audioEmitter"] ],
   [ "audio/trinity/audio/AudGameObjResource.js", "AudGameObjResource", ["parentBall"] ],
   [ "audio/trinity/audio/AudManager.js", "AudManager", ["log", "settings", "obstructionQuery"] ]
 ];

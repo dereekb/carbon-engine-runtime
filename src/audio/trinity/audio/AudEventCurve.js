@@ -17,8 +17,10 @@ import "#consts/graphics/trinityEnums";
 
 /** Fires authored audio events as playback time crosses ordered event keys on a timeline curve. */
 @be.define({
+  // A counted pointer to the emitter the curve plays on (AudEmitterPtr m_audioEmitter, AudEventCurve.h:73), which content
+  // never authors; the application sets it, and ending the curve leaves it alive. m_sourceTriObserver (h:74) is
+  // owned: content holds the observer inline in one curve and refers to it from others.
   notOwned: [
-    "sourceTriObserver",
     "audioEmitter"
   ],
   name: "AudEventCurve",
