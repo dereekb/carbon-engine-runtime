@@ -309,7 +309,7 @@ export class CjsAvatarDoll extends IRoot
     _publisher = new CjsAvatarDollPublisher(this);
 
     /** Reused by `KeepAlive`, which runs each frame on a held doll. */
-    static scratch = { owned: new Set(), parameters: [] };
+    static scratch = { set_0: new Set(), array_0: [] };
 
     /**
      * One part type's slot, as the doll draws it.
@@ -1463,19 +1463,19 @@ export class CjsAvatarDoll extends IRoot
      */
     KeepAlive()
     {
-        const { owned } = CjsAvatarDoll.scratch;
-        this._RenewSlots(this._slots, owned);
-        this._RenewSlots(this._pending, owned);
+        const set_0 = CjsAvatarDoll.scratch.set_0;
+        this._RenewSlots(this._slots, set_0);
+        this._RenewSlots(this._pending, set_0);
         const debugTextures = this._debugTextures;
         for (let i = 0; i < debugTextures.length; i++)
         {
             const resource = debugTextures[i].resource;
             if (!resource) continue;
             resource.IsGood(this);
-            owned.add(resource);
+            set_0.add(resource);
         }
         for (const kept of this._debugSaved.values()) if (kept.original !== null) kept.original.KeepAlive();
-        this._publisher.RenewOwned(owned);
+        this._publisher.RenewOwned(set_0);
 
         // IsGood already renewed what the slots own; the rest of what the members reach is renewed once each.
         if (this._gatherStale)
@@ -1485,8 +1485,8 @@ export class CjsAvatarDoll extends IRoot
             this._gatherStale = false;
         }
         const gathered = this._gathered;
-        for (let i = 0; i < gathered.length; i++) if (!owned.has(gathered[i])) gathered[i].KeepAlive();
-        owned.clear();
+        for (let i = 0; i < gathered.length; i++) if (!set_0.has(gathered[i])) gathered[i].KeepAlive();
+        set_0.clear();
     }
 
     /**
@@ -1555,10 +1555,10 @@ export class CjsAvatarDoll extends IRoot
         if (!resource.IsGood()) return;
         if (this._publisher.RebuildPublished(resource)) return;
 
-        const path = resource.GetPath(), { parameters } = CjsAvatarDoll.scratch;
-        this._GetTextureParameters(parameters);
-        for (const parameter of parameters) if (parameter.resource === null && parameter.resourcePath === path) parameter.Initialize();
-        parameters.length = 0;
+        const path = resource.GetPath(), array_0 = CjsAvatarDoll.scratch.array_0;
+        this._GetTextureParameters(array_0);
+        for (const parameter of array_0) if (parameter.resource === null && parameter.resourcePath === path) parameter.Initialize();
+        array_0.length = 0;
         for (const [ parameter, kept ] of this._debugSaved) if (kept.original === null && parameter.resourcePath === path) kept.original = resource;
 
         const baked = this._MorphBake(resource);
@@ -1723,10 +1723,10 @@ export class CjsAvatarDoll extends IRoot
             if (kept.flat === resource) kept.flat = null;
         }
 
-        const { parameters } = CjsAvatarDoll.scratch;
-        this._GetTextureParameters(parameters);
-        for (const parameter of parameters) if (parameter.resource === resource) parameter.SetResource(null);
-        parameters.length = 0;
+        const array_0 = CjsAvatarDoll.scratch.array_0;
+        this._GetTextureParameters(array_0);
+        for (const parameter of array_0) if (parameter.resource === resource) parameter.SetResource(null);
+        array_0.length = 0;
         resource.RemoveNotifyTarget(this);
     }
 

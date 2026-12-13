@@ -82,14 +82,14 @@ export class CjsCharacterRigBinding
             return;
         }
 
-        const final = CjsCharacterRigBinding.scratch.mat4_0, mapping = this._mapping;
+        const mat4_0 = CjsCharacterRigBinding.scratch.mat4_0, mapping = this._mapping;
         for (let index = 0; index < mapping.length; index++)
         {
             const renderIndex = mapping[index];
             if (renderIndex < 0) continue;
 
-            mat4.multiply(final, animationTransforms[index], this._renderJoints[renderIndex].inverseWorldTransform);
-            CjsCharacterRigBinding.writePaletteMatrix(palette, index, final);
+            mat4.multiply(mat4_0, animationTransforms[index], this._renderJoints[renderIndex].inverseWorldTransform);
+            CjsCharacterRigBinding.writePaletteMatrix(palette, index, mat4_0);
         }
     }
 

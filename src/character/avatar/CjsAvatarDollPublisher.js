@@ -105,7 +105,7 @@ export class CjsAvatarDollPublisher
     static publishPipeline = null;
 
     /** Reused by the copies' parameter walks and the pipeline's inputs. */
-    static scratch = { effects: new Set(), srgb: [], inputs: new Map() };
+    static scratch = { set_0: new Set(), array_0: [], map_0: new Map() };
 
     /**
      * Keeps the doll it is part of (Carbon's `m_owner`).
@@ -315,9 +315,9 @@ export class CjsAvatarDollPublisher
      */
     _StartPublish(name, revision)
     {
-        const target = this._owner.GetTarget(name), published = this.GetPublishedTarget(name), srgb = CjsAvatarDollPublisher.scratch.srgb;
-        const ready = this._GetSrgbParameters(target, published, srgb), sampled = srgb.length > 0;
-        srgb.length = 0;
+        const target = this._owner.GetTarget(name), published = this.GetPublishedTarget(name), array_0 = CjsAvatarDollPublisher.scratch.array_0;
+        const ready = this._GetSrgbParameters(target, published, array_0), sampled = array_0.length > 0;
+        array_0.length = 0;
         if (!ready) return;
 
         this._publishUnsampled.delete(name);
@@ -342,7 +342,7 @@ export class CjsAvatarDollPublisher
         const publishing = { revision, bitmap: new Tr2HostBitmap(), done: false, succeeded: false, error: null };
         this._publishing.set(name, publishing);
         const options = { source, renderContext: Tr2RenderContext_GetMainThreadRenderContext() };
-        CjsAvatarDollPublisher.publishPipeline.Execute(publishing.bitmap, CjsAvatarDollPublisher.scratch.inputs, undefined, options).then(
+        CjsAvatarDollPublisher.publishPipeline.Execute(publishing.bitmap, CjsAvatarDollPublisher.scratch.map_0, undefined, options).then(
             succeeded => { publishing.succeeded = succeeded; },
             error => { publishing.error = error; }
         ).finally(() =>
@@ -386,10 +386,10 @@ export class CjsAvatarDollPublisher
      */
     BindPublished(name)
     {
-        const texture = this.GetPublishedTarget(name), srgb = CjsAvatarDollPublisher.scratch.srgb;
-        this._GetSrgbParameters(this._owner.GetTarget(name), null, srgb);
-        for (const parameter of srgb) this._owner.BindParameter(parameter, texture);
-        srgb.length = 0;
+        const texture = this.GetPublishedTarget(name), array_0 = CjsAvatarDollPublisher.scratch.array_0;
+        this._GetSrgbParameters(this._owner.GetTarget(name), null, array_0);
+        for (const parameter of array_0) this._owner.BindParameter(parameter, texture);
+        array_0.length = 0;
     }
 
     /**
@@ -410,11 +410,11 @@ export class CjsAvatarDollPublisher
      */
     _GetSrgbParameters(texture, other, out)
     {
-        const { effects } = CjsAvatarDollPublisher.scratch, owner = this._owner;
-        for (const group of owner.consumers.values()) for (const effect of group) effects.add(effect);
+        const set_0 = CjsAvatarDollPublisher.scratch.set_0, owner = this._owner;
+        for (const group of owner.consumers.values()) for (const effect of group) set_0.add(effect);
 
         let ready = true;
-        for (const effect of effects)
+        for (const effect of set_0)
         {
             let shader = null;
             for (const resource of effect.resources)
@@ -445,7 +445,7 @@ export class CjsAvatarDollPublisher
                 if (reflected !== null && reflected.isSRGB) out.push(parameter);
             }
         }
-        effects.clear();
+        set_0.clear();
         return ready;
     }
 
@@ -459,9 +459,9 @@ export class CjsAvatarDollPublisher
      */
     _MoveParameters(from, to)
     {
-        const { effects } = CjsAvatarDollPublisher.scratch, owner = this._owner;
-        for (const group of owner.consumers.values()) for (const effect of group) effects.add(effect);
-        for (const effect of effects)
+        const set_0 = CjsAvatarDollPublisher.scratch.set_0, owner = this._owner;
+        for (const group of owner.consumers.values()) for (const effect of group) set_0.add(effect);
+        for (const effect of set_0)
         {
             for (const resource of effect.resources)
             {
@@ -469,7 +469,7 @@ export class CjsAvatarDollPublisher
                 if (parameter !== null && owner.GetBound(parameter) === from) owner.BindParameter(parameter, to);
             }
         }
-        effects.clear();
+        set_0.clear();
     }
 
     /**
