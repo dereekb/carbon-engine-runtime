@@ -115,7 +115,9 @@ test("native null-manager, disabled, unbound and other-member gates do not push"
     parameter.SetGameObjectID(71);
     manager.LogSetRTPC = () => assert.fail("inactive parameter logged");
     AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
-    for (const name of ["name", null, "unknown"])
+    // Carbon tells the object which NOTIFY member changed (INotify.h:18-36); any member but value is ignored
+    // (AudParameter.cpp:19). A notification names a member, so there is no null case to test.
+    for (const name of ["name", "unknown"])
     {
       assert.equal(parameter.OnModified(name), true);
     }
