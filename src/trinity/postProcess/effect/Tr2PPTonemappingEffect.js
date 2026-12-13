@@ -56,105 +56,105 @@ export class Tr2PPTonemappingEffect extends Tr2PPEffect
   @type.enum("trinity.TonemappingEffectMethodChooser")
   method = Tr2PPTonemappingEffect.Aces;
 
-  /** m_toe (float) [READWRITE, PERSIST] */
+  /** m_aces.m_toe (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Aces (new)"
   })
   toe = 0.55;
 
-  /** m_shoulder (float) [READWRITE, PERSIST] */
+  /** m_aces.m_shoulder (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Aces (new)"
   })
   shoulder = 0.26;
 
-  /** m_blackClip (float) [READWRITE, PERSIST] */
+  /** m_aces.m_blackClip (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Aces (new)"
   })
   blackClip = 0;
 
-  /** m_whiteClip (float) [READWRITE, PERSIST] */
+  /** m_aces.m_whiteClip (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Aces (new)"
   })
   whiteClip = 0.04;
 
-  /** m_blueCorrection (float) [READWRITE, PERSIST] */
+  /** m_aces.m_blueCorrection (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Aces (new)"
   })
   blueCorrection = 0;
 
-  /** m_slope (float) [READWRITE, PERSIST] */
+  /** m_aces.m_slope (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Aces (new)"
   })
   slope = 0.88;
 
-  /** m_scale (float) [READWRITE, PERSIST] */
+  /** m_aces.m_scale (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Aces (new)"
   })
   scale = 1;
 
-  /** m_useSweeteners (bool) [READWRITE, PERSIST] */
+  /** m_aces.m_useSweeteners (bool) [READWRITE, PERSIST] */
   @type.boolean
   @meta.ui({
     group: "Aces (new)"
   })
   useSweeteners = true;
 
-  /** m_shoulderStrength (float) [READWRITE, PERSIST] */
+  /** m_uncharted2.m_shoulderStrength (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Uncharted 2 (old)"
   })
   shoulderStrength = 0.125;
 
-  /** m_linearStrength (float) [READWRITE, PERSIST] */
+  /** m_uncharted2.m_linearStrength (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Uncharted 2 (old)"
   })
   linearStrength = 0.25;
 
-  /** m_linearAngle (float) [READWRITE, PERSIST] */
+  /** m_uncharted2.m_linearAngle (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Uncharted 2 (old)"
   })
   linearAngle = 0.1;
 
-  /** m_toeStrength (float) [READWRITE, PERSIST] */
+  /** m_uncharted2.m_toeStrength (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Uncharted 2 (old)"
   })
   toeStrength = 0.15;
 
-  /** m_toeNumerator (float) [READWRITE, PERSIST] */
+  /** m_uncharted2.m_toeNumerator (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Uncharted 2 (old)"
   })
   toeNumerator = 0.021;
 
-  /** m_toeDenominator (float) [READWRITE, PERSIST] */
+  /** m_uncharted2.m_toeDenominator (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Uncharted 2 (old)"
   })
   toeDenominator = 0.3;
 
-  /** m_whiteScale (float) [READWRITE, PERSIST] */
+  /** m_uncharted2.m_whiteScale (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
     group: "Uncharted 2 (old)"
