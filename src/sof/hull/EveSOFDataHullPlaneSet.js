@@ -38,47 +38,38 @@ export class EveSOFDataHullPlaneSet extends IRoot
   usage = 0;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_layer1MapResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   layer1MapResPath = "";
 
   /** m_layer2MapResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   layer2MapResPath = "";
 
   /** m_maskMapResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   maskMapResPath = "";
 
   /** m_skinned (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   skinned = false;
 
   /** m_atlasAspectRatio (Vector2) [READWRITE, PERSIST] */
-
   @type.vec2
   atlasAspectRatio = vec2.fromValues(1, 1);
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   visibilityGroup = "primary";
 
   /** m_atlasSize (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   atlasSize = 1;
 
   /** m_items (PEveSOFDataHullPlaneSetItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullPlaneSetItem")
   items = new BlueList();
 

@@ -32,22 +32,18 @@ export class EveSOFDataHullHazeSet extends IRoot
   hazeType = 0;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_skinned (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   skinned = false;
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullHazeSetItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullHazeSetItem")
   items = new BlueList();
 

@@ -37,7 +37,6 @@ export class EveSOFDataGenericShader extends IRoot
    * (BlueSharedString).
    * @type {string}
    */
-
   @type.string
   shader = "";
 
@@ -46,7 +45,6 @@ export class EveSOFDataGenericShader extends IRoot
    * m_transparencyTextureName (BlueSharedString).
    * @type {string}
    */
-
   @type.string
   transparencyTextureName = "";
 
@@ -55,7 +53,6 @@ export class EveSOFDataGenericShader extends IRoot
    * m_doGenerateDepthArea (bool).
    * @type {boolean}
    */
-
   @type.boolean
   doGenerateDepthArea = true;
 
@@ -64,7 +61,6 @@ export class EveSOFDataGenericShader extends IRoot
    * Native m_parameters vector.
    * @type {Array<EveSOFDataGenericString>}
    */
-
   @type.list("EveSOFDataGenericString")
   parameters = new BlueList();
 
@@ -73,7 +69,6 @@ export class EveSOFDataGenericShader extends IRoot
    * vector.
    * @type {Array<EveSOFDataTexture>}
    */
-
   @type.list("EveSOFDataTexture")
   defaultTextures = new BlueList();
 
@@ -82,7 +77,6 @@ export class EveSOFDataGenericShader extends IRoot
    * m_defaultParameters vector.
    * @type {Array<EveSOFDataParameter>}
    */
-
   @type.list("EveSOFDataParameter")
   defaultParameters = new BlueList();
 

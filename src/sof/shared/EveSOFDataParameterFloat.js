@@ -27,7 +27,6 @@ export class EveSOFDataParameterFloat extends EveSOFDataParameter
    * Native m_value (float) replaces the base vector in authored values.
    * @type {number}
    */
-
   @type.float32
   value = 0;
 
@@ -36,7 +35,6 @@ export class EveSOFDataParameterFloat extends EveSOFDataParameter
    *
    * @implemented
    */
-
   GetValue()
   {
     const scalar = Number(this.value);

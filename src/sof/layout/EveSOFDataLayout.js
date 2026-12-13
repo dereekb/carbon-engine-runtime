@@ -25,27 +25,22 @@ export class EveSOFDataLayout extends IRoot
 {
 
   /** m_depletionCounters (PEveSOFDataDistributionDepletionCounterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataDistributionDepletionCounter")
   depletionCounters = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_placements (PIEveSOFDataHullExtensionPlacementVector) [READ, PERSIST] */
-
   @type.list("IEveSOFDataHullExtensionPlacement")
   placements = new BlueList();
 
   /** m_randomizeSeedOnLoad (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   randomizeSeedOnLoad = false;
 
   /** m_seed (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   seed = 1337;
 

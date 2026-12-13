@@ -24,27 +24,22 @@ export class EveSOFDataFactionSpotlightSet extends IRoot
 {
 
   /** m_groupIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   groupIndex = -1;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_coneColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   coneColor = vec4.create();
 
   /** m_spriteColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   spriteColor = vec4.create();
 
   /** m_flareColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   flareColor = vec4.create();
 

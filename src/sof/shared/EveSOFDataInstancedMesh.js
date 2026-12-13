@@ -41,33 +41,27 @@ export class EveSOFDataInstancedMesh extends IRoot
   displayModifier = 5;
 
   /** m_instances (PEveSofDataMeshInstanceStructureList) [READ, PERSIST] */
-
   @type.structList("EveSofDataMeshInstance")
   instances = new BlueStructureList(EveSofDataMeshInstance);
 
   /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataTexture")
   textures = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_lowestLodVisible (Tr2Lod - enum Tr2Lod) [READWRITE, PERSIST, ENUM] */
-
   @type.int32
   @type.enum("trinity.Tr2Lod")
   lowestLodVisible = 0;
 
   /** m_geometryResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriGeometryRes")
   geometryResPath = "";
 
   /** m_shader (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   shader = "";
 

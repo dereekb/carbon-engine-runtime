@@ -40,92 +40,74 @@ export class EveSOFDataFaction extends IRoot
 {
 
   /** m_areaTypes (EveSOFDataAreaPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataArea")
   areaTypes = null;
 
   /** m_colorSet (EveSOFDataFactionColorSetPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataFactionColorSet")
   colorSet = null;
 
   /** m_logoSet (EveSOFDataLogoSetPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataLogoSet")
   logoSet = null;
 
   /** m_description (std::string) [READWRITE, PERSIST] */
-
   @type.string
   description = "";
 
   /** m_children (PEveSOFDataFactionChildVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataFactionChild")
   children = new BlueList();
 
   /** m_planeSets (PEveSOFDataFactionPlaneSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataFactionPlaneSet")
   planeSets = new BlueList();
 
   /** m_spotlightSets (PEveSOFDataFactionSpotlightSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataFactionSpotlightSet")
   spotlightSets = new BlueList();
 
   /** m_visibilityGroupSet (EveSOFDataFactionVisibilityGroupSetPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataFactionVisibilityGroupSet")
   visibilityGroupSet = null;
 
   /** m_resPathInsert (std::string) [READWRITE, PERSIST] */
-
   @type.string
   resPathInsert = "";
 
   /** m_materialUsageMtl1 (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   materialUsageMtl1 = 0;
 
   /** m_materialUsageMtl2 (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   materialUsageMtl2 = 1;
 
   /** m_materialUsageMtl3 (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   materialUsageMtl3 = 2;
 
   /** m_materialUsageMtl4 (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   materialUsageMtl4 = 3;
 
   /** m_defaultPattern (EveSOFDataPatternLayerPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataPatternLayer")
   defaultPattern = null;
 
   /** m_defaultPatternLayer1MaterialName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   defaultPatternLayer1MaterialName = "";
 
   /** m_defaultPatternLayer2MaterialName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   defaultPatternLayer2MaterialName = "";
 
   /** m_defaultPatternName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   defaultPatternName = "";
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

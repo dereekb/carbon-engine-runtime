@@ -50,7 +50,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-
   @type.string
   material1 = "";
 
@@ -59,7 +58,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-
   @type.string
   material2 = "";
 
@@ -68,7 +66,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-
   @type.string
   material3 = "";
 
@@ -77,7 +74,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-
   @type.string
   material4 = "";
 

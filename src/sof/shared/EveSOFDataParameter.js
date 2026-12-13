@@ -37,7 +37,6 @@ export class EveSOFDataParameter extends IRoot
    * (BlueSharedString).
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -46,7 +45,6 @@ export class EveSOFDataParameter extends IRoot
    * m_value (Vector4); typed subclasses provide their own value representation.
    * @type {Float32Array}
    */
-
   @type.vec4
   value = vec4.create();
 
@@ -58,7 +56,6 @@ export class EveSOFDataParameter extends IRoot
    * @returns {Float32Array} Independent vector, matching native return-by-value.
    * @carbon
    */
-
   GetValue()
   {
     return vec4.clone(this.value);

@@ -21,12 +21,10 @@ export class EveSOFDataHullExtensionPlacementDistributionParentMatch extends IEv
 {
 
   /** m_parentDescriptor (EveSOFDNADescriptorPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDNADescriptor")
   parentDescriptor = new EveSOFDNADescriptor();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

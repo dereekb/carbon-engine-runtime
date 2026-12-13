@@ -20,12 +20,10 @@ export class EveSOFDataHullLocator extends IRoot
 {
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_transform (Matrix) [READWRITE, PERSIST] */
-
   @type.mat4
   transform = mat4.create();
 

@@ -24,12 +24,10 @@ export class EveSOFDataVisibilityGroup extends IRoot
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_description (std::string) [READWRITE, PERSIST] */
-
   @type.string
   description = "";
 

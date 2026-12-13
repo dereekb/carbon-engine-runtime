@@ -19,12 +19,10 @@ export class EveSOFDataDistributionDepletionCounter extends IRoot
 {
 
   /** m_value (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   value = 1;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

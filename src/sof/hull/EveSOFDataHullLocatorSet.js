@@ -22,12 +22,10 @@ export class EveSOFDataHullLocatorSet extends IEveSOFDataHullLocatorSet
 {
 
   /** m_locators (PEveSOFDataTransformVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataTransform")
   locators = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

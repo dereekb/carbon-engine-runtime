@@ -756,7 +756,6 @@ export class EveSOF extends IRoot
    * @adapted Carbon starts with a monolithic catalog; JS callers await readiness.
    * @carbon
    */
-
   async CreateDna(dnaString, options = {})
   {
     if (!await this._EnsureDnaData(dnaString, options)) return null;
@@ -769,7 +768,6 @@ export class EveSOF extends IRoot
    * @adapted
    * @carbon
    */
-
   _CreateDna(dnaString)
   {
     const dna = new EveSOFDNA();
@@ -964,7 +962,6 @@ export class EveSOF extends IRoot
    * @throws {TypeError|RangeError} If the owner, part tag or transform is invalid; downstream build and SetValues errors also propagate.
    * @carbon
    */
-
   async BuildChild(owner, dnaString, partTag, transform = identityMatrix(), options = {})
   {
     transform = normalizePlacementTransform(transform);
@@ -982,7 +979,6 @@ export class EveSOF extends IRoot
    * @adapted JS values composition replaces native in-place object assembly.
    * @carbon
    */
-
   _BuildChild(owner, dnaString, partTag, transform, options, collectOnly = false)
   {
     // A live object has its class's record; a values graph is a plain object, which has none.
@@ -1682,7 +1678,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   CreateMesh(dna, document)
   {
     const fields = {
@@ -1710,7 +1705,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupShaders(dna, document, meshFields, transparent)
   {
     let meshIndexOffset = 0;
@@ -1744,7 +1738,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   FillMeshAreaVector(target, batchType, dna, hullIndex, meshIndexOffset, document)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::FillMeshAreaVector");
@@ -1807,7 +1800,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   GenerateDepthFromAreaVector(document, depthAreas, transparentAreas, dna)
   {
     const depthShader = dna.GetGenericAreaShaderData("depthonlyv5.fx");
@@ -1850,7 +1842,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupCustomMask(document, rootFields, dna)
   {
     const application = dna.GetPatternApplicationData();
@@ -1884,7 +1875,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupDecalSets(document, rootFields, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupDecalSets");
@@ -1998,7 +1988,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupImpactEffects(document, rootFields, dna)
   {
     const impactType = dna.GetImpactEffectType();
@@ -2080,7 +2069,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupEffects(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
   {
     if (dna.UsingSof6())
@@ -2101,7 +2089,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupChildrenAndAnimations");
@@ -2202,7 +2189,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupEffectChildren");
@@ -2362,7 +2348,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupAudio(document, rootFields, dna, parentOffset = identityMatrix())
   {
     const ignoredScale = vec3.create();
@@ -2420,7 +2405,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupControllers(document, rootFields, dna, buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
   {
     for (const controller of dna.GetHullControllers())
@@ -2446,7 +2430,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupModelCurves(document, rootFields, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupModelCurves");
@@ -2474,7 +2457,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupInstancedMeshes(document, rootFields, dna, offsets = [identityMatrix()])
   {
     const hullInstanced = dna.GetHullInstancedMeshes();
@@ -2558,7 +2540,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   CreateInstancedMesh(document, instances, resourcePath)
   {
     if (!Array.isArray(instances) || instances.length === 0) return null;
@@ -2599,7 +2580,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupLayout(document, rootFields, dna, options = {}, targetFields = null, buildContext = {})
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLayout");
@@ -2961,7 +2941,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupBoosters(document, rootFields, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBoosters");
@@ -3152,7 +3131,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupChildBoosters(document, placementFields, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupChildBoosters");
@@ -3346,7 +3324,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupAttachments(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
   {
     // Carbon caches this effect on the EveSOF instance. Document-local sharing
@@ -3377,7 +3354,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupSpriteSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpriteSets");
@@ -3486,7 +3462,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupSpotlightSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpotlightSets");
@@ -3638,7 +3613,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupPlaneSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupPlaneSets");
@@ -3830,7 +3804,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupSpriteLineSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpriteLineSets");
@@ -3961,7 +3934,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupHazeSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupHazeSets");
@@ -4111,7 +4083,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupBanners(document, rootFields, dna, offsets = [identityMatrix()])
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBanners");
@@ -4176,7 +4147,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupBannerSets(document, rootFields, dna, offsets = [identityMatrix()])
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBannerSets");
@@ -4261,7 +4231,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupLights(document, rootFields, dna, offsets = [identityMatrix()])
   {
     const hullOffset = [0, 0, 0];
@@ -4346,7 +4315,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupLocators(document, rootFields, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLocators");
@@ -4420,7 +4388,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   BuildHullLocalLocatorSets(document, dna)
   {
     const bySetName = new Map();
@@ -4469,7 +4436,6 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-
   SetupLocatorSets(document, rootFields, dna, offsets = [identityMatrix()], partTag = NO_PART_TAG)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLocatorSets");
@@ -4702,7 +4668,6 @@ export class EveSOF extends IRoot
    * @returns {Promise<void>} Resolves after materials have been applied.
    * @carbon
    */
-
   async ApplyFactionToTurretShader(turret, genericData, factionData, options = {})
   {
     await this._EnsureCatalogReady(options);
@@ -4719,7 +4684,6 @@ export class EveSOF extends IRoot
    * @adapted
    * @carbon
    */
-
   _ApplyFactionToTurretShader(turret, genericData, factionData)
   {
     turret.ApplySofTurretMaterial(parameterName => findTurretFactionParameter(

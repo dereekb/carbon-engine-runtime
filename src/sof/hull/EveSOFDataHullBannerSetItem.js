@@ -71,7 +71,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   usage = 3;
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   boneIndex = -1;
 
@@ -81,7 +80,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Readers write it directly, bypassing the aspect-ratio correction.
    * Carbon: EveSOFDataHullBannerSetItem::m_scaling (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:954); MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:706).
    */
-
   @type.vec3
   _scaling = vec3.fromValues(1, 1, 1);
 
@@ -114,7 +112,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Readers write it directly, bypassing the aspect-ratio correction.
    * Carbon: EveSOFDataHullBannerSetItem::m_angleX (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:958); MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:709).
    */
-
   @type.float32
   _angleX = 0;
 
@@ -147,7 +144,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Readers write it directly, bypassing the aspect-ratio correction.
    * Carbon: EveSOFDataHullBannerSetItem::m_angleY (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:959); MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:711).
    */
-
   @type.float32
   _angleY = 0;
 
@@ -175,22 +171,18 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   }
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   position = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_light (EveSOFDataPointLightAttachmentPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataPointLightAttachment")
   light = null;
 
@@ -203,7 +195,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   GetTargetAspectRatio()
   {
     const { Usage } = EveSOFDataHullBannerSetItem;
@@ -231,7 +222,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   GetAspectRatio()
   {
     return EveSOFDataHullBanner.GetBannerAspectRatio({
@@ -248,7 +238,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   GetAngleX()
   {
     return this._angleX;
@@ -260,7 +249,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   SetAngleX(angle)
   {
     this._angleX = angle;
@@ -275,7 +263,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   GetAngleY()
   {
     return this._angleY;
@@ -287,7 +274,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   SetAngleY(angle)
   {
     this._angleY = angle;
@@ -306,7 +292,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   GetScaling()
   {
     return vec3.clone(this._scaling);
@@ -318,7 +303,6 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    *
    * @carbon
    */
-
   SetScaling(scaling)
   {
     vec3.copy(this._scaling, scaling);

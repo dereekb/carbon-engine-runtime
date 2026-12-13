@@ -29,32 +29,26 @@ export class EveSOFDataPattern extends IRoot
 {
 
   /** m_projections (PEveSOFDataPatternPerHullVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataPatternPerHull")
   projections = new BlueList();
 
   /** m_applicationGroups (PEveSOFDataPatternApplicationGroupVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataPatternApplicationGroup")
   applicationGroups = new BlueList();
 
   /** m_layer1 (EveSOFDataPatternLayerPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataPatternLayer")
   layer1 = null;
 
   /** m_layer2 (EveSOFDataPatternLayerPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataPatternLayer")
   layer2 = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_sof6 (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   sof6 = false;
 

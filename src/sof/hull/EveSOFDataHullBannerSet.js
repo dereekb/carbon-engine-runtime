@@ -22,12 +22,10 @@ export class EveSOFDataHullBannerSet extends IRoot
 {
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   visibilityGroup = "primary";
 
   /** m_banners (PEveSOFDataHullBannerSetItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullBannerSetItem")
   banners = new BlueList();
 
@@ -49,7 +47,6 @@ export class EveSOFDataHullBannerSet extends IRoot
    *
    * @carbon
    */
-
   GetName()
   {
     return this.visibilityGroup;

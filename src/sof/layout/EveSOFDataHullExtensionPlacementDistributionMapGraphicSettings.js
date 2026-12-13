@@ -29,7 +29,6 @@ export class EveSOFDataHullExtensionPlacementDistributionMapGraphicSettings exte
   displayFilter = 5;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

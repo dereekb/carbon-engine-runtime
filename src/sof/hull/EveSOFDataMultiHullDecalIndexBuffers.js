@@ -21,12 +21,10 @@ export class EveSOFDataMultiHullDecalIndexBuffers extends IRoot
 {
 
   /** m_indexBuffers (PEveSOFDataDecalIndexBufferVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataDecalIndexBuffer")
   indexBuffers = new BlueList();
 
   /** m_combinedGeometryResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriGeometryRes")
   combinedGeometryResPath = "";
 

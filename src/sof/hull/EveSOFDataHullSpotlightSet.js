@@ -26,37 +26,30 @@ export class EveSOFDataHullSpotlightSet extends IRoot
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_skinned (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   skinned = false;
 
   /** m_zOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   zOffset = 0;
 
   /** m_coneTextureResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   coneTextureResPath = "";
 
   /** m_glowTextureResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   glowTextureResPath = "";
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullSpotlightSetItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullSpotlightSetItem")
   items = new BlueList();
 

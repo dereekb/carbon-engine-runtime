@@ -22,12 +22,10 @@ export class EveSOFDataHullExtensionPlacementDistributionDepletionCounter extend
 {
 
   /** m_depletionCounters (PEveSOFDataDistributionDepletionCounterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataDistributionDepletionCounter")
   depletionCounters = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

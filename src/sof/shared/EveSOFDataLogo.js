@@ -23,7 +23,6 @@ export class EveSOFDataLogo extends IRoot
   /** Named texture bindings assigned into the logo texture map; native m_textures is a READ/PERSIST pointer vector, retained as a JS array.
    * @type {EveSOFDataTexture[]}
    */
-
   @type.list("EveSOFDataTexture")
   textures = new BlueList();
 

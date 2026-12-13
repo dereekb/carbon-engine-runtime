@@ -40,38 +40,31 @@ export class EveSOFDataHullChild extends IRoot
   buildFilter = 0xffffffff;
 
   /** m_redFilePath (std::string) [READWRITE, PERSIST] */
-
   @type.path("object")
   redFilePath = "";
 
   /** m_lowestLodVisible (Tr2Lod - enum Tr2Lod) [READWRITE, PERSIST] */
-
   @type.int32
   @type.enum("trinity.Tr2Lod")
   lowestLodVisible = 0;
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_id (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   id = -1;
 
   /** m_groupIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   groupIndex = -1;
 
@@ -94,7 +87,6 @@ export class EveSOFDataHullChild extends IRoot
    *
    * @carbon
    */
-
   GetName()
   {
     const slash = this.redFilePath.lastIndexOf("/");

@@ -39,37 +39,30 @@ export class EveSOFDataHullArea extends IRoot
   areaType = 0;
 
   /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataTexture")
   textures = new BlueList();
 
   /** m_parameters (PEveSOFDataParameterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataParameter")
   parameters = new BlueList();
 
   /** m_index (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   index = 0;
 
   /** m_count (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   count = 1;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_shader (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   shader = "";
 
   /** m_blockedMaterials (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   blockedMaterials = 0;
 

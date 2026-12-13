@@ -28,7 +28,6 @@ export class EveSOFDataParameterVector3 extends EveSOFDataParameter
    * Native m_value (Vector3) replaces the base vector in authored values.
    * @type {Float32Array}
    */
-
   @type.vec3
   value = vec3.create();
 
@@ -37,7 +36,6 @@ export class EveSOFDataParameterVector3 extends EveSOFDataParameter
    *
    * @implemented
    */
-
   GetValue()
   {
     return vec4.fromValues(this.value[0], this.value[1], this.value[2], 0);

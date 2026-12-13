@@ -34,7 +34,6 @@ export class EveSOFDataGenericDecalShader extends IRoot
    * Shader filename identifying this decal shader definition; native m_shader (BlueSharedString).
    * @type {string}
    */
-
   @type.string
   shader = "";
 
@@ -43,7 +42,6 @@ export class EveSOFDataGenericDecalShader extends IRoot
    * name. Native m_parameters vector.
    * @type {Array<EveSOFDataGenericString>}
    */
-
   @type.list("EveSOFDataGenericString")
   parameters = new BlueList();
 
@@ -52,7 +50,6 @@ export class EveSOFDataGenericDecalShader extends IRoot
    * vector.
    * @type {Array<EveSOFDataTexture>}
    */
-
   @type.list("EveSOFDataTexture")
   defaultTextures = new BlueList();
 
@@ -61,7 +58,6 @@ export class EveSOFDataGenericDecalShader extends IRoot
    * m_parentTextures vector.
    * @type {Array<EveSOFDataGenericString>}
    */
-
   @type.list("EveSOFDataGenericString")
   parentTextures = new BlueList();
 
@@ -70,7 +66,6 @@ export class EveSOFDataGenericDecalShader extends IRoot
    * preserved as authored m_additive (bool).
    * @type {boolean}
    */
-
   @type.boolean
   additive = false;
 

@@ -27,17 +27,14 @@ export class EveSOFDataHullExtensionBucket extends EveSOFDataHullExtensionPlacem
 {
 
   /** m_depletionCounters (PEveSOFDataDistributionDepletionCounterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataDistributionDepletionCounter")
   depletionCounters = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_placements (PEveSOFDataHullExtensionPlacementVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullExtensionPlacement")
   placements = new BlueList();
 

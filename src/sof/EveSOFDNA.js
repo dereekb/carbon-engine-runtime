@@ -156,7 +156,6 @@ export class EveSOFDNA extends IRoot
    * @param {EveSOFDataMgr} dataMgr
    * @carbon
    */
-
   Setup(dnaString, dataMgr)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOFDNA::Setup");
@@ -190,7 +189,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   IsValid()
   {
     return this.hullDatas.length > 0 && this.factionData !== null && this.raceData !== null;
@@ -208,7 +206,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   ValidateContent()
   {
     if (!this.IsValid() || this._parseError) return false;
@@ -263,7 +260,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetDnaString()
   {
     return this.dna;
@@ -275,7 +271,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMultiHullCount()
   {
     return this.hullDatas.length;
@@ -287,7 +282,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullNames()
   {
     return this.hullNames;
@@ -300,7 +294,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBuildClass()
   {
     const args = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_CLASS);
@@ -319,7 +312,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullGeometryResPath()
   {
     if (this.hullDatas.length === 0) return "";
@@ -344,7 +336,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullMeshAreas(batchType, hullIndex = 0)
   {
     const hull = this.hullDatas[hullIndex];
@@ -367,7 +358,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullDecalSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.hullDecalSets ?? [];
@@ -380,7 +370,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullLightSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.hullLightSets ?? [];
@@ -393,7 +382,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullSpriteSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.spriteSets ?? [];
@@ -406,7 +394,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullSpotlightSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.spotlightSets ?? [];
@@ -419,7 +406,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFactionSpotlightSetData(groupIndex)
   {
     if (Number(groupIndex) === -1) return null;
@@ -433,7 +419,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullPlaneSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.planeSets ?? [];
@@ -446,7 +431,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFactionPlaneSetData(groupIndex)
   {
     if (Number(groupIndex) === -1) return null;
@@ -460,7 +444,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullSpriteLineSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.spriteLineSets ?? [];
@@ -473,7 +456,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullHazeSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.hazeSets ?? [];
@@ -486,7 +468,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullBanners(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.banners ?? [];
@@ -499,7 +480,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullBannerSets(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.bannerSets ?? [];
@@ -511,7 +491,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullChildren()
   {
     return this.hullDatas[0]?.children ?? [];
@@ -523,7 +502,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullChildSets()
   {
     return this.hullDatas[0]?.childSets ?? [];
@@ -535,7 +513,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullInstancedMeshes()
   {
     return this.hullDatas[0]?.instancedMeshes ?? [];
@@ -547,7 +524,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullAnimations()
   {
     return this.hullDatas[0]?.animations ?? [];
@@ -560,7 +536,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullSoundEmitters()
   {
     return this.hullDatas[0]?.soundEmitters ?? [];
@@ -573,7 +548,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullControllers()
   {
     return this.hullDatas[0]?.controllers ?? [];
@@ -585,7 +559,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetModelRotationCurvePath()
   {
     return this.hullDatas[0]?.modelRotationCurvePath || null;
@@ -597,7 +570,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetModelTranslationCurvePath()
   {
     return this.hullDatas[0]?.modelTranslationCurvePath || null;
@@ -609,7 +581,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFactionChildData(groupIndex)
   {
     const index = Number(groupIndex);
@@ -623,7 +594,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericBannerShaderData()
   {
     return this.genericData?.bannerShader ?? null;
@@ -635,7 +605,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetDecalMinScreenSize(usage)
   {
     return this.genericData?.decalMinScreenSize?.[Number(usage)];
@@ -648,7 +617,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHighestMeshAreaIndex(batchType, hullIndex = 0)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_OPAQUE) return 0;
@@ -667,7 +635,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullTurretLocators(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.locatorTurrets ?? [];
@@ -679,7 +646,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullLocatorSetNames(hullIndex = 0)
   {
     const locatorSets = this.hullDatas[hullIndex]?.locatorSets;
@@ -693,7 +659,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullLocators(setName, hullIndex = 0)
   {
     const locatorSets = this.hullDatas[hullIndex]?.locatorSets;
@@ -707,7 +672,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetPlacementLocators(hullIndex, locatorSetName)
   {
     return this.GetHullLocators(locatorSetName, hullIndex);
@@ -719,7 +683,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetLayoutCount()
   {
     return this.layoutData.length;
@@ -731,7 +694,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetLayoutData(index)
   {
     return this.layoutData[Number(index)] ?? null;
@@ -744,7 +706,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetLocatorCount(setName)
   {
     let count = 0;
@@ -762,7 +723,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullNextSubsystemOffset(hullIndex = 0)
   {
     return this.GetHullLocators("next_subsystem", hullIndex)?.[0]?.position ?? null;
@@ -775,7 +735,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullAudioPosition(hullIndex = 0)
   {
     if (hullIndex + 1 !== this.hullDatas.length) return null;
@@ -789,7 +748,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetAreaShaderLocationResPath()
   {
     return this.genericData?.areaShaderLocation ?? "";
@@ -802,7 +760,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetDecalShaderLocationResPath()
   {
     return this.genericData?.decalShaderLocation ?? "";
@@ -814,7 +771,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetDecalShader()
   {
     return 0;
@@ -826,7 +782,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   IsHullUsingDecalSets()
   {
     return this.hullDatas[0]?.isUsingDecalSets === true;
@@ -839,7 +794,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetShaderPrefix(isAnimated)
   {
     return isAnimated ? this.genericData?.shaderPrefixAnimated ?? "" : this.genericData?.shaderPrefix ?? "";
@@ -852,7 +806,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetCompleteShaderPath(path)
   {
     // Carbon's StringInsertStubAfter inserts after the LAST slash, including
@@ -869,7 +822,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericAreaShaderData(shaderName)
   {
     return this.genericData?.areaShaderData?.get(String(shaderName)) ?? null;
@@ -882,7 +834,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericDecalShaderData(shaderName)
   {
     return this.genericData?.decalShaderData?.get(String(shaderName)) ?? null;
@@ -894,7 +845,6 @@ export class EveSOFDNA extends IRoot
    * @adapted
    * @carbon
    */
-
   GetHullTextureWithMeshIndex(textureName, meshIndex, hullIndex = 0, resourceExists = null, cache = null)
   {
     const hull = this.hullDatas[hullIndex];
@@ -911,7 +861,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericDamageData()
   {
     return this.genericData?.damage ?? null;
@@ -923,7 +872,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericHullDamageData()
   {
     return this.genericData?.hullDamage ?? null;
@@ -935,7 +883,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericSwarmProperties()
   {
     return this.genericData?.swarmBehavior ?? null;
@@ -947,7 +894,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetRaceDamageData()
   {
     return this.raceData?.damage ?? null;
@@ -959,7 +905,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetRaceBoosterData()
   {
     return this.raceData?.boosters ?? null;
@@ -971,7 +916,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullBoosterData(hullIndex = 0)
   {
     return this.hullDatas[hullIndex]?.boosters ?? null;
@@ -984,7 +928,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullBoosterCount()
   {
     return this.hullDatas.reduce(
@@ -1000,7 +943,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetImpactEffectType()
   {
     return Number(this.hullDatas[0]?.impactEffectType ?? EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_NONE);
@@ -1013,7 +955,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetImpactShieldShader()
   {
     const damage = this.GetGenericDamageData();
@@ -1032,7 +973,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   ModifyTextureResPath(resourcePath, resourceExists = null, cache = null)
   {
     let insert = this.factionData?.resPathInsert || null;
@@ -1061,7 +1001,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetColorSet()
   {
     return this.factionData?.colorData?.colors ?? [];
@@ -1074,7 +1013,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetLogo(index)
   {
     return this.factionData?.logoSetData?.logos?.[Number(index)] ?? null;
@@ -1087,7 +1025,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   HasLogoSet(index)
   {
     return (this.GetLogo(index)?.textures?.size ?? 0) > 0;
@@ -1100,7 +1037,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   IsInVisibilityData(hash)
   {
     return this.factionData?.visibilityData?.has(Number(hash) >>> 0) === true;
@@ -1112,7 +1048,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMeshAreaParameter(areaType, parameterName, hullParameters = null, blockedMaterials = 0)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOFDNA::GetMeshAreaParameter");
@@ -1196,7 +1131,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFactionTurretParameters(parameterName)
   {
     const info = new EveSOFUtilsParameterName(
@@ -1224,7 +1158,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetPatternLayerCount()
   {
     if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.patternData) return 0;
@@ -1246,7 +1179,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFactionalPatternApplicationData()
   {
     const pattern = this.dataMgr.GetPatternData(this.factionData?.defaultPatternName ?? "");
@@ -1260,7 +1192,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullPatternApplicationData()
   {
     if (!this.patternData) return null;
@@ -1277,7 +1208,6 @@ export class EveSOFDNA extends IRoot
    * @adapted
    * @carbon
    */
-
   GetPatternApplicationData()
   {
     if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN))
@@ -1297,7 +1227,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetPatternProjectionData(application, layer)
   {
     if (!application || !Number.isInteger(layer) || layer < 0) return null;
@@ -1312,7 +1241,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetPatternLayerData(application, layer)
   {
     if (!application || !Number.isInteger(layer) || layer < 0) return null;
@@ -1327,7 +1255,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMaterialTargets(layerData)
   {
     return layerData?.materialTargets?.slice() ?? null;
@@ -1340,7 +1267,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   IsPatternLayerApplicableToArea(layerData, areaType)
   {
     return layerData?.applicableAreas?.get(Number(areaType)) === true;
@@ -1353,7 +1279,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetReflectionMode()
   {
     const category = this.hullDatas[0]?.category ?? "";
@@ -1377,7 +1302,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullBoundingSphere()
   {
     let result = null;
@@ -1412,7 +1336,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetHullShapeEllipsoid()
   {
     const hull = this.hullDatas[0];
@@ -1430,7 +1353,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetParentBoundingSphere()
   {
     return EveSOFDNA._CopySphere(this.parentBoundingSphere);
@@ -1442,7 +1364,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetParentHullShapeEllipsoid()
   {
     return this.parentHullShapeEllipsoid;
@@ -1455,7 +1376,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   SetParentBoundingSphere(boundingSphere)
   {
     this.parentBoundingSphere = EveSOFDNA._CopySphere(boundingSphere);
@@ -1468,7 +1388,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   SetParentShapeEllipsoidInfo(ellipsoid)
   {
     this.parentHullShapeEllipsoid = EveSOFDNA._CopyEllipsoid(ellipsoid);
@@ -1503,7 +1422,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   IsHullAnimated()
   {
     return this.isSkinned;
@@ -1516,7 +1434,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   DisableAnimation()
   {
     this.isSkinned = false;
@@ -1529,7 +1446,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   DynamicBoundingSphereEnabled()
   {
     return this.hullDatas.length > 1 || this.hullDatas[0]?.enableDynamicBoundingSphere === true;
@@ -1541,7 +1457,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   CastShadow()
   {
     // EveSOFDataHull defaults m_castShadow to true (EveSOFData.cpp:347), and a
@@ -1556,7 +1471,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   HasDnaCommand(command)
   {
     const name = commandName(command);
@@ -1570,7 +1484,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetDnaCommandArgs(command)
   {
     const name = commandName(command);
@@ -1584,7 +1497,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   UsingSof6()
   {
     return this.hullDatas.length > 0 && this.hullDatas[0].sof6 === true;
@@ -1596,7 +1508,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFactionName()
   {
     return this.factionName;
@@ -1608,7 +1519,6 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @carbon
    */
-
   GetRaceName()
   {
     return this.raceName;
@@ -1855,7 +1765,6 @@ export class EveSOFDNA extends IRoot
    *
    * @carbon
    */
-
   _SetupCustomData()
   {
     const args = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_VARIANT);

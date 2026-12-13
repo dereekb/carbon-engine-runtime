@@ -184,7 +184,6 @@ export class EveSOFDataMgr extends IRoot
    *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
-
   GetHullData(name)
   {
     return getProjection(this._hullData.get(String(name)));
@@ -208,7 +207,6 @@ export class EveSOFDataMgr extends IRoot
    *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
-
   GetFactionData(name)
   {
     return getProjection(this._factionData.get(String(name)));
@@ -232,7 +230,6 @@ export class EveSOFDataMgr extends IRoot
    *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
-
   GetRaceData(name)
   {
     return getProjection(this._raceData.get(String(name)));
@@ -256,7 +253,6 @@ export class EveSOFDataMgr extends IRoot
    *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
-
   GetMaterialData(name)
   {
     return getProjection(this._materialData.get(String(name)));
@@ -280,7 +276,6 @@ export class EveSOFDataMgr extends IRoot
    *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
-
   GetPatternData(name)
   {
     return getProjection(this._patternData.get(String(name)));
@@ -292,7 +287,6 @@ export class EveSOFDataMgr extends IRoot
    * @implemented
    * @carbon
    */
-
   HasLayoutData(name)
   {
     return this._layoutData.has(String(name));
@@ -305,7 +299,6 @@ export class EveSOFDataMgr extends IRoot
    *   (see `SetData`); Carbon prepared it at load.
    * @carbon
    */
-
   GetLayoutData(name)
   {
     return getProjection(this._layoutData.get(String(name)));
@@ -339,7 +332,6 @@ export class EveSOFDataMgr extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericData()
   {
     return this._genericData;

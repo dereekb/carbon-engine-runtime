@@ -27,7 +27,6 @@ export class EveSOFDataParameterBool extends EveSOFDataParameter
    * Native m_value (bool) replaces the base vector in authored values.
    * @type {boolean}
    */
-
   @type.boolean
   value = false;
 
@@ -37,7 +36,6 @@ export class EveSOFDataParameterBool extends EveSOFDataParameter
    *
    * @implemented
    */
-
   GetValue()
   {
     const scalar = this.value ? 1 : 0;

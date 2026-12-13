@@ -21,17 +21,14 @@ export class EveSOFDataFactionChild extends IRoot
 {
 
   /** m_groupIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   groupIndex = -1;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_isVisible (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isVisible = false;
 

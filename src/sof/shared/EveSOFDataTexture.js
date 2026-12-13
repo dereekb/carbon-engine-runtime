@@ -24,12 +24,10 @@ export class EveSOFDataTexture extends IRoot
 {
 
   /** m_resFilePath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   resFilePath = "";
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

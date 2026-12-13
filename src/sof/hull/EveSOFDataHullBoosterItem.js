@@ -25,32 +25,26 @@ export class EveSOFDataHullBoosterItem extends IRoot
 {
 
   /** m_transform (Matrix) [READWRITE, PERSIST] */
-
   @type.mat4
   transform = mat4.create();
 
   /** m_functionality (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   functionality = vec4.fromValues(0, 1, 1, 1);
 
   /** m_hasTrail (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   hasTrail = true;
 
   /** m_atlasIndex0 (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   atlasIndex0 = 0;
 
   /** m_atlasIndex1 (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   atlasIndex1 = 0;
 
   /** m_lightScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   lightScale = 1;
 

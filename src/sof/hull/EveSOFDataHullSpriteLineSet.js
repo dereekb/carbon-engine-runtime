@@ -23,22 +23,18 @@ export class EveSOFDataHullSpriteLineSet extends IRoot
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_skinned (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   skinned = false;
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullSpriteLineSetItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullSpriteLineSetItem")
   items = new BlueList();
 

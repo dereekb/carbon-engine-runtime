@@ -33,7 +33,6 @@ export class EveSOFDataTransform extends IRoot
    * Locator translation in the owning hull or bone's coordinate space; native m_position (Vector3).
    * @type {Float32Array}
    */
-
   @type.vec3
   position = vec3.create();
 
@@ -41,7 +40,6 @@ export class EveSOFDataTransform extends IRoot
    * Locator orientation quaternion (x, y, z, w); native m_rotation (Quaternion).
    * @type {Float32Array}
    */
-
   @type.quat
   rotation = quat.create();
 
@@ -49,7 +47,6 @@ export class EveSOFDataTransform extends IRoot
    * Independent locator scale along each local axis; native m_scaling (Vector3).
    * @type {Float32Array}
    */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
@@ -57,7 +54,6 @@ export class EveSOFDataTransform extends IRoot
    * Owning bone index, or -1 for an unbound locator; native m_boneIndex (int32_t).
    * @type {number}
    */
-
   @meta.ui({
     widget: "boneindex"
   })

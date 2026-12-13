@@ -30,7 +30,6 @@ export class EveSOFDataMaterial extends IRoot
    * Native m_name (std::string), READWRITE | PERSIST.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -39,7 +38,6 @@ export class EveSOFDataMaterial extends IRoot
    * Native m_parameters (PEveSOFDataParameterVector), READ | PERSIST.
    * @type {EveSOFDataParameter[]}
    */
-
   @type.list("EveSOFDataParameter")
   parameters = new BlueList();
 

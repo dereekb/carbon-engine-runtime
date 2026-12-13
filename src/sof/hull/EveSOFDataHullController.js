@@ -28,7 +28,6 @@ export class EveSOFDataHullController extends IRoot
   buildFilter = 0xffffffff;
 
   /** m_path (std::string) [READWRITE, PERSIST] */
-
   @type.path("object")
   path = "";
 
@@ -58,7 +57,6 @@ export class EveSOFDataHullController extends IRoot
    *
    * @carbon
    */
-
   GetName()
   {
     const slash = this.path.lastIndexOf("/");

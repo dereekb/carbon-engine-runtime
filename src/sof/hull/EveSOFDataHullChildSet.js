@@ -22,12 +22,10 @@ export class EveSOFDataHullChildSet extends IRoot
 {
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullChildSetItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullChildSetItem")
   items = new BlueList();
 
@@ -49,7 +47,6 @@ export class EveSOFDataHullChildSet extends IRoot
    *
    * @carbon
    */
-
   GetName()
   {
     return this.visibilityGroup;

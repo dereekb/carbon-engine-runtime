@@ -26,17 +26,14 @@ export class EveSOFDataGenericVariant extends IRoot
 {
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_isTransparent (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isTransparent = false;
 
   /** m_hullArea (EveSOFDataHullAreaPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataHullArea")
   hullArea = null;
 

@@ -21,17 +21,14 @@ export class EveSOFDataHullBooster extends IRoot
 {
 
   /** m_items (PEveSOFDataHullBoosterItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullBoosterItem")
   items = new BlueList();
 
   /** m_alwaysOn (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   alwaysOn = false;
 
   /** m_hasTrails (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   hasTrails = true;
 

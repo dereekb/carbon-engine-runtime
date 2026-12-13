@@ -34,7 +34,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_saturation (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   saturation = 1;
 
@@ -43,7 +42,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_intensity (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   intensity = 1;
 
@@ -52,7 +50,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_translation (Vector3) [READWRITE, PERSIST]
    * @type {Float32Array}
    */
-
   @type.vec3
   translation = vec3.create();
 
@@ -61,7 +58,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_innerAngleMultiplier (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   innerAngleMultiplier = 0.5;
 
@@ -70,7 +66,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_outerAngleMultiplier (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   outerAngleMultiplier = 1;
 
@@ -79,7 +74,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_innerScaleMultiplier (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   innerScaleMultiplier = 1;
 
@@ -88,7 +82,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_outerScaleMultiplier (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   outerScaleMultiplier = 1;
 
@@ -97,7 +90,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_noiseAmplitude (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   noiseAmplitude = 0;
 
@@ -106,7 +98,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_noiseFrequency (float) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.float32
   noiseFrequency = 1;
 
@@ -115,7 +106,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_noiseOctaves (int32_t) [READWRITE, PERSIST]
    * @type {number}
    */
-
   @type.int32
   noiseOctaves = 1;
 
@@ -124,7 +114,6 @@ export class EveSOFDataSpotLightAttachment extends IRoot
    * Native m_lightProfilePath (std::wstring) [READWRITE, PERSIST]
    * @type {string}
    */
-
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

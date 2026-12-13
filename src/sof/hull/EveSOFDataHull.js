@@ -114,192 +114,154 @@ export class EveSOFDataHull extends IRoot
   impactEffectType = 0;
 
   /** m_banners (PEveSOFDataHullBannerVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullBanner")
   banners = new BlueList();
 
   /** m_soundEmitters (PEveSOFDataHullSoundEmitterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullSoundEmitter")
   soundEmitters = new BlueList();
 
   /** m_category (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   category = "";
 
   /** m_description (std::string) [READWRITE, PERSIST] */
-
   @type.string
   description = "";
 
   /** m_locatorSets (PIEveSOFDataHullLocatorSetVector) [READ, PERSIST] */
-
   @type.list("IEveSOFDataHullLocatorSet")
   locatorSets = new BlueList();
 
   /** m_isSkinned (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isSkinned = false;
 
   /** m_animations (PEveSOFDataHullAnimationVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullAnimation")
   animations = new BlueList();
 
   /** m_children (PEveSOFDataHullChildVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullChild")
   children = new BlueList();
 
   /** m_controllers (PEveSOFDataHullControllerVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullController")
   controllers = new BlueList();
 
   /** m_instancedMeshes (PEveSOFDataInstancedMeshVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataInstancedMesh")
   instancedMeshes = new BlueList();
 
   /** m_modelRotationCurvePath (std::string) [READWRITE, PERSIST] */
-
   @type.path
   modelRotationCurvePath = "";
 
   /** m_modelTranslationCurvePath (std::string) [READWRITE, PERSIST] */
-
   @type.path
   modelTranslationCurvePath = "";
 
   /** m_childSets (PEveSOFDataHullChildSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullChildSet")
   childSets = new BlueList();
 
   /** m_boundingSphere (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   boundingSphere = vec4.create();
 
   /** m_additiveAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullArea")
   additiveAreas = new BlueList();
 
   /** m_audioPosition (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   audioPosition = vec3.create();
 
   /** m_bannerSets (PEveSOFDataHullBannerSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullBannerSet")
   bannerSets = new BlueList();
 
   /** m_booster (EveSOFDataHullBoosterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataHullBooster")
   booster = null;
 
   /** m_decalAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullArea")
   decalAreas = new BlueList();
 
   /** m_decalSets (PEveSOFDataHullDecalSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullDecalSet")
   decalSets = new BlueList();
 
   /** m_defaultPattern (EveSOFDataPatternPerHullPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataPatternPerHull")
   defaultPattern = null;
 
   /** m_distortionAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullArea")
   distortionAreas = new BlueList();
 
   /** m_shapeEllipsoidCenter (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   shapeEllipsoidCenter = vec3.create();
 
   /** m_shapeEllipsoidRadius (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   shapeEllipsoidRadius = vec3.fromValues(-1, -1, -1);
 
   /** m_hazeSets (PEveSOFDataHullHazeSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullHazeSet")
   hazeSets = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_lightSets (PEveSOFDataHullLightSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullLightSet")
   lightSets = new BlueList();
 
   /** m_opaqueAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullArea")
   opaqueAreas = new BlueList();
 
   /** m_planeSets (PEveSOFDataHullPlaneSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullPlaneSet")
   planeSets = new BlueList();
 
   /** m_geometryResFilePath (std::string) [READWRITE, PERSIST] */
-
   @type.path("TriGeometryRes")
   geometryResFilePath = "";
 
   /** m_spotlightSets (PEveSOFDataHullSpotlightSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullSpotlightSet")
   spotlightSets = new BlueList();
 
   /** m_spriteLineSets (PEveSOFDataHullSpriteLineSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullSpriteLineSet")
   spriteLineSets = new BlueList();
 
   /** m_spriteSets (PEveSOFDataHullSpriteSetVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullSpriteSet")
   spriteSets = new BlueList();
 
   /** m_transparentAreas (PEveSOFDataHullAreaVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullArea")
   transparentAreas = new BlueList();
 
   /** m_locatorTurrets (PEveSOFDataHullLocatorVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullLocator")
   locatorTurrets = new BlueList();
 
   /** m_sof6 (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   sof6 = false;
 
   /** m_enableDynamicBoundingSphere (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enableDynamicBoundingSphere = false;
 
   /** m_castShadow (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   castShadow = true;
 

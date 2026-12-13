@@ -34,57 +34,46 @@ export class EveSOFDataHullExtensionPlacement extends IEveSOFDataHullExtensionPl
 {
 
   /** m_distributionConditions (PIEveSOFDataHullExtensionPlacementDistributionVector) [READ, PERSIST] */
-
   @type.list("IEveSOFDataHullExtensionPlacementDistribution")
   distributionConditions = new BlueList();
 
   /** m_extendsBoundingSphere (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   extendsBoundingSphere = true;
 
   /** m_extendsShieldEllipsoid (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   extendsShieldEllipsoid = true;
 
   /** m_isShared (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isShared = false;
 
   /** m_isInstanced (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isInstanced = true;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
   /** m_distribution (EveSOFDataHullExtensionPlacementDistributionPlacementPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataHullExtensionPlacementDistributionPlacement")
   distribution = new EveSOFDataHullExtensionPlacementDistributionPlacement();
 
   /** m_descriptor (EveSOFDNADescriptorPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDNADescriptor")
   descriptor = new EveSOFDNADescriptor();
 
   /** m_locatorSetName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   locatorSetName = "";
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_offset (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   offset = vec3.create();
 

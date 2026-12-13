@@ -79,52 +79,42 @@ export class EveSOFDataHullDecalSetItem extends IRoot
   glowColorType = 0;
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   boneIndex = -1;
 
   /** m_parameters (PEveSOFDataParameterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataParameter")
   parameters = new BlueList();
 
   /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataTexture")
   textures = new BlueList();
 
   /** m_indexBuffers (PEveSOFDataDecalIndexBufferVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataDecalIndexBuffer")
   indexBuffers = new BlueList();
 
   /** m_multiHullIndexBuffers (PEveSOFDataMultiHullDecalIndexBuffersVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataMultiHullDecalIndexBuffers")
   multiHullIndexBuffers = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   position = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_meshIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   meshIndex = -1;
 

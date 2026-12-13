@@ -27,47 +27,38 @@ export class EveSOFDNADescriptor extends IRoot
 {
 
   /** m_material1 (std::string) [READWRITE, PERSIST] */
-
   @type.string
   material1 = "";
 
   /** m_material2 (std::string) [READWRITE, PERSIST] */
-
   @type.string
   material2 = "";
 
   /** m_material3 (std::string) [READWRITE, PERSIST] */
-
   @type.string
   material3 = "";
 
   /** m_material4 (std::string) [READWRITE, PERSIST] */
-
   @type.string
   material4 = "";
 
   /** m_faction (std::string) [READWRITE, PERSIST] */
-
   @type.string
   faction = "";
 
   /** m_hull (std::string) [READWRITE, PERSIST] */
-
   @type.string
   hull = "";
 
   /** m_layout (std::string) [READWRITE, PERSIST] */
-
   @type.string
   layout = "";
 
   /** m_pattern (std::string) [READWRITE, PERSIST] */
-
   @type.string
   pattern = "";
 
   /** m_race (std::string) [READWRITE, PERSIST] */
-
   @type.string
   race = "";
 

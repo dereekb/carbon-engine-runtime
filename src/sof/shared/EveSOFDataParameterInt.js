@@ -27,7 +27,6 @@ export class EveSOFDataParameterInt extends EveSOFDataParameter
    * Native m_value (int32_t) replaces the base vector in authored values.
    * @type {number}
    */
-
   @type.int32
   value = 0;
 
@@ -36,7 +35,6 @@ export class EveSOFDataParameterInt extends EveSOFDataParameter
    *
    * @implemented
    */
-
   GetValue()
   {
     const scalar = Number(this.value);

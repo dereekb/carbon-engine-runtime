@@ -25,22 +25,18 @@ export class EveSOFDataRaceDamage extends IRoot
 {
 
   /** m_armorImpactParameters (PEveSOFDataParameterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataParameter")
   armorImpactParameters = new BlueList();
 
   /** m_armorImpactTextures (PEveSOFDataTextureVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataTexture")
   armorImpactTextures = new BlueList();
 
   /** m_shieldImpactParameters (PEveSOFDataParameterVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataParameter")
   shieldImpactParameters = new BlueList();
 
   /** m_shieldImpactTextures (PEveSOFDataTextureVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataTexture")
   shieldImpactTextures = new BlueList();
 

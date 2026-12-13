@@ -19,7 +19,6 @@ export class IEveSOFDataHullExtensionPlacementDistribution extends IRoot
    *
    * @carbon
    */
-
   @type.string
   name = "";
 

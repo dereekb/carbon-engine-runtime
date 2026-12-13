@@ -71,7 +71,6 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @returns {Uint8Array} A byte view of the backing storage, reused or new.
    * @carbon
    */
-
   AllocateReadBuffer(_memberName, byteSize)
   {
     const length = Math.floor(byteSize / 4);
@@ -89,7 +88,6 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @returns {Uint8Array} A byte view of the current storage.
    * @carbon
    */
-
   GetWriteBufferAndSize(_propertyName)
   {
     const buffer = this.indexBuffer;
@@ -104,7 +102,6 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @returns {void}
    * @carbon
    */
-
   ReleaseWriteBuffer()
   {
   }
@@ -123,7 +120,6 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @returns {void}
    * @carbon
    */
-
   SetBufferAndSize(_propertyName, _buffer, byteSize)
   {
     const length = Math.floor(byteSize / 4);

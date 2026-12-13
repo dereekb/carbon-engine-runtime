@@ -44,57 +44,46 @@ export class EveSOFDataHullHazeSetItem extends IRoot
   colorType = 0;
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   boneIndex = -1;
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   position = vec3.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_hazeBrightness (float) [READWRITE, PERSIST] */
-
   @type.float32
   hazeBrightness = 1;
 
   /** m_hazeFalloff (float) [READWRITE, PERSIST] */
-
   @type.float32
   hazeFalloff = 6;
 
   /** m_sourceBrightness (float) [READWRITE, PERSIST] */
-
   @type.float32
   sourceBrightness = 2;
 
   /** m_sourceSize (float) [READWRITE, PERSIST] */
-
   @type.float32
   sourceSize = 0.2;
 
   /** m_boosterGainInfluence (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   boosterGainInfluence = false;
 
   /** m_lights (PEveSOFDataPointLightAttachmentVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataPointLightAttachment")
   lights = new BlueList();
 
   /** m_saturation (float) [READWRITE, PERSIST] */
-
   @type.float32
   saturation = 1;
 

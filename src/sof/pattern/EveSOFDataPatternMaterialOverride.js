@@ -22,22 +22,18 @@ export class EveSOFDataPatternMaterialOverride extends IRoot
 {
 
   /** m_isTargetMtl1 (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isTargetMtl1 = true;
 
   /** m_isTargetMtl2 (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isTargetMtl2 = true;
 
   /** m_isTargetMtl3 (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isTargetMtl3 = true;
 
   /** m_isTargetMtl4 (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isTargetMtl4 = true;
 

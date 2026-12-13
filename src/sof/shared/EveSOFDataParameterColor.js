@@ -27,7 +27,6 @@ export class EveSOFDataParameterColor extends EveSOFDataParameter
    * Native m_value (Color) replaces the base vector in authored values.
    * @type {Float32Array}
    */
-
   @type.color
   value = vec4.create();
 
@@ -36,7 +35,6 @@ export class EveSOFDataParameterColor extends EveSOFDataParameter
    *
    * @implemented
    */
-
   GetValue()
   {
     return vec4.clone(this.value);

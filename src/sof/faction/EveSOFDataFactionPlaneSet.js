@@ -22,17 +22,14 @@ export class EveSOFDataFactionPlaneSet extends IRoot
 {
 
   /** m_groupIndex (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   groupIndex = -1;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   color = vec4.create();
 

@@ -22,17 +22,14 @@ export class EveSOFDataHullDecalSet extends IRoot
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   visibilityGroup = "primary";
 
   /** m_items (PEveSOFDataHullDecalSetItemVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHullDecalSetItem")
   items = new BlueList();
 

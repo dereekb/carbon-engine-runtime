@@ -21,12 +21,10 @@ export class EveSOFDataHullLocatorSetGroup extends IEveSOFDataHullLocatorSet
 {
 
   /** m_locatorSets (PIEveSOFDataHullLocatorSetVector) [READ, PERSIST] */
-
   @type.list("IEveSOFDataHullLocatorSet")
   locatorSets = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

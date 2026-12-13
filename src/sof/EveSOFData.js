@@ -31,37 +31,30 @@ export class EveSOFData extends IRoot
 {
 
   /** m_faction (PEveSOFDataFactionVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataFaction")
   faction = new BlueList();
 
   /** m_generic (EveSOFDataGenericPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSOFDataGeneric")
   generic = null;
 
   /** m_hull (PEveSOFDataHullVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataHull")
   hull = new BlueList();
 
   /** m_layout (PEveSOFDataLayoutVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataLayout")
   layout = new BlueList();
 
   /** m_material (PEveSOFDataMaterialVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataMaterial")
   material = new BlueList();
 
   /** m_pattern (PEveSOFDataPatternVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataPattern")
   pattern = new BlueList();
 
   /** m_race (PEveSOFDataRaceVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataRace")
   race = new BlueList();
 

@@ -24,37 +24,30 @@ export class EveSOFDataHullBannerLight extends IRoot
 {
 
   /** m_brightness (float) [READWRITE, PERSIST] */
-
   @type.float32
   brightness = 1;
 
   /** m_innerRadiusMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   innerRadiusMultiplier = 0.3;
 
   /** m_noiseAmplitude (float) [READWRITE, PERSIST] */
-
   @type.float32
   noiseAmplitude = 0;
 
   /** m_noiseFrequency (float) [READWRITE, PERSIST] */
-
   @type.float32
   noiseFrequency = 1;
 
   /** m_noiseOctaves (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   noiceOctaves = 1;
 
   /** m_saturation (float) [READWRITE, PERSIST] */
-
   @type.float32
   saturation = 1;
 
   /** m_radiusMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   radiusMultiplier = 1;
 

@@ -21,7 +21,6 @@ export class EveSOFDataFactionVisibilityGroupSet extends IRoot
 {
 
   /** m_visibilityGroups (PEveSOFDataGenericStringVector) [READ, PERSIST] */
-
   @type.list("EveSOFDataGenericString")
   visibilityGroups = new BlueList();
 

@@ -50,7 +50,6 @@ export class EveSOFDataBooster extends IRoot
    * Four-component scale control forwarded to the booster effect; component meanings follow that shader.
    * @type {Float32Array}
    */
-
   @type.vec4
   scale = vec4.fromValues(1, 1, 1, 1);
 
@@ -58,7 +57,6 @@ export class EveSOFDataBooster extends IRoot
    * Normal-flight glow color forwarded to the booster sprites.
    * @type {Float32Array}
    */
-
   @type.color
   glowColor = vec4.create();
 
@@ -66,7 +64,6 @@ export class EveSOFDataBooster extends IRoot
    * Warp-flight glow color forwarded to the booster sprites.
    * @type {Float32Array}
    */
-
   @type.color
   warpGlowColor = vec4.create();
 
@@ -74,7 +71,6 @@ export class EveSOFDataBooster extends IRoot
    * Size multiplier for the booster glow sprite.
    * @type {number}
    */
-
   @type.float32
   glowScale = 1;
 
@@ -82,7 +78,6 @@ export class EveSOFDataBooster extends IRoot
    * Normal-flight halo color for the booster sprites.
    * @type {Float32Array}
    */
-
   @type.color
   haloColor = vec4.create();
 
@@ -90,7 +85,6 @@ export class EveSOFDataBooster extends IRoot
    * Warp-flight halo color; native exposure preserves this typo while its member is m_warpHaloColor.
    * @type {Float32Array}
    */
-
   @type.color
   warpHalpColor = vec4.create();
 
@@ -98,7 +92,6 @@ export class EveSOFDataBooster extends IRoot
    * Horizontal size multiplier for the booster halo.
    * @type {number}
    */
-
   @type.float32
   haloScaleX = 1;
 
@@ -106,7 +99,6 @@ export class EveSOFDataBooster extends IRoot
    * Vertical size multiplier for the booster halo.
    * @type {number}
    */
-
   @type.float32
   haloScaleY = 1;
 
@@ -114,7 +106,6 @@ export class EveSOFDataBooster extends IRoot
    * Size multiplier for the symmetric booster halo.
    * @type {number}
    */
-
   @type.float32
   symHaloScale = 1;
 
@@ -122,7 +113,6 @@ export class EveSOFDataBooster extends IRoot
    * Color of the trail behind the booster.
    * @type {Float32Array}
    */
-
   @type.color
   trailColor = vec4.create();
 
@@ -130,7 +120,6 @@ export class EveSOFDataBooster extends IRoot
    * Four-component trail-size control forwarded to the trail effect without unit conversion.
    * @type {Float32Array}
    */
-
   @type.vec4
   trailSize = vec4.create();
 
@@ -138,7 +127,6 @@ export class EveSOFDataBooster extends IRoot
    * First normal-flight plume shape; constructed independently by default, while authored references may be null.
    * @type {EveSOFDataBoosterShape|null}
    */
-
   @type.object.ref("EveSOFDataBoosterShape")
   shape0 = new EveSOFDataBoosterShape();
 
@@ -146,7 +134,6 @@ export class EveSOFDataBooster extends IRoot
    * Second normal-flight plume shape; constructed independently by default, while authored references may be null.
    * @type {EveSOFDataBoosterShape|null}
    */
-
   @type.object.ref("EveSOFDataBoosterShape")
   shape1 = new EveSOFDataBoosterShape();
 
@@ -154,7 +141,6 @@ export class EveSOFDataBooster extends IRoot
    * First warp-flight plume shape; constructed independently by default, while authored references may be null.
    * @type {EveSOFDataBoosterShape|null}
    */
-
   @type.object.ref("EveSOFDataBoosterShape")
   warpShape0 = new EveSOFDataBoosterShape();
 
@@ -162,7 +148,6 @@ export class EveSOFDataBooster extends IRoot
    * Second warp-flight plume shape; constructed independently by default, while authored references may be null.
    * @type {EveSOFDataBoosterShape|null}
    */
-
   @type.object.ref("EveSOFDataBoosterShape")
   warpShape1 = new EveSOFDataBoosterShape();
 
@@ -170,7 +155,6 @@ export class EveSOFDataBooster extends IRoot
    * Resource path of the booster shape-atlas texture; a string rather than a held resource.
    * @type {string}
    */
-
   @type.path("TriTextureRes")
   shapeAtlasResPath = "";
 
@@ -178,7 +162,6 @@ export class EveSOFDataBooster extends IRoot
    * Resource path of the first booster gradient texture.
    * @type {string}
    */
-
   @type.path("TriTextureRes")
   gradient0ResPath = "";
 
@@ -186,7 +169,6 @@ export class EveSOFDataBooster extends IRoot
    * Resource path of the second booster gradient texture.
    * @type {string}
    */
-
   @type.path("TriTextureRes")
   gradient1ResPath = "";
 
@@ -194,7 +176,6 @@ export class EveSOFDataBooster extends IRoot
    * Unsigned atlas-height parameter packed into ShapeAtlasSize; no unit conversion is performed here.
    * @type {number}
    */
-
   @type.uint32
   shapeAtlasHeight = 0;
 
@@ -202,7 +183,6 @@ export class EveSOFDataBooster extends IRoot
    * Unsigned number of shape-atlas entries packed into ShapeAtlasSize.
    * @type {number}
    */
-
   @type.uint32
   shapeAtlasCount = 0;
 
@@ -210,7 +190,6 @@ export class EveSOFDataBooster extends IRoot
    * Offset used to place the booster light relative to its locator; no distance-unit conversion occurs here.
    * @type {number}
    */
-
   @type.float32
   lightOffset = 0;
 
@@ -218,7 +197,6 @@ export class EveSOFDataBooster extends IRoot
    * Normal-flight booster-light radius in the consumer scene-distance convention.
    * @type {number}
    */
-
   @type.float32
   lightRadius = 0;
 
@@ -226,7 +204,6 @@ export class EveSOFDataBooster extends IRoot
    * Warp-flight booster-light radius in the consumer scene-distance convention.
    * @type {number}
    */
-
   @type.float32
   lightWarpRadius = 0;
 
@@ -234,7 +211,6 @@ export class EveSOFDataBooster extends IRoot
    * Amplitude of booster-light flickering forwarded to the light setup.
    * @type {number}
    */
-
   @type.float32
   lightFlickerAmplitude = 0;
 
@@ -242,7 +218,6 @@ export class EveSOFDataBooster extends IRoot
    * Frequency control for booster-light flickering; no hertz conversion is established by this record.
    * @type {number}
    */
-
   @type.float32
   lightFlickerFrequency = 0;
 
@@ -250,7 +225,6 @@ export class EveSOFDataBooster extends IRoot
    * Normal-flight booster-light color.
    * @type {Float32Array}
    */
-
   @type.color
   lightColor = vec4.create();
 
@@ -258,7 +232,6 @@ export class EveSOFDataBooster extends IRoot
    * Warp-flight booster-light color.
    * @type {Float32Array}
    */
-
   @type.color
   lightWarpColor = vec4.create();
 
