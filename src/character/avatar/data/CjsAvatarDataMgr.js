@@ -338,7 +338,8 @@ import { vec3 } from "#math/vec3";
  */
 @meta.define({
     name: "CjsAvatarDataMgr",
-    inherit: [ IRoot ]
+    inherit: [ IRoot ],
+    interfaces: [ IRoot ]
 })
 export class CjsAvatarDataMgr extends IRoot
 {

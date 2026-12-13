@@ -123,6 +123,7 @@ import { CjsAvatar } from "./CjsAvatar.js";
 @meta.define({
     name: "CjsAvatarDoll",
     inherit: [ IRoot, IBlueAsyncResNotifyTarget ],
+    interfaces: [ IRoot ],
     notOwned: [
         "model"
     ],
