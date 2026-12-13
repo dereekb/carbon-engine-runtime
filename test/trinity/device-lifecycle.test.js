@@ -17,6 +17,7 @@ import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/global/consts/renderCon
 import { MarkerTag } from "../support/markerTags.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { withMethods } from "../support/withMethods.js";
 
 /** Runs each level's _Destructor, most derived first, as C++ destruction does (RootRefLock::FinalDelete). Nothing else. */
 function RunDestructors(object)
@@ -332,7 +333,7 @@ test("device registry snapshots cannot mutate membership and retain their origin
   finally { Tr2DeviceResource.prototype._Destructor.call(resource); }
 });
 
-test("particle final-owner Destruct detaches nine effect stores once and unregisters immediately", () =>
+test("particle final-owner Destruct detaches nine effect stores once and unregisters immediately", t =>
 {
   const system = new Tr2GpuParticleSystem();
   const other = new Tr2GpuParticleSystem();
@@ -340,11 +341,11 @@ test("particle final-owner Destruct detaches nine effect stores once and unregis
   const slots = [ "emit", "update", "render", "clear", "setDrawParameters", "setSortParameters", "sort", "sortStep", "sortInner" ];
   for (const slot of slots)
   {
-    system[slot] = {
+    system[slot] = withMethods(t, new Tr2Effect(), {
       StartUpdate() { events.push([ slot, "start" ]); },
       SetVariableStore(store) { events.push([ slot, "store", store ]); },
       EndUpdate() { events.push([ slot, "end" ]); }
-    };
+    });
   }
   try
   {

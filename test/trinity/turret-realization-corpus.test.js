@@ -1,4 +1,4 @@
-import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
+import { Tr2Effect, Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture, purgeResourceFixture } from "../support/resourceFixtures.js";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
@@ -32,6 +32,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { Tr2Controller, TriObserverLocal, IEveSpaceObject2ParentData } from "../../npm/dist/trinity/index.js";
 import { readBlack } from "../support/blackReader.js";
+import { withMethods } from "../support/withMethods.js";
 const { fieldRow } = classRows(ClassInfo);
 
 /** A hull record carrying only a transform, as EveMobile publishes it to its turret sets. */
@@ -482,7 +483,7 @@ test("real packed turret shader receives native instance IDs and final opaque/sh
   // Only pass execution is stubbed: geometry, metadata, declaration conversion,
   // allocations, batch submission and final AL draw are the real Node path.
   const shader={GetTechniqueIndex:name=>{currentInputs=metadata.effect.techniques.find(item=>item.name===name).passes[0].stageInputs.find(item=>item?.stageName==="vertex").signature.pipelineInputs;return 0;},GetPassCount:()=>1,GetShaderTypeMask:()=>3,ApplyAllStateForPass(){}};
-  set.turretEffect={GetShaderStateInterface:()=>shader,ApplyMaterialDataForPass(){},IsGood:()=>true};
+  set.turretEffect=withMethods(t,new Tr2Effect(),{GetShaderStateInterface:()=>shader,ApplyMaterialDataForPass(){},IsGood:()=>true});
   set.displayEffects=false;
   const coefficients=ship._psData.Get("shLightingCoefficients");for(let i=0;i<coefficients.length;i++)coefficients[i]=i+.25;
   const renderables=ship.GetRenderables__Impostors([]);assert.ok(renderables.includes(set),"EveMobile.cpp:291 forwards the turret renderable and SH span");

@@ -13,7 +13,7 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import {
+import { Tr2Effect,
   EveChildCloud2,
   EveUpdateContext,
   Tr2PointLight,
@@ -26,6 +26,7 @@ import { BitmapDimensions } from "../../npm/dist/global/imageio/index.js";
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
+import { withMethods } from "../support/withMethods.js";
 import { UpdateContext } from "../support/eveUpdateContext.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 
@@ -171,7 +172,7 @@ test("GetSortValue: frustum overload distance minus |scaling| * modifier (cpp:23
   assert.equal(renderableValue, 3.4028234663852886e38, "finite float32 max, not Infinity");
 });
 
-test("GetVolumetricBatches: gate order, one batch, renderedLastFrame stamp (cpp:244-284)", () =>
+test("GetVolumetricBatches: gate order, one batch, renderedLastFrame stamp (cpp:244-284)", t =>
 {
   const cloud = new EveChildCloud2();
   cloud.PrepareResources();
@@ -199,7 +200,7 @@ test("GetVolumetricBatches: gate order, one batch, renderedLastFrame stamp (cpp:
   // Effect gate (cpp:271-274).
   assert.equal(cloud.GetVolumetricBatches(frustum, MakeAccumulator()), false, "effect-gated");
 
-  cloud.effect = FixtureEffect({ name: "cloudEffect" });
+  cloud.effect = withMethods(t, new Tr2Effect(), FixtureEffect({ name: "cloudEffect" }));
   cloud.renderedLastFrame = false;
   const accumulator = MakeAccumulator();
   assert.equal(cloud.GetVolumetricBatches(frustum, accumulator), true, "committed");
@@ -217,14 +218,14 @@ test("GetVolumetricBatches: gate order, one batch, renderedLastFrame stamp (cpp:
   assert.equal(cloud.GetVolumetricBatches(frustum, MakeAccumulator()), false, "singular-transform-gated");
 });
 
-test("UpdateVolumetricLightmap: budget contract and slice arithmetic (cpp:319-382)", () =>
+test("UpdateVolumetricLightmap: budget contract and slice arithmetic (cpp:319-382)", t =>
 {
   const cloud = new EveChildCloud2();
   cloud.PrepareResources();
   vec3.set(cloud.scaling, 1, 1, 1);
   cloud.UpdateAsyncronous(UpdateContext(), { localToWorldTransform: mat4.create() });
   // Starts as a still-loading effect: no shader resolved yet.
-  cloud.effect = FixtureEffect({ GetShaderStateInterface: () => null });
+  cloud.effect = withMethods(t, new Tr2Effect(), { GetShaderStateInterface: () => null, IsGood() { return this.GetShaderStateInterface() !== null; }, CompatibleWithGdr: () => false });
   cloud.lightmapSizeScale = 0.25;
 
   // lightmapWidth 0 fail-closes (cpp:325).
@@ -274,7 +275,7 @@ test("UpdateVolumetricLightmap: budget contract and slice arithmetic (cpp:319-38
   cloud.Destruct();
 });
 
-test("SetSceneInformation: scale map, dirty asymmetry, sun threshold quirk, effect options (cpp:384-424)", () =>
+test("SetSceneInformation: scale map, dirty asymmetry, sun threshold quirk, effect options (cpp:384-424)", t =>
 {
   const cloud = new EveChildCloud2();
   cloud.PrepareResources();
@@ -283,7 +284,7 @@ test("SetSceneInformation: scale map, dirty asymmetry, sun threshold quirk, effe
   cloud.UpdateAsyncronous(UpdateContext(), { localToWorldTransform: parent });
 
   const options = [];
-  cloud.effect = { SetOption: (name, value) => options.push([name, value]) };
+  cloud.effect = withMethods(t, new Tr2Effect(), { SetOption: (name, value) => options.push([name, value]) });
   cloud.receiveShadows = true;
 
   // Quality Low -> 0.1; the scale change sets dirty WITHOUT resetting the
@@ -387,7 +388,7 @@ test("SetupShadowFrustum: basis, mirrored ortho, magic z extension, world-first 
   assertClose(movedInfo.shadowFrustum.boundsMax[0], -99.5, "world applied before lightView (max)");
 });
 
-test("GetVolumetricShadowBatches: gates and the declaration-less alpha triangle (cpp:759-785)", () =>
+test("GetVolumetricShadowBatches: gates and the declaration-less alpha triangle (cpp:759-785)", t =>
 {
   const cloud = new EveChildCloud2();
   cloud.PrepareResources();
@@ -396,7 +397,7 @@ test("GetVolumetricShadowBatches: gates and the declaration-less alpha triangle 
   assert.equal(cloud.GetVolumetricShadowBatches(MakeAccumulator()), false, "display gate");
 
   cloud.display = true;
-  cloud.effect = FixtureEffect({ GetShaderStateInterface: () => ({ GetTechniqueIndex: () => 0 }) });
+  cloud.effect = withMethods(t, new Tr2Effect(), FixtureEffect({ GetShaderStateInterface: () => ({ GetTechniqueIndex: () => 0 }) }));
   assert.equal(cloud.GetVolumetricShadowBatches(MakeAccumulator()), false, "castShadows gate");
 
   cloud.castShadows = true;
@@ -409,13 +410,13 @@ test("GetVolumetricShadowBatches: gates and the declaration-less alpha triangle 
   assertClose(batch.objectData.data.Get("lodFactor")[0], 0, "screenSize 1 (cpp:780)");
 });
 
-test("GetBatches: reflection-transparent only, screenSize 10000, no renderedLastFrame stamp (cpp:854-884)", () =>
+test("GetBatches: reflection-transparent only, screenSize 10000, no renderedLastFrame stamp (cpp:854-884)", t =>
 {
   const cloud = new EveChildCloud2();
   cloud.PrepareResources();
   vec3.set(cloud.scaling, 1, 1, 1);
   cloud.UpdateAsyncronous(UpdateContext(), { localToWorldTransform: mat4.create() });
-  cloud.reflectionEffect = FixtureEffect({ name: "reflection" });
+  cloud.reflectionEffect = withMethods(t, new Tr2Effect(), FixtureEffect({ name: "reflection" }));
   cloud.renderedLastFrame = false;
 
   const reflection = Tr2RenderReason.TR2RENDERREASON_REFLECTION;
@@ -493,12 +494,12 @@ test("GetLights: display gate, average basis scaling, duck submission (cpp:732-7
   assertClose(calls[0][2], 3, "average of basis row lengths (2+3+4)/3");
 });
 
-test("UpdateSyncronous: effect-hash invalidation and the renderedLastFrame animation gate (cpp:621-685)", () =>
+test("UpdateSyncronous: effect-hash invalidation and the renderedLastFrame animation gate (cpp:621-685)", t =>
 {
   const cloud = new EveChildCloud2();
   cloud.PrepareResources();
   let hash = 1;
-  cloud.effect = { GetHashValue: () => hash, GetShaderStateInterface: () => null, IsGood: () => false };
+  cloud.effect = withMethods(t, new Tr2Effect(), { GetHashValue: () => hash, GetShaderStateInterface: () => null, IsGood: () => false });
   cloud.lightmapDirty = false;
   cloud.lightmapWidth = 64;
 
@@ -648,7 +649,7 @@ test("cube idle expiry frees storage and the next volumetric batch rebuilds it",
   const device = new TriDevice();
   const cloud = new EveChildCloud2();
   cloud.UpdateAsyncronous(UpdateContext(), { localToWorldTransform: mat4.create() });
-  cloud.effect = FixtureEffect();
+  cloud.effect = withMethods(t, new Tr2Effect(), FixtureEffect());
   const frustum = { IsSphereVisible__CenterRadius: () => true, GetPixelSizeAccross__Sphere: () => 10000 };
   const accumulator = MakeAccumulator();
   assert.equal(cloud.GetVolumetricBatches(frustum, accumulator), false);
@@ -676,7 +677,7 @@ test("cube idle expiry frees storage and the next volumetric batch rebuilds it",
   cloud.Destruct(); cloud.Destruct();
 });
 
-test("DensityMap supplies native 3D dimensions; missing LightMap selects the gray fallback", () =>
+test("DensityMap supplies native 3D dimensions; missing LightMap selects the gray fallback", t =>
 {
   const context = Tr2RenderContext_GetMainThreadRenderContext();
   const cloud = new EveChildCloud2(), provider = new Tr2TextureReference();
@@ -685,10 +686,10 @@ test("DensityMap supplies native 3D dimensions; missing LightMap selects the gra
   const parameter = new TriTextureParameter();
   parameter.resource = provider;
   let hasLightMap = true;
-  cloud.effect = { GetHashValue: () => hasLightMap ? 1 : 2,
+  cloud.effect = withMethods(t, new Tr2Effect(), { GetHashValue: () => hasLightMap ? 1 : 2,
     GetShaderStateInterface: () => ({ GetResource: () => hasLightMap ? {} : null }),
     IsGood: () => true,
-    GetResourceByName: name => { assert.equal(name, "DensityMap"); return parameter; } };
+    GetResourceByName: name => { assert.equal(name, "DensityMap"); return parameter; } });
   cloud.UpdateSyncronous(UpdateContext());
   assert.deepEqual([cloud.lightmapWidth, cloud.lightmapHeight, cloud.lightmapDepth], [64, 32, 16]);
   hasLightMap = false;

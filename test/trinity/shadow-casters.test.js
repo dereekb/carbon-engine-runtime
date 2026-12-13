@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-import {
+import { Tr2Effect,
   EveShip2,
   EveSwarm,
   EveSwarmRenderable,
@@ -25,6 +25,7 @@ import {
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import { withMethods } from "../support/withMethods.js";
 
 
 const EPSILON = 1e-5;
@@ -134,7 +135,7 @@ test("EveTurretSet.GetShadowBatches: instanced batch, ignored shadowPixelSize (c
   set.geometryResource = geometry;set.RebuildCachedData(geometry);
   assert.equal(set.GetShadowBatches(batches, null, 0), false, "null material batch is invalid");
 
-  set.turretEffect = FixtureEffect({ name: "turretEffect" });
+  set.turretEffect = withMethods(t, new Tr2Effect(), FixtureEffect({ name: "turretEffect" }));
   const perObjectData = { object: set };
   assert.equal(set.GetShadowBatches(batches, perObjectData, -12345), true, "committed (pixel size ignored)");
   const batch = committed[0];
@@ -153,7 +154,7 @@ test("EveTurretSet.GetBatches: opaque instanced batch and fixed sort contracts (
   set.SetLocalTransform(0, mat4.create());
   set.SetLocalTransform(1, mat4.create());
   set.geometryResource = geometry;set.RebuildCachedData(geometry);
-  set.turretEffect = FixtureEffect({ name: "turretEffect" });
+  set.turretEffect = withMethods(t, new Tr2Effect(), FixtureEffect({ name: "turretEffect" }));
   const perObjectData = { object: set };
 
   assert.equal(set.GetBatches(batches, TriBatchType.TRIBATCHTYPE_ADDITIVE, perObjectData, 0), false);
@@ -302,7 +303,7 @@ test("EveSwarmRenderable emits ordinary batches and sorts transparent areas back
     const meshArea = new Tr2MeshArea();
     meshArea.name = name;
     meshArea.index = index;
-    meshArea.effect = FixtureEffect({ name });
+    meshArea.effect = withMethods(t, new Tr2Effect(), FixtureEffect({ name }));
     return meshArea;
   };
   const mesh = new Tr2Mesh();

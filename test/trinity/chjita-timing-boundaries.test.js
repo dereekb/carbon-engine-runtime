@@ -7,11 +7,12 @@ composeStubResMan();
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
+import { Tr2Effect,
   EveProceduralMethodCycling, EveProceduralMethodCyclingParameter,
   EveSpaceScene, EveSpaceSceneRenderDriver, EveUpdateContext, Tr2GpuParticleSystem
 } from "../../npm/dist/trinity/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
+import { withMethods } from "../support/withMethods.js";
 
 test("cycling ads keep authored seconds on the Blue-tick frame clock", t =>
 {
@@ -69,13 +70,13 @@ test("scene GPU-particle handoff advances gas at real elapsed seconds", t =>
   t.after(() => { scene.SetGpuParticleSystem(null); system.Destruct(); driver.Destruct(); });
   for (const slot of ["emit", "update", "clear", "setDrawParameters"])
   {
-    system[slot] = {
+    system[slot] = withMethods(t, new Tr2Effect(), {
       GetShaderStateInterface: () => ({}),
       IsGood: () => true,
       StartUpdate() {},
       SetVariableStore() {},
       EndUpdate() {}
-    };
+    });
   }
   system.enableEmit = false;
   system._clearRequested = false;
