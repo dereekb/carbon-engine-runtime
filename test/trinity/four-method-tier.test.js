@@ -144,16 +144,18 @@ test("EveSOFDataDecalIndexBuffer speaks the ICustomPersist contract (cpp:958-978
 {
   const record = new EveSOFDataDecalIndexBuffer();
 
+  // ICustomPersist owners hand the reader and writer bytes (ICustomPersist.js), here a view of the index storage.
   const store = record.AllocateReadBuffer("indexBuffer", 16);
-  assert.equal(store.length, 4);
-  store.set([ 7, 8, 9, 10 ]);
+  assert.equal(store.length, 16);
+  new Uint32Array(store.buffer, store.byteOffset, 4).set([ 7, 8, 9, 10 ]);
+  assert.deepEqual([ ...record.indexBuffer ], [ 7, 8, 9, 10 ], "the bytes read fill the index storage");
 
-  const { buffer, byteSize } = record.GetWriteBufferAndSize("indexBuffer");
-  assert.equal(byteSize, 16);
-  assert.deepEqual([ ...buffer ], [ 7, 8, 9, 10 ]);
+  const written = record.GetWriteBufferAndSize("indexBuffer");
+  assert.equal(written.byteLength, 16);
+  assert.deepEqual([ ...new Uint32Array(written.buffer, written.byteOffset, 4) ], [ 7, 8, 9, 10 ]);
 
   // SetBufferAndSize IGNORES the pointer and only truncates (donor comment).
-  record.SetBufferAndSize("indexBuffer", new Uint32Array([ 99, 99 ]), 8);
+  record.SetBufferAndSize("indexBuffer", new Uint8Array(8).fill(99), 8);
   assert.deepEqual([ ...record.indexBuffer ], [ 7, 8 ], "truncated, incoming data ignored");
 
   record.ReleaseWriteBuffer();

@@ -44,11 +44,17 @@ test("the audio/trinity entry exposes graph classes without device side effects"
   assert.equal(typeof globalThis.AudioContext, "undefined");
   assert.ok(new graph.AudEmitter());
 
+  // A module depends on what it imports: the specifiers and the names bound, static or dynamic. A comment that names
+  // the audio system is not a dependency.
+  const realization = /CjsWebAudioSoundEngine|CjsAudioSystem/;
+  const imports = /\b(?:import|export)\s*([^;]*?)\s*from\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g;
   for (const file of await walkJsFiles(path.join(root, "npm", "dist", "audio", "trinity")))
   {
     const text = await fs.readFile(file, "utf8");
-    assert.ok(!text.includes("CjsWebAudioSoundEngine") && !text.includes("CjsAudioSystem"),
-      `${path.relative(root, file)} must not reference realization modules`);
+    for (const [ , names = "", specifier = "", dynamic = "" ] of text.matchAll(imports))
+    {
+      assert.ok(!realization.test(names + specifier + dynamic), `${path.relative(root, file)} must not import realization modules`);
+    }
   }
 });
 
