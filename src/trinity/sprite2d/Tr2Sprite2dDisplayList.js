@@ -22,6 +22,7 @@ export class Tr2Sprite2dDisplayList extends Tr2DeviceResource
   vertexBuffer = new Tr2BufferAL();
   indexBuffer = new Tr2BufferAL();
   entries = [];
+  /** m_owner (ITr2SpriteObject*) @carbon */
   _owner = null;
 
   /**
