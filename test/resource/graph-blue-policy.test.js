@@ -100,11 +100,12 @@ test("a member keeps the class it declares, though that class is defined after i
 
   assert.deepEqual(ClassInfo.exposeToBlue(GraphPolicyHolder).GetEntry("held").edgeType, [ "GraphPolicyLate" ]);
 
-  // A class nothing defines is not answered by "any object": the member refuses what it is given. Values do not check
-  // a held object's class; the walk does, and fails reading the undefined class's record.
+  // A member whose class nothing defines can lead the walk to no class, so the walk does not follow it.
   const holder = new GraphPolicyHolder();
   holder.held = create("Tr2MeshArea");
-  assert.throws(() => blue.traversal.Traverse(holder, () => {}), TypeError);
+  const seen = [];
+  blue.traversal.Traverse(holder, object => { seen.push(object); });
+  assert.deepEqual(seen, [ holder ]);
 
   class GraphPolicyLate
   {
