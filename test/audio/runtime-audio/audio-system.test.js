@@ -7,6 +7,7 @@ import {
   AudEmitter,
   AudGameObjResource,
   AudListener,
+  AudManager,
   AudioCurveSetDriver,
   CjsAudioSystem,
   CjsSfxEngine,
@@ -2241,7 +2242,7 @@ test("CjsAudioSystem realizes an emitter event end to end on a fake AudioContext
   {
     assert.equal(system.Enable(["ships.bnk"]), true);
     // Catalog-route backend completes bank loads immediately.
-    assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
+    assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), AudManager.SoundBankStatus.LOADED);
 
     const emitter = new AudEmitter();
     emitter.SetPosition([1, 0, 0], [0, 1, 0], [10, 0, 0]);
@@ -2720,7 +2721,7 @@ test("Dispose ends the manager and a fresh system can initialize the bank", () =
 
   system.Attach();
   assert.equal(system.Enable([ "ships.bnk" ]), true);
-  assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
+  assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), AudManager.SoundBankStatus.LOADED);
   system.Dispose();
 
   assert.equal(system.manager.GetState(), "uninitialized");
@@ -2735,7 +2736,7 @@ test("Dispose ends the manager and a fresh system can initialize the bank", () =
   try
   {
     assert.equal(replacement.Enable([ "ships.bnk" ]), true);
-    assert.equal(replacement.manager.GetSoundBankStatus("ships.bnk"), "loaded");
+    assert.equal(replacement.manager.GetSoundBankStatus("ships.bnk"), AudManager.SoundBankStatus.LOADED);
     assert.equal(contexts, 2, "a fresh system creates and initializes its own backend");
   }
   finally
@@ -2844,7 +2845,7 @@ test("CjsAudioSystem without a context is a true null manager; a later backend a
     assert.equal(system.Enable(["ships.bnk"]), false, "Carbon Init-failure semantics: no backend, no enable");
     assert.equal(system.backend, null);
     assert.equal(system.manager.GetState(), "uninitialized");
-    assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "not_loaded", "disabled bank loads track nothing - nothing can stick in loading");
+    assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), AudManager.SoundBankStatus.NOT_LOADED, "disabled bank loads track nothing - nothing can stick in loading");
     assert.deepEqual(system.manager.GetLoadedSoundBanks(), []);
 
     const emitter = new AudEmitter();
@@ -2856,7 +2857,7 @@ test("CjsAudioSystem without a context is a true null manager; a later backend a
     // initializes, loads the banks, and the wake pass replays the queued loop.
     contextAvailable = true;
     assert.equal(system.Enable(["ships.bnk"]), true, "backend attachment enables the engine");
-    assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
+    assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), AudManager.SoundBankStatus.LOADED);
     assert.equal(system.backend.GetPlayingCount(), 1, "wake pass replayed the queued loop event");
     assert.equal(emitter.GetPlayingEvents().size, 1);
 

@@ -357,13 +357,13 @@ export class AudManager extends IRoot
     }
     const key = BankKey(name);
     const status = this.GetSoundBankStatus(name);
-    if (status === "loaded" || status === "loading")
+    if (status === AudManager.SoundBankStatus.LOADED || status === AudManager.SoundBankStatus.LOADING)
     {
       return;
     }
     const operation = this._nextSoundBankOperation++;
     this._soundBankInfoMap.set(key, {
-      soundBankStatus: "loading",
+      soundBankStatus: AudManager.SoundBankStatus.LOADING,
       soundBankID: key,
       soundBankName: String(name),
       waitingEventsAfterLoad: [],
@@ -375,7 +375,7 @@ export class AudManager extends IRoot
       {
         this.UpdateSoundBankStatus(
           key,
-          loaded ? "loaded" : "not_loaded"
+          loaded ? AudManager.SoundBankStatus.LOADED : AudManager.SoundBankStatus.NOT_LOADED
         );
       }
     });
@@ -394,7 +394,7 @@ export class AudManager extends IRoot
     }
     const key = BankKey(name);
     const status = this.GetSoundBankStatus(name);
-    if (status === "not_loaded" || status === "unloading")
+    if (status === AudManager.SoundBankStatus.NOT_LOADED || status === AudManager.SoundBankStatus.UNLOADING)
     {
       return;
     }
@@ -402,7 +402,7 @@ export class AudManager extends IRoot
     const info = this._soundBankInfoMap.get(key);
 
     info.operation = operation;
-    this.UpdateSoundBankStatus(key, "unloading");
+    this.UpdateSoundBankStatus(key, AudManager.SoundBankStatus.UNLOADING);
     AudGameObjResource.backend?.UnloadBank(String(name), () =>
     {
       if (this._soundBankInfoMap.get(key)?.operation === operation)
@@ -442,7 +442,7 @@ export class AudManager extends IRoot
       return;
     }
     info.soundBankStatus = status;
-    if (status === "loaded")
+    if (status === AudManager.SoundBankStatus.LOADED)
     {
       for (const [emitter, eventName] of info.waitingEventsAfterLoad)
       {
@@ -470,7 +470,7 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Carbon method GetSoundBankStatus: by name or key; "not_loaded" when unknown.
+   * Carbon method GetSoundBankStatus: by name or key; NOT_LOADED when unknown.
    *
    * @implemented
    * @carbon
@@ -489,7 +489,7 @@ export class AudManager extends IRoot
         return info.soundBankStatus;
       }
     }
-    return "not_loaded";
+    return AudManager.SoundBankStatus.NOT_LOADED;
   }
 
   /**
@@ -502,7 +502,7 @@ export class AudManager extends IRoot
     const names = [];
     for (const info of this._soundBankInfoMap.values())
     {
-      if (info.soundBankStatus === "loaded" || info.soundBankStatus === "loading")
+      if (info.soundBankStatus === AudManager.SoundBankStatus.LOADED || info.soundBankStatus === AudManager.SoundBankStatus.LOADING)
       {
         names.push(info.soundBankName);
       }
@@ -2188,6 +2188,20 @@ export class AudManager extends IRoot
 
   /** Carbon's file global g_debugDisplayAllEmitters (AudManager.cpp), held as a class static. */
   static debugDisplayAllEmitters = false;
+
+  /**
+   * Carbon's SoundBankStatus (AudManager.h:29-36), a file-scope enum class held as a class static: a tracked
+   * SoundBank's state.
+   *
+   * @carbon
+   */
+  static SoundBankStatus = {
+    LOADING: 0,
+    LOADED: 1,
+    UNLOADING: 2,
+    UNLOADED: 3,
+    NOT_LOADED: 4
+  };
 
   /**
    * Native Wwise output-device replacement has no WebAudio equivalent.

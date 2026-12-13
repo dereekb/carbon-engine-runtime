@@ -2,7 +2,7 @@
 // (AudGameObjResource.h:271): every bank loaded, one still loading (named for the caller), or none to play from.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AudGameObjResource } from "../../../npm/dist/audio/index.js";
+import { AudGameObjResource, AudManager } from "../../../npm/dist/audio/index.js";
 
 test("CheckSoundBanksForEvent answers Loaded, Loading with the bank, or Unavailable", () =>
 {
@@ -10,7 +10,8 @@ test("CheckSoundBanksForEvent answers Loaded, Loading with the bank, or Unavaila
   assert.deepEqual([ Loaded, Loading, Unavailable ], [ 0, 1, 2 ], "the enum class counts from zero");
 
   const banksFor = { ready: [ "a.bnk", "b.bnk" ], waiting: [ "a.bnk", "c.bnk", "d.bnk" ], missing: [ "a.bnk", "e.bnk" ], none: [] };
-  const status = { "a.bnk": "loaded", "b.bnk": "loaded", "c.bnk": "loading", "d.bnk": "not_loaded", "e.bnk": "not_loaded" };
+  const { LOADED, LOADING, NOT_LOADED } = AudManager.SoundBankStatus;
+  const status = { "a.bnk": LOADED, "b.bnk": LOADED, "c.bnk": LOADING, "d.bnk": NOT_LOADED, "e.bnk": NOT_LOADED };
   const saved = [ AudGameObjResource.staticDataRepository, AudGameObjResource.manager ];
   AudGameObjResource.staticDataRepository = { SoundBanksRequiredForEvent: name => banksFor[name] };
   AudGameObjResource.manager = { GetSoundBankStatus: bank => status[bank] };

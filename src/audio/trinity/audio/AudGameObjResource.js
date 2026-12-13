@@ -23,6 +23,7 @@ import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { IPrioritizedObject } from "./IPrioritizedObject.js";
 import { SoundPrioritization } from "./SoundPrioritization.js";
+import { AudManager } from "./AudManager.js";
 
 // Wwise AK_INVALID_PLAYING_ID.
 const INVALID_PLAYING_ID = 0;
@@ -1398,12 +1399,12 @@ export class AudGameObjResource extends IInitialize
     for (const soundBank of eventSoundBanks)
     {
       const status = AudGameObjResource.manager.GetSoundBankStatus(soundBank);
-      if (status === "loading")
+      if (status === AudManager.SoundBankStatus.LOADING)
       {
         loading.soundBank = soundBank;
         return AudGameObjResource.SoundBankReadiness.Loading;
       }
-      if (status !== "loaded")
+      if (status !== AudManager.SoundBankStatus.LOADED)
       {
         CcpLog.CCP_LOGERR("Wwise event %s will not be sent to Wwise because SoundBank %s is currently not loaded.", fullEventName, soundBank);
         return AudGameObjResource.SoundBankReadiness.Unavailable;

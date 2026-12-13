@@ -348,7 +348,7 @@ test("complete shutdown permits fresh attachment and repeated old cleanup leaves
     first.Dispose();
     assert.equal(firstEngine.IsInitialized(), false);
     assert.equal(secondEngine.IsInitialized(), true);
-    assert.equal(second.manager.GetSoundBankStatus("held.bnk"), "loaded");
+    assert.equal(second.manager.GetSoundBankStatus("held.bnk"), AudManager.SoundBankStatus.LOADED);
     assert.equal(AudGameObjResource.manager, second.manager);
     assert.equal(AudGameObjResource.backend, secondEngine);
 });

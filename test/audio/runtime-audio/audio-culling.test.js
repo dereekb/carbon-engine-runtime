@@ -143,7 +143,7 @@ test("missing attenuation metadata cannot silence a one-shot at the listener", (
     audioCullingEnabled: true,
     soundPrioritization: prioritization,
     RegisterGameObject() {},
-    GetSoundBankStatus: () => "loaded",
+    GetSoundBankStatus: () => AudManager.SoundBankStatus.LOADED,
     LogPostEvent() {},
   });
   AudGameObjResource.backend = WwiseSoundEngineStubWith({
@@ -352,7 +352,7 @@ test("AudManager lifecycle: enable, async bank load, deferred-event flush with b
     assert.equal(manager.GetStateValue(), 0);
     manager.Enable(["weapons.bnk"]);
     assert.equal(manager.enabled, true);
-    assert.equal(manager.GetSoundBankStatus("Init.bnk"), "loading", "enabled-state loads stay loading until the backend load callback fires");
+    assert.equal(manager.GetSoundBankStatus("Init.bnk"), AudManager.SoundBankStatus.LOADING, "enabled-state loads stay loading until the backend load callback fires");
     assert.deepEqual(manager.GetLoadedSoundBanks().sort(), ["Init.bnk", "weapons.bnk"], "loading counts as loaded (Carbon parity)");
 
     const emitter = new AudEmitter();
@@ -363,7 +363,7 @@ test("AudManager lifecycle: enable, async bank load, deferred-event flush with b
     // Live post against a LOADING bank defers the event on that bank.
     assert.equal(emitter.PostEvent("fire"), 0);
     // LOADING -> LOADED flushes with bypassPrefix=true and live-posts.
-    manager.UpdateSoundBankStatus("weapons", "loaded");
+    manager.UpdateSoundBankStatus("weapons", AudManager.SoundBankStatus.LOADED);
     assert.deepEqual(posted, [7], "flush posted the event id");
     assert.equal([...emitter.GetPlayingEvents().values()][0], "fire");
     // A fresh post now goes straight through.
@@ -425,7 +425,7 @@ test("permanent unregister purges deferred bank posts while culling preserves th
     manager.RemoveCallbackGameObject(released.ID);
     manager.UnregisterGameObject(released.ID);
     manager.RegisterGameObject(released.ID, released);
-    manager.UpdateSoundBankStatus("weapons", "loaded");
+    manager.UpdateSoundBankStatus("weapons", AudManager.SoundBankStatus.LOADED);
     assert.deepEqual(
       posted,
       [],
@@ -433,7 +433,7 @@ test("permanent unregister purges deferred bank posts while culling preserves th
     );
 
     manager.UnloadBank("weapons.bnk");
-    manager.UpdateSoundBankStatus("weapons", "not_loaded");
+    manager.UpdateSoundBankStatus("weapons", AudManager.SoundBankStatus.NOT_LOADED);
     manager.LoadBank("weapons.bnk");
     const culled = new AudEmitter();
 
@@ -441,7 +441,7 @@ test("permanent unregister purges deferred bank posts while culling preserves th
     culled.Wake();
     assert.equal(culled.PostEvent("fire"), 0);
     culled.Cull();
-    manager.UpdateSoundBankStatus("weapons", "loaded");
+    manager.UpdateSoundBankStatus("weapons", AudManager.SoundBankStatus.LOADED);
     assert.deepEqual(posted, []);
     culled.SetDistanceSqFromListener(0);
     culled.CalculateCullingWeight();
@@ -496,10 +496,10 @@ test("AudManager ignores stale asynchronous bank callbacks", async () =>
 
     firstUnload.callback();
     firstLoad.callback(true);
-    assert.equal(manager.GetSoundBankStatus("race.bnk"), "loading");
+    assert.equal(manager.GetSoundBankStatus("race.bnk"), AudManager.SoundBankStatus.LOADING);
 
     secondLoad.callback(true);
-    assert.equal(manager.GetSoundBankStatus("race.bnk"), "loaded");
+    assert.equal(manager.GetSoundBankStatus("race.bnk"), AudManager.SoundBankStatus.LOADED);
 
     manager.UnloadBank("race.bnk");
     const secondUnload = unloads.shift();
@@ -510,10 +510,10 @@ test("AudManager ignores stale asynchronous bank callbacks", async () =>
 
     secondUnload.callback();
     thirdLoad.callback(true);
-    assert.equal(manager.GetSoundBankStatus("race.bnk"), "unloading");
+    assert.equal(manager.GetSoundBankStatus("race.bnk"), AudManager.SoundBankStatus.UNLOADING);
 
     thirdUnload.callback();
-    assert.equal(manager.GetSoundBankStatus("race.bnk"), "not_loaded");
+    assert.equal(manager.GetSoundBankStatus("race.bnk"), AudManager.SoundBankStatus.NOT_LOADED);
   }
   finally
   {
