@@ -862,6 +862,16 @@ test("a draw fills the emulated-addressing modes buffer from the bound sampler s
 
   assert.deepEqual([ ...modes.slice(12, 16) ], [ 4, 4, 3, 0 ], "s3: border U and V, clamp W");
   assert.deepEqual([ ...modes.slice(0, 12) ], new Array(12).fill(0), "s0..s2: nothing to emulate");
+
+  // The next draw refills the same buffer from the same arrays; a rebound sampler is what it reads.
+  const values = al._addressModeValues;
+  assert.ok(values instanceof Float32Array, "the modes are written through an array kept with the buffer");
+  const clamp = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 3, addressV: 3, addressW: 3 });
+  al.SetSampler(ShaderType.PIXEL_SHADER, 3, clamp);
+  al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, texture);
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(al._addressModeValues, values, "the modes array is made once with the buffer");
+  assert.deepEqual([ ...new Float32Array(al._addressModes._shadowCopy.buffer, 0, 16).slice(12, 16) ], [ 3, 3, 3, 0 ]);
 });
 
 test("an invalid instance extent refuses pipeline creation and a repaired next draw succeeds", () =>

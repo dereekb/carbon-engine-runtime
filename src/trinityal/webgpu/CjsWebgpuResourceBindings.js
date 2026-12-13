@@ -137,14 +137,15 @@ export function resolveWebgpuBindings(program, readSlot, renderContext)
 }
 
 /**
- * Reads the pixel sampler registers used by emulated addressing.
+ * Reads the pixel sampler registers used by emulated addressing into `modes`, zeroing the rest of it.
  * @param {Function} readSlot Reads a logical sampler slot.
  * @param {number} registerCount The number of registers covered.
- * @returns {Float32Array} Authored U, V and W modes, packed as vec4 rows.
+ * @param {Float32Array} modes Receives U, V and W per register, packed as vec4 rows; at least `registerCount * 4` long.
+ * @returns {Float32Array} `modes`.
  */
-export function getWebgpuAddressModes(readSlot, registerCount)
+export function getWebgpuAddressModes(readSlot, registerCount, modes)
 {
-  const modes = new Float32Array(registerCount * 4);
+  modes.fill(0);
   for (let registerIndex = 0; registerIndex < registerCount; registerIndex += 1)
   {
     const slot = readSlot("sampler", ShaderType.PIXEL_SHADER, registerIndex);
@@ -443,11 +444,12 @@ export class CjsWebgpuResourceBindings
   /**
    * Reads the address modes of the pixel samplers, for emulated addressing.
    * @param {number} registerCount The number of sampler registers covered.
-   * @returns {Float32Array} U, V and W modes, a vec4 per register.
+   * @param {Float32Array} modes Receives U, V and W per register, a vec4 each; the rest of it is zeroed.
+   * @returns {Float32Array} `modes`.
    */
-  GetAddressModes(registerCount)
+  GetAddressModes(registerCount, modes)
   {
-    return getWebgpuAddressModes(this._readSlot, registerCount);
+    return getWebgpuAddressModes(this._readSlot, registerCount, modes);
   }
 }
 

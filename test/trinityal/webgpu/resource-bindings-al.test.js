@@ -150,7 +150,7 @@ test("layout bindings absent from the native register map receive typed dummies"
   assert.equal(entries.get("0:2").kind, "sampler");
   assert.equal(entries.get("0:3").buffer.kind, "buffer");
   assert.deepEqual(created, { buffers: 1, textures: 1, samplers: 1 });
-  assert.ok(al._resourceBindings.GetAddressModes(3).every(mode => mode === 0));
+  assert.ok(al._resourceBindings.GetAddressModes(3, new Float32Array(12)).every(mode => mode === 0));
   al.Destroy();
   program.Destroy();
 });
@@ -250,7 +250,7 @@ test("the direct batch reports its pixel samplers' authored address modes, for t
   al.SetSampler(ShaderType.PIXEL_SHADER, 2, decal);
 
   assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
-  assert.deepEqual([ ...al._resourceBindings.GetAddressModes(3) ], [
+  assert.deepEqual([ ...al._resourceBindings.GetAddressModes(3, new Float32Array(12).fill(9)) ], [
     0, 0, 0, 0,   // s0: nothing bound, nothing to emulate
     0, 0, 0, 0,   // s1: not declared
     4, 4, 3, 0    // s2: border U and V, clamp W

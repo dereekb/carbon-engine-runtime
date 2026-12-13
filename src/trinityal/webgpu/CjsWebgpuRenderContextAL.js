@@ -2576,14 +2576,14 @@ export class CjsWebgpuRenderContextAL
     {
       this._addressModes = new CjsWebgpuConstantBufferAL();
       this._addressModes.Create(size, Tr2ConstantUsageAL.REUSABLE, null, this);
+      this._addressModeValues = new Float32Array(size / 4); // alloc: made with the buffer, reused every draw
+      this._addressModeBytes = new Uint8Array(this._addressModeValues.buffer); // alloc: byte view of it
     }
 
-    const locked = this._addressModes.Lock(this);
-    const data = locked.data;
-    const modes = resources.GetAddressModes(size / 16);
+    resources.GetAddressModes(size / 16, this._addressModeValues);
 
-    data.fill(0);
-    data.set(new Uint8Array(modes.buffer, modes.byteOffset, modes.byteLength));
+    const locked = this._addressModes.Lock(this);
+    locked.data.set(this._addressModeBytes);
     this._addressModes.Unlock(this);
 
     return this._addressModes;
@@ -2591,6 +2591,12 @@ export class CjsWebgpuRenderContextAL
 
   /** The emulated-addressing modes buffer, made on first need. */
   _addressModes = null;
+
+  /** The modes written into _addressModes, one vec4 per sampler register; sized with it. */
+  _addressModeValues = null;
+
+  /** A byte view of _addressModeValues, copied into the locked buffer. */
+  _addressModeBytes = null;
 
   /** Metal's dummy for a slot no set filled; `storageIndex` picks a storage dummy of its own. */
   _DummyFor(binding, storageIndex = 0)
