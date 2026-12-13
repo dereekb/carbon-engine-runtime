@@ -59,7 +59,7 @@ export function DisplayProofPixel(format, value)
 function BlockFixture(format)
 {
     const blockBytes = /^bc[14]-/.test(format) ? 8 : 16;
-    const bytes = new Uint8Array(PROOF_SIZE * PROOF_SIZE / 16 * blockBytes);
+    const bytes = new Uint8Array(PROOF_SIZE * PROOF_SIZE / 16 * blockBytes); // alloc: proof fixture, made once per proof
     let seed = 0x9163a42d;
     for (let i = 0; i < bytes.length; i++)
     {
@@ -94,7 +94,7 @@ export function CreateProofFixture(format, render = false)
 {
     const channels = ProofChannels(format);
     const floating = !format.startsWith("bc") && format.endsWith("float");
-    const values = new Float32Array(PROOF_SIZE * PROOF_SIZE * 4);
+    const values = new Float32Array(PROOF_SIZE * PROOF_SIZE * 4); // alloc: proof fixture, made once per proof
     let data;
     if (format.startsWith("bc"))
     {
@@ -113,10 +113,10 @@ export function CreateProofFixture(format, render = false)
     }
     else
     {
-        data = format === "rgb10a2unorm" ? new Uint32Array(PROOF_SIZE * PROOF_SIZE)
-            : format.endsWith("16float") ? new Uint16Array(PROOF_SIZE * PROOF_SIZE * channels)
-            : floating ? new Float32Array(PROOF_SIZE * PROOF_SIZE * channels)
-            : new Uint8Array(PROOF_SIZE * PROOF_SIZE * channels);
+        data = format === "rgb10a2unorm" ? new Uint32Array(PROOF_SIZE * PROOF_SIZE) // alloc: proof fixture, made once per proof
+            : format.endsWith("16float") ? new Uint16Array(PROOF_SIZE * PROOF_SIZE * channels) // alloc: proof fixture, made once per proof
+            : floating ? new Float32Array(PROOF_SIZE * PROOF_SIZE * channels) // alloc: proof fixture, made once per proof
+            : new Uint8Array(PROOF_SIZE * PROOF_SIZE * channels); // alloc: proof fixture, made once per proof
         for (let y = 0; y < PROOF_SIZE; y++) for (let x = 0; x < PROOF_SIZE; x++)
         {
             const pixel = y * PROOF_SIZE + x;
@@ -149,7 +149,7 @@ export function CreateProofFixture(format, render = false)
 /** Expected nearest or quarter-texel bilinear image, in the shared target's byte units. */
 export function ExpectedProofPixels(format, usage, fixture)
 {
-    const pixels = new Uint8Array(PROOF_SIZE * PROOF_SIZE * 4);
+    const pixels = new Uint8Array(PROOF_SIZE * PROOF_SIZE * 4); // alloc: the expected pixels, once per proof
     for (let y = 0; y < PROOF_SIZE; y++) for (let x = 0; x < PROOF_SIZE; x++)
     {
         const value = [ 0, 0, 0, 0 ];

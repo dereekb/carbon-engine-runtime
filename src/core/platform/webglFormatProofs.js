@@ -153,7 +153,7 @@ void main() {
             if (gl.isContextLost()) throw new Error("WebGL proof context lost; stop GPU qualification");
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-        const pixels = new Uint8Array(batch.cases.length * 32 * 32 * 4);
+        const pixels = new Uint8Array(batch.cases.length * 32 * 32 * 4); // alloc: the read-back pixels, once per proof
         gl.readPixels(0, 0, 32, batch.cases.length * 32, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         if (gl.getError() !== gl.NO_ERROR) throw new Error("WebGL proof readback failed");
         return { formatProofs: CompareProofBatch(batch, pixels), readbacks: 1, enabledExtensions };

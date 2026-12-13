@@ -103,8 +103,8 @@ ${filtering ? "@group(0) @binding(1) var linearSampler: sampler;" : ""}
         encoder.copyTextureToBuffer({ texture: output }, { buffer: readback, bytesPerRow }, [ 32, batch.cases.length * 32 ]);
         device.queue.submit([ encoder.finish() ]);
         await readback.mapAsync(1);
-        const mapped = new Uint8Array(readback.getMappedRange());
-        const pixels = new Uint8Array(batch.cases.length * 32 * 32 * 4);
+        const mapped = new Uint8Array(readback.getMappedRange()); // alloc: view of the mapped read-back
+        const pixels = new Uint8Array(batch.cases.length * 32 * 32 * 4); // alloc: the read-back pixels, once per proof
         for (let row = 0; row < batch.cases.length * 32; row++) pixels.set(mapped.subarray(row * bytesPerRow, row * bytesPerRow + 128), row * 128);
         readback.unmap();
         return { formatProofs: CompareProofBatch(batch, pixels), readbacks: 1 };
