@@ -33,8 +33,9 @@ test("graph cast compiles secondary bases on use", () =>
   // A define writes the lifetime (ClassInfoCompile.registerLifetime): the JavaScript parent only, apart from the cast's bases.
   assert.deepEqual(info.lifetime, { name: "CastDiscoveredChild", bases: [ Intermediate ], destructor: null });
   assert.deepEqual(info.compiled.bases, [ Intermediate, Parent, First ]);
-  // The cast reads bases; the interface table is the class's own (BlueClasses.cpp:376-400), and a name-only define has none.
-  assert.equal(info.compiled.interfaces.has("CastInheritedInterface"), false);
+  // A name-only define has no table, so it answers with its nearest exposed ancestor's, as a C++ class without
+  // EXPOSURE_BEGIN inherits its parent's ClassType (BlueClasses.cpp:376-400).
+  assert.equal(info.compiled.interfaces.has("CastInheritedInterface"), true);
   const bases = info.compiled.bases, revision = ClassInfo._revision;
   assert.equal(BeClasses.DynamicCast(child, First), child);
   assert.equal(info.compiled.bases, bases);
@@ -101,7 +102,7 @@ test("transitive secondary bases and native intermediates compile without lifeti
 
 // QueryThisInterface walks the class's own table and its EXPOSURE_CHAINTO parents, never a C++ base
 // (BlueClasses.cpp:376-400): a name-only define has no table, and its JavaScript parent's is not its own.
-test("a table-less class does not inherit its JavaScript parent's exposure", () =>
+test("a table-less class answers with its nearest exposed JavaScript ancestor's table", () =>
 {
   class Parent {}
   class Child extends Parent {}
@@ -111,7 +112,7 @@ test("a table-less class does not inherit its JavaScript parent's exposure", () 
   meta.define({ name: "GraphInterfaceChild" })(Child);
   const child = ClassInfo.getData(Child);
   ClassInfo.rebuild();
-  assert.deepEqual([ ...child.compiled.interfaces ], []);
+  assert.deepEqual([ ...child.compiled.interfaces ], [ "IRoot", "GraphInterfaceParent", "GraphInterfaceMapped" ]);
 });
 
 

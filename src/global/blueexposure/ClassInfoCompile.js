@@ -200,8 +200,11 @@ export class ClassInfoCompile
   }
 
   /**
-   * Own IID names and the exposure chain's: each record's interface table, then its exposure parent's. A class with
-   * no table and no chain has none; its JavaScript parent's table is not its own.
+   * Own IID names and the exposure chain's: each record's interface table, then its exposure parent's. A class whose
+   * define declares no exposure (no rows, interfaces or chain, so no table) answers with its nearest JavaScript
+   * ancestor's that has a table, or with IRoot when that ancestor is IRoot itself: a C++ class without EXPOSURE_BEGIN
+   * inherits its parent's ClassType, and every exposed table holds IRoot (BlueExposureMacrosPython.h:31-42). A plain
+   * struct, which is no IRoot, answers with none.
    *
    * Carbon: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:376-400), which walks the class's table and
    *   each `mParentClassInfo`, never a C++ base.
@@ -213,6 +216,18 @@ export class ClassInfoCompile
    */
   static _compileInterfaces(info)
   {
+    if (info.interfaceTable.length === 0 && !info.interface)
+    {
+      for (let type = Object.getPrototypeOf(info.ctor); typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+      {
+        const parent = ClassInfo.getData(type);
+        if (parent === null) continue;
+        if (parent.interfaceTable.length !== 0) return ClassInfo.ready(parent).compiled.interfaces;
+        if (parent.classId === "IRoot") return new Set([ "IRoot" ]);
+      }
+      return new Set();
+    }
+
     const interfaces = new Set();
     for (const record of ClassInfoCompile.getExposureChain(info))
       for (const name of record.interfaceTable) interfaces.add(name);
