@@ -48,15 +48,15 @@ const DEBUG_TRANSLATION = mat4.create();
 })
 export class EveSphereVolume extends IEveVolume
 {
-
+  /** m_outerSphere.center (Vector3) [READWRITE, PERSIST, NOTIFY]: the volume's centre. */
   @type.vec3
   position = vec3.create();
 
-
+  /** m_outerSphere.radius (float) [READWRITE, PERSIST, NOTIFY]: where the falloff ends. */
   @type.float32
   radius = 1;
 
-
+  /** m_innerSphere.radius (float) [READWRITE, PERSIST, NOTIFY]: the solid core, inside which the weight is full. */
   @type.float32
   innerRadius = 1;
 
@@ -64,8 +64,10 @@ export class EveSphereVolume extends IEveVolume
   @type.string
   name = "";
 
+  /** m_onChangeCallbacks (std::map<uint32_t, std::function<void()>>): the change callbacks by ID (`RegisterForChanges`). @carbon */
   _callbacks = new Map();
 
+  /** m_nextCallbackID (uint32_t): the ID the next registration gets. @carbon */
   _nextCallbackId = 1;
 
   /**

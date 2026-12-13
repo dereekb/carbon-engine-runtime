@@ -86,8 +86,10 @@ export class EveBoxVolume extends IEveVolume
   @type.boolean
   debugShowIntersection = false;
 
+  /** m_onChangeCallbacks (std::map<uint32_t, std::function<void()>>): the change callbacks by ID (`RegisterForChanges`). @carbon */
   _callbacks = new Map();
 
+  /** m_nextCallbackID (uint32_t): the ID the next registration gets. @carbon */
   _nextCallbackId = 1;
 
   /**
