@@ -3,9 +3,7 @@ import test from "node:test";
 
 import { bcDecompress, decodeBlockSlice } from "../../../../../npm/dist/resource/codecs/bcn/index.js";
 import { ImageUtility } from "../../../../../npm/dist/global/imageio/index.js";
-// The AL door is imported from source: no barrel exports it, so the build does
-// not emit it, and it carries no decorators.
-import { BcDecompress } from "../../../../../src/trinityal/BcDecompress.js";
+import { BcDecompress } from "../../../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../../../npm/dist/global/consts/renderContext/index.js";
 
 // The BC codec is the one home of BC decoding and holds two behaviours under
