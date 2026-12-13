@@ -92,7 +92,7 @@ export class AudEventCurve extends ITriFunction
   @type.object.ref("AudEmitter")
   audioEmitter = null;
 
-  // Playback cursor (C++ m_currentKeyIt) - runtime state, rebuildable.
+  /** m_currentKeyIt (AudEventKeyVector::const_iterator), held as an index: the playback cursor. @carbon */
   _currentKeyIndex = 0;
 
   /** @carbon */
