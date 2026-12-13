@@ -60,9 +60,9 @@ export class ImageIO
 
   /**
    * The first registered format whose checkExtension accepts the extension, or
-   * null (Tr2ImageHandler.cpp:51-63).
+   * null (Tr2ImageHandler.cpp:50-62).
    *
-   * @adapted
+   * @adapted Returns the format class, whose statics are Carbon's function table, and does not register handlers first.
    * @param {string} extension Extension, without the dot.
    * @returns {Function|null} The registered format class, whose statics are the handler.
    */
@@ -131,9 +131,9 @@ export class ImageIO
 
   /**
    * Whether an image of these dimensions can be saved under a filename
-   * (Tr2ImageHandler.cpp:117-128).
+   * (Tr2ImageHandler.cpp:114-126).
    *
-   * @adapted
+   * @adapted A format with no save check answers METHOD_NOT_SUPPORTED through CjsImageFormat's default (cpp:121-124).
    * @param {string} filename Destination file name.
    * @param {import("#imageio").BitmapDimensions} dimensions Image description.
    * @returns {ImageIOResult} OK if supported.
