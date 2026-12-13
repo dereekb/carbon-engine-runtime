@@ -168,11 +168,13 @@ export class Tr2InteriorLightSource extends INotify
   @type.boolean
   useKelvinColor = false;
 
-  // m_worldBoundingBox - protected, not Blue-exposed, so constructor-derived
-  // instance state rather than a schema field (class-shape rules). The ctor
-  // default is the (-1,-1,-1)..(1,1,1) unit box (cpp:37).
+  /**
+   * The minimum of m_worldBoundingBox, which is protected and not Blue-exposed, so instance state rather than a schema
+   * field (class-shape rules); the constructor's unit box starts it at (-1, -1, -1) (cpp:37).
+   */
   _boundsMin = vec3.fromValues(-1, -1, -1);
 
+  /** The maximum of m_worldBoundingBox; the constructor's unit box starts it at (1, 1, 1) (cpp:37). */
   _boundsMax = vec3.fromValues(1, 1, 1);
 
   /**

@@ -89,6 +89,7 @@ export class WodBakingScene extends ITr2Scene
   @type.object.ref("Tr2SkinnedObject")
   Avatar = null;
 
+  /** Carbon's `VisualizeMethod` (Interior/Tr2InteriorVisualization.h:7), the values of `visualizeMethod`. */
   static VisualizeMethod = VisualizeMethod;
 
   /**

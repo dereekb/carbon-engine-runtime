@@ -1966,6 +1966,7 @@ export class Tr2InteriorScene extends IInitialize
     this.cells.SetNotify(null);
   }
 
+  /** Carbon's `VisualizeMethod` (Interior/Tr2InteriorVisualization.h:7), the values of `visualizeMethod`. */
   static VisualizeMethod = VisualizeMethod;
 
   /** RenderShadows' and MaximizeShadowMapUsage's matrices, apart from the shared scratch the passes they call use. */
@@ -1978,6 +1979,7 @@ export class Tr2InteriorScene extends IInitialize
   /** The picking query's view and projection, apart from the shared scratch _ResolveVisibility writes. */
   static pickingScratch = { view: mat4.create(), projection: mat4.create(), focus: vec3.create(), up: vec3.create(), transform: mat4.create() };
 
+  /** Scratch for the scene's other per-frame math: matrices, vectors, two frusta and a viewport. */
   static scratch = {
     mat4_0: mat4.create(), mat4_1: mat4.create(), mat4_2: mat4.create(),
     vec3_0: vec3.create(), vec3_1: vec3.create(), vec4_0: vec4.create(),

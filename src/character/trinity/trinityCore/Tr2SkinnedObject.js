@@ -306,8 +306,10 @@ export class Tr2SkinnedObject extends IRoot
   /** @carbon */
   _boneList = [];
 
+  /** Ours: the rig `_boneList` was taken from, `animation` or `render`; null before the first update. */
   _boneListSource = null;
 
+  /** Ours: maps the animation rig's bones to the render rig's joints for the skinning palette. */
   _rigBinding = new CjsCharacterRigBinding();
 
   /** m_skinningMatrixFrameDelay (unsigned int) [READ] */

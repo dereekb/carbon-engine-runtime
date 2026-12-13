@@ -53,6 +53,10 @@ export class WodPlaceableRes extends IRoot
   _minBounds = vec3.create();
   /** @carbon */
   _maxBounds = vec3.create();
+  /**
+   * m_bIsReady: whether `IsReady` has cached the bounds; once set it stays set.
+   * @carbon
+   */
   _isReady = false;
 
   /**
