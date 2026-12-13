@@ -56,21 +56,27 @@ const RAY_DIR = vec3.create();
 })
 export class EveEllipsoidVolume extends IEveVolume
 {
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_position (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   position = vec3.create();
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST, NOTIFY] */
   @type.quat
   rotation = quat.create();
 
+  /** m_innerShape (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   innerShape = vec3.create();
 
+  /** m_shape (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   shape = vec3.create();
 
+  /** m_debugShowIntersection (bool) [READWRITE] */
   @type.boolean
   debugShowIntersection = false;
 

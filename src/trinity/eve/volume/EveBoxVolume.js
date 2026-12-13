@@ -59,24 +59,30 @@ const INNER_TO_OUTER_BOX = mat4.create();
 export class EveBoxVolume extends IEveVolume
 {
 
+  /** m_position (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   position = vec3.create();
 
 
+  /** m_scaling (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   scaling = vec3.create();
 
 
+  /** m_innerScaling (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   innerScaling = vec3.create();
 
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST, NOTIFY] */
   @type.quat
   rotation = quat.create();
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_debugShowIntersection (bool) [READWRITE] */
   @type.boolean
   debugShowIntersection = false;
 

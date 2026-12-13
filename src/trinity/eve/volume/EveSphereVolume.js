@@ -60,6 +60,7 @@ export class EveSphereVolume extends IEveVolume
   @type.float32
   innerRadius = 1;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
