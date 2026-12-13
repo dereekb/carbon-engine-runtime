@@ -83,6 +83,7 @@ export class CjsCharacterTextureRoles
     })
     static characterAccessoryMapFallback = true;
 
+    /** The class's registered name; never `Function.name`. */
     static className = "CjsCharacterTextureRoles";
 
     /**

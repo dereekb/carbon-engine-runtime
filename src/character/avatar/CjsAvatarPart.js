@@ -129,12 +129,15 @@ export class CjsAvatarPart extends INotify
     @type.boolean
     customColorsKept = false;
 
+    /** The colour of area 1, given with a recipe entry's own colours (`customColors`). */
     @type.color
     color1 = vec4.fromValues(.5, .5, .5, 1);
 
+    /** The colour of area 2, given with a recipe entry's own colours (`customColors`). */
     @type.color
     color2 = vec4.fromValues(.5, .5, .5, 1);
 
+    /** The colour of area 3, given with a recipe entry's own colours (`customColors`). */
     @type.color
     color3 = vec4.fromValues(.5, .5, .5, 1);
 
@@ -142,9 +145,11 @@ export class CjsAvatarPart extends INotify
     @type.color
     specularColor1 = vec4.fromValues(.5, .5, .5, 1);
 
+    /** The specular colour of area 2, given with a recipe entry's own colours; W is the gloss. */
     @type.color
     specularColor2 = vec4.fromValues(.5, .5, .5, 1);
 
+    /** The specular colour of area 3, given with a recipe entry's own colours; W is the gloss. */
     @type.color
     specularColor3 = vec4.fromValues(.5, .5, .5, 1);
 

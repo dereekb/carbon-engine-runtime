@@ -78,8 +78,10 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
     /** The kept pose's bone count; a pose of another length is not faded. */
     _boneCount = 0;
 
-    /** The kept pose: each bone's local position and rotation. */
+    /** The kept pose's local positions: x, y and z per bone. */
     _positions = new Float32Array(0); // alloc: empty until the first fade sizes it to the rig
+
+    /** The kept pose's local rotations: a quaternion per bone. */
     _rotations = new Float32Array(0); // alloc: empty until the first fade sizes it to the rig
 
     /** Whether the kept pose's root bones are still to be moved to the avatar's place, at the first blend. */
