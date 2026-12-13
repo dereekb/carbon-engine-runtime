@@ -79,6 +79,7 @@ export class EveMissileWarhead extends EveTransform
 
   /** m_spriteSet (EveSpriteSetPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveSpriteSet") spriteSet = null;
+  /** m_targetLocator (int) [READ] */
   @type.int32 targetLocatorID = -1;
 
   /** m_durationEjectPhase (float) [READWRITE, PERSIST] */
@@ -106,7 +107,9 @@ export class EveMissileWarhead extends EveTransform
   _flyingTime = 0;
   /** @carbon */
   _movement = vec3.create();
+  /** m_posLastFrame (Vector3) @carbon */
   _positionLastFrame = vec3.create();
+  /** m_lastRelativePosition (Vector3): EveTransform's member in Carbon (EveTransform.h:133); only the warhead uses it. @carbon */
   _lastRelativePosition = vec3.create();
   /** @carbon */
   _currentStartOffset = vec3.create();
@@ -140,6 +143,7 @@ export class EveMissileWarhead extends EveTransform
   _bombFlightpath = false;
   /** @carbon */
   _lastPositionValid = false;
+  /** Stands in for Carbon's `uintptr_t( this ) & 0xfff` noise phase (EveMissileWarhead.cpp:472); JS has no object address. */
   _noisePhase = EveMissileWarhead._nextNoisePhase++ & 0xfff;
 
   /**

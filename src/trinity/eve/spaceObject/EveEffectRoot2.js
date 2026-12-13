@@ -1565,6 +1565,7 @@ export class EveEffectRoot2 extends IWorldPosition
   static _worldRotation = quat.create();
   static _noAlbedo = vec4.create();
 
+  /** Tr2Lod (Tr2LodResource.h:7), the type of lodLevel. */
   static Tr2Lod = Tr2Lod;
 
 

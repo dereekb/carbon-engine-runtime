@@ -51,6 +51,7 @@ export class EveMissile extends EveSpaceObject2
   @type.object.ref("ITriTargetable") target = null;
   /** m_targetRadius (float) [READWRITE] */
   @type.float32 targetRadius = 0;
+  /** m_callback (BlueScriptCallback) [READWRITE] */
   @type.scriptCallback explosionCallback = null;
 
   /** @carbon */
