@@ -33,7 +33,9 @@
 // with no registered ancestor that is ours is a chain root. A generic
 // EXPOSURE_BEGIN_IMP block (BlueDict.h, BlueListUtil.h, BlueStructureList.h)
 // names a typedef, not its class, so it is read as the block of the template
-// class it sits in (BlueStructureList.h:49, :379). A block a macro writes for its first
+// class it sits in (BlueStructureList.h:49, :379), and of the class id its
+// `Get<Name>Clsid()` argument names (blue.List, blue.Dict, blue.StructureList:
+// blueexposure/InterfaceDefinitions.cpp:25-27). A block a macro writes for its first
 // parameter (SOF_PARAM_EXPOSE_TO_BLUE, SOCKET_PARAM_EXPOSE_TO_BLUE) is read at
 // each call of that macro. A class retired from Carbon is checked against the
 // block in the donor commit its file cites (RETIRED_BLOCKS). A class of ours
@@ -138,10 +140,17 @@ export function readCarbonChains(carbonRoot)
         {
             if (match[1] === "BEGIN") open = { name: match[2], at: `${file.at}:${lineOf(match.index)}` };
             else if (match[1] === "BEGIN_IMP")
-                open = { name: declarations.findLast(found => found.index < match.index)[1], at: `${file.at}:${lineOf(match.index)}` };
+            {
+                // The class id its third argument names (`GetDictClsid()` is blue.Dict, InterfaceDefinitions.cpp:26)
+                // is the name the class registers under, so the block is filed under it too.
+                const clsid = /^\(\s*\w+\s*,[^,]*,\s*Get(\w+)Clsid\s*\(/u.exec(text.slice(match.index + "EXPOSURE_BEGIN_IMP".length));
+                open = { name: declarations.findLast(found => found.index < match.index)[1], clsid: clsid?.[1] ?? null, at: `${file.at}:${lineOf(match.index)}` };
+            }
             else if (open)
             {
-                blocks.set(open.name, { chainTo: match[1] === "CHAINTO" ? match[2] : null, at: open.at });
+                const block = { chainTo: match[1] === "CHAINTO" ? match[2] : null, at: open.at };
+                blocks.set(open.name, block);
+                if (open.clsid) blocks.set(open.clsid, block);
                 open = null;
             }
         }
