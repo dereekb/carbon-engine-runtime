@@ -68,6 +68,18 @@ test("an open session sees a destroyed raycaster as a preparation failure", () =
   assert.equal(res.HasRayCasterPreparationFailed(), false);
 });
 
+test("a geometry with no meshes leaves a prepared, failed raycaster for the session", () =>
+{
+  // cpp:1620-1627 derives the failure from the BVH resource: prepared and not good.
+  const res = new TriGeometryRes();
+  res.PrepareRayCaster();
+  assert.equal(res.IsRayCasterReady(), false);
+  assert.equal(res.HasRayCasterPreparationFailed(), true);
+
+  res.ResetRayCaster();
+  assert.equal(res.HasRayCasterPreparationFailed(), false);
+});
+
 test("ReleaseResources honours Carbon's storage mask", () =>
 {
   // cpp:496-509 gates the whole body on TRISTORAGE_MANAGEDMEMORY.

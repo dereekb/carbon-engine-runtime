@@ -59,15 +59,17 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Attaches the resident geometry that answers this raycast session.
+   * Attaches the resident geometry that answers this raycast session, and marks the resource prepared; a null
+   * source leaves it prepared and not good, as a failed load does.
    *
    * @implemented
-   * @param {object} source Canonical geometry projection retained for CPU ray tests.
+   * @param {object|null} source Canonical geometry projection retained for CPU ray tests, or null.
    */
   SetSource(source)
   {
     this._source = source;
-    this._isPrepared = this._isGood = true;
+    this._isPrepared = true;
+    this._isGood = source !== null;
     return this;
   }
 

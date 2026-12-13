@@ -291,8 +291,6 @@ export class TriGeometryRes extends BlueAsyncRes
   /** m_bvh.sessions (int32_t) @carbon */
   _raycastUsers = 0;
 
-  /** Ours: the stored answer to HasRayCasterPreparationFailed, which Carbon derives from m_bvh (TriGeometryRes.cpp:1620-1627). */
-  _raycastPreparationFailed = false;
 
   /**
    * m_useCMF - which reader loaded this resource; Carbon starts true (cpp:210).
@@ -417,7 +415,6 @@ export class TriGeometryRes extends BlueAsyncRes
       }
       this._OnShutdown();
       this._raycastGeometry = null;
-      this._raycastPreparationFailed = false;
 
       this._cmfData = payload;
       this._meshes = payload.meshes.map(cmfMesh => TriGeometryRes._BuildMeshRecord(cmfMesh));
@@ -557,7 +554,6 @@ export class TriGeometryRes extends BlueAsyncRes
       if (this._raycastUsers !== 0) throw new Error("TriGeometryRes data cannot change during an active raycast session.");
       this._OnShutdown();
       this._raycastGeometry = null;
-      this._raycastPreparationFailed = false;
 
       const meshes = [];
       // Used by LOD meshes to find the model they belong to.
@@ -1886,17 +1882,19 @@ export class TriGeometryRes extends BlueAsyncRes
   PrepareRayCaster()
   {
     this._raycastUsers++;
-    if (this._raycastGeometry || this._raycastPreparationFailed) return;
+    if (this._raycastGeometry) return;
 
+    // A geometry that cannot be read leaves a prepared, failed resource, as Carbon's failed load does.
+    let source = this;
     try
     {
       this.RequireIntersectionMeshes();
-      this._raycastGeometry = new Tr2RaycastGeometryRes().SetSource(this);
     }
     catch (_error)
     {
-      this._raycastPreparationFailed = true;
+      source = null;
     }
+    this._raycastGeometry = new Tr2RaycastGeometryRes().SetSource(source);
   }
 
   /**
@@ -1914,33 +1912,31 @@ export class TriGeometryRes extends BlueAsyncRes
     if (this._raycastUsers === 0)
     {
       this._raycastGeometry = null;
-      this._raycastPreparationFailed = false;
     }
   }
 
   /**
-   * Reports whether the reference-counted CPU raycast resource is ready.
+   * Reports whether the reference-counted CPU raycast resource is ready (cpp:1615-1618).
    *
-   * @adapted
+   * @implemented
+   * @carbon
    */
   IsRayCasterReady()
   {
-    return this._raycastGeometry !== null;
+    return this._raycastGeometry !== null && this._raycastGeometry.IsGood();
   }
 
   /**
-   * Reports whether the current raycast preparation session failed.
+   * Reports whether the current raycast preparation session failed (cpp:1620-1627): an open session whose geometry
+   * a release destroyed, or a geometry that finished preparing and is not good.
    *
-   * @adapted
+   * @implemented
+   * @carbon
    */
   HasRayCasterPreparationFailed()
   {
-    // cpp:1597-1603. A release destroys the derived geometry without touching
-    // the session count, so an open session with nothing under it IS the
-    // failure - Carbon's own comment there reads "ReleaseResources destroyed
-    // our bvh :(".
     if (this._raycastUsers > 0 && !this._raycastGeometry) return true;
-    return this._raycastPreparationFailed;
+    return this._raycastGeometry !== null && this._raycastGeometry.IsPrepared() && !this._raycastGeometry.IsGood();
   }
 
   /**
@@ -1956,7 +1952,6 @@ export class TriGeometryRes extends BlueAsyncRes
   DestroyRayCaster()
   {
     this._raycastGeometry = null;
-    this._raycastPreparationFailed = false;
     return this;
   }
 
