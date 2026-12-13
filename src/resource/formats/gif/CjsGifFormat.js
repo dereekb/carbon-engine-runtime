@@ -23,6 +23,7 @@ const FORMAT_NAME = "CjsGifFormat";
  */
 export class CjsGifFormat extends CjsImageFormat
 {
+    /** The profile's values (GifValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

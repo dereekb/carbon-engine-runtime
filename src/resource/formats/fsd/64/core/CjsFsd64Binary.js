@@ -38,8 +38,10 @@ export class CjsFsd64Binary
         UINT_64_IDENTIFIER: "UINT_64_IDENTIFIER",
     };
 
+    /** The file's bytes. */
     _bytes = null;
 
+    /** A little-endian DataView over _bytes. */
     _view = null;
 
     /**

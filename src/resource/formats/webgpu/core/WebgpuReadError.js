@@ -7,6 +7,7 @@ export class WebgpuReadError extends Error
     /** Stable name independent of minification; no registry is required. */
     static className = "WebgpuReadError";
 
+    /** The error's name. */
     name = "WebgpuReadError";
 
     /**

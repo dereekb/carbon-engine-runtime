@@ -24,6 +24,7 @@ const FORMAT_NAME = "CjsOggFormat";
  */
 export class CjsOggFormat extends CjsFormat
 {
+    /** The profile's values (OggValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

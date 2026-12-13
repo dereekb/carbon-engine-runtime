@@ -23,6 +23,7 @@ const FORMAT_NAME = "CjsMp4Format";
  */
 export class CjsMp4Format extends CjsFormat
 {
+    /** The profile's values (CjsMp4Values), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

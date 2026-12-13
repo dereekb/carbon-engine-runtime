@@ -23,6 +23,7 @@ const FORMAT_NAME = "CjsMp3Format";
  */
 export class CjsMp3Format extends CjsFormat
 {
+    /** The profile's values (CjsMp3Values), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

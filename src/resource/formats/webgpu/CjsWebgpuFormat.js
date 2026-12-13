@@ -32,14 +32,19 @@ const FORMAT_NAME = "CjsWebgpuFormat";
  */
 export class CjsWebgpuFormat extends CjsFormat
 {
+    /** The profile's emit value: what a read returns, "json". */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's source value: the source name recorded on the output. */
     _source = DEFAULT_VALUES.source;
 
+    /** The profile's decodeInstructions value: whether to decode the shader's instructions. */
     _decodeInstructions = DEFAULT_VALUES.decodeInstructions;
 
+    /** The profile's permutation value: the selected permutation options, or null for the defaults. */
     _permutation = DEFAULT_VALUES.permutation;
 
+    /** The profile's schema value; stored and handed back by GetConfiguration, but nothing reads it. */
     _schema = DEFAULT_VALUES.schema;
 
     /**

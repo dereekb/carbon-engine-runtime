@@ -40,8 +40,10 @@ export class CjsPickleProtocol0Reader
 {
   static className = "CjsPickleProtocol0Reader";
 
+  /** The input bytes. */
   _bytes = null;
 
+  /** The decoder's bounds (PICKLE_LIMITS): input bytes, operations, stack depth, container items and memo entries. */
   _limits = null;
 
   /**

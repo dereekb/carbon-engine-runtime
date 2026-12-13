@@ -74,12 +74,16 @@ function enumValue(names, value, label)
  */
 class Flattener
 {
+    /** The output buffer, grown as writes need. */
     _bytes = new Uint8Array(1024);
 
+    /** A DataView over _bytes, made again when it grows. */
     _view = new DataView(this._bytes.buffer);
 
+    /** The offset of each chunk already written, by its key, so a repeat is shared. */
     _chunkCache = new Map();
 
+    /** The bytes written so far. */
     size = 0;
 
     /**

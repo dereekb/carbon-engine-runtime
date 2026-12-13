@@ -81,18 +81,25 @@ class BaselineJpegDecoder
 {
     static className = "BaselineJpegDecoder";
 
+    /** The file's bytes. */
     _bytes = null;
 
+    /** The read position in _bytes. */
     _offset = 0;
 
+    /** The quantization tables by id. */
     _quantization = new Map();
 
+    /** The Huffman tables by class and id, as "class:id". */
     _huffman = new Map();
 
+    /** The frame header: size, precision and components; null before SOF. */
     _frame = null;
 
+    /** The current scan's components by id; null before SOS. */
     _scan = null;
 
+    /** The MCU count between restart markers, 0 for none. */
     _restartInterval = 0;
 
     /**
@@ -469,14 +476,19 @@ class EntropyReader
 {
     static className = "EntropyReader";
 
+    /** The file's bytes. */
     _bytes = null;
 
+    /** The read position in _bytes. */
     _offset = 0;
 
+    /** The byte the next bits come from. */
     _buffer = 0;
 
+    /** The bits of _buffer still to read. */
     _bits = 0;
 
+    /** The marker that ended the entropy data, or null. */
     _marker = null;
 
     /**

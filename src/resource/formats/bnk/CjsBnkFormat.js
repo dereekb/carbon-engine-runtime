@@ -70,6 +70,7 @@ export class CjsBnkFormat extends CjsFormat
     /** Parsed DIDX entries and source bounds only; payload bytes belong to resources. */
     static resCache = new CjsFormatResourceCache();
 
+    /** The profile's values (BnkValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

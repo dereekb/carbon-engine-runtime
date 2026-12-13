@@ -41,10 +41,13 @@ import {
  */
 export class CjsCmfFormat extends CjsFormat
 {
+    /** The profile's emit value: output to emit. */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's validateCrc value: whether to check the file checksum. */
     _validateCrc = DEFAULT_VALUES.validateCrc;
 
+    /** The profile's decodeBuffers value: whether to decode GPU buffers. */
     _decodeBuffers = DEFAULT_VALUES.decodeBuffers;
 
     /** Mesh a read keeps, or null for all. */

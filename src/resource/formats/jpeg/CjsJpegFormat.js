@@ -81,6 +81,7 @@ export class CjsJpegFormat extends CjsImageFormat
         return { result, bytes: encodeJpeg(payload, { quality: 0.9 }) };
     }
 
+    /** The profile's values (JpegValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

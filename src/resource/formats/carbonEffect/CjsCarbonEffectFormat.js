@@ -33,10 +33,13 @@ const FORMAT_NAME = "CjsCarbonEffectFormat";
  */
 export class CjsCarbonEffectFormat extends CjsFormat
 {
+    /** The profile's emit value: what a read returns, "json", "raw" or "metadata". */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's source value: the source name recorded on the output. */
     _source = DEFAULT_VALUES.source;
 
+    /** The profile's permutation value: the selected permutation options, or null for the defaults. */
     _permutation = DEFAULT_VALUES.permutation;
 
     /**

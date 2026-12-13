@@ -8,6 +8,7 @@ export class CjsFsd64Reader
 {
     static className = "CjsFsd64Reader";
 
+    /** The registered readers by normalized path. */
     _readers = new Map();
 
     /**

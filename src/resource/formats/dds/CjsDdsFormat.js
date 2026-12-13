@@ -118,6 +118,7 @@ export class CjsDdsFormat extends CjsImageFormat
         return view !== null && isDDS(view);
     }
 
+    /** The profile's values (DdsValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

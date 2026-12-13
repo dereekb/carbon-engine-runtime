@@ -89,6 +89,7 @@ export class CjsPngFormat extends CjsImageFormat
         return { result, bytes: encodePng(payload) };
     }
 
+    /** The profile's values (PngValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

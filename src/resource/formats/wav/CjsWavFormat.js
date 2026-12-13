@@ -24,6 +24,7 @@ const FORMAT_NAME = "CjsWavFormat";
  */
 export class CjsWavFormat extends CjsFormat
 {
+    /** The profile's values (CjsWavValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

@@ -65,10 +65,13 @@ function resolveDecoderRecord(input, options)
  */
 export class CjsDxbcFormat extends CjsFormat
 {
+    /** The profile's emit value: what a read returns, "json" or "raw". */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's source value: the source name recorded on the output. */
     _source = DEFAULT_VALUES.source;
 
+    /** The profile's decodeInstructions value: whether to decode the shader's instructions. */
     _decodeInstructions = DEFAULT_VALUES.decodeInstructions;
 
     /**

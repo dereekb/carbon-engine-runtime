@@ -48,6 +48,7 @@ const FORMAT_NAME = "CjsVtaFormat";
  */
 export class CjsVtaFormat extends CjsImageFormat
 {
+    /** The profile's values (CjsVtaValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

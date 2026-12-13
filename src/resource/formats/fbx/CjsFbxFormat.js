@@ -27,6 +27,7 @@ const FORMAT_NAME = "CjsFbxFormat";
  */
 export class CjsFbxFormat extends CjsFormat
 {
+    /** The profile's values (FbxReaderValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

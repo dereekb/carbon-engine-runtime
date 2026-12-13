@@ -20,6 +20,7 @@ const FORMAT_NAME = "CjsWebpFormat";
  */
 export class CjsWebpFormat extends CjsFormat
 {
+    /** The profile's values (CjsWebpValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

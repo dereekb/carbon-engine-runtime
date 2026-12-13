@@ -23,6 +23,7 @@ const FORMAT_NAME = "CjsFlacFormat";
  */
 export class CjsFlacFormat extends CjsFormat
 {
+    /** The profile's values (FlacValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

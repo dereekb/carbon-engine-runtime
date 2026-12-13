@@ -67,24 +67,34 @@ const FORMAT_NAME = "CjsStlFormat";
  */
 export class CjsStlFormat extends CjsFormat
 {
+    /** The profile's emit value (CjsStlFormatOptions): the read output contract. */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's source value: the source label stored in read and inspection output. */
     _source = DEFAULT_VALUES.source;
 
+    /** The profile's binary value: whether writes return binary bytes instead of ASCII text. */
     _binary = DEFAULT_VALUES.binary;
 
+    /** The profile's solidName value: the sanitized ASCII solid name and binary header label. */
     _solidName = DEFAULT_VALUES.solidName;
 
+    /** The profile's scale value: the positive finite multiplier applied to exported positions. */
     _scale = DEFAULT_VALUES.scale;
 
+    /** The profile's recalculateNormals value: derive facet normals from winding instead of vertex normals. */
     _recalculateNormals = DEFAULT_VALUES.recalculateNormals;
 
+    /** The profile's weldVertices value: weld equal positions while reading. */
     _weldVertices = DEFAULT_VALUES.weldVertices;
 
+    /** The profile's weldTolerance value: the non-negative position tolerance for reads and inspection. */
     _weldTolerance = DEFAULT_VALUES.weldTolerance;
 
+    /** The profile's skipDegenerate value: omit degenerate triangles during writes. */
     _skipDegenerate = DEFAULT_VALUES.skipDegenerate;
 
+    /** The profile's requireWatertight value: reject writes with printability topology issues. */
     _requireWatertight = DEFAULT_VALUES.requireWatertight;
 
     /**

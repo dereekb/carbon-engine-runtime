@@ -6,6 +6,7 @@ export class DxbcReadError extends Error
     /** Stable name independent of minification; no registry is required. */
     static className = "DxbcReadError";
 
+    /** The error's name. */
     name = "DxbcReadError";
 
     /**

@@ -114,22 +114,31 @@ export class OggPageWriter
 {
     static className = "OggPageWriter";
 
+    /** The Ogg pages written so far. */
     _pages = [];
 
+    /** The payload of the page being filled. */
     _payload = new Uint8Array(OGG_MAX_PAYLOAD);
 
+    /** The bytes in _payload. */
     _payloadBytes = 0;
 
+    /** The byte being filled bit by bit. */
     _bitBuffer = 0;
 
+    /** The bits in _bitBuffer. */
     _bitsStored = 0;
 
+    /** The granule position written to the next page. */
     _granule = 0;
 
+    /** The next page's sequence number. */
     _sequenceNumber = 0;
 
+    /** Whether the next page is the stream's first. */
     _first = true;
 
+    /** Whether the next page continues a packet. */
     _continued = false;
 
     /**

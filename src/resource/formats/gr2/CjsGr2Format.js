@@ -56,18 +56,25 @@ import {
  */
 export class CjsGr2Format extends CjsFormat
 {
+    /** The profile's emit value: output kind: "json", "gr2Json", "cmf" or "raw". */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's decompressCurves value: add decoded knots and controls to compressed curves. */
     _decompressCurves = DEFAULT_VALUES.decompressCurves;
 
+    /** The profile's unpackTangents value: expand packed tangent frames. */
     _unpackTangents = DEFAULT_VALUES.unpackTangents;
 
+    /** The profile's rebuildMissingNormals value: generate absent normals. */
     _rebuildMissingNormals = DEFAULT_VALUES.rebuildMissingNormals;
 
+    /** The profile's rebuildMissingTangents value: generate absent tangents. */
     _rebuildMissingTangents = DEFAULT_VALUES.rebuildMissingTangents;
 
+    /** The profile's rebuildMissingBiNormals value: generate absent binormals. */
     _rebuildMissingBiNormals = DEFAULT_VALUES.rebuildMissingBiNormals;
 
+    /** The profile's rebuildMissingBounds value: compute absent mesh bounds. */
     _rebuildMissingBounds = DEFAULT_VALUES.rebuildMissingBounds;
 
     /** Mesh a read keeps, or null for all. */

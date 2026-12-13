@@ -88,6 +88,7 @@ export class CjsTgaFormat extends CjsImageFormat
         return { result, bytes: encodeTga(payload) };
     }
 
+    /** The profile's values (CjsTgaValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

@@ -36,6 +36,7 @@ const FORMAT_NAME = "CjsWemFormat";
  */
 export class CjsWemFormat extends CjsFormat
 {
+    /** The profile's values (CjsWemValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

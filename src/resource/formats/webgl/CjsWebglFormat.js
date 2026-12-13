@@ -36,8 +36,10 @@ const FORMAT_NAME = "CjsWebglFormat";
  */
 export class CjsWebglFormat extends CjsFormat
 {
+    /** The profile's emit value: what a read returns, "json". */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's source value: the source name recorded on the output. */
     _source = DEFAULT_VALUES.source;
 
     /**

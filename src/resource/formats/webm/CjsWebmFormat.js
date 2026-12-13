@@ -23,6 +23,7 @@ const FORMAT_NAME = "CjsWebmFormat";
  */
 export class CjsWebmFormat extends CjsFormat
 {
+    /** The profile's values (CjsWebmValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

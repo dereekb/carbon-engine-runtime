@@ -25,6 +25,7 @@ const FORMAT_NAME = "CjsYamlFormat";
  */
 export class CjsYamlFormat extends CjsFormat
 {
+    /** The profile's values (CjsYamlValues), merged and normalized by SetConfiguration. */
     _values = DEFAULT_VALUES;
 
     /**

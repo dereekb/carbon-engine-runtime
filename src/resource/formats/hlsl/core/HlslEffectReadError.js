@@ -6,6 +6,7 @@ export class HlslEffectReadError extends Error
     /** Stable name independent of minification; no registry is required. */
     static className = "HlslEffectReadError";
 
+    /** The error's name. */
     name = "HlslEffectReadError";
 
     /**

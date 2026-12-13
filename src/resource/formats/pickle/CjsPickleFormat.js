@@ -41,6 +41,7 @@ function readerFor(input)
  */
 export class CjsPickleFormat extends CjsFormat
 {
+  /** The profile's values: the emit mode ("json", "payload" or "raw") and the decoder limits. */
   _values = DEFAULT_VALUES;
 
   /**

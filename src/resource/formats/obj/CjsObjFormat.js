@@ -31,18 +31,25 @@ const FORMAT_NAME = "CjsObjFormat";
  */
 export class CjsObjFormat extends CjsFormat
 {
+    /** The profile's emit value: "objJson", "json", "shared", "gr2" or "cmf". */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's source value: the source name recorded on the output. */
     _source = DEFAULT_VALUES.source;
 
+    /** The profile's packTangents value: whether to pack tangent frames. */
     _packTangents = DEFAULT_VALUES.packTangents;
 
+    /** The profile's uvHandedness value: "right" or "left". */
     _uvHandedness = DEFAULT_VALUES.uvHandedness;
 
+    /** The profile's rebuildMissingNormals value: whether to generate absent normals. */
     _rebuildMissingNormals = DEFAULT_VALUES.rebuildMissingNormals;
 
+    /** The profile's rebuildMissingTangents value: whether to generate absent tangents. */
     _rebuildMissingTangents = DEFAULT_VALUES.rebuildMissingTangents;
 
+    /** The profile's rebuildMissingBiNormals value: whether to generate absent binormals. */
     _rebuildMissingBiNormals = DEFAULT_VALUES.rebuildMissingBiNormals;
 
     /**

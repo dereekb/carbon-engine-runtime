@@ -36,20 +36,28 @@ const FORMAT_NAME = "CjsGltfFormat";
  */
 export class CjsGltfFormat extends CjsFormat
 {
+    /** The profile's emit value: "shared", "json", "gltfJson", "gr2" or "cmf". */
     _emit = DEFAULT_VALUES.emit;
 
+    /** The profile's source value: source name recorded on the output. */
     _source = DEFAULT_VALUES.source;
 
+    /** The profile's buffers value: external buffer bytes. */
     _buffers = DEFAULT_VALUES.buffers;
 
+    /** The profile's packTangents value: rule for packing tangent frames. */
     _packTangents = DEFAULT_VALUES.packTangents;
 
+    /** The profile's uvHandedness value: "right" or "left". */
     _uvHandedness = DEFAULT_VALUES.uvHandedness;
 
+    /** The profile's rebuildMissingNormals value: rule for generating absent normals. */
     _rebuildMissingNormals = DEFAULT_VALUES.rebuildMissingNormals;
 
+    /** The profile's rebuildMissingTangents value: rule for generating absent tangents. */
     _rebuildMissingTangents = DEFAULT_VALUES.rebuildMissingTangents;
 
+    /** The profile's rebuildMissingBiNormals value: rule for generating absent binormals. */
     _rebuildMissingBiNormals = DEFAULT_VALUES.rebuildMissingBiNormals;
 
     /**

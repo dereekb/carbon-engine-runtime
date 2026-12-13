@@ -14,6 +14,7 @@ export class WebglReadError extends Error
     /** Stable name independent of minification; no registry is required. */
     static className = "WebglReadError";
 
+    /** The error's name. */
     name = "WebglReadError";
 
     /**
