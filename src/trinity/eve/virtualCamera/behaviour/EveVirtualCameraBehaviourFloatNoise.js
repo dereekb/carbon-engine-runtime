@@ -40,7 +40,7 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
   @type.object.ref("Tr2CurveScalar")
   magnitudeCurve = null;
 
-  /** m_magnitude (Vector3) [READWRITE, PERSIST] */
+  /** m_magnitude (float) [READWRITE, PERSIST] */
   @type.float32
   magnitude = 1;
 
