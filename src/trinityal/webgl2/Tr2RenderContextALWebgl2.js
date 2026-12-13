@@ -3083,7 +3083,8 @@ export class Tr2RenderContextALWebgl2
     this._depthStencilStack = [];
     this._samplerStates.clear();
     this._shaderProgram = null;
-    this._resourceBindings.SetProgram(null);
+    // Carbon: m_bindings.Discard() (Tr2RenderContextDx11.cpp:879).
+    this._resourceBindings.Discard();
     this._vertexLayout = null;
     this._streams = [];
     this._indexBuffer = null;

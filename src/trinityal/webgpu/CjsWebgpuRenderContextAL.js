@@ -1146,7 +1146,7 @@ export class CjsWebgpuRenderContextAL
     // `m_needsDrawResourceCheck` - nothing is assumed resolved across frames.
     this._vertexLayout = null;
     this._psoDescription.vertexLayout = null;
-    this._resourceBindings.SetProgram(null);
+    this._resourceBindings.Discard();
     this._shaderProgram = null;
     this._psoDescription.shaderProgram = null;
     this._pipelineDirty = true;
@@ -3188,7 +3188,8 @@ export class CjsWebgpuRenderContextAL
     this._psoDescription.streamStrides.fill(0);
     this._shaderProgram = null;
     this._psoDescription.shaderProgram = null;
-    this._resourceBindings.SetProgram(null);
+    // Carbon: m_bindings.Discard() (Tr2RenderContextMetal.mm:154).
+    this._resourceBindings.Discard();
     this._indexBuffer = null;
     this._indexStride = 0;
     this._isValid = false;

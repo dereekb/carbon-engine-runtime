@@ -256,3 +256,20 @@ test("the direct batch reports its pixel samplers' authored address modes, for t
     4, 4, 3, 0    // s2: border U and V, clamp W
   ]);
 });
+
+test("Discard drops the bindings and the program, as EndScene and Destroy ask (Tr2ResourceBindingsMetal.mm:59-66)", () =>
+{
+  const { al } = composed();
+  const program = programWith(al, BINDINGS);
+  assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
+  const sampler = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 3, addressV: 3, addressW: 3 });
+  al.SetSampler(ShaderType.PIXEL_SHADER, 2, sampler);
+  const bindings = al._resourceBindings;
+  assert.equal(bindings.Commit(al), ALResult.S_OK);
+  assert.equal(bindings._records.sampler.filter(Boolean).length, 1);
+
+  bindings.Discard();
+  assert.equal(bindings._program, null);
+  assert.deepEqual([ bindings._records.srv.length, bindings._records.uav.length, bindings._records.sampler.length ], [ 0, 0, 0 ]);
+  assert.equal(bindings._entries, null, "nothing stays committed");
+});

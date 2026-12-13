@@ -167,3 +167,21 @@ test("WebGL2 rejects all direct heap views regardless of the selected register",
     context.ResetResourceBindings();
     linked.Destroy();
 });
+
+test("Discard drops the bindings and the program, as the render context's Destroy asks (Tr2ResourceBindingsDx11.cpp:118-131)", () =>
+{
+    const { gl } = FakeWebgl2();
+    const linked = program(gl);
+    const context = new Tr2RenderContextALWebgl2({ gl });
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 0, StubTarget(), Tr2ColorSpace.COLOR_SPACE_SRGB);
+    const bindings = context._resourceBindings;
+    assert.equal(bindings.Commit(), ALResult.S_OK);
+    assert.equal(bindings._srvs.filter(Boolean).length, 1);
+
+    bindings.Discard();
+    assert.equal(bindings._program, null);
+    assert.equal(bindings._srvs.length, 0);
+    assert.equal(bindings._units, null, "nothing stays committed");
+    assert.equal(bindings.Commit(), ALResult.E_INVALIDCALL, "with no program there is nothing to commit");
+});

@@ -177,13 +177,15 @@ export class Tr2ResourceBindingsWebgl2
   }
 
   /**
-   * Drops every binding and keeps the selected program.
-   * Carbon: Tr2ResourceBindings::Reset (Tr2ResourceBindingsDx11.cpp:134-141).
-   * @implemented
-   * @returns {number} `S_OK`.
+   * Empties the selected program's slots; without a program there is nothing to empty.
+   * Carbon: Tr2ResourceBindings::Clear (Tr2ResourceBindingsDx11.cpp:51-61).
+   * @adapted The slots are arrays that hold only what the program placed, so they are emptied rather than refilled
+   *   to the register counts, and each slot's handle copy is released.
+   * @returns {void}
    */
-  Reset()
+  Clear()
   {
+    if (!this._program) return;
     for (let i = 0; i < this._srvs.length; ++i)
     {
       const slot = this._srvs[i];
@@ -196,9 +198,35 @@ export class Tr2ResourceBindingsWebgl2
     }
     this._srvs.length = 0;
     this._samplers.length = 0;
+  }
+
+  /**
+   * Drops every binding and keeps the selected program.
+   * Carbon: Tr2ResourceBindings::Reset (Tr2ResourceBindingsDx11.cpp:134-141).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  Reset()
+  {
+    this.Clear();
     this._units = null;
     this._addressModes.clear();
     return ALResult.S_OK;
+  }
+
+  /**
+   * Drops every binding and the program, as the render context does when it is destroyed.
+   * Carbon: Tr2ResourceBindings::Discard (Tr2ResourceBindingsDx11.cpp:118-131).
+   * @adapted Carbon also zeroes the device's bound SRV, sampler and UAV tables; this backend keeps none, since the
+   *   render context binds every unit at each draw.
+   * @returns {void}
+   */
+  Discard()
+  {
+    this.Clear();
+    this._program = null;
+    this._units = null;
+    this._addressModes.clear();
   }
 
   /**

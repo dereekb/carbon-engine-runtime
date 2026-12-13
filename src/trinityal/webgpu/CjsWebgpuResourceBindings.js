@@ -217,11 +217,37 @@ export class CjsWebgpuResourceBindings
    */
   Reset()
   {
+    this.Clear();
+    this._entries = null;
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Empties the selected program's slots; without a program there is nothing to empty.
+   * Carbon: Tr2ResourceBindings::Clear (Tr2ResourceBindingsMetal.mm:23-33).
+   * @adapted The slots are arrays that hold only what the program placed, so they are emptied rather than refilled
+   *   to the register counts, and each slot's handle copy is released.
+   * @returns {void}
+   */
+  Clear()
+  {
+    if (!this._program) return;
     this._Clear(this._records.srv);
     this._Clear(this._records.uav);
     this._Clear(this._records.sampler);
+  }
+
+  /**
+   * Drops every binding and the program, as the render context does at EndScene and when it is destroyed.
+   * Carbon: Tr2ResourceBindings::Discard (Tr2ResourceBindingsMetal.mm:59-66).
+   * @implemented
+   * @returns {void}
+   */
+  Discard()
+  {
+    this.Clear();
+    this._program = null;
     this._entries = null;
-    return ALResult.S_OK;
   }
 
   /**
