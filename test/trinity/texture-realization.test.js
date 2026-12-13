@@ -7,7 +7,8 @@ import test from "node:test";
 
 import { CreateTexture, DescribeTexturePayload, RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { TriTextureParameter } from "../../npm/dist/trinity/index.js";
+import { TriTextureParameter, Tr2Effect } from "../../npm/dist/trinity/index.js";
+import { withMethods } from "../support/withMethods.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { Tr2TextureAL, Tr2TextureALStub } from "../../npm/dist/trinityal/index.js";
@@ -150,16 +151,16 @@ test("a texture parameter replaces its empty SRV with the prepared texture on th
 });
 
 
-test("merged texture parameters bind a fallback while pending, then a shared AL texture", async () =>
+test("merged texture parameters bind a fallback while pending, then a shared AL texture", async t =>
 {
   const manager = composeStubResMan();
   const context = new Tr2RenderContext();
   context.GetRenderContextAL().CreateDevice();
   let changed = 0;
-  const effect = {
+  const effect = withMethods(t, new Tr2Effect(), {
     GetResourceByName: name => ({ resourcePath: "res:/" + name + ".dds" }),
     ResourceChanged() { changed++; }
-  };
+  });
   try
   {
     for (const packed of [false, true])
