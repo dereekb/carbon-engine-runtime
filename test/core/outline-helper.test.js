@@ -15,6 +15,8 @@ import { Platform } from "../../npm/dist/resource/shader/compiler/core/platforms
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import { MainStubContext } from "../support/stubContext.js";
 import { composeStubResMan, StubResMan } from "../support/stubResMan.js";
+import { withMethods } from "../support/withMethods.js";
+import { Tr2RenderNodeEffect } from "../../npm/dist/trinity/renderJob/node/Tr2RenderNodeEffect.js";
 
 const compiled = new Map();
 
@@ -195,7 +197,10 @@ test("mask resize destroys the old texture and failed validation cannot composit
   job.Run(2, 2, context);
   assert.equal(previous.IsValid(), false);
   assert.deepEqual([outline._mask.GetWidth(), outline._mask.GetHeight()], [96, 32]);
-  driver.background = { Validate: () => false, Execute() { assert.fail("background must not run"); } };
+  driver.background = withMethods(t, new Tr2RenderNodeEffect(), {
+    Validate: () => false,
+    Execute() { assert.fail("background must not run"); }
+  });
   t.mock.method(outline.compositeNode, "Execute", () => assert.fail("job must stop before composite"));
   assert.equal(job.Run(3, 3, context), TriRenderJob.Status.RJ_FAILED);
 });

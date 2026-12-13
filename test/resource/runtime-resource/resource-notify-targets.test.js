@@ -10,6 +10,7 @@ import { TriGeometryRes } from "../../../npm/dist/resource/index.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { Tr2Effect, Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
+import { withMethods } from "../../support/withMethods.js";
 
 /**
  * Mark a resource finished, good or failed, as preparing does.
@@ -301,12 +302,12 @@ test("remaining geometry owners receive completion, expire and reacquire only wh
   }
 });
 
-test("trails renew material and device readiness even with bad geometry", () =>
+test("trails renew material and device readiness even with bad geometry", t =>
 {
   const owner = new EveTrailsSet(), resource = new TriGeometryRes(), calls = [];
   owner.geometryResource = resource;
   resource.IsGood = target => { assert.equal(target, owner); calls.push("geometry"); return false; };
-  owner.effect = { IsGood() { calls.push("effect"); return false; } };
+  owner.effect = withMethods(t, new Tr2Effect(), { IsGood() { calls.push("effect"); return false; } });
   owner.IsGood = () => { calls.push("device"); return false; };
   owner.GetBatches(null, null);
   assert.deepEqual(calls, ["geometry", "effect", "device"]);

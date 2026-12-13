@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { BlueResMan, blue } from "../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import test from "node:test";
+import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
+import { withMethods } from "../support/withMethods.js";
 import { Tr2Mesh, Tr2InstancedMesh, Tr2Sprite2dLayer, Tr2Sprite2dContainer, Tr2Sprite2dDisplayList, Tr2GpuResourcePool, Tr2LightManager, TriDevice, CjsTriDeviceResources, EveChildLineSet, EveCurveLineSet, EveSpherePin, Tr2ImpostorManager } from "../../npm/dist/trinity/index.js";
 
 for (const Type of [Tr2GpuResourcePool, Tr2LightManager])
@@ -121,9 +123,9 @@ test("a released, registered line set is unregistered and its storage freed by t
   released.Destruct();
 });
 
-test("a released effect's resource link expires and its bindings clear", () =>
+test("a released effect's resource link expires and its bindings clear", t =>
 {
-  const pin = new EveSpherePin(), effect = pin.pinEffect, resource = { IsPrepared: () => false };
+  const pin = new EveSpherePin(), effect = pin.pinEffect, resource = withMethods(t, new Tr2EffectRes(), { IsPrepared: () => false });
   const previous = blue.resMan, manager = new BlueResMan();
   blue.resMan = manager;
   try
