@@ -371,12 +371,17 @@ export class AudManager extends IRoot
     });
     AudGameObjResource.backend?.LoadBank(String(name), loaded =>
     {
-      if (this._soundBankInfoMap.get(key)?.operation === operation)
+      if (this._soundBankInfoMap.get(key)?.operation !== operation) return;
+
+      // LoadBankCallback (AudManager.cpp:827-843): a failed load is logged and the bank is no longer tracked.
+      if (loaded)
       {
-        this.UpdateSoundBankStatus(
-          key,
-          loaded ? AudManager.SoundBankStatus.LOADED : AudManager.SoundBankStatus.NOT_LOADED
-        );
+        this.UpdateSoundBankStatus(key, AudManager.SoundBankStatus.LOADED);
+      }
+      else
+      {
+        CcpLog.CCP_LOGERR_CH(s_ch, "Soundbank %s failed to be loaded", String(name));
+        this.StopTrackingSoundBank(key);
       }
     });
   }
@@ -407,7 +412,7 @@ export class AudManager extends IRoot
     {
       if (this._soundBankInfoMap.get(key)?.operation === operation)
       {
-        this._soundBankInfoMap.delete(key);
+        this.StopTrackingSoundBank(key);
       }
     });
   }
@@ -428,6 +433,21 @@ export class AudManager extends IRoot
 
   // The deferred-event flush: waiting events fire with bypassPrefix=true
   // exactly on the transition to LOADED, then the queue clears.
+  /**
+   * Stops tracking a SoundBank: its entry, status and waiting events go.
+   *
+   * Carbon: AudManager::StopTrackingSoundBank (audio/src/AudManager.cpp:955-959).
+   *
+   * @implemented
+   * @param {string} bankID The bank's key.
+   * @returns {void}
+   * @carbon
+   */
+  StopTrackingSoundBank(bankID)
+  {
+    this._soundBankInfoMap.delete(bankID);
+  }
+
   /**
    * Carbon method UpdateSoundBankStatus.
    *

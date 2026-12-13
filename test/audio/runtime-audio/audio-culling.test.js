@@ -329,6 +329,26 @@ test("AudioCurveSetDriver deterministically releases its monitored watcher", asy
 });
 
 
+test("a SoundBank that fails to load is no longer tracked (AudManager.cpp:839-843)", async () =>
+{
+  const { AudManager } = await import("../../../npm/dist/audio/index.js");
+  const manager = new AudManager();
+  AudGameObjResource.manager = manager;
+  AudGameObjResource.backend = WwiseSoundEngineStubWith({ LoadBank: (name, callback) => callback(name !== "broken.bnk") });
+  try
+  {
+    manager.Enable([]);
+    manager.LoadBank("broken.bnk");
+    assert.equal(manager.GetSoundBankStatus("broken.bnk"), AudManager.SoundBankStatus.NOT_LOADED);
+    assert.equal(manager.GetLoadedSoundBanks().includes("broken.bnk"), false);
+    assert.equal(manager._soundBankInfoMap.has("broken"), false, "the entry is erased, not kept as NOT_LOADED");
+  }
+  finally
+  {
+    teardown();
+  }
+});
+
 test("AudManager lifecycle: enable, async bank load, deferred-event flush with bypassed prefix", async () =>
 {
   const { AudManager } = await import("../../../npm/dist/audio/index.js");
