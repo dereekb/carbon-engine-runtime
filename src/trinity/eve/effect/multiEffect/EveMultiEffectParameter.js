@@ -38,9 +38,11 @@ export class EveMultiEffectParameter extends INotify
   @type.enum("trinity.EveMultiEffectParameter.ParameterType")
   type = 3;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_object (IRootPtr) [READWRITE, NOTIFY] */
   @type.object.ref("IRoot")
   object = null;
 
