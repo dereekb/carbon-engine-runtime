@@ -15,6 +15,11 @@ import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
   // Tr2GrannyEventTrack.h:14-15: the C++ base list, in Carbon's order.
   inherit: [ Tr2GrannyTrack ],
   // Tr2GrannyEventTrack_Blue.cpp:10-13, in Carbon's order.
+  // A counted pointer to the listener its events go to (IBlueEventListenerPtr m_eventListener, Tr2GrannyEventTrack.h:31),
+  // set by the application and not persisted: ending the track leaves it alive.
+  notOwned: [
+    "eventListener"
+  ],
   members: [
     [ be.ATTR, "eventListener", be.READWRITE ]
   ],

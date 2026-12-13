@@ -69,6 +69,11 @@ function FindChildByName(nodes, name)
   inherit: [ IInitialize, ITr2AnimationUpdater ],
   // Tr2GStateAnimation_Blue.cpp:16-255, in Carbon's order.
   interfaces: [ IInitialize, ITr2AnimationUpdater ],
+  // A counted pointer to the listener its events go to (IBlueEventListenerPtr m_eventListener, Tr2GStateAnimation.h:184),
+  // set by the application and not persisted: ending the animation leaves it alive.
+  notOwned: [
+    "eventListener"
+  ],
   members: [
     [ be.PROP, "resPath" ],
     [ be.ATTR, "resPath_", be.PERSISTONLY ],

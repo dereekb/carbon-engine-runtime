@@ -20,6 +20,11 @@ import "#consts/graphics/trinityEnums";
   inherit: [ ITriFunction, IInitialize, ITriCurveLength ],
   // TriEventCurve_Blue.cpp:11-112, in Carbon's order.
   interfaces: [ ITriFunction, IInitialize, ITriCurveLength ],
+  // A counted pointer to the listener its events go to (IBlueEventListenerPtr m_eventListener, TriEventCurve.h:71), set
+  // by the application and not persisted: ending the curve leaves it alive.
+  notOwned: [
+    "eventListener"
+  ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "time", be.READ ],
