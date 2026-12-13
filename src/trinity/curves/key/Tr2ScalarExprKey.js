@@ -287,9 +287,9 @@ export class Tr2ScalarExprKey extends IInitialize
    * @adapted Carbon's CcpParser::Program& parser output is the return value, with the caller passing the current
    *   program (parser) back in so a failed parse can hand it back unchanged. Carbon retains one program per
    *   expression member (m_timeParser and its siblings) and compiles when an expression changes (Initialize,
-   *   OnModified); this class compiles per Evaluate call, so every caller passes null. The variable table is
-   *   _expressionVariables, the functions are SCALAR_EXPR_KEY_FUNCTIONS, and the constants come from the expression
-   *   runtime. Not ported: the CCP_LOGERR for a failed parse (cpp:220), which per-call compilation would repeat on
+   *   OnModified); this class compiles per Evaluate call, so every caller passes null. The externals are Carbon's
+   *   tables (SCALAR_EXPR_KEY_EXTERNALS), so a name outside them fails the parse; _expressionVariables supplies the
+   *   variables' values. Not ported: the CCP_LOGERR for a failed parse (cpp:220), which per-call compilation would repeat on
    *   every frame, and the shared temp-arena resize (cpp:223-231), which the AST walker has no use for.
    * @param {CjsControllerExpressionProgram|null} parser The current program, handed back when the parse fails.
    * @param {string} expression Expression source.
@@ -304,7 +304,7 @@ export class Tr2ScalarExprKey extends IInitialize
     }
 
     const program = CjsControllerExpressionProgram.Compile(expression, {
-      functions: SCALAR_EXPR_KEY_FUNCTIONS,
+      externals: SCALAR_EXPR_KEY_EXTERNALS,
       pureFunctions: SCALAR_EXPR_KEY_PURE_FUNCTIONS
     });
     if (!program.IsValid())
@@ -342,9 +342,23 @@ export class Tr2ScalarExprKey extends IInitialize
   /** Existing enum convenience; does not create a second enum registry. */
   static Tr2CurveInterpolation = Tr2CurveInterpolation;
 }
-const SCALAR_EXPR_KEY_FUNCTIONS = {
-  perlin_simple: (_ctx, x = 0) => (noise.perlin1DCarbon(finiteNumberOr(x, 0), 1.1, 2, 3) + 1) * 0.5,
-  perlin: (_ctx, x = 0, a = 1, b = 1, n = 1) => (noise.perlin1DCarbon(finiteNumberOr(x, 0), finiteNumberOr(a, 0), finiteNumberOr(b, 0), Math.trunc(finiteNumberOr(n, 0))) + 1) * 0.5
+/** Carbon's PI, a float (Tr2ScalarExprKeyCurve.cpp:58). */
+const CURVE_PI = Math.fround(3.1415926);
+
+/**
+ * The externals a key's expressions parse against: Carbon's s_functions, s_constants and s_variables
+ * (Tr2ScalarExprKeyCurve.cpp:52-60, 195-206).
+ */
+const SCALAR_EXPR_KEY_EXTERNALS = {
+  functions: {
+    perlin_simple: (_ctx, x = 0) => (noise.perlin1DCarbon(finiteNumberOr(x, 0), 1.1, 2, 3) + 1) * 0.5,
+    perlin: (_ctx, x = 0, a = 1, b = 1, n = 1) => (noise.perlin1DCarbon(finiteNumberOr(x, 0), finiteNumberOr(a, 0), finiteNumberOr(b, 0), Math.trunc(finiteNumberOr(n, 0))) + 1) * 0.5,
+    // frandom (cpp:45-48): ( b - a ) * ( rand() / RAND_MAX ) + a, in floats.
+    random: (_ctx, a, b) => Math.fround(Math.fround(Math.fround(b - a) * Math.fround(carbonRandom.crtRand() / 32767)) + a)
+  },
+  constants: { pi: CURVE_PI, pi2: Math.fround(2 * CURVE_PI) },
+  variables: [ "value", "time", "input1", "input2", "input3", "input4", "randomConstant", "leftTangent", "rightTangent",
+    "prevKeyTime", "prevKeyValue" ]
 };
 const SCALAR_EXPR_KEY_PURE_FUNCTIONS = ["perlin_simple", "perlin"];
 

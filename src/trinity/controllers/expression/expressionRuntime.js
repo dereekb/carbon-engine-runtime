@@ -479,9 +479,13 @@ export function ResolveIdentifier(name, context = {})
   return 0;
 }
 
-/** Resolves a function override before consulting the built-in function table. */
+/**
+ * Resolves a function override before consulting the built-in function table. With `options.externals`, as
+ * Carbon's CcpParser::Externals (parser/include/externals.h:14-90), its functions are the only ones.
+ */
 export function GetFunction(name, options = {})
 {
+  if (options.externals) return options.externals.functions[name] ?? null;
   if (options.functions?.[name])
   {
     return options.functions[name];
@@ -492,7 +496,7 @@ export function GetFunction(name, options = {})
 /** Checks whether a function is declared safe for constant evaluation. */
 export function IsFunctionPure(name, options = {})
 {
-  if (options.functions?.[name])
+  if (options.externals || options.functions?.[name])
   {
     const pureFunctions = options.pureFunctions;
     return pureFunctions instanceof Set ? pureFunctions.has(name) : Array.isArray(pureFunctions) && pureFunctions.includes(name);

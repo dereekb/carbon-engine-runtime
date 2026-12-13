@@ -334,12 +334,18 @@ export class CjsControllerExpressionParser
       {
         return this.ParseCall(name);
       }
-      if (name in CONSTANTS)
+      // Carbon's Parse reads only the externals it is given (ccpparser.h:19-23); without them, our defaults.
+      const constants = this.options.externals ? this.options.externals.constants : CONSTANTS;
+      if (name in constants)
       {
         return {
           type: "literal",
-          value: CONSTANTS[name]
+          value: constants[name]
         };
+      }
+      if (this.options.externals && !this.options.externals.variables.includes(name))
+      {
+        throw this.Error(`Unknown variable '${name}'`);
       }
       this.variableNames.add(name);
       return {
