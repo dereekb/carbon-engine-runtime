@@ -59,6 +59,7 @@ export class EveModularObjectModifier extends IRoot
   /** @carbon */
   _sof = null;
 
+  /** Ours: what loads a part's child object (`LoadChild`), handed to `Create`; null for none. */
   _objectLoader = null;
 
   /** Serializes asynchronous hull/resource edits across sessions on one owner. */

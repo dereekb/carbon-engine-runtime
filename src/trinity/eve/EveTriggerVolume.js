@@ -114,13 +114,16 @@ export class EveTriggerVolume extends IWorldPosition
   /** @carbon */
   _worldTransform = mat4.create();
 
-  // Carbon CcpMath::Sphere carries a radius<0 sentinel (Sphere_inline.h:9-13,
-  // 33-36); the production port carries an explicit flag instead of
-  // overloading the radius.
+  /** The centre of m_boundingSphere (CcpMath::Sphere, h:110). */
   _boundingSphereCenter = vec3.create();
 
+  /** The radius of m_boundingSphere. */
   _boundingSphereRadius = 0;
 
+  /**
+   * Ours: whether the bounding sphere is set, where Carbon's CcpMath::Sphere marks an unset sphere with a negative
+   * radius (Sphere_inline.h:9-13, 33-36).
+   */
   _boundingSphereInitialized = false;
 
   /** @carbon */
@@ -169,6 +172,7 @@ export class EveTriggerVolume extends IWorldPosition
     }
   }
 
+  /** Ours: the error the last callback threw, or null (`GetLastCallbackError`); Carbon logs it (cpp:60-69). */
   _lastCallbackError = null;
 
   /**

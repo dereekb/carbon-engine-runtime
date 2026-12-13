@@ -56,6 +56,7 @@ export class EveDistanceField extends IListNotify
   @type.vec3
   dimensions = vec3.create();
 
+  /** m_middle (Vector3) [READ]: the field's midpoint, authored when static, else measured from the tracked objects. */
   @type.vec3
   midpoint = vec3.create();
 

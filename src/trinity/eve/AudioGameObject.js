@@ -56,11 +56,11 @@ export class AudioGameObject extends IWorldPosition
   @type.object.ref("ITr2AudEmitter")
   audioEmitter = null;
 
-
+  /** m_ballPosition (ITriVectorFunctionPtr) [READWRITE, PERSIST]: the function for animated position updates. */
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
-
+  /** m_ballRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST]: the function for animated rotation updates. */
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 

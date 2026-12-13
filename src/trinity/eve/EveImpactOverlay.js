@@ -326,11 +326,13 @@ export class EveImpactOverlay extends IInitialize
 
   _dataTextureOffset = -1;
 
+  /** m_shieldImpactData (std::map<int, ShieldImpactData>): each shield impact by its index. @carbon */
   _shieldImpacts = new Map();
 
   /** The owner record handed to the damage overlay each update; _ownerParent is the space object it describes. */
   _ownerInfo = new EveDamageOverlayOwnerInfo();
 
+  /** Ours: the space object `_ownerInfo` describes, whose damage locators it reads. */
   _ownerParent = null;
 
   /** Bind position, not the animated pose (Carbon EveImpactOverlay.cpp:189): seeded decals must not swim with animation. */
@@ -1095,6 +1097,7 @@ export class EveImpactOverlay extends IInitialize
     return this.damageOverlay.GetArmorDamageShader(batchType);
   }
 
+  /** Carbon's `ITriTargetable::ImpactConfiguration` (include/ITriTargetable.h:9). */
   static ImpactConfiguration = ImpactConfiguration;
 
 }
