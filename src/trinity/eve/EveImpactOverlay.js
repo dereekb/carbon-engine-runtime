@@ -322,10 +322,6 @@ export class EveImpactOverlay extends IInitialize
   @type.object.ref("Tr2GpuUniqueEmitter")
   hullImpactEmitter = null;
 
-  _armorImpactLifeTime = 10;
-
-  _dataTextureOffset = -1;
-
   /** m_shieldImpactData (std::map<int, ShieldImpactData>): each shield impact by its index. @carbon */
   _shieldImpacts = new Map();
 
