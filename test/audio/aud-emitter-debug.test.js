@@ -156,6 +156,8 @@ test("Without options nothing is drawn; display-all shows the sphere and the nam
     const all = RecordingRenderer(new Set());
     Emitter("all", [ 1, 2, 3 ]).RenderDebugInfo(all);
     assert.deepEqual(all.calls.map(call => call.kind), [ "sphere", "text" ]);
+    // The flag is a global, as Carbon's is, so it is cleared for the tests after this one.
+    manager.DisableDebugDisplayAllEmitters();
   });
 });
 

@@ -148,9 +148,6 @@ export class AudManager extends IRoot
   /** @carbon */
   _callbackGameObjects = new Map();
 
-  /** Carbon's file global g_debugDisplayAllEmitters (AudManager.cpp:1421-1431), held on the manager. */
-  _debugDisplayAllEmitters = false;
-
   /** @carbon */
   _spatialAudioSettings = new SpatialAudioSettings();
 
@@ -2157,36 +2154,40 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Carbon debug flag; renderer consumption remains optional.
+   * Shows every emitter's debug display (AudManager.cpp:1421-1424).
    *
-   * @adapted Carbon's native debug renderer reads a global flag; CarbonEngineJS retains the flag for an injected
-   *   renderer.
+   * @implemented
+   * @carbon
    */
   EnableDebugDisplayAllEmitters()
   {
-    this._debugDisplayAllEmitters = true;
+    AudManager.debugDisplayAllEmitters = true;
   }
 
   /**
-   * Carbon debug flag; renderer consumption remains optional.
+   * Stops showing every emitter's debug display (AudManager.cpp:1426-1429).
    *
-   * @adapted Carbon's native debug renderer reads a global flag; CarbonEngineJS retains the flag for an injected
-   *   renderer.
+   * @implemented
+   * @carbon
    */
   DisableDebugDisplayAllEmitters()
   {
-    this._debugDisplayAllEmitters = false;
+    AudManager.debugDisplayAllEmitters = false;
   }
 
   /**
-   * Carbon debug flag query.
+   * Whether every emitter's debug display is shown (AudManager.cpp:1431-1434).
    *
-   * @adapted The value is available to browser renderers even though the audio layer does not draw debug geometry.
+   * @implemented
+   * @carbon
    */
   GetDebugDisplayAllEmitters()
   {
-    return this._debugDisplayAllEmitters;
+    return AudManager.debugDisplayAllEmitters;
   }
+
+  /** Carbon's file global g_debugDisplayAllEmitters (AudManager.cpp), held as a class static. */
+  static debugDisplayAllEmitters = false;
 
   /**
    * Native Wwise output-device replacement has no WebAudio equivalent.

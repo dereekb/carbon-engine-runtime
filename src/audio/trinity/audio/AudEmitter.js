@@ -12,6 +12,7 @@ import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.
 import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { AudGameObjResource } from "./AudGameObjResource.js";
+import { AudManager } from "./AudManager.js";
 import { ITr2AudEmitter } from "../trinityAudioApi/ITr2AudEmitter.js";
 
 // Debug render toggle names (AudEmitter.cpp:11-15).
@@ -326,8 +327,7 @@ export class AudEmitter extends AudGameObjResource
    * wireframes with 8 segments plus one per 5000 of radius, at most 25.
    * Drawn only when every emitter is shown or the attenuation-sphere option is on.
    *
-   * @adapted `g_debugDisplayAllEmitters` is the manager's flag (`GetDebugDisplayAllEmitters`).
-   *   The range is `max( m_visualizationRadius, AK::SoundEngine::Query::GetMaxRadius( m_ID ) )`
+   * @adapted The range is `max( m_visualizationRadius, AK::SoundEngine::Query::GetMaxRadius( m_ID ) )`
    *   in Carbon; that Wwise query has no seam on the sound-engine interface, so the
    *   authored radius this emitter already tracks for its posted events
    *   (`GetMaxAttenuationRadius` is its square times the scaling factor) stands in:
@@ -337,7 +337,7 @@ export class AudEmitter extends AudGameObjResource
    */
   _RenderDebugBoundingSphere(renderer)
   {
-    if (!(AudGameObjResource.manager.GetDebugDisplayAllEmitters()
+    if (!(AudManager.debugDisplayAllEmitters
       || renderer.HasOption(this, AUDIO_ATTENUATION_SPHERE_DEBUG_OPTION)))
     {
       return;
@@ -423,7 +423,7 @@ export class AudEmitter extends AudGameObjResource
    */
   _RenderDebugName(renderer)
   {
-    if (!AudGameObjResource.manager.GetDebugDisplayAllEmitters()
+    if (!AudManager.debugDisplayAllEmitters
       && !renderer.HasOption(this, AUDIO_ATTENUATION_SPHERE_DEBUG_OPTION)
       && !renderer.HasOption(this, AUDIO_EMITTER_DIRECTION_DEBUG_OPTION))
     {
