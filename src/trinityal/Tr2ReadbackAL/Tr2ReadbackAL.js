@@ -7,6 +7,7 @@ import { ALResult } from "../ALResult.js";
 /** An owned snapshot of a texture copy, independently retained until consumption. */
 export class Tr2ReadbackAL
 {
+  /** m_readback (std::shared_ptr<TrinityALImpl::Tr2ReadbackAL>) @carbon */
   _readback = null;
 
   /** Explicit ownership replaces native shared_ptr construction and copying. */
