@@ -72,7 +72,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     super.Initialize();
@@ -89,7 +88,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   PrepareShaderData(updateContext)
   {
     super.PrepareShaderData(updateContext);
@@ -104,7 +102,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   OnListModified(event, key = 0, key2 = 0, value = null, list = null)
   {
     super.OnListModified(event, key, key2, value, list);
@@ -136,7 +133,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     super.RegisterComponents();
@@ -157,7 +153,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     super.UnRegisterComponents();
@@ -293,7 +288,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetActiveTurretCount()
   {
     return this.ActiveTurretCount;
@@ -307,7 +301,6 @@ export class EveMobile extends EveSpaceObject2
    *   and the existing JS update returns completion.
    * @carbon
    */
-
   UpdateSyncronous(context)
   {
     super.UpdateSyncronous(context);
@@ -341,7 +334,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(context)
   {
     super.UpdateAsyncronous(context);
@@ -356,7 +348,6 @@ export class EveMobile extends EveSpaceObject2
    * @adapted
    * @carbon
    */
-
   UpdateTurretsAsyncronous(context)
   {
     const parent = this._turretParentData;
@@ -378,7 +369,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(context, _parentTransform = EveMobile._identity)
   {
     const visible = super.UpdateVisibility(context, _parentTransform);
@@ -395,7 +385,6 @@ export class EveMobile extends EveSpaceObject2
    * @adapted
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     if (!this.display) return out;
@@ -412,7 +401,6 @@ export class EveMobile extends EveSpaceObject2
    * @adapted
    * @carbon
    */
-
   GetLocalBoundingBox(outMin, outMax)
   {
     const returnObject = !outMin || !outMax;
@@ -437,7 +425,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     super.SetControllerVariable(name, value);
@@ -450,7 +437,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   HandleControllerEvent(name)
   {
     super.HandleControllerEvent(name);
@@ -463,7 +449,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   StartControllers()
   {
     super.StartControllers();
@@ -477,7 +462,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   DisplayChildren()
   {
     return this.activationStrength > 0.5;
@@ -489,7 +473,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     super.SetShaderOption(name, value);
@@ -502,7 +485,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     super.RegisterWithQuadRenderer(quadRenderer);
@@ -515,7 +497,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     super.AddQuadsToQuadRenderer(frustum, quadRenderer);
@@ -529,7 +510,6 @@ export class EveMobile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetTurretTransform(_turretSetIndex = 0)
   {
     return this.worldTransform;
@@ -542,7 +522,6 @@ export class EveMobile extends EveSpaceObject2
    *
    * @carbon
    */
-
   _ResetTurretLocatorCounter(updateTotal)
   {
     for (const locator of this.locators)
@@ -572,7 +551,6 @@ export class EveMobile extends EveSpaceObject2
    *
    * @carbon
    */
-
   _GetTurretLocatorCountingInfo(name)
   {
     const info = this._turretLocatorCountingInfo.get(name);

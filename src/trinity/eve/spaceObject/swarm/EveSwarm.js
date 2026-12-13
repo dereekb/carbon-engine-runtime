@@ -115,72 +115,58 @@ export class EveSwarm extends EveShip2
   squadBoundsMax = vec3.create();
 
   /** m_behavior.m_weightFormation (float) [READWRITE, PERSIST] */
-
   @type.float32
   weightFormation = 1;
 
   /** m_behavior.m_weightCohesion (float) [READWRITE, PERSIST] */
-
   @type.float32
   weightCohesion = 0.1;
 
   /** m_behavior.m_weightSeparation (float) [READWRITE, PERSIST] */
-
   @type.float32
   weightSeparation = 0.1;
 
   /** m_behavior.m_weightWander (float) [READWRITE, PERSIST] */
-
   @type.float32
   weightWander = 0.33;
 
   /** m_behavior.m_weightAnchor (float) [READWRITE, PERSIST] */
-
   @type.float32
   weightAnchor = 0.5;
 
   /** m_behavior.m_anchorRadius0 (float) [READWRITE, PERSIST] */
-
   @type.float32
   anchorRadius0 = 75;
 
   /** m_behavior.m_anchorRadius1 (float) [READWRITE, PERSIST] */
-
   @type.float32
   anchorRadius1 = 250;
 
   /** m_behavior.m_weightDecelerate (float) [READWRITE, PERSIST] */
-
   @type.float32
   weightDeceleration = 0.1;
 
   /** m_behavior.m_maxDeceleration (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxDeceleration = 200;
 
   /** m_behavior.m_separationDistance (float) [READWRITE, PERSIST] */
-
   @type.float32
   separationDistance = 250;
 
   /** m_behavior.m_formationDistance (float) [READWRITE, PERSIST] */
-
   @type.float32
   formationDistance = 50;
 
   /** m_behavior.m_wanderFluctuation (float) [READWRITE, PERSIST] */
-
   @type.float32
   wanderFluctuation = 0.05;
 
   /** m_behavior.m_wanderDistance (float) [READWRITE, PERSIST] */
-
   @type.float32
   wanderDistance = 100;
 
   /** m_behavior.m_wanderRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   wanderRadius = 80;
 
@@ -191,57 +177,46 @@ export class EveSwarm extends EveShip2
   debugShowForces = false;
 
   /** m_count (int32_t) [READ, PERSIST] */
-
   @type.int32
   count = 1;
 
   /** m_swarmingEnabled (bool) [READ, PERSIST] */
-
   @type.boolean
   swarmingEnabled = false;
 
   /** m_behavior.m_mass (float) [READWRITE, PERSIST] */
-
   @type.float32
   mass = 1;
 
   /** m_behavior.m_speedMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   speedMultiplier = 1.1;
 
   /** m_behavior.m_speedMinimum (float) [READWRITE, PERSIST] */
-
   @type.float32
   speedMinimum = 10;
 
   /** m_behavior.m_maxDistance0 (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxDistance0 = 500;
 
   /** m_behavior.m_maxDistance1 (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxDistance1 = 125;
 
   /** m_behavior.m_maxTime (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxTime = 0.2;
 
   /** m_behavior.m_agility (float) [READWRITE, PERSIST] */
-
   @type.float32
   agility = 2;
 
   /** m_behavior.m_speed0 (float) [READWRITE, PERSIST] */
-
   @type.float32
   speed0 = 700;
 
   /** m_behavior.m_speed1 (float) [READWRITE, PERSIST] */
-
   @type.float32
   speed1 = 1000;
 
@@ -250,7 +225,6 @@ export class EveSwarm extends EveShip2
   timeMultiplier = 1;
 
   /** m_behavior.m_weightAlign (float) [READWRITE, PERSIST] */
-
   @type.float32
   weightAlign = 50;
 
@@ -319,7 +293,6 @@ export class EveSwarm extends EveShip2
    *   data manager gives them (`EveSOFDNA.GetGenericSwarmProperties`).
    * @carbon
    */
-
   SetBehavior(behavior)
   {
     this.mass = behavior.mass;
@@ -358,7 +331,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     super.RegisterComponents();
@@ -380,7 +352,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     super.UnRegisterComponents();
@@ -403,7 +374,6 @@ export class EveSwarm extends EveShip2
    * @returns {mat4} out
    * @carbon
    */
-
   GetObserverTransform(out)
   {
     mat4.copy(out, this.worldTransform);
@@ -422,7 +392,6 @@ export class EveSwarm extends EveShip2
    * @returns {mat4} the live transform, not a copy
    * @carbon
    */
-
   GetTurretTransform(swarmID)
   {
     if (swarmID >= this.renderables.length)
@@ -438,7 +407,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   RebuildCachedData(asyncRes)
   {
     super.RebuildCachedData(asyncRes);
@@ -454,7 +422,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     if (this.swarmingEnabled)
@@ -473,7 +440,6 @@ export class EveSwarm extends EveShip2
    * @returns {boolean} the base's result
    * @carbon
    */
-
   UpdateWorldTransform(time)
   {
     // vec3_26 is velocityLast.
@@ -493,7 +459,6 @@ export class EveSwarm extends EveShip2
    * @param {number} timeDiff - seconds
    * @carbon
    */
-
   UpdateOrientation(vehicle, timeDiff)
   {
     // vec3_21 is dir, vec3_22 side, vec3_23 upDir; quat_0 the rotation.
@@ -521,7 +486,6 @@ export class EveSwarm extends EveShip2
    * @adapted EveMobile's reusable parent-data record is refilled per set instead of a fresh zeroed stack record.
    * @carbon
    */
-
   UpdateTurretsAsyncronous(updateContext)
   {
     const parent = this._turretParentData;
@@ -547,7 +511,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext)
   {
     if (!this.swarmingEnabled || this.count === 0)
@@ -603,7 +566,6 @@ export class EveSwarm extends EveShip2
    * @param {EveUpdateContext} _updateContext
    * @carbon
    */
-
   UpdateBoosters(_updateContext)
   {
   }
@@ -621,7 +583,6 @@ export class EveSwarm extends EveShip2
    * @param {number} t - Blue ticks
    * @carbon
    */
-
   UpdateSwarm(t)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSwarm::UpdateSwarm");
@@ -797,7 +758,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const attachment of this.attachments)
@@ -818,7 +778,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this._isInFrustum || !this.display)
@@ -846,7 +805,6 @@ export class EveSwarm extends EveShip2
    * @param {ITr2Renderable[]} out - the frame's renderable list
    * @carbon
    */
-
   PushRenderables(out)
   {
     if (this.mesh && this._isMeshVisible)
@@ -865,7 +823,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform)
   {
     const visible = super.UpdateVisibility(updateContext, parentTransform);
@@ -888,7 +845,6 @@ export class EveSwarm extends EveShip2
    * @returns {number} the estimate
    * @carbon
    */
-
   EstimatePixelDiameter(frustum)
   {
     const { vec4_0 } = EveSwarm.scratch;
@@ -907,7 +863,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   UpdateWorldBounds()
   {
     const { vec4_0 } = EveSwarm.scratch;
@@ -929,7 +884,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(sphere, query = 0)
   {
     // vec4_1 is the ship's own sphere.
@@ -949,7 +903,6 @@ export class EveSwarm extends EveShip2
    * @param {number} t - Blue ticks
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(position, t)
   {
     if (this.swarmingEnabled)
@@ -970,7 +923,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   GetModelCenterWorldPosition(out)
   {
     if (this.swarmingEnabled)
@@ -995,7 +947,6 @@ export class EveSwarm extends EveShip2
    * @returns {boolean} true
    * @carbon
    */
-
   GetLocalBoundingBox(min, max)
   {
     if (this.mesh && this.mesh.GetBoundingBox(min, max))
@@ -1038,7 +989,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     super.Initialize();
@@ -1055,7 +1005,6 @@ export class EveSwarm extends EveShip2
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName = null)
   {
     super._OnNotifyMember(propertyName);
@@ -1218,7 +1167,6 @@ export class EveSwarm extends EveShip2
    * @param {boolean} enable
    * @carbon
    */
-
   EnableSwarmForceDebug(enable)
   {
     this._debugInfo.length = 0;
@@ -1243,7 +1191,6 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @carbon
    */
-
   GetLocatorInObjectSpace(outPosition, outDirection, locator, mergedDamageIndex = -1)
   {
     super.GetLocatorInObjectSpace(outPosition, outDirection, locator, mergedDamageIndex);
@@ -1272,7 +1219,6 @@ export class EveSwarm extends EveShip2
    * @returns {boolean} whether a locator was found
    * @carbon
    */
-
   GetDamageLocatorPosition(index, inWorldSpace, out)
   {
     if (!this.count)
@@ -1323,7 +1269,6 @@ export class EveSwarm extends EveShip2
    * @returns {vec3} out
    * @carbon
    */
-
   CalculateForces(i0, swarmers, followPosition, centerOfMass, alignment, formationDirection, formationSide, timeSeconds, out)
   {
     // vec3_0 is wander, vec3_1 cohesion, vec3_2 anchor, vec3_3 align, vec3_4 decelerate, vec3_5 separation,
@@ -1398,7 +1343,6 @@ export class EveSwarm extends EveShip2
    * @returns {vec3} out
    * @carbon
    */
-
   Calculate_Cohesion(p0, p1, out)
   {
     return vec3.subtract(out, p1, p0);
@@ -1414,7 +1358,6 @@ export class EveSwarm extends EveShip2
    * @returns {vec3} out
    * @carbon
    */
-
   Calculate_Separation(p0, p1, out)
   {
     vec3.subtract(out, p0, p1);
@@ -1442,7 +1385,6 @@ export class EveSwarm extends EveShip2
    * @returns {vec3} out
    * @carbon
    */
-
   Calculate_Wander(s, wanderDistance, radius, fluctuation, t, out)
   {
     // Evolve the target point on the 'sphere' around a point wanderDistance in front of our swarmer.

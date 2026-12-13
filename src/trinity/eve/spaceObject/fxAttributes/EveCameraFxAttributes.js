@@ -37,7 +37,6 @@ export class EveCameraFxAttributes extends IEveFxAttribute
 {
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -70,7 +69,6 @@ export class EveCameraFxAttributes extends IEveFxAttribute
    *   localToWorldTransform reads as the identity.
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     const objectPosition = OBJECT_POSITION;

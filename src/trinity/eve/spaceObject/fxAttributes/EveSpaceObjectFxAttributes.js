@@ -98,7 +98,6 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
   _initialized = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -150,7 +149,6 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
    *   parameters are typed-array copy-outs.
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, params)
   {
     const parent = params?.spaceObjectParent;

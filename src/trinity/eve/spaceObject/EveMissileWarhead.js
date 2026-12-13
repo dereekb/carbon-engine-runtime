@@ -132,7 +132,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.spriteSet) this.spriteSet.RegisterWithQuadRenderer(quadRenderer);
@@ -144,7 +143,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
   {
     if (!this.startDataValid || this._state === EveMissileWarhead.State.STATE_DEAD) return;
@@ -209,7 +207,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   UpdateEndTransform(endTransform, switchLocators)
   {
     vec3.set(this._endOffset, endTransform[12], endTransform[13], endTransform[14]);
@@ -227,7 +224,6 @@ export class EveMissileWarhead extends EveTransform
    * @returns {number} The state-change event the missile must act on, or EVT_NONE.
    * @carbon
    */
-
   UpdateState(deltaTime, estimatedTotalAliveTime, target)
   {
     this._bombFlightpath = !target;
@@ -292,7 +288,6 @@ export class EveMissileWarhead extends EveTransform
    * @returns {number} EVT_EXPLODE when the warhead detonated this frame, otherwise EVT_NONE.
    * @carbon
    */
-
   CheckImpact(deltaTime, estimatedTotalAliveTime, target)
   {
     if (this._state !== EveMissileWarhead.State.STATE_TRACKING_FINAL || this.id < 0) return EveMissileWarhead.StateChangeEvent.EVT_NONE;
@@ -333,7 +328,6 @@ export class EveMissileWarhead extends EveTransform
    * @adapted Carbon's pointer-derived Perlin phase is replaced with a stable per-instance 12-bit sequence.
    * @carbon
    */
-
   Update__UpdateContext(context)
   {
     const position = this._flyingTime * this.pathOffsetNoiseSpeed + this._noisePhase;
@@ -356,7 +350,6 @@ export class EveMissileWarhead extends EveTransform
    * @adapted Flight produces only the offset transform; visibility publishes world placement. Per-object data uses fresh CPU records instead of persistent native buffer invalidation.
    * @carbon
    */
-
   UpdateWarhead(deltaTime, estimatedTotalAliveTime, currentBallVelocity, currentInheritedVelocity, inverseBallRotation, missileTransform, originShift = EveMissileWarhead._zero)
   {
     const dt = Number(deltaTime) || 0;
@@ -415,7 +408,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   EnableParticleEmitting(enable)
   {
     for (const child of this.children)
@@ -445,7 +437,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(context, parentTransform)
   {
     this._isVisible = false;
@@ -480,7 +471,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     if (!this._isVisible || this.lodLevel <= EveTransform.Tr2Lod.TR2_LOD_LOW) return out;
@@ -495,7 +485,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     vec4.set(EveMissileWarhead._localSphere, 0, 0, this.warheadLength * 0.5, this.warheadLength * 0.5);
@@ -510,7 +499,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingSphere(out)
   {
     vec4.set(EveMissileWarhead._localSphere, 0, 0, this.warheadLength * 0.5, this.warheadLength * 0.5);
@@ -525,7 +513,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetCurrentOffsetTransform()
   {
     return this._currentOffsetTransform;
@@ -538,7 +525,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetTargetLocator()
   {
     return this.targetLocatorID;
@@ -550,7 +536,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   SetTargetLocator(locator)
   {
     this.targetLocatorID = Number(locator) | 0;
@@ -562,7 +547,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetState()
   {
     return this._state;
@@ -575,7 +559,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetWarheadID()
   {
     return this.id;
@@ -589,7 +572,6 @@ export class EveMissileWarhead extends EveTransform
    * @adapted A fresh CPU record encodes the world and missile size fields instead of invalidating persistent native per-object buffers.
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const record = EveMissileWarheadPerObjectData.alloc(accumulator);
@@ -608,7 +590,6 @@ export class EveMissileWarhead extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetPerObjectDataSize(shaderType)
   {
     return shaderType === ShaderType.PIXEL_SHADER ? 0 : 64 + 16;
@@ -626,7 +607,6 @@ export class EveMissileWarhead extends EveTransform
    * @param {DataView} data Caller-owned staging view, little-endian.
    * @carbon
    */
-
   UpdatePerObjectBuffer(shaderType, _size, data)
   {
     if (shaderType === ShaderType.PIXEL_SHADER) return;

@@ -109,7 +109,6 @@ export class EveEffectRoot2 extends IWorldPosition
   indexInRegistry = -1;
 
   /** m_effectChildren (PEveSpaceObjectChildVector) [READ, PERSIST] */
-
   @type.list("EveSpaceObjectChild")
   effectChildren = new BlueList();
 
@@ -123,7 +122,6 @@ export class EveEffectRoot2 extends IWorldPosition
   lodLevel = Tr2Lod.TR2_LOD_HIGH;
 
   /** m_mute (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   mute = false;
 
@@ -134,57 +132,46 @@ export class EveEffectRoot2 extends IWorldPosition
   display = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_dynamicLODSelection (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   dynamicLOD = false;
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_effectDuration (float) [READWRITE, PERSIST] */
-
   @type.float32
   duration = -1;
 
   /** m_secondaryLightingEmissiveColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   secondaryLightingEmissiveColor = vec4.create();
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** m_lights (PTr2LightVector) [READ, PERSIST] */
-
   @type.list("Tr2Light")
   lights = new BlueList();
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
-
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
-
   @type.list("ITr2Controller")
   controllers = new BlueList();
 
@@ -205,17 +192,14 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /** m_observers (PTriObserverLocalVector) [READ, PERSIST] */
-
   @type.list("TriObserverLocal")
   observers = new BlueList();
 
   /** m_ballRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 
   /** m_secondaryLightingSphereRadiusLocal (float) [READWRITE, PERSIST] */
-
   @type.float32
   secondaryLightingSphereRadius = 0.5;
 
@@ -268,17 +252,14 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /** m_modelTranslation (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   modelTranslationCurve = null;
 
   /** m_modelRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriQuaternionFunction")
   modelRotationCurve = null;
 
   /** m_ballPosition (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
@@ -318,7 +299,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted Blue root locking is represented by the hydrated JavaScript object identity.
    * @carbon
    */
-
   Initialize()
   {
     for (const child of this.effectChildren) child.SetOwner(this);
@@ -351,7 +331,6 @@ export class EveEffectRoot2 extends IWorldPosition
    *   source graph contract.
    * @carbon
    */
-
   UpdateSyncronous(updateContext = null)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveEffectRoot2::UpdateSyncronous");
@@ -386,7 +365,6 @@ export class EveEffectRoot2 extends IWorldPosition
    *   instead of Carbon task groups.
    * @carbon
    */
-
   UpdateAsyncronous(updateContext = null)
   {
     let frequency = 0;
@@ -422,7 +400,6 @@ export class EveEffectRoot2 extends IWorldPosition
    *   than renderer globals.
    * @carbon
    */
-
   UpdateVisibility(updateContext = null, parentTransform = EveEffectRoot2._identity)
   {
     if (!this.display) return false;
@@ -458,7 +435,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     if (!this.display) return out;
@@ -477,7 +453,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   UpdateControllers(updateFrequency)
   {
     for (const controller of this.controllers) controller.Update(updateFrequency);
@@ -489,7 +464,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     vec4.set(
@@ -520,7 +494,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @param {number} time Scene time in Blue 100ns ticks.
    * @carbon
    */
-
   UpdateWorldTransform(time)
   {
     if (this.translationCurve) this.translationCurve.Update__Ticks(time, EveEffectRoot2._translation);
@@ -556,7 +529,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @returns {vec3} position
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(position, t)
   {
     this.UpdateWorldTransform(t);
@@ -573,7 +545,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted out defaults to a new vector and is returned.
    * @carbon
    */
-
   GetModelCenterWorldPosition(out)
   {
     return vec3.transformMat4(out, this.boundingSphereCenter, this._lastUpdateMatrix);
@@ -585,7 +556,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(min, max)
   {
     if (this._boundingSphere[3] <= 0) return false;
@@ -611,7 +581,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted CarbonEngineJS returns the caller-owned output matrix.
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this._lastUpdateMatrix);
@@ -622,7 +591,6 @@ export class EveEffectRoot2 extends IWorldPosition
    *
    * @implemented
    */
-
   GetWorldBoundingBox(min, max)
   {
     if (!this.GetLocalBoundingBox(min, max)) return false;
@@ -640,7 +608,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   IsBoundingBoxReady()
   {
     return this._boundingSphere[3] > 0;
@@ -667,7 +634,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted The quad renderer is an injected engine-owned capability.
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const child of this.effectChildren) child.RegisterWithQuadRenderer(quadRenderer);
@@ -679,7 +645,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted The quad renderer is an injected engine-owned capability.
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display) return;
@@ -693,7 +658,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -719,7 +683,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -750,7 +713,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
@@ -836,7 +798,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted The light manager is an injected engine-owned capability.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this.display) return;
@@ -855,7 +816,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   AddLight(light)
   {
     this.lights.Append(light);
@@ -868,7 +828,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   ClearLights()
   {
     this.lights.Clear();
@@ -884,7 +843,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @returns {{vs: RawData, ps: RawData}}
    * @carbon
    */
-
   GetPerObjectStructs(vsData = RawData.create("EveSpaceObjectVSData"), psData = RawData.create("EveSpaceObjectPSData"))
   {
     vsData.Zero();
@@ -908,7 +866,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @returns {boolean} Whether the manager registered it.
    * @carbon
    */
-
   RegisterSecondaryLightSource(manager)
   {
     return manager.RegisterSecondaryLightSource(
@@ -928,7 +885,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @returns {boolean} Whether the manager removed it.
    * @carbon
    */
-
   UnregisterSecondaryLightSource(manager)
   {
     return manager.UnregisterSecondaryLightSource(this._GetWorldTranslation());
@@ -983,7 +939,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   GetDamageLocatorCount()
   {
     return 0;
@@ -996,7 +951,6 @@ export class EveEffectRoot2 extends IWorldPosition
    *   flag.
    * @carbon
    */
-
   GetDamageLocatorPosition(_index, _inWorldSpace, out)
   {
     vec3.set(out, this._worldTransform[12], this._worldTransform[13], this._worldTransform[14]);
@@ -1010,7 +964,6 @@ export class EveEffectRoot2 extends IWorldPosition
    *   flag.
    * @carbon
    */
-
   GetDamageLocatorDirection(_index, _inWorldSpace, out)
   {
     vec3.set(out, 0, 1, 0);
@@ -1023,7 +976,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted CarbonEngineJS uses an out-last signature for output parameters.
    * @carbon
    */
-
   GetImpactPosition(locator, _posPrev, posNow, epsilon, out)
   {
     this.GetDamageLocatorPosition(locator, true, out);
@@ -1036,7 +988,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   HasImpactConfigurationShield()
   {
     return false;
@@ -1048,7 +999,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   GetClosestDamageLocatorIndex(_position)
   {
     return 0;
@@ -1060,7 +1010,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   GetGoodDamageLocatorIndex(_position)
   {
     return 0;
@@ -1072,7 +1021,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetRadius()
   {
     return this._boundingSphere[3];
@@ -1084,7 +1032,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
   {
     return -1;
@@ -1096,7 +1043,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   UpdateImpact(_out, _direction, _impactIndex)
   {
     return false;
@@ -1108,7 +1054,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted CarbonEngineJS returns the caller-owned output vector.
    * @carbon
    */
-
   GetWorldPosition(out)
   {
     return vec3.set(out, this._worldTransform[12], this._worldTransform[13], this._worldTransform[14]);
@@ -1120,7 +1065,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted CarbonEngineJS returns the caller-owned output quaternion.
    * @carbon
    */
-
   GetWorldRotation(out)
   {
     mat4.getRotation(EveEffectRoot2._worldRotation, this._worldTransform);
@@ -1135,7 +1079,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetMissPosition(hit, source, out)
   {
     this.GetDamageLocatorPosition(-1, true, out);
@@ -1161,7 +1104,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetChildren()
   {
     return this.effectChildren;
@@ -1173,7 +1115,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   SetTransform(transform)
   {
     mat4.getScaling(this.scaling, transform);
@@ -1187,7 +1128,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     const target = String(name ?? "");
@@ -1214,7 +1154,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     const target = String(name ?? "");
@@ -1235,7 +1174,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     const target = String(name ?? "");
@@ -1256,7 +1194,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     const target = String(name ?? "");
@@ -1282,7 +1219,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     const target = String(name ?? "");
@@ -1311,7 +1247,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Bounding Sphere");
@@ -1338,7 +1273,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Bounding Sphere"))
@@ -1415,7 +1349,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   GetEffectChildByName(name)
   {
     const target = String(name ?? "");
@@ -1433,7 +1366,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted returns the child.
    * @carbon
    */
-
   AddToEffectChildrenList(child)
   {
     if (this.IsInRegistry() && this.display)
@@ -1452,7 +1384,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted returns whether the child was in the list.
    * @carbon
    */
-
   RemoveFromEffectChildrenList(child)
   {
     const index = this.effectChildren.indexOf(child);
@@ -1474,7 +1405,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     for (const child of this.effectChildren) child.SetShaderOption(name, value);
@@ -1486,7 +1416,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   FindSoundEmitter(name)
   {
     const target = String(name ?? "");
@@ -1515,7 +1444,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @implemented
    * @carbon
    */
-
   AddObserver(observer)
   {
     this.observers.push(observer);
@@ -1534,7 +1462,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "display"))
@@ -1554,7 +1481,6 @@ export class EveEffectRoot2 extends IWorldPosition
    * @adapted The explicit setter replaces Carbon's Blue field-notify callback.
    * @carbon
    */
-
   SetMute(isMute)
   {
     this.mute = !!isMute;

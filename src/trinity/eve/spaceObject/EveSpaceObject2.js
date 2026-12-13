@@ -240,7 +240,6 @@ export class EveSpaceObject2 extends IInitialize
    * Effect children updated and rendered with the hull.
    * @type {Array<EveSpaceObjectChild>}
    */
-
   @type.list("EveSpaceObjectChild")
   effectChildren = new BlueList();
 
@@ -248,7 +247,6 @@ export class EveSpaceObject2 extends IInitialize
    * Transform children whose visibility and transforms follow the hull.
    * @type {Array<IEveTransform>}
    */
-
   @type.list("IEveTransform")
   children = new BlueList();
 
@@ -265,7 +263,6 @@ export class EveSpaceObject2 extends IInitialize
    * Whether child effects and local audio observers are muted.
    * @type {boolean}
    */
-
   @type.boolean
   mute = false;
 
@@ -280,7 +277,6 @@ export class EveSpaceObject2 extends IInitialize
    * Authored custom-material masks copied into per-object shader data.
    * @type {Array<EveCustomMask>}
    */
-
   @type.list("EveCustomMask")
   customMasks = new BlueList();
 
@@ -288,7 +284,6 @@ export class EveSpaceObject2 extends IInitialize
    * Mesh overlay effects applied to this hull.
    * @type {Array<EveMeshOverlayEffect>}
    */
-
   @type.list("EveMeshOverlayEffect")
   overlayEffects = new BlueList();
 
@@ -311,7 +306,6 @@ export class EveSpaceObject2 extends IInitialize
    * Curve sets advanced by the object's update schedule.
    * @type {Array<TriCurveSet>}
    */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
@@ -361,7 +355,6 @@ export class EveSpaceObject2 extends IInitialize
    * SOF DNA string describing the authored hull configuration.
    * @type {string}
    */
-
   @type.string
   dna = "";
 
@@ -378,7 +371,6 @@ export class EveSpaceObject2 extends IInitialize
    * Whether the hull uses animated mesh data.
    * @type {boolean}
    */
-
   @type.boolean
   isAnimated = false;
 
@@ -386,7 +378,6 @@ export class EveSpaceObject2 extends IInitialize
    * Whether dynamic bounds contribute to the object's bounding sphere.
    * @type {boolean}
    */
-
   @type.boolean
   dynamicBoundingSphereEnabled = false;
 
@@ -394,7 +385,6 @@ export class EveSpaceObject2 extends IInitialize
    * Attachments that contribute updates, bounds and render batches.
    * @type {Array<IEveSpaceObjectAttachment>}
    */
-
   @type.list("IEveSpaceObjectAttachment")
   attachments = new BlueList();
 
@@ -402,7 +392,6 @@ export class EveSpaceObject2 extends IInitialize
    * Decals rendered against the hull's mesh and parent data.
    * @type {Array<EveSpaceObjectDecal>}
    */
-
   @type.list("EveSpaceObjectDecal")
   decals = new BlueList();
 
@@ -419,7 +408,6 @@ export class EveSpaceObject2 extends IInitialize
    * External parameter bindings attached to this object's graph.
    * @type {Array<Tr2ExternalParameter>}
    */
-
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList();
 
@@ -427,7 +415,6 @@ export class EveSpaceObject2 extends IInitialize
    * Controllers linked to this object and supplied with its variables.
    * @type {Array<ITr2Controller>}
    */
-
   @type.list("ITr2Controller")
   controllers = new BlueList();
 
@@ -435,7 +422,6 @@ export class EveSpaceObject2 extends IInitialize
    * Named locators authored directly on the hull.
    * @type {Array<EveLocator2>}
    */
-
   @type.list("EveLocator2")
   locators = new BlueList();
 
@@ -451,7 +437,6 @@ export class EveSpaceObject2 extends IInitialize
    * Overlay receiving hull impact effects and shader-data offsets.
    * @type {EveImpactOverlay|null}
    */
-
   @type.object.ref("EveImpactOverlay")
   impactOverlay = null;
 
@@ -459,7 +444,6 @@ export class EveSpaceObject2 extends IInitialize
    * Authored center of the hull clipping sphere.
    * @type {Float32Array}
    */
-
   @type.vec3
   clipSphereCenter = vec3.create();
 
@@ -467,7 +451,6 @@ export class EveSpaceObject2 extends IInitialize
    * Secondary dissolve factor used to compute the second clipping radius.
    * @type {number}
    */
-
   @type.float32
   clipSphereFactor2 = 0;
 
@@ -475,7 +458,6 @@ export class EveSpaceObject2 extends IInitialize
    * Primary dissolve factor used to compute the clipping radius.
    * @type {number}
    */
-
   @type.float32
   clipSphereFactor = 0;
 
@@ -483,7 +465,6 @@ export class EveSpaceObject2 extends IInitialize
    * Local observers updated with the hull and its visibility.
    * @type {Array<TriObserverLocal>}
    */
-
   @type.list("TriObserverLocal")
   observers = new BlueList();
 
@@ -498,7 +479,6 @@ export class EveSpaceObject2 extends IInitialize
    * Curve supplying the object's world rotation.
    * @type {ITriQuaternionFunction|null}
    */
-
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 
@@ -513,7 +493,6 @@ export class EveSpaceObject2 extends IInitialize
    * Uniform scale applied when constructing the model transform.
    * @type {number}
    */
-
   @type.float32
   modelScale = 1;
 
@@ -521,7 +500,6 @@ export class EveSpaceObject2 extends IInitialize
    * Authored locator groups merged with child locator sets.
    * @type {Array<EveLocatorSets>}
    */
-
   @type.list("EveLocatorSets")
   locatorSets = new BlueList();
 
@@ -560,7 +538,6 @@ export class EveSpaceObject2 extends IInitialize
    * Whether the object's update work is enabled.
    * @type {boolean}
    */
-
   @type.boolean
   update = true;
 
@@ -575,7 +552,6 @@ export class EveSpaceObject2 extends IInitialize
    * Authored local-space center of the hull's bounding sphere.
    * @type {Float32Array}
    */
-
   @type.vec3
   boundingSphereCenter = vec3.create();
 
@@ -583,7 +559,6 @@ export class EveSpaceObject2 extends IInitialize
    * Dirt amount forwarded to controllers and packed shader ship data.
    * @type {number}
    */
-
   @type.float32
   dirtLevel = 0;
 
@@ -618,7 +593,6 @@ export class EveSpaceObject2 extends IInitialize
    * Whether damage locators request automatic occlusion filtering.
    * @type {boolean}
    */
-
   @type.boolean
   damageLocatorAutoFilterEnabled = false;
 
@@ -626,7 +600,6 @@ export class EveSpaceObject2 extends IInitialize
    * Local bounding radius; a negative value marks unavailable bounds.
    * @type {number}
    */
-
   @type.float32
   boundingSphereRadius = -1;
 
@@ -641,7 +614,6 @@ export class EveSpaceObject2 extends IInitialize
    * Curve supplying the model's local translation offset.
    * @type {ITriVectorFunction|null}
    */
-
   @type.object.ref("ITriVectorFunction")
   modelTranslationCurve = null;
 
@@ -649,7 +621,6 @@ export class EveSpaceObject2 extends IInitialize
    * Curve supplying the model's local rotation offset.
    * @type {ITriQuaternionFunction|null}
    */
-
   @type.object.ref("ITriQuaternionFunction")
   modelRotationCurve = null;
 
@@ -657,7 +628,6 @@ export class EveSpaceObject2 extends IInitialize
    * Authored local center used by the shape ellipsoid query.
    * @type {Float32Array}
    */
-
   @type.vec3
   shapeEllipsoidCenter = vec3.create();
 
@@ -665,7 +635,6 @@ export class EveSpaceObject2 extends IInitialize
    * Authored local radii; unavailable radii cause bounds-derived ellipsoid queries.
    * @type {Float32Array}
    */
-
   @type.vec3
   shapeEllipsoidRadius = vec3.fromValues(-1, -1, -1);
 
@@ -673,7 +642,6 @@ export class EveSpaceObject2 extends IInitialize
    * Curve supplying the object's world position and velocity.
    * @type {ITriVectorFunction|null}
    */
-
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 

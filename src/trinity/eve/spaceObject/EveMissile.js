@@ -66,7 +66,6 @@ export class EveMissile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const warhead of this.warheads) warhead.RegisterWithQuadRenderer(quadRenderer);
@@ -78,7 +77,6 @@ export class EveMissile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     for (const warhead of this.warheads) warhead.AddQuadsToQuadRenderer(frustum, quadRenderer);
@@ -91,7 +89,6 @@ export class EveMissile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     super.Initialize();
@@ -126,7 +123,6 @@ export class EveMissile extends EveSpaceObject2
    * @adapted Target and curve output parameters are out-last; the optional script callback uses the existing JavaScript callback adapter at invocation.
    * @carbon
    */
-
   UpdateSyncronous(context)
   {
     super.UpdateSyncronous(context);
@@ -199,7 +195,6 @@ export class EveMissile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(context, parentTransform = EveMissile._identity)
   {
     super.UpdateVisibility(context, parentTransform);
@@ -219,7 +214,6 @@ export class EveMissile extends EveSpaceObject2
    *   represent Carbon's impostor-manager argument.
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     super.GetRenderables__Impostors(out, null);
@@ -234,7 +228,6 @@ export class EveMissile extends EveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     vec4.set(EveMissile._localSphere, this.boundingSphereCenter[0], this.boundingSphereCenter[1], this.boundingSphereCenter[2], this.boundingSphereRadius);
@@ -268,7 +261,6 @@ export class EveMissile extends EveSpaceObject2
    * @adapted The missile owns no renderable; its warheads publish their own backend-neutral records.
    * @carbon
    */
-
   GetPerObjectData()
   {
     return null;

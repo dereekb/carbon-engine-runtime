@@ -31,7 +31,6 @@ export class EveStation2 extends EveSpaceObject2
    * @returns {void}
    * @carbon
    */
-
   PrepareShaderData(updateContext)
   {
     super.PrepareShaderData(updateContext);

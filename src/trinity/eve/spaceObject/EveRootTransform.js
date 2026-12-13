@@ -44,27 +44,22 @@ export class EveRootTransform extends EveTransform
 {
 
   /** m_boundingSphereRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   boundingSphereRadius = -1;
 
   /** m_ballRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 
   /** m_modelTranslation (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   modelTranslationCurve = null;
 
   /** m_modelRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriQuaternionFunction")
   modelRotationCurve = null;
 
   /** m_ballPosition (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
@@ -77,7 +72,6 @@ export class EveRootTransform extends EveTransform
    * @adapted Curve outputs use CarbonEngineJS's time-first, output-second convention.
    * @carbon
    */
-
   UpdateSyncronous(updateContext = null)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveRootTransform::UpdateSyncronous");
@@ -115,7 +109,6 @@ export class EveRootTransform extends EveTransform
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -126,7 +119,6 @@ export class EveRootTransform extends EveTransform
    * @implemented
    * @carbon
    */
-
   Update__UpdateContext(updateContext)
   {
     this.UpdateSyncronous(updateContext);
@@ -139,7 +131,6 @@ export class EveRootTransform extends EveTransform
    * @implemented
    * @carbon
    */
-
   UpdateViewDependentData(frustum, _parentTransform)
   {
     return super.UpdateViewDependentData(frustum, this._lastUpdateMatrix);
@@ -151,7 +142,6 @@ export class EveRootTransform extends EveTransform
    * @adapted
    * @carbon
    */
-
   GetDamageLocatorCount()
   {
     return 0;
@@ -164,7 +154,6 @@ export class EveRootTransform extends EveTransform
    *   flag.
    * @carbon
    */
-
   GetDamageLocatorPosition(_index, _inWorldSpace, out)
   {
     vec3.set(out, this.worldTransform[12], this.worldTransform[13], this.worldTransform[14]);
@@ -178,7 +167,6 @@ export class EveRootTransform extends EveTransform
    *   flag.
    * @carbon
    */
-
   GetDamageLocatorDirection(_index, _inWorldSpace, out)
   {
     vec3.set(out, 0, 1, 0);
@@ -191,7 +179,6 @@ export class EveRootTransform extends EveTransform
    * @adapted CarbonEngineJS uses an out-last signature for output parameters.
    * @carbon
    */
-
   GetImpactPosition(locator, _posPrev, posNow, epsilon, out)
   {
     this.GetDamageLocatorPosition(locator, true, out);
@@ -204,7 +191,6 @@ export class EveRootTransform extends EveTransform
    * @adapted
    * @carbon
    */
-
   HasImpactConfigurationShield()
   {
     return false;
@@ -216,7 +202,6 @@ export class EveRootTransform extends EveTransform
    * @adapted
    * @carbon
    */
-
   GetClosestDamageLocatorIndex(_position)
   {
     return 0;
@@ -228,7 +213,6 @@ export class EveRootTransform extends EveTransform
    * @adapted
    * @carbon
    */
-
   GetGoodDamageLocatorIndex(_position)
   {
     return 0;
@@ -240,7 +224,6 @@ export class EveRootTransform extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetRadius()
   {
     return this.boundingSphereRadius;
@@ -252,7 +235,6 @@ export class EveRootTransform extends EveTransform
    * @adapted
    * @carbon
    */
-
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
   {
     return -1;
@@ -264,7 +246,6 @@ export class EveRootTransform extends EveTransform
    * @adapted
    * @carbon
    */
-
   UpdateImpact(_out, _direction, _impactIndex)
   {
     return false;
@@ -276,7 +257,6 @@ export class EveRootTransform extends EveTransform
    * @implemented
    * @carbon
    */
-
   GetMissPosition(hit, source, out)
   {
     this.GetDamageLocatorPosition(-1, true, out);

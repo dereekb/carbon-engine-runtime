@@ -50,7 +50,6 @@ export class EvePlanet extends EveEffectRoot2
    * @returns {boolean} Whether the manager registered it.
    * @carbon
    */
-
   RegisterSecondaryLightSource(manager)
   {
     return manager.RegisterSecondaryLightSource(this._GetWorldTranslation(), () => this.radius, this.albedoColor, this.emissiveColor);
@@ -75,32 +74,26 @@ export class EvePlanet extends EveEffectRoot2
   _childParams = new EveChildUpdateParams();
 
   /** m_zOnlyModel (EveChildMeshPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveChildMesh")
   zOnlyModel = null;
 
   /** m_emissiveColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   emissiveColor = vec4.create();
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
-
   @type.float32
   minScreenSize = 2;
 
   /** m_albedoColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   albedoColor = vec4.create();
 
   /** m_estimatedPixelDiameter (float) [READ, PERSIST] */
-
   @type.float32
   estimatedPixelDiameter = 0;
 
   /** m_radius (float) [READWRITE, PERSIST] */
-
   @type.float32
   radius = 1;
 
@@ -110,7 +103,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   SetRenderScale(value)
   {
     this._renderScale = value;
@@ -121,7 +113,6 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @implemented
    */
-
   GetWorldBoundingBox(min, max)
   {
     if (this.radius <= 0) return false;
@@ -142,7 +133,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   IsBoundingBoxReady()
   {
     return this.radius > 0;
@@ -161,7 +151,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   UpdateZOnlyVisibility(updateContext)
   {
     this.zOnlyModel?.UpdateVisibility(
@@ -179,7 +168,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   UpdateEffectChildren(updateContext, worldTransform, renderScale)
   {
     const params = this._childParams.Copy(EvePlanet._freshParams);
@@ -206,7 +194,6 @@ export class EvePlanet extends EveEffectRoot2
    *   state to curve sets; JavaScript runs the native work sequentially.
    * @carbon
    */
-
   UpdatePlanetSyncronous(updateContext, renderScale)
   {
     if (!this._update) return;
@@ -234,7 +221,6 @@ export class EvePlanet extends EveEffectRoot2
    *   the caller owns the output matrix instead of receiving a C++ value.
    * @carbon
    */
-
   _CalculatePlanetScaleTransform(worldTransform, renderScale, out)
   {
     const { mat4_0 } = EvePlanet.scratch;
@@ -252,7 +238,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   UpdatePlanetVisibility(updateContext, renderScale)
   {
     const transform = mat4.alloc();
@@ -277,7 +262,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   _EstimatePixelDiameterPos(center, tanFOV, scale)
   {
     return this._EstimatePixelDiameterDist(vec3.distance(center, Tr2Renderer.GetViewPosition()), tanFOV, scale);
@@ -289,7 +273,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   _EstimatePixelDiameterDist(distance, tanFOV, scale)
   {
     const halfWidthProjection = Tr2Renderer.GetViewport().width * 0.5 / tanFOV;
@@ -305,7 +288,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (!this.display || this.lodLevel !== Tr2Lod.TR2_LOD_HIGH) return renderables;
@@ -322,7 +304,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   GetZOnlyRenderables(renderables)
   {
     if (this.display && this.lodLevel === Tr2Lod.TR2_LOD_HIGH && this.zOnlyModel)
@@ -338,7 +319,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   GetEstimatedPixelDiameter()
   {
     return this.estimatedPixelDiameter;
@@ -350,7 +330,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   GetTranslationCurve()
   {
     return this.translationCurve;
@@ -362,7 +341,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   UpdateLOD()
   {
     if (!this.display) return;
@@ -375,7 +353,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   _SetLod(lod)
   {
     this.lodLevel = lod;
@@ -389,7 +366,6 @@ export class EvePlanet extends EveEffectRoot2
    * @adapted
    * @carbon
    */
-
   GetWorldRotation(out) // alloc: optional output is a caller-owned return value.
   {
     // Adapted: the caller owns the returned quaternion instead of a C++ value.
@@ -402,7 +378,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   GetRadius()
   {
     return this.radius;
@@ -414,7 +389,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   GetDamageLocatorCount()
   {
     return 1;
@@ -426,7 +400,6 @@ export class EvePlanet extends EveEffectRoot2
    * @adapted
    * @carbon
    */
-
   GetDamageLocatorPosition(_index, inWorldSpace, out)
   {
     if (inWorldSpace) this.GetWorldPosition(out);
@@ -440,7 +413,6 @@ export class EvePlanet extends EveEffectRoot2
    * @adapted
    * @carbon
    */
-
   GetMissPosition(_hit, _source, out) // alloc: optional output is a caller-owned return value.
   {
     return this.GetWorldPosition(out);
@@ -452,7 +424,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
   {
     return 0;
@@ -464,7 +435,6 @@ export class EvePlanet extends EveEffectRoot2
    * @implemented
    * @carbon
    */
-
   GetImpactPosition(_locator, _posPrev, _posNow, _epsilon, _out)
   {
     return false;

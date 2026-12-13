@@ -79,7 +79,6 @@ export class EveTransform extends Tr2Transform
    * Fallback mesh adopted during initialization when the primary mesh is unset.
    * @type {Tr2MeshBase|null}
    */
-
   @type.object.ref("Tr2MeshBase")
   meshLod = null;
 
@@ -89,7 +88,6 @@ export class EveTransform extends Tr2Transform
    * Child transforms visited for updates, visibility, bounds and render submission.
    * @type {IEveTransform[]}
    */
-
   @type.list("IEveTransform")
   children = new BlueList();
 
@@ -99,7 +97,6 @@ export class EveTransform extends Tr2Transform
    * Local minimum of the override bounds, enabled when it differs from overrideBoundsMax.
    * @type {vec3}
    */
-
   @type.vec3
   overrideBoundsMin = vec3.create();
 
@@ -109,7 +106,6 @@ export class EveTransform extends Tr2Transform
    * Local maximum of the override bounds, enabled when it differs from overrideBoundsMin.
    * @type {vec3}
    */
-
   @type.vec3
   overrideBoundsMax = vec3.create();
 
@@ -119,7 +115,6 @@ export class EveTransform extends Tr2Transform
    * Emitters advanced with the node's world transform and current update context.
    * @type {ITr2GenericEmitter[]}
    */
-
   @type.list("ITr2GenericEmitter")
   particleEmitters = new BlueList();
 
@@ -129,7 +124,6 @@ export class EveTransform extends Tr2Transform
    * Particle systems updated, sorted and transformed with this node.
    * @type {Tr2ParticleSystem[]}
    */
-
   @type.list("Tr2ParticleSystem")
   particleSystems = new BlueList();
 
@@ -149,7 +143,6 @@ export class EveTransform extends Tr2Transform
    * Whether low-quality rendering suppresses this node's visibility.
    * @type {boolean}
    */
-
   @type.boolean
   hideOnLowQuality = false;
 
@@ -159,7 +152,6 @@ export class EveTransform extends Tr2Transform
    * Projected mesh-size threshold for visibility; a negative value bypasses sphere rejection.
    * @type {number}
    */
-
   @type.float32
   visibilityThreshold = 2;
 
@@ -169,7 +161,6 @@ export class EveTransform extends Tr2Transform
    * Observers updated from the node's world transform during view-dependent updates.
    * @type {TriObserverLocal[]}
    */
-
   @type.list("TriObserverLocal")
   observers = new BlueList();
 
@@ -179,7 +170,6 @@ export class EveTransform extends Tr2Transform
    * Whether curve-set updates are throttled according to the current LOD.
    * @type {boolean}
    */
-
   @type.boolean
   useLodLevel = true;
 
@@ -209,7 +199,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.mesh)
@@ -229,7 +218,6 @@ export class EveTransform extends Tr2Transform
    * @returns {mat4} The node's live worldTransform, valid until the next update.
    * @carbon
   */
-
   UpdateViewDependentData(frustum, parentTransform = EveTransform._identity)
   {
     super.UpdateViewDependentData(frustum, parentTransform);
@@ -246,7 +234,6 @@ export class EveTransform extends Tr2Transform
    * @param {EveUpdateContext} context
    * @carbon
    */
-
   Update__UpdateContext(context)
   {
     this.UpdateSyncronous(context);
@@ -264,7 +251,6 @@ export class EveTransform extends Tr2Transform
    * @param {number|EveUpdateContext} timeOrContext
    * @carbon
    */
-
   Update(timeOrContext)
   {
     if (isNumber(timeOrContext))
@@ -281,7 +267,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(_context)
   {
   }
@@ -301,7 +286,6 @@ export class EveTransform extends Tr2Transform
    *   each, rather than stack-constructed structures (cpp:145, 153).
    * @carbon
    */
-
   UpdateAsyncronous(context)
   {
     if (this.hideOnLowQuality && Tr2Renderer.IsLowQuality()) return;
@@ -351,7 +335,6 @@ export class EveTransform extends Tr2Transform
    * @returns {boolean} Whether this node itself is visible.
    * @carbon
    */
-
   UpdateVisibility(context, parentTransform = EveTransform._identity)
   {
     this.lodLevel = Tr2Lod.TR2_LOD_LOW;
@@ -395,7 +378,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     return this.GetRenderables__Impostors(out, null);
@@ -409,7 +391,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     if (!this.display) return out;
@@ -434,7 +415,6 @@ export class EveTransform extends Tr2Transform
    * @returns {object} The allocated record, owned by the accumulator.
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const record = EveBasicPerObjectData.alloc(accumulator);
@@ -480,7 +460,6 @@ export class EveTransform extends Tr2Transform
    * @param {Object} perObjectData - this transform's per-object record
    * @carbon
    */
-
   GetPickingBatches(batches, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
   {
     if (pickTypes & Tr2PickType.PICK_TYPE_PICKING)
@@ -511,7 +490,6 @@ export class EveTransform extends Tr2Transform
    * @returns {EveTransform} this
    * @carbon
    */
-
   GetID(_areaID = 0)
   {
     return this;
@@ -523,7 +501,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(min, max)
   {
     if (!vec3.equals(this.overrideBoundsMin, this.overrideBoundsMax))
@@ -540,7 +517,6 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    */
-
   GetWorldBoundingBox(min, max)
   {
     if (!this.GetLocalBoundingBox(min, max)) return false;
@@ -558,7 +534,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   IsBoundingBoxReady()
   {
     return this.GetLocalBoundingBox(EveTransform._boundsMin, EveTransform._boundsMax);
@@ -572,7 +547,6 @@ export class EveTransform extends Tr2Transform
    * @returns {boolean} Whether a sphere was written.
    * @carbon
    */
-
   GetBoundingSphere(out, query = 0)
   {
     let valid = false;
@@ -611,7 +585,6 @@ export class EveTransform extends Tr2Transform
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetWorldPosition(out)
   {
     return vec3.set(out, this.worldTransform[12], this.worldTransform[13], this.worldTransform[14]);
@@ -624,7 +597,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   GetWorldRotation(out)
   {
     return out ? quat.copy(out, this.rotation) : this.rotation;
@@ -638,7 +610,6 @@ export class EveTransform extends Tr2Transform
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Bounding Box");
@@ -679,7 +650,6 @@ export class EveTransform extends Tr2Transform
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     // is this one here enabled?
@@ -775,7 +745,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   GetLODLevel()
   {
     return this.lodLevel;
@@ -787,7 +756,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   SetDisplay(value)
   {
     this.display = !!value;
@@ -799,7 +767,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   PlayCurveSets()
   {
     for (const curveSet of this.curveSets) curveSet.Play();
@@ -812,7 +779,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     for (const curveSet of this.curveSets)
@@ -836,7 +802,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Stop();
@@ -849,7 +814,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     let duration = 0;
@@ -864,7 +828,6 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     let duration = 0;

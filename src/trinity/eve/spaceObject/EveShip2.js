@@ -125,7 +125,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     if (!this.update)
@@ -162,7 +161,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext)
   {
     if (!this.update)
@@ -179,7 +177,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   UpdateBoosters(updateContext)
   {
     if (!this.boosters)
@@ -205,7 +202,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform)
   {
     super.UpdateVisibility(updateContext, parentTransform);
@@ -225,7 +221,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     if (!this.display)
@@ -246,7 +241,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     super.RegisterWithQuadRenderer(quadRenderer);
@@ -262,7 +256,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display)
@@ -282,7 +275,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   GetBoosters()
   {
     return this._boosters;
@@ -298,7 +290,6 @@ export class EveShip2 extends EveMobile
    * @adapted
    * @carbon
    */
-
   SetBoosters(boosters)
   {
     const registry = this.GetComponentRegistry();
@@ -322,7 +313,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     super.RegisterComponents();
@@ -340,7 +330,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     super.UnRegisterComponents();
@@ -357,7 +346,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   DisplayBoosters()
   {
     return !!this.boosters && this.DisplayChildren();
@@ -372,7 +360,6 @@ export class EveShip2 extends EveMobile
    * @returns {IEveSpaceObject2ParentData} out
    * @carbon
    */
-
   GetParentData(out)
   {
     const data = super.GetParentData(out);
@@ -387,7 +374,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   GetKillCounterValue()
   {
     return this.displayKillCounterValue;
@@ -401,7 +387,6 @@ export class EveShip2 extends EveMobile
    * @returns {number}
    * @carbon
    */
-
   GetBoosterIntensity()
   {
     if (this.boosters) return this.boosters.GetBoosterIntensity();
@@ -415,7 +400,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   GetMaxSpeed()
   {
     return this.maxSpeed;
@@ -429,7 +413,6 @@ export class EveShip2 extends EveMobile
    *   audio layer owns the emitter side.
    * @carbon
    */
-
   UpdateShipSpeedForAudio()
   {
     if (this.maxSpeed === 0 || !this.boosters)
@@ -478,7 +461,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   RebuildCachedData(asyncRes)
   {
     super.RebuildCachedData(asyncRes);
@@ -515,7 +497,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     super.Initialize();
@@ -531,7 +512,6 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator = null)
   {
     this.spaceObjectShipData[0] = this.boosters ? this.boosters.GetBoosterIntensity() : 0;
