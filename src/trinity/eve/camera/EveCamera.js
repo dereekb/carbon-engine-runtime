@@ -238,7 +238,6 @@ export class EveCamera extends INotify
   errorHandler = null;
 
   /** m_noiseScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   noiseScale = 1;
 
@@ -247,7 +246,6 @@ export class EveCamera extends INotify
   audio2Listener = null;
 
   /** m_noise (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   noise = false;
 
@@ -256,12 +254,10 @@ export class EveCamera extends INotify
   centerOffset = 0;
 
   /** m_pitch (float) [READ, PERSIST] */
-
   @type.float32
   pitch = 0;
 
   /** m_yaw (float) [READ, PERSIST] */
-
   @type.float32
   yaw = 0;
 
@@ -270,22 +266,18 @@ export class EveCamera extends INotify
   extraTranslation = vec3.create();
 
   /** m_idleSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   idleSpeed = 0.8;
 
   /** m_noiseDamp (float) [READWRITE, PERSIST] */
-
   @type.float32
   noiseDamp = 1.1;
 
   /** m_pos (Vector3) [READ, PERSIST] */
-
   @type.vec3
   pos = vec3.create();
 
   /** m_intr (Vector3) [READ, PERSIST] */
-
   @type.vec3
   intr = vec3.create();
 
@@ -308,7 +300,6 @@ export class EveCamera extends INotify
   rotationAroundParent = quat.create();
 
   /** m_interestTranslationCurve (ITriVectorFunctionPtr) [READWRITE, NOTIFY] */
-
   @type.object.ref("ITriVectorFunction")
   interest = null;
 
@@ -319,57 +310,46 @@ export class EveCamera extends INotify
   rotationOfInterest = quat.create();
 
   /** m_fieldOfView (float) [READWRITE, PERSIST] */
-
   @type.float32
   fieldOfView = Math.PI / 2;
 
   /** m_frontClip (float) [READWRITE, PERSIST] */
-
   @type.float32
   frontClip = 10;
 
   /** m_backClip (float) [READWRITE, PERSIST] */
-
   @type.float32
   backClip = 10000000;
 
   /** m_friction (float) [READWRITE, PERSIST] */
-
   @type.float32
   friction = 7;
 
   /** m_noiseCurve (ITriScalarFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriScalarFunction")
   noiseCurve = null;
 
   /** m_noiseScaleCurve (ITriScalarFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriScalarFunction")
   noiseScaleCurve = null;
 
   /** m_noiseDampCurve (ITriScalarFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriScalarFunction")
   noiseDampCurve = null;
 
   /** m_maxSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxSpeed = 0.05;
 
   /** m_update (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   update = true;
 
   /** m_zoomCurve (ITriScalarFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriScalarFunction")
   zoomCurve = createDefaultZoomCurve();
 
   /** Blue exposes m_translationFromParent.z, not the native Vector3. */
-
   @type.float32
   translationFromParent = 20;
 
@@ -382,22 +362,18 @@ export class EveCamera extends INotify
   minimumDistance = null;
 
   /** m_minPitch (float) [READWRITE, PERSIST] */
-
   @type.float32
   minPitch = -1.4;
 
   /** m_maxPitch (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxPitch = 1.4;
 
   /** m_minYaw (float) [READWRITE, PERSIST] */
-
   @type.float32
   minYaw = 0;
 
   /** m_maxYaw (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxYaw = 0;
 
@@ -406,12 +382,10 @@ export class EveCamera extends INotify
   parent = null;
 
   /** m_idleScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   idleScale = 2;
 
   /** m_alignment (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   alignment = vec3.fromValues(0, 1, 0);
 
@@ -428,7 +402,6 @@ export class EveCamera extends INotify
   viewMatrix = new TriView();
 
   /** m_idleMove (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   idleMove = false;
 
@@ -438,7 +411,6 @@ export class EveCamera extends INotify
    * @implemented
    * @carbon
    */
-
   static CalculateProjectionMatrix(
     out,
     aspectRatio,
@@ -479,7 +451,6 @@ export class EveCamera extends INotify
    * @implemented
    * @carbon
    */
-
   static CalculateFovFromProjection(transform)
   {
     const aspectRatio = transform[0] ? transform[5] / transform[0] : 0;
@@ -495,7 +466,6 @@ export class EveCamera extends INotify
    * @implemented
    * @carbon
    */
-
   static ModifyClipPlanes(original, nearClip, farClip, out)
   {
     const aspectRatio = original[0] ? original[5] / original[0] : 0;
@@ -519,7 +489,6 @@ export class EveCamera extends INotify
    * @implemented
    * @carbon
    */
-
   static AddCenterOffset(original, xOffset, yOffset, nearClip, farClip, out)
   {
     const aspectRatio = original[0] ? original[5] / original[0] : 0;
@@ -542,7 +511,6 @@ export class EveCamera extends INotify
    * @implemented
    * @carbon
    */
-
   GetViewMatrix()
   {
     return this.viewMatrix;
@@ -555,7 +523,6 @@ export class EveCamera extends INotify
    * @implemented
    * @carbon
    */
-
   GetProjection()
   {
     return this.projectionMatrix;
@@ -568,7 +535,6 @@ export class EveCamera extends INotify
    * @implemented
    * @carbon
    */
-
   GetPosition()
   {
     return this.pos;
@@ -711,7 +677,6 @@ export class EveCamera extends INotify
    *   native distance floor.
    * @carbon
    */
-
   Update(time, aspectRatio = 1, realTime = time)
   {
     if (!this.update)
@@ -1009,7 +974,6 @@ export class EveCamera extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "rotationAroundParent"))
@@ -1076,7 +1040,6 @@ export class EveCamera extends INotify
    *
    * @carbon
    */
-
   _CapPitchAndYaw()
   {
     this.pitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.pitch));
