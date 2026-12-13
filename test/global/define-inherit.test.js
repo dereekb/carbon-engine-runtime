@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { meta, be } from "#schema";
+import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { BeClasses, getClassRegistrationRevision } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
@@ -353,7 +353,8 @@ test("a define's base list reaches its bases' own, with no destructor", () =>
   const info = ClassInfo.ready(ClassInfo.getData(Concrete));
   assert.ok(info.compiled.bases.includes(Middle));
   assert.ok(info.compiled.bases.includes(Leaf));
-  assert.equal(info.lifetime, null);
+  // Every defined class has a lifetime, which carries its member release; this one has no destructor of its own.
+  assert.equal(info.lifetime.destructor, null);
 });
 
 test("a base cycle fails when the record compiles", () =>
