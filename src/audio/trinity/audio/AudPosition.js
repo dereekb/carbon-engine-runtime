@@ -42,7 +42,6 @@ export class AudPosition extends IBluePlacementObserver
    * @returns {void}
    * @carbon
    */
-
   UpdatePlacement(front, top, position)
   {
     vec3.copy(this.value.front, front);
@@ -59,7 +58,6 @@ export class AudPosition extends IBluePlacementObserver
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember()
   {
     return true;

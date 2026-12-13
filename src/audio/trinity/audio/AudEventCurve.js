@@ -73,17 +73,14 @@ export class AudEventCurve extends ITriFunction
   localTime = 0;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_value (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   value = "";
 
   /** m_sourceTriObserver (ITriObserverLocalPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriObserverLocal")
   sourceTriObserver = null;
 
@@ -120,7 +117,6 @@ export class AudEventCurve extends ITriFunction
    * @implemented
    * @carbon
    */
-
   InsertKey(key)
   {
     this.keys.push(key);
@@ -215,7 +211,6 @@ export class AudEventCurve extends ITriFunction
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     SortKeys(this.keys);
@@ -244,7 +239,6 @@ export class AudEventCurve extends ITriFunction
    *   mutating call site runs.
    * @carbon
    */
-
   Sort()
   {
     SortKeys(this.keys);
@@ -269,7 +263,6 @@ export class AudEventCurve extends ITriFunction
    * @implemented
    * @carbon
    */
-
   Reset()
   {
     this._currentKeyIndex = 0;
@@ -330,7 +323,6 @@ export class AudEventCurve extends ITriFunction
    * @implemented
    * @carbon
    */
-
   UpdateValue(time)
   {
     if (this.length === 0)

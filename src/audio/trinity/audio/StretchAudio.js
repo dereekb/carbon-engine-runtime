@@ -33,37 +33,30 @@ export class StretchAudio extends IStretchAudio
 {
 
   /** m_stretchEmitter (AudEmitterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("AudEmitter")
   stretchEmitter = null;
 
   /** m_destEmitter (AudEmitterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("AudEmitter")
   destinationEmitter = null;
 
   /** m_sourceEmitter (AudEmitterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("AudEmitter")
   sourceEmitter = null;
 
   /** m_impactEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   impactEvent = "";
 
   /** m_outburstEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   outburstEvent = "";
 
   /** m_stretchEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   stretchEvent = "";
 
   /** m_shotMissedEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   shotMissedEvent = "";
 
@@ -83,7 +76,6 @@ export class StretchAudio extends IStretchAudio
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.sourceEmitter)
@@ -110,7 +102,6 @@ export class StretchAudio extends IStretchAudio
    * @implemented
    * @carbon
    */
-
   Start()
   {
     this.sourceEmitter?.SendEvent(this.outburstEvent);
@@ -131,7 +122,6 @@ export class StretchAudio extends IStretchAudio
    * @implemented
    * @carbon
    */
-
   Stop()
   {
     this.sourceEmitter?.StopAll();
@@ -145,7 +135,6 @@ export class StretchAudio extends IStretchAudio
    * @implemented
    * @carbon
    */
-
   Update(sourcePosition, destPosition)
   {
     if (!AudGameObjResource.manager?.enabled)
@@ -217,7 +206,6 @@ export class StretchAudio extends IStretchAudio
    * @implemented
    * @carbon
    */
-
   ProjectListenerOntoSegment(sourcePosition, destPosition)
   {
     if (!this._listener)
@@ -261,7 +249,6 @@ export class StretchAudio extends IStretchAudio
    * @implemented
    * @carbon
    */
-
   FindEmitterByName(name)
   {
     for (const emitter of [this.sourceEmitter, this.destinationEmitter, this.stretchEmitter])

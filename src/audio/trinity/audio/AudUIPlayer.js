@@ -65,7 +65,6 @@ export class AudUIPlayer extends AudEmitter
    * @implemented
    * @carbon
    */
-
   HasUsableWorldPosition()
   {
     return false;
@@ -146,7 +145,6 @@ export class AudUIPlayer extends AudEmitter
    * @returns {void}
    * @carbon
    */
-
   EventFinishedCallback(playingID)
   {
     const callbackEvent = this._callbackEvents.get(playingID) ?? null;

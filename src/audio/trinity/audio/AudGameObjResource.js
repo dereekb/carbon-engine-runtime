@@ -126,7 +126,6 @@ export class AudGameObjResource extends IInitialize
 {
 
   /** m_eventPrefix (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   eventPrefix = "";
 
@@ -139,7 +138,6 @@ export class AudGameObjResource extends IInitialize
   ID = null;
 
   /** m_parameters (PAudParameterVector) [READ, PERSIST] */
-
   @type.list("AudParameter")
   parameters = new BlueList();
 
@@ -180,7 +178,6 @@ export class AudGameObjResource extends IInitialize
   distanceFromListener = 0;
 
   /** m_scalingFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   scalingFactor = 1;
 
@@ -304,7 +301,6 @@ export class AudGameObjResource extends IInitialize
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     this.RegisterWwiseObject();
@@ -328,7 +324,6 @@ export class AudGameObjResource extends IInitialize
    * @param {ArrayLike<number>} position World position.
    * @carbon
    */
-
   Initialize__WithParameters(name, prefix, position)
   {
     this.name = name;
@@ -343,7 +338,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   PostEvent(eventName, bypassPrefix = false, additionalFlags = 0)
   {
     const repository = AudGameObjResource.staticDataRepository;
@@ -463,7 +457,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   BreakSound(playingID, fadeOutDuration = 1000)
   {
     if (AudGameObjResource.manager?.enabled)
@@ -523,7 +516,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   ExecuteActionOnPlayingID(playingID, action, fadeOutDuration = 1000)
   {
     if (!AudGameObjResource.manager?.enabled || !this._playingEvents.has(playingID))
@@ -542,7 +534,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   MarkPlayingIDStoppedByRequest(playingID)
   {
     const playing = this._playingEvents.get(playingID);
@@ -560,7 +551,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   EventFinishedCallback(playingID)
   {
     this._pendingStoppedPlayingIDs.delete(playingID);
@@ -791,7 +781,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   static Orthonormalize(outFront, outTop, front, top, normalizedTop, cross)
   {
     vec3.normalize(outFront, front);
@@ -808,7 +797,6 @@ export class AudGameObjResource extends IInitialize
    *   headless graph stores the position.
    * @carbon
    */
-
   SetPlacementFromParent(front, top, positionValue)
   {
     vec3.copy(this._parentFront, front);
@@ -824,7 +812,6 @@ export class AudGameObjResource extends IInitialize
    *   owns the effective orientation buffers.
    * @carbon
    */
-
   ApplyEffectivePlacement(front, top, positionValue)
   {
     AudGameObjResource.Orthonormalize(
@@ -867,7 +854,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasAuthoredRotation()
   {
     return this.rotation[0] !== 0
@@ -883,7 +869,6 @@ export class AudGameObjResource extends IInitialize
    *   owned buffers to avoid placement-path allocations.
    * @carbon
    */
-
   GetEffectiveOrientation()
   {
     if (!this.HasAuthoredRotation() || quat.squaredLength(this.rotation) <= 0)
@@ -905,7 +890,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   RefreshPlacementFromRotation()
   {
     const orientation = this.GetEffectiveOrientation();
@@ -937,7 +921,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetEventName(eventName)
   {
     const changed = this.eventName !== eventName;
@@ -954,7 +937,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetEventName()
   {
     return this.eventName;
@@ -967,7 +949,6 @@ export class AudGameObjResource extends IInitialize
    *   executes an installed authored program or falls back to the equivalent metadata stop.
    * @carbon
    */
-
   ApplyEventStopRelationships(stoppingEventName)
   {
     const repository = AudGameObjResource.staticDataRepository;
@@ -1017,7 +998,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterWwiseObject()
   {
     if (AudGameObjResource.manager?.enabled && !this._gameObjRegistered)
@@ -1033,7 +1013,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   UnregisterWwiseObject()
   {
     if (AudGameObjResource.manager && AudGameObjResource.manager.GetStateValue() !== 0 && this._gameObjRegistered)
@@ -1049,7 +1028,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateMaxAttenuationRadiusForEvent(eventName)
   {
     const repository = AudGameObjResource.staticDataRepository;
@@ -1071,7 +1049,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetMaxAttenuationRadius()
   {
     return this._maxAttenuationRadiusSq * this.scalingFactor;
@@ -1149,7 +1126,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateEventSoundPrioritizationAttributes()
   {
     const repository = AudGameObjResource.staticDataRepository;
@@ -1187,7 +1163,6 @@ export class AudGameObjResource extends IInitialize
    *   radius as unknown/unbounded so optional metadata cannot make an event inaudible.
    * @carbon
    */
-
   CalculateCullingWeight(now = NowMs())
   {
     const prioritization = AudGameObjResource.manager?.soundPrioritization;
@@ -1232,7 +1207,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetCullingWeight()
   {
     return this.cumulativeWeight;
@@ -1244,7 +1218,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetID()
   {
     return this.ID;
@@ -1256,7 +1229,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPosition()
   {
     return this.position;
@@ -1268,7 +1240,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetFront()
   {
     return this._effectiveFront;
@@ -1280,7 +1251,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetTop()
   {
     return this._effectiveTop;
@@ -1292,7 +1262,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetDistanceSqFromListener(distanceSq)
   {
     this.distanceFromListener = distanceSq;
@@ -1380,7 +1349,6 @@ export class AudGameObjResource extends IInitialize
    *   SetGameObjectID seam.
    * @carbon
    */
-
   OnListModified(event, _key, _key2, value, list = this.parameters)
   {
     if (!(event & BLUELISTEVENT.BELIST_LOADING) && list === this.parameters
@@ -1399,7 +1367,6 @@ export class AudGameObjResource extends IInitialize
    * @implemented
    * @carbon
    */
-
   PrepareEvent(event, bypassPrefix = false)
   {
     return PrepareEvent(this.eventPrefix, event, bypassPrefix);

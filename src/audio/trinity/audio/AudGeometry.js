@@ -111,7 +111,6 @@ export class AudGeometry extends ITr2AudGeometry
    * @adapted
    * @carbon
    */
-
   static ClearAllGeometry()
   {
     const backend = AudGameObjResource.backend;

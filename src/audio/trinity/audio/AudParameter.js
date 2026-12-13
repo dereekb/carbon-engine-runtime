@@ -26,7 +26,6 @@ export class AudParameter extends INotify
   name = "";
 
   /** m_value: float, READWRITE and NOTIFY without persistence. */
-
   @type.float32
   value = 0;
 
@@ -58,7 +57,6 @@ export class AudParameter extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "value") && AudGameObjResource.manager !== null

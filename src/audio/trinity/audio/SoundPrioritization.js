@@ -453,7 +453,6 @@ export class SoundPrioritization
    * @implemented
    * @carbon
    */
-
   static calculateObjectWeight(distanceSq, isMuted, isInRange, isUsed, isVisible, isPlaying2D, isPlayingVital,
     additionalWeight, activeEventCount, waitingOneShotWeight, usedEmitterWeight, rangeWeight,
     activeSoundsWeight, visibleWeight, playing2DWeight, playingVitalSoundWeight)

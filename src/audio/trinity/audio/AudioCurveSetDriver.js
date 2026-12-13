@@ -31,14 +31,12 @@ import { AudGameObjResource } from "./AudGameObjResource.js";
 export class AudioCurveSetDriver extends ICurveSetDriver
 {
   /** m_name: authored display name, stored as std::wstring. */
-
   @type.wstring
   name = "";
 
   /** m_audioParameterName: persistence bypasses the live registration setter.
    * Carbon: AudioCurveSetDriver::m_audioParameterName (audio/src/AudioCurveSetDriver.h:32); MAP_ATTRIBUTE (audio/src/AudioCurveSetDriver_Blue.cpp:23).
    */
-
   @type.wstring
   _audioParameterName = "";
 
@@ -78,7 +76,6 @@ export class AudioCurveSetDriver extends ICurveSetDriver
   }
 
   /** m_fallbackCurve: sampled at the caller's unmodified time when audio is invalid. */
-
   @type.object.ref("ITriScalarFunction")
   fallbackCurve = null;
 
@@ -104,7 +101,6 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    * @returns {number} Fallback sample or cached audio parameter value.
    * @carbon
    */
-
   GetCurveSetTime(time)
   {
     const manager = AudGameObjResource.manager;
@@ -126,7 +122,6 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    * @returns {boolean} Whether audio is enabled and the named parameter exists.
    * @carbon
    */
-
   IsValid()
   {
     const manager = AudGameObjResource.manager;
@@ -138,7 +133,6 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    * @returns {string} The stored global audio parameter name.
    * @carbon
    */
-
   GetAudioParameterName()
   {
     return this._audioParameterName;
@@ -155,7 +149,6 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    * @returns {boolean} Always true; a silent uncomposed driver remains usable.
    * @carbon
    */
-
   Initialize()
   {
     if (this._registeredManager !== null && this._registeredParameterName !== this._audioParameterName)
@@ -185,7 +178,6 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    * @returns {void}
    * @carbon
    */
-
   SetAudioParameterName(name)
   {
     if (this._registeredManager !== null)

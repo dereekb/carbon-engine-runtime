@@ -99,7 +99,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {boolean} Whether initialization completed.
    * @carbon
    */
-
   IsInitialized()
   {
     return this._initialized;
@@ -115,7 +114,6 @@ export class AudStaticDataRepository extends IRoot
    * @adapted
    * @carbon
    */
-
   _GetData(map, name)
   {
     return map.get(String(name)) ?? null;
@@ -128,7 +126,6 @@ export class AudStaticDataRepository extends IRoot
    * @adapted
    * @carbon
    */
-
   _GetAttribute(map, name, attribute, defaultValue)
   {
     const data = this._GetData(map, name);
@@ -143,7 +140,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {number} Event ID or zero.
    * @carbon
    */
-
   GetEventID(eventName)
   {
     return this._GetAttribute(this._events, eventName, "eventID", INVALID_UNIQUE_ID);
@@ -158,7 +154,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {number} Squared attenuation radius.
    * @carbon
    */
-
   GetEventRadiusSq(eventName)
   {
     const eventData = this._GetData(this._events, eventName);
@@ -177,7 +172,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {boolean} Whether the event loops.
    * @carbon
    */
-
   EventIsLoop(eventName)
   {
     return this._GetAttribute(this._events, eventName, "isLoop", false);
@@ -191,7 +185,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {boolean} Whether the event is 2D.
    * @carbon
    */
-
   EventIs2D(eventName)
   {
     return this._GetAttribute(this._events, eventName, "is2D", false);
@@ -205,7 +198,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {boolean} Whether the event is vital.
    * @carbon
    */
-
   EventIsVital(eventName)
   {
     return this._GetAttribute(this._events, eventName, "isVital", false);
@@ -220,7 +212,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {boolean} Whether the second event stops the first; false if the first is unknown.
    * @carbon
    */
-
   EventIsStopped(eventPotentiallyStopped, eventPotentiallyStopping)
   {
     const eventData = this._GetData(this._events, eventPotentiallyStopped);
@@ -235,7 +226,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {boolean} Whether the source is essential.
    * @carbon
    */
-
   SourceIsEssential(sourceID)
   {
     return this._GetAttribute(this._sources, sourceID, "isEssential", false);
@@ -249,7 +239,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {boolean} Whether the bank is essential.
    * @carbon
    */
-
   SoundBankIsEssential(soundBankName)
   {
     return this._GetAttribute(this._soundBanks, soundBankName, "isEssentialSoundBank", false);
@@ -264,7 +253,6 @@ export class AudStaticDataRepository extends IRoot
    * @returns {ReadonlyArray<string>} Required sound-bank names.
    * @carbon
    */
-
   SoundBanksRequiredForEvent(eventName)
   {
     return this._GetAttribute(this._events, eventName, "soundbanks", []);

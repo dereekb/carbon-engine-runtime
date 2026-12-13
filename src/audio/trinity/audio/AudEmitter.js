@@ -103,32 +103,26 @@ export class AudEmitter extends AudGameObjResource
   }
 
   /** m_normalizeAttenuationScaling (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   normalizeAttenuationScaling = false;
 
   /** m_visualizationRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   visualizationRadius = 0;
 
   /** m_maxNormalizedValue (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxNormalizedValue = 9000;
 
   /** m_maxNormalizedScalingFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxNormalizedScalingFactor = 3.5;
 
   /** m_minNormalizedValue (float) [READWRITE, PERSIST] */
-
   @type.float32
   minNormalizedValue = 30;
 
   /** m_minNormalizedScalingFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   minNormalizedScalingFactor = 0.4;
 
@@ -179,7 +173,6 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @carbon
    */
-
   HandleEvent(eventName)
   {
     this.PostEvent(eventName);
@@ -216,7 +209,6 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @carbon
    */
-
   UpdatePlacement(front, top, position)
   {
     this.SetPosition(front, top, position);
@@ -231,7 +223,6 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @carbon
    */
-
   SetAttenuationScalingFactor(scalingFactor)
   {
     let finalScalingFactor = scalingFactor;
@@ -253,7 +244,6 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name ?? "");
@@ -265,7 +255,6 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -277,7 +266,6 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @carbon
    */
-
   SetPrefix(prefix)
   {
     this.eventPrefix = String(prefix ?? "");
@@ -289,7 +277,6 @@ export class AudEmitter extends AudGameObjResource
    * @implemented
    * @carbon
    */
-
   SetVisibility(isVisible)
   {
     this.isVisible = !!isVisible;

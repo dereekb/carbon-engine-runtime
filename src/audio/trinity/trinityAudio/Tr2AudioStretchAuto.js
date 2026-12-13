@@ -25,17 +25,14 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
 {
 
   /** m_impactEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   impactEvent = "";
 
   /** m_outburstEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   outburstEvent = "";
 
   /** m_stretchEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   stretchEvent = "";
 
@@ -45,7 +42,6 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    * @implemented
    * @carbon
    */
-
   TriggerOutburstEvent()
   {
     return this.sourceEmitter?.SendEvent(this.outburstEvent) ?? 0;
@@ -57,7 +53,6 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    * @implemented
    * @carbon
    */
-
   TriggerImpactEvent()
   {
     return this.destinationEmitter?.SendEvent(this.impactEvent) ?? 0;
@@ -69,7 +64,6 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    * @implemented
    * @carbon
    */
-
   TriggerStretchEvent()
   {
     return this.stretchEmitter?.SendEvent(this.stretchEvent) ?? 0;

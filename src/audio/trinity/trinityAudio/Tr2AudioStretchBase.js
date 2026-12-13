@@ -28,17 +28,14 @@ export class Tr2AudioStretchBase extends IInitialize
 {
 
   /** m_stretchEmitter (ITr2AudEmitterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2AudEmitter")
   stretchEmitter = null;
 
   /** m_destEmitter (ITr2AudEmitterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2AudEmitter")
   destinationEmitter = null;
 
   /** m_sourceEmitter (ITr2AudEmitterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2AudEmitter")
   sourceEmitter = null;
 
@@ -59,7 +56,6 @@ export class Tr2AudioStretchBase extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.sourceEmitter)
@@ -89,7 +85,6 @@ export class Tr2AudioStretchBase extends IInitialize
    *   Tr2AudioStretchBase.cpp:38-62.
    * @carbon
    */
-
   Update(sourcePosition, destPosition)
   {
     StretchAudio.GetStretchOrientation(sourcePosition, destPosition, this._front, this._top);
@@ -112,7 +107,6 @@ export class Tr2AudioStretchBase extends IInitialize
    * @returns {ITr2AudEmitter|null} Matching emitter, or null.
    * @carbon
    */
-
   FindEmitterByName(name)
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
@@ -131,7 +125,6 @@ export class Tr2AudioStretchBase extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
@@ -147,7 +140,6 @@ export class Tr2AudioStretchBase extends IInitialize
    * @implemented
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])

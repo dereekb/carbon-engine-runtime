@@ -433,7 +433,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   UpdateSoundBankStatus(bankID, status)
   {
     const info = this._soundBankInfoMap.get(bankID);
@@ -458,7 +457,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   RegisterEventAfterSoundBankLoad(soundBankName, eventName, emitter)
   {
     for (const info of this._soundBankInfoMap.values())
@@ -476,7 +474,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetSoundBankStatus(name)
   {
     const byKey = this._soundBankInfoMap.get(BankKey(name));
@@ -553,7 +550,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   LogPostEvent(emitterID, playID, eventID, name)
   {
     if (this.log)
@@ -568,7 +564,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   LogExecuteActionOnPlayingID(emitterID, playID, action)
   {
     if (this.log)
@@ -583,7 +578,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   LogSetSwitch(emitterID, group, state)
   {
     if (this.log)
@@ -598,7 +592,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   LogSetState(group, state)
   {
     if (this.log)
@@ -613,7 +606,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   LogSetRTPC(emitterID, name, value, playID = 0)
   {
     if (this.log)
@@ -628,7 +620,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetSpatialAudioGeometryEnabled()
   {
     return this._spatialAudioSettings.GetSpatialAudioGeometryEnabled();
@@ -719,7 +710,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetObstructionOcclusionEnabled()
   {
     return this._obstructionOcclusion.IsEnabled();
@@ -731,7 +721,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   SetObstructionOcclusionEnabled(value)
   {
     this._obstructionOcclusion.SetEnabled(value);
@@ -750,7 +739,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set obstructionOcclusionEnabled(value)
   {
     this.SetObstructionOcclusionEnabled(value);
@@ -762,7 +750,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetObstructionOcclusionFadeRate()
   {
     return this._obstructionOcclusion.GetFadeRate();
@@ -774,7 +761,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   SetObstructionOcclusionFadeRate(value)
   {
     this._obstructionOcclusion.SetFadeRate(value);
@@ -793,7 +779,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set obstructionOcclusionFadeRate(value)
   {
     this.SetObstructionOcclusionFadeRate(value);
@@ -851,7 +836,6 @@ export class AudManager extends IRoot
    *   available even though WebAudio has no native diffraction engine.
    * @carbon
    */
-
   SetSpatialAudioGeometryEnabled(enabled)
   {
     const value = Boolean(enabled);
@@ -1001,7 +985,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set movementThreshold(value)
   {
     this.SetMovementThreshold(value);
@@ -1040,7 +1023,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set numberOfPrimaryRays(value)
   {
     this.SetNumberOfPrimaryRays(value);
@@ -1079,7 +1061,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set maxReflectionOrder(value)
   {
     this.SetMaxReflectionOrder(value);
@@ -1118,7 +1099,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set maxDiffractionOrder(value)
   {
     this.SetMaxDiffractionOrder(value);
@@ -1157,7 +1137,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set maxEmitterRoomAuxSends(value)
   {
     this.SetMaxEmitterRoomAuxSends(value);
@@ -1196,7 +1175,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set diffractionOnReflectionsOrder(value)
   {
     this.SetDiffractionOnReflectionsOrder(value);
@@ -1235,7 +1213,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set maxPathLength(value)
   {
     this.SetMaxPathLength(value);
@@ -1274,7 +1251,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set cpuLimitPercentage(value)
   {
     this.SetCPULimitPercentage(value);
@@ -1313,7 +1289,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set loadBalancingSpread(value)
   {
     this.SetLoadBalancingSpread(value);
@@ -1352,7 +1327,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set enableDiffractionAndTransmission(value)
   {
     this.SetEnableDiffractionAndTransmission(value);
@@ -1391,7 +1365,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set calcEmitterVirtualPosition(value)
   {
     this.SetCalcEmitterVirtualPosition(value);
@@ -1430,7 +1403,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set transmissionLoss(value)
   {
     this.SetTransmissionLoss(value);
@@ -1469,7 +1441,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set enableDiffraction(value)
   {
     this.SetEnableDiffraction(value);
@@ -1508,7 +1479,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set enableDiffractionOnBoundaryEdges(value)
   {
     this.SetEnableDiffractionOnBoundaryEdges(value);
@@ -1547,7 +1517,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set oneShotWindow(value)
   {
     this.SetOneShotWindow(value);
@@ -1586,7 +1555,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set playing2DWeight(value)
   {
     this.SetPlaying2DWeight(value);
@@ -1625,7 +1593,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set activeSoundsWeight(value)
   {
     this.SetPlayingEventsWeight(value);
@@ -1684,7 +1651,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set rangeWeight(value)
   {
     this.SetRangeWeight(value);
@@ -1723,7 +1689,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set usedEmitterWeight(value)
   {
     this.SetUsedEmitterWeight(value);
@@ -1762,7 +1727,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set visibleWeight(value)
   {
     this.SetVisibleWeight(value);
@@ -1801,7 +1765,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set waitingOneShotWeight(value)
   {
     this.SetWaitingOneShotWeight(value);
@@ -1840,7 +1803,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set weightMultiplier(value)
   {
     this.SetWeightMultiplier(value);
@@ -1879,7 +1841,6 @@ export class AudManager extends IRoot
   }
 
   /** @implemented */
-
   set maxAwakeGameObjects(value)
   {
     this.SetMaxAwakeGameObjects(value);
@@ -1926,7 +1887,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   RegisterGameObject(gameObjID, gameObject)
   {
     if (!gameObject)
@@ -1947,7 +1907,6 @@ export class AudManager extends IRoot
    *   prevent a stale post after re-adoption.
    * @carbon
    */
-
   UnregisterGameObject(gameObjID)
   {
     this.soundPrioritization.UnregisterGameObject(gameObjID);
@@ -1966,7 +1925,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   RemoveCallbackGameObject(gameObjID)
   {
     this._callbackGameObjects.delete(gameObjID);
@@ -1988,7 +1946,6 @@ export class AudManager extends IRoot
    * @adapted The native locked callback map is synchronous in JavaScript's single-threaded graph runtime.
    * @carbon
    */
-
   WithCallbackGameObject(gameObjID, callback)
   {
     const emitter = this._callbackGameObjects.get(gameObjID);
@@ -2007,7 +1964,6 @@ export class AudManager extends IRoot
    *   when no emitter is registered.
    * @carbon
    */
-
   GetEventName(emitterID, playingID)
   {
     const emitter = this.GetAudioEmitter(emitterID);
@@ -2020,7 +1976,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetListener()
   {
     return this.GetAudioEmitter(LISTENER_GAME_OBJ_ID);
@@ -2032,7 +1987,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   RegisterParameter(name)
   {
     if (this._state === "uninitialized")
@@ -2050,7 +2004,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   UnregisterParameter(name)
   {
     if (this._state === "uninitialized")
@@ -2070,7 +2023,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetParameterInfo(name)
   {
     return this._monitoredParameters.get(String(name)) ?? null;
@@ -2082,7 +2034,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   UpdateMonitoredParameters()
   {
     for (const [name, entry] of this._monitoredParameters)
@@ -2099,7 +2050,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetAudioCullingEnabled()
   {
     this.audioCullingEnabled = this.soundPrioritization.GetAudioCullingEnabled();
@@ -2112,7 +2062,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetAudioCullingEnabledProperty()
   {
     return this.GetAudioCullingEnabled();
@@ -2124,7 +2073,6 @@ export class AudManager extends IRoot
    * @implemented
    * @carbon
    */
-
   Process()
   {
     if (this._state === "uninitialized")

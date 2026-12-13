@@ -63,7 +63,6 @@ export class AudActionLogCB extends IAudActionLog
    * @returns {void}
    * @carbon
    */
-
   LogPostEvent(emitterID, playID, eventID, name)
   {
     this._queue.push(new AudActionRecordPostEvent(blue.os.GetActualTime(), emitterID, playID, eventID, name));
@@ -81,7 +80,6 @@ export class AudActionLogCB extends IAudActionLog
    * @returns {void}
    * @carbon
    */
-
   LogExecuteActionOnPlayingID(emitterID, playID, action)
   {
     this._queue.push(new AudActionRecordExecuteActionOnPlayingID(blue.os.GetActualTime(), emitterID, playID, action));
@@ -99,7 +97,6 @@ export class AudActionLogCB extends IAudActionLog
    * @returns {void}
    * @carbon
    */
-
   LogSetSwitch(emitterID, group, state)
   {
     this._queue.push(new AudActionRecordSetSwitch(blue.os.GetActualTime(), emitterID, group, state));
@@ -116,7 +113,6 @@ export class AudActionLogCB extends IAudActionLog
    * @returns {void}
    * @carbon
    */
-
   LogSetState(group, state)
   {
     this._queue.push(new AudActionRecordSetState(blue.os.GetActualTime(), group, state));
@@ -135,7 +131,6 @@ export class AudActionLogCB extends IAudActionLog
    * @returns {void}
    * @carbon
    */
-
   LogSetRTPC(emitterID, name, value, playID = 0)
   {
     this._queue.push(new AudActionRecordSetRTPC(blue.os.GetActualTime(), emitterID, name, value, playID));
@@ -152,7 +147,6 @@ export class AudActionLogCB extends IAudActionLog
    * @throws {*} Propagates callback exceptions without removing the current record.
    * @carbon
    */
-
   Flush()
   {
     while (this._callback && this._queue.length)

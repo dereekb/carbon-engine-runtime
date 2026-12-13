@@ -42,7 +42,6 @@ export class AudMusicPlayer extends AudEmitter
    * @implemented
    * @carbon
    */
-
   HasUsableWorldPosition()
   {
     return false;
