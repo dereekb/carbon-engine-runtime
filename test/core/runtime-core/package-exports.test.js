@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -78,4 +79,20 @@ test("the core subpaths are import-inert and share package identities", () =>
     });
 
     assert.equal(probe.status, 0, probe.stderr || probe.stdout);
+});
+
+test("the built package exports the source package's subpaths, each at its built file", () =>
+{
+    const read = file => JSON.parse(readFileSync(path.join(packageRoot, file), "utf8")).exports;
+    const source = read("package.json"), built = read("npm/package.json");
+    assert.deepEqual(Object.keys(built), Object.keys(source));
+    for (const [ key, target ] of Object.entries(source))
+    {
+        // A null target blocks the subpath in both; the source maps src (or the built tree) where the package maps dist.
+        const expected = target === null ? null : target.replace(/^\.\/(?:src|npm\/dist)\//u, "./dist/");
+        assert.equal(built[key], expected, key);
+        if (expected === null) continue;
+        const file = expected.includes("*") ? expected.slice(0, expected.indexOf("*")) : expected;
+        assert.ok(existsSync(path.join(packageRoot, "npm", file)), `${key} -> ${expected}`);
+    }
 });
