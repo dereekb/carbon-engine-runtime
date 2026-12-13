@@ -35,10 +35,12 @@ const SCALED_PARAMS = Tr2GpuSharedEmitter._createParams();
 })
 export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
 {
+  /** m_scaledByParent (bool) [READWRITE, PERSIST] */
   @type.boolean
   scaledByParent = false;
 
 
+  /** m_attractorPosition (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   attractorPosition = vec3.create();
 

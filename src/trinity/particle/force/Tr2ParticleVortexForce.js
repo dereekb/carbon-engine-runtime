@@ -40,12 +40,15 @@ const DEBUG_P1 = vec3.create();
 })
 export class Tr2ParticleVortexForce extends ITr2ParticleForce
 {
+  /** m_magnitude (float) [READWRITE, PERSIST] */
   @type.float32
   magnitude = 1;
 
+  /** m_axis (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   axis = vec3.fromValues(0, 1, 0);
 
+  /** m_position (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   position = vec3.create();
 

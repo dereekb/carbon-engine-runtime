@@ -60,18 +60,22 @@ const MAXIMUM_FRAME_TIME = Math.fround(1 / 15);
 export class Tr2GpuSharedEmitter extends IInitialize
 {
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
 
+  /** m_continuousEmitter (bool) [READWRITE, PERSIST] */
   @type.boolean
   continuousEmitter = true;
 
 
+  /** m_rate (float) [READWRITE, PERSIST] */
   @type.float32
   rate = 0;
 
 
+  /** m_emissionDensity (float) [READWRITE, PERSIST] */
   @type.float32
   emissionDensity = 0;
 
@@ -80,14 +84,17 @@ export class Tr2GpuSharedEmitter extends IInitialize
   maxEmissionDensity = 10000;
 
 
+  /** m_maxDisplacement (float) [READWRITE, PERSIST] */
   @type.float32
   maxDisplacement = 1000;
 
 
+  /** m_position (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   position = vec3.create();
 
 
+  /** m_direction (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   direction = vec3.fromValues(0, 1, 0);
 
@@ -104,6 +111,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
   radius = 0;
 
 
+  /** m_inheritVelocity (float) [READWRITE, PERSIST] */
   @type.float32
   inheritVelocity = 1;
 

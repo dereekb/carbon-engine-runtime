@@ -28,6 +28,7 @@ const DEBUG_P1 = vec3.create();
 })
 export class Tr2ParticleDirectForce extends ITr2ParticleForce
 {
+  /** m_force (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   force = vec3.fromValues(1, 1, 1);
 

@@ -32,9 +32,11 @@ const DEBUG_TO = vec3.create();
 })
 export class Tr2ParticleSpring extends ITr2ParticleForce
 {
+  /** m_position (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   position = vec3.create();
 
+  /** m_springConstant (float) [READWRITE, PERSIST] */
   @type.float32
   springConstant = 0;
 
