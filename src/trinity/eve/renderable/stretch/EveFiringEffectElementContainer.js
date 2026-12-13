@@ -106,13 +106,13 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
     this.SetActive(value);
   }
 
-  /** m_source translation (Vector3) [READWRITE]: Carbon exposes it as a view of the source matrix. */
-  @type.vec3
-  source = vec3.create();
-
   /** m_source (Matrix) [READWRITE, PERSIST] */
   @type.mat4
   sourceTransform = mat4.create();
+
+  /** m_source translation (Vector3) [READWRITE]: a view of sourceTransform's translation, as Carbon's attribute is (_Blue.cpp:44-48). */
+  @type.vec3
+  source = this.sourceTransform.subarray(12, 15);
 
   /** m_destination (Vector3) [READWRITE, PERSIST] */
   @type.vec3
@@ -312,7 +312,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
 
   /**
    * Records the endpoints, accepting either a 16-element source transform - kept
-   * whole, with its translation mirrored into source - or a source position;
+   * whole, its translation read through source - or a source position;
    * which one was given is latched in useSourceTransform and applied on the next
    * synchronous update.
    *
@@ -323,7 +323,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
     if (source?.length === 16)
     {
       mat4.copy(this.sourceTransform, source);
-      mat4.getTranslation(this.source, source);
       this.useSourceTransform = true;
     }
     else

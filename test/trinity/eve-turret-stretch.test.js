@@ -171,6 +171,22 @@ test("EveFiringEffectElementContainer owns active element lifecycle", () =>
   assert.equal(element.end.isPlaying, true);
 });
 
+test("EveFiringEffectElementContainer source is a view of sourceTransform's translation", () =>
+{
+  // Carbon exposes "source" as m_source.GetTranslation() (EveFiringEffectElementContainer_Blue.cpp:44-48).
+  const container = new EveFiringEffectElementContainer();
+  vec3.set(container.source, 1, 2, 3);
+  assert.deepEqual(Array.from(container.sourceTransform.subarray(12, 15)), [ 1, 2, 3 ]);
+  mat4.fromTranslation(container.sourceTransform, [ 4, 5, 6 ]);
+  assert.deepEqual(Array.from(container.source), [ 4, 5, 6 ]);
+
+  const copy = new EveFiringEffectElementContainer();
+  blue.classes.CopyTo(container, copy);
+  vec3.set(copy.source, 7, 8, 9);
+  assert.deepEqual(Array.from(copy.sourceTransform.subarray(12, 15)), [ 7, 8, 9 ]);
+  assert.deepEqual(Array.from(container.source), [ 4, 5, 6 ]);
+});
+
 test("EveStretch2 retains Carbon curve timing and portable render data", async () =>
 {
   const stretch = new EveStretch2();
