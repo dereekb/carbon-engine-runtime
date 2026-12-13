@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsConstantPayload } from "@carbonenginejs/runtime/trinity";
-import { ITr2BoundingBox } from "@carbonenginejs/runtime/trinity";
-import { isAbstractMethod } from "../../../src/global/blueexposure/abstract.js";
+import { CjsConstantPayload } from "../../../npm/dist/trinity/index.js";
+import { ITr2BoundingBox } from "../../../npm/dist/trinity/index.js";
+import { isAbstractMethod } from "../../../npm/dist/global/blueexposure/abstract.js";
 
 test("required contract roots carry abstract implementation metadata", () =>
 {
