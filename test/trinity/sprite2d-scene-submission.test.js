@@ -4,6 +4,7 @@ import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2BufferAL } from "../../npm/dist/trinityal/index.js";
 import { Tr2Sprite2dScene, Tr2Sprite2dD3DVertex, Tr2Sprite2dContainer } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
+import { Tr2RenderUtils } from "../../npm/dist/trinity/core/Tr2RenderUtils.js";
 
 /**
  * The scene reaches the main-thread context as Carbon does (USE_MAIN_THREAD_RENDER_CONTEXT),
@@ -246,6 +247,35 @@ test("capture records embedded jobs in sequence between geometry batches", t =>
   const list = scene.EndCapture(null);
   assert.deepEqual(list.entries.map(entry => entry.job), [null, job, null]);
   assert.deepEqual(list.entries.map(entry => entry.startIndex), [0, 0, 3]);
+  blue.desMan.FinalDelete(list);
+  scene._CleanUpStacksAfterRender();
+});
+
+test("an override effect captures a draw that binds none of the scene's textures", t =>
+{
+  // Carbon RenderTriangleVerts( Tr2Effect&, ... ) (Tr2Sprite2dScene.cpp:1045-1054) captures
+  // entry.bindTextures = !m_effectOverride (cpp:1118); Entry::SubmitGeometry binds texture0/1 only when it is set
+  // (Tr2Sprite2dDisplayList.cpp:69).
+  const { scene } = captureContext(t);
+  delete scene._SelectEffect;
+  const override = { Render() {} };
+  scene.StartCapture({ SetDirty() {} });
+  scene.RenderTriangleVerts__Tr2Effect(override, [new Tr2Sprite2dD3DVertex()], 1, [0, 0, 0], 3);
+  assert.equal(scene._effectOverride, null);
+  const list = scene.EndCapture(null);
+  assert.equal(list.entries.length, 1);
+  assert.equal(list.entries[0].effect, override);
+  assert.equal(list.entries[0].bindTextures, false);
+
+  t.mock.method(Tr2RenderUtils, "fillAndSetConstants", () => true);
+  const bound = [];
+  const submit = { SetSrv__TextureAL(...args) { bound.push(args); }, SetTopology() {}, DrawIndexedPrimitive() {} };
+  list.entries[0].SubmitGeometry(submit);
+  assert.equal(bound.length, 0);
+  list.entries[0].bindTextures = true;
+  list.entries[0].SubmitGeometry(submit);
+  assert.equal(bound.length, 2);
+
   blue.desMan.FinalDelete(list);
   scene._CleanUpStacksAfterRender();
 });

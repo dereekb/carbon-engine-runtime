@@ -1687,6 +1687,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
   _uiTransformsCb = new Tr2ConstantBufferAL();
   /** @carbon */
   _effect = null;
+  /** m_effectOverride (Tr2Effect*): the effect RenderTriangleVerts__Tr2Effect draws its vertices with, or null. @carbon */
+  _effectOverride = null;
   /** @carbon */
   _textureRegisters = [0, 1];
   /** @carbon */
@@ -1809,6 +1811,14 @@ export class Tr2Sprite2dScene extends ITr2Scene
    */
   _SelectEffect()
   {
+    // An override effect always can draw, even before its shader loads, so a display list captured meanwhile still
+    // records its draw call (Tr2Sprite2dScene.cpp:1743-1747).
+    if (this._effectOverride)
+    {
+      this._effect = this._effectOverride;
+      return true;
+    }
+
     const effect = this.is2dRender ? this.ubershader2d : this.ubershader3d;
     // Carbon SelectEffect (Tr2Sprite2dScene.cpp:1701-1711) reads a shader
     // refreshed by notifications. Renew its owner link before reading or reusing it.
@@ -2383,6 +2393,28 @@ export class Tr2Sprite2dScene extends ITr2Scene
   }
 
   /**
+   * Carbon's Tr2Effect overload of RenderTriangleVerts (Tr2Sprite2dScene.cpp:1045-1054): draws what is already batched
+   * with the scene's shader, then batches the vertices on their own and draws them with the effect.
+   *
+   * @implemented
+   * @param {Tr2Effect} effect The effect to draw the vertices with.
+   * @param {Tr2Sprite2dD3DVertex[]} vertices Renderer vertices, from index 0.
+   * @param {number} vertexCount Number of vertices.
+   * @param {number[]} indices Triangle indices relative to the first vertex.
+   * @param {number} indexCount Number of indices.
+   * @returns {void}
+   * @carbon
+   */
+  RenderTriangleVerts__Tr2Effect(effect, vertices, vertexCount, indices, indexCount)
+  {
+    this._IssueDrawCall();
+    this._effectOverride = effect;
+    this.RenderTriangleVerts(vertices, vertexCount, indices, indexCount);
+    this._IssueDrawCall();
+    this._effectOverride = null;
+  }
+
+  /**
    * Carbon's Tr2BufferAL overload of RenderTriangleVerts (Tr2Sprite2dScene.h:120-124,
    * cpp:1021-1045), split by its C++ parameter type: draws caller-owned GPU buffers whose
    * vertices already carry their final translation and clip.
@@ -2458,6 +2490,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
           entry.texture0 = this._texture[0];
           entry.texture1 = this._texture[1];
           entry.effect = this._effect;
+          entry.bindTextures = !this._effectOverride;
           entry.texelSize0.set(this._texelSizeValues[0]);
           entry.texelSize1.set(this._texelSizeValues[1]);
           entry.uiTransformsCb = this._uiTransformsCb;
@@ -2526,12 +2559,16 @@ export class Tr2Sprite2dScene extends ITr2Scene
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::SubmitGeometry");
     for (let i = 0; i < 32; i++) mat4.transpose(this._transposedTransforms.subarray(i * 16, (i + 1) * 16), this._transformArray[i]);
-    for (let i = 0; i < 2; i++)
+    // An override effect gets none of the scene's textures (cpp:1193-1213).
+    if (!this._effectOverride)
     {
-      const texture = this._texture[i];
-      const al = texture ? texture.GetTexture() ?? texture.GetRenderTarget() : null;
-      const colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
-      context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this._textureRegisters[i], al, colorSpace);
+      for (let i = 0; i < 2; i++)
+      {
+        const texture = this._texture[i];
+        const al = texture ? texture.GetTexture() ?? texture.GetRenderTarget() : null;
+        const colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
+        context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this._textureRegisters[i], al, colorSpace);
+      }
     }
     Tr2RenderUtils.fillAndSetConstants(this._uiTransformsCb, this._transposedTransforms, this._transposedTransforms.byteLength, 1 << ShaderType.VERTEX_SHADER, PER_OBJECT_VS_GUI, context);
     context.SetTopology(Topology.TOP_TRIANGLES);
