@@ -89,6 +89,8 @@ test("every src file a test imports as raw source parses without decorator synta
     for (const file of listTestFiles(path.join(ROOT, "test")))
     {
         const source = fs.readFileSync(file, "utf8");
+        // A test that loads source through the decorator transform imports decorated modules on purpose.
+        if (source.includes("@babel/plugin-proposal-decorators")) continue;
         for (const match of source.matchAll(STATIC_IMPORT))
         {
             const specifier = match[1] || match[2] || match[3];
@@ -118,5 +120,5 @@ test("every src file a test imports as raw source parses without decorator synta
             if (resolved && resolved.startsWith(srcRoot) && /.m?js$/.test(resolved)) queue.push(resolved);
         }
     }
-    assert.deepEqual(failures, [], "raw-imported source must stay plain JavaScript; use decorateField/decorateMethod and be.define(\"X\")(X)");
+    assert.deepEqual(failures, [], "a test imports decorated source raw: import the module from npm/dist, or load it through the decorator transform");
 });
