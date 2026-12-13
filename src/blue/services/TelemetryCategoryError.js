@@ -8,5 +8,6 @@
  */
 export class TelemetryCategoryError extends Error
 {
+  /** The error's name. */
   name = "TelemetryCategoryError";
 }
