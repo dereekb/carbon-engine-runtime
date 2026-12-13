@@ -31,6 +31,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
   @type.object.ref("IBlueEventListener")
   eventListener = null;
 
+  /** The entries of m_track (granny_text_track*), read when the track binds, or null before. */
   _entries = null;
 
   /** @carbon */

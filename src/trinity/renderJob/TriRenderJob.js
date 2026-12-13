@@ -103,6 +103,7 @@ export class TriRenderJob extends IRoot
   name = "";
 
 
+  /** m_renderSteps (PTriRenderStepVector) [READ, PERSIST] */
   @type.list("TriRenderStep")
   steps = new BlueList();
 

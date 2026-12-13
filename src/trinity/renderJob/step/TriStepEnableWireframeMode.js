@@ -19,6 +19,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 
 export class TriStepEnableWireframeMode extends TriRenderStep
 {
+  /** m_enableWireframe (bool) [READWRITE] */
   @type.boolean
   enableWireframe = false;
 

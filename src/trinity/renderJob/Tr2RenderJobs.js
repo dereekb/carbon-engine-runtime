@@ -37,14 +37,17 @@ const deviceOnceRenderJobsCount = new CcpStaticStatisticsEntry("Trinity/device/O
 export class Tr2RenderJobs extends IRoot
 {
 
+  /** m_scheduledRecurring (PTriRenderJobVector) [READ, PERSIST] */
   @type.list("TriRenderJob")
   recurring = new BlueList();
 
 
+  /** m_scheduledOnce (PTriRenderJobVector) [READ, PERSIST] */
   @type.list("TriRenderJob")
   once = new BlueList();
 
 
+  /** m_scheduledChained (PTriRenderJobVector) [READ, PERSIST] */
   @type.list("TriRenderJob")
   chained = new BlueList();
 

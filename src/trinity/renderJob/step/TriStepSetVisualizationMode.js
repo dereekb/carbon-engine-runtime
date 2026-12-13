@@ -26,9 +26,11 @@ import { TriRenderStep } from "./TriRenderStep.js";
 
 export class TriStepSetVisualizationMode extends TriRenderStep
 {
+  /** m_object (ITr2VisualizationModeRendererPtr) [READWRITE] */
   @type.object.ref("ITr2VisualizationModeRenderer")
   object = null;
 
+  /** m_mode (int) [READWRITE] */
   @type.int32
   mode = 0;
 

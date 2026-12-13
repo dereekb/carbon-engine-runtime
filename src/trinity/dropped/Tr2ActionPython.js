@@ -167,6 +167,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    */
   _vtable = Tr2ActionPython.emptyVTable();
 
+  /** Ours: the state saved at each reload, cleared by SetBufferAndSize; nothing reads it. */
   _loadedState = null;
 
   /** @carbon */

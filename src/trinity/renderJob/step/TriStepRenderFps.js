@@ -55,8 +55,10 @@ export class TriStepRenderFps extends TriRenderStep
   /** @carbon */
   _sumFPSValues = 0;
 
+  /** m_FPSValuesCount (int) @carbon */
   _fpsValuesCount = 0;
 
+  /** m_nextFPSCalculationTime (double) @carbon */
   _nextCalculationTime = 0;
 
   // Carbon TriStepRenderFps.cpp:84-150. Every frame contributes one sample;

@@ -53,6 +53,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
   /** @carbon */
   _scaleCurve = null;
 
+  /** Scratch for the sampled 3x3 scale-shear. */
   _scaleShearScratch = new Array(9).fill(0);
 
   /**

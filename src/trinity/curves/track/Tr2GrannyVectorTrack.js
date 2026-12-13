@@ -29,6 +29,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
   /** @carbon */
   _valueCurve = null;
 
+  /** Scratch for the sampled key value. */
   _valueScratch = [0];
 
   /**

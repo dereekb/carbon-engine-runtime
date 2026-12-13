@@ -31,6 +31,7 @@ export class TriStepSetRenderState extends TriRenderStep
   state = 0;
 
 
+  /** m_value (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   value = 0;
 

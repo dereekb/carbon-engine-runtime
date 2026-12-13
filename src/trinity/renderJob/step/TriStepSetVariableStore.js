@@ -31,6 +31,7 @@ export class TriStepSetVariableStore extends TriRenderStep
   @type.string
   variableName = "";
 
+  /** Carbon's "value" property (GetValue/SetValue, _Blue.cpp:136), held here as one TriVariableValue. */
   @type.rawStruct("TriVariableValue")
   value = null;
 

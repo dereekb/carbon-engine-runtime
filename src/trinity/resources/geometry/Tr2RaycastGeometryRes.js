@@ -15,6 +15,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
   /** @carbon */
   bvh = null;
 
+  /** Ours: the resident geometry that answers ray tests (SetSource); Carbon's resource holds its own BVH. */
   _source = null;
 
   /**

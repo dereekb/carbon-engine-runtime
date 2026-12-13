@@ -285,10 +285,13 @@ export class TriGeometryRes extends BlueAsyncRes
   /** m_name (std::string) [READWRITE] */
   name = "";
 
+  /** m_bvh.geometry (Tr2RaycastGeometryResPtr) @carbon */
   _raycastGeometry = null;
 
+  /** m_bvh.sessions (int32_t) @carbon */
   _raycastUsers = 0;
 
+  /** Ours: the stored answer to HasRayCasterPreparationFailed, which Carbon derives from m_bvh (TriGeometryRes.cpp:1620-1627). */
   _raycastPreparationFailed = false;
 
   /**

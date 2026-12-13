@@ -36,6 +36,7 @@ import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
 
 export class TriStepCopyRenderTarget extends TriRenderStep
 {
+  /** m_destinationRT (Tr2RenderTargetPtr) [READWRITE] */
   @type.object.ref("Tr2RenderTarget")
   Destination = null;
 
@@ -43,6 +44,7 @@ export class TriStepCopyRenderTarget extends TriRenderStep
   @type.object.ref("TriTextureRes")
   destinationTexture = null;
 
+  /** m_sourceRT (Tr2RenderTargetPtr) [READWRITE] */
   @type.object.ref("Tr2RenderTarget")
   Source = null;
 
