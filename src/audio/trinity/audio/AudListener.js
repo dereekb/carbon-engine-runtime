@@ -26,20 +26,8 @@ const FLOAT_MAX = 3.4028234663852886e38;
 export class AudListener extends AudGameObjResource
 {
 
-  /** Scratch for the listener's effective front. */
-  #effectiveFront = vec3.fromValues(0, 0, 1);
-
-  /** Scratch for the listener's effective top. */
-  #effectiveTop = vec3.fromValues(0, 1, 0);
-
-  /** Scratch for the orthonormalized top. */
-  #normalizedTop = vec3.fromValues(0, 1, 0);
-
-  /** Scratch for the orthonormalizing cross product. */
-  #cross = vec3.fromValues(-1, 0, 0);
-
-  /** The backend the listener was last realized on, or null. */
-  #realizedBackend = null;
+  /** Ours: the backend the listener's pose was last submitted to, or null. */
+  _realizedBackend = null;
 
   /** Creates Carbon's fixed-id listener with non-cullable priority weight. */
   constructor()
@@ -85,22 +73,22 @@ export class AudListener extends AudGameObjResource
   SetPlacementFromParent(front, top, positionValue)
   {
     AudGameObjResource.Orthonormalize(
-      this.#effectiveFront,
-      this.#effectiveTop,
+      this._effectiveFront,
+      this._effectiveTop,
       front,
       top,
-      this.#normalizedTop,
-      this.#cross);
+      this._normalizedTop,
+      this._cross);
     vec3.copy(this.position, positionValue);
     const backend = AudGameObjResource.backend;
     if (backend)
     {
       backend.SetListenerPosition(
         this.ID,
-        this.#effectiveFront,
-        this.#effectiveTop,
+        this._effectiveFront,
+        this._effectiveTop,
         this.position);
-      this.#realizedBackend = backend;
+      this._realizedBackend = backend;
     }
     return 1;
   }
@@ -118,16 +106,16 @@ export class AudListener extends AudGameObjResource
   RealizePlacement()
   {
     const backend = AudGameObjResource.backend;
-    if (!backend || backend === this.#realizedBackend)
+    if (!backend || backend === this._realizedBackend)
     {
       return false;
     }
     backend.SetListenerPosition(
       this.ID,
-      this.#effectiveFront,
-      this.#effectiveTop,
+      this._effectiveFront,
+      this._effectiveTop,
       this.position);
-    this.#realizedBackend = backend;
+    this._realizedBackend = backend;
     return true;
   }
 
