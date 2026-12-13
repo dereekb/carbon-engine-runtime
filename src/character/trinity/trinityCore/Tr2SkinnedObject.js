@@ -81,7 +81,6 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @carbon
    */
-
   OnListModified(_event, _key, _key2, _value, _theList) {}
 
   /**
@@ -90,7 +89,6 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @carbon
    */
-
   GetSortValue() { return 0; }
 
   /**
@@ -99,7 +97,6 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(_accumulator) { return null; }
 
   /**
@@ -283,7 +280,6 @@ export class Tr2SkinnedObject extends IRoot
    * @notImplemented
    * @carbon
    */
-
   GetWorldPosition(_out) { throw new Error("Tr2SkinnedObject.GetWorldPosition requires the TriMatrix conversion port."); }
 
   /**
@@ -292,7 +288,6 @@ export class Tr2SkinnedObject extends IRoot
    * @notImplemented
    * @carbon
    */
-
   GetWorldRotation() { throw new Error("Tr2SkinnedObject.GetWorldRotation requires the TriMatrix conversion port."); }
 
   /** @carbon */
@@ -317,7 +312,6 @@ export class Tr2SkinnedObject extends IRoot
   frameDelay = 0;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
@@ -344,7 +338,6 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon's row-major Matrix has gl-matrix's byte layout, so no conversion is needed.
    * @type {mat4}
    */
-
   @type.mat4.wrapped("TriMatrix")
   transform = mat4.create();
 
@@ -357,7 +350,6 @@ export class Tr2SkinnedObject extends IRoot
    * @returns {mat4} out
    * @carbon
    */
-
   GetTransform(out)
   {
     return mat4.copy(out, this.transform);
@@ -385,17 +377,14 @@ export class Tr2SkinnedObject extends IRoot
   visualModel = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_animationUpdater (ITr2AnimationUpdaterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2AnimationUpdater")
   animationUpdater = null;
 
   /** m_worldTransformUpdater (ITr2WorldTransformUpdaterPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2WorldTransformUpdater")
   worldTransformUpdater = null;
 
@@ -489,7 +478,6 @@ export class Tr2SkinnedObject extends IRoot
   estimatedPixelDiameter = 0;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
@@ -526,7 +514,6 @@ export class Tr2SkinnedObject extends IRoot
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "visualModel"))
@@ -543,7 +530,6 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @carbon
    */
-
   GetCurrentLod()
   {
     return this.lod.GetCurrentLod();
@@ -556,7 +542,6 @@ export class Tr2SkinnedObject extends IRoot
    *   already supplied proxy.
    * @carbon
    */
-
   SetHighDetailModel(model)
   {
     this.lod.SetHighDetailModel(model);
@@ -569,7 +554,6 @@ export class Tr2SkinnedObject extends IRoot
    *   already supplied proxy.
    * @carbon
    */
-
   SetMediumDetailModel(model)
   {
     this.lod.SetMediumDetailModel(model);
@@ -582,7 +566,6 @@ export class Tr2SkinnedObject extends IRoot
    *   already supplied proxy.
    * @carbon
    */
-
   SetLowDetailModel(model)
   {
     this.lod.SetLowDetailModel(model);
@@ -594,7 +577,6 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(_out)
   {
     return false;
@@ -606,7 +588,6 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @carbon
    */
-
   GetWorldBoundingBox(_min, _max)
   {
     return false;
@@ -619,7 +600,6 @@ export class Tr2SkinnedObject extends IRoot
    *   posed immediately through this class's CPU UpdateBones implementation.
    * @carbon
    */
-
   SetLOD(frustum)
   {
     if (!frustum)
@@ -753,7 +733,6 @@ export class Tr2SkinnedObject extends IRoot
    *   and follows current animation transforms (cpp:134,263-268).
    * @carbon
    */
-
   UpdateBones(_time = 0, _apexScene = null)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2SkinnedObject::UpdateBones");
@@ -838,7 +817,6 @@ export class Tr2SkinnedObject extends IRoot
    *   delayed skinning queue.
    * @carbon
    */
-
   GetSkinningMatrices()
   {
     return this._rigBinding.GetPalette();
@@ -889,7 +867,6 @@ export class Tr2SkinnedObject extends IRoot
    *   rather than a native pointer.
    * @carbon
    */
-
   GetBoneTransform(joint)
   {
     const index = Number(joint);

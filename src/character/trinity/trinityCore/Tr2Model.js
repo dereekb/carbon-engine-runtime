@@ -29,12 +29,10 @@ export class Tr2Model extends IRoot
 {
 
   /** m_meshes (PTr2MeshVector) [READ, PERSIST] */
-
   @type.list("Tr2Mesh")
   meshes = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -47,7 +45,6 @@ export class Tr2Model extends IRoot
    * @implemented
    * @carbon
    */
-
   GetNumOfMeshes()
   {
     return this.meshes.length;
@@ -59,7 +56,6 @@ export class Tr2Model extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMesh(index)
   {
     return this.meshes[index];
@@ -71,7 +67,6 @@ export class Tr2Model extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMeshes()
   {
     return this.meshes;
@@ -83,7 +78,6 @@ export class Tr2Model extends IRoot
    * @implemented
    * @carbon
    */
-
   AddMesh(mesh)
   {
     this.meshes.push(mesh);
@@ -95,7 +89,6 @@ export class Tr2Model extends IRoot
    * @implemented
    * @carbon
    */
-
   HasTransparency()
   {
     return this.meshes.some(mesh => mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).length !== 0);
@@ -107,7 +100,6 @@ export class Tr2Model extends IRoot
    * @implemented
    * @carbon
    */
-
   IsLoading()
   {
     return this.meshes.some(mesh => mesh.IsLoading());
@@ -119,7 +111,6 @@ export class Tr2Model extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBoundingBox(min, max)
   {
     if (this.IsLoading() || !this.meshes.length) return false;

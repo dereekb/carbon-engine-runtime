@@ -160,7 +160,6 @@ export class Tr2SkinnedModel extends Tr2Model
   skeletonName = "";
 
   /** m_skinScale (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   skinScale = vec3.fromValues(1, 1, 1);
 
@@ -170,7 +169,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "geometryResPath"))
@@ -236,7 +234,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @implemented
    * @carbon
    */
-
   ReleaseCachedData(_resource = null)
   {
     this._skeletonIx = NO_SKELETON;
@@ -281,7 +278,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @param {TriGeometryRes|null} [_resource] - the notifying resource; the model reads its own geometryRes
    * @carbon
    */
-
   RebuildCachedData(_resource = null)
   {
     this._skeletonIx = NO_SKELETON;
@@ -307,7 +303,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @returns {object|null} the selected payload skeleton, or null when none is selected
    * @carbon
    */
-
   GetSkeleton()
   {
     if (this._destroyed) return null;
@@ -331,7 +326,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @param {boolean} forceRebind
    * @carbon
    */
-
   BindToRig(boneList, numBones, forceRebind)
   {
     if (this._destroyed) return;
@@ -398,7 +392,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @implemented
    * @carbon
    */
-
   SetGeometryResPath(path)
   {
     this.geometryResPath = path;
@@ -410,7 +403,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @implemented
    * @carbon
    */
-
   GetGeometryResPath()
   {
     return this.geometryResPath;
@@ -422,7 +414,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @implemented
    * @carbon
    */
-
   SetSkeletonName(name)
   {
     this.skeletonName = name;
@@ -439,7 +430,6 @@ export class Tr2SkinnedModel extends Tr2Model
    * @returns {boolean} false when the model has no meshes
    * @carbon
    */
-
   GetDynamicBoundingBox(boneTransforms, minBounds, maxBounds)
   {
     if (!this.meshes.length)

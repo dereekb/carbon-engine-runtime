@@ -411,7 +411,6 @@ export class TriMatrix extends IRoot
    * @returns {mat4} The stored matrix.
    * @carbon
    */
-
   GetMatrix()
   {
     return this._matrix;
