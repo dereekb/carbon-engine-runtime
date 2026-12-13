@@ -11,7 +11,7 @@
 // value away would pass here. A byte-exact round trip of the same files through the Black writer would catch
 // that; until such a test exists this is the residual.
 //
-// Game files are never committed (org rule). The files come from the tools-core service by res:/ path; the test
+// Game files are not committed. The files come from the tools-core service by res:/ path; the test
 // skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). It follows the build the service
 // calls latest, on purpose: a new build is where a new attribute appears. Set CJS_CLIENT_BUILD to repeat a run on
 // one build; the build read is printed with the result.
@@ -37,6 +37,13 @@ const DROPS = {};
  * volumetrics renderer), and this test registers no resource factories, so resMan reports each one.
  */
 const NOT_THE_FILE = [ "No factory found for extension (" ];
+
+/**
+ * Log lines that are not a reader drop. A binding whose source or destination attribute its object lacks warns with
+ * Carbon's own text when it binds (TriValueBinding.cpp:437-444): the reader placed the binding and the names the file
+ * gives it.
+ */
+const NOT_A_DROP = [ "TriValueBinding: Source attribute '", "TriValueBinding: Destination attribute '" ];
 
 const resources = await clientResources();
 
@@ -94,7 +101,11 @@ test("the Black reader places every attribute of a sample of the build's files",
     {
       report(`${error.name}: ${error.message}`, path);
     }
-    for (const message of logged) if (!NOT_THE_FILE.some(start => message.startsWith(start))) report(`logged: ${message}`, path);
+    for (const message of logged)
+    {
+      const starts = start => message.startsWith(start);
+      if (!NOT_THE_FILE.some(starts) && !NOT_A_DROP.some(starts)) report(`logged: ${message}`, path);
+    }
   }
 
   const read = paths.length - unavailable.length;
