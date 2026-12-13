@@ -3,6 +3,7 @@ import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -30,7 +31,7 @@ test("canonical Black initializes the real booster before its ship and suppresse
 {
   const calls = observeProductionLifecycle(t);
   const reader = blackBuilder(authoredShipBytes());
-  const ship = reader.CreateObject();
+  const ship = reader.CreateObject(0, null);
   assert.equal(ship.constructor, EveShip2);
   assert.equal(ship.boosters.constructor, EveBoosterSet2);
   assert.equal(ship.name, "mapped ship");
@@ -70,18 +71,18 @@ test("Copier initializes fresh and existing production ships after their copied 
 
 test("having lifecycle methods without native mappings does not opt into Black or Copier callbacks", () =>
 {
-  class UnmappedLifecycle
+  class UnmappedLifecycle extends IRoot
   {
     value = 0;
     Initialize() { throw new Error("an unmapped Initialize must not run"); }
     OnModified() { throw new Error("an unmapped OnModified must not run"); }
   }
   meta.decorateField(UnmappedLifecycle, "value", type.float32);
-  meta.define(UnmappedLifecycle, { name: "BlueFoundationUnmappedLifecycle", members: [
+  meta.define(UnmappedLifecycle, { name: "BlueFoundationUnmappedLifecycle", inherit: [ IRoot ], members: [
     [ be.ATTR, "value", be.PERSIST | be.NOTIFY ]
   ] });
   const reader = blackBuilder(authoredUnmappedBytes());
-  const source = reader.CreateObject();
+  const source = reader.CreateObject(0, null);
   assert.equal(source.constructor, UnmappedLifecycle);
   assert.equal(source.value, 11);
   const clone = new Copier().CloneTo(source);
