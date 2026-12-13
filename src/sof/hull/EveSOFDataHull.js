@@ -95,6 +95,7 @@ export class EveSOFDataHull extends IRoot
     IMPACTEFFECT_HULL: 2
   };
 
+  /** EveSOFDataHullBuildFilter (EveSOFData.h:1183), the bits of m_buildFilter. */
   static BuildFilter = EveSOFDataHullBuildFilter;
 
   /**

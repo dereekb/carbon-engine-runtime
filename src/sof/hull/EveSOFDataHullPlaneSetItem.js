@@ -40,8 +40,10 @@ import { EveSOFDataPointLightAttachment } from "../shared/EveSOFDataPointLightAt
 })
 export class EveSOFDataHullPlaneSetItem extends IRoot
 {
+  /** BlinkType (EveSOFData.h:312). */
   static BlinkType = EveSOFDataBlinkType.BlinkType;
 
+  /** ColorType (EveSOFData.h:177). */
   static ColorType = EveSOFDataFactionColorSet.ColorType;
 
 

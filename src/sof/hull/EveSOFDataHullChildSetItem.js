@@ -27,6 +27,7 @@ import "./enums.js";
 })
 export class EveSOFDataHullChildSetItem extends IRoot
 {
+  /** Tr2Lod (Tr2LodResource.h:7). */
   static Tr2Lod = Tr2Lod;
 
 

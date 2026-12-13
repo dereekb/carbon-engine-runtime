@@ -28,6 +28,7 @@ import { vec3 } from "#math/vec3";
 })
 export class EveSOFDataHullLightSetItem extends IRoot
 {
+  /** ColorType (EveSOFData.h:177). */
   static ColorType = EveSOFDataFactionColorSet.ColorType;
 
 
@@ -82,6 +83,7 @@ export class EveSOFDataHullLightSetItem extends IRoot
   @type.int32
   noiseOctaves = 1;
 
+  /** LIGHT_TYPE (EveSOFData.h:1412). */
   static LightType = Object.freeze({
     POINT_LIGHT: 0,
     TEXTURED_POINT_LIGHT: 1,

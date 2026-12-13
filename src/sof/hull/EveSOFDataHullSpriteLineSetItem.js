@@ -34,6 +34,7 @@ import { vec3 } from "#math/vec3";
 })
 export class EveSOFDataHullSpriteLineSetItem extends IRoot
 {
+  /** ColorType (EveSOFData.h:177). */
   static ColorType = EveSOFDataFactionColorSet.ColorType;
 
 

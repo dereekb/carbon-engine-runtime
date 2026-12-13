@@ -55,6 +55,7 @@ import { EveSOFDataVisibilityGroup } from "./EveSOFDataVisibilityGroup.js";
 
 export class EveSOFDataGeneric extends IRoot
 {
+  /** AreaType (EveSOFData.h:363). */
   static AreaType = EveSOFDataArea.AreaType;
 
 

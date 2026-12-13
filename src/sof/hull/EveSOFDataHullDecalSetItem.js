@@ -37,8 +37,10 @@ import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 })
 export class EveSOFDataHullDecalSetItem extends IRoot
 {
+  /** ColorType (EveSOFData.h:177). */
   static ColorType = EveSOFDataFactionColorSet.ColorType;
 
+  /** LogoType (EveSOFData.h:271). */
   static LogoType = EveSOFDataLogoSet.LogoType;
 
 

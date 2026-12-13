@@ -39,6 +39,7 @@ export class EveSOFDataPatternLayerProperties extends IRoot
     PROJECTION_BORDER: 2
   };
 
+  /** The AreaType names (EveSOFData.h:363), indexed by value. */
   static AreaTypes = Object.freeze([
     "Primary",
     "Glass",

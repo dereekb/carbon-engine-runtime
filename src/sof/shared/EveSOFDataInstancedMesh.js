@@ -29,6 +29,7 @@ import { EveSofDataMeshInstance } from "./EveSofDataMeshInstance.js";
 
 export class EveSOFDataInstancedMesh extends IRoot
 {
+  /** Tr2Lod (Tr2LodResource.h:7). */
   static Tr2Lod = Tr2Lod;
 
 

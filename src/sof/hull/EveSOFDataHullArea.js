@@ -27,6 +27,7 @@ import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 })
 export class EveSOFDataHullArea extends IRoot
 {
+  /** AreaType (EveSOFData.h:363). */
   static AreaType = EveSOFDataArea.AreaType;
 
 

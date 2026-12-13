@@ -32,6 +32,7 @@ import { EveSOFDataPointLightAttachment } from "../shared/EveSOFDataPointLightAt
 })
 export class EveSOFDataHullHazeSetItem extends IRoot
 {
+  /** ColorType (EveSOFData.h:177). */
   static ColorType = EveSOFDataFactionColorSet.ColorType;
 
 

@@ -24,6 +24,7 @@ import { EveSOFDataRaceDamage } from "./EveSOFDataRaceDamage.js";
 
 export class EveSOFDataRace extends IRoot
 {
+  /** ColorType (EveSOFData.h:177). */
   static ColorType = EveSOFDataFactionColorSet.ColorType;
 
 

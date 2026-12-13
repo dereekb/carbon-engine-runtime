@@ -67,6 +67,7 @@ import { vec4 } from "#math/vec4";
 })
 export class EveSOFDataFactionColorSet extends IRoot
 {
+  /** ColorType (EveSOFData.h:177). */
   static ColorType = ColorType;
 
   /**
