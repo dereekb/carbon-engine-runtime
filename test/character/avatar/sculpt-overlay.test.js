@@ -327,6 +327,12 @@ test("the highlight adds a copy of each region area to the transparent batches, 
         // Kept alive while hidden: every resource it reaches is renewed.
         overlay.KeepAlive();
         assert.ok(overlay.transparentEffects.every(effect => effect.IsGood()));
+        // The effects were gathered once after Setup: later frames do not walk the overlay.
+        const walks = t.mock.method(blue.traversal, "GetResources");
+        overlay.KeepAlive();
+        overlay.KeepAlive();
+        assert.equal(walks.mock.callCount(), 0, sex + ": no walk per frame");
+        walks.mock.restore();
 
         // Destruct hides and ends the effects.
         assert.equal(overlay.Show(doll, "body", 20, [ 0, 0, 0 ]), true);

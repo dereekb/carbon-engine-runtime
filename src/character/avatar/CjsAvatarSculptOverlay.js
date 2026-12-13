@@ -62,11 +62,17 @@ export class CjsAvatarSculptOverlay
     /** @type {Array<[Tr2Mesh, Tr2MeshArea[]]>} Each mesh `Show` added copies to, and the copies. */
     _added = [];
 
+    /** @type {BlueAsyncRes[]} What the effects reach (`GetResources(this)`), gathered once after `Setup` makes them. */
+    _gathered = [];
+
+    /** @type {boolean} Whether `Setup` has made effects since `_gathered` was gathered. */
+    _gatherStale = true;
+
     /** The area lists `Show` copies, in `CollectOverlayAreaBlocks`'s order (`EveMeshOverlayEffect.cpp:303-305`). */
     static copiedBatchTypes = [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_TRANSPARENT, TriBatchType.TRIBATCHTYPE_DECAL ];
 
     /** Reused by `Show` and `KeepAlive`. */
-    static scratch = { vec4_0: vec4.create(), array_0: [] };
+    static scratch = { vec4_0: vec4.create() };
 
     /**
      * Makes each region's effect from the generic: the `sculptOverlayEffect`, the region's zone map bound to
@@ -82,6 +88,7 @@ export class CjsAvatarSculptOverlay
      */
     Setup(generic, sculpt)
     {
+        this._gatherStale = true;
         this._zoneParameter = generic.sculptZoneParameter;
         this._positionParameter = generic.sculptPositionParameter;
 
@@ -190,16 +197,21 @@ export class CjsAvatarSculptOverlay
     /**
      * Keeps the effects and what they bind alive while nothing draws them: each resource `GetResources(this)` reaches
      * gets `KeepAlive()`, as `CjsAvatarDoll.KeepAlive` renews what a held doll reaches. The avatar calls it each frame
-     * on the overlay it holds, so a press after a long wait finds the effects good.
+     * on the overlay it holds, so a press after a long wait finds the effects good. The resources are gathered once
+     * after `Setup`, not each frame.
      *
      * @returns {void}
      */
     KeepAlive()
     {
-        const { array_0 } = CjsAvatarSculptOverlay.scratch;
-        blue.traversal.GetResources(this, array_0);
-        for (let i = 0; i < array_0.length; i++) array_0[i].KeepAlive();
-        array_0.length = 0;
+        if (this._gatherStale)
+        {
+            this._gathered.length = 0;
+            blue.traversal.GetResources(this, this._gathered);
+            this._gatherStale = false;
+        }
+        const gathered = this._gathered;
+        for (let i = 0; i < gathered.length; i++) gathered[i].KeepAlive();
     }
 
     /**
@@ -237,6 +249,7 @@ export class CjsAvatarSculptOverlay
         for (const effect of this.transparentEffects) effect.Destruct();
         this.transparentEffects.Remove(-1);
         this._regions.clear();
+        this._gathered.length = 0;
         return true;
     }
 

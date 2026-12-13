@@ -44,7 +44,7 @@ function ContentPaths()
 
 /**
  * A manager reading the client's files, with a clock the test moves, installed as `blue.resMan` for one test.
- * @returns {Promise<{ manager: BlueResMan, Expire: () => void }>}
+ * @returns {Promise<{ manager: BlueResMan, Expire: () => void, Advance: (ms: number) => void }>}
  */
 async function Manager(t)
 {
@@ -65,6 +65,13 @@ async function Manager(t)
         Expire()
         {
             time += PAST_EXPIRY;
+            manager.activityTime = time;
+            manager.notify.Update(time);
+        },
+        /** Moves the clock on by a step, then sweeps the links. */
+        Advance(ms)
+        {
+            time += ms;
             manager.activityTime = time;
             manager.notify.Update(time);
         }
@@ -250,5 +257,39 @@ test("KeepAlive renews every resource the doll's members reach, its model's incl
     doll.KeepAlive();
     assert.deepEqual(new Set(renewed), new Set(held), "each held resource");
     assert.equal(renewed.length, new Set(held).size, "once each");
-    assert.equal(CjsAvatarDoll.scratch.resources.length, 0, "the scratch list is left empty");
+    assert.deepEqual(new Set(doll._gathered), new Set(held), "the gathered list is what the members reach");
+});
+
+test("a hidden doll keeps what it holds through expiry with no walk per frame, and walks once after a swap", { skip: resources.skip ?? false, timeout: 300000 }, async t =>
+{
+    const run = await Manager(t);
+    const { manager } = run;
+    const { geometry, textures } = ContentPaths();
+    const doll = new CjsAvatarDoll();
+    const model = new Tr2SkinnedModel();
+    model.geometryResPath = geometry;
+    model.Initialize();
+    doll.model = model;
+    doll.SetSlot("body", Slot(null, textures));
+    await Promise.all([ ...Held(doll.GetSlot("body")), model.geometryRes ].map(resource => manager.Ready(resource)));
+    const walks = t.mock.method(blue.traversal, "GetResources");
+
+    // Ten frames, each a little under the link expiry: one walk in all, and everything held at the end.
+    for (let frame = 0; frame < 10; frame++)
+    {
+        doll.KeepAlive();
+        run.Advance(600);
+    }
+    assert.equal(walks.mock.callCount(), 1, "the members are walked once, not each frame");
+    assert.ok(Held(doll.GetSlot("body")).every(resource => resource !== null), "the slot's resources survive expiry");
+
+    // A swap changes what the doll holds: the next frame walks once, and later frames do not.
+    doll.SetSlot("head", Slot(geometry, []));
+    doll.KeepAlive();
+    doll.KeepAlive();
+    assert.equal(walks.mock.callCount(), 2, "one walk after the swap");
+
+    // Without KeepAlive the same frames expire the slot's links.
+    for (let frame = 0; frame < 10; frame++) run.Advance(600);
+    assert.ok(Held(doll.GetSlot("body")).every(resource => resource === null), "unrenewed, the slot's resources expire");
 });

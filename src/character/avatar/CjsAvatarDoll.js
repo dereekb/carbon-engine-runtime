@@ -175,6 +175,15 @@ export class CjsAvatarDoll extends IRoot
     _failed = new Set();
 
     /**
+     * @type {BlueAsyncRes[]} What the doll's members reach (`GetResources(this)`), gathered when they last changed
+     *   (`_ResourcesChanged`), so `KeepAlive` does not walk the doll each frame.
+     */
+    _gathered = [];
+
+    /** @type {boolean} Whether a member has changed what it holds since `_gathered` was gathered. */
+    _gatherStale = true;
+
+    /**
      * @type {CjsAvatarDollSlot[]} The drawn slots, each named (`CjsAvatarDollSlot.name`, `GetSlot`). A plain list, as the
      *   slot's own are: the slot is ours, not a Carbon class, so its list is not a BlueList.
      */
@@ -300,7 +309,7 @@ export class CjsAvatarDoll extends IRoot
     _publisher = new CjsAvatarDollPublisher(this);
 
     /** Reused by `KeepAlive`, which runs each frame on a held doll. */
-    static scratch = { resources: [], owned: new Set(), parameters: [] };
+    static scratch = { owned: new Set(), parameters: [] };
 
     /**
      * One part type's slot, as the doll draws it.
@@ -369,6 +378,7 @@ export class CjsAvatarDoll extends IRoot
      */
     SetSlot(partType, slot)
     {
+        this._ResourcesChanged();
         // The slot is in before its resources are requested: one already prepared is heard at once
         // (`RebuildCachedData`), which finds it there.
         slot.name = partType;
@@ -390,6 +400,7 @@ export class CjsAvatarDoll extends IRoot
      */
     RemoveSlot(partType)
     {
+        this._ResourcesChanged();
         if (this._updating)
         {
             const pending = CjsAvatarDoll.takeNamed(this._pending, partType);
@@ -428,6 +439,7 @@ export class CjsAvatarDoll extends IRoot
      */
     SetSlotLayers(partType, layers)
     {
+        this._ResourcesChanged();
         const slot = this.GetUpdateSlot(partType);
         const removed = slot.ReplaceLayers(layers);
         for (const entry of slot.textures) this._RequestResource(entry);
@@ -510,6 +522,7 @@ export class CjsAvatarDoll extends IRoot
      */
     CommitUpdate()
     {
+        this._ResourcesChanged();
         let changed = false;
         for (const name of this._removing)
         {
@@ -787,6 +800,7 @@ export class CjsAvatarDoll extends IRoot
      */
     ReleaseOutput(name)
     {
+        this._ResourcesChanged();
         const layers = this.layers.filter(entry => entry.output === name);
         CjsAvatarCompositor.releaseOutput(this, name, layers);
         for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === name) this.layers.Remove(i);
@@ -803,6 +817,7 @@ export class CjsAvatarDoll extends IRoot
      */
     _ReleaseTarget(name)
     {
+        this._ResourcesChanged();
         const texture = this.GetTarget(name), listener = this._listeners.get(name);
         this._publisher.ReleaseTarget(name);
         texture.wrappedRenderTarget.OnTextureChange().UnregisterListener(listener, listener.Changed);
@@ -828,6 +843,7 @@ export class CjsAvatarDoll extends IRoot
      */
     AddMeshes(slot, meshes)
     {
+        this._ResourcesChanged();
         if (!this._updating) slot.joined = true;
         for (const mesh of meshes)
         {
@@ -957,6 +973,7 @@ export class CjsAvatarDoll extends IRoot
      */
     SetMaterialExpansion(path, parameter, generic)
     {
+        this._ResourcesChanged();
         for (const [ other, expansion ] of this._materialExpansions)
         {
             const index = expansion.parameters.indexOf(parameter);
@@ -1013,6 +1030,7 @@ export class CjsAvatarDoll extends IRoot
      */
     SetDebugMode(mode)
     {
+        this._ResourcesChanged();
         if (mode === CjsAvatar.DebugMode.DEBUG_NONE)
         {
             if (this._debugMode !== mode) this._EndDebugMode();
@@ -1198,6 +1216,7 @@ export class CjsAvatarDoll extends IRoot
      */
     SetTarget(name, texture)
     {
+        this._ResourcesChanged();
         const listener = { doll: this, name, Changed() { this.doll.MarkOutput(this.name); } };
         texture.wrappedRenderTarget.OnTextureChange().RegisterListener(listener, listener.Changed);
         this._listeners.set(name, listener);
@@ -1233,6 +1252,7 @@ export class CjsAvatarDoll extends IRoot
      */
     SetJob(job)
     {
+        this._ResourcesChanged();
         CjsAvatarDoll.putNamed(this.jobs, job);
     }
 
@@ -1244,6 +1264,7 @@ export class CjsAvatarDoll extends IRoot
      */
     MarkOutput(name)
     {
+        this._ResourcesChanged();
         this.marked.add(name);
         this._publisher.MarkOutput(name);
         for (const reader of this.readers) if (reader.reads === name) this.MarkOutput(reader.name);
@@ -1258,6 +1279,7 @@ export class CjsAvatarDoll extends IRoot
      */
     ReleaseComposition()
     {
+        this._ResourcesChanged();
         for (const { name } of this.jobs) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
         this.jobs.length = 0;
         this.layers.Remove(-1);
@@ -1420,6 +1442,7 @@ export class CjsAvatarDoll extends IRoot
      */
     BindParameter(parameter, texture)
     {
+        this._ResourcesChanged();
         const kept = this._debugSaved.get(parameter);
         if (kept !== undefined && parameter.resource === kept.flat) kept.original = texture;
         else parameter.SetResource(texture);
@@ -1433,13 +1456,14 @@ export class CjsAvatarDoll extends IRoot
      * `KeepAlive` would let a hidden doll's effect textures expire. Its pending slots are kept the same way, and so are
      * the debug draw's flat textures and its sRGB copies (`CjsAvatarDollPublisher.RenewOwned`); each original the debug
      * draw keeps to put back gets `KeepAlive()`. The doll calls it on itself each frame while an update is pending
-     * (`Update`), as nothing draws those slots.
+     * (`Update`), as nothing draws those slots. What the members reach is the list gathered when they last changed
+     * (`_gathered`), so the doll is walked only after a change, never each frame.
      *
      * @returns {void}
      */
     KeepAlive()
     {
-        const { owned, resources } = CjsAvatarDoll.scratch;
+        const { owned } = CjsAvatarDoll.scratch;
         this._RenewSlots(this._slots, owned);
         this._RenewSlots(this._pending, owned);
         const debugTextures = this._debugTextures;
@@ -1454,10 +1478,26 @@ export class CjsAvatarDoll extends IRoot
         this._publisher.RenewOwned(owned);
 
         // IsGood already renewed what the slots own; the rest of what the members reach is renewed once each.
-        blue.traversal.GetResources(this, resources);
-        for (let i = 0; i < resources.length; i++) if (!owned.has(resources[i])) resources[i].KeepAlive();
-        resources.length = 0;
+        if (this._gatherStale)
+        {
+            this._gathered.length = 0;
+            blue.traversal.GetResources(this, this._gathered);
+            this._gatherStale = false;
+        }
+        const gathered = this._gathered;
+        for (let i = 0; i < gathered.length; i++) if (!owned.has(gathered[i])) gathered[i].KeepAlive();
         owned.clear();
+    }
+
+    /**
+     * Notes that a member has changed what it holds, so the next `KeepAlive` gathers again. Each method that changes
+     * what a typed member holds calls it: no single notice covers them, as the doll is no `INotify`, its members are
+     * plain arrays, and a change inside a member (a slot's entries, an effect parameter's resource) reaches no owner.
+     * @returns {void}
+     */
+    _ResourcesChanged()
+    {
+        this._gatherStale = true;
     }
 
     /**
@@ -1511,6 +1551,7 @@ export class CjsAvatarDoll extends IRoot
      */
     RebuildCachedData(resource)
     {
+        this._ResourcesChanged();
         if (!resource.IsGood()) return;
         if (this._publisher.RebuildPublished(resource)) return;
 
@@ -1643,6 +1684,7 @@ export class CjsAvatarDoll extends IRoot
         this._commit = null;
         this._commitData = null;
         this._morphBakes.clear();
+        this._gathered.length = 0;
         return super.OnDestruct(options);
     }
 
@@ -1662,6 +1704,7 @@ export class CjsAvatarDoll extends IRoot
      */
     RemoveCachedData(resource)
     {
+        this._ResourcesChanged();
         this.ReleaseCachedData(resource);
         if (this._publisher.RemovePublished(resource)) return;
 
