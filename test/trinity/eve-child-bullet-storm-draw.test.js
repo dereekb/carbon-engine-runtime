@@ -3,10 +3,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
-import {
+import { Tr2Effect,
   EveChildBulletStorm, EveUpdateContext, TriDevice, trinity, Tr2RenderContext_GetMainThreadRenderContext
 } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { withMethods } from "../support/withMethods.js";
 
 function setup(t)
 {
@@ -26,7 +27,7 @@ function setup(t)
   };
   al.DrawIndexedInstanced = (...args) => { draws.push(args); return draw(...args); };
   const shader = { GetTechniqueIndex: () => 0, GetPassCount: () => 1, GetShaderTypeMask: () => 3, ApplyAllStateForPass() {} };
-  const effect = { GetShaderStateInterface: () => shader, IsGood: () => true, CompatibleWithGdr: () => false, ApplyMaterialDataForPass() {} };
+  const effect = withMethods(t, new Tr2Effect(), { GetShaderStateInterface: () => shader, IsGood: () => true, CompatibleWithGdr: () => false, ApplyMaterialDataForPass() {} });
   t.after(() =>
   {
     for (const resource of TriDevice.GetResourcesRegistered())

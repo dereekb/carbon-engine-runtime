@@ -3,13 +3,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {IInitialize} from "../../npm/dist/blue/index.js";
-import {Tr2LineSet,Tr2SolidSet,Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,TriDevice, trinity,Tr2EffectStateManager,
+import {Tr2Effect,Tr2LineSet,Tr2SolidSet,Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,TriDevice, trinity,Tr2EffectStateManager,
   Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/index.js";
 import {Tr2RenderContextALStub,Tr2BufferAL,ALResult} from "../../npm/dist/trinityal/index.js";
 import {TriBatchType} from "../../npm/dist/global/consts/graphics/index.js";
 import {Topology} from "../../npm/dist/global/consts/renderContext/index.js";
 import {Tr2PickType} from "../../npm/dist/global/consts/graphics/tr2PickType.js";
 import { MarkerTag } from "../support/markerTags.js";
+import {withMethods} from "../support/withMethods.js";
 
 const red=[1,0,0,1],green=[0,1,0,1],blue=[0,0,1,1];
 function setup(t){
@@ -20,7 +21,7 @@ function setup(t){
   t.mock.method(Tr2BufferAL.prototype,"MapForWriting",function(...args){const result=map.apply(this,args);if(result.data)maps.set(this,result.data);return result;});
   al.DrawInstanced=(...args)=>{draws.push(args);return draw(...args);};
   const shader={GetTechniqueIndex:()=>0,GetPassCount:()=>1,GetShaderTypeMask:()=>3,ApplyAllStateForPass(){}};
-  const effect={GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}};
+  const effect=withMethods(t,new Tr2Effect(),{GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}});
   t.after(()=>{for(const item of TriDevice.GetResourcesRegistered())if(!before.has(item))item.Destruct();context.SetRenderContextAL(old);});
   return {context,maps,draws,effect};
 }

@@ -5,7 +5,7 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { mat4, quat, vec3 } from "../../npm/dist/global/math/index.js";
 import { RenderingMode, TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
-import {
+import { Tr2Effect, EveCloudEditableVolume,
   EveChildCloud, EveChildLineSet, EveChildUpdateParams, EveUpdateContext, EveSpaceObject2, TriDevice, CjsTriDeviceResources, trinity, TriPoolAllocator,
   TriRenderBatchAccumulator, Tr2RenderContext_GetMainThreadRenderContext,
   Tr2EffectStateManager
@@ -14,6 +14,7 @@ import { Tr2RenderContextALStub, Tr2ConstantBufferAL, ALResult } from "../../npm
 import { CjsPerObjectLayouts } from "../../npm/dist/trinity/core/rawData/CjsPerObjectLayouts.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
+import { withMethods } from "../support/withMethods.js";
 const { fieldRow } = classRows(ClassInfo);
 
 // The renderer clock and the device size read trinity.device.
@@ -50,7 +51,7 @@ function setup(t)
   const pool = new TriPoolAllocator().RegisterCatalog();
   const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(pool);
   const shader = { GetTechniqueIndex: () => 0, GetPassCount: () => 1, GetShaderTypeMask: () => 3, ApplyAllStateForPass() {} };
-  const effect = { GetShaderStateInterface: () => shader, IsGood: () => true, CompatibleWithGdr: () => false, ApplyMaterialDataForPass() {} };
+  const effect = withMethods(t, new Tr2Effect(), { GetShaderStateInterface: () => shader, IsGood: () => true, CompatibleWithGdr: () => false, ApplyMaterialDataForPass() {} });
   t.after(() =>
   {
     for (const resource of TriDevice.GetResourcesRegistered())
@@ -187,7 +188,7 @@ test("rotated nonuniform parent, visibility, sorting and pre-update collection",
   const update = new EveUpdateContext();
   update.SetTime(123); update.SetLodFactor(2);
   let time = 0;
-  cloud.volume = { Update(value) { time = value; } };
+  cloud.volume = withMethods(t, new EveCloudEditableVolume(), { Update(value) { time = value; } });
   const params = new EveChildUpdateParams();
   params.spaceObjectParent = owner;
   cloud.UpdateSyncronous(update, params);

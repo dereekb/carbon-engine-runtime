@@ -5,10 +5,11 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import '../../npm/dist/blue/index.js';
-import {EveStarfield,EveSpaceScene,Tr2EffectStateManager,Tr2Renderer,TriDevice,trinity,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
+import {Tr2Effect,EveStarfield,EveSpaceScene,Tr2EffectStateManager,Tr2Renderer,TriDevice,trinity,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {SharedGeometryBuffer} from '../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js';
 import {RenderingMode} from '../../npm/dist/global/consts/graphics/index.js';
+import {withMethods} from "../support/withMethods.js";
 const { fieldRow } = classRows(ClassInfo);
 
 function setup(t) {
@@ -19,7 +20,7 @@ function setup(t) {
   al.CreateBuffer=(desc,data,...rest)=>{if(desc.stride===32&&data)uploads.push(new Uint8Array(data.buffer,data.byteOffset,data.byteLength).slice());return create(desc,data,...rest);};
   al.DrawIndexedInstanced=(...args)=>{draws.push(args);return draw(...args);};
   const shader={GetTechniqueIndex:()=>0,GetPassCount:()=>1,GetShaderTypeMask:()=>3,ApplyAllStateForPass(){}};
-  const effect={GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}};
+  const effect=withMethods(t,new Tr2Effect(),{GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}});
   t.after(()=>{for(const resource of TriDevice.GetResourcesRegistered())if(!before.has(resource)&&resource.constructor===EveStarfield)resource.Destruct();SharedGeometryBuffer(context).ReleaseResources();context.SetRenderContextAL(prior);});
   return {context,al,uploads,draws,effect};
 }

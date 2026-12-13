@@ -6,9 +6,10 @@ import test from 'node:test';
 import { type } from '../../npm/dist/global/blueexposure/index.js';
 import { INotify } from '../../npm/dist/blue/index.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
-import {Tr2CurveLineSet,EveCurveLineSet,TriDevice,trinity,Tr2EffectStateManager,Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
+import {Tr2CurveLineSet,EveCurveLineSet,Tr2Effect,TriDevice,trinity,Tr2EffectStateManager,Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
+import {withMethods} from '../support/withMethods.js';
 import {Tr2CpuUsage} from '../../npm/dist/global/consts/renderContext/index.js';
 
 function setup(t) {
@@ -19,7 +20,7 @@ function setup(t) {
   const draws=[],draw=al.DrawInstanced.bind(al);
   al.DrawInstanced=(...args)=>{draws.push(args);return draw(...args);};
   const shader={GetTechniqueIndex:()=>0,GetPassCount:()=>1,GetShaderTypeMask:()=>3,ApplyAllStateForPass(){}};
-  const effect={GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}};
+  const effect=withMethods(t,new Tr2Effect(),{GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}});
   t.after(()=>{
     for(const resource of TriDevice.GetResourcesRegistered())if(!registered.has(resource)&&BeClasses.DynamicCast(resource,INotify))resource.Destruct();
     Tr2Renderer.PopProjection();Tr2Renderer.PopViewTransform();context.SetRenderContextAL(prior);

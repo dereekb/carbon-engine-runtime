@@ -7,7 +7,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
-import {Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,Tr2LineSet,Tr2SolidSet,TriDevice,trinity,Tr2EffectStateManager,
+import {Tr2Effect,Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,Tr2LineSet,Tr2SolidSet,TriDevice,trinity,Tr2EffectStateManager,
   Tr2RenderContext_GetMainThreadRenderContext,RawData} from '../../npm/dist/trinity/index.js';
 import {TriGeometryRes} from '../../npm/dist/resource/index.js';
 import {CjsGr2Format} from '../../npm/dist/resource/formats/gr2/index.js';
@@ -19,6 +19,7 @@ import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {vec4} from '../../npm/dist/global/math/vec4.js';
 import {Tr2Renderer} from '../../npm/dist/trinity/index.js';
 import {StubResMan} from '../support/stubResMan.js';
+import {withMethods} from "../support/withMethods.js";
 const { fieldRow } = classRows(ClassInfo);
 
 const OPAQUE=TriBatchType.TRIBATCHTYPE_OPAQUE,PICKING=TriBatchType.TRIBATCHTYPE_PICKING;
@@ -38,7 +39,7 @@ function setup(t,resolve=null){
  al.CreateBuffer=(description,data,...args)=>{if(description.stride===4&&data)indices.push(new Uint32Array(data.buffer,data.byteOffset,data.byteLength/4).slice());return create(description,data,...args);};
  al.DrawIndexedInstanced=(...args)=>{draws.push(args);return draw(...args);};
  const shader={GetTechniqueIndex:()=>0,GetPassCount:()=>1,GetShaderTypeMask:()=>3,ApplyAllStateForPass(){}};
- const effect={GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}};
+ const effect=withMethods(t,new Tr2Effect(),{GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}});
  t.after(()=>{for(const r of TriDevice.GetResourcesRegistered())if(!before.has(r)&&r.constructor===Tr2GrannyPrimitiveSet)r.Destruct();blue.resMan=manager;context.SetRenderContextAL(previous);});
  return {context,al,maps,indices,draws,effect,manager:blue.resMan};
 }
