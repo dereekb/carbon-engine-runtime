@@ -12,13 +12,15 @@ import { vec4 } from "#math/vec4";
 @meta.define({"name":"EveDamageOverlay::OwnerInfo","carbon":"EveDamageOverlay::OwnerInfo"})
 export class EveDamageOverlayOwnerInfo
 {
-
+  /** boundingSphere (Vector4): the owner's bounding sphere, its radius -1 for none (h:65). */
   @type.vec4
   boundingSphere = vec4.fromValues(0, 0, 0, -1);
 
+  /** estimatedPixelDiameter (float): the owner's estimated size on screen, in pixels (h:66). */
   @type.float32
   estimatedPixelDiameter = 0;
 
+  /** isInFrustum (bool): whether the owner is in the view frustum (h:67). */
   @type.boolean
   isInFrustum = false;
 

@@ -131,9 +131,10 @@ export class EveDamageOverlay extends IInitialize
   /** @carbon */
   _dataTextureOffset = -1;
 
-  // Disabled indices are the compact complement of Carbon's enabled-index
-  // vector. This preserves uint32 count semantics without allocating several
-  // gigabytes when a caller passes a wrapped unsigned value.
+  /**
+   * Ours: the disabled damage-locator indices, the compact complement of Carbon's m_enabledDamageLocators
+   * (std::vector<uint32_t>), so a wrapped unsigned count allocates nothing.
+   */
   _disabledDamageLocators = [];
 
   /** @carbon */
@@ -142,12 +143,16 @@ export class EveDamageOverlay extends IInitialize
   /** @carbon */
   _impactIndexSource = null;
 
+  /** m_armorImpactData (std::map<int, ArmorImpactData>): each armour impact by its index. @carbon */
   _armorImpacts = new Map();
 
+  /** m_impactTexelHeader (DataRow): the impact data texture's header row, four vectors. @carbon */
   _header = Array.from({ length: 4 }, () => vec4.create());
 
+  /** m_impactTexelData (std::vector<DataRow>): the impact data texture's rows, four vectors each. @carbon */
   _texelRows = [];
 
+  /** m_isVisibleLast (bool): whether the owner was in the frustum at the last update. @carbon */
   _wasVisible = false;
 
   /** Global equivalent of Carbon's impact-effect setting. */
