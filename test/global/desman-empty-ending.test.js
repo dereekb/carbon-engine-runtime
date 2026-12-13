@@ -50,6 +50,13 @@ class WithNotOwned extends IRoot
 meta.decorateField(WithNotOwned, "other", type.object.weak("IRoot"));
 be.define({ name: "DesManEmptyEndingWeakMember", inherit: [ IRoot ], chainTo: IRoot })(WithNotOwned);
 
+class WithNativeStruct extends IRoot
+{
+  handle = null;
+}
+meta.decorateField(WithNativeStruct, "handle", type.rawStruct("DesManEmptyEndingNativeHandle"));
+be.define({ name: "DesManEmptyEndingNativeStruct", inherit: [ IRoot ], chainTo: IRoot })(WithNativeStruct);
+
 class WithResourceLink extends IRoot
 {
   ReleaseCachedData() {}
@@ -76,6 +83,7 @@ test("ClassInfo compiles endsEmpty from the four class conditions", () =>
 {
   assert.equal(teardownOf(Empty).endsEmpty, true);
   assert.equal(teardownOf(WithNotOwned).endsEmpty, true, "a weak member owns nothing");
+  assert.equal(teardownOf(WithNativeStruct).endsEmpty, true, "an embed whose type names no class holds no object");
   assert.equal(teardownOf(Tr2PPLutEffect).endsEmpty, true);
   assert.equal(teardownOf(WithDestructor).endsEmpty, false);
   assert.equal(teardownOf(WithOnDestruct).endsEmpty, false);
@@ -94,6 +102,9 @@ test("an object whose ending does nothing ends at once when released", () =>
 {
   const pending = desMan._pendingCount;
   assert.equal(release(new Empty()), DESTRUCTED);
+  const native = new WithNativeStruct();
+  native.handle = { native: true };
+  assert.equal(release(native), DESTRUCTED, "its native payload is plain data");
   assert.equal(desMan._pendingCount, pending);
 });
 

@@ -392,10 +392,7 @@ export class ClassInfo
     const rows = this.GetEntries(ClassInfo.allEditFlags, mask);
     const owners = new Map();
     for (const row of rows) if (!owners.has(row.name)) owners.set(row.name, row.owner);
-    return rows.filter(row =>
-      owners.get(row.name) === row.owner
-      && row.edgeKind !== null
-      && !(row.edgeKind === "embed" && (row.edgeType.length === 0 || ClassInfo._HoldsNoClass(row.edgeType[0]))));
+    return rows.filter(row => owners.get(row.name) === row.owner && ClassInfo._HoldsObjects(row));
   }
 
   /**
@@ -537,6 +534,18 @@ export class ClassInfo
   static _HoldsNoClass(type)
   {
     return typeof type === "string" && !ClassInfo._byName.has(type);
+  }
+
+  /**
+   * Whether a row is or holds class instances: it has an edge, and an embedded row's type names a class.
+   *
+   * @param {import("./VarEntry.js").VarEntry} row The row.
+   * @returns {boolean} Whether the row holds objects.
+   */
+  static _HoldsObjects(row)
+  {
+    return row.edgeKind !== null
+      && !(row.edgeKind === "embed" && (row.edgeType.length === 0 || ClassInfo._HoldsNoClass(row.edgeType[0])));
   }
 
   /**

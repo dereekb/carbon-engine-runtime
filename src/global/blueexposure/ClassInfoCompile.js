@@ -278,7 +278,7 @@ export class ClassInfoCompile
     while (definer !== null && !Object.hasOwn(definer, "OnDestruct")) definer = Object.getPrototypeOf(definer);
     const overridesOnDestruct = definer !== null && (root === null || definer !== root.ctor.prototype);
     const ownsObjects = levels.some(level =>
-      level.members.some(row => row.edgeKind !== null && row.edgeKind !== "weak" && !row.notOwned));
+      level.members.some(row => ClassInfo._HoldsObjects(row) && row.edgeKind !== "weak" && !row.notOwned));
     const endsEmpty = destructors.length === 0 && !overridesOnDestruct && !ownsObjects && !resourceLink;
     return { onDestruct: definer !== null, endsEmpty, destructors: destructors.reverse(), levels: levels.reverse() };
   }
