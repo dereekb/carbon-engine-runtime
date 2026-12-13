@@ -106,43 +106,56 @@ export class EveStretch2 extends IEveFiringEffectElement
 
   static MAX_QUAD_COUNT = 128;
 
+ /** m_name (std::string) [READWRITE, PERSIST] */
  @type.string
   name = "";
 
+ /** m_loop (TriCurveSetPtr) [READWRITE, PERSIST] */
  @type.object.ref("TriCurveSet")
   loop = null;
 
+ /** m_start (TriCurveSetPtr) [READWRITE, PERSIST] */
  @type.object.ref("TriCurveSet")
   start = null;
 
+ /** m_end (TriCurveSetPtr) [READWRITE, PERSIST] */
  @type.object.ref("TriCurveSet")
   end = null;
 
+ /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
  @type.object.ref("Tr2Effect")
   effect = null;
 
+ /** m_destinationEmitter (Tr2GpuSharedEmitterPtr) [READWRITE, PERSIST] */
  @type.object.ref("Tr2GpuSharedEmitter")
   destinationEmitter = null;
 
+ /** m_sourceEmitter (Tr2GpuSharedEmitterPtr) [READWRITE, PERSIST] */
  @type.object.ref("Tr2GpuSharedEmitter")
   sourceEmitter = null;
 
 
+ /** m_quadCount (uint32_t) [READWRITE, PERSIST, NOTIFY] */
  @type.uint32
   quadCount = 0;
 
+ /** m_destinationObserver (TriObserverLocalPtr) [READWRITE, PERSIST] */
  @type.object.ref("TriObserverLocal")
   destinationObserver = null;
 
+ /** m_sourceObserver (TriObserverLocalPtr) [READWRITE, PERSIST] */
  @type.object.ref("TriObserverLocal")
   sourceObserver = null;
 
+ /** m_destinationLight (Tr2PointLightPtr) [READWRITE, PERSIST] */
  @type.object.ref("Tr2PointLight")
   destinationLight = null;
 
+ /** m_sourceLight (Tr2PointLightPtr) [READWRITE, PERSIST] */
  @type.object.ref("Tr2PointLight")
   sourceLight = null;
 
+ /** m_boundingRadius (float) [READWRITE, PERSIST] */
  @type.float32
   boundingRadius = 100;
 

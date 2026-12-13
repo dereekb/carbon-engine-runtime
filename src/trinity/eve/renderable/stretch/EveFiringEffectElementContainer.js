@@ -106,27 +106,34 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
     this.SetActive(value);
   }
 
+  /** m_source (Matrix) [READWRITE] */
   @type.vec3
   source = vec3.create();
 
  @type.mat4
   sourceTransform = mat4.create();
 
+ /** m_destination (Vector3) [READWRITE, PERSIST] */
  @type.vec3
   destination = vec3.create();
 
+ /** m_useSourceTransform (bool) [READWRITE, PERSIST] */
  @type.boolean
   useSourceTransform = false;
 
+ /** m_displayDestination (bool) [READWRITE, PERSIST] */
  @type.boolean
   displayDestination = true;
 
+ /** m_displaySource (bool) [READWRITE, PERSIST] */
  @type.boolean
   displaySource = true;
 
+ /** m_display (bool) [READWRITE, PERSIST] */
  @type.boolean
   display = true;
 
+ /** m_destinationScale (float) [READWRITE, PERSIST] */
  @type.float32
   destinationScale = 1;
 

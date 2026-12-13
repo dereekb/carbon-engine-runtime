@@ -29,24 +29,31 @@ import { ITriVectorFunction, CcpTime } from "#blue";
 })
 export class EveRemotePositionCurve extends ITriVectorFunction
 {
+  /** m_delayTime (float) [READWRITE, PERSIST] */
   @type.float32
   delayTime = 0;
 
+  /** m_cycle (bool) [READWRITE, PERSIST] */
   @type.boolean
   cycle = false;
 
+  /** m_value (Vector3) [READWRITE] */
   @type.vec3
   value = vec3.create();
 
+  /** m_offsetDir2 (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   offsetDir2 = vec3.create();
 
+  /** m_startPositionCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
   @type.object.ref("ITriVectorFunction")
   startPositionCurve = null;
 
+  /** m_offsetDir1 (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   offsetDir1 = vec3.create();
 
+  /** m_sweepTime (float) [READWRITE, PERSIST] */
   @type.float32
   sweepTime = 1;
 

@@ -53,38 +53,50 @@ export class EveLocalPositionCurve extends ITriVectorFunction
  @type.int32
   @type.enum("trinity.EveLocalPositionCurve.LocalPositionBehavior")
   behavior = 0;
+  /** m_impactSize (float) [READWRITE] */
   @type.float32
   impactSize = 1;
 
+ /** m_offset (float) [READWRITE, PERSIST] */
  @type.float32
   offset = 0;
 
+ /** m_positionOffset (Vector3) [READWRITE, PERSIST] */
  @type.vec3
   positionOffset = vec3.create();
 
+ /** m_parentPositionCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
  @type.object.ref("ITriVectorFunction")
   parentPositionCurve = null;
 
+ /** m_alignPositionCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
  @type.object.ref("ITriVectorFunction")
   alignPositionCurve = null;
 
+ /** m_value (Vector3) [READWRITE, PERSIST] */
  @type.vec3
   value = vec3.create();
 
  @type.vec3
   boundingSize = vec3.create();
+  /** m_parentRotationCurve (ITriQuaternionFunctionPtr) [READWRITE] */
   @type.object.ref("ITriQuaternionFunction")
   parentRotationCurve = null;
   @type.object.ref("IEveSpaceObject2")
   parent = null;
+  /** m_turretSetObject (EveTurretSetPtr) [READWRITE] */
   @type.object.ref("EveTurretSet")
   turretSetObject = null;
+  /** m_muzzleIndex (int) [READWRITE] */
   @type.int32
   muzzleIndex = 0;
+  /** m_damageLocatorIndex (int) [READ] */
   @type.int32
   damageLocatorIndex = -1;
+  /** m_locatorIndex (int) [READWRITE] */
   @type.int32
   locatorIndex = -1;
+  /** m_locatorSetName (BlueSharedString) [READWRITE] */
   @type.string
   locatorSetName = "";
 

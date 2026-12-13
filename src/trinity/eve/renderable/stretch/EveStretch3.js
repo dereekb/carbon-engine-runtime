@@ -111,28 +111,36 @@ export class EveStretch3 extends IEveFiringEffectElement
    */
   indexInRegistry = -1;
 
+  /** m_sourcePosition (Vector3) [READ] */
   @type.vec3
   sourcePosition = vec3.create();
+  /** m_destinationPosition (Vector3) [READ] */
   @type.vec3
   destinationPosition = vec3.create();
 
 
+ /** m_source (ITriVectorFunctionPtr) [READWRITE, PERSIST, NOTIFY] */
  @type.object.ref("ITriVectorFunction")
   source = null;
 
 
+ /** m_dest (ITriVectorFunctionPtr) [READWRITE, PERSIST, NOTIFY] */
  @type.object.ref("ITriVectorFunction")
   dest = null;
 
+ /** m_name (std::string) [READWRITE, PERSIST] */
  @type.string
   name = "";
 
+ /** m_moveProgression (TriFloatPtr) [READWRITE, PERSIST] */
  @type.object.ref("TriFloat")
   moveProgression = new TriFloat();
 
+ /** m_stretchAudio (IStretchAudioPtr) [READWRITE, PERSIST] */
  @type.object.ref("IStretchAudio")
   stretchAudio = null;
 
+ /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
  @type.list("ITr2Controller")
   controllers = new BlueList();
 
@@ -160,19 +168,24 @@ export class EveStretch3 extends IEveFiringEffectElement
     return super.OnDestruct(options);
   }
 
+ /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
  @type.list("TriCurveSet")
   curveSets = new BlueList();
 
+ /** m_length (TriFloatPtr) [READ, PERSIST] */
  @type.object.ref("TriFloat")
   length = new TriFloat();
 
+ /** m_dynamicBindings (PTr2DynamicBindingVector) [READ, PERSIST] */
  @type.list("Tr2DynamicBinding")
   dynamicBindings = new BlueList();
 
 
+ /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
  @type.boolean
   display = true;
 
+ /** m_update (bool) [READWRITE, PERSIST] */
  @type.boolean
   update = true;
   /** Hidden persisted destObject storage, distinct from the live setter.
@@ -278,6 +291,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   @type.float64
   startTime = 0;
 
+ /** m_audio (ITr2AudioPtr) [READWRITE, PERSIST] */
  @type.object.ref("ITr2Audio")
   audio = null;
   /** Hidden persisted moveObject storage, distinct from the live setter.
