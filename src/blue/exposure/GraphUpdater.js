@@ -672,9 +672,10 @@ export class GraphUpdater
    * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped). A live INotify object, its changed
    * members all stored, is then told per changed NOTIFY member; a false answer fails the walk, as it fails Carbon's
    * attribute set (BluePyWrap.cpp:944-950). An object without INotify is told nothing, as Carbon's cast finds none
-   * (Copier.cpp:140-145, BluePyWrap.cpp:944-945). An object the walk made follows Carbon's reader: with IInitialize it
-   * is told nothing per member and initializes when `_initialize` says; without it, it is told of its changed NOTIFY
-   * members (DictReader.cpp:143-168).
+   * (Copier.cpp:140-145, BluePyWrap.cpp:944-945). An object the walk made, and an embedded member its owner's
+   * constructor made inside one, follow Carbon's reader, which reads into a held embedded object as it reads a new one
+   * (DictReader::ReadIRoot, DictReader.cpp:99-155): with IInitialize it is told nothing per member and initializes when
+   * `_initialize` says; without it, it is told of its changed NOTIFY members (DictReader.cpp:143-168).
    *
    * Copies keep notification off for an IInitialize destination, then call the source's
    * ICopierCustomAssignment::AssignTo and Initialize (Copier.cpp:141-146, :195-210). A false answer fails the copy.
@@ -686,12 +687,12 @@ export class GraphUpdater
    * @adapted values shape pending the element-row step: an element row's whole array is
    *   read under the member's JavaScript key.
    * @adapted graph changes notify one selected-key batch through the public root door.
-   * @adapted List-population ancestry reaches embedded members separately from their existing initialization and notification behavior.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
-   * @param {boolean} created Whether this walk made it, selecting existing initialization and notification behavior.
-   * @param {boolean} [createdOwner=created] List-population ancestry, carried through embedded members without changing their notification behavior.
+   * @param {boolean} created Whether this walk made it.
+   * @param {boolean} [createdOwner=created] Whether this walk made it or the object it is embedded in, carried through
+   *   embedded members: such an object is read as Carbon's reader reads, for its lists and its lifecycle.
    * @returns {boolean} Whether a member changed.
    * @throws {TypeError} When the values name another class, as CopyTo refuses another type (Copier.cpp:97-112).
    */
@@ -703,9 +704,9 @@ export class GraphUpdater
     this._CheckMemberKeys(dest, values);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
 
-    // A copy or a new object casts for IInitialize, which turns its per-member notification off (DictReader.cpp:163-168,
-    // Copier.cpp:138-146) whether or not it is then initialized.
-    const init = this._copying || created ? this._QueryThisInterface(dest, IInitialize) : null;
+    // A copy, a new object or one held inside a new object casts for IInitialize, which turns its per-member
+    // notification off (DictReader.cpp:163-168, Copier.cpp:138-146) whether or not it is then initialized.
+    const init = this._copying || createdOwner ? this._QueryThisInterface(dest, IInitialize) : null;
 
     const changed = [];
     const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(EDITFLAGS.PERSIST, this.mask);

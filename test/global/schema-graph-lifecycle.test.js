@@ -369,7 +369,6 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
   const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice(), value: root.child.value }; };
 
   // DictReader.cpp:163-169: an IInitialize class gets no per-member notification, Initialize or not.
-  // HOLD: GraphUpdater updates the held embedded child with created=false (GraphUpdater.js:782), so INotify may be told
   assert.deepEqual(run(() => blue.classes.graph.ClassFrom(HeldRoot, values, { skipInitialize: true })), { calls: [], value: 4 });
   assert.deepEqual(run(() => Object.assign(new DictReader(), { doInitialize: false }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
 });
