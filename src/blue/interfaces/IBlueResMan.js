@@ -238,6 +238,7 @@ export class IBlueResMan extends IRoot
    */
   UnregisterResourceConstructor(_name) {}
 
+  /** BlueResManQueue (IBlueResMan.h:12) */
   static Queue = BlueResManQueue;
 }
 
