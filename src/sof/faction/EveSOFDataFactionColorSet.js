@@ -87,11 +87,11 @@ export class EveSOFDataFactionColorSet extends IRoot
   static createColors()
   {
     const colors = Array.from({ length: ColorType.TYPE_MAX }, () => color.createLinear());
-    colors[ColorType.TYPE_PRIMARY_WARP_FX] = vec4.fromValues(1, 99 / 255, 51 / 255, 1);
-    colors[ColorType.TYPE_PRIMARY_ATTACK_FX] = vec4.fromValues(1, 24 / 255, 11 / 255, 1);
-    colors[ColorType.TYPE_PRIMARY_SIEGE_FX] = vec4.fromValues(1, 94 / 255, 45 / 255, 1);
-    colors[ColorType.TYPE_PRIMARY_DOCKED_FX] = vec4.fromValues(76 / 255, 130 / 255, 226 / 255, 1);
-    colors[ColorType.TYPE_PRIMARY_BILLBOARD] = vec4.fromValues(2.5, 2.5, 2.5, 2.5);
+    vec4.set(colors[ColorType.TYPE_PRIMARY_WARP_FX], 1, 99 / 255, 51 / 255, 1);
+    vec4.set(colors[ColorType.TYPE_PRIMARY_ATTACK_FX], 1, 24 / 255, 11 / 255, 1);
+    vec4.set(colors[ColorType.TYPE_PRIMARY_SIEGE_FX], 1, 94 / 255, 45 / 255, 1);
+    vec4.set(colors[ColorType.TYPE_PRIMARY_DOCKED_FX], 76 / 255, 130 / 255, 226 / 255, 1);
+    vec4.set(colors[ColorType.TYPE_PRIMARY_BILLBOARD], 2.5, 2.5, 2.5, 2.5);
     return colors;
   }
 }

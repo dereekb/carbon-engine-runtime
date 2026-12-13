@@ -4780,10 +4780,14 @@ function boosterScale(transform)
   );
 }
 
+/** Module scratch for `boosterLightPosition`, whose result is copied out before it returns. */
+const scratch = { vec3_0: vec3.create() };
+
 /** A booster's light position: (0, 0, -lightOffset) through its transform (EveBoosterSet2.cpp:776-777). */
 function boosterLightPosition(transform, lightOffset)
 {
-  return Array.from(vec3.transformMat4(vec3.create(), [0, 0, -lightOffset], transform));
+  const vec3_0 = scratch.vec3_0;
+  return Array.from(vec3.transformMat4(vec3_0, [0, 0, -lightOffset], transform));
 }
 
 /**
