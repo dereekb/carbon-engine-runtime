@@ -278,8 +278,11 @@ export class TriGeometryRes extends BlueAsyncRes
       : null;
   }
 
+  /** m_forceLod (bool) [READWRITE] */
   forceLod = false;
+  /** m_forcedLodIndex (int32_t) [READWRITE] */
   forcedLodIndex = -1;
+  /** m_name (std::string) [READWRITE] */
   name = "";
 
   _raycastGeometry = null;
