@@ -29,7 +29,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
-import { fromBase64 } from "../../format/Base64.js";
+import { Base64 } from "../../format/Base64.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "../../services/BlueStatistics.js";
 
@@ -869,7 +869,7 @@ export class GraphReader extends IBlueObjectBuilder
       const value = utf8.encode(GraphReader.scalarValue(this._event));
       let dataLength = value.length;
       const buffer = customPersist.AllocateReadBuffer(propertyName, dataLength);
-      dataLength = fromBase64(value, dataLength, buffer, dataLength);
+      dataLength = Base64.fromBase64(value, dataLength, buffer, dataLength);
       customPersist.SetBufferAndSize(propertyName, buffer, dataLength);
     }
     TelemetryZone.end(zone);

@@ -19,7 +19,7 @@ import { BlueStructureDataType, VARTYPE } from "../../../global/consts/blue.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import { BlueStructureList } from "../../exposure/BlueStructureList.js";
-import { toBase64 } from "../../format/Base64.js";
+import { Base64 } from "../../format/Base64.js";
 import "../../io/MemStream.js";
 
 const {
@@ -289,7 +289,7 @@ export class YamlWriter extends IRootWriter
     // bytes = (string_length(encoded_string) - 814) / 1.37
     // We just play it safe and make it 2x the size.
     const outBuffer = new Uint8Array(nLenOut);
-    nLenOut = toBase64(buffer, bufferSize, outBuffer, nLenOut);
+    nLenOut = Base64.toBase64(buffer, bufferSize, outBuffer, nLenOut);
     if (nLenOut > 0)
     {
       this._AddScalarEvent(new TextDecoder().decode(outBuffer.subarray(0, nLenOut)));
