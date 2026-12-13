@@ -47,7 +47,6 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
 export class Tr2CurveVector3Expression extends ITriColorFunction
 {
   /** Authored narrow-string name. */
-
   @type.string
   name = "";
 
@@ -128,27 +127,22 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   currentValue = vec3.create();
 
   /** Owned scalar input functions in native declaration order. */
-
   @type.list("ITriScalarFunction")
   inputs = new BlueList();
 
   /** First authored scalar argument. */
-
   @type.float32
   input1 = 0;
 
   /** Second authored scalar argument. */
-
   @type.float32
   input2 = 0;
 
   /** Third authored scalar argument. */
-
   @type.float32
   input3 = 0;
 
   /** Fourth authored scalar argument. */
-
   @type.float32
   input4 = 0;
 
@@ -186,7 +180,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     for (let index = 0; index < 3; index++)
@@ -207,7 +200,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @implemented
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.GetValue(time, this.currentValue);
@@ -219,7 +211,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @adapted
    * @carbon
    */
-
   Update(time, out)
   {
     this._sample(time, this.currentValue);
@@ -263,7 +254,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @adapted
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -275,7 +265,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @adapted
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -316,7 +305,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @adapted
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return out;
@@ -330,7 +318,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @returns {string} Stored source text.
    * @carbon
    */
-
   GetExpression(index)
   {
     return this["_expression" + "XYZ"[index]];
@@ -346,7 +333,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @returns {void}
    * @carbon
    */
-
   SetExpression(index, expression)
   {
     if (expression === "")
@@ -367,7 +353,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @implemented
    * @carbon
    */
-
   GetExpressionX()
   {
     return this.GetExpression(0);
@@ -379,7 +364,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @implemented
    * @carbon
    */
-
   GetExpressionY()
   {
     return this.GetExpression(1);
@@ -391,7 +375,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @implemented
    * @carbon
    */
-
   GetExpressionZ()
   {
     return this.GetExpression(2);
@@ -405,7 +388,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @returns {void}
    * @carbon
    */
-
   SetExpressionX(expression)
   {
     this.SetExpression(0, expression);
@@ -419,7 +401,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @returns {void}
    * @carbon
    */
-
   SetExpressionY(expression)
   {
     this.SetExpression(1, expression);
@@ -433,7 +414,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @returns {void}
    * @carbon
    */
-
   SetExpressionZ(expression)
   {
     this.SetExpression(2, expression);
@@ -448,7 +428,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @returns {number}
    * @carbon
    */
-
   GetInputValue(index)
   {
     return this.GetInputValue__Time(index, this._currentTime);
@@ -481,7 +460,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @implemented
    * @carbon
    */
-
   GetRandomConstant()
   {
     return this.randomConstant;

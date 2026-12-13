@@ -44,14 +44,12 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
 export class Tr2CurveScalarExpression extends ITriScalarFunction
 {
   /** Authored narrow-string name. */
-
   @type.string
   name = "";
 
   /** Native PERSISTONLY expression storage; readers bypass the live setter.
    * Carbon: Tr2CurveScalarExpression::m_expression (trinity/trinity/Curves/Tr2CurveScalarExpression.h:45); MAP_ATTRIBUTE (trinity/trinity/Curves/Tr2CurveScalarExpression_Blue.cpp:22).
    */
-
   @type.expression
   _expression = "";
 
@@ -90,27 +88,22 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   _compiledSource = "";
 
   /** Owned scalar input functions in native declaration order. */
-
   @type.list("ITriScalarFunction")
   inputs = new BlueList();
 
   /** First authored scalar argument. */
-
   @type.float32
   input1 = 0;
 
   /** Second authored scalar argument. */
-
   @type.float32
   input2 = 0;
 
   /** Third authored scalar argument. */
-
   @type.float32
   input3 = 0;
 
   /** Fourth authored scalar argument. */
-
   @type.float32
   input4 = 0;
 
@@ -138,7 +131,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     if (this._expression !== "")
@@ -156,7 +148,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @implemented
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.currentValue = this.GetValue(time);
@@ -168,7 +159,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @implemented
    * @carbon
    */
-
   Update(time)
   {
     this.currentValue = this.GetValue(time);
@@ -192,7 +182,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @implemented
    * @carbon
    */
-
   ScaleTime(scale)
   {
     this.timeScale = scale;
@@ -236,7 +225,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @implemented
    * @carbon
    */
-
   GetExpression()
   {
     return this._expression;
@@ -251,7 +239,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   SetExpression(expression)
   {
     if (expression === "")
@@ -272,7 +259,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @implemented
    * @carbon
    */
-
   GetRandomConstant()
   {
     return this.randomConstant;
@@ -287,7 +273,6 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @returns {number}
    * @carbon
    */
-
   GetInputValue(index)
   {
     return this.GetInputValue__Time(index, this._currentTime);

@@ -54,7 +54,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Authored name identifying the expression-key scalar curve.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -62,7 +61,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Enables repeated sampling after remapped time passes the evaluated key range.
    * @type {boolean}
    */
-
   @type.boolean
   cycle = false;
 
@@ -70,7 +68,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Enables the native reverse-playback branch over the evaluated key span.
    * @type {boolean}
    */
-
   @type.boolean
   reversed = false;
 
@@ -78,7 +75,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Offset in seconds subtracted after dividing sample time by timeScale.
    * @type {number}
    */
-
   @type.float32
   timeOffset = 0;
 
@@ -86,7 +82,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Dimensionless divisor converting input seconds to curve-local time.
    * @type {number}
    */
-
   @type.float32
   timeScale = 1;
 
@@ -113,7 +108,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * and tangents.
    * @type {BlueList<Tr2ScalarExprKey>}
    */
-
   @type.list("Tr2ScalarExprKey")
   keys = new BlueList();
 
@@ -148,7 +142,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._ReEvaluateKeys();
@@ -161,7 +154,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * @implemented
    * @carbon
    */
-
   Length()
   {
     if (!this.keys.length)
@@ -177,7 +169,6 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * @implemented
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.currentValue = this.GetValueAt(time);

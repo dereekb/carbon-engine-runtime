@@ -44,7 +44,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * Name identifying this composite color curve (native std::string m_name).
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -52,7 +51,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * Requests gamma-space conversion of the sampled linear color (native bool m_srgbOutput).
    * @type {boolean}
    */
-
   @type.boolean
   srgbOutput = false;
 
@@ -60,7 +58,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * Owned scalar curve supplying the red component (native PTr2CurveScalar m_r).
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   r = new Tr2CurveScalar();
 
@@ -68,7 +65,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * Owned scalar curve supplying the green component (native PTr2CurveScalar m_g).
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   g = new Tr2CurveScalar();
 
@@ -76,7 +72,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * Owned scalar curve supplying the blue component (native PTr2CurveScalar m_b).
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   b = new Tr2CurveScalar();
 
@@ -84,7 +79,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * Owned scalar curve supplying alpha; the parent substitutes alpha one when this curve is empty (native PTr2CurveScalar m_a).
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   a = new Tr2CurveScalar();
 
@@ -92,7 +86,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * Seconds subtracted from sample time before evaluating component curves (native float m_timeOffset).
    * @type {number}
    */
-
   @type.float32
   timeOffset = 0;
 
@@ -111,7 +104,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     const t = time - this.timeOffset;
@@ -137,7 +129,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, this.currentValue);
@@ -216,7 +207,6 @@ export class Tr2CurveColor extends ITriCurveLength
    * @returns {number} Longest scalar component length.
    * @carbon
    */
-
   Length()
   {
     return Math.max(this.r.Length(), this.g.Length(), this.b.Length(), this.a.Length());

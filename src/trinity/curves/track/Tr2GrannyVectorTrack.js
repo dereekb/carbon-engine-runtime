@@ -36,7 +36,6 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * @implemented
    * @carbon
    */
-
   TracksReady()
   {
     return this._valueCurve !== null;
@@ -48,7 +47,6 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * @implemented
    * @carbon
    */
-
   ResetTracks()
   {
     this._valueCurve = null;
@@ -60,7 +58,6 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * @adapted
    * @carbon
    */
-
   ApplyTracks(group, duration, _timeStep)
   {
     const track = CjsGrannyCurves.findVectorTrack(group, this.name);
@@ -86,7 +83,6 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * @adapted
    * @carbon
    */
-
   UpdateValueImpl(time)
   {
     if (!this._valueCurve)

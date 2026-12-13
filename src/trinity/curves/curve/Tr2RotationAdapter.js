@@ -34,7 +34,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * is attached.
    * @type {Float32Array}
    */
-
   @type.quat
   value = quat.create();
 
@@ -42,7 +41,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * Optional child quaternion function sampled using the adapter's remapped time.
    * @type {ITriQuaternionFunction|null}
    */
-
   @type.object.ref("ITriQuaternionFunction")
   curve = null;
 
@@ -84,7 +82,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     if (this.curve)
@@ -103,7 +100,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     if (this.curve)
@@ -127,7 +123,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueAt(time, out)
   {
     if (this.curve)
@@ -147,7 +142,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return quat.identity(out);
@@ -163,7 +157,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return quat.identity(out);
@@ -215,7 +208,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @returns {number} Scaled time in seconds.
    * @carbon
    */
-
   GetLocalTime(time)
   {
     return time / this._timeScale;

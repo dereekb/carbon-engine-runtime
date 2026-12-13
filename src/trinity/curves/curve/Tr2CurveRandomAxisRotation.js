@@ -33,19 +33,16 @@ import { CcpTime } from "#blue";
 export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
 {
   /** Authored narrow-string name. */
-
   @type.string
   name = "";
 
   /** Full rotation period in seconds; zero disables the middle spin. */
-
   @type.float32
   period = 1;
 
   /** Native PERSISTONLY seed storage; readers bypass the live setter.
    * Carbon: Tr2CurveRandomAxisRotation::m_seed (trinity/trinity/Curves/Tr2CurveRandomAxisRotation.h:42); MAP_ATTRIBUTE (trinity/trinity/Curves/Tr2CurveRandomAxisRotation_Blue.cpp:27).
    */
-
   @type.uint32
   _seed = 0;
 
@@ -109,7 +106,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.GetValueAt(time, this.currentValue);
@@ -125,7 +121,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The same output buffer.
    * @carbon
    */
-
   Update(time, out)
   {
     this.UpdateValue(time);
@@ -197,7 +192,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The unchanged output buffer.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -212,7 +206,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The unchanged output buffer.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -263,7 +256,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     if (this.seed !== 0)
@@ -280,7 +272,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {number} Unsigned 32-bit seed.
    * @carbon
    */
-
   GetSeed()
   {
     return this._seed;
@@ -295,7 +286,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {void}
    * @carbon
    */
-
   SetSeed(seed)
   {
     this._seed = seed >>> 0;
@@ -311,7 +301,6 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @returns {void}
    * @carbon
    */
-
   SeedChanged()
   {
     const engine = Tr2CurveRandomAxisRotation._makeMsvcDefaultRandomEngine(this.seed !== 0 ? this.seed : blue.os.GetActualTime());

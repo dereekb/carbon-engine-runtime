@@ -56,37 +56,30 @@ import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemet
 export class TriCurveSet extends IInitialize
 {
   /** Authored curve-set name. */
-
   @type.string
   name = "";
 
   /** Functions sampled in stored order before bindings are copied. */
-
   @type.list("ITriFunction")
   curves = new BlueList();
 
   /** Bindings copied after all function samples. */
-
   @type.list("ITr2ValueBinding")
   bindings = new BlueList();
 
   /** Optional owner of the source-time conversion. */
-
   @type.object.ref("ICurveSetDriver")
   driver = null;
 
   /** Named playback intervals in scaled seconds. */
-
   @type.list("Tr2CurveSetRange")
   ranges = new BlueList();
 
   /** Multiplier applied to each source-time delta. */
-
   @type.float32
   scale = 1;
 
   /** Whether Initialize starts playback. */
-
   @type.boolean
   playOnLoad = true;
 
@@ -105,7 +98,6 @@ export class TriCurveSet extends IInitialize
   useSimTimeRebase = false;
 
   /** Whether the two-clock Update overload selects real time. */
-
   @type.boolean
   useRealTime = false;
 
@@ -167,7 +159,6 @@ export class TriCurveSet extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   OnSimClockRebase(oldTime, newTime)
   {
     const diff = CcpTime.timeAsDouble(newTime - oldTime);
@@ -264,7 +255,6 @@ export class TriCurveSet extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   ApplyTime(time)
   {
     this.scaledTime = time;
@@ -278,7 +268,6 @@ export class TriCurveSet extends IInitialize
    * @returns {boolean} True after playback initialization.
    * @carbon
    */
-
   Initialize()
   {
     if (this.playOnLoad)
@@ -312,7 +301,6 @@ export class TriCurveSet extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   PlayTimeRange(name)
   {
     const range = this.ranges.find(item => item.name === name);
@@ -406,7 +394,6 @@ export class TriCurveSet extends IInitialize
    * @returns {number} Authored time multiplier.
    * @carbon
    */
-
   GetTimeScale()
   {
     return this.scale;
@@ -419,7 +406,6 @@ export class TriCurveSet extends IInitialize
    * @returns {number} Current sample time in seconds.
    * @carbon
    */
-
   GetScaledTime()
   {
     return this.scaledTime;
@@ -433,7 +419,6 @@ export class TriCurveSet extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   SetName(name)
   {
     this.name = name;
@@ -446,7 +431,6 @@ export class TriCurveSet extends IInitialize
    * @returns {string} Authored curve-set name.
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -459,7 +443,6 @@ export class TriCurveSet extends IInitialize
    * @returns {number} Number of stored functions.
    * @carbon
    */
-
   GetCurvesCount()
   {
     return this.curves.length;
@@ -473,7 +456,6 @@ export class TriCurveSet extends IInitialize
    * @returns {ITriFunction} Stored function.
    * @carbon
    */
-
   GetCurve(index)
   {
     return this.curves[index];
@@ -487,7 +469,6 @@ export class TriCurveSet extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   AddCurve(curve)
   {
     this.curves.Append(curve);
@@ -500,7 +481,6 @@ export class TriCurveSet extends IInitialize
    * @returns {number} Number of stored bindings.
    * @carbon
    */
-
   GetBindingsCount()
   {
     return this.bindings.length;
@@ -514,7 +494,6 @@ export class TriCurveSet extends IInitialize
    * @returns {ITr2ValueBinding} Stored binding.
    * @carbon
    */
-
   GetBinding(index)
   {
     return this.bindings[index];
@@ -528,7 +507,6 @@ export class TriCurveSet extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   AddBinding(binding)
   {
     this.bindings.Append(binding);
@@ -566,7 +544,6 @@ export class TriCurveSet extends IInitialize
    * @returns {number} End minus start, or zero when absent.
    * @carbon
    */
-
   GetRangeDuration(rangeName)
   {
     const range = this.ranges.find(item => item.name === rangeName);
@@ -580,7 +557,6 @@ export class TriCurveSet extends IInitialize
    * @returns {boolean} Whether playback is active.
    * @carbon
    */
-
   IsPlaying()
   {
     return this.isPlaying;

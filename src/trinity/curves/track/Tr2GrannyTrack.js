@@ -74,7 +74,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this.SetGrannyResource();
@@ -89,7 +88,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "grannyResPath")) this.SetGrannyResource();
@@ -110,7 +108,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * @param {TriGrannyRes|null} resource Resource losing its data.
    * @carbon
    */
-
   ReleaseCachedData(resource)
   {
     if (resource === this.grannyRes)
@@ -170,7 +167,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * @param {TriGrannyRes} resource Resource that finished preparing.
    * @carbon
    */
-
   RebuildCachedData(resource)
   {
     if (resource === this.grannyRes && resource.IsGood()) this.SetCurves();
@@ -186,7 +182,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * @adapted Tracks reset first, because a rebind here can follow a bound resource.
    * @carbon
    */
-
   SetGrannyResource()
   {
     this.ResetTracks();
@@ -211,7 +206,6 @@ export class Tr2GrannyTrack extends ITriFunction
    *   keeps the resource, so use renews the link and reloads an expired resource.
    * @carbon
    */
-
   UpdateValue(time)
   {
     if (!this.grannyRes && this.grannyResPath && !this._destroyed) this.SetGrannyResource();
@@ -236,7 +230,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * @implemented
    * @carbon
    */
-
   Length()
   {
     return Number(this.duration) || 0;
@@ -249,7 +242,6 @@ export class Tr2GrannyTrack extends ITriFunction
    * @adapted
    * @carbon
    */
-
   SetCurves()
   {
     if (!this.name || !this.group)

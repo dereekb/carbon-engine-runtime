@@ -35,7 +35,6 @@ export class TriColorSequencer extends ITriColorFunction
    * Authored name identifying the color sequencer; native wide string.
    * @type {string}
    */
-
   @type.wstring
   name = "";
 
@@ -44,7 +43,6 @@ export class TriColorSequencer extends ITriColorFunction
    * does not apply it.
    * @type {number}
    */
-
   @type.int64
   start = 0;
 
@@ -53,7 +51,6 @@ export class TriColorSequencer extends ITriColorFunction
    * here.
    * @type {Float32Array}
    */
-
   @type.color
   value = vec4.create();
 
@@ -71,7 +68,6 @@ export class TriColorSequencer extends ITriColorFunction
    * Ordered child color functions sampled and combined at the supplied time.
    * @type {BlueList<ITriColorFunction>}
    */
-
   @type.list("ITriColorFunction")
   functions = new BlueList();
 
@@ -91,7 +87,6 @@ export class TriColorSequencer extends ITriColorFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     const out = vec4.alloc();
@@ -115,7 +110,6 @@ export class TriColorSequencer extends ITriColorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, out);
@@ -278,7 +272,6 @@ export class TriColorSequencer extends ITriColorFunction
    * @returns {number} Greatest child duration.
    * @carbon
    */
-
   Length()
   {
     const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;

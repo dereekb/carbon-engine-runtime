@@ -35,7 +35,6 @@ export class Tr2CurveVector2 extends ITriCurveLength
    * Authored curve label stored as native std::string.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -43,7 +42,6 @@ export class Tr2CurveVector2 extends ITriCurveLength
    * Owned scalar curve for the horizontal vector component.
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   x = new Tr2CurveScalar();
 
@@ -51,7 +49,6 @@ export class Tr2CurveVector2 extends ITriCurveLength
    * Owned scalar curve for the vertical vector component.
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   y = new Tr2CurveScalar();
 
@@ -70,7 +67,6 @@ export class Tr2CurveVector2 extends ITriCurveLength
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.currentValue[0] = this.x.Update(time);
@@ -84,7 +80,6 @@ export class Tr2CurveVector2 extends ITriCurveLength
    * @returns {number} Longest scalar component length.
    * @carbon
    */
-
   Length()
   {
     return Math.max(this.x.Length(), this.y.Length());

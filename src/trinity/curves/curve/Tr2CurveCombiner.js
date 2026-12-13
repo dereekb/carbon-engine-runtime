@@ -29,7 +29,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Name identifying this vector-function combiner (native std::string m_name).
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -37,7 +36,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Typed child-vector list whose sampled values are summed (native PITriVectorFunctionVector m_curves).
    * @type {BlueList<ITriVectorFunction>}
    */
-
   @type.list("ITriVectorFunction")
   curves = new BlueList();
 
@@ -63,7 +61,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     const sum = vec3.alloc();
@@ -139,7 +136,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * @returns {number} Duration in seconds.
    * @carbon
    */
-
   Length()
   {
     let maxLength = 0;
@@ -176,7 +172,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     this.UpdateValue(time);
@@ -213,7 +208,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * @returns {Float32Array} The unchanged destination.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -228,7 +222,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * @returns {Float32Array} The unchanged destination.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -243,7 +236,6 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * @returns {Float32Array|Float64Array} The unchanged destination.
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return out;

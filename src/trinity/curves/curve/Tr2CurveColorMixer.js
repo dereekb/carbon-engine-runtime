@@ -38,7 +38,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * Name identifying this color-mixing function (native std::string m_name).
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -46,7 +45,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * First authored RGBA endpoint, selected when lerpValue is zero (native Color m_color1).
    * @type {Float32Array}
    */
-
   @type.color
   color1 = color.createLinear();
 
@@ -54,7 +52,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * Second authored RGBA endpoint, selected when lerpValue is one (native Color m_color2).
    * @type {Float32Array}
    */
-
   @type.color
   color2 = color.createLinear();
 
@@ -62,7 +59,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * Interpolation factor from color1 to color2, without clamping (native float m_lerpValue).
    * @type {number}
    */
-
   @type.float32
   lerpValue = 0;
 
@@ -70,7 +66,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * Blend away from grayscale: zero gives grayscale and one preserves the mixed color (native float m_saturation).
    * @type {number}
    */
-
   @type.float32
   saturation = 1;
 
@@ -78,7 +73,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * Multiplier applied to all four mixed-color components (native float m_brightness).
    * @type {number}
    */
-
   @type.float32
   brightness = 1;
 
@@ -87,7 +81,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * override (native float m_alphaOverride).
    * @type {number}
    */
-
   @type.float32
   alphaOverride = -1;
 
@@ -119,7 +112,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.GetValueAt(time, this.currentValue);
@@ -169,7 +161,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, this.currentValue);
@@ -214,7 +205,6 @@ export class Tr2CurveColorMixer extends ITriCurveLength
    * @returns {number} Duration in seconds.
    * @carbon
    */
-
   Length()
   {
     return 0;

@@ -34,7 +34,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Authored name identifying the vector sequencer; native wide string.
    * @type {string}
    */
-
   @type.wstring
   name = "";
 
@@ -43,7 +42,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * does not apply it.
    * @type {number}
    */
-
   @type.int64
   start = 0;
 
@@ -52,7 +50,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * depend on the child functions and selected operator.
    * @type {Float32Array}
    */
-
   @type.vec3
   value = vec3.create();
 
@@ -70,7 +67,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * Ordered child vector functions sampled and combined at the supplied time.
    * @type {BlueList<ITriVectorFunction>}
    */
-
   @type.list("ITriVectorFunction")
   functions = new BlueList();
 
@@ -89,7 +85,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     const out = vec3.alloc();
@@ -113,7 +108,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, out);
@@ -186,7 +180,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueAtMult(time, out, ticks)
   {
     vec3.set(out, 1, 1, 1);
@@ -210,7 +203,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueAtAdd(time, out, ticks)
   {
     vec3.zero(out);
@@ -237,7 +229,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueAtAverage(time, out, ticks)
   {
     vec3.zero(out);
@@ -343,7 +334,6 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return out;

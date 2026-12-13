@@ -46,7 +46,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Authored name identifying the follow curve.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -55,7 +54,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * removal notifications sort them by key time in seconds.
    * @type {BlueList<ITr2FollowCurveKey>}
    */
-
   @type.list("ITr2FollowCurveKey")
   keys = new BlueList();
 
@@ -117,7 +115,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * @adapted the existing JS vector output buffer replaces native value assignment.
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.GetValue(time, this.currentValue);
@@ -132,7 +129,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * @adapted JS time-first/output-last arguments, output returned.
    * @carbon
    */
-
   Update(time, out)
   {
     this.UpdateValue(time);
@@ -147,7 +143,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * @adapted JS time-first/output-last arguments, output returned.
    * @carbon
    */
-
   GetValueAt(time, out)
   {
     return this.GetValue(time, out);
@@ -159,7 +154,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * @adapted
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -171,7 +165,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * @adapted
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -185,7 +178,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * @adapted
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return out;
@@ -198,7 +190,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    *   caller-owned vectors instead of native overloads/value returns.
    * @carbon
    */
-
   GetValue(time, out)
   {
     let currentKey = null;
@@ -239,7 +230,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, _value, list)
   {
     if (list !== this.keys) return;
@@ -261,7 +251,6 @@ export class Tr2FollowCurve extends ITriVectorFunction
    *   returns/float temporaries; direct key contract calls remain required.
    * @carbon
    */
-
   GetSegmentValue(out, time, k0, k1)
   {
     switch (k0.GetInterpolationType())

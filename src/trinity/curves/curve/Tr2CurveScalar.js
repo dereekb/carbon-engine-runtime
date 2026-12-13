@@ -226,7 +226,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * Scalar key records with time, value, tangents, identifier and interpolation settings.
    * @type {Tr2CurveScalarKey[]}
    */
-
   @type.structList("Tr2CurveScalarKey")
   keys = new BlueStructureList(Tr2CurveScalarKey);
 
@@ -234,7 +233,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * Authored curve label stored as native std::string.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -242,7 +240,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * Offset subtracted after dividing incoming seconds by timeScale.
    * @type {number}
    */
-
   @type.float32
   timeOffset = 0;
 
@@ -250,7 +247,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * Time divisor used by the native time / timeScale - timeOffset mapping.
    * @type {number}
    */
-
   @type.float32
   timeScale = 1;
 
@@ -296,7 +292,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.currentValue = this.SampleValue__SegmentCache(time, this._lastSegment, 0);
@@ -311,7 +306,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {number} The curve result.
    * @carbon
    */
-
   Update(time)
   {
     this.currentValue = this.SampleValue__SegmentCache(time, this._lastSegment, 0);
@@ -340,7 +334,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   ScaleTime(scale)
   {
     this.timeScale = scale;
@@ -353,7 +346,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {number} The curve result.
    * @carbon
    */
-
   Length()
   {
     return this.keys.length ? this.keys[this.keys.length - 1].time : 0;
@@ -366,7 +358,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {string} The curve result.
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -380,7 +371,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   SetName(name)
   {
     this.name = name;
@@ -544,7 +534,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {number} The curve result.
    * @carbon
    */
-
   GetCurrentValue()
   {
     return this.currentValue;
@@ -603,7 +592,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {boolean} Whether the curve has no keys.
    * @carbon
    */
-
   IsEmpty()
   {
     return this.keys.length === 0;
@@ -701,7 +689,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {Tr2CurveScalarKey[]} The curve result.
    * @carbon
    */
-
   GetKeys()
   {
     return this.keys;
@@ -715,7 +702,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   SetDefinition(definition)
   {
     this.extrapolationBefore = definition.extrapolationBefore;
@@ -743,7 +729,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} The curve result.
    * @carbon
    */
-
   GetDefinition()
   {
     return {
@@ -762,7 +747,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   Rasterize(destination)
   {
     for (let i = 0; i < destination.width; i++)
@@ -792,7 +776,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {number} The curve result.
    * @carbon
    */
-
   GetLocalTime(time)
   {
     if (!this.keys.length)
@@ -814,7 +797,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   static Rasterize(destination, definition)
   {
     this.rasterize(destination, definition);

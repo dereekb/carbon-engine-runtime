@@ -176,7 +176,6 @@ export class Tr2ScalarExprKey extends IInitialize
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     this.RegenRandomConstant();
@@ -196,7 +195,6 @@ export class Tr2ScalarExprKey extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     const variables = this._expressionVariables();
@@ -232,7 +230,6 @@ export class Tr2ScalarExprKey extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   UpdateValues(previousKey)
   {
     this.prevKeyTime = Number(previousKey?.time ?? 0);

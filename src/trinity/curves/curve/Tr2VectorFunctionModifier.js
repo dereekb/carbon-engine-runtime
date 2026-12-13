@@ -69,7 +69,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetOffsetPosition(out = OFFSET_SCRATCH)
   {
     vec3.copy(out, this.offsetPosition);
@@ -94,7 +93,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {Float32Array} The position buffer.
    * @carbon
    */
-
   GetTransformedPosition(inOut)
   {
     const offset = this.GetOffsetPosition();
@@ -113,7 +111,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(_time, inOut)
   {
     return inOut;
@@ -129,7 +126,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueAt(_time, inOut)
   {
     return inOut;
@@ -145,7 +141,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueDotAt(_time, inOut)
   {
     return inOut;
@@ -161,7 +156,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, inOut)
   {
     return inOut;
@@ -256,7 +250,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {Float32Array|Float64Array} The destination.
    * @carbon
    */
-
   InterpolatedPosition(time, out)
   {
     if (this.clientBall)
@@ -274,7 +267,6 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(_time)
   {
   }

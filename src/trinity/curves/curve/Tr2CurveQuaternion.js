@@ -40,7 +40,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * Quaternion key records containing time, rotation, identifier and interpolation mode.
    * @type {Tr2CurveQuaternionKey[]}
    */
-
   @type.structList("Tr2CurveQuaternionKey")
   keys = new BlueStructureList(Tr2CurveQuaternionKey);
 
@@ -48,7 +47,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * Authored curve label stored as native std::string.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -94,7 +92,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.SampleValue__SegmentCache(time, this._lastSegment, 0, this.currentValue);
@@ -109,7 +106,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
    * @carbon
    */
-
   Update(time, out)
   {
     this.UpdateValue(time);
@@ -140,7 +136,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return quat.identity(out);
@@ -155,7 +150,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return quat.identity(out);
@@ -168,7 +162,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {number} The curve result.
    * @carbon
    */
-
   Length()
   {
     return this.keys.length ? this.keys[this.keys.length - 1].time : 0;
@@ -232,7 +225,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The live cached quaternion storage.
    * @carbon
    */
-
   GetCurrentValue()
   {
     return this.currentValue;
@@ -289,7 +281,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {number} The curve result.
    * @carbon
    */
-
   GetLocalTime(time)
   {
     if (!this.keys.length)
@@ -389,7 +380,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
    * @carbon
    */
-
   GetSegmentValue(out, time, k0, k1)
   {
     if (k0.interpolation === Tr2CurveInterpolation.CONSTANT)

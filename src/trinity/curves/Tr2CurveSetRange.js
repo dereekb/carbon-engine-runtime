@@ -25,22 +25,18 @@ import { type } from "#schema";
 export class Tr2CurveSetRange extends IRoot
 {
   /** Authored name used by TriCurveSet.PlayTimeRange. */
-
   @type.string
   name = "";
 
   /** First scaled-time sample in seconds. */
-
   @type.float32
   startTime = 0;
 
   /** Last scaled-time sample in seconds. */
-
   @type.float32
   endTime = 1;
 
   /** Whether playback wraps within the interval. */
-
   @type.boolean
   looped = false;
 }

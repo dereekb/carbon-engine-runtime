@@ -25,12 +25,10 @@ import { type } from "#schema";
 export class TriEventKey extends IRoot
 {
   /** Event time in seconds. */
-
   @type.float32
   time = 0;
 
   /** Native wide event string, persisted independently of the callable. */
-
   @type.wstring
   value = "";
 

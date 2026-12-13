@@ -44,7 +44,6 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * @implemented
    * @carbon
    */
-
   TracksReady()
   {
     return this._entries !== null;
@@ -56,7 +55,6 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * @implemented
    * @carbon
    */
-
   ResetTracks()
   {
     this._entries = null;
@@ -70,7 +68,6 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * @adapted
    * @carbon
    */
-
   ApplyTracks(group, duration, _timeStep)
   {
     const track = CjsGrannyCurves.findTextTrack(group, this.name);
@@ -90,7 +87,6 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * @adapted
    * @carbon
    */
-
   UpdateValueImpl(time)
   {
     const entries = this._entries;

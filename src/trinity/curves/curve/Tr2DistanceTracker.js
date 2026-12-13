@@ -36,7 +36,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * Authored name identifying this distance-tracking function; native wide string.
    * @type {string}
    */
-
   @type.wstring
   name = "";
 
@@ -53,7 +52,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * nonnegative.
    * @type {boolean}
    */
-
   @type.boolean
   signedDistance = true;
 
@@ -61,7 +59,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * Selects directional projection instead of full source-to-target separation.
    * @type {boolean}
    */
-
   @type.boolean
   distanceToClosest = true;
 
@@ -70,7 +67,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * sampling uses the authored components unchanged.
    * @type {Float32Array}
    */
-
   @type.vec3
   direction = vec3.create();
 
@@ -97,7 +93,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * source function is attached.
    * @type {Float32Array}
    */
-
   @type.vec3
   sourcePosition = vec3.create();
 
@@ -106,7 +101,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * target function is attached.
    * @type {Float32Array}
    */
-
   @type.vec3
   targetPosition = vec3.create();
 
@@ -127,7 +121,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     if (this.sourceObject)
@@ -166,7 +159,6 @@ export class Tr2DistanceTracker extends ITriFunction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.UpdateValue(CcpTime.timeAsDouble(blue.os.GetCurrentFrameTime()));

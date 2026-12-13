@@ -48,12 +48,10 @@ import { Tr2FollowCurveKeyInterpolation } from "../enums.js";
 export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
 {
   /** Authored shared-string key name. */
-
   @type.string
   name = "";
 
   /** Authored key time. */
-
   @type.float32
   time = 0;
 
@@ -66,12 +64,10 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
   interpolation = Tr2FollowCurveKeyInterpolation.LINEAR;
 
   /** Authored incoming tangent. */
-
   @type.vec3
   leftTangent = vec3.create();
 
   /** Authored outgoing tangent. */
-
   @type.vec3
   rightTangent = vec3.create();
 
@@ -88,12 +84,10 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
   objectBounds = vec3.create();
 
   /** Authored angle around the view axis. */
-
   @type.float32
   angle = 0;
 
   /** Authored zero-angle reference, initially PI/2. */
-
   @type.float32
   angleZero = Math.PI / 2;
 
@@ -104,7 +98,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
   fovMultiplication = 0.5;
 
   /** Authored camera-box offset. */
-
   @type.vec3
   offset = vec3.create();
 
@@ -113,7 +106,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
   boxPosition = vec3.create();
 
   /** Runtime switch between live and captured camera state. */
-
   @type.boolean
   enabled = true;
 
@@ -179,7 +171,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @returns {boolean} True after calculating the camera box.
    * @carbon
    */
-
   Initialize()
   {
     this.CalculateBoxPosition();
@@ -194,7 +185,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "fovMultiplication"))
@@ -221,7 +211,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @returns {void}
    * @carbon
    */
-
   CalculateBoxPosition()
   {
     let inverseView = Tr2Renderer.GetInverseViewTransform();
@@ -275,7 +264,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @returns {Float32Array} The destination vector.
    * @carbon
    */
-
   GetValue(out)
   {
     this.CalculateBoxPosition();
@@ -289,7 +277,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @returns {number} Authored key time.
    * @carbon
    */
-
   GetTime()
   {
     return this.time;
@@ -302,7 +289,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @returns {number} Native follow-key interpolation enum value.
    * @carbon
    */
-
   GetInterpolationType()
   {
     return this.interpolation;
@@ -316,7 +302,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @returns {Float32Array} The destination vector.
    * @carbon
    */
-
   GetLeftTangent(out)
   {
     return vec3.copy(out, this.rotatedLeftTangent);
@@ -330,7 +315,6 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @returns {Float32Array} The destination vector.
    * @carbon
    */
-
   GetRightTangent(out)
   {
     return vec3.copy(out, this.rotatedRightTangent);

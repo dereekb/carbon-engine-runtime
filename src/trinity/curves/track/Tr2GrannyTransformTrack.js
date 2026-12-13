@@ -57,7 +57,6 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * @implemented
    * @carbon
    */
-
   TracksReady()
   {
     return this._positionCurve !== null && this._orientationCurve !== null && this._scaleCurve !== null;
@@ -69,7 +68,6 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * @implemented
    * @carbon
    */
-
   ResetTracks()
   {
     this._positionCurve = null;
@@ -83,7 +81,6 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * @adapted
    * @carbon
    */
-
   ApplyTracks(group, duration, _timeStep)
   {
     const track = CjsGrannyCurves.findTransformTrack(group, this.name);
@@ -114,7 +111,6 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * @adapted
    * @carbon
    */
-
   UpdateValueImpl(time)
   {
     if (!this._positionCurve || !this._orientationCurve || !this._scaleCurve)

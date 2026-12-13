@@ -34,22 +34,18 @@ import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
 export class Tr2CurveEulerRotation extends ITriCurveLength
 {
   /** Authored narrow-string name. */
-
   @type.string
   name = "";
 
   /** Owned yaw component curve in radians. */
-
   @type.object.embed("Tr2CurveScalar")
   yaw = new Tr2CurveScalar();
 
   /** Owned pitch component curve in radians. */
-
   @type.object.embed("Tr2CurveScalar")
   pitch = new Tr2CurveScalar();
 
   /** Owned roll component curve in radians. */
-
   @type.object.embed("Tr2CurveScalar")
   roll = new Tr2CurveScalar();
 
@@ -65,7 +61,6 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     const yaw = this.yaw.Update(time),
@@ -84,7 +79,6 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
    * @returns {Float32Array|number[]} The same output buffer.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, this.currentValue);
@@ -115,7 +109,6 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
    * @returns {Float32Array|number[]} The unchanged output buffer.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -130,7 +123,6 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
    * @returns {Float32Array|number[]} The unchanged output buffer.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -143,7 +135,6 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
    * @returns {number} Duration in seconds.
    * @carbon
    */
-
   Length()
   {
     return Math.max(this.yaw.Length(), this.pitch.Length(), this.roll.Length());

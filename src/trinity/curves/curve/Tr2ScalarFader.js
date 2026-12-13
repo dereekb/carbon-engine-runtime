@@ -64,7 +64,6 @@ export class Tr2ScalarFader extends IRoot
    * @returns {void}
    * @carbon
    */
-
   Update(updateContext)
   {
     if (this.fading !== 0)
@@ -100,7 +99,6 @@ export class Tr2ScalarFader extends IRoot
    * @returns {void}
    * @carbon
    */
-
   StartFade(isFadeIn, fadeLength)
   {
     this.kickInLength = fadeLength;
@@ -118,7 +116,6 @@ export class Tr2ScalarFader extends IRoot
    * @returns {boolean}
    * @carbon
    */
-
   IsZero()
   {
     return this.value === 0 && this.fading === 0;
@@ -131,7 +128,6 @@ export class Tr2ScalarFader extends IRoot
    * @returns {number}
    * @carbon
    */
-
   GetFaderValue()
   {
     return this.value;
@@ -144,7 +140,6 @@ export class Tr2ScalarFader extends IRoot
    * @returns {boolean}
    * @carbon
    */
-
   IsKickInZero()
   {
     return this.fadeTime <= 0;
@@ -157,7 +152,6 @@ export class Tr2ScalarFader extends IRoot
    * @returns {number}
    * @carbon
    */
-
   GetKickInValue()
   {
     if (this.fadeTime < 0)

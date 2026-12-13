@@ -59,17 +59,14 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
 
 
   /** Authored key name. */
-
   @type.string
   name = "";
 
   /** Runtime followed object; notified but not persisted. */
-
   @type.object.ref("IRoot")
   object = null;
 
   /** Authored key time. */
-
   @type.float32
   time = 0;
 
@@ -82,12 +79,10 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
   interpolation = Tr2FollowCurveKeyInterpolation.LINEAR;
 
   /** Authored incoming tangent. */
-
   @type.vec3
   leftTangent = vec3.create();
 
   /** Authored outgoing tangent. */
-
   @type.vec3
   rightTangent = vec3.create();
 
@@ -106,7 +101,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
   offsetLocatorName = "";
 
   /** Authored local position offset. */
-
   @type.vec3
   offset = vec3.create();
 
@@ -141,7 +135,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._locator = this.GetLocator();
@@ -157,7 +150,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "object") || IsMatch(propertyName, "offsetLocatorName"))
@@ -173,7 +165,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @implemented
    * @carbon
    */
-
   GetTime()
   {
     return this.time;
@@ -185,7 +176,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @implemented
    * @carbon
    */
-
   GetInterpolationType()
   {
     return this.interpolation;
@@ -198,7 +188,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @adapted
    * @carbon
    */
-
   GetLeftTangent(out)
   {
     return vec3.copy(out, this.rotatedLeftTangent);
@@ -211,7 +200,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @adapted
    * @carbon
    */
-
   GetRightTangent(out)
   {
     return vec3.copy(out, this.rotatedRightTangent);
@@ -225,7 +213,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @adapted
    * @carbon
    */
-
   GetValue(out)
   {
     if (!this.object)
@@ -272,7 +259,6 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @adapted
    * @carbon
    */
-
   GetLocator()
   {
     const object = this.object;

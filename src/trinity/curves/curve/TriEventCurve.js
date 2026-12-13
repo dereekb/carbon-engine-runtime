@@ -117,7 +117,6 @@ export class TriEventCurve extends ITriFunction
    * Authored name identifying the event track.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -147,7 +146,6 @@ export class TriEventCurve extends ITriFunction
    * Stored string value of the most recently triggered key; native wide string.
    * @type {string}
    */
-
   @type.wstring
   value = "";
 

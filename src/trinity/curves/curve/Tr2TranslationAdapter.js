@@ -36,7 +36,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * belong to the consuming object.
    * @type {Float32Array}
    */
-
   @type.vec3
   value = vec3.create();
 
@@ -44,7 +43,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Optional child vector function sampled using the adapter's local time.
    * @type {ITriVectorFunction|null}
    */
-
   @type.object.ref("ITriVectorFunction")
   curve = null;
 
@@ -53,7 +51,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * GetValueAt do not apply it.
    * @type {Float32Array}
    */
-
   @type.quat
   rotationOffset = quat.create();
 
@@ -106,7 +103,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     if (this.curve)
@@ -125,7 +121,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     if (this.curve)
@@ -150,7 +145,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueAt(time, out)
   {
     if (this.curve)
@@ -170,7 +164,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueDotAt(time, out)
   {
     if (!this.curve)
@@ -218,7 +211,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return vec3.zero(out);
@@ -234,7 +226,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @returns {Float32Array|Float64Array} The destination.
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return vec3.copy(out, this.currentValue);
@@ -286,7 +277,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @returns {number} Scaled time in seconds.
    * @carbon
    */
-
   GetLocalTime(time)
   {
     return time / this._timeScale;

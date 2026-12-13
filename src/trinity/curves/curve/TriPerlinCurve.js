@@ -57,37 +57,30 @@ export class TriPerlinCurve extends ITriScalarFunction
   }
 
   /** Native mName (std::wstring). */
-
   @type.wstring
   name = "";
 
   /** Native mValue: the externally writable cached result. */
-
   @type.float32
   value = 0;
 
   /** Native mOffset. */
-
   @type.float32
   offset = 0;
 
   /** Native mScale. */
-
   @type.float32
   scale = 1;
 
   /** Native mAlpha. */
-
   @type.float32
   alpha = 1.1;
 
   /** Native mSpeed. */
-
   @type.float32
   speed = 1;
 
   /** Native mBeta. */
-
   @type.float32
   beta = 2;
 
@@ -119,7 +112,6 @@ export class TriPerlinCurve extends ITriScalarFunction
    * @implemented
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.Update(time);
@@ -132,7 +124,6 @@ export class TriPerlinCurve extends ITriScalarFunction
    * @implemented
    * @carbon
    */
-
   Update(time)
   {
     if (this._lastUpdated !== time)

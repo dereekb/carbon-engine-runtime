@@ -52,7 +52,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(_time)
   {
   }
@@ -66,7 +65,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
    * @carbon
    */
-
   Update(time, out)
   {
     if (out === undefined)
@@ -86,7 +84,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
    * @carbon
    */
-
   GetValueAt(time, out)
   {
     if (out === undefined)
@@ -135,7 +132,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @returns {void}
    * @carbon
    */
-
   ScaleTime(_scale)
   {
   }
@@ -149,7 +145,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return Tr2CurveConstant._setDerivative(out);
@@ -164,7 +159,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return Tr2CurveConstant._setDerivative(out);
@@ -179,7 +173,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return vec3.copy(out, this.value);

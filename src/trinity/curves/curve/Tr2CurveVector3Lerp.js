@@ -45,7 +45,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Authored curve label stored as native std::string.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -69,7 +68,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Child vector function sampled at time minus curveStartTime after the initial blend.
    * @type {ITriVectorFunction|null}
    */
-
   @type.object.ref("ITriVectorFunction")
   curve = null;
 
@@ -77,7 +75,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Seconds subtracted from child sampling time; positive values also define the initial blend duration.
    * @type {number}
    */
-
   @type.float32
   curveStartTime = 1;
 
@@ -108,7 +105,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.GetValueAt(time, this.currentValue);
@@ -137,7 +133,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, this.currentValue);
@@ -176,7 +171,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @returns {Float32Array} The unchanged destination.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -191,7 +185,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @returns {Float32Array} The unchanged destination.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -206,7 +199,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @returns {Float32Array|Float64Array} The unchanged destination.
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return out;
@@ -222,7 +214,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   LerpToFirstKey(out, time)
   {
     if (!this.curve)

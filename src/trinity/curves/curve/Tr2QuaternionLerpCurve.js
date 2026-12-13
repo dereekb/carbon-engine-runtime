@@ -34,7 +34,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * Number, as every Be::Time is (blue-clock-epoch).
    * @type {number}
    */
-
   @type.float64
   start = 0;
 
@@ -42,7 +41,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * Blend duration in seconds; a nonpositive duration leaves the sampling destination unchanged.
    * @type {number}
    */
-
   @type.float32
   length = 0;
 
@@ -51,7 +49,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * cannot produce a sample.
    * @type {Float32Array}
    */
-
   @type.quat
   value = quat.create();
 
@@ -60,7 +57,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * sample time.
    * @type {ITriQuaternionFunction|null}
    */
-
   @type.object.ref("ITriQuaternionFunction")
   startCurve = null;
 
@@ -69,7 +65,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * time.
    * @type {ITriQuaternionFunction|null}
    */
-
   @type.object.ref("ITriQuaternionFunction")
   endCurve = null;
 
@@ -93,7 +88,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.Update(time, this.value);
@@ -109,7 +103,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @returns {Float32Array} The destination.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, this.value);
@@ -215,7 +208,6 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @returns {number} Duration in seconds.
    * @carbon
    */
-
   Length()
   {
     return this.length;

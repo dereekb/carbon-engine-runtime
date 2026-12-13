@@ -37,7 +37,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * Authored curve label stored as native std::string.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -45,7 +44,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * Owned scalar curve for the vector x component.
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   x = new Tr2CurveScalar();
 
@@ -53,7 +51,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * Owned scalar curve for the vector y component.
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   y = new Tr2CurveScalar();
 
@@ -61,7 +58,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * Owned scalar curve for the vector z component.
    * @type {Tr2CurveScalar}
    */
-
   @type.object.embed("Tr2CurveScalar")
   z = new Tr2CurveScalar();
 
@@ -80,7 +76,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.currentValue[0] = this.x.Update(time);
@@ -95,7 +90,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * @returns {number} Longest scalar component length.
    * @carbon
    */
-
   Length()
   {
     return Math.max(this.x.Length(), this.y.Length(), this.z.Length());
@@ -180,7 +174,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, this.currentValue);
@@ -213,7 +206,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -228,7 +220,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -243,7 +234,6 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * @returns {Float32Array|number[]} The caller-owned output.
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return out;
