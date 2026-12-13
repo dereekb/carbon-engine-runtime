@@ -114,6 +114,19 @@ const sunDirectionScratch = vec3.create();
 const perFrameMatrixScratch = mat4.create();
 const perFrameLastProjectionScratch = mat4.create();
 
+// Module scratch for matrices and colours each read once inside the call that fills them: the picking
+// view, the reversed-depth projections handed to the fog and volumetrics passes and the per-frame fills
+// (each copies or inverts it at once), a cascade's view-projection, and the lighting blend's baseline
+// and result. One each, so no two calls share a matrix.
+const pickViewScratch = mat4.create();
+const reflectionFogProjectionScratch = mat4.create();
+const volumetricsProjectionScratch = mat4.create();
+const perFrameVSProjectionScratch = mat4.create();
+const perFramePSProjectionScratch = mat4.create();
+const cascadeViewProjScratch = mat4.create();
+const baselineSunColorScratch = vec4.create();
+const priorityBlendScratch = { sunColor: vec4.create(), sunIntensity: 0, backgroundIntensity: 0, reflectionIntensity: 0 };
+
 const ZERO_JITTER = vec4.create();
 
 /** Jitter's TAA sampling pattern, in pixels (EveSpaceScene.cpp:1269-1272). */
@@ -1614,7 +1627,7 @@ export class EveSpaceScene extends ITr2Scene
    */
   SetupTransformsForPicking(fx, fy, projection, view, viewport, renderContext)
   {
-    Tr2Renderer.SetViewTransform(view.GetTransform(mat4.create()));
+    Tr2Renderer.SetViewTransform(view.GetTransform(pickViewScratch));
     projection.SetProjection();
     // Scale up the projection so we have 1 pixel rendered to the viewport,
     // translated to centre on the pick ray origin.
@@ -1954,7 +1967,7 @@ export class EveSpaceScene extends ITr2Scene
       ? this.sunDiffuseColorWithDynamicLights
       : this.sunDiffuseColor;
     const sunIntensity = Math.max(sunColorSource[0], sunColorSource[1], sunColorSource[2]);
-    const baselineSunColor = vec4.create();
+    const baselineSunColor = vec4.zero(baselineSunColorScratch);
     if (sunIntensity !== 0)
     {
       vec4.scale(baselineSunColor, sunColorSource, 1 / sunIntensity);
@@ -3199,7 +3212,7 @@ export class EveSpaceScene extends ITr2Scene
       const viewport = esm.GetViewport();
       froxelFog = this.volumetricsRenderer.RenderFogIntoReflectionMap(renderContext, gpuResourcePool, viewport.width, viewport.height,
         this.sunDirection, this.currentSunColor, this.updateContext.GetOrigin(), Tr2Renderer.GetViewTransform(),
-        Tr2Renderer.GetReversedDepthProjectionTransform(mat4.create()));
+        Tr2Renderer.GetReversedDepthProjectionTransform(reflectionFogProjectionScratch));
     }
     store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", froxelFog ? froxelFog.Get() : new Tr2TextureAL());
 
@@ -3996,7 +4009,7 @@ export class EveSpaceScene extends ITr2Scene
         // Carbon's Inverse returns its input when the determinant is zero
         // (Matrix.cpp:13-16), as it is for a split the near clip has passed;
         // gl-matrix returns null there.
-        const viewProj = mat4.invert(mat4.create(), splitSetup.invViewProj) ?? mat4.clone(splitSetup.invViewProj);
+        const viewProj = mat4.invert(cascadeViewProjScratch, splitSetup.invViewProj) ?? mat4.copy(cascadeViewProjScratch, splitSetup.invViewProj);
 
         cameraFrustum.ExtractFrustum(viewProj);
         cameraFrustums.push(cameraFrustum);
@@ -4583,7 +4596,7 @@ export class EveSpaceScene extends ITr2Scene
       depthMap.GetWidth(), depthMap.GetHeight(), this.cascadedShadowMap, null,
       this.shadowQualitySetting, this.sunDirection, this.currentSunColor,
       this.updateContext.GetOrigin(), this.updateContext.GetOriginShift(),
-      Tr2Renderer.GetViewTransform(), Tr2Renderer.GetReversedDepthProjectionTransform(mat4.create()),
+      Tr2Renderer.GetViewTransform(), Tr2Renderer.GetReversedDepthProjectionTransform(volumetricsProjectionScratch),
       this.viewLast, this.projectionLast);
     try
     {
@@ -4695,7 +4708,7 @@ export class EveSpaceScene extends ITr2Scene
     // Carbon's frame is reverse-Z: the shaders get the REVERSED-depth
     // projection (cpp:3022), matching the inverted depth test and the clear to
     // 0 the driver sets. The forward one here put depth the other way round.
-    const projection = Tr2Renderer.GetReversedDepthProjectionTransform(mat4.create());
+    const projection = Tr2Renderer.GetReversedDepthProjectionTransform(perFrameVSProjectionScratch);
 
     // column_major for shaders
     out.SetAndTranspose("ViewMat", view);
@@ -4844,7 +4857,7 @@ export class EveSpaceScene extends ITr2Scene
     const out = data;
     const frame = this._EngineFrameState(renderContext);
     // The reversed-depth projection, as the vertex fill (cpp:3140).
-    const projection = Tr2Renderer.GetReversedDepthProjectionTransform(mat4.create());
+    const projection = Tr2Renderer.GetReversedDepthProjectionTransform(perFramePSProjectionScratch);
 
     out.SetAndTranspose("ViewMat", Tr2Renderer.GetViewTransform());
 
@@ -5241,16 +5254,16 @@ export class EveSpaceScene extends ITr2Scene
    * (remaining goes to -1).
    * @param {Array} sources - [{ priority, intensity, value }] sorted high->low
    * @returns {{ sunColor: Float32Array, sunIntensity: Number,
-   *   backgroundIntensity: Number, reflectionIntensity: Number }}
+   *   backgroundIntensity: Number, reflectionIntensity: Number }} The module's
+   *   one result record, refilled by the next call; the caller reads it at once.
    */
   static _SimplePriorityBlend(sources)
   {
-    const result = {
-      sunColor: vec4.create(),
-      sunIntensity: 0,
-      backgroundIntensity: 0,
-      reflectionIntensity: 0
-    };
+    const result = priorityBlendScratch;
+    vec4.zero(result.sunColor);
+    result.sunIntensity = 0;
+    result.backgroundIntensity = 0;
+    result.reflectionIntensity = 0;
     let remainingWeight = 1;
 
     for (let first = 0; first < sources.length;)
