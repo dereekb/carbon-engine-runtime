@@ -37,6 +37,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
   /** @carbon */
   _locators = null;
 
+  /** Ours: the parent the locators were read from; another parent, or set name, makes them read again. */
   _parent = null;
 
   /** @carbon */

@@ -44,6 +44,10 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   /** @carbon */
   _volumeCallbackID = 0;
 
+  /**
+   * Ours: the volume `AddVolumeCallbacks` subscribed to, which `RemoveVolumeCallbacks` unsubscribes from; Carbon
+   * unsubscribes from `m_volume` (cpp:85-94).
+   */
   _subscribedVolume = null;
 
   /** m_numGenerated (uint32_t) [READWRITE, PERSIST, NOTIFY] */

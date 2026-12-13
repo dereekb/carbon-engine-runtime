@@ -58,6 +58,10 @@ export class EveDistributionModifierProcessLifetime extends IEveDistributionModi
       : EveDistributionModifierProcessLifetime.DistributionEntityLifeTimeEvent.DO_NOTHING;
   }
 
+  /**
+   * Carbon's `DistributionEntityLifeTimeEvent` (trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/
+   * DistributionAttributeModifiers/IEveDistributionModifier.h:6), the values of `killEvent`.
+   */
   static DistributionEntityLifeTimeEvent = DistributionEntityLifeTimeEvent;
 
 }
