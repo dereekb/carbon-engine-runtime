@@ -129,6 +129,10 @@ function HalfToFloat(h)
   return sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
 }
 
+/** FloatToHalf's float and the same four bytes as an integer. */
+const HALF_FLOAT = new Float32Array(1); // alloc: made once for the module
+const HALF_BITS = new Uint32Array(HALF_FLOAT.buffer); // alloc: its bits
+
 /**
  * Float to IEEE half, rounding to nearest; subnormals flush to zero.
  *
@@ -137,7 +141,8 @@ function HalfToFloat(h)
  */
 function FloatToHalf(value)
 {
-  const u = new Uint32Array(new Float32Array([ value ]).buffer)[0];
+  HALF_FLOAT[0] = value;
+  const u = HALF_BITS[0];
   const sign = (u >> 16) & 0x8000, exponent = ((u >> 23) & 0xff) - 127 + 15, mantissa = u & 0x7fffff;
   if (exponent <= 0) return sign;
   if (exponent >= 31) return sign | 0x7c00;
