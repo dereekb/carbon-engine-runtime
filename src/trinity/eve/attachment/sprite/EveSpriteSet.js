@@ -85,22 +85,28 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_sprites (PEveSpriteSetItemVector) [READ, PERSIST, NOTIFY] */
   @type.list("EveSpriteSetItem")
   sprites = new BlueList();
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
 
+  /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST, NOTIFY] */
   @type.object.ref("Tr2Effect")
   effect = null;
 
+  /** m_skinned (bool) [READWRITE, PERSIST] */
   @type.boolean
   skinned = false;
 
+  /** m_intensity (float) [READWRITE, PERSIST] */
   @type.float32
   intensity = 1;
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 

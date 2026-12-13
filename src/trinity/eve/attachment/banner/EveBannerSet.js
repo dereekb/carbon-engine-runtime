@@ -100,21 +100,27 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_banners (PEveBannerItemStructureList) [READ, PERSIST] */
   @type.structList("EveBannerItem")
   banners = new BlueStructureList(EveBannerItem);
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   effect = null;
 
+  /** m_isPickable (bool) [READWRITE, PERSIST] */
   @type.boolean
   isPickable = false;
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
+  /** m_key (int32_t) [READWRITE, PERSIST] */
   @type.int32
   key = 0;
 

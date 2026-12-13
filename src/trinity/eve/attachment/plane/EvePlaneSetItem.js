@@ -37,36 +37,47 @@ import { meta, type } from "#schema";
 export class EvePlaneSetItem extends IRoot
 {
 
+  /** m_color (Color) [READWRITE, PERSIST] */
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_layer1Transform (Vector4) [READWRITE, PERSIST] */
   @type.vec4
   layer1Transform = vec4.fromValues(1, 1, 0, 0);
 
+  /** m_layer2Transform (Vector4) [READWRITE, PERSIST] */
   @type.vec4
   layer2Transform = vec4.fromValues(1, 1, 0, 0);
 
+  /** m_layer1Scroll (Vector4) [READWRITE, PERSIST] */
   @type.vec4
   layer1Scroll = vec4.create();
 
+  /** m_layer2Scroll (Vector4) [READWRITE, PERSIST] */
   @type.vec4
   layer2Scroll = vec4.create();
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
   rotation = quat.create();
 
+  /** m_scaling (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_maskAtlasID (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   maskAtlasID = 0;
 
+  /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
   boneIndex = 0;
 
+  /** m_position (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   position = vec3.create();
 

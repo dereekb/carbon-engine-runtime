@@ -75,21 +75,27 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_spriteLines (PEveSpriteLineSetItemVector) [READ, PERSIST] */
   @type.list("EveSpriteLineSetItem")
   spriteLines = new BlueList();
 
+  /** m_skinned (bool) [READWRITE, PERSIST] */
   @type.boolean
   skinned = false;
 
+  /** m_effectHash (unsigned int) [READ] */
   @type.uint32
   effectHash = 0;
 
+  /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   effect = null;
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 

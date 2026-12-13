@@ -32,36 +32,46 @@ import { type } from "#schema";
 })
 export class EveSpriteSetItem extends IRoot
 {
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_blinkRate (float) [READWRITE, PERSIST] */
   @type.float32
   blinkRate = 0.1;
 
+  /** m_blinkPhase (float) [READWRITE, PERSIST] */
   @type.float32
   blinkPhase = 0;
 
+  /** m_minScale (float) [READWRITE, PERSIST] */
   @type.float32
   minScale = 1;
 
+  /** m_maxScale (float) [READWRITE, PERSIST] */
   @type.float32
   maxScale = 10;
 
+  /** m_falloff (float) [READWRITE, PERSIST] */
   @type.float32
   falloff = 0;
 
 
+  /** m_position (Vector3) [READWRITE, NOTIFY, PERSIST] */
   @type.vec3
   position = vec3.create();
 
 
+  /** m_color (Color) [READWRITE, NOTIFY, PERSIST] */
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
 
+  /** m_warpColor (Color) [READWRITE, NOTIFY, PERSIST] */
   @type.color
   warpColor = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
   boneIndex = 0;
 

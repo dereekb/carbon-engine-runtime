@@ -141,34 +141,43 @@ export class EveSpaceObjectDecal extends IInitialize
     return true;
   }
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_batchType (TriBatchType) [READ] */
   @type.int32
   @type.enum("trinity.TriBatchType")
   batchType = 1;
 
 
+  /** m_position (Vector3) [READWRITE, NOTIFY, PERSIST] */
   @type.vec3
   position = vec3.create();
 
+  /** m_minScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
   minScreenSize = 0;
 
 
+  /** m_rotation (Quaternion) [READWRITE, NOTIFY, PERSIST] */
   @type.quat
   rotation = quat.create();
 
 
+  /** m_scaling (Vector3) [READWRITE, NOTIFY, PERSIST] */
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** m_parentBoneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
   parentBoneIndex = -1;
 
+  /** m_decalEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   decalEffect = null;
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 

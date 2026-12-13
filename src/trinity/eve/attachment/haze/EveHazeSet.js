@@ -110,15 +110,19 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   effect = null;
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_hazes (PEveHazeSetItemVector) [READ, PERSIST] */
   @type.list("EveHazeSetItem")
   hazes = new BlueList();
 

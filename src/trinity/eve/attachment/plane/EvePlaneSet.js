@@ -148,24 +148,30 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   }
 
 
+  /** m_pickBufferID (uint8_t) [READWRITE, PERSIST, NOTIFY] */
   @type.uint8
   pickBufferID = 0;
 
+  /** m_hideOnLowQuality (bool) [READWRITE, PERSIST] */
   @type.boolean
   hideOnLowQuality = false;
 
+  /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   effect = null;
 
   @type.boolean
   skinned = false;
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_planes (PEvePlaneSetItemVector) [READ, PERSIST] */
   @type.list("EvePlaneSetItem")
   planes = new BlueList();
 

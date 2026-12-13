@@ -44,17 +44,21 @@ export const EVE_TURRET_RANDOM_DELAY_MAX = 0.6;
 })
 export class EveTurretTarget extends IRoot
 {
+  /** m_targetPosition (Vector3) [READ] */
   @type.vec3
   targetPosition = vec3.create();
   @type.int32
   @type.enum("trinity.ImpactBehaviour")
   behaviour = 0;
+  /** m_positionOldInfluence (float) [READ] */
   @type.float32
   positionOldInfluence = -1;
   @type.vec3
   position = vec3.create();
+  /** m_positionOld (Vector3) [READ] */
   @type.vec3
   positionOld = vec3.create();
+  /** m_locator (int) [READ] */
   @type.int32
   locator = -1;
 

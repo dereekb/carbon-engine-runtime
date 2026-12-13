@@ -31,24 +31,31 @@ import { type } from "#schema";
 })
 export class EveHazeSetItem extends IRoot
 {
+  /** m_color (Color) [READWRITE, PERSIST] */
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
   rotation = quat.create();
 
+  /** m_scaling (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
   boneIndex = 0;
 
+  /** m_position (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   position = vec3.create();
 
+  /** m_hazeData (Vector4) [READWRITE, PERSIST] */
   @type.vec4
   hazeData = vec4.fromValues(4, 0.2, 2, 0);
 

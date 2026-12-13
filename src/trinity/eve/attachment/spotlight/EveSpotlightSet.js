@@ -109,24 +109,31 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_spotlightItems (PEveSpotlightSetItemVector) [READ, PERSIST] */
   @type.list("EveSpotlightSetItem")
   spotlightItems = new BlueList();
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 
+  /** m_coneEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   coneEffect = null;
 
+  /** m_glowEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   glowEffect = null;
 
+  /** m_skinned (bool) [READWRITE, PERSIST] */
   @type.boolean
   skinned = false;
 
+  /** m_intensity (float) [READWRITE, PERSIST] */
   @type.float32
   intensity = 1;
 

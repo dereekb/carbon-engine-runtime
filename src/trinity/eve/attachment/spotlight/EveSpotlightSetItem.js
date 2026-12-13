@@ -32,27 +32,35 @@ import { type } from "#schema";
 })
 export class EveSpotlightSetItem extends IRoot
 {
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
   boneIndex = 0;
 
+  /** m_coneColor (Color) [READWRITE, PERSIST] */
   @type.color
   coneColor = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_flareColor (Color) [READWRITE, PERSIST] */
   @type.color
   flareColor = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_spriteColor (Color) [READWRITE, PERSIST] */
   @type.color
   spriteColor = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_transform (Matrix) [READWRITE, PERSIST] */
   @type.mat4
   transform = mat4.create();
 
+  /** m_spriteScale (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   spriteScale = vec3.fromValues(1, 1, 1);
 
+  /** m_boosterGainInfluence (bool) [READWRITE, PERSIST] */
   @type.boolean
   boosterGainInfluence = false;
 
