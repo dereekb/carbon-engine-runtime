@@ -363,7 +363,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   fpsRenderer = null;
 
   /** m_mainPassRenderingEnabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   mainPassRenderingEnabled = true;
 
@@ -392,7 +391,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   background = null;
 
   /** m_ssao (Tr2SSAOPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2SSAO")
   SSAO = null;
 
@@ -440,7 +438,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   SetSettings(settings)
   {
     this.shadowQuality = settings.shadowQuality;
@@ -471,7 +468,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   SetDebugMode(enable)
   {
     if (enable !== this.GetDebugMode())
@@ -487,7 +483,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {boolean} The pool's debug mode.
    * @carbon
    */
-
   GetDebugMode()
   {
     return this._gpuResourcePool.GetDebugMode();
@@ -500,7 +495,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {EveSpaceScene|null} The scene this driver renders.
    * @carbon
    */
-
   GetScene()
   {
     return this._scene;
@@ -515,7 +509,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   SetScene(scene)
   {
     if (this._scene === scene)
@@ -540,7 +533,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   ReleaseResources(s)
   {
     if (s === TriStorageFlags.TRISTORAGE_ALL)
@@ -558,7 +550,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {boolean} True.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     return true;
@@ -605,7 +596,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   _SetupUpscaling(displaySize)
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -651,7 +641,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {TextureSize2D} The size the scene renders at.
    * @carbon
    */
-
   _GetRenderSize(displaySize)
   {
     if (this._upscalingContext)
@@ -844,7 +833,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {boolean} Whether the render-job step may execute this frame.
    * @carbon
    */
-
   Validate(destinationDimensions = [], _outputs = [], realTime = 0, simTime = 0)
   {
     if (!destinationDimensions.length) return false;
@@ -940,7 +928,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {boolean} Whether anything was submitted.
    * @carbon
    */
-
   Execute(destinations = null, _outputs = null, realTime = 0, simTime = 0, rootTimer, renderContext = null)
   {
     if (this._destroyed || !renderContext || !this.scene || !(this.camera || (this.view && this.projection))) return false;
@@ -1593,7 +1580,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   _PropagateSettings()
   {
     const postprocess = this.scene.postprocess;
@@ -1693,7 +1679,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {GpuResourceHandle} The SSAO texture.
    * @carbon
    */
-
   _RenderSSAO(depthMap, normalMap, renderContext)
   {
     let ssao = new GpuResourceHandle();
@@ -1725,7 +1710,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {GpuResourceHandle|null} The map, or null.
    * @carbon
    */
-
   _GetNormalMapIfNeeded(size)
   {
     const wanted = (this.aoQuality !== AmbientOcclusionQuality.Disabled || this.shadowQuality === ShadowQuality.SHADOW_RAYTRACED)
@@ -1747,7 +1731,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {GpuResourceHandle|null} The map, or null.
    * @carbon
    */
-
   _GetVelocityMapIfNeeded(size)
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -1771,7 +1754,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {GpuResourceHandle|null} The map, or null.
    * @carbon
    */
-
   _GetCustomStencilMapIfNeeded(size)
   {
     if (this.customStencilFormat === PixelFormat.PIXEL_FORMAT_UNKNOWN) return null;
@@ -1792,7 +1774,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {GpuResourceHandle|null} The copy, or null.
    * @carbon
    */
-
   _GetOpaqueColorMapIfNeeded(size)
   {
     const needsOpaqueBackBuffer = this._upscalingContext !== null || this.antiAliasingQuality >= AntiAliasingQuality.Medium || this.forceOpaqueBuffer;
@@ -1810,7 +1791,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {GpuResourceHandle|null} The map, or null.
    * @carbon
    */
-
   _GetDistortionMapIfNeeded(size)
   {
     if (!this.enableDistortion) return null;
@@ -2158,7 +2138,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   UpdateGpuParticleSystem(renderContext)
   {
     const ps = this.scene.GetGpuParticleSystem();
@@ -2181,7 +2160,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @returns {void}
    * @carbon
    */
-
   _SetCameraToRenderer(renderContext)
   {
     // Carbon (cpp:384-391): the camera's TriProjection and TriView when there

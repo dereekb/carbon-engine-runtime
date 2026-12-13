@@ -417,17 +417,14 @@ export class EveSpaceScene extends ITr2Scene
   envMapResPath = "";
 
   /** m_fogColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   fogColor = vec4.fromValues(0.25, 0.25, 0.25, 1);
 
   /** m_sunData.DirWorld (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   sunDirection = vec3.fromValues(0, -1, 0);
 
   /** m_ambientColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   ambientColor = vec4.fromValues(0.25, 0.25, 0.25, 1);
 
@@ -518,22 +515,18 @@ export class EveSpaceScene extends ITr2Scene
   postProcessDebug = null;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** m_defaultDiffuseRoughness (float) [READWRITE, PERSIST] */
-
   @type.float32
   defaultDiffuseRoughness = 1;
 
   /** m_fogStart (float) [READWRITE, PERSIST] */
-
   @type.float32
   fogStart = 0;
 
   /** m_fogEnd (float) [READWRITE, PERSIST] */
-
   @type.float32
   fogEnd = 0;
 
@@ -548,32 +541,26 @@ export class EveSpaceScene extends ITr2Scene
   distanceFields = new BlueList();
 
   /** m_backgroundEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   backgroundEffect = null;
 
   /** m_backgroundReflectionIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   backgroundReflectionIntensity = 1;
 
   /** m_nebulaIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   nebulaIntensity = 1;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_backgroundRenderingEnabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   backgroundRenderingEnabled = false;
 
   /** m_update (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   update = true;
 
@@ -582,17 +569,14 @@ export class EveSpaceScene extends ITr2Scene
   impostorManager = null;
 
   /** m_lensflares (PEveLensflareVector) [READ, PERSIST] */
-
   @type.list("EveLensflare")
   lensflares = new BlueList();
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
-
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList();
 
   /** m_fogMax (float) [READWRITE, PERSIST] */
-
   @type.float32
   fogMax = 0;
 
@@ -619,22 +603,18 @@ export class EveSpaceScene extends ITr2Scene
   instancedMeshManager = new EveInstancedMeshManager();
 
   /** m_objects (PIEveSpaceObject2Vector) [READ, PERSIST] */
-
   @type.list("IEveSpaceObject2")
   objects = new BlueList();
 
   /** m_uiObjects (PIEveSpaceObject2Vector) [READ, PERSIST] */
-
   @type.list("IEveSpaceObject2")
   uiObjects = new BlueList();
 
   /** m_backgroundObjects (PIEveSpaceObject2Vector) [READ, PERSIST] */
-
   @type.list("IEveSpaceObject2")
   backgroundObjects = new BlueList();
 
   /** m_planets (PEvePlanetVector) [READ, PERSIST] */
-
   @type.list("EvePlanet")
   planets = new BlueList();
 
@@ -655,7 +635,6 @@ export class EveSpaceScene extends ITr2Scene
   reflectionBackLightingContrast = 8;
 
   /** m_reflectionProbe (Tr2ReflectionProbePtr) [READWRITE, NOTIFY] */
-
   @type.object.ref("Tr2ReflectionProbe")
   reflectionProbe = null;
 
@@ -664,17 +643,14 @@ export class EveSpaceScene extends ITr2Scene
   volumetricsRenderer = new Tr2VolumetricsRenderer();
 
   /** m_starfield (EveStarfieldPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveStarfield")
   starfield = null;
 
   /** m_planetScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   planetScale = EvePlanet.scale;
 
   /** m_planetCameraScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   planetCameraScale = EvePlanet.scale;
 
@@ -683,23 +659,19 @@ export class EveSpaceScene extends ITr2Scene
   subSurfaceScattering = null;
 
   /** m_shadowQuality (ShadowQuality - enum ShadowQuality) [READWRITE, NOTIFY] */
-
   @type.int32
   @type.enum("trinity.ShadowQuality")
   shadowQualitySetting = 3;
 
   /** m_sunColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   sunDiffuseColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_sunColorWithDynamicLights (Color) [READWRITE, PERSIST] */
-
   @type.color
   sunDiffuseColorWithDynamicLights = vec4.fromValues(1, 1, 1, 1);
 
   /** m_envMapRotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   envMapRotation = quat.create();
 
@@ -708,22 +680,18 @@ export class EveSpaceScene extends ITr2Scene
   ballpark = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_sunBall (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   sunBall = null;
 
   /** m_sceneDefaultPostProcess (Tr2PostProcess2Ptr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2PostProcess2")
   postprocess = null;
 
   /** m_virtualCameraSystem (EveVirtualCameraSystemPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveVirtualCameraSystem")
   virtualCameraSystem = null;
 
@@ -736,7 +704,6 @@ export class EveSpaceScene extends ITr2Scene
   perFrameDebug = 0;
 
   /** m_cascadedShadowMap (Tr2ShadowMapPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2ShadowMap")
   cascadedShadowMap = null;
 
@@ -805,7 +772,6 @@ export class EveSpaceScene extends ITr2Scene
   updateTime = 0;
 
   /** m_useSunColorWithDynamicLights (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useSunDiffuseColorWithDynamicLights = false;
 
@@ -851,7 +817,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {object|null} The Tr2GpuParticleSystem, or null.
    * @carbon
    */
-
   GetGpuParticleSystem()
   {
     return this.updateContext.GetGpuParticleSystem();
@@ -866,7 +831,6 @@ export class EveSpaceScene extends ITr2Scene
    * @param {object|null} ps The Tr2GpuParticleSystem, or null.
    * @carbon
    */
-
   SetGpuParticleSystem(ps)
   {
     this.updateContext.SetGpuParticleSystem(ps);
@@ -992,7 +956,6 @@ export class EveSpaceScene extends ITr2Scene
    * @param {Number} simTime
    * @carbon
    */
-
   Update(realTime, simTime)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::Update");
@@ -1226,7 +1189,6 @@ export class EveSpaceScene extends ITr2Scene
    * @param {number} s TriStorageFlags.
    * @carbon
    */
-
   ReleaseResources(s)
   {
     if (this._staticEnvMapHandle)
@@ -1255,7 +1217,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {boolean} False when either cannot be created.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -1283,7 +1244,6 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   ClearVariableStore()
   {
     this._envMap1Handle.Clear();
@@ -1343,7 +1303,6 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @carbon
    */
-
   PerformPicking(listener, immediate, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT,
     renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
@@ -1642,7 +1601,6 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   SetupTransformsForPicking(fx, fy, projection, view, viewport, renderContext)
   {
     Tr2Renderer.SetViewTransform(view.GetTransform(mat4.create()));
@@ -1671,7 +1629,6 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   GetPickingObjectsToRender(renderContext)
   {
     const visible = [];
@@ -1859,7 +1816,6 @@ export class EveSpaceScene extends ITr2Scene
    *   enablePostProcessDebugging setting is off.
    * @carbon
    */
-
   UpdatePostProcessAttributes()
   {
     if (!this.display)
@@ -1944,7 +1900,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   GetPostProcess()
   {
     if (!this.display)
@@ -2179,7 +2134,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   RunLensflareOcclusionQueries(_depthMap, renderContext)
   {
     for (const lensflare of this.lensflares) lensflare.RunOcclusionQueries(renderContext, this.updateContext);
@@ -2192,7 +2146,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   Render(_renderContext)
   {
   }
@@ -2203,7 +2156,6 @@ export class EveSpaceScene extends ITr2Scene
    * @notImplemented
    * @carbon
    */
-
   RenderDebugInfo(_renderContext)
   {
     if (!this.debugRenderer) return;
@@ -2216,7 +2168,6 @@ export class EveSpaceScene extends ITr2Scene
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(property)
   {
     if (IsMatch(property, "reflectionProbe") || IsMatch(property, "envMapResPath"))
@@ -2402,7 +2353,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     this._staticEnvMapTextureRes = this.envMapResPath
@@ -2475,7 +2425,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   UpdateVariableStore()
   {
     // Ours: every ship samples these through the global store, and nothing
@@ -2566,7 +2515,6 @@ export class EveSpaceScene extends ITr2Scene
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
    */
-
   Jitter(renderContext)
   {
     mat4.copy(this.projection, Tr2Renderer.GetProjectionTransform());
@@ -2607,7 +2555,6 @@ export class EveSpaceScene extends ITr2Scene
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
    */
-
   EndRender(renderContext)
   {
     if (!this.display) return;
@@ -2786,7 +2733,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {boolean} Whether any background distortion batches were drawn.
    * @carbon
    */
-
   RenderBackgroundPass(depthMap, distortionMap, velocityMap, renderContext, renderer)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderBackgroundPass");
@@ -2888,7 +2834,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   UpdateImpostors(renderContext)
   {
     const manager = this.impostorManager;
@@ -2999,7 +2944,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   HasReflectionProbe()
   {
     return !!this.reflectionProbe && this.reflectionProbe.IsValid();
@@ -3062,7 +3006,6 @@ export class EveSpaceScene extends ITr2Scene
    * @param {boolean} lensflares Whether the faces draw the scene's lens flares.
    * @returns {void}
    */
-
   RenderReflectionPass(gpuResourcePool, renderContext, renderer, lensflares)
   {
     if (!this.HasReflectionProbe() || !this.display) return;
@@ -3267,7 +3210,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {boolean} Whether any background distortion batches were drawn.
    * @carbon
    */
-
   RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, reason)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderBackgroundPassObjects");
@@ -3344,7 +3286,6 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted the output is caller-owned instead of returned by value.
    * @carbon
    */
-
   CreatePlanetViewMatrix(original, out)
   {
     mat4.copy(out, original);
@@ -3361,7 +3302,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   UpdatePlanets(updateContext)
   {
     if (!this.planets.length) return;
@@ -3387,7 +3327,6 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   GetAllBatchesFromRenderables(renderables, transparent, includeDistortions, batches, context, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     const pool = context.GetTriPoolAllocator();
@@ -3409,7 +3348,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PrepareTransparentBatch(transparent, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::PrepareTransparentBatch");
@@ -3429,7 +3367,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   FinalizeBatches(batches)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::FinalizeBatches");
@@ -3443,7 +3380,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   ClearBatches(batches)
   {
     for (const batch of batches.values()) batch.Clear();
@@ -3456,7 +3392,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   RenderOpaqueBatches(batches, context)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderOpaqueBatches");
@@ -3490,7 +3425,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   RenderTransparentBatches(batches, context)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderTransparentBatches");
@@ -3525,7 +3459,6 @@ export class EveSpaceScene extends ITr2Scene
    *   this pass's depth. Per-frame constants are refilled for both camera spaces.
    * @carbon
    */
-
   RenderPlanets(context)
   {
     const view = mat4.alloc();
@@ -3635,7 +3568,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   RenderDepthPass(depthMap, normalMap, customStencil, renderContext, techniqueName, batchMap)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderDepthPass");
@@ -3854,7 +3786,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {boolean} Whether any distortion batch was drawn.
    * @carbon
    */
-
   RenderDistortionBatches(batches, distortionMap, depthMap, renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderDistortionBatches");
@@ -3935,7 +3866,6 @@ export class EveSpaceScene extends ITr2Scene
    *   empty when absent.
    * @carbon
    */
-
   RenderShadows(depthMap, normalMap, gpuResourcePool, renderContext, renderer)
   {
     if (!this.display || !this._enableShadows) return EmptyShadowResources();
@@ -4000,7 +3930,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {object} ShadowResources, as RenderShadows.
    * @carbon
    */
-
   SetupCascadedShadows(renderReason, shadowMap, viewFrustum, depthMap, gpuResourcePool, renderContext, renderer)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::SetupCascadedShadows");
@@ -4189,7 +4118,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   RenderVolumetricShadowMap(renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderVolumetricShadowMap");
@@ -4231,7 +4159,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   RenderIntoCloudShadowMap(renderContext, cloudShadowInformation, shadowCasters)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderIntoCloudShadowMap");
@@ -4355,7 +4282,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {boolean} True, as Carbon's.
    * @carbon
    */
-
   PrepareShadowMapForLights(renderContext, shadowMap)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::PrepareShadowMapForLights");
@@ -4512,7 +4438,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   RenderShadowMapForLight(renderContext, shadowCasters, lightData, shadowMap)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderShadowMapForLight");
@@ -4568,7 +4493,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   FinishRenderingShadowMapForLights(renderContext)
   {
     const esm = renderContext.GetEffectStateManager();
@@ -4593,7 +4517,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {{projection: mat4, view: mat4}} out
    * @carbon
    */
-
   GetLightMatrices(lightData, out)
   {
     // we flip near and far plane for reverse z
@@ -4626,7 +4549,6 @@ export class EveSpaceScene extends ITr2Scene
    *   returned pool handles require explicit release by the caller.
    * @carbon
    */
-
   RenderVolumetrics(depthMap, gpuResourcePool, renderContext)
   {
     if (!this.componentRegistry || !this.volumetricsRenderer || !depthMap.IsValid())
@@ -4667,7 +4589,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   PopulateAndApplyPerFrameData(renderContext)
   {
     this.PopulatePerFramePSData(this._perFramePS, renderContext);
@@ -4692,7 +4613,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   ApplyPerFrameData(renderContext)
   {
     this._FillAndSetPerFrameConstants(this._perFrameVS, this._perFramePS, renderContext);
@@ -4745,7 +4665,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {Object} data
    * @carbon
    */
-
   PopulatePerFrameVSData(data, renderContext)
   {
     const out = data;
@@ -4835,7 +4754,6 @@ export class EveSpaceScene extends ITr2Scene
    * @param {Object} renderContext - the frame's Tr2RenderContext
    * @returns {void}
    */
-
   BeginRender(_enableDistortion, renderContext)
   {
     if (!this.display) return;
@@ -4874,7 +4792,6 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {Object} data
    * @carbon
    */
-
   PopulatePerFramePSData(data, renderContext)
   {
     return this.PopulatePerFramePSData__ShadowMap(data, this.cascadedShadowMap, renderContext);
@@ -5189,7 +5106,6 @@ export class EveSpaceScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   ClearComponentRegistry()
   {
     this.componentRegistry?.Clear();

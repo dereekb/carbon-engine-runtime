@@ -51,7 +51,6 @@ export class EvePickingContext extends IRoot
    * @implemented
    * @carbon
    */
-
   UpdateResult(x, y, object, extraData1, extraData2)
   {
     this.lastPickedX = Number(x) >>> 0;
@@ -68,7 +67,6 @@ export class EvePickingContext extends IRoot
    * @implemented
    * @carbon
    */
-
   GetObject()
   {
     return this.lastPickedObject;
@@ -80,7 +78,6 @@ export class EvePickingContext extends IRoot
    * @implemented
    * @carbon
    */
-
   GetExtraData1()
   {
     return this.lastPickedExtraData1;
@@ -92,7 +89,6 @@ export class EvePickingContext extends IRoot
    * @implemented
    * @carbon
    */
-
   GetExtraData2()
   {
     return this.lastPickedExtraData2;

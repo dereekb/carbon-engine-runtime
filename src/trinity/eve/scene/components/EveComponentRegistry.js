@@ -52,7 +52,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   Clear()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::Clear");
@@ -86,7 +85,6 @@ export class EveComponentRegistry extends IRoot
    * @param {string} componentName The component type's registered name.
    * @carbon
    */
-
   Clear__Component(componentName)
   {
     const collection = this.GetComponentCollection(componentName);
@@ -108,7 +106,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   ReRegister(entity)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::ReRegister");
@@ -124,7 +121,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   Register(entity)
   {
     if (entity.indexInRegistry !== -1)
@@ -145,7 +141,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   UnRegister(entity)
   {
     const index = entity.indexInRegistry;
@@ -173,7 +168,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   UnRegisterAllComponents(entity)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::UnRegisterAllComponents");
@@ -191,7 +185,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   GetComponentCollection(componentName)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::GetComponentCollection");
@@ -221,7 +214,6 @@ export class EveComponentRegistry extends IRoot
    *   has no C++ template specialization.
    * @carbon
    */
-
   RegisterComponent(componentName, entity)
   {
     if (componentName === EveComponentType.ReflectionRenderable)
@@ -286,7 +278,6 @@ export class EveComponentRegistry extends IRoot
    *   has no C++ template specialization.
    * @carbon
    */
-
   UnRegisterComponent(componentName, entity)
   {
     const collection = this.GetComponentCollection(componentName);
@@ -301,7 +292,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   AddCollection(componentName)
   {
     if (this._componentCollections.length >= 32)
@@ -321,7 +311,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   AddToCollection(collection, entity)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::AddToCollection");
@@ -349,7 +338,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   RemoveFromCollection(collection, entity)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveComponentRegistry::RemoveFromCollection");
@@ -383,7 +371,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   GetComponents(componentName)
   {
     return this.GetComponentCollection(componentName)?.collection ?? [];
@@ -396,7 +383,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   ComponentCount(componentName)
   {
     return this.GetComponentCollection(componentName)?.Size() ?? 0;
@@ -412,7 +398,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   ProcessComponents(componentName, processor)
   {
     const collection = this.GetComponentCollection(componentName);
@@ -430,7 +415,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   ProcessComponentsUntil(componentName, processor)
   {
     const collection = this.GetComponentCollection(componentName);
@@ -448,7 +432,6 @@ export class EveComponentRegistry extends IRoot
    * @implemented
    * @carbon
    */
-
   RemoveCollectionFromEntityState(collection, entity)
   {
     entity.RemoveComponentState(collection.GetBit());
