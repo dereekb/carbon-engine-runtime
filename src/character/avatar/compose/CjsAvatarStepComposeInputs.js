@@ -47,6 +47,9 @@ import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
 export class CjsAvatarStepComposeInputs extends TriRenderStep
 {
 
+    /** Per-call scratch: a layer's cutout and bounds, each copied by the effect parameter it is set on. */
+    static scratch = { vec4_0: vec4.create() };
+
     /** @type {CjsAvatarDataOutput|null} The output the job composes. */
     output = null;
 
@@ -113,6 +116,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      */
     _PrepareLayer(entry)
     {
+        const scratch = CjsAvatarStepComposeInputs.scratch, vec4_0 = scratch.vec4_0;
         const { operation, effect, inputs, viewport } = entry;
         const region = CjsAvatarStepComposeInputs.getTexture(entry, inputs.find(input => input.role === operation.regionRole));
         const [ width, height ] = this.output.size;
@@ -124,12 +128,12 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         for (const entryRow of operation.cutouts)
         {
             const texture = this._GetBound(entry, entryRow.value);
-            effect.SetParameter__Vector4(entryRow.name, vec4.fromValues(texture.cutoutX, texture.cutoutY, texture.cutoutWidth, texture.cutoutHeight));
+            effect.SetParameter__Vector4(entryRow.name, vec4.set(vec4_0, texture.cutoutX, texture.cutoutY, texture.cutoutWidth, texture.cutoutHeight));
         }
         for (const entryRow of operation.bounds)
         {
             const texture = this._GetBound(entry, entryRow.value);
-            effect.SetParameter__Vector4(entryRow.name, vec4.fromValues(texture.cutoutX, texture.cutoutY, texture.cutoutX + texture.cutoutWidth, texture.cutoutY + texture.cutoutHeight));
+            effect.SetParameter__Vector4(entryRow.name, vec4.set(vec4_0, texture.cutoutX, texture.cutoutY, texture.cutoutX + texture.cutoutWidth, texture.cutoutY + texture.cutoutHeight));
         }
         for (const entryRow of operation.encodings)
         {

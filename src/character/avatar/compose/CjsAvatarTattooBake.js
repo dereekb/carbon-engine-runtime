@@ -1,6 +1,5 @@
 import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
-import { vec4 } from "#math/vec4";
 import { TriBatchType } from "#consts/graphics";
 import { TriRenderBatchMap } from "../../../trinity/core/batch/TriRenderBatchMap.js";
 import { TriRenderStep } from "../../../trinity/renderJob/step/TriRenderStep.js";
@@ -57,7 +56,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
     meshNames = [];
 
     /** The identity skinning palette the bake draws with, grown to the largest joint index drawn. */
-    _identityPalette = new Float32Array(0);
+    _identityPalette = new Float32Array(0); // alloc: this bake's own palette, grown by its draw
 
     /**
      * A bake of one projected layer on a doll: its model, the meshes named, and the layer's bake effect
@@ -90,7 +89,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
         {
             const value = bake.parameters[name];
             if (typeof value === "number") effect.SetParameter(name, value);
-            else effect.SetParameter__Vector4(name, vec4.fromValues(value[0], value[1], value[2], value[3]));
+            else effect.SetParameter__Vector4(name, value);
         }
         for (const name of Object.keys(bake.textures)) effect.SetResourceTexture2D(name, bake.textures[name]);
         this.effectOverride = effect;
@@ -198,7 +197,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
         }
         if (this._identityPalette.length < count * 12)
         {
-            this._identityPalette = new Float32Array(count * 12);
+            this._identityPalette = new Float32Array(count * 12); // alloc: grown once to the largest joint drawn, then kept
             for (let i = 0; i < this._identityPalette.length; i += 12) this._identityPalette[i] = this._identityPalette[i + 5] = this._identityPalette[i + 10] = 1;
         }
         return this._identityPalette;

@@ -58,7 +58,7 @@ export class CjsAvatarCompositor
     static className = "CjsAvatarCompositor";
 
     /** Scratch for `setValues`: the gloss it writes, which the parameter copies (`Tr2Vector4Parameter.SetValue`). */
-    static scratch = { gloss: vec4.create() };
+    static scratch = { vec4_0: vec4.create() };
 
     /**
      * Composes a doll's outputs from the layers handed, each output something samples (`sampled`, and each output a
@@ -420,9 +420,9 @@ export class CjsAvatarCompositor
         for (let i = 0; i < operation.colours.length; i++) if (layer.colours[i] !== null) effect.SetParameter__Vector4(operation.colours[i], layer.colours[i]);
         if (operation.gloss !== "")
         {
-            const gloss = vec4.set(CjsAvatarCompositor.scratch.gloss, 0, 0, 0, 0);
-            for (let i = 0; i < 3; i++) if (layer.colours[i] !== null) gloss[i] = layer.colours[i][3];
-            effect.SetParameter__Vector4(operation.gloss, gloss);
+            const vec4_0 = vec4.set(CjsAvatarCompositor.scratch.vec4_0, 0, 0, 0, 0);
+            for (let i = 0; i < 3; i++) if (layer.colours[i] !== null) vec4_0[i] = layer.colours[i][3];
+            effect.SetParameter__Vector4(operation.gloss, vec4_0);
         }
     }
 
@@ -536,7 +536,7 @@ export class CjsAvatarCompositor
         const viewport = new TriStepSetViewport();
         viewport.__init__(null);
         const clear = new TriStepClear();
-        clear.__init__(vec4.fromValues(clearColor[0], clearColor[1], clearColor[2], clearColor[3]));
+        clear.__init__(clearColor);
         job.steps.push(target, depth, viewport, clear);
     }
 
