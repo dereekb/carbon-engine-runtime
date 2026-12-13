@@ -183,19 +183,19 @@ export const RawDataEncoders = Object.freeze({
 export class RawData extends CjsConstantPayload
 {
   /** Resolved layout: { fields: { name -> { offset, size, elements, encoding } }, stride }. */
-  #layout = null;
+  _layout = null;
 
   /** Float32 view of this struct's slot (offsets are relative to its start). */
-  #floats = null;
+  _floats = null;
 
   /** Uint32 view over the SAME bytes, for UINT lanes. */
-  #uints = null;
+  _uints = null;
 
   /** Whether the payload has changed since an uploader last matched it. */
-  #dirty = true;
+  _dirty = true;
 
   /** Catalogued struct name, when this record was built from one. */
-  #struct = null;
+  _struct = null;
 
   /**
    * @param {object} layout - resolved layout for one struct
@@ -206,22 +206,22 @@ export class RawData extends CjsConstantPayload
   constructor(layout, floats, uints, struct = null)
   {
     super();
-    this.#layout = layout;
-    this.#floats = floats;
-    this.#uints = uints;
-    this.#struct = struct;
+    this._layout = layout;
+    this._floats = floats;
+    this._uints = uints;
+    this._struct = struct;
   }
 
   /** The catalogued struct name, or null for an ad-hoc record. */
   GetStruct()
   {
-    return this.#struct;
+    return this._struct;
   }
 
   /** Whether a field exists in the layout. */
   Has(name)
   {
-    return Object.prototype.hasOwnProperty.call(this.#layout.fields, name);
+    return Object.prototype.hasOwnProperty.call(this._layout.fields, name);
   }
 
   /**
@@ -230,9 +230,9 @@ export class RawData extends CjsConstantPayload
    * elements to 1, so every verb writes exactly one slot and the unwritten
    * tail keeps its arena bytes (Carbon's visible-turrets-only fill).
    */
-  #Field(name, element)
+  _Field(name, element)
   {
-    const field = this.#layout.fields[name];
+    const field = this._layout.fields[name];
 
     if (!field)
     {
@@ -264,8 +264,8 @@ export class RawData extends CjsConstantPayload
    */
   Set(name, value, element)
   {
-    this.#NotMatrix(name, "Set");
-    this.#Write(this.#Field(name, element), name, value);
+    this._NotMatrix(name, "Set");
+    this._Write(this._Field(name, element), name, value);
   }
 
   /**
@@ -275,12 +275,12 @@ export class RawData extends CjsConstantPayload
    */
   Copy(name, out, element)
   {
-    const field = this.#Field(name, element);
+    const field = this._Field(name, element);
     const total = field.size * field.elements;
 
     for (let index = 0; index < total; index++)
     {
-      out[index] = this.#floats[field.offset + index];
+      out[index] = this._floats[field.offset + index];
     }
 
     return out;
@@ -299,15 +299,15 @@ export class RawData extends CjsConstantPayload
    */
   SetAndTranspose(name, value)
   {
-    this.#AssertMatrix(name);
-    this.#Write(this.#Field(name, undefined), name, value);
+    this._AssertMatrix(name);
+    this._Write(this._Field(name, undefined), name, value);
   }
 
   /** SetAndTranspose for one element of an array field, e.g. customMaskMatrix. */
   SetAndTransposeIndex(name, index, value)
   {
-    this.#AssertMatrix(name);
-    this.#Write(this.#Field(name, index), name, value);
+    this._AssertMatrix(name);
+    this._Write(this._Field(name, index), name, value);
   }
 
   /**
@@ -319,38 +319,38 @@ export class RawData extends CjsConstantPayload
    */
   SetWithoutTransposing(name, value)
   {
-    this.#AssertMatrix(name);
-    this.#CopyMatrix(this.#Field(name, undefined), name, value);
+    this._AssertMatrix(name);
+    this._CopyMatrix(this._Field(name, undefined), name, value);
   }
 
   /** Copy one prepared matrix array element without transposing adjacent slots. */
   SetWithoutTransposingIndex(name, index, value)
   {
-    this.#AssertMatrix(name);
-    this.#CopyMatrix(this.#Field(name, index), name, value);
+    this._AssertMatrix(name);
+    this._CopyMatrix(this._Field(name, index), name, value);
   }
 
   /** Copy exactly the field's lanes; typed-array set also handles overlapping views. */
-  #CopyMatrix(field, name, value)
+  _CopyMatrix(field, name, value)
   {
     const count = field.size * field.elements;
     if (!value || value.length !== count)
     {
       throw new Error(`RawData: field "${name}" requires exactly ${count} matrix lanes`);
     }
-    this.#floats.set(value, field.offset);
-    this.#dirty = true;
+    this._floats.set(value, field.offset);
+    this._dirty = true;
   }
 
   /** Write one element of an array field. Non-matrix fields only. */
   SetIndex(name, index, value)
   {
-    this.#NotMatrix(name, "SetIndex");
-    this.#Write(this.#Field(name, index), name, value);
+    this._NotMatrix(name, "SetIndex");
+    this._Write(this._Field(name, index), name, value);
   }
 
   /** Encodes one value into a resolved field. */
-  #Write(field, name, value)
+  _Write(field, name, value)
   {
     const encoder = RawDataEncoders[field.encoding];
 
@@ -359,7 +359,7 @@ export class RawData extends CjsConstantPayload
       throw new Error(`RawData: no encoder for encoding "${field.encoding}" (field "${name}")`);
     }
 
-    encoder(this.#floats, this.#uints, field, this.#Normalize(field, name, value));
+    encoder(this._floats, this._uints, field, this._Normalize(field, name, value));
 
     // DELIBERATE DEVIATION: a write marks the record dirty, where Carbon relies
     // on the owner calling InvalidateBufferData once per frame.
@@ -381,7 +381,7 @@ export class RawData extends CjsConstantPayload
     // already going to be correct. So the flag is set where the change actually
     // happens, and Invalidate remains for a caller that changed something
     // without writing through this object.
-    this.#dirty = true;
+    this._dirty = true;
   }
 
   /**
@@ -390,7 +390,7 @@ export class RawData extends CjsConstantPayload
    * int - is unambiguous, so accept the scalar and wrap it; anything wider
    * must be indexable, and says so rather than silently filling with NaN.
    */
-  #Normalize(field, name, value)
+  _Normalize(field, name, value)
   {
     if (typeof value === "number")
     {
@@ -423,7 +423,7 @@ export class RawData extends CjsConstantPayload
    */
   Get(name)
   {
-    return this.#View(this.#Field(name, undefined));
+    return this._View(this._Field(name, undefined));
   }
 
   /**
@@ -435,7 +435,7 @@ export class RawData extends CjsConstantPayload
    */
   GetIndex(name, index)
   {
-    return this.#View(this.#Field(name, index));
+    return this._View(this._Field(name, index));
   }
 
   /** Copy one element of an array field out into a caller-owned buffer. */
@@ -451,8 +451,8 @@ export class RawData extends CjsConstantPayload
    */
   Zero()
   {
-    this.#floats.fill(0);
-    this.#dirty = true;
+    this._floats.fill(0);
+    this._dirty = true;
 
     return this;
   }
@@ -478,33 +478,33 @@ export class RawData extends CjsConstantPayload
     // EveSpaceObjectPSData are both 116 floats and share nothing else. The
     // struct name is the test; an unnamed ad-hoc record needs the same layout
     // object.
-    const sameStruct = this.#struct !== null && other.GetStruct() === this.#struct;
+    const sameStruct = this._struct !== null && other.GetStruct() === this._struct;
 
-    if (!source || (!sameStruct && source !== this.#layout))
+    if (!source || (!sameStruct && source !== this._layout))
     {
       throw new Error(
-        `RawData: CopyFrom requires a record of the same struct (this "${this.#struct}", other "${other.GetStruct() ?? "unknown"}")`
+        `RawData: CopyFrom requires a record of the same struct (this "${this._struct}", other "${other.GetStruct() ?? "unknown"}")`
       );
     }
 
-    this.#floats.set(other.GetData());
-    this.#dirty = true;
+    this._floats.set(other.GetData());
+    this._dirty = true;
 
     return this;
   }
 
   /** A Float32 view over one field's lanes, sharing the record's bytes. */
-  #View(field)
+  _View(field)
   {
     const total = field.size * field.elements;
 
-    return this.#floats.subarray(field.offset, field.offset + total);
+    return this._floats.subarray(field.offset, field.offset + total);
   }
 
   /** Asserts a field IS a matrix. */
-  #AssertMatrix(name)
+  _AssertMatrix(name)
   {
-    const field = this.#Field(name, undefined);
+    const field = this._Field(name, undefined);
 
     if (field.encoding !== RawDataType.MATRIX)
     {
@@ -515,9 +515,9 @@ export class RawData extends CjsConstantPayload
   }
 
   /** Asserts a field written through Set or SetIndex is NOT a matrix, so the writer chooses the orientation. */
-  #NotMatrix(name, verb)
+  _NotMatrix(name, verb)
   {
-    const field = this.#Field(name, undefined);
+    const field = this._Field(name, undefined);
 
     if (field.encoding === RawDataType.MATRIX)
     {
@@ -542,7 +542,7 @@ export class RawData extends CjsConstantPayload
    */
   Invalidate()
   {
-    this.#dirty = true;
+    this._dirty = true;
 
     return this;
   }
@@ -550,13 +550,13 @@ export class RawData extends CjsConstantPayload
   /** Whether the payload has changed since ClearDirty. */
   IsDirty()
   {
-    return this.#dirty;
+    return this._dirty;
   }
 
   /** Called by an uploader once the GPU buffer matches this payload. */
   ClearDirty()
   {
-    this.#dirty = false;
+    this._dirty = false;
 
     return this;
   }
@@ -602,13 +602,13 @@ export class RawData extends CjsConstantPayload
   /** The packed Float32 slice - what the engine uploader memcpys/binds. */
   GetData()
   {
-    return this.#floats;
+    return this._floats;
   }
 
   /** The resolved layout (offsets/sizes/encodings) - the engine's bind map. */
   GetLayout()
   {
-    return this.#layout;
+    return this._layout;
   }
 }
 
