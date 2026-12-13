@@ -34,22 +34,18 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
   _timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
 
   /** m_minRotation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   minRotation = vec3.create();
 
   /** m_maxRotation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   maxRotation = vec3.create();
 
   /** m_consistentRandom (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   consistentRandom = false;
 
   /** m_overrideRotation (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   overrideRotation = false;
 
@@ -60,7 +56,6 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this._timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
@@ -75,7 +70,6 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    * @adapted
    * @carbon
    */
-
   ProcessSpawnModifier(placement, _numPlacements)
   {
     const seed = CjsDistributionRandom.getDistributionSeed(placement.uniqueID, this._timeSeed, this.consistentRandom);

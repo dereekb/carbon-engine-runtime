@@ -24,17 +24,14 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
   _localTimer = 0;
 
   /** m_completeness (float) [READWRITE, PERSIST] */
-
   @type.float32
   completeness = 1;
 
   /** m_additionalTriggersPerBurst (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   additionalTriggersPerBurst = 0;
 
   /** m_delayBeforeInitialBurst (float) [READWRITE, PERSIST] */
-
   @type.float32
   delayBeforeInitialBurst = 0;
 
@@ -45,7 +42,6 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * @implemented
    * @carbon
    */
-
   Reset(_placements)
   {
     this.Restart();
@@ -58,7 +54,6 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * @implemented
    * @carbon
    */
-
   Restart()
   {
     this._localTimer = 0;
@@ -72,7 +67,6 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params, owner)
   {
     if (this._localTimer === -1)

@@ -29,7 +29,6 @@ export class EveDistributionModifierProcessLifetime extends IEveDistributionModi
   killEvent = 1;
 
   /** m_lifetimeDuration (float) [READWRITE, PERSIST] */
-
   @type.float32
   lifetimeDuration = -1;
 
@@ -52,7 +51,6 @@ export class EveDistributionModifierProcessLifetime extends IEveDistributionModi
    * @implemented
    * @carbon
    */
-
   ProcessDistributionModifier(placement, _deltaTime, _params)
   {
     return placement.lifeTime > this.lifetimeDuration && this.lifetimeDuration > 0

@@ -34,27 +34,22 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
   _timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
 
   /** m_minScale (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   minScale = vec3.fromValues(1, 1, 1);
 
   /** m_maxScale (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   maxScale = vec3.fromValues(1, 1, 1);
 
   /** m_consistentRandom (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   consistentRandom = false;
 
   /** m_uniformScale (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   uniformScale = false;
 
   /** m_overrideScale (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   overrideScale = false;
 
@@ -65,7 +60,6 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this._timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
@@ -80,7 +74,6 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    * @adapted
    * @carbon
    */
-
   ProcessSpawnModifier(placement, _numPlacements)
   {
     const seed = CjsDistributionRandom.getDistributionSeed(placement.uniqueID, this._timeSeed, this.consistentRandom);

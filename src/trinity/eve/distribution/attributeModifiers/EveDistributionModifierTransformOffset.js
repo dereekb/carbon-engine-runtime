@@ -26,32 +26,26 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
 {
 
   /** m_rotationCurve (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_scale (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_scaleCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   scaleCurve = null;
 
   /** m_translationCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
@@ -62,7 +56,6 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
    * @implemented
    * @carbon
    */
-
   AffectsTransform()
   {
     return true;
@@ -75,7 +68,6 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
    * @returns {number} Always DO_NOTHING; this modifier never ends an entity's life.
    * @carbon
    */
-
   ProcessDistributionModifier(placement, _deltaTime, _params)
   {
     // Carbon (row-vector): initialRotation * additionalRotation - initial first.

@@ -23,17 +23,14 @@ export class EveDistributionModifierScaleBySpaceObjectParent extends IEveDistrib
 {
 
   /** m_scaleFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   scaleFactor = 1;
 
   /** m_authoredForBoundingRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   authoredForBoundingRadius = 1000;
 
   /** m_scaleCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   scaleCurve = null;
 
@@ -43,7 +40,6 @@ export class EveDistributionModifierScaleBySpaceObjectParent extends IEveDistrib
    * @implemented
    * @carbon
    */
-
   AffectsTransform()
   {
     return this.scaleFactor !== 0;
@@ -56,7 +52,6 @@ export class EveDistributionModifierScaleBySpaceObjectParent extends IEveDistrib
    * @returns {number} Always DO_NOTHING; this modifier never ends an entity's life.
    * @carbon
    */
-
   ProcessDistributionModifier(placement, _deltaTime, params)
   {
     if (!params.spaceObjectParent)

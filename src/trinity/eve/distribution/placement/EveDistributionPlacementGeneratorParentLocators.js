@@ -56,7 +56,6 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
    * @carbon
    */
-
   GetInitialPlacements(placements, trackingID)
   {
     this._requestRegeneration = false;
@@ -88,7 +87,6 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * @implemented
    * @carbon
    */
-
   IsRequestingRegeneration()
   {
     return this._requestRegeneration;
@@ -102,7 +100,6 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(_updateContext, params, _owner)
   {
     const parent = params.spaceObjectParent;
@@ -134,7 +131,6 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "locatorSetName")) this._regenerated = false;
@@ -149,7 +145,6 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    *   structure-list notifier ownership.
    * @carbon
    */
-
   OnStructureListModified(_event, _item, _index, _list)
   {
     this._regenerated = false;

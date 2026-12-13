@@ -41,12 +41,10 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
   _travelDurationToNextPoint = 1;
 
   /** m_minTimeBetweenTriggers (float) [READWRITE, PERSIST] */
-
   @type.float32
   minBaseTimeBetweenTriggers = 1;
 
   /** m_maxTimeBetweenTriggers (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxBaseTimeBetweenTriggers = 1;
 
@@ -59,12 +57,10 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
   destinationsReached = 0;
 
   /** m_totalDestinations (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   totalDestinations = 5;
 
   /** m_distanceToTravelTimeMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   distanceToTravelTimeMultiplier = 0;
 
@@ -75,7 +71,6 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * @adapted
    * @carbon
    */
-
   Reset(placements)
   {
     if (placements.length === 0)
@@ -98,7 +93,6 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * @implemented
    * @carbon
    */
-
   Restart()
   {
     this.destinationsReached = -1;
@@ -115,7 +109,6 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params, owner)
   {
     if (this.destinationsReached >= this.totalDestinations && this.totalDestinations !== -1)

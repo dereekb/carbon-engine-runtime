@@ -36,27 +36,22 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
   _currentCascadingOffset = 0;
 
   /** m_minOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   minOffset = 0;
 
   /** m_maxOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxOffset = 0;
 
   /** m_consistentRandom (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   consistentRandom = false;
 
   /** m_cascadingLifetimeOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   cascadingLifetimeOffset = 0;
 
   /** m_normalizeOffsets (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   normalizeOffsets = false;
 
@@ -67,7 +62,6 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this._timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
@@ -83,7 +77,6 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    * @adapted
    * @carbon
    */
-
   ProcessSpawnModifier(placement, numPlacements)
   {
     if (this.normalizeOffsets)

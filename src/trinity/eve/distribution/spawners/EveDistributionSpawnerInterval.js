@@ -30,27 +30,22 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
   _numTriggered = 0;
 
   /** m_delayBetweenRepeats (float) [READWRITE, PERSIST] */
-
   @type.float32
   delayBetweenRepeats = 1;
 
   /** m_numberOfTriggers (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   numberOfRepeats = 0;
 
   /** m_useRandomStartOffset (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useRandomStartOffset = true;
 
   /** m_maxRandomizedIntervalDelta (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxRandomizedIntervalDelta = 0;
 
   /** m_delayBeforeInitialSpawn (float) [READWRITE, PERSIST] */
-
   @type.float32
   delayBeforeInitialSpawn = 0;
 
@@ -60,7 +55,6 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * @implemented
    * @carbon
    */
-
   Reset(_placements)
   {
     this.Restart();
@@ -74,7 +68,6 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * @adapted
    * @carbon
    */
-
   Restart()
   {
     this._localTimer = this.useRandomStartOffset ? carbonRandom.triRand() * this.delayBetweenRepeats : 0;
@@ -90,7 +83,6 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params, owner)
   {
     if (this.numberOfRepeats !== 0 && this._numTriggered >= this.numberOfRepeats)

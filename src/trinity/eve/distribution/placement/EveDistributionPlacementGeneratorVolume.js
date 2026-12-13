@@ -108,7 +108,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
    * @carbon
    */
-
   GetInitialPlacements(placements, trackingID)
   {
     if (!this._volume)
@@ -145,7 +144,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @implemented
    * @carbon
    */
-
   GetVolume()
   {
     return this._volume;
@@ -158,7 +156,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @implemented
    * @carbon
    */
-
   SetVolume(volume)
   {
     this.RemoveVolumeCallbacks();
@@ -174,7 +171,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @implemented
    * @carbon
    */
-
   AddVolumeCallbacks()
   {
     this._subscribedVolume = this._volume;
@@ -192,7 +188,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @implemented
    * @carbon
    */
-
   RemoveVolumeCallbacks()
   {
     if (this._subscribedVolume && this._volumeCallbackID !== 0)
@@ -207,7 +202,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @implemented
    * @carbon
    */
-
   RequestRegeneration()
   {
     this._isRequestingRegeneration = true;
@@ -220,7 +214,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @implemented
    * @carbon
    */
-
   IsRequestingRegeneration()
   {
     return this._isRequestingRegeneration;
@@ -232,7 +225,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.AddVolumeCallbacks();
@@ -245,7 +237,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.RequestRegeneration();

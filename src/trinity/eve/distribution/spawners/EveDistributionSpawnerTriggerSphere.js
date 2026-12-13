@@ -35,32 +35,26 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
   _currentTrigger = 0;
 
   /** m_triggerChance (float) [READWRITE, PERSIST] */
-
   @type.float32
   triggerChance = 1;
 
   /** m_startSequenceAtFirstTrigger (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   startSequenceAtFirstTrigger = true;
 
   /** m_sphereOffset (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   sphereOffset = vec3.create();
 
   /** m_playDuration (float) [READWRITE, PERSIST] */
-
   @type.float32
   playDuration = 1;
 
   /** m_delayBeforeActivation (float) [READWRITE, PERSIST] */
-
   @type.float32
   delayBeforeActivation = 0;
 
   /** m_reverseSphereAnimation (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   reverseSphereAnimation = false;
 
@@ -72,7 +66,6 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * @adapted
    * @carbon
    */
-
   Reset(placements)
   {
     if (placements.length === 0)
@@ -104,7 +97,6 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * @implemented
    * @carbon
    */
-
   Restart()
   {
     this._currentTrigger = this.reverseSphereAnimation ? this._distSortedIndexes.length - 1 : 0;
@@ -119,7 +111,6 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params, owner)
   {
     if (this._distSortedIndexes.length === 0

@@ -17,7 +17,6 @@ export class IEveDistributionSpawner extends IRoot
    * @adapted
    * @carbon
    */
-
   Reset()
   {
   }
@@ -28,7 +27,6 @@ export class IEveDistributionSpawner extends IRoot
    * @adapted
    * @carbon
    */
-
   Restart()
   {
   }
@@ -39,7 +37,6 @@ export class IEveDistributionSpawner extends IRoot
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(_updateContext)
   {
   }
@@ -50,7 +47,6 @@ export class IEveDistributionSpawner extends IRoot
    * @adapted
    * @carbon
    */
-
   SetControllerVariable(_name, _value)
   {
   }

@@ -26,17 +26,14 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
 {
 
   /** m_variableName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   variableName = "";
 
   /** m_value (float) [READWRITE, PERSIST] */
-
   @type.float32
   value = 0;
 
   /** m_invertReceivedValue (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   invertTrigger = false;
 
@@ -45,12 +42,10 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
   isActive = false;
 
   /** m_distributionSpawners (PIEveDistributionSpawnerVector) [READ, PERSIST] */
-
   @type.list("IEveDistributionSpawner")
   spawners = new BlueList();
 
   /** m_restartOnReceivingValue (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   restartOnReceivingValue = false;
 
@@ -61,7 +56,6 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * @implemented
    * @carbon
    */
-
   Reset(_placements)
   {
     this.Restart();
@@ -73,7 +67,6 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * @implemented
    * @carbon
    */
-
   Restart()
   {
     for (const spawner of this.spawners)
@@ -89,7 +82,6 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(name)
   {
     if (IsMatch(name, "value"))
@@ -105,7 +97,6 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params, owner)
   {
     if (!this.isActive)
@@ -126,7 +117,6 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     if (this.variableName !== name)

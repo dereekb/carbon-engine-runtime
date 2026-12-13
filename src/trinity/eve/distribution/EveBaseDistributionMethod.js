@@ -62,17 +62,14 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   _resetTransformOnUpdate = false;
 
   /** m_distributionModifiers (PIEveDistributionModifierVector) [READ, PERSIST] */
-
   @type.list("IEveDistributionModifier")
   lifetimeModifiers = new BlueList();
 
   /** m_locationsCanReTrigger (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   locationsCanReTrigger = true;
 
   /** m_timeOutOnTriggering (float) [READWRITE, PERSIST] */
-
   @type.float32
   timeOutOnTriggering = 2;
 
@@ -85,12 +82,10 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   freePlacements = 0;
 
   /** m_playtimeMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   playtimeMultiplier = 1;
 
   /** m_placementGenerators (PIEveDistributionPlacementGeneratorsVector) [READ, PERSIST] */
-
   @type.list("IEveDistributionPlacementGenerators")
   placementGenerators = new BlueList();
 
@@ -99,12 +94,10 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   placementData = new BlueStructureList(PlacementDataWithIdentifier);
 
   /** m_distributionSpawnModifiers (PIEveDistributionSpawnModifierVector) [READ, PERSIST] */
-
   @type.list("IEveDistributionSpawnModifier")
   spawnModifiers = new BlueList();
 
   /** m_distributionSpawners (PIEveDistributionSpawnerVector) [READ, PERSIST] */
-
   @type.list("IEveDistributionSpawner")
   spawnTriggers = new BlueList();
 
@@ -147,7 +140,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @adapted
    * @carbon
    */
-
   RegeneratePlacementData()
   {
     this._initialPlacements.length = 0;
@@ -175,7 +167,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @implemented
    * @carbon
    */
-
   GetNumberOfPlacements()
   {
     return this.placementData.length;
@@ -188,7 +179,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @adapted
    * @carbon
    */
-
   GetPlacementData()
   {
     return this.placementData;
@@ -201,7 +191,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @adapted
    * @carbon
    */
-
   GetPlacementDataCenter()
   {
     return vec3.clone(this._placementDataCenter);
@@ -215,7 +204,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @implemented
    * @carbon
    */
-
   GetHasDynamicMovement()
   {
     return this._resetTransformOnUpdate;
@@ -227,7 +215,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.RestartDistribution();
@@ -242,7 +229,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @adapted
    * @carbon
    */
-
   OnListModified(_event, _key, _key2, _value, list)
   {
     if (list === this.placementGenerators || list === this.spawnTriggers)
@@ -286,7 +272,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @param {EveChildUpdateParams} params Supplies the bone array and the space-object parent read by the bone transform and the lifetime modifiers.
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     for (const generator of this.placementGenerators)
@@ -369,7 +354,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
   }
@@ -403,7 +387,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @returns {number} The index the placement ends up at, or -1 when nothing is free, the id is unknown, or the placement is still timing out.
    * @carbon
    */
-
   TriggerEntityByID(entityID)
   {
     if (this.freePlacements < 1 || this._initialPlacements.length === 0)
@@ -441,7 +424,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @implemented
    * @carbon
    */
-
   GetFreePlacementCount()
   {
     return this.freePlacements;
@@ -454,7 +436,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @adapted
    * @carbon
    */
-
   GetClosestFreePlacement(position)
   {
     if (this._initialPlacements.length === 0 || this.freePlacements < 1)
@@ -483,7 +464,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @adapted
    * @carbon
    */
-
   GetInitialPlacementData(uniqueID)
   {
     const index = this._GetInitialPlacementIndexByID(uniqueID);
@@ -499,7 +479,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     for (const spawner of this.spawnTriggers)
@@ -528,7 +507,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @carbon
    */
-
   _GetInitialPlacementIndexByID(entityID)
   {
     return this._uniqueIDIndices.get(entityID) ?? -1;
@@ -540,7 +518,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @carbon
    */
-
   _SwapInitialPlacements(indexA, indexB)
   {
     if (indexA === indexB)
@@ -564,7 +541,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @carbon
    */
-
   _GetPlacement(entityID)
   {
     if (this.freePlacements < 1 || this._initialPlacements.length === 0)
@@ -602,7 +578,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @carbon
    */
-
   _GetRandomPlacement()
   {
     if (this.freePlacements < 1 || this._initialPlacements.length === 0)
@@ -675,7 +650,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @returns {Float32Array} `out`.
    * @carbon
    */
-
   _GetInitialPlacementMatrixForPlacement(placement, out)
   {
     const originIndex = this._GetInitialPlacementIndexByID(placement.initialPlacementID);
@@ -701,7 +675,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @carbon
    */
-
   _HandleDistributionEntityLifetimeEvent(index, event)
   {
     if (event === DistributionEntityLifeTimeEvent.KILL_ENTITY)

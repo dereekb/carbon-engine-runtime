@@ -39,7 +39,6 @@ export class IEveDistributionPlacementGenerators extends IRoot
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(_updateContext)
   {
   }

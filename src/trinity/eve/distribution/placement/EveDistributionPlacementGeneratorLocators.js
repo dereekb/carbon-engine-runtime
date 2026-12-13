@@ -27,7 +27,6 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
   _requestRegeneration = false;
 
   /** m_locators (PLocatorStructureList) [READ, PERSIST] */
-
   @type.structList("Locator")
   locators = new BlueStructureList(Locator);
 
@@ -46,7 +45,6 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * @adapted
    * @carbon
    */
-
   OnStructureListModified(_event, _item, _index, _list)
   {
     this._requestRegeneration = true;
@@ -60,7 +58,6 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
    * @carbon
    */
-
   GetInitialPlacements(placements, trackingID)
   {
     for (const locator of this.locators)
@@ -86,7 +83,6 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * @implemented
    * @carbon
    */
-
   IsRequestingRegeneration()
   {
     return this._requestRegeneration;
@@ -98,7 +94,6 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(_updateContext, _params, _owner)
   {
   }

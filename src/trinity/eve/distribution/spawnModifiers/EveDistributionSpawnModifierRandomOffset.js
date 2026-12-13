@@ -33,22 +33,18 @@ export class EveDistributionSpawnModifierRandomOffset extends IEveDistributionSp
   _timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
 
   /** m_minOffset (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   minOffset = vec3.create();
 
   /** m_maxOffset (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   maxOffset = vec3.create();
 
   /** m_consistentRandom (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   consistentRandom = false;
 
   /** m_uniformOffset (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   uniformOffset = false;
 
@@ -59,7 +55,6 @@ export class EveDistributionSpawnModifierRandomOffset extends IEveDistributionSp
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this._timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
@@ -74,7 +69,6 @@ export class EveDistributionSpawnModifierRandomOffset extends IEveDistributionSp
    * @adapted
    * @carbon
    */
-
   ProcessSpawnModifier(placement, _numPlacements)
   {
     const seed = CjsDistributionRandom.getDistributionSeed(placement.uniqueID, this._timeSeed, this.consistentRandom);

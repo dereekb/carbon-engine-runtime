@@ -72,7 +72,6 @@ export class IEveDistributionMethod extends IRoot
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(_updateContext)
   {
   }
@@ -83,7 +82,6 @@ export class IEveDistributionMethod extends IRoot
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -94,7 +92,6 @@ export class IEveDistributionMethod extends IRoot
    * @adapted
    * @carbon
    */
-
   SetControllerVariable(_name, _value)
   {
   }
