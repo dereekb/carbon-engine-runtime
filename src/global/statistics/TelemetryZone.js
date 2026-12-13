@@ -22,11 +22,11 @@ import { CcpColor } from "../consts/ccpColor.js";
  */
 export class TelemetryZone
 {
-  /** @type {PerformanceMark} The zone's beginning: Carbon's `Private::telemetryContext`. */
-  _mark;
+  /** @type {?PerformanceMark} The zone's beginning: Carbon's `Private::telemetryContext`. */
+  _mark = null;
 
   /** @type {string} The name shown. */
-  _name;
+  _name = "";
 
   /** @type {?string[]} The text attached with `text`, shown beside the zone; made on the first. */
   _text = null;
