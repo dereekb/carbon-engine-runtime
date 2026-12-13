@@ -166,12 +166,14 @@ test("legacy EVE picks use retained collision indices and BGRA request-owned att
   const request = listener.readbacks[0];
   assert.equal(request.framework, "objectId");
   assert.equal(request.collisionSet[0][0], h.object);
-  assert.equal(request.mainPickBuffer._pickTarget.IsValid(), true);
+  const pickTarget = request.mainPickBuffer._pickTarget;
+  assert.equal(pickTarget.IsValid(), true);
   assert.deepEqual([...Tr2Renderer.GetViewTransform()], h.originalView);
   Tr2RenderContext.eveSpacePickingFramework = "pointer";
   h.snapshots[0].complete();
   assert.deepEqual(await pending, [h.object, 53, 0], "a setting change cannot reinterpret an in-flight request");
-  assert.equal(request.mainPickBuffer._pickTarget.IsValid(), false);
+  assert.equal(pickTarget.IsValid(), false);
+  assert.equal(request.mainPickBuffer, null);
   assert.equal(request.collisionSet.length, 0);
   listener.Destruct();
 });
@@ -182,9 +184,10 @@ test("legacy polling retains each request until ready and cancellation releases 
   assert.equal(h.scene.PickAsyncObjectAndExtraData(listener, ...h.args), null);
   h.snapshots[0].complete();
   assert.deepEqual(h.scene.PickAsyncObjectAndExtraData(listener, ...h.args), [h.object, 53, 0]);
-  const pending = listener.readbacks[0];
+  const pending = listener.readbacks[0], pickTarget = pending.mainPickBuffer._pickTarget;
   listener.Destruct();
-  assert.equal(pending.mainPickBuffer._pickTarget.IsValid(), false);
+  assert.equal(pickTarget.IsValid(), false);
+  assert.equal(pending.mainPickBuffer, null);
   assert.equal(pending.collisionSet.length, 0);
 });
 

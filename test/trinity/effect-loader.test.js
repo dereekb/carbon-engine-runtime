@@ -79,11 +79,13 @@ test("effect path edits replace internal acquisitions and clearing releases the 
     assert.equal(pass.staticBindings.IsEmpty(), false);
     technique.passes.push(pass);
     effect.parametersForPasses.push(technique);
+    // Clearing the passes ends them, emptying their members, so what they held is read through these.
+    const constantBuffer = pass.stageInput[0].constantBuffer, staticBindings = pass.staticBindings;
     effect.SetEffectPathName("res:/b.sm_depth");
     assert.notEqual(effect.effectResource, first);
     assert.equal(effect.effectResource.GetPath(), "res:/b.sm_depth");
-    assert.equal(pass.stageInput[0].constantBuffer.IsValid(), false);
-    assert.equal(pass.staticBindings.IsEmpty(), true);
+    assert.equal(constantBuffer.IsValid(), false);
+    assert.equal(staticBindings.IsEmpty(), true);
     assert.equal(effect.parametersForPasses.length, 0);
     const second = effect.effectResource;
     effect.SetEffectPathName("res:/b.sm_depth");
