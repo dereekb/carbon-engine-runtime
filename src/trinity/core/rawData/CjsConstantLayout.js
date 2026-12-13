@@ -113,6 +113,12 @@ export class CjsConstantLayout
      * Resolves every group's buffers into flat, offset-bearing layouts, keyed by
      * struct name. `owner` names the calling catalog so a thrown message points
      * at the file to fix.
+     *
+     * Each layout also keeps, as `raw`, the form RawData consumes (`ToRawLayout`),
+     * made here once: a struct's layout is its type's, as Carbon's per-object
+     * structs are C++ structs laid out at compile time (`EveSpaceObjectVSData`,
+     * EveSpaceObject2.h:102), each object holding only its data. Every record of a
+     * struct shares it, and nothing that receives it writes to it.
      */
     static BuildLayouts(groups, owner)
     {
@@ -127,7 +133,9 @@ export class CjsConstantLayout
                     throw new Error(`${owner}: duplicate struct name "${buffer.struct}"`);
                 }
 
-                layouts.set(buffer.struct, CjsConstantLayout._ResolveLayout(group, key, buffer, owner));
+                const layout = CjsConstantLayout._ResolveLayout(group, key, buffer, owner);
+                layout.raw = CjsConstantLayout.ToRawLayout(layout);
+                layouts.set(buffer.struct, layout);
             }
         }
 

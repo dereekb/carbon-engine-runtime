@@ -4,6 +4,7 @@
 // from logical ones, so a writer must choose: Set throws on a matrix field and
 // SetAndTranspose throws on everything else. Get returns what is stored, with
 // no decoding. See carbon-math-conventions F1/F6.
+import strict from "node:assert/strict";
 import test from "node:test";
 
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -281,4 +282,28 @@ test("an unknown field throws from every verb", () =>
   {
     assertThrows(call, /unknown field/u, "unknown field");
   }
+});
+
+
+test("a struct's layout is converted once and shared: two children hold the same layout, with the values unchanged", async () =>
+{
+  // From npm/dist throughout, so these share the module instances RawData.create uses.
+  const { createChildPerObjectRecords } = await import("../../npm/dist/trinity/eve/perObjectData/childPerObjectRecords.js");
+  const { CjsConstantLayout } = await import("../../npm/dist/trinity/core/rawData/CjsConstantLayout.js");
+  const { CjsPerObjectLayouts: Layouts } = await import("../../npm/dist/trinity/core/rawData/CjsPerObjectLayouts.js");
+
+  const first = createChildPerObjectRecords(), second = createChildPerObjectRecords();
+  assertEquals(first.vs.GetLayout() === second.vs.GetLayout(), true, "the VS layout is one object");
+  assertEquals(first.ps.GetLayout() === second.ps.GetLayout(), true, "the PS layout is one object");
+
+  // The shared layout is the conversion as it was made per object, and a record's values come out the same.
+  for (const struct of [ "EveSpaceObjectVSData", "EveSpaceObjectPSData" ])
+  {
+    const fresh = CjsConstantLayout.ToRawLayout(Layouts.Get(struct));
+    const record = struct === "EveSpaceObjectVSData" ? first.vs : first.ps;
+    strict.deepEqual(record.GetLayout(), fresh);
+    const other = struct === "EveSpaceObjectVSData" ? second.vs : second.ps;
+    strict.deepEqual(Array.from(other.GetData()), Array.from(record.GetData()));
+  }
+  strict.deepEqual(Array.from(first.ps.Get("screenSize")), [ 0.5, 0.5, 0.5, 1 ]);
 });

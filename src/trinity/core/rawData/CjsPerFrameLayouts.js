@@ -321,12 +321,10 @@ export class CjsPerFrameLayouts
         return [...CjsPerFrameLayouts._Resolved().keys()];
     }
 
-    /** A layout in the shape RawData consumes. */
+    /** A layout in the shape RawData consumes, made once with the struct's resolved layout (`BuildLayouts`) and shared. */
     static ToRawLayout(struct)
     {
-        const layout = CjsPerFrameLayouts.Get(struct);
-
-        return layout ? CjsConstantLayout.ToRawLayout(layout) : null;
+        return CjsPerFrameLayouts.Get(struct)?.raw ?? null;
     }
 
     /** The group a struct belongs to, with its stage key, or null. */

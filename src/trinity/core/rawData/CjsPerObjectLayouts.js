@@ -130,12 +130,11 @@ export class CjsPerObjectLayouts
      *
      * `per-object-layouts.test.js` asserts the encodings agree with
      * `RawDataType`, which constantLayout.js deliberately does not import.
+     * Made once with the struct's resolved layout (`BuildLayouts`) and shared.
      */
     static ToRawLayout(struct)
     {
-        const layout = CjsPerObjectLayouts.Get(struct);
-
-        return layout ? CjsConstantLayout.ToRawLayout(layout) : null;
+        return CjsPerObjectLayouts.Get(struct)?.raw ?? null;
     }
 
     /** The group a struct belongs to, with its stage key, or null. */
