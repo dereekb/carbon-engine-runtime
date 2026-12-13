@@ -98,6 +98,20 @@ test("native choosers preserve exposed names, selected aliases and omitted senti
     assert.equal(registry.HasEnum("test.InvalidChooser"), false);
 });
 
+test("a chooser over an already named enum registers under its own name, and the enum keeps its first", () =>
+{
+    // Carbon's VarChooser is per member (MAP_ATTRIBUTE_WITH_CHOOSER): two classes choose over one enum with their own labels.
+    const registry = new CjsBlueEnumRegistry();
+    const values = { NONE: 0, WHITE: 1, OTHER: 2 };
+    registry.RegisterEnum("test.Method", values, { chooser: [ { name: "NONE", value: 0 }, { name: "WHITE", value: 1 }, { name: "OTHER", value: 2 } ] });
+    assert.equal(registry.RegisterEnum("test.Owner.Chooser", values, { chooser: [ { name: "None", value: 0 }, { name: "White", value: 1 } ] }), values);
+    assert.equal(registry.GetEnum("test.Owner.Chooser"), values, "one values object");
+    assert.equal(registry.GetEnumName(values), "test.Method", "the enum keeps its first name");
+    assert.equal(registry.GetNameFromValue("test.Method", 1), "WHITE");
+    assert.equal(registry.GetNameFromValue("test.Owner.Chooser", 1), "White");
+    assert.throws(() => registry.GetNameFromValue("test.Owner.Chooser", 2), RangeError, "the chooser's own selection");
+    assert.throws(() => registry.RegisterEnum("test.Plain", values), /canonical name/, "a second name with no chooser still throws");
+});
 test("Blue and schema share registration and resolve qualified fields after registration", () =>
 {
     assert.equal(EnumRegistrationType.ENUM_REG_VALUES_ON_MODULE, 1);

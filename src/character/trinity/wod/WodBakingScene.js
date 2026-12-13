@@ -7,36 +7,10 @@ import { ITr2Scene } from "../../../trinity/core/ITr2Scene.js";
 import { type } from "#schema";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { blue } from "#blue";
+import { VisualizeMethod } from "../../generated/interior/enums.js";
 
-/** Visualizer methods of m_visualizeMethod: Carbon's VisualizeMethod (Tr2InteriorVisualization.h:9), shared with the interior scene. */
-const VisualizeMethod = Object.freeze({
-    VM_NONE: 0,
-    VM_WHITE: 1,
-    VM_OBJECT_NORMAL: 2,
-    VM_TANGENT: 3,
-    VM_BITANGENT: 4,
-    VM_TEXCOORD0: 5,
-    VM_TEXCOORD1: 6,
-    VM_TEXELDENSITY0: 7,
-    VM_NORMALMAP: 8,
-    VM_DIFFUSEMAP: 9,
-    VM_SPECULARMAP: 10,
-    VM_OVERDRAW: 11,
-    VM_EN_ONLY: 12,
-    VM_DEPTH: 13,
-    VM_ALL_LIGHTING: 14,
-    VM_LIGHT_PRE_PASS_NORMALS: 15,
-    VM_LIGHT_PRE_PASS_DEPTH: 16,
-    VM_LIGHT_PRE_PASS_WORLD_POSITION: 17,
-    VM_LIGHT_PRE_PASS_LIGHTING: 18,
-    VM_LIGHT_PRE_PASS_LIGHT_OVERDRAW: 19,
-    VM_LIGHT_PRE_PASS_DIFFUSE_LIGHTING: 20,
-    VM_LIGHT_PRE_PASS_SPECULAR_LIGHTING: 21,
-    VM_OCCLUSION: 22,
-    VM_COUNT: 23,
-  });
 
-// VisualizerChooser (trinity/trinity/Wod/WodBakingScene_Blue.cpp:9) is file-local to Carbon's WodBakingScene and not registered there; its labels differ from the interior scene's.
+// VisualizerChooser (trinity/trinity/Wod/WodBakingScene_Blue.cpp:9) is file-local to Carbon's WodBakingScene and not registered there; its labels differ from the interior scene's. It is its own chooser over the one VisualizeMethod, as Carbon's VarChooser is per member.
 blueEnums.Create("trinity.WodBakingScene.VisualizerChooser", VisualizeMethod, {
   chooser: [
     { name: "None", value: VisualizeMethod.VM_NONE, description: "No visualizer - use normal rendering" },

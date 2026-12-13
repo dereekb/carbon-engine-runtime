@@ -64,6 +64,10 @@ export class CjsBlueEnumRegistry
      * Registering the same object, name and metadata again is harmless. A
      * conflicting registration, or a second name for one object, throws
      * TypeError before publication and does not freeze the rejected object.
+     * A second name that registers a chooser is allowed: Carbon's VarChooser is
+     * per member and separate from its enum (MAP_ATTRIBUTE_WITH_CHOOSER), so two
+     * classes may choose over one enum with their own labels. The object keeps
+     * its first name (`GetEnumName`); the second name holds its chooser.
      *
      * @adapted
      */
@@ -226,7 +230,12 @@ export class CjsBlueEnumRegistry
             }
             return values;
         }
-        if (this._byObject.has(values)) throw new TypeError("Enum object already has a canonical name.");
+        if (this._byObject.has(values))
+        {
+            if (info.chooser === undefined) throw new TypeError("Enum object already has a canonical name.");
+            this._byName.set(name, info);
+            return values;
+        }
         Object.freeze(values);
         this._byName.set(name, info);
         this._byObject.set(values, name);
