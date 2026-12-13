@@ -190,8 +190,10 @@ export class EveCamera extends INotify
   /** @carbon */
   _maxNoise = 80;
 
+  /** m_NoisexN (float): the noise's x offset, a damped random walk within `_maxNoise`. @carbon */
   _noiseX = 0;
 
+  /** m_NoiseyN (float): the noise's y offset, a damped random walk within `_maxNoise`. @carbon */
   _noiseY = 0;
 
   /** @carbon */
@@ -203,6 +205,7 @@ export class EveCamera extends INotify
   /** @carbon */
   _pitchSpeed = 0;
 
+  /** m_start (Be::Time): the scene time of the first update, which the noise curves are timed from. @carbon */
   _startTime = 0;
 
   /** @carbon */
