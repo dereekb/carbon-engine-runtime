@@ -51,3 +51,21 @@ test("native duplicate acquisition leaves an overwritten subscription outside de
     volume.UnregisterForChanges(overwritten);
   }
 });
+
+test("SetVolume unsubscribes from the volume it held before subscribing to the next (cpp:26-31)", () =>
+{
+  const first = new EveSphereVolume(), second = new EveSphereVolume(), generator = new EveDistributionPlacementGeneratorVolume();
+  generator.SetVolume(first);
+  assert.equal(first._callbacks.size, 1);
+  generator.SetVolume(second);
+  assert.equal(first._callbacks.size, 0, "the old volume is let go");
+  assert.equal(second._callbacks.size, 1);
+  generator._isRequestingRegeneration = false;
+  first.OnModified("radius");
+  assert.equal(generator.IsRequestingRegeneration(), false);
+  second.OnModified("radius");
+  assert.equal(generator.IsRequestingRegeneration(), true);
+  generator.SetVolume(null);
+  assert.equal(second._callbacks.size, 0);
+  blue.desMan.FinalDelete(generator);
+});

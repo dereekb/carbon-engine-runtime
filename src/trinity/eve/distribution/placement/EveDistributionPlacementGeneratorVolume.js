@@ -44,11 +44,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   /** @carbon */
   _volumeCallbackID = 0;
 
-  /**
-   * Ours: the volume `AddVolumeCallbacks` subscribed to, which `RemoveVolumeCallbacks` unsubscribes from; Carbon
-   * unsubscribes from `m_volume` (cpp:85-94).
-   */
-  _subscribedVolume = null;
 
   /** m_numGenerated (uint32_t) [READWRITE, PERSIST, NOTIFY] */
 
@@ -163,7 +158,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   SetVolume(volume)
   {
     this.RemoveVolumeCallbacks();
-    this._volumeCallbackID = 0;
     this._volume = volume ?? null;
     this.AddVolumeCallbacks();
   }
@@ -177,7 +171,6 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    */
   AddVolumeCallbacks()
   {
-    this._subscribedVolume = this._volume;
     if (this._volume)
     {
       this._volumeCallbackID = this._volume.RegisterForChanges(() => this.RequestRegeneration());
@@ -185,18 +178,17 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   }
 
   /**
-   * Carbon RemoveVolumeCallbacks (cpp:85): unsubscribe when a token is held.
-   * The donor does NOT zero the token afterwards; callers that need a fresh
-   * token zero it themselves, exactly as SetVolume above does.
+   * Carbon RemoveVolumeCallbacks (cpp:85-94): unsubscribe from the current volume when a token is held. The token is
+   * not zeroed: SetVolume removes before it assigns (cpp:26-31), and with no volume there is nothing to remove from.
    *
    * @implemented
    * @carbon
    */
   RemoveVolumeCallbacks()
   {
-    if (this._subscribedVolume && this._volumeCallbackID !== 0)
+    if (this._volume && this._volumeCallbackID !== 0)
     {
-      this._subscribedVolume.UnregisterForChanges(this._volumeCallbackID);
+      this._volume.UnregisterForChanges(this._volumeCallbackID);
     }
   }
 
