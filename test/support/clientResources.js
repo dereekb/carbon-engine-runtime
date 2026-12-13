@@ -1,6 +1,6 @@
 // Real client resources for tests, through BePaths as the client loads them: the
 // build's resfileindex goes into a RemoteFileCache, registered with blue.paths,
-// whose downloads come from the local tools-core service. Tests skip only when
+// whose downloads come from the local tools-core service through its path routes. Tests skip only when
 // that service is not running.
 //
 // Contents are NOT verified against the index md5: that hash describes the
@@ -75,13 +75,32 @@ async function compose(pinned)
   }
   if (!index.ok) return { skip: `no resfileindex for ${TARGET} build ${build} (${index.status})` };
 
-  const cache = new RemoteFileCache({ localFileSystem: localFileSystem(), fetch: fetchRetryingOnce });
+  // tools-core's /resfiles/ answers only payloads it already holds, a miss being a 404; acquisition belongs to the path
+  // routes (tools-core docs/reference/http-routes.md, "Payloads addressed by their contents"). So the cache's request
+  // for a file's content address goes to that file's path under /<target>/<build>/resources/, which acquires it.
+  const pathOf = new Map();
+  const fetchByPath = (input, init) =>
+  {
+    const url = String(input);
+    const path = pathOf.get(url.slice(url.indexOf("/resfiles/") + "/resfiles/".length));
+    return fetchRetryingOnce(path === undefined ? input : `${SERVER}/${TARGET}/${build}/resources/${path.slice("res:/".length)}`, init);
+  };
+  const addIndex = text =>
+  {
+    for (const line of text.split(/\r?\n/))
+    {
+      const [ path, address ] = line.split(",", 2);
+      if (address) pathOf.set(address, path);
+    }
+    cache.AddFileIndex(text);
+  };
+  const cache = new RemoteFileCache({ localFileSystem: localFileSystem(), fetch: fetchByPath });
   cache.verifyContentsOnSave = false;
   cache.verifyContentsOnLoad = false;
   cache.SetServer(SERVER);
   cache.SetPrefix("/resfiles/");
   const indexText = await index.text();
-  cache.AddFileIndex(indexText);
+  addIndex(indexText);
   let paths = null;
 
   // Effects are not in the app index; they are in the platform group
@@ -91,7 +110,7 @@ async function compose(pinned)
   try
   {
     const effects = await fetch(`${SERVER}/${TARGET}/${build}/app/resfileindex_windows.txt`, { signal: AbortSignal.timeout(120000) });
-    if (effects.ok) cache.AddFileIndex(await effects.text());
+    if (effects.ok) addIndex(await effects.text());
     else effectIndexError = `no resfileindex_windows.txt for ${TARGET} build ${build} (${effects.status})`;
   }
   catch (error)
