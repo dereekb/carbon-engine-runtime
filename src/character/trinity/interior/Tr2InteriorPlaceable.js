@@ -99,7 +99,6 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /** m_depthOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   depthOffset = 0;
 
@@ -108,12 +107,10 @@ export class Tr2InteriorPlaceable extends IRoot
   variableStore = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_probeOffset (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   probeOffset = vec3.create();
 
@@ -361,7 +358,6 @@ export class Tr2InteriorPlaceable extends IRoot
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     // Adapted: the installed resource manager loads objects asynchronously.
@@ -377,7 +373,6 @@ export class Tr2InteriorPlaceable extends IRoot
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "placeableResPath"))
@@ -409,7 +404,6 @@ export class Tr2InteriorPlaceable extends IRoot
    * @returns {Promise<WodPlaceableRes|null>} The current accepted resource.
    * @carbon
    */
-
   async LoadPlaceableRes()
   {
     const path = this.placeableResPath;
@@ -445,7 +439,6 @@ export class Tr2InteriorPlaceable extends IRoot
    * @implemented
    * @carbon
    */
-
   GetPlaceableResPath()
   {
     return this.placeableResPath;
@@ -457,7 +450,6 @@ export class Tr2InteriorPlaceable extends IRoot
    * @adapted
    * @carbon
    */
-
   SetPlaceableResPath(path)
   {
     this.placeableResPath = path;
@@ -471,7 +463,6 @@ export class Tr2InteriorPlaceable extends IRoot
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return this.placeableRes ? this.placeableRes.HasTransparency() : false;

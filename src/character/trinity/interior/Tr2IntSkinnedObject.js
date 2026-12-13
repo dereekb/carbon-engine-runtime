@@ -83,7 +83,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   probeOffset = vec3.create();
 
   /** m_depthOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   depthOffset = 0;
 
@@ -335,7 +334,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *   alias its proxy storage.
    * @carbon
    */
-
   Initialize()
   {
     this.lod.PopulateLods();
@@ -348,7 +346,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     super._OnNotifyMember(propertyName);
@@ -975,7 +972,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @carbon
    */
-
   SetLOD(frustum)
   {
     return super.SetLOD(frustum);

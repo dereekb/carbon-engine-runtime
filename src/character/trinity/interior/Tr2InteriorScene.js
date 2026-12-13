@@ -255,7 +255,6 @@ export class Tr2InteriorScene extends IInitialize
    * @adapted array identity search replaces FindKey; JS has no QI reference unlock.
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     if (list === this.lights) this._shadowMapsDirty = true;
@@ -343,37 +342,30 @@ export class Tr2InteriorScene extends IInitialize
   visualizeMethod = 0;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** m_renderShadows (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   renderShadows = true;
 
   /** m_debugRenderShadowMaps (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   debugRenderShadowMaps = false;
 
   /** m_shadowCount (int) [READWRITE, NOTIFY] */
-
   @type.int32
   shadowCount = 4;
 
   /** m_minFogDistance (float) [READWRITE, PERSIST] */
-
   @type.float32
   minFogDistance = 0;
 
   /** m_maxFogDistance (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxFogDistance = 1000;
 
   /** m_fogColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   fogColor = vec4.fromValues(1, 1, 1, 1);
 
@@ -402,7 +394,6 @@ export class Tr2InteriorScene extends IInitialize
   lights = new BlueList();
 
   /** m_maxFogAmount (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxFogAmount = 0;
 
@@ -415,17 +406,14 @@ export class Tr2InteriorScene extends IInitialize
   visibilityResults = null;
 
   /** m_ambientColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   ambientColor = vec4.create();
 
   /** m_optimizeShadows (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   optimizeShadows = true;
 
   /** m_shadowSize (int) [READWRITE, NOTIFY] */
-
   @type.int32
   shadowSize = 1024;
 
@@ -434,17 +422,14 @@ export class Tr2InteriorScene extends IInitialize
   lightRenderTargets = new BlueList();
 
   /** m_sunDiffuseColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   sunDiffuseColor = color.createLinear();
 
   /** m_sunDirection (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   sunDirection = vec3.fromValues(0, 0, 1);
 
   /** m_sunSpecularColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   sunSpecularColor = vec4.fromValues(0.8, 0.8, 0.8, 1);
 
@@ -469,7 +454,6 @@ export class Tr2InteriorScene extends IInitialize
   _backgroundCubeMapVars = [];
 
   /** m_backgroundEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   backgroundEffect = null;
 
@@ -1594,7 +1578,6 @@ export class Tr2InteriorScene extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(name)
   {
     if (IsMatch(name, "backgroundCubemapPath")) this.SetBackgroundCubemapResPath();
@@ -1615,7 +1598,6 @@ export class Tr2InteriorScene extends IInitialize
    *   next frame publishes the new one (`_UpdateVariableStore`).
    * @carbon
    */
-
   SetBackgroundCubemapResPath(resMan = blue.resMan)
   {
     if (this.backgroundCubemapRes !== null) this.RemoveCachedData(this.backgroundCubemapRes);
@@ -1876,7 +1858,6 @@ export class Tr2InteriorScene extends IInitialize
    * @param {Tr2RenderContext|ITr2DebugRenderer2} contextOrRenderer
    * @carbon
    */
-
   RenderDebugInfo(contextOrRenderer)
   {
     if (BeClasses.DynamicCast(contextOrRenderer, Tr2RenderContext))
@@ -1897,7 +1878,6 @@ export class Tr2InteriorScene extends IInitialize
    * @param {Set<string>} options
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Shadow Maps");

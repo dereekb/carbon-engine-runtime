@@ -84,12 +84,10 @@ export class Tr2InteriorLightSource extends INotify
   coneAlphaOuter = 180;
 
   /** m_specularIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   specularIntensity = 1;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
@@ -100,7 +98,6 @@ export class Tr2InteriorLightSource extends INotify
   primaryLighting = true;
 
   /** m_falloff (float) [READWRITE, PERSIST] */
-
   @type.float32
   falloff = 1;
 
@@ -110,7 +107,6 @@ export class Tr2InteriorLightSource extends INotify
    * A pointer member, but the Carbon constructor CreateInstance()s it
    * (cpp:42), so the record exists with the light.
    */
-
   @type.object.ref("Tr2KelvinColor")
   kelvinColor = new Tr2KelvinColor();
 
@@ -127,7 +123,6 @@ export class Tr2InteriorLightSource extends INotify
   position = vec3.create();
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
@@ -159,12 +154,10 @@ export class Tr2InteriorLightSource extends INotify
   shadowCasterTypes = 3;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_useKelvinColor (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useKelvinColor = false;
 
@@ -410,7 +403,6 @@ export class Tr2InteriorLightSource extends INotify
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._RebuildWorldBoundingBox();
@@ -427,7 +419,6 @@ export class Tr2InteriorLightSource extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "position") || IsMatch(value, "radius")
@@ -452,7 +443,6 @@ export class Tr2InteriorLightSource extends INotify
    * @returns {object} lightData
    * @carbon
    */
-
   PopulateLightData(lightData)
   {
     const f32 = Math.fround;
@@ -524,7 +514,6 @@ export class Tr2InteriorLightSource extends INotify
    * @returns {boolean}
    * @carbon
    */
-
   IsInFrustum(frustum, outObjectToWorld = null)
   {
     if (!this.primaryLighting) return false;
