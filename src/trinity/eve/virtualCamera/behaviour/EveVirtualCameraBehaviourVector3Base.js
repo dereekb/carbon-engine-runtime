@@ -32,10 +32,12 @@ import { Tr2CurveExtrapolation } from "../../../curves/enums.js";
 })
 export class EveVirtualCameraBehaviourVector3Base extends INotify
 {
+  /** m_active (bool) [READWRITE, PERSIST] */
   @type.boolean
   active = true;
 
 
+  /** m_name (std::string) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 

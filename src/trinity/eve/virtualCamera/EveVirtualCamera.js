@@ -64,6 +64,7 @@ const SCRUB_MAX_ITERATIONS = 20;
 })
 export class EveVirtualCamera extends ITr2DebugRenderable
 {
+  /** m_position (Vector3) [READ] */
   @type.vec3
   position = vec3.create();
 
@@ -73,18 +74,23 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    */
   _pointOfInterestAnchorCenter = vec3.create();
 
+  /** m_pointOfInterestAnchorCenter (Vector3) [READ] */
   @type.vec3
   positionAnchorCenter = vec3.create();
 
+  /** m_pointOfInterestAnchors (PIEveSpaceObject2Vector) [READ] */
   @type.list("IEveSpaceObject2")
   pointOfInterestAnchors = new BlueList();
 
+  /** m_positionAnchors (PIEveSpaceObject2Vector) [READ] */
   @type.list("IEveSpaceObject2")
   positionAnchors = new BlueList();
 
+  /** m_localElapsedTime (float) [READ] */
   @type.float32
   localElapsedTime = 0;
 
+  /** m_pointOfInterest (Vector3) [READ] */
   @type.vec3
   pointOfInterest = vec3.create();
 
@@ -94,36 +100,47 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    */
   _pointOfInterestAnchorRadius = 0;
 
+  /** m_pointOfInterestAnchorRadius (float) [READ] */
   @type.float32
   positionAnchorRadius = 0;
 
+  /** m_positionAnchorForwardDirection (Vector3) [READ] */
   @type.vec3
   positionAnchorForwardDirection = vec3.create();
 
+  /** m_pointOfInterestAnchorForwardDirection (Vector3) [READ] */
   @type.vec3
   pointOfInterestAnchorForwardDirection = vec3.create();
 
+  /** m_fovBehaviours (PEveVirtualCameraBehaviourFloatBaseVector) [READ, PERSIST] */
   @type.list("EveVirtualCameraBehaviourFloatBase")
   fovBehaviours = new BlueList();
 
+  /** m_pointOfInterestBehaviours (PEveVirtualCameraBehaviourVector3BaseVector) [READ, PERSIST] */
   @type.list("EveVirtualCameraBehaviourVector3Base")
   pointOfInterestBehaviours = new BlueList();
 
+  /** m_positionBehaviours (PEveVirtualCameraBehaviourVector3BaseVector) [READ, PERSIST] */
   @type.list("EveVirtualCameraBehaviourVector3Base")
   positionBehaviours = new BlueList();
 
+  /** m_rollBehaviours (PEveVirtualCameraBehaviourFloatBaseVector) [READ, PERSIST] */
   @type.list("EveVirtualCameraBehaviourFloatBase")
   rollBehaviours = new BlueList();
 
+  /** m_roll (float) [READ] */
   @type.float32
   roll = 0;
 
+  /** m_fov (float) [READ] */
   @type.float32
   fov = 1;
 
+  /** m_animationTimelineLength (float) [READWRITE, PERSIST] */
   @type.float32
   animationTimelineLength = 10;
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "Virtual Camera";
 

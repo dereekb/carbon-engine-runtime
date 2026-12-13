@@ -32,12 +32,15 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
 {
   static _nextPhase = 0;
 
+  /** m_octaves (int32_t) [READWRITE, PERSIST] */
   @type.int32
   octaves = 8;
 
+  /** m_magnitudeCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2CurveScalar")
   magnitudeCurve = null;
 
+  /** m_magnitude (Vector3) [READWRITE, PERSIST] */
   @type.float32
   magnitude = 1;
 

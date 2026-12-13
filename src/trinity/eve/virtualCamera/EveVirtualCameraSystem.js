@@ -35,15 +35,19 @@ import { BlueList } from "#blue";
 })
 export class EveVirtualCameraSystem extends IInitialize
 {
+  /** m_externalCamera (EveVirtualCameraPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveVirtualCamera")
   externalCamera = null;
 
+  /** m_cameras (PEveVirtualCameraVector) [READ, PERSIST] */
   @type.list("EveVirtualCamera")
   cameras = new BlueList();
 
+  /** m_mainCamera (EveVirtualCameraPtr) [READ, PERSIST] */
   @type.object.ref("EveVirtualCamera")
   mainCamera = null;
 
+  /** m_transition (EveVirtualCameraTransitionBasePtr) [READ] */
   @type.object.ref("EveVirtualCameraTransitionBase")
   transition = null;
 

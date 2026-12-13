@@ -24,6 +24,7 @@ import { EveVirtualCameraBehaviourVector3Base } from "./EveVirtualCameraBehaviou
 })
 export class EveVirtualCameraBehaviourVector3Inertia extends EveVirtualCameraBehaviourVector3Base
 {
+  /** m_inertiaFactor (float) [READWRITE, PERSIST] */
   @type.float32
   inertiaFactor = 1;
 

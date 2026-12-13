@@ -23,6 +23,7 @@ import { EveVirtualCameraBehaviourFloatBase } from "./EveVirtualCameraBehaviourF
 })
 export class EveVirtualCameraBehaviourFloatSet extends EveVirtualCameraBehaviourFloatBase
 {
+  /** m_value (float) [READWRITE, PERSIST] */
   @type.float32
   value = 0;
 

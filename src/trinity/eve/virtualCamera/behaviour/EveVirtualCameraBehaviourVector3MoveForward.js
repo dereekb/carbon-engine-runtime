@@ -26,12 +26,15 @@ import { EveVirtualCameraBehaviourVector3Base } from "./EveVirtualCameraBehaviou
 })
 export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCameraBehaviourVector3Base
 {
+  /** m_scaleCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2CurveScalar")
   scaleCurve = null;
 
+  /** m_proportional (bool) [READWRITE, PERSIST] */
   @type.boolean
   proportional = true;
 
+  /** m_value (float) [READWRITE, PERSIST] */
   @type.float32
   value = 0;
 

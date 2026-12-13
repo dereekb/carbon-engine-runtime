@@ -31,25 +31,32 @@ import { EveVirtualCameraBehaviourVector3Base } from "./EveVirtualCameraBehaviou
 })
 export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehaviourVector3Base
 {
+  /** m_orbitCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2CurveScalar")
   orbitCurve = null;
 
+  /** m_distanceScalarCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2CurveScalar")
   distanceScalarCurve = null;
 
+  /** m_end (float) [READWRITE, PERSIST] */
   @type.float32
   end = 180;
 
+  /** m_proportional (bool) [READWRITE, PERSIST] */
   @type.boolean
   proportional = true;
 
+  /** m_world (bool) [READWRITE, PERSIST] */
   @type.boolean
   world = false;
 
 
+  /** m_start (float) [READWRITE, NOTIFY, PERSIST] */
   @type.float32
   start = 0;
 
+  /** m_distance (float) [READWRITE, PERSIST] */
   @type.float32
   distance = 1;
 

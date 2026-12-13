@@ -27,10 +27,12 @@ import { type } from "#schema";
 })
 export class EveVirtualCameraBehaviourFloatBase extends INotify
 {
+  /** m_active (bool) [READWRITE, PERSIST] */
   @type.boolean
   active = true;
 
 
+  /** m_name (std::string) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 

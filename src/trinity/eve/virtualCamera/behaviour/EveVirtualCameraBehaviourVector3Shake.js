@@ -33,18 +33,22 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
 {
   static _nextPhase = 0;
 
+  /** m_octaves (int32_t) [READWRITE, PERSIST] */
   @type.int32
   octaves = 8;
 
+  /** m_magnitudeCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2CurveScalar")
   magnitudeCurve = null;
 
+  /** m_magnitude (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   magnitude = vec3.fromValues(1, 0.6, 0.2);
 
   @type.float32
   perlineScale = 1;
 
+  /** m_scaleByView (bool) [READWRITE, PERSIST] */
   @type.boolean
   scaleByView = true;
 

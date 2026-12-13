@@ -26,9 +26,11 @@ import { EveVirtualCameraBehaviourFloatBase } from "./EveVirtualCameraBehaviourF
 })
 export class EveVirtualCameraBehaviourFloatAdd extends EveVirtualCameraBehaviourFloatBase
 {
+  /** m_scaleCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2CurveScalar")
   scaleCurve = null;
 
+  /** m_value (float) [READWRITE, PERSIST] */
   @type.float32
   value = 0;
 

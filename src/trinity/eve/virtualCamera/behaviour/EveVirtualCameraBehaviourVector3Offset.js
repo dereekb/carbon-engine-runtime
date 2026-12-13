@@ -26,12 +26,15 @@ import { EveVirtualCameraBehaviourVector3Base } from "./EveVirtualCameraBehaviou
 })
 export class EveVirtualCameraBehaviourVector3Offset extends EveVirtualCameraBehaviourVector3Base
 {
+  /** m_proportional (bool) [READWRITE, PERSIST] */
   @type.boolean
   proportional = true;
 
+  /** m_world (bool) [READWRITE, PERSIST] */
   @type.boolean
   world = false;
 
+  /** m_offset (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   offset = vec3.create();
 

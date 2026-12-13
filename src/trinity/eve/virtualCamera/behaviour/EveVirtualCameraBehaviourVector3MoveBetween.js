@@ -28,18 +28,23 @@ import { EveVirtualCameraBehaviourVector3Base } from "./EveVirtualCameraBehaviou
 })
 export class EveVirtualCameraBehaviourVector3MoveBetween extends EveVirtualCameraBehaviourVector3Base
 {
+  /** m_end (float) [READWRITE, PERSIST] */
   @type.vec3
   end = vec3.create();
 
+  /** m_proportional (bool) [READWRITE, PERSIST] */
   @type.boolean
   proportional = false;
 
+  /** m_world (bool) [READWRITE, PERSIST] */
   @type.boolean
   world = true;
 
+  /** m_interpolationCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2CurveScalar")
   interpolationCurve = null;
 
+  /** m_start (float) [READWRITE, PERSIST] */
   @type.vec3
   start = vec3.create();
 
