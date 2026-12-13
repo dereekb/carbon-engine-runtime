@@ -38,25 +38,31 @@ export class Tr2MeshArea extends IRoot
   _ownerMeshes = [];
 
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
 
+  /** m_index (int32_t) [READWRITE, PERSIST] */
   @type.int32
   index = 0;
 
 
+  /** m_count (int32_t) [READWRITE, PERSIST] */
   @type.int32
   count = 1;
 
 
+  /** m_reversed (bool) [PERSISTONLY] */
   @type.boolean
   reversed = false;
 
 
+  /** m_useSHLighting (bool) [READWRITE, PERSIST] */
   @type.boolean
   useSHLighting = false;
 

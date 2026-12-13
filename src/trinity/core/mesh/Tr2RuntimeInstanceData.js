@@ -133,10 +133,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     return this.PySetItemElement(index, elementIndex, value);
   }
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
 
+  /** m_particleSystem (Tr2ParticleSystemPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2ParticleSystem")
   particleSystem = null;
 

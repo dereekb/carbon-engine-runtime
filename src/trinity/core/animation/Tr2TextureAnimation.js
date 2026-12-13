@@ -48,18 +48,23 @@ export class Tr2TextureAnimation extends IInitialize
   /** @carbon */
   _restartState = 0;
 
+  /** m_fps (float) [READWRITE, PERSIST] */
   @type.float32
   fps = 1;
 
+  /** m_frame (uint32_t) [READ] */
   @type.uint32
   frame = 0;
 
+  /** m_time (float) [READ] */
   @type.float32
   time = 0;
 
+  /** m_paused (bool) [READWRITE, PERSIST] */
   @type.boolean
   paused = false;
 
+  /** m_updateOnlyWhenRendered (bool) [READWRITE, PERSIST] */
   @type.boolean
   updateOnlyWhenRendered = true;
 
@@ -67,6 +72,7 @@ export class Tr2TextureAnimation extends IInitialize
   @type.wpath(".vta")
   resPath = "";
 
+  /** m_looped (bool) [READWRITE, PERSIST] */
   @type.boolean
   looped = true;
 

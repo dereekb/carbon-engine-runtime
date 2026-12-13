@@ -16,8 +16,10 @@
 export class Tr2TextureArrayElement
 {
 
+    /** m_array (Tr2TextureArrayPtr) @carbon */
     _array = null;
 
+    /** m_index (uint32_t) @carbon */
     _index = 0;
 
     /** Creates a handle; internal - only AddElement constructs valid ones. */

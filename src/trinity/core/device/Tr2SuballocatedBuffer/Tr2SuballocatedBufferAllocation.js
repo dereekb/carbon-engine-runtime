@@ -66,12 +66,16 @@ export class Tr2SuballocatedBufferAllocation
   /** Carbon's virtual reservation, including its native alignment padding. */
   _allocation = {};
 
+  /** m_offset (uint32_t) @carbon */
   _offset = 0;
 
+  /** m_size (uint32_t) @carbon */
   _size = 0;
 
+  /** m_stride (uint32_t) @carbon */
   _stride = 0;
 
+  /** m_parent (Tr2SuballocatedBuffer*) @carbon */
   _parent = null;
 
   /**

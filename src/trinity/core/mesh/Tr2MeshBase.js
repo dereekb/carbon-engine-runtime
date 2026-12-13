@@ -58,13 +58,16 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 
 export class Tr2MeshBase extends IListNotify
 {
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
 
+  /** m_meshIndex (int32_t) [READWRITE, PERSIST, NOTIFY] */
   @type.int32
   meshIndex = 0;
 
@@ -99,42 +102,55 @@ export class Tr2MeshBase extends IListNotify
    */
   _forcedRebind = false;
 
+  /** m_opaqueAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   opaqueAreas = new BlueList();
 
+  /** m_decalAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   decalAreas = new BlueList();
 
+  /** m_depthAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   depthAreas = new BlueList();
 
+  /** m_transparentAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   transparentAreas = new BlueList();
 
+  /** m_additiveAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   additiveAreas = new BlueList();
 
+  /** m_pickableAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   pickableAreas = new BlueList();
 
+  /** m_mirrorAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   mirrorAreas = new BlueList();
 
+  /** m_decalNormalAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   decalNormalAreas = new BlueList();
 
+  /** m_depthNormalAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   depthNormalAreas = new BlueList();
 
+  /** m_opaquePrepassAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   opaquePrepassAreas = new BlueList();
 
+  /** m_decalPrepassAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   decalPrepassAreas = new BlueList();
 
+  /** m_geometryEraserAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   geometryEraserAreas = new BlueList();
 
+  /** m_distortionAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   distortionAreas = new BlueList();
 

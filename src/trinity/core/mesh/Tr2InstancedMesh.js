@@ -77,12 +77,15 @@ export class Tr2InstancedMesh extends Tr2Mesh
   @type.path("TriGeometryRes")
   instanceGeometryResPath = "";
 
+  /** m_maxBounds (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   maxBounds = vec3.create();
 
+  /** m_maxInstanceSize (float) [READWRITE, PERSIST] */
   @type.float32
   maxInstanceSize = 0;
 
+  /** m_minBounds (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   minBounds = vec3.create();
 
@@ -95,6 +98,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   _instanceGeometryResource = null;
 
 
+  /** m_instanceMeshIndex (int32_t) [READWRITE, PERSIST, NOTIFY] */
   @type.int32
   instanceMeshIndex = 0;
 

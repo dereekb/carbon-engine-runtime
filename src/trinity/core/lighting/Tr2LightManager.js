@@ -171,10 +171,12 @@ export class Tr2LightManager extends Tr2DeviceResource
   _frustum = null;
 
   // Carbon m_adjustedCutoff (cpp:249-252).
+  /** m_adjustedCutoff (float) @carbon */
   @type.float32
   _adjustedCutoff = CUTOFF_PIXEL_SIZE;
 
   // Carbon m_currentSpaceSceneShadowQuality (h:197).
+  /** m_currentSpaceSceneShadowQuality (ShadowQuality) @carbon */
   @type.int32
   _currentSpaceSceneShadowQuality = ShadowQuality.SHADOW_DISABLED;
 
@@ -184,6 +186,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   _nextFrameShadowQuality = 0;
 
   // Carbon m_currentFrameCounter (h:198; ctor sets -1, cpp:164).
+  /** m_currentFrameCounter (uint64_t) @carbon */
   _currentFrameCounter = -1;
 
   /** Carbon m_lightingQuality (Tr2LightManager.h:266): the lighting quality the lights filter on, HIGH by default. */
@@ -947,6 +950,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /** m_lightBufferVariable / m_indexBufferVariable (TriVariableHandle). */
   _lightBufferVariable = null;
 
+  /** m_indexBufferVariable (Tr2Variable) @carbon */
   _indexBufferVariable = null;
 
   /**

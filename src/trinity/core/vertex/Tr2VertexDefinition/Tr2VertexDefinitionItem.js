@@ -18,16 +18,21 @@ import { Tr2VertexUsageCode } from "../usageCode.js";
  */
 export class Tr2VertexDefinitionItem
 {
+    /** m_usage (UsageCode) @carbon */
     usage = Tr2VertexUsageCode.POSITION;
 
+    /** m_usageIndex (unsigned) @carbon */
     usageIndex = 0;
 
     type = "FLOAT32_1";
 
+    /** m_offset (unsigned) @carbon */
     offset = 0;
 
+    /** m_stream (unsigned) @carbon */
     stream = 0;
 
+    /** m_instanceStepRate (unsigned) @carbon */
     instanceStepRate = 0;
 }
 

@@ -103,15 +103,19 @@ export class Tr2VolumetricsRenderer extends IRoot
   @type.enum("trinity.Tr2VolumerticQuality")
   quality = Tr2VolumerticQuality.High;
 
+  /** m_mieEnvironmentMap (Tr2TextureReferencePtr) [READ] */
   @type.object.ref("Tr2TextureReference")
   mieEnvironmentMap = new Tr2TextureReference();
 
+  /** m_blur (bool) [READWRITE] */
   @type.boolean
   blur = true;
 
+  /** m_logBlending (bool) [READWRITE] */
   @type.boolean
   logBlending = true;
 
+  /** m_gameBackClip (float) [READWRITE] */
   @type.float32
   gameBackClip = 1e6;
 
@@ -148,6 +152,7 @@ export class Tr2VolumetricsRenderer extends IRoot
   @type.float32
   fogNoiseIntensity = 0;
 
+  /** m_logBlendingSmoothness (double) [READWRITE] */
   @type.float64
   logBlendingSmoothness = 4;
 
@@ -158,12 +163,15 @@ export class Tr2VolumetricsRenderer extends IRoot
   @type.float32
   reflectionIntensity = 1;
 
+  /** m_castShadows (bool) [READWRITE] */
   @type.boolean
   castShadows = false;
 
+  /** m_receiveShadows (bool) [READWRITE] */
   @type.boolean
   receiveShadows = false;
 
+  /** m_scaleFactor (float) [READWRITE] */
   @type.float32
   scaleFactor = 0.7;
 

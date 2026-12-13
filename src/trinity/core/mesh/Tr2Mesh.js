@@ -40,11 +40,13 @@ export class Tr2Mesh extends Tr2MeshBase
   @type.path("TriGeometryRes")
   geometryResPath = "";
 
+  /** m_serializedMorphAnimations (PTr2SerializedMorphAnimationVector) [PERSISTONLY] */
   @type.list("Tr2SerializedMorphAnimation")
   serializedMorphAnimations = new BlueList();
 
 
 
+  /** m_deferGeometryLoad (bool) [READWRITE, NOTIFY, PERSIST] */
   @type.boolean
   deferGeometryLoad = false;
 

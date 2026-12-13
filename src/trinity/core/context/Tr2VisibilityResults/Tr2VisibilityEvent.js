@@ -86,10 +86,13 @@ blueEnums.Create("trinity.TRIVISIBILITY_EVENT_TYPE", EventType, {
 export class Tr2VisibilityEvent
 {
 
+  /** m_userData (IRootPtr) @carbon */
   userData = null;
 
+  /** m_objectToWorldMatrix (Matrix) @carbon */
   objectToWorldMatrix = mat4.create();
 
+  /** m_clipPlane (Vector4) @carbon */
   clipPlane = vec4.create();
 
   /** Tr2Rect scissor - left/top/right/bottom in pixels. */
@@ -99,8 +102,10 @@ export class Tr2VisibilityEvent
 
   stencilTest = 0;
 
+  /** m_mirrorIndex (int) @carbon */
   mirrorIndex = -1;
 
+  /** m_eventType (EventType) @carbon */
   eventType = Tr2VisibilityEvent.EventType.INSTANCE_VISIBLE;
 
   useClipPlane = false;

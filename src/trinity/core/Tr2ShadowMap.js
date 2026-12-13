@@ -147,6 +147,7 @@ export class Tr2ShadowMap extends INotify
   @type.enum("trinity.Tr2ShadowMap.ShadowSplitMode")
   shadowSplitMode = 0;
 
+  /** m_denoiser (Tr2DenoiserPtr) [READWRITE] */
   @type.object.ref("Tr2Denoiser")
   denoiser = new Tr2Denoiser();
 
@@ -154,10 +155,12 @@ export class Tr2ShadowMap extends INotify
   cascadeEffect = createShadowEffect();
 
 
+  /** m_splitCount (unsigned int) [READ, NOTIFY] */
   @type.uint32
   splitCount = SHADOW_FRUSTUM_COUNT;
 
 
+  /** m_debugColorSplit (bool) [READWRITE, NOTIFY] */
   @type.boolean
   debugColorSplit = false;
 
@@ -210,9 +213,11 @@ export class Tr2ShadowMap extends INotify
   SplitNr2 = STATIC_SPLITS[2];
 
 
+  /** m_disableShimmer (bool) [READWRITE, NOTIFY] */
   @type.boolean
   disableShimmer = true;
 
+  /** m_size (unsigned int) [READWRITE] */
   @type.uint32
   size = 2048;
 
