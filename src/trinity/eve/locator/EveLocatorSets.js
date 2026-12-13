@@ -74,9 +74,11 @@ export function EveGetLocatorPose(outPosition, outDirection, animationUpdater, l
 })
 export class EveLocatorSets extends IRoot
 {
+  /** m_locators (PLocatorStructureList) [READ, PERSIST] */
   @type.structList("Locator")
   locators = new BlueStructureList(Locator);
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 

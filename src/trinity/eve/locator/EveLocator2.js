@@ -22,9 +22,11 @@ import { type } from "#schema";
 })
 export class EveLocator2 extends IRoot
 {
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_transform (Matrix) [READWRITE, PERSIST] */
   @type.mat4
   transform = mat4.create();
 
