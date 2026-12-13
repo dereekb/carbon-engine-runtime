@@ -31,11 +31,11 @@ function KeepAlive(object)
 }
 
 /**
- * The states that stop a keep-alive walk: only an ended object. Keep-alive renews what must live, so it passes an
- * INDESTRUCTIBLE object and its tree; only destruction walks stop there.
+ * The states that stop a walk that is not a destruction walk (keep-alive, GetResources, Traverse): only an ended
+ * object. Such a walk passes an INDESTRUCTIBLE object and its tree; only destruction walks stop there.
  * @type {number[]}
  */
-const KEEP_ALIVE_STOP_STATES = [ CjsGraphState.State.DESTRUCTED ];
+const ENDED_STOP_STATES = [ CjsGraphState.State.DESTRUCTED ];
 
 /**
  * Whether a class's instances are resources: what the GetResources plan visits.
@@ -104,7 +104,7 @@ export class CjsBlueTraversal
   keepAlivePlan = new CjsBlueTraversalPlan({
     mask: ALL_ROWS,
     resumable: true,
-    stopStates: KEEP_ALIVE_STOP_STATES,
+    stopStates: ENDED_STOP_STATES,
     match: HasKeepAlive,
     visit: KeepAlive
   });
@@ -124,7 +124,7 @@ export class CjsBlueTraversal
    */
   resourcesPlan = new CjsBlueTraversalPlan({
     mask: ALL_ROWS,
-    stopStates: KEEP_ALIVE_STOP_STATES,
+    stopStates: ENDED_STOP_STATES,
     match: IsResource,
     visit: resource => { this._collecting.push(resource); }
   });
@@ -178,7 +178,8 @@ export class CjsBlueTraversal
 
   /**
    * The generic walk, whole: `visit(object, parent, row, index)` for every object reached from `root`, the root
-   * first with null, null and -1; returning false skips that object's children.
+   * first with null, null and -1; returning false skips that object's children. It stops only at an ended
+   * object, as Carbon's EnumerateChildren stops at no destruction state.
    *
    * @param {object} root Where the walk starts.
    * @param {(object: object, parent: (object|null), row: (object|null), index: number) => (boolean|void)} visit The visit.
@@ -190,7 +191,8 @@ export class CjsBlueTraversal
    */
   Traverse(root, visit, { mask = ALL_ROWS } = {})
   {
-    return this._Run(root, this._plans[mask] ??= new CjsBlueTraversalPlan({ mask, match: Every }), visit);
+    this._plans[mask] ??= new CjsBlueTraversalPlan({ mask, match: Every, stopStates: ENDED_STOP_STATES });
+    return this._Run(root, this._plans[mask], visit);
   }
 
   /**

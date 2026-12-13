@@ -357,7 +357,7 @@ test("a class defined with skipRegistration drops the compiled parts too", () =>
   assert.equal(plan._records, ClassInfo._recordRevision, "the plan compiled again under it");
 });
 
-test("an INDESTRUCTIBLE object stops the claims walk; keep-alive passes through it, as what must live is kept alive", () =>
+test("an INDESTRUCTIBLE object stops the claims walk; keep-alive, GetResources and Traverse pass through it", () =>
 {
   const traversal = new CjsBlueTraversal(), desMan = new CjsBlueDesMan();
   const root = new TravNode("root"), shared = new TravNode("shared"), below = new TravNode("below");
@@ -371,6 +371,9 @@ test("an INDESTRUCTIBLE object stops the claims walk; keep-alive passes through 
   traversal.KeepGraphAlive(root);
   assert.deepEqual(TravResource.renewed, [ shared.resource, below.resource ]);
   assert.deepEqual(traversal.GetResources(root, []), [ shared.resource, below.resource ]);
+  const visited = [];
+  traversal.Traverse(root, object => { if (object.name) visited.push(object.name); });
+  assert.deepEqual(visited, [ "root", "shared", "below" ]);
   const claimed = [];
   traversal.Walk(root, traversal.CreateClaimsPlan(object => { claimed.push(object.name); }));
   assert.deepEqual(claimed, [ "root" ]);
