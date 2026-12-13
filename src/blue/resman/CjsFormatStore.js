@@ -163,6 +163,7 @@ class CjsFormatRoute
  */
 export class CjsFormatStore
 {
+  /** The format routes registered for each extension. */
   _byExtension = new Map();
 
   /**

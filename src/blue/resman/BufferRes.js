@@ -12,12 +12,19 @@ import {exposure as be} from "#be";
 @be.define({name:"BufferRes",chainTo:BlueAsyncRes,interfaces:[ICacheable],inherit:[BlueAsyncRes,ICacheable],members:[[be.ICACHEABLE_METHODS]]})
 export class BufferRes extends BlueAsyncRes
 {
+  /** The bytes read, released with the cached data. */
   _bytes = null;
+  /** The offset of _bytes in the source file. */
   _sourceOffset = 0;
+  /** The source file's total length, or null when unknown. */
   _sourceLength = null;
+  /** The requested offset, from the path's offset query. */
   _offset = 0;
+  /** The requested length, from the path's bytelength query; null reads to the end. */
   _byteLength = null;
+  /** The buffer whose bytes a window borrows, held through a notify link; null for its own bytes. */
   _backing = null;
+  /** Whether the warning that the server ignored a range request has been logged. */
   _rangeWarning = false;
 
   /**

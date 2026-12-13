@@ -153,7 +153,9 @@ const BEQI_SILENT = 0x1;
 export class MotherLode extends IMotherLode
 {
 
+  /** Whether the cache is started, between Startup and Shutdown. */
   _active = false;
+  /** The latest activity frame a purge was told of. */
   _activityFrame = 0;
   /**
    * The cache sizes a settings UI offers, in bytes, stepping by a factor of 4.
@@ -164,9 +166,13 @@ export class MotherLode extends IMotherLode
    */
   static cacheSizePresets = [ 16 * MEGABYTE, 64 * MEGABYTE, 256 * MEGABYTE, 1024 * MEGABYTE, 4096 * MEGABYTE ];
 
+  /** The byte budget a purge trims the cache to. */
   _cacheSize = DEFAULT_CACHE_SIZE;
+  /** The cached resources by key. */
   _entries = new Map();
+  /** The next cache sequence number, which orders entries by when they were cached. */
   _nextCacheSequence = 1;
+  /** The clock the cache reads activity time from. */
   _now = defaultNow;
 
   /**

@@ -466,19 +466,24 @@ export class BlueResMan extends IBlueResMan
    */
   _autoPurgePolicy = { payloadMaxIdleMilliseconds: undefined, now: null };
 
+  /** Ours: the resource operations in progress; Clear refuses while any is. */
   _activeResourceOperations = 0;
 
+  /** Ours: when the automatic sweep last ran, or null before its first run. */
   _lastAutoPurgeTime = null;
 
   /** Urgent loads, reloads and reads while pending (WaitUrgent). */
   _urgentOperations = new Set();
 
+  /** Ours: the route registered for each resource extension. */
   _extensionRoutes = new Map();
+  /** Ours: the extension route each loaded resource came through. */
   _resourceExtensionRoutes = new WeakMap();
 
   // BlueResMan::m_dynamicConstructors (BlueResMan.h:154-155).
   /** @carbon */
   _dynamicConstructors = new Map();
+  /** Ours: the resources a registered dynamic constructor made. */
   _dynamicResources = new WeakSet();
   /** Objects waiting for every resource they reach to finish (`Watch`). */
   _watches = [];
@@ -487,6 +492,7 @@ export class BlueResMan extends IBlueResMan
   // Carbon caches a LoadObject BUILDER and creates a new object per call
   // (BlueResMan.cpp:654-796). This records, per loading object, the builder
   // each caller builds from.
+  /** Ours: the builder each object resource creates its objects with. */
   _objectBuilders = new WeakMap();
 
   /**
