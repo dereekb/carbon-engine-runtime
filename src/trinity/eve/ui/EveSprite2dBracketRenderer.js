@@ -106,7 +106,6 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   GetVertexCount()
   {
     return 0;
@@ -127,7 +126,6 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * @adapted
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSprite2dBracketRenderer::GatherSprites");
@@ -247,7 +245,6 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._vertexBuffer.Destroy();
@@ -261,7 +258,6 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     return true;
@@ -273,7 +269,6 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   PickPoint(_x, _y, _renderer)
   {
     return null;

@@ -56,7 +56,6 @@ export class EveUiObject extends EveSpaceObject2
    * @returns {boolean} False when the base had already built the transform for this time.
    * @carbon
    */
-
   UpdateWorldTransform(time)
   {
     const updated = super.UpdateWorldTransform(time);
@@ -94,7 +93,6 @@ export class EveUiObject extends EveSpaceObject2
    * @returns {boolean} isVisible, always true.
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform)
   {
     super.UpdateVisibility(updateContext, parentTransform);

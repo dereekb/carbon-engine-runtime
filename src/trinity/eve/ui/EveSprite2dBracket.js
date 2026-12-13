@@ -44,7 +44,6 @@ export class EveSprite2dBracket extends IRoot
    * @adapted
    * @carbon
    */
-
   GetTranslation(out)
   {
     return vec2.copy(out, this.translation);
@@ -56,7 +55,6 @@ export class EveSprite2dBracket extends IRoot
    * @adapted
    * @carbon
    */
-
   SetTranslation(value)
   {
     vec2.copy(this.translation, value);
@@ -68,7 +66,6 @@ export class EveSprite2dBracket extends IRoot
    * @implemented
    * @carbon
    */
-
   GetIcon()
   {
     return this.icon;
@@ -80,7 +77,6 @@ export class EveSprite2dBracket extends IRoot
    * @implemented
    * @carbon
    */
-
   GetColor()
   {
     return this.color;
@@ -92,7 +88,6 @@ export class EveSprite2dBracket extends IRoot
    * @implemented
    * @carbon
    */
-
   SetDisplay(display)
   {
     this.display = Boolean(display);
@@ -104,7 +99,6 @@ export class EveSprite2dBracket extends IRoot
    * @implemented
    * @carbon
    */
-
   IsDisplay()
   {
     return this.display;

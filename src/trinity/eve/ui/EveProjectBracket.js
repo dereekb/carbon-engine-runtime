@@ -109,7 +109,6 @@ export class EveProjectBracket extends ITriFunction
    * @adapted
    * @carbon
    */
-
   UpdateValue(_time)
   {
     const scratchIndex = this._scratchDepth++;
@@ -258,7 +257,6 @@ export class EveProjectBracket extends ITriFunction
    *   call, which takes exactly a function or a BlueScriptCallback.
    * @carbon
    */
-
   SetBracketDisplayState(state)
   {
     const next = Boolean(state);

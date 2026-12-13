@@ -59,7 +59,6 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *   time-first, out-last calling convention.
    * @carbon
    */
-
   UpdatePosition(updateContext)
   {
     if (!this.translationCurve) return;
@@ -75,7 +74,6 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *   out-parameter convention.
    * @carbon
    */
-
   GetVelocity(out)
   {
     return vec3.copy(out, this._velocity);
@@ -88,7 +86,6 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *   out-parameter convention.
    * @carbon
    */
-
   GetPosition(out)
   {
     return vec3.copy(out, this.position);
@@ -100,7 +97,6 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * @implemented
    * @carbon
    */
-
   GetRadius()
   {
     return this.radius;
@@ -113,7 +109,6 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * @implemented
    * @carbon
    */
-
   IsAggressive()
   {
     return this.isAggressive;
@@ -125,7 +120,6 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * @implemented
    * @carbon
    */
-
   ShowVelocity()
   {
     return this.showVelocity;

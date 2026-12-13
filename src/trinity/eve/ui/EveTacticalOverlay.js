@@ -155,7 +155,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._SetVariableStore(this.anchorEffect);
@@ -170,7 +169,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "anchorEffect")) this._SetVariableStore(this.anchorEffect);
@@ -186,7 +184,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *   time-first, out-last JavaScript contract.
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     if (this.translationCurve)
@@ -208,7 +205,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -220,7 +216,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *   number buffers consumed by Tr2QuadRenderer.
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform)
   {
     this._anchorBuffer.length = 0;
@@ -378,7 +373,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @adapted
    * @carbon
    */
-
   GetRenderables__Impostors(_renderables, _impostors)
   {
   }
@@ -389,7 +383,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(_sphere, _query)
   {
     return false;
@@ -401,7 +394,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(out, _time)
   {
     vec3.set(out, 0, 0, 0);
@@ -413,7 +405,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetModelCenterWorldPosition(out)
   {
     vec3.set(out, 0, 0, 0);
@@ -425,7 +416,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(_min, _max)
   {
     return false;
@@ -437,7 +427,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     mat4.identity(out);
@@ -450,7 +439,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *   combines it with a stable WeakMap identity.
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.connectorEffect)
@@ -497,7 +485,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
   {
     if (!this._connectorEffectKey || !this._anchorEffectKey || !this._velocityEffectKey) return;
@@ -511,7 +498,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @carbon
    */
-
   _RegisterVariables()
   {
     vec4.set(
@@ -531,7 +517,6 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @carbon
    */
-
   _SetVariableStore(effect)
   {
     if (!effect) return;
@@ -571,77 +556,62 @@ export class EveTacticalOverlay extends IEveSpaceObject2
   velocityEffect = null;
 
   /** m_ranges.x (float) [READWRITE, PERSIST] */
-
   @type.float32
   activeRange = 200000;
 
   /** m_ranges.y (float) [READWRITE, PERSIST] */
-
   @type.float32
   rangeFadeLength = 50000;
 
   /** m_ranges.z (float) [READWRITE, PERSIST] */
-
   @type.float32
   rangeMultiplier = 1;
 
   /** m_ranges.w (float) [READWRITE, PERSIST] */
-
   @type.float32
   sourceRadius = 50;
 
   /** m_interestRange (float) [READWRITE, PERSIST] */
-
   @type.float32
   interestRange = 0;
 
   /** m_outsideInterestIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   outsideInterestIntensity = 0.35;
 
   /** m_minRadiusForRange (float) [READWRITE, PERSIST] */
-
   @type.float32
   minRadiusForRange = 150;
 
   /** m_connectorSegmentsLow (float) [READWRITE, PERSIST] */
-
   @type.float32
   segmentsLow = 2;
 
   /** m_connectorSegmentsMedium (float) [READWRITE, PERSIST] */
-
   @type.float32
   segmentsMedium = 5;
 
   /** m_connectorSegmentsHigh (float) [READWRITE, PERSIST] */
-
   @type.float32
   segmentsHigh = 9;
 
   /** m_targetSegmentCount (float) [READWRITE, PERSIST] */
-
   @type.float32
   targetMaxSegments = 25000;
 
   /** m_arcSegmentMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   arcSegmentMultiplier = 1;
 
   /** m_segmentCountMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   segmentCountMultiplier = 2;
 
   /** m_positionCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
   /** m_rootPosition (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   worldPosition = vec3.create();
 

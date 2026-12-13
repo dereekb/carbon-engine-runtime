@@ -118,32 +118,26 @@ export class EveEllipseSet extends EveSpaceObjectChild
   ribbonSegmentCount = 128;
 
   /** m_name (std::string) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:19 */
-
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:20, h:72 */
-
   @type.boolean
   display = true;
 
   /** m_enablePicking (bool) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:21, h:73 */
-
   @type.boolean
   enablePicking = true;
 
   /** m_depthOffset (float) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:25, h:74 */
-
   @type.float32
   depthOffset = 0;
 
   /** m_ellipses (PEveEllipseDefinitionVector) [READ, PERSIST] - EveEllipseSet_Blue.cpp:28, h:89 */
-
   @type.list("EveEllipseDefinition")
   ellipses = new BlueList();
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:27, h:78 */
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
@@ -261,7 +255,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   ReleaseResources(_s)
   {
     this._vertexBuffer.Destroy();
@@ -304,7 +297,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {boolean} Whether the declaration handle is valid.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._vertexDeclHandle !== Tr2EffectStateManager.Unknown)
@@ -394,7 +386,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this._MarkGeometryDirty();
@@ -456,7 +447,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params)
   {
     if (this._vertexDeclHandle === Tr2EffectStateManager.Unknown)
@@ -476,7 +466,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, params)
   {
     this.UpdateTransform(params.localToWorldTransform);
@@ -494,7 +483,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform, parentLod)
   {
     this._isVisible = false;
@@ -518,7 +506,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (this._isVisible && this._indexCount > 0)
@@ -540,7 +527,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {boolean} Always true.
    * @carbon
    */
-
   GetBoundingSphere(sphere, _query = BoundingSphereQuery.EVE_BOUNDS_NORMAL)
   {
     const world = this.worldTransform;
@@ -562,7 +548,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {mat4} transform
    * @carbon
    */
-
   GetLocalToWorldTransform(transform)
   {
     return mat4.copy(transform, this.worldTransform);
@@ -598,7 +583,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {EveEllipseSet} this
    * @carbon
    */
-
   GetID(_areaId)
   {
     return this;
@@ -618,7 +602,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   GetBatches(accumulator, batchType, perObjectData, _reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (!this.display || !perObjectData)
@@ -664,7 +647,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   GetPickingBatches(batches, pickTypes, perObjectData)
   {
     if (!this.enablePicking)
@@ -685,7 +667,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {boolean}
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return this.display;
@@ -699,7 +680,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {number}
    * @carbon
    */
-
   GetSortValue()
   {
     const { vec3_0 } = EveEllipseSet.scratch;
@@ -724,7 +704,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {Tr2PerObjectDataStandard}
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = Tr2PerObjectDataStandard.alloc(accumulator, "EvePerObjectVSData", "EvePerObjectPSData");
@@ -751,7 +730,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   _CommitRibbonBatch(accumulator, perObjectData, effect)
   {
     const f = Math.fround;
@@ -788,7 +766,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   _MarkGeometryDirty()
   {
     this._geometryDirty = true;
@@ -804,7 +781,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   _RefreshGeometryIfNeeded(updateContext)
   {
     if (!this.display)
@@ -837,7 +813,6 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   _RebuildGeometry(_updateContext)
   {
     const f = Math.fround;

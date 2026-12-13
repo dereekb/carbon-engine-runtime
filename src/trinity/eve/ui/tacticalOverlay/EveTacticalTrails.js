@@ -124,12 +124,10 @@ export class EveTacticalTrails extends IEveSpaceObject2
   egoBall = null;
 
   /** m_trailEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   trailEffect = null;
 
   /** m_fadeOutTime (float) [READWRITE, PERSIST]: seconds for a trail to fade out. */
-
   @type.float32
   fadeOutTime = 5;
 
@@ -163,7 +161,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *   strongly registered AL storage without deterministic member destruction.
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -179,7 +176,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     return true;
@@ -242,7 +238,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     const now = updateContext.GetTime();
@@ -314,7 +309,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @param {number} now Scene time in Blue ticks.
    * @carbon
    */
-
   UpdateGraphicsState(now)
   {
     this.segments = this.trackedObjects.reduce((sum, object) => sum + Math.max(object.positions.length, 1) - 1, 0);
@@ -388,7 +382,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -399,7 +392,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform)
   {
   }
@@ -410,7 +402,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors = null)
   {
     out.push(this);
@@ -423,7 +414,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(_sphere, _query = 0)
   {
     return false;
@@ -435,7 +425,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(position, _time)
   {
     vec3.set(position, 0, 0, 0);
@@ -447,7 +436,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetModelCenterWorldPosition(position)
   {
     vec3.set(position, 0, 0, 0);
@@ -459,7 +447,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(_min, _max)
   {
     return false;
@@ -471,7 +458,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(transform)
   {
     mat4.identity(transform);
@@ -484,7 +470,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_TRANSPARENT) return;
@@ -507,7 +492,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;
@@ -519,7 +503,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -531,7 +514,6 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(_accumulator)
   {
     return null;

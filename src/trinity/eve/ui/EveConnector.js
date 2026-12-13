@@ -96,67 +96,54 @@ export class EveConnector extends IRoot
   type = ConnectorType.PointToPoint;
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   color = vec4.fromValues(0.5, 0.5, 0.5, 1);
 
   /** m_width (float) [READWRITE, PERSIST] */
-
   @type.float32
   lineWidth = 1;
 
   /** m_animationColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   animationColor = vec4.fromValues(1, 0, 0, 1);
 
   /** m_animationScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   animationScale = 1;
 
   /** m_animationSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   animationSpeed = 0;
 
   /** m_isAnimated (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isAnimated = false;
 
   /** m_autoScaleAnimation (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   autoScaleAnimation = false;
 
   /** m_destPosition (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   destPosition = vec3.create();
 
   /** m_sourcePosition (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   sourcePosition = vec3.create();
 
   /** m_destObject (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   destObject = null;
 
   /** m_sourceObject (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   sourceObject = null;
 
   /** m_normal (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   planeNormal = vec3.fromValues(0, 1, 0);
 
   /** m_length (float) [READWRITE, PERSIST] */
-
   @type.float32
   length = 0;
 
@@ -174,7 +161,6 @@ export class EveConnector extends IRoot
    *   spelling is a native calling convention.
    * @carbon
    */
-
   Update(context)
   {
     const time = context.GetTime();
@@ -194,7 +180,6 @@ export class EveConnector extends IRoot
    * @implemented
    * @carbon
    */
-
   AddLine(lineSet)
   {
     switch (this.type)
@@ -276,7 +261,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AnimateSegment(lineSet, lineId)
   {
     if (!this.isAnimated)
@@ -302,7 +286,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AddCircle(lineSet, center, radius)
   {
     vec3.set(POINT_1, center[0], center[1], center[2] + radius);
@@ -324,7 +307,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AddCircle__PlaneNormal(lineSet, center, radius, planeNormal)
   {
     this._CalculateSideAndFront(planeNormal, SIDE, FRONT);
@@ -350,7 +332,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AddOrbit(lineSet, center, radius, planeNormal)
   {
     vec3.normalize(NORMAL, planeNormal);
@@ -385,7 +366,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AddStraightLine(lineSet, source, destination, fadeEnd = false)
   {
     vec4.copy(END_COLOR, this.color);
@@ -402,7 +382,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AddSpheredSegment(lineSet, point0, point1, center)
   {
     const id = lineSet.AddSpheredLineCrt(point0, this.color, point1, this.color, center, this.lineWidth);
@@ -414,7 +393,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AddEllipse(lineSet, center, radiusX, radiusY, rotation, normal)
   {
     this._CalculateSideAndFront(normal, SIDE, FRONT);
@@ -454,7 +432,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _AddCurvedLine(lineSet, point1, point2, middle, segments)
   {
     const id = lineSet.AddCurvedLineCrt(point1, this.color, point2, this.color, middle,
@@ -467,7 +444,6 @@ export class EveConnector extends IRoot
    *
    * @carbon
    */
-
   _CalculateSideAndFront(upDirection, outSide, outFront)
   {
     vec3.normalize(NORMAL, upDirection);

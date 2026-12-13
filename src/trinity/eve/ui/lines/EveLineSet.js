@@ -90,17 +90,14 @@ export class EveLineSet extends IInitialize
   currentSubmittedLineCount = 0;
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_ballRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 
@@ -111,17 +108,14 @@ export class EveLineSet extends IInitialize
   effect = null;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_isRenderedAsTransparent (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   renderTransparent = false;
 
   /** m_ballPosition (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
@@ -188,7 +182,6 @@ export class EveLineSet extends IInitialize
    * @adapted Carbon Initialize (cpp:35-42): seeds the line capacity at 100 and prepares the resources. Carbon also reserves the line vector; a JavaScript array needs no reserve. Carbo
    * @carbon
    */
-
   Initialize()
   {
     this.maxCurrentLineCount = 100;
@@ -201,7 +194,6 @@ export class EveLineSet extends IInitialize
    * @adapted Carbon ReleaseResources (cpp:45-50). Adapted: the buffer is destroyed explicitly
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -226,7 +218,6 @@ export class EveLineSet extends IInitialize
    * @adapted the AL description replaces the native stride/count overload.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -255,7 +246,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveLineSet::UpdateSyncronous");
@@ -277,7 +267,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -288,7 +277,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update__UpdateContext(updateContext)
   {
     this.UpdateSyncronous(updateContext);
@@ -300,7 +288,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update(updateContext)
   {
     return this.Update__UpdateContext(updateContext);
@@ -312,7 +299,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateViewDependentData(_frustum, _parentTransform)
   {
   }
@@ -323,7 +309,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform)
   {
   }
@@ -334,7 +319,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors = null)
   {
     if (!this.display) return out;
@@ -348,7 +332,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     return this.GetRenderables__Impostors(out, null);
@@ -360,7 +343,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     vec4.copy(out, this.boundingSphere);
@@ -499,7 +481,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;
@@ -512,7 +493,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBatches(accumulator, batchType, perObjectData, _reason)
   {
     // Only rendered as transparent or additive.
@@ -540,7 +520,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
@@ -565,7 +544,6 @@ export class EveLineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = Tr2PerObjectDataStandard.alloc(accumulator, "EvePerObjectVSData", "EvePerObjectPSData");

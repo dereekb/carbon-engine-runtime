@@ -77,32 +77,26 @@ export class EveSpherePin extends IInitialize
   primitiveCount = 0;
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_enablePicking (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enablePicking = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -111,12 +105,10 @@ export class EveSpherePin extends IInitialize
   pinColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** m_sortValueMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   sortValueMultiplier = 1;
 
@@ -169,7 +161,6 @@ export class EveSpherePin extends IInitialize
   uvAtlasScaleOffset = vec4.fromValues(1, 1, 0, 0);
 
   /** m_pinEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   pinEffect = null;
 
@@ -271,7 +262,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.InitializeGeometryResource();
@@ -286,7 +276,6 @@ export class EveSpherePin extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(name)
   {
     if (IsMatch(name, "geometryResPath")) this.InitializeGeometryResource();
@@ -309,7 +298,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   InitializeGeometryResource()
   {
     this._tree = null;
@@ -326,7 +314,6 @@ export class EveSpherePin extends IInitialize
    *   registered AL storage without deterministic member destruction.
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._indexBuffer.Destroy();
@@ -338,7 +325,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._tree && this._tree.IsInitialized() && !this._indexBuffer.IsValid()) this._rebuildIndices = 1;
@@ -351,7 +337,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   RebuildCachedData(_resource)
   {
   }
@@ -362,7 +347,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   ReleaseCachedData(_resource)
   {
   }
@@ -375,7 +359,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   CreateIndexBuffer()
   {
     const output = this._indexResult;
@@ -401,7 +384,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(_updateContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpherePin::UpdateSyncronous");
@@ -430,7 +412,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext)
   {
     for (const curveSet of this.curveSets) curveSet.Update(CcpTime.timeAsDouble(updateContext.GetTime()));
@@ -442,7 +423,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update__UpdateContext(updateContext)
   {
     this.UpdateSyncronous(updateContext);
@@ -455,7 +435,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update(updateContext)
   {
     return this.Update__UpdateContext(updateContext);
@@ -467,7 +446,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform)
   {
     if (!this.display) return;
@@ -480,7 +458,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     return this.GetRenderables__Impostors(renderables, null);
@@ -492,7 +469,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(renderables, _impostors)
   {
     if (this.display) renderables.push(this);
@@ -504,7 +480,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     vec4.copy(out, this.boundingSphere);
@@ -517,7 +492,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   BuildBoundingSphere()
   {
     vec4.set(this.boundingSphere, this.centerNormal[0], this.centerNormal[1], this.centerNormal[2], this.pinRadius);
@@ -529,7 +503,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetLODLevel()
   {
     return Tr2Lod.TR2_LOD_HIGH;
@@ -541,7 +514,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(_position, _time)
   {
   }
@@ -552,7 +524,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetModelCenterWorldPosition(_position)
   {
   }
@@ -563,7 +534,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(_min, _max)
   {
     return false;
@@ -575,7 +545,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     mat4.identity(out);
@@ -588,7 +557,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;
@@ -600,7 +568,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const vec3_0 = EveSpherePin.scratch.vec3_0;
@@ -614,7 +581,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBatches(accumulator, batchType, perObjectData, _reason)
   {
     if (batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT && this.pinEffect)
@@ -634,7 +600,6 @@ export class EveSpherePin extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetBatchWithEffect(accumulator, perObjectData, effect)
   {
     const geometry = this._geometryResource;
@@ -665,7 +630,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPickingBatches(accumulator, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
   {
     if (pickTypes & Tr2PickType.PICK_TYPE_PICKING) this.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_PICKING, perObjectData);
@@ -684,7 +648,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetID()
   {
     return this;
@@ -701,7 +664,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateViewDependentData(_frustum, parentTransform)
   {
     const mat4_0 = EveSpherePin.scratch.mat4_0;
@@ -719,7 +681,6 @@ export class EveSpherePin extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = accumulator.Alloc("EveSpherePinPerObjectData");

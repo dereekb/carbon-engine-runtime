@@ -58,7 +58,6 @@ export class EveEllipseDefinition extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this._dirtyFlag?.();
@@ -71,7 +70,6 @@ export class EveEllipseDefinition extends INotify
    *
    * @carbon
    */
-
   SetDirtyFlag(dirtyFlag)
   {
     if (dirtyFlag !== null && typeof dirtyFlag !== "function")

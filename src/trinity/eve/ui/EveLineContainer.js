@@ -28,17 +28,14 @@ export class EveLineContainer extends IEveSpaceObject2
 {
 
   /** m_connectors (PEveConnectorVector) [READ, PERSIST] */
-
   @type.list("EveConnector")
   connectors = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_lineSet (EveCurveLineSetPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveCurveLineSet")
   lineSet = null;
 
@@ -52,7 +49,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   Update(context)
   {
     if (!this.lineSet)
@@ -75,7 +71,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     this.Update(updateContext);
@@ -87,7 +82,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -98,7 +92,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   @be.contextual(["camera"])
   UpdateVisibility(updateContext, parentTransform)
   {
@@ -114,7 +107,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(renderables, impostors)
   {
     if (this.display && this.lineSet)
@@ -129,7 +121,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(sphere, query = 0)
   {
     return this.lineSet ? this.lineSet.GetBoundingSphere(sphere, query) : false;
@@ -141,7 +132,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(position, time)
   {
     if (this.lineSet)
@@ -156,7 +146,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetModelCenterWorldPosition(position)
   {
     if (this.lineSet)
@@ -171,7 +160,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(minBounds, maxBounds)
   {
     return this.lineSet ? this.lineSet.GetLocalBoundingBox(minBounds, maxBounds) : false;
@@ -183,7 +171,6 @@ export class EveLineContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(transform)
   {
     if (this.lineSet)

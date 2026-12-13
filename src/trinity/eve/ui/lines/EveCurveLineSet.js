@@ -66,7 +66,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(_updateContext)
   {
   }
@@ -77,7 +76,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -88,7 +86,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   Update__UpdateContext(updateContext)
   {
 
@@ -100,7 +97,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   Update(updateContext)
   {
     return this.Update__UpdateContext(updateContext);
@@ -112,7 +108,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   @be.contextual(["camera"])
   UpdateVisibility(updateContext, parentTransform)
   {
@@ -140,7 +135,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     return this.GetRenderables__Impostors(renderables, null);
@@ -152,7 +146,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetRenderables__Impostors(renderables, _impostors)
   {
     if (this.isVisible)
@@ -168,7 +161,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     vec4.copy(out, this.boundingSphere);
@@ -182,7 +174,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = Tr2PerObjectDataStandard.alloc(accumulator, "EvePerObjectVSData", "EvePerObjectPSData");
@@ -199,7 +190,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetLODLevel()
   {
     return Tr2Lod.TR2_LOD_HIGH;
@@ -211,7 +201,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(_position, _time)
   {
   }
@@ -222,7 +211,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetModelCenterWorldPosition(_position)
   {
   }
@@ -233,7 +221,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(_minBounds, _maxBounds)
   {
     return false;
@@ -245,7 +232,6 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.identity(out);
