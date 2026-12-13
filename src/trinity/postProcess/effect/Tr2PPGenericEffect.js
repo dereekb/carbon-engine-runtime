@@ -74,7 +74,6 @@ export class Tr2PPGenericEffect extends Tr2PPEffect
   order = 0;
 
   /** Returns the wrapped effect, which may be null when none was authored. */
-
   GetEffect()
   {
     return this.effect;

@@ -165,7 +165,6 @@ export class Tr2SSAO extends IRoot
    * @implemented
    * @carbon
    */
-
   Enable(enable)
   {
     this.enabled = Boolean(enable);
@@ -177,7 +176,6 @@ export class Tr2SSAO extends IRoot
    * @implemented
    * @carbon
    */
-
   SetQuality(quality, downsampled)
   {
     this.quality = quality;
@@ -245,7 +243,6 @@ export class Tr2SSAO extends IRoot
    * @throws {Error} When CORTAO is off: the CACAO path is not ported.
    * @carbon
    */
-
   Filter(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal)
   {
     if (!this.enabled) return new GpuResourceHandle();
@@ -294,7 +291,6 @@ export class Tr2SSAO extends IRoot
    * @returns {GpuResourceHandle} The SSAO texture, or an empty handle.
    * @carbon
    */
-
   ComputeCORTAO(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal)
   {
     const width = depthBuffer.GetWidth();

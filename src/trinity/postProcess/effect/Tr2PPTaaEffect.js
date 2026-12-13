@@ -46,7 +46,6 @@ export class Tr2PPTaaEffect extends Tr2PPEffect
    *
    * @carbon
    */
-
   IsActive()
   {
     return this.display !== false;

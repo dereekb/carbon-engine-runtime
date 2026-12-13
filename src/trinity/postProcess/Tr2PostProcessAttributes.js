@@ -1007,7 +1007,6 @@ export class Tr2PostProcessAttributes extends IRoot
    * @implemented
    * @carbon
    */
-
   Reset()
   {
     this.intensity = 0;
@@ -1042,7 +1041,6 @@ export class Tr2PostProcessAttributes extends IRoot
    * @param {number} intensity this volume's weight within its band
    * @carbon
    */
-
   FromPostProcess(postProcess, priority, intensity)
   {
     this.Reset();
@@ -1549,7 +1547,6 @@ export class Tr2PostProcessAttributes extends IRoot
    * @param {?object} [debugObserver=null] The observer each accumulation reports into (CreateDebugObserver), or null.
    * @carbon
    */
-
   static MergeInto(postProcess, sources, debugObserver = null)
   {
     const values = new Map();

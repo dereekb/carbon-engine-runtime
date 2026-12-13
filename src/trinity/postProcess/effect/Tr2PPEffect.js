@@ -19,7 +19,6 @@ export class Tr2PPEffect extends IRoot
 {
 
   /** m_display (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   display = true;
 
@@ -28,7 +27,6 @@ export class Tr2PPEffect extends IRoot
    *
    * @carbon
    */
-
   IsActive()
   {
     return this.display;

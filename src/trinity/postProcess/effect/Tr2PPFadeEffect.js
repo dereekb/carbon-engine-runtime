@@ -22,12 +22,10 @@ export class Tr2PPFadeEffect extends Tr2PPEffect
 {
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   color = vec4.create();
 
   /** m_intensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   intensity = 0;
 
@@ -36,7 +34,6 @@ export class Tr2PPFadeEffect extends Tr2PPEffect
    *
    * @carbon
    */
-
   IsActive()
   {
     return this.display && this.intensity > 0;

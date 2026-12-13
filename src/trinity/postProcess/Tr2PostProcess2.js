@@ -104,7 +104,6 @@ export class Tr2PostProcess2 extends IRoot
    * The renderer reads it only while
    * `Tr2PostProcessRenderer.useSharpeningStrength` is on.
    */
-
   @type.float32
   sharpeningStrength = 0.5;
 
@@ -115,7 +114,6 @@ export class Tr2PostProcess2 extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMipLodBias()
   {
     return Tr2PostProcess2.IsEffectActive(this.taa) ? -1 : 0;
@@ -129,7 +127,6 @@ export class Tr2PostProcess2 extends IRoot
    * @returns {Array} the same container, left untouched when the quality setting is below LOW
    * @carbon
    */
-
   GetAvilableSortedLuts(container, qualitySetting = Tr2PostProcess2.HIGH)
   {
     if (qualitySetting < Tr2PostProcess2.LOW) return container;
@@ -149,7 +146,6 @@ export class Tr2PostProcess2 extends IRoot
    * @implemented
    * @carbon
    */
-
   AddLut(effect)
   {
     this.luts.Append(effect);
@@ -161,7 +157,6 @@ export class Tr2PostProcess2 extends IRoot
    * @implemented
    * @carbon
    */
-
   ClearLuts()
   {
     this.luts.Clear();
@@ -173,7 +168,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetSignalLossIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.signalLoss, quality, Tr2PostProcess2.LOW);
@@ -185,7 +179,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetGodRaysIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.godRays, quality, Tr2PostProcess2.HIGH);
@@ -197,7 +190,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetBloomIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.bloom, quality, Tr2PostProcess2.MEDIUM);
@@ -212,7 +204,6 @@ export class Tr2PostProcess2 extends IRoot
    *   multiply the whole image by its zeros.
    * @carbon
    */
-
   GetDynamicExposureIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     if (Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SUPPORTS_COMPUTE === false) return null;
@@ -226,7 +217,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetFilmGrainIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.filmGrain, quality, Tr2PostProcess2.HIGH);
@@ -238,7 +228,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetDesaturateIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.desaturate, quality, Tr2PostProcess2.MEDIUM);
@@ -250,7 +239,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetFadeIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.fade, quality, Tr2PostProcess2.LOW);
@@ -262,7 +250,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetVignetteIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.vignette, quality, Tr2PostProcess2.MEDIUM, effect => Number(effect.intensity) > 0 && Number(effect.opacity) > 0);
@@ -274,7 +261,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetFogIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.fog, quality, Tr2PostProcess2.HIGH);
@@ -286,7 +272,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetTaaIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.taa, quality, Tr2PostProcess2.LOW);
@@ -299,7 +284,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetDepthOfFieldIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.depthOfField, quality, Tr2PostProcess2.HIGH);
@@ -311,7 +295,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetTonemappingIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.tonemapping, quality, Tr2PostProcess2.LOW);
@@ -323,7 +306,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   GetColorCorrectionIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     return Tr2PostProcess2.GetIfAvailable(this.colorCorrection, quality, Tr2PostProcess2.LOW);
@@ -337,7 +319,6 @@ export class Tr2PostProcess2 extends IRoot
    * @implemented
    * @carbon
    */
-
   GetGenericEffectIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
     if (this.genericEffect)
@@ -352,7 +333,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetSignalLoss(effect)
   {
     this.signalLoss = effect;
@@ -363,7 +343,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetGodRays(effect)
   {
     this.godRays = effect;
@@ -374,7 +353,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetBloom(effect)
   {
     this.bloom = effect;
@@ -385,7 +363,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetDynamicExposure(effect)
   {
     this.dynamicExposure = effect;
@@ -396,7 +373,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetFilmGrain(effect)
   {
     this.filmGrain = effect;
@@ -407,7 +383,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetDesaturate(effect)
   {
     this.desaturate = effect;
@@ -418,7 +393,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetFade(effect)
   {
     this.fade = effect;
@@ -429,7 +403,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetVignette(effect)
   {
     this.vignette = effect;
@@ -440,7 +413,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetFog(effect)
   {
     this.fog = effect;
@@ -452,7 +424,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetTaa(effect)
   {
     this.taa = effect;
@@ -463,7 +434,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetDepthOfField(effect)
   {
     this.depthOfField = effect;
@@ -474,7 +444,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetTonemapping(effect)
   {
     this.tonemapping = effect;
@@ -485,7 +454,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetColorCorrection(effect)
   {
     this.colorCorrection = effect;
@@ -496,7 +464,6 @@ export class Tr2PostProcess2 extends IRoot
    *
    * @carbon
    */
-
   SetGenericEffect(effect)
   {
     this.genericEffect = effect;

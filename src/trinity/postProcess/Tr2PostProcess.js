@@ -32,7 +32,6 @@ export class Tr2PostProcess extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;

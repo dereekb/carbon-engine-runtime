@@ -210,7 +210,6 @@ export class Tr2PostProcessRenderer extends IRoot
   _dynamicExposureDebugShader = null;
 
   /** m_useNewBloom, from the newBloom setting at construction (cpp:525). */
-
   @type.boolean
   useNewBloom = Tr2PostProcessRenderer.newBloom;
 
@@ -276,7 +275,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetPostProcessingQuality()
   {
     return this.quality;
@@ -288,7 +286,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetPostProcessingQuality(quality)
   {
     this.quality = quality;
@@ -679,7 +676,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   SetupExposureConversion(enable, middleValue)
   {
     if (enable) this.dynamicExposureToTextureShader.SetParameter("ExposureMiddleValue", middleValue);
@@ -697,7 +693,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {GpuResourceHandle} The sharpened texture, or `input`.
    * @carbon
    */
-
   RenderSharpening(enable, input, gpuResourcePool, renderContext)
   {
     if (!enable) return input;
@@ -811,7 +806,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @adapted
    * @returns {void}
    */
-
   RenderGenericEffect(dest, src, renderContext, genericEffect, renderer)
   {
     const effect = genericEffect.GetEffect();
@@ -836,7 +830,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RenderFilmGrain(dest, renderContext, filmGrain, renderer)
   {
     const shader = this._grainShader;
@@ -859,7 +852,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RenderSignalLoss(dest, renderContext, signalLoss, renderer)
   {
     this.signalLossEffect.SetParameter("NoiseStrength", signalLoss.strength);
@@ -874,7 +866,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RenderDynamicExposureDebug(_gpuResourcePool, _renderContext, dynamicExposure, _histogramBuffer)
   {
     if (dynamicExposure && dynamicExposure.debug)
@@ -894,7 +885,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {GpuResourceHandle} The buffer.
    * @carbon
    */
-
   GetExposureBuffer(gpuResourcePool)
   {
     return gpuResourcePool.GetPersistentBuffer(
@@ -917,7 +907,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {GpuResourceHandle} The texture.
    * @carbon
    */
-
   GetBlackTexture(gpuResourcePool)
   {
     return gpuResourcePool.GetPersistentTexture__WidthHeight("Black", 4, 4, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM,
@@ -942,7 +931,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {GpuResourceHandle} The blurred texture.
    * @carbon
    */
-
   Blur(src, gpuResourcePool, renderContext, blurContext, renderer)
   {
     const hash = blurContext.Hash();
@@ -1034,7 +1022,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {GpuResourceHandle} The bloom texture, owned by the caller.
    * @carbon
    */
-
   RenderBloom(dest, gpuResourcePool, renderContext, bloom, dynamicExposure, renderer)
   {
     const esm = renderContext.GetEffectStateManager();
@@ -1217,7 +1204,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RenderGodRays(dest, depth, gpuResourcePool, renderContext, godrays, renderer)
   {
     const esm = renderContext.GetEffectStateManager();
@@ -1271,7 +1257,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {GpuResourceHandle} The down-sampled depth; the caller frees it.
    * @carbon
    */
-
   DownSampleDepth(depth, gpuResourcePool, renderContext, renderer)
   {
     const effect = this._downsampleDepthEffect;
@@ -1309,7 +1294,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {GpuResourceHandle} The merged histogram, owned by the caller.
    * @carbon
    */
-
   RenderDynamicExposure(source, gpuResourcePool, renderContext, dynamicExposure)
   {
     const tilesX = Math.floor(source.GetWidth() / HISTOGRAM_TILE_SIZE_X) + 1;
@@ -1410,7 +1394,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RenderFog(dest, source, gpuResourcePool, renderContext, fog, renderer)
   {
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
@@ -1492,7 +1475,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RenderTaa(dest, velocity, opaqueColor, gpuResourcePool, renderContext, taa, dynamicExposure, renderer)
   {
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
@@ -1595,7 +1577,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RenderDepthOfField(dest, gpuResourcePool, renderContext, depthOfField, temporal, upscalingAmount, renderer)
   {
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);

@@ -61,7 +61,6 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    *
    * @carbon
    */
-
   GetBokehShapeString()
   {
     return Tr2PPDepthOfFieldEffect.BokehShapeStrings[this.bokehShape]
@@ -75,7 +74,6 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    *
    * @carbon
    */
-
   IsActive()
   {
     return Tr2PPDepthOfFieldEffect.postprocessDofEnabled && super.IsActive() && this.scale > 0;

@@ -20,7 +20,6 @@ export class Tr2PPSignalLossEffect extends Tr2PPEffect
 {
 
   /** m_strength (float) [READWRITE, PERSIST] */
-
   @type.float32
   strength = 0;
 
@@ -29,7 +28,6 @@ export class Tr2PPSignalLossEffect extends Tr2PPEffect
    *
    * @carbon
    */
-
   IsActive()
   {
     return this.display && this.strength > 0;

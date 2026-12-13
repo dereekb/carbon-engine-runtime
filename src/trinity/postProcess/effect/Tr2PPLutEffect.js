@@ -21,12 +21,10 @@ export class Tr2PPLutEffect extends Tr2PPEffect
 {
 
   /** m_influence (float) [READWRITE, PERSIST] */
-
   @type.float32
   influence = 0;
 
   /** m_path (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   path = "res:/dx9/scene/postprocess/LUTdefault.dds";
 
@@ -35,7 +33,6 @@ export class Tr2PPLutEffect extends Tr2PPEffect
    *
    * @carbon
    */
-
   IsActive()
   {
     return this.display && this.influence > 0;

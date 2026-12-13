@@ -23,17 +23,14 @@ export class Tr2PPGodRaysEffect extends Tr2PPEffect
 {
 
   /** m_godRayColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   godRayColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_intensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   intensity = 0;
 
   /** m_noiseTexturePath (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.path("TriTextureRes")
   noiseTexturePath = "res:/Texture/Global/noise.dds";
 
@@ -50,7 +47,6 @@ export class Tr2PPGodRaysEffect extends Tr2PPEffect
    *
    * @carbon
    */
-
   IsActive()
   {
     return this.display && this.intensity > 0;
