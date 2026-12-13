@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, be, type } from "../../../src/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
-import { blue } from "../../../src/blue/index.js";
+import { meta, be, type } from "../../../npm/dist/global/blueexposure/index.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 
 /*
  * A live object met in values is read as values of its own class: SetValues and
@@ -45,7 +45,7 @@ test("a live object of no defined class is refused, not referenced", () =>
     foreign.name = "foreign";
 
     const observer = new Observer();
-    assert.throws(() => blue.classes.graph.SetValues(observer, { observer: foreign }), /Missing class definition/u);
+    assert.throws(() => blue.classes.graph.SetValues(observer, { observer: foreign }), /observer refuses a Object/u);
     assert.equal(observer.observer, null);
 });
 
