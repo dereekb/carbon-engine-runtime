@@ -239,7 +239,7 @@ let primaryRenderContext = null;
  *
  * Carbon: Tr2RenderContextAL (trinity/trinityal/metal/Tr2RenderContextMetal.h:55)
  */
-export class CjsWebgpuRenderContextAL
+export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 {
   /**
    * The shader stages this backend runs, a bit per stage: `SHADER_TYPE_MASK`,
@@ -373,6 +373,7 @@ export class CjsWebgpuRenderContextAL
    */
   constructor({ webgpu = null, renderTarget = null } = {})
   {
+    super();
     if (webgpu && !renderTarget)
     {
       fail("a composed backend needs a render target as well as a device");

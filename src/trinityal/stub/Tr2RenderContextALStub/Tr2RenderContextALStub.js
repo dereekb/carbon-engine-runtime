@@ -90,7 +90,7 @@ let primaryRenderContext = null;
  *
  * Carbon: Tr2RenderContextAL (trinity/trinityal/stub/Tr2RenderContextStub.h:53)
  */
-export class Tr2RenderContextALStub
+export class Tr2RenderContextALStub extends Tr2RenderContextAL
 {
   /** m_isValid - set by CreateDevice, and required by every resource create. */
   _isValid = false;
@@ -163,6 +163,7 @@ export class Tr2RenderContextALStub
    */
   constructor()
   {
+    super();
     primaryRenderContext = this;
   }
 

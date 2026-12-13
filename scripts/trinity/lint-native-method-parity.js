@@ -49,6 +49,8 @@ const verbose = process.argv.includes("--verbose");
 // `void` is its artifact for template-heavy member declarations
 // (std::map<uint32_t, std::function<void()>> parses as a method named
 // "void" with returnType "std::map<uint32_t, std::function<").
+// `throw` is its artifact for a C++ `throw()` exception specification: a declaration
+// ending `uint32_t stride ) throw()` parses as a method named "throw".
 // The C memory family, which is NOT a method of anything. These reach the
 // schema because it lists names found in a class's inline bodies, and a header
 // that memcpys into a member buffer - Tr2PerObjectData.h:52-64 is the first one
@@ -64,7 +66,7 @@ const C_MEMORY = /^(memcpy|memset|memmove|memcmp|CCP_MALLOC|CCP_FREE|CCP_NEW)$/;
 // method a port can own.
 const CPP_ALLOCATION = /^(new|delete|reset)$/;
 
-const NON_METHOD = /^(~|operator\b|EXPOSE_TO_BLUE$|TYPEDEF_|BLUE_|Py__|PyNew$|bool$|void$)/;
+const NON_METHOD = /^(~|operator\b|EXPOSE_TO_BLUE$|TYPEDEF_|BLUE_|Py__|PyNew$|bool$|void$|throw$)/;
 
 // Decisions, not debt: Carbon methods a ported class deliberately lacks, each with its reason. A key is Class.Method.
 const DX12 = "Dx12 barrier, descriptor or state machinery; neither ported backend follows Dx12.";
@@ -79,6 +81,11 @@ const ACCEPTED = new Map([
   ...[ "GetMetalContext", "GetMetalWorkQueue", "BeginParallelEncoding", "EndParallelEncoding", "CheckDrawResources",
     "UseConstantBuffer", "BufferRewritten", "ForkContext" ].map(name => [ `Tr2RenderContextAL.${name}`,
     name === "CheckDrawResources" || name === "ForkContext" ? `${METAL} ${NO_CALLER}` : METAL ]),
+  ...[ "ApplyBlendState", "ApplyDepthStencilState", "ApplyRasterizerState", "ApplyReadOnlyDepth", "ApplyShadowRenderStates",
+    "IsBackBuffer", "ResetCapturePlayback", "SetRenderStatesImpl", "DestroyMainThreadRenderContext" ].map(name =>
+    [ `Tr2RenderContextAL.${name}`, "Declared by Dx11 (and Dx12), not by Metal or the stub; WebGL2, which follows Dx11, ports it." ]),
+  ...[ "ReleaseLater", "ResetRenderTargets", "UploadConstants", "SetAsPrimary" ].map(name =>
+    [ `Tr2RenderContextAL.${name}`, "Declared by Metal (and Dx12), not by Dx11 or the stub; WebGPU, which follows Metal, ports it." ]),
   [ "Tr2RenderContextAL.SetResourceSet", "Not declared in any current Carbon header; the schema predates its removal." ],
   [ "Tr2RenderContextAL.SetRtDsToDevice", "Private in Dx11 (Tr2RenderContextDx11.cpp:1305); WebGL2 ports it as _SetRtDsToDevice." ],
   ...[ "ApplyShaderInputs", "GetPassDescription", "GetSortValue", "InvalidateResourceSets", "UpdateResourceSetDesc" ]

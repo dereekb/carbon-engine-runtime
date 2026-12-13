@@ -199,7 +199,7 @@ function ClearColor(value)
  *
  * Carbon: Tr2RenderContextAL (trinity/trinityal/dx11/Tr2RenderContextDx11.h:56)
  */
-export class Tr2RenderContextALWebgl2
+export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
 {
   /**
    * The shader stages this backend runs, a bit per stage: `SHADER_TYPE_MASK`.
@@ -373,6 +373,7 @@ export class Tr2RenderContextALWebgl2
    */
   constructor({ gl = null } = {})
   {
+    super();
     this._gl = gl;
     this._ResetRenderStates();
     primaryRenderContext = this;
