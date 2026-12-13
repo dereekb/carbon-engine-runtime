@@ -59,55 +59,72 @@ export const IMPACT_ARMOR_SIZE_MAX = 10;
 
 export class EveDamageOverlay extends IInitialize
 {
+  /** m_impactDataNextIdx (int) [READ] */
   @type.int32
   impactDataNextIdx = 1;
 
+  /** m_armorImpactGoalCount (size_t) [READ] */
   @type.uint64
   armorImpactGoalCount = 0;
 
+  /** m_armorImpactParentSize (float) [READ] */
   @type.float32
   armorImpactParentSize = 0;
 
+  /** m_renderPriority (float) [READ] */
   @type.float32
   renderPriority = 0;
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 
+  /** m_armorDamageShader (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   armorDamageShader = null;
 
+  /** m_seed (unsigned int) [READWRITE] */
   @type.uint32
   seed = 0;
 
+  /** m_armorImpactLifeTime (float) [READWRITE] */
   @type.float32
   armorImpactLifeTime = 10;
 
+  /** m_debugForceSpawnDebris (bool) [READWRITE] */
   @type.boolean
   debugForceSpawnDebris = false;
 
+  /** m_armorRepairing (Tr2ScalarFaderPtr) [READWRITE] */
   @type.object.ref("Tr2ScalarFader")
   armorRepairing = new Tr2ScalarFader();
 
+  /** m_armorHardening (Tr2ScalarFaderPtr) [READWRITE] */
   @type.object.ref("Tr2ScalarFader")
   armorHardening = new Tr2ScalarFader();
 
+  /** m_hullRepairing (Tr2ScalarFaderPtr) [READWRITE] */
   @type.object.ref("Tr2ScalarFader")
   hullRepairing = new Tr2ScalarFader();
 
+  /** m_hullDamageFactor (float) [READWRITE] */
   @type.float32
   hullDamageFactor = 0;
 
+  /** m_configuration (ITriTargetable::ImpactConfiguration) [READ] */
   @type.int32
   @type.enum("trinity.ITriTargetable.ImpactConfiguration")
   configuration = ImpactConfiguration.IMPACT_INVALID;
 
+  /** m_damageLocatorCount (unsigned int) [READWRITE] */
   @type.uint32
   damageLocatorCount = 0;
 
+  /** m_dataTextureBlockID (int32_t) [READ] */
   @type.int32
   dataTextureBlockID = -1;
 
+  /** m_hullDamageFlickerCurve (TriPerlinCurvePtr) [READWRITE, PERSIST] */
   @type.object.ref("TriPerlinCurve")
   hullDamageFlickerCurve = null;
 

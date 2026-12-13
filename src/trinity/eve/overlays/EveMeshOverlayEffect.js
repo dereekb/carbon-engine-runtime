@@ -47,9 +47,11 @@ import { Tr2Effect } from "../../shader/Tr2Effect.js";
 })
 export class EveMeshOverlayEffect extends IInitialize
 {
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
   @type.list("ITr2Controller")
   controllers = new BlueList();
 
@@ -66,27 +68,35 @@ export class EveMeshOverlayEffect extends IInitialize
     this.controllers.SetNotify(null);
   }
 
+  /** m_curveSet (TriCurveSetPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriCurveSet")
   curveSet = null;
 
+  /** m_additiveEffects (PTr2EffectVector) [READ, PERSIST] */
   @type.list("Tr2Effect")
   additiveEffects = new BlueList();
 
+  /** m_decalEffects (PTr2EffectVector) [READ, PERSIST] */
   @type.list("Tr2Effect")
   decalEffects = new BlueList();
 
+  /** m_distortionEffects (PTr2EffectVector) [READ, PERSIST] */
   @type.list("Tr2Effect")
   distortionEffects = new BlueList();
 
+  /** m_opaqueEffects (PTr2EffectVector) [READ, PERSIST] */
   @type.list("Tr2Effect")
   opaqueEffects = new BlueList();
 
+  /** m_transparentEffects (PTr2EffectVector) [READ, PERSIST] */
   @type.list("Tr2Effect")
   transparentEffects = new BlueList();
 
+  /** m_update (bool) [READWRITE] */
   @type.boolean
   update = true;
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
