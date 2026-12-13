@@ -99,32 +99,26 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   _velocityElement = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_particleSystem (Tr2ParticleSystemPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2ParticleSystem")
   particleSystem = null;
 
   /** m_mesh (Tr2InstancedMeshPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2InstancedMesh")
   mesh = null;
 
   /** m_useSpaceObjectData (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useSpaceObjectData = true;
 
   /** m_maxSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxSpeed = 0;
 
   /** m_radius (float) [READWRITE, PERSIST] */
-
   @type.float32
   radius = 500;
 
@@ -133,22 +127,18 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   egoSpeed = 0;
 
   /** m_positionShiftDecreaseSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   positionShiftDecreaseSpeed = 1000;
 
   /** m_positionShiftIncreaseSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   positionShiftIncreaseSpeed = 1000;
 
   /** m_generators (PITr2AttributeGeneratorVector) [READ, PERSIST] */
-
   @type.list("ITr2AttributeGenerator")
   generators = new BlueList();
 
   /** m_movementScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   movementScale = 1;
 
@@ -157,17 +147,14 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   positionShift = 0;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_positionShiftMin (float) [READWRITE, PERSIST] */
-
   @type.float32
   positionShiftMin = 100;
 
   /** m_positionShiftMax (float) [READWRITE, PERSIST] */
-
   @type.float32
   positionShiftMax = 0;
 
@@ -239,7 +226,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CheckBinding()
   {
     if (this._bindStatus === BIND_PENDING) this.Refresh();
@@ -252,7 +238,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @adapted returns the caller-owned array, as the sibling EveChildParticleSystem does.
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (this.mesh && this.particleSystem && this.display && this._hasUpdated)
@@ -269,7 +254,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
   {
     const frustum = updateContext.GetFrustum();
@@ -285,7 +269,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     vec4.copy(out, this._boundingSphere);
@@ -298,7 +281,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params)
   {
     this.CheckBinding();
@@ -315,7 +297,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     const parent = params.localToWorldTransform;
@@ -334,7 +315,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this._worldTransform);
@@ -346,7 +326,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   Setup(_scale = null, _rotation = null, _translation = null, _lowestLodVisible = null)
   {
   }
@@ -357,7 +336,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (!this.display || !this.mesh || !this.mesh.GetDisplay()) return;
@@ -371,7 +349,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     if (!this.mesh || !this.particleSystem) return false;
@@ -384,7 +361,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -397,7 +373,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = accumulator.Alloc("EveChildParticleSpherePerObjectData");
@@ -413,7 +388,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   _Update(updateContext)
   {
     const { vec3_0, vec3_1, vec3_2, vec3_3, mat4_0 } = EveChildParticleSphere.scratch;
@@ -468,7 +442,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   _ApplyConstraint(previousReferencePosition, velocityDirection)
   {
     if (!this.particleSystem) return;
@@ -511,7 +484,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   _FillParticleData(index, previousReferencePosition, velocityDirection)
   {
     const { vec3_4 } = EveChildParticleSphere.scratch;
@@ -573,7 +545,6 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   _AddParticles(previousReferencePosition, velocityDirection)
   {
     if (!this.particleSystem) return;

@@ -79,32 +79,26 @@ export class EveChildQuad extends EveSpaceObjectChild
   useStaticScale = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
-
   @type.float32
   minScreenSize = 0;
 
   /** m_brightness (float) [READWRITE, PERSIST] */
-
   @type.float32
   brightness = 1;
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
   /** m_viewRotation (float) [READWRITE, PERSIST] */
-
   @type.float32
   viewRotation = 0;
 
@@ -113,7 +107,6 @@ export class EveChildQuad extends EveSpaceObjectChild
   currentScreenSize = -1;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
@@ -168,7 +161,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.effect)
@@ -228,7 +220,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.effect)
@@ -251,7 +242,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    *   bytes before direct submission to the injected renderer.
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
   {
     if (this.display && this.effect && this._isVisible)
@@ -277,7 +267,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     vec4.set(out, 0, 0, 0, Math.SQRT2);
@@ -291,7 +280,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -303,7 +291,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetBatches(_batches, _batchType, _perObjectData, _reason)
   {
     return false;
@@ -315,7 +302,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
@@ -332,7 +318,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(_updateContext, _params)
   {
     if (!this.editMode)
@@ -364,7 +349,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, params)
   {
     const parentTransform = params.localToWorldTransform;
@@ -389,7 +373,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
   {
     if (!this._hasUpdated || !this.display)
@@ -422,7 +405,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -443,7 +425,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(_accumulator)
   {
     return null;
@@ -460,7 +441,6 @@ export class EveChildQuad extends EveSpaceObjectChild
    *   ported yet.
    * @carbon
    */
-
   static GetQuadDefinition()
   {
     return EveChildQuad._quadDefinition;

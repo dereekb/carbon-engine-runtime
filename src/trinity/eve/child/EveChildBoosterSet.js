@@ -221,12 +221,10 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   lightWarpColor = vec4.create();
 
   /** Controller name the booster observes for the thrust value. */
-
   @type.string
   driveName = EveChildBoosterSet.DEFAULT_DRIVE_NAME;
 
   /** When false the flares draw even at booster-LOD distances. */
-
   @type.boolean
   flareLodEnabled = true;
 
@@ -239,7 +237,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   effectFar = null;
 
   /** Sprite set rendering the glows on the boosters. */
-
   @type.object.ref("EveSpriteSet")
   glows = null;
 
@@ -368,7 +365,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *   prepared by its first use.
    * @carbon
    */
-
   Initialize()
   {
     if (this._singleBoosters.length) this._DeriveFromBoosters();
@@ -407,7 +403,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.getVertexDeclarationHandle(EveChildBoosterSet._BoosterVertex());
@@ -420,7 +415,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -450,7 +444,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (this.glows && (IsMatch(value, "glowScale") || IsMatch(value, "haloScaleX") || IsMatch(value, "haloScaleY")
@@ -472,7 +465,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   _GetFlareParams()
   {
     return {
@@ -533,7 +525,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *   stays INVALID (Carbon's own no-draw state) until a ring buffer is installed.
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext = null, params = null)
   {
     // Carbon cpp:103; the offsets cursor owns its methods - nullability is
@@ -609,7 +600,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Clear()
   {
     this._singleBoosters.length = 0;
@@ -632,7 +622,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Add(localMatrix, atlasIndex0, atlasIndex1, lightScale = 1)
   {
     this._AddSingleBooster(localMatrix, atlasIndex0, atlasIndex1, lightScale);
@@ -699,7 +688,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetLightData(offset, flickerAmplitude, flickerFrequency, radius, color, warpRadius, warpColor)
   {
     this.lightOffset = Number(offset);
@@ -717,7 +705,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetEffect(effect, effectFar)
   {
     this.effect = effect ?? null;
@@ -730,7 +717,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetGlow(glow)
   {
     this.glows = glow ?? null;
@@ -742,7 +728,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetDriveName(driveName)
   {
     this.driveName = String(driveName ?? "");
@@ -756,7 +741,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform = null, _parentLod = 0)
   {
     this._glowsVisible = false;
@@ -790,7 +774,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (!this.display) return renderables;
@@ -809,7 +792,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(sphere, _query = 0)
   {
     if (!this._hasUpdated) return false;
@@ -824,7 +806,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.glows)
@@ -839,7 +820,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
   {
     if (!this.glows || !this._glowsVisible || !this.display) return;
@@ -874,7 +854,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this._hasUpdated) return;
@@ -901,7 +880,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     if (name === this.driveName)
@@ -920,7 +898,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -932,7 +909,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 1;
@@ -945,7 +921,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Boosters");
@@ -962,7 +937,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (!this._hasUpdated)
@@ -1006,7 +980,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *   material, per-object data, vertex declaration, draw arguments and the shared buffer name.
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData = null)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE) return;
@@ -1047,7 +1020,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *   carries the AL ring offset when one is installed.
    * @carbon
    */
-
   GetPerObjectData(accumulator = null)
   {
     if (!accumulator) return null;

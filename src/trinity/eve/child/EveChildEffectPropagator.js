@@ -153,7 +153,6 @@ export class EveChildEffectPropagator extends EveChildContainer
   randScaleMax = 1;
 
   /** m_triggerSphereOffset (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   triggerSphereOffset = vec3.create();
 
@@ -195,7 +194,6 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /** m_stopToClearDelay (float) [READWRITE, PERSIST] */
-
   @type.float32
   stopToClearDelay = 0;
 
@@ -222,12 +220,10 @@ export class EveChildEffectPropagator extends EveChildContainer
   isPlaying = false;
 
   /** m_localLocators (EveLocatorSetsPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveLocatorSets")
   localLocators = null;
 
   /** m_triggerSphereRadiusCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2CurveScalar")
   triggerSphereRadiusCurve = null;
 
@@ -248,7 +244,6 @@ export class EveChildEffectPropagator extends EveChildContainer
   completeness = 1;
 
   /** m_replayAfterDelay (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   replayAfterDelay = false;
 
@@ -285,7 +280,6 @@ export class EveChildEffectPropagator extends EveChildContainer
   frequency = 1;
 
   /** m_skipCleanup (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   skipCleanup = false;
 
@@ -313,7 +307,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   Play()
   {
     this.Stop();
@@ -352,7 +345,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this._effect) this._effect.DisableEditMode(true);
@@ -368,7 +360,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "_effect"))
@@ -411,7 +402,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   ManageTriggers()
   {
     if (!this.triggerSphereRadiusCurve)
@@ -456,7 +446,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @param {EveChildUpdateParams} params
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     if (this.trigger)
@@ -524,7 +513,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   UpdateTriggerCurve(updateContext)
   {
     const dt = updateContext.GetDeltaT();
@@ -576,7 +564,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   UpdateTriggerInterval(updateContext)
   {
     const dt = updateContext.GetDeltaT();
@@ -638,7 +625,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @adapted
    * @carbon
    */
-
   GetSmartRandomLocatorIndex()
   {
     let locatorIndex = -1;
@@ -683,7 +669,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @returns {Float32Array} worldTransform
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     if (!this.IsRendering())
@@ -703,7 +688,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
   {
     if (this._effect) this._effect.UpdateVisibility(updateContext, parentTransform, parentLod);
@@ -717,7 +701,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (this._currentTriggerIndex === 0)
@@ -736,7 +719,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.IsRendering())
@@ -752,7 +734,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this._effect) this._effect.RegisterWithQuadRenderer(quadRenderer);
@@ -768,7 +749,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @adapted
    * @carbon
    */
-
   ProcessLocalLocators()
   {
     if (!this.localLocators)
@@ -816,7 +796,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @adapted
    * @carbon
    */
-
   ProcessRefLocators(parent)
   {
     if (this.locatorSetName === "")
@@ -871,7 +850,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @adapted
    * @carbon
    */
-
   ProcessRandomSpreadLocators()
   {
     const count = Number(this.numTriggers);
@@ -917,7 +895,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   ProcessLocators(parent = null)
   {
     this._processedTransforms.length = 0;
@@ -955,7 +932,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @adapted
    * @carbon
    */
-
   RecalculateLocatorSizes()
   {
     for (const record of this._processedTransforms)
@@ -974,7 +950,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   DistanceSortLocators()
   {
     // Carbon: it->position - m_triggerSphereOffset * m_triggerSphereScalarMulti
@@ -994,7 +969,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   GetEffect()
   {
     return this._effect;
@@ -1008,7 +982,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   SetEffect(effect)
   {
     this.UnRegisterComponents();
@@ -1025,7 +998,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     if (this._effect) this._effect.SetControllerVariable(String(name ?? ""), Number(value));
@@ -1037,7 +1009,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     if (this.IsInRegistry() && this._effect)
@@ -1052,7 +1023,6 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     if (this.IsInRegistry() && this._effect)

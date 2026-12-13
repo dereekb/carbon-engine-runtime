@@ -24,7 +24,6 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
 {
 
   /** m_volume (EveCloudEditableVolumePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveCloudEditableVolume")
   volume = null;
 
@@ -33,7 +32,6 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
   isUsedByEffect = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -48,7 +46,6 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
    *   gives the same same-object-same-hash contract.
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1Identity(this.volume, startingHash);
@@ -60,7 +57,6 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -77,7 +73,6 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     this.isUsedByEffect = false;
@@ -97,7 +92,6 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
    * @returns {void}
    * @carbon
    */
-
   SetSrv(_stage, _registerIndex, _flags, _renderContext)
   {
   }

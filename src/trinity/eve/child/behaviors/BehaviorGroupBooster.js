@@ -141,27 +141,22 @@ export class BehaviorGroupBooster extends IInitialize
   _ambientFlareHash = 0;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_boosterOffset (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   boosterOffset = vec3.create();
 
   /** m_atlasIndex0 (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   atlasIndex0 = 0;
 
   /** m_atlasIndex1 (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   atlasIndex1 = 0;
 
   /** m_boosterEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   boosterEffect = null;
 
@@ -206,7 +201,6 @@ export class BehaviorGroupBooster extends IInitialize
   haloFlareColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_lightColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   lightColor = vec4.fromValues(1, 1, 1, 1);
 
@@ -223,32 +217,26 @@ export class BehaviorGroupBooster extends IInitialize
   haloFlareEffect = null;
 
   /** m_ambientFlareNoiseAmplitude (float) [READWRITE, PERSIST] */
-
   @type.float32
   ambientFlareNoiseAmplitude = 0.2;
 
   /** m_haloFlareNoiseAmplitude (float) [READWRITE, PERSIST] */
-
   @type.float32
   haloFlareNoiseAmplitude = 0.2;
 
   /** m_ambientFlareNoiseOctaves (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   ambientFlareNoiseOctaves = 1;
 
   /** m_haloFlareNoiseOctaves (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   haloFlareNoiseOctaves = 1;
 
   /** m_ambientFlareNoiseSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   ambientFlareNoiseSpeed = 1;
 
   /** m_haloFlareNoiseSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   haloFlareNoiseSpeed = 1;
 
@@ -265,7 +253,6 @@ export class BehaviorGroupBooster extends IInitialize
   haloFlareOffset = vec3.create();
 
   /** m_lightRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   lightRadius = 3.5;
 
@@ -342,7 +329,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetDisplay()
   {
     return this.display;
@@ -354,7 +340,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetLightSize()
   {
     if (this.display)
@@ -370,7 +355,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetOffset()
   {
     return this.boosterOffset;
@@ -382,7 +366,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetAtlasIndex0()
   {
     return this.atlasIndex0;
@@ -394,7 +377,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetAtlasIndex1()
   {
     return this.atlasIndex1;
@@ -406,7 +388,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetEffect()
   {
     return this.boosterEffect;
@@ -418,7 +399,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   RebuildFlareBuffer(count)
   {
     this.flareCount = Math.max(0, Number(count) | 0);
@@ -432,7 +412,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetupQuads()
   {
     if (!this.ambientFlareEffect && !this.haloFlareEffect) return;
@@ -466,7 +445,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @adapted
    * @carbon
    */
-
   AdjustFlareLists()
   {
     if ((!this.ambientFlareEffect && !this.haloFlareEffect) || !this.flareCount) return;
@@ -548,7 +526,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {Float32Array} _parentTransform - unused (as Carbon)
    * @carbon
    */
-
   AddLight(lightManager, position, radiusModifier, agentIndex, _parentTransform)
   {
     vec4.copy(LIGHT_COLOR, this.lightColor);
@@ -570,7 +547,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.ambientFlareEffect !== null) this._InitializeAmbientFlare();
@@ -593,7 +569,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @adapted
    * @carbon
    */
-
   AddFlare(agentTransform, lod, intensity, agentIndex, shipBoundingSphereRadius, groupScale)
   {
     if (!this.flareCount) return;
@@ -654,7 +629,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetVertexDeclaration()
   {
     return this._vertexDeclarationHandle;
@@ -666,7 +640,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetBatch(instanceBuffer, startInstance, instanceDataStride, count)
   {
     const batch = new Tr2RenderBatch();
@@ -692,7 +665,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   CreateBuffer()
   {
     if (Tr2Renderer.GetShaderModel() >= TR2SHADERMODEL.TR2SM_3_0_HI) this._vertexBuffer = MakeBoosterBoxBuffer();
@@ -706,7 +678,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.ambientFlareEffect !== null)
@@ -739,7 +710,6 @@ export class BehaviorGroupBooster extends IInitialize
    *   time, which accumulates the same bytes.
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
   {
     if (!this.display) return;
@@ -767,7 +737,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {mat4} agentTransform The agent's world transform.
    * @carbon
    */
-
   RenderBoosterDebug(renderer, owner, agentTransform)
   {
     // Carbon (row-vector): boosterTransform * agentTransform, boosterTransform = TranslationMatrix( m_boosterOffset ).
@@ -794,7 +763,6 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {mat4} agentTransform The light's world transform.
    * @carbon
    */
-
   RenderLightDebug(renderer, owner, agentTransform)
   {
     const c = color.copy(DEBUG_COLOR, this.lightColor);

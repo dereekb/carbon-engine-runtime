@@ -120,7 +120,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Emitters updated with this child's world transform and emission factor.
    * @type {ITr2GenericEmitter[]}
    */
-
   @type.list("ITr2GenericEmitter")
   particleEmitters = new BlueList();
 
@@ -130,7 +129,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Particle systems whose transforms, budgets, visibility and simulation this child updates.
    * @type {Tr2ParticleSystem[]}
    */
-
   @type.list("Tr2ParticleSystem")
   particleSystems = new BlueList();
 
@@ -140,7 +138,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Modifiers applied to the child transform during asynchronous updates.
    * @type {IEveChildTransformModifier[]}
    */
-
   @type.list("IEveChildTransformModifier")
   transformModifiers = new BlueList();
 
@@ -161,7 +158,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Authored name returned by GetName.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -171,7 +167,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Instanced mesh supplying particle geometry and local bounds.
    * @type {Tr2InstancedMesh|null}
    */
-
   @type.object.ref("Tr2InstancedMesh")
   mesh = null;
 
@@ -181,7 +176,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Maximum particle count allowed per system at low LOD.
    * @type {number}
    */
-
   @type.uint32
   lodClampLow = 5;
 
@@ -191,7 +185,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Local radius of the sphere used to estimate screen size for LOD visibility.
    * @type {number}
    */
-
   @type.float32
   lodSphereRadius = 0;
 
@@ -201,7 +194,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Whether LOD changes adjust each system's maximum particle count.
    * @type {boolean}
    */
-
   @type.boolean
   useDynamicLod = false;
 
@@ -211,7 +203,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Fraction of each system's original particle budget used at low LOD before clamping.
    * @type {number}
    */
-
   @type.float32
   lodFactorLow = 0.125;
 
@@ -221,7 +212,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Fraction of each system's original particle budget used at medium LOD.
    * @type {number}
    */
-
   @type.float32
   lodFactorMedium = 0.25;
 
@@ -231,7 +221,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Minimum projected size for visibility, scaled by the update context's LOD factor.
    * @type {number}
    */
-
   @type.float32
   minScreenSize = 0;
 
@@ -295,7 +284,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.staticTransform)
@@ -312,7 +300,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value)
   {
     if (IsMatch(value, "reflectionMode") || IsMatch(value, "display"))
@@ -367,7 +354,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
   {
     const frustum = updateContext.GetFrustum();
@@ -397,7 +383,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsVisible(updateContext)
   {
     const frustum = updateContext.GetFrustum();
@@ -412,7 +397,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @adapted returns the caller-owned array for JS chaining; Carbon returns void.
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (!this._isVisible)
@@ -433,7 +417,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     if (this._boundingSphere[3] === -1)
@@ -450,7 +433,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     if (this.display && this.mesh)
@@ -468,7 +450,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    *   method exposes no result.
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (!this.display || !this.mesh)
@@ -497,7 +478,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
@@ -516,7 +496,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    *   layout).
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = accumulator.Alloc("EveBasicPerObjectData");
@@ -537,7 +516,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(_updateContext, _params)
   {
   }
@@ -555,7 +533,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    *   (Tr2DynamicEmitter.cpp:119; Tr2ParticleSystem.cpp:527).
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     mat4.copy(this._worldTransformLast, this.worldTransform);
@@ -644,7 +621,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -657,7 +633,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ChangeLOD(lod)
   {
     if (!this.useDynamicLod)
@@ -689,7 +664,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     if (this.mesh)
@@ -712,7 +686,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (this.display && this.mesh)
@@ -731,7 +704,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddTransformModifier(modifier)
   {
     this.transformModifiers.push(modifier);
@@ -745,7 +717,6 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();

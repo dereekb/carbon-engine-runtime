@@ -46,17 +46,14 @@ export class CollisionAvoidance extends IBehavior
   behaviorPriority = 0;
 
   /** m_exclusionVolumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   exclusionVolumes = new BlueList();
 
   /** m_collisionAvoidanceScalar (float) [READWRITE, PERSIST] */
-
   @type.float32
   avoidanceScalar = 12;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
@@ -70,7 +67,6 @@ export class CollisionAvoidance extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -91,7 +87,6 @@ export class CollisionAvoidance extends IBehavior
    * @returns {Array} empty (as Carbon)
    * @carbon
    */
-
   CalculateBehavior(agents, _scratchData, _deltaTime, _group, _system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "CollisionAvoidance::CalculateBehavior");
@@ -138,7 +133,6 @@ export class CollisionAvoidance extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("ExclusionVolumes");
@@ -154,7 +148,6 @@ export class CollisionAvoidance extends IBehavior
    * @param {mat4} parentWorldLocation
    * @carbon
    */
-
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
   {
     if (renderer.HasOption(this, "ExclusionVolumes"))

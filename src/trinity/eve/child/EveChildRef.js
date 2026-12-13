@@ -123,12 +123,10 @@ export class EveChildRef extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_loadChildAutomatically (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   loadChildAutomatically = true;
 
@@ -158,7 +156,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetResPath()
   {
     return this.resPath;
@@ -170,7 +167,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetResPath(resPath)
   {
     this.resPath = String(resPath ?? "");
@@ -193,7 +189,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetAutoLoadBlocker(shouldBlockAutoLoad)
   {
     this.loadChildAutomatically = !shouldBlockAutoLoad;
@@ -205,7 +200,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.loadChildAutomatically) this.LoadChild();
@@ -218,7 +212,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "resPath") && this.loadChildAutomatically) this.LoadChild();
@@ -234,7 +227,6 @@ export class EveChildRef extends EveSpaceObjectChild
    *   load was started; a failure logs as Carbon's does.
    * @carbon
    */
-
   LoadChild()
   {
     this.UnRegisterComponents();
@@ -271,7 +263,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     if (this.IsInRegistry() && this.child !== null && this.display)
@@ -287,7 +278,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     if (this.IsInRegistry() && this.child !== null)
@@ -302,7 +292,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetEffectChildByName(name)
   {
     const owner = BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner);
@@ -315,7 +304,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddToEffectChildrenList(child)
   {
     BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner)?.AddToEffectChildrenList(child);
@@ -327,7 +315,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RemoveFromEffectChildrenList(child)
   {
     BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner)?.RemoveFromEffectChildrenList(child);
@@ -339,7 +326,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetProceduralContainerVariable(name, value)
   {
     this.child?.SetProceduralContainerVariable(name, value);
@@ -351,7 +337,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
     if (!this.display) return;
@@ -364,7 +349,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (this.display && this.child) this.child.GetRenderables(renderables);
@@ -377,7 +361,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(sphere, _query)
   {
     return this.child ? this.child.GetBoundingSphere(sphere, 0) === true : false;
@@ -389,7 +372,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     this.child?.RegisterWithQuadRenderer(quadRenderer);
@@ -401,7 +383,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (this.display && this.child) this.child.AddQuadsToQuadRenderer(frustum, quadRenderer);
@@ -413,7 +394,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     if (!this.child) return;
@@ -426,7 +406,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     this.UpdateTransform(params.localToWorldTransform);
@@ -455,7 +434,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(transform)
   {
     transform.set(this.worldTransform);
@@ -468,7 +446,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
@@ -481,7 +458,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
@@ -494,7 +470,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
@@ -509,7 +484,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
@@ -523,7 +497,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
@@ -537,7 +510,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayAllCurveSets()
   {
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
@@ -550,7 +522,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     this.child?.SetShaderOption(name, value);
@@ -579,7 +550,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ChangeLOD(lod)
   {
     this.child?.ChangeLOD(lod);
@@ -611,7 +581,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     const owner = this.child ? BeClasses.DynamicCast(this.child, IEveInheritPropertiesOwner) : null;
@@ -634,7 +603,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   FindSoundEmitter(name)
   {
     const owner = BeClasses.DynamicCast(this.child, ITr2SoundEmitterOwner);
@@ -647,7 +615,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
@@ -661,7 +628,6 @@ export class EveChildRef extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetPartTag(tag)
   {
     const next = Number(tag) >>> 0;

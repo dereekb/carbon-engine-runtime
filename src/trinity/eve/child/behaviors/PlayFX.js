@@ -105,12 +105,10 @@ export class PlayFX extends IBehavior
   behaviorPriority = 0;
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   behaviorWeight = 20;
 
   /** m_firingEffect (IEveFiringEffectElementPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("IEveFiringEffectElement")
   firingEffect = null;
 
@@ -119,12 +117,10 @@ export class PlayFX extends IBehavior
   generatedFiringEffects = new BlueList();
 
   /** m_sec (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   sec = 1;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
@@ -141,7 +137,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -153,7 +148,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetBehaviorName()
   {
     return "PlayFX";
@@ -166,7 +160,6 @@ export class PlayFX extends IBehavior
    *   agent, so any non-zero value means 'has scratch'.
    * @carbon
    */
-
   GetScratchMemorySize()
   {
     return 1;
@@ -179,7 +172,6 @@ export class PlayFX extends IBehavior
    *   record instead.
    * @carbon
    */
-
   InitializeScratch()
   {
     return {
@@ -195,7 +187,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   UpdateState(state)
   {
     this._stop = !!state;
@@ -218,7 +209,6 @@ export class PlayFX extends IBehavior
    * @returns {Array} empty (as Carbon)
    * @carbon
    */
-
   CalculateBehavior(agents, scratchData, _deltaTime, group, system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "PlayFX::CalculateBehavior");
@@ -334,7 +324,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, parentTransform)
   {
     for (const fx of this.generatedFiringEffects)
@@ -350,7 +339,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     for (const fx of this.generatedFiringEffects)
@@ -365,7 +353,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     for (const fx of this.generatedFiringEffects)
@@ -381,7 +368,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -401,7 +387,6 @@ export class PlayFX extends IBehavior
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -422,7 +407,6 @@ export class PlayFX extends IBehavior
    * @adapted
    * @carbon
    */
-
   RegisterWithQuadRenderer(_quadRenderer)
   {
   }
@@ -434,7 +418,6 @@ export class PlayFX extends IBehavior
    * @adapted
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
   }
@@ -447,7 +430,6 @@ export class PlayFX extends IBehavior
    *
    * @carbon
    */
-
   _CheckCount(agentSize)
   {
     if (this._count > agentSize)

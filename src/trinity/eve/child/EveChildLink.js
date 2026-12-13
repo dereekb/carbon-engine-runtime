@@ -43,12 +43,10 @@ export class EveChildLink extends EveChildMesh
 {
 
   /** m_linkStrengthCurves (PITriFunctionVector) [READ, PERSIST] */
-
   @type.list("ITriFunction")
   linkStrengthCurves = new BlueList();
 
   /** m_linkStrengthBindings (PITr2ValueBindingVector) [READ, PERSIST] */
-
   @type.list("ITr2ValueBinding")
   linkStrengthBindings = new BlueList();
 
@@ -85,7 +83,6 @@ export class EveChildLink extends EveChildMesh
    *   targeting runs here.
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     // Carbon first calls EveChildMesh::UpdateSyncronous (EveChildLink.cpp:42);
@@ -120,7 +117,6 @@ export class EveChildLink extends EveChildMesh
    *   yet; the vs/ps records are the backend-neutral value classes.
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, params)
   {
     // Update the special link curves with last frame's strength, then copy
@@ -214,7 +210,6 @@ export class EveChildLink extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
   {
     if (!this.display)
@@ -236,7 +231,6 @@ export class EveChildLink extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     const halfDistance = this.currentDistance / 2;
@@ -257,7 +251,6 @@ export class EveChildLink extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   IsCastingShadow__ShadowFrustum(_cameraFrustum, _shadowFrustum, _renderReason, _sizeInShadow)
   {
     return false;
@@ -271,7 +264,6 @@ export class EveChildLink extends EveChildMesh
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);

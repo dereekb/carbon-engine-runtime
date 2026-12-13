@@ -41,7 +41,6 @@ export class EveChildModifierHalo extends IEveChildTransformModifier
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, boneCount, bones, out)
   {
     const { d, childZ } = this.constructor.scratch;

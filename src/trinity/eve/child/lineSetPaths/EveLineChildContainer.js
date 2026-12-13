@@ -85,17 +85,14 @@ export class EveLineChildContainer extends IEveLineSetPath
   isVisible = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_lines (PIEveLineSetPathVector) [READ, PERSIST] */
-
   @type.list("IEveLineSetPath")
   lines = new BlueList();
 
@@ -116,7 +113,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this._regenerate = true;
@@ -129,7 +125,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   OnListModified(_event = 0, _key = 0, _key2 = 0, _value = null, _list = null)
   {
     this._regenerate = true;
@@ -141,7 +136,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   Update(updateContext, params)
   {
     let updateBounds = false;
@@ -172,7 +166,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   GeneratePoints(parentTransform = EveLineChildContainer._identity)
   {
     if (!mat4.exactEquals(parentTransform, EveLineChildContainer._identity))
@@ -200,7 +193,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   UpdateBuffer(renderContext, cursor, systemLocation, stride)
   {
     if (!this.isVisible || !this.display)
@@ -225,7 +217,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   GetPointCount()
   {
     let count = 0;
@@ -243,7 +234,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   CalculateBoundingSphere(meshSize = 0, reCalculateChildren = true)
   {
     meshSize = Number(meshSize);
@@ -300,7 +290,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     return sph3.transformMat4(out, this._boundingSphere, this.localTransform);
@@ -312,7 +301,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(frustum, parentLod, systemLocation)
   {
     if (!this.display)
@@ -340,7 +328,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   AddLinesToSet(lineSet, color, animationColor, scrollSpeed)
   {
     if (!this.display || !this.isVisible)
@@ -359,7 +346,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   GetDebugOptions(_options)
   {
   }
@@ -375,7 +361,6 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @param {mat4} parentWorldLocation
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentWorldLocation)
   {
     if (!renderer.HasOption(this, "LineSets"))

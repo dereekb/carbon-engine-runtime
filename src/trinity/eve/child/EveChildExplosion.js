@@ -130,47 +130,38 @@ export class EveChildExplosion extends EveChildContainer
   generatedGlobalExplosions = null;
 
   /** m_localExplosionScaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   localScaling = vec3.fromValues(1, 1, 1);
 
   /** m_globalExplosionScaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   globalScaling = vec3.fromValues(1, 1, 1);
 
   /** m_globalExplosion (IEveSpaceObjectChildPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("IEveSpaceObjectChild")
   globalExplosion = null;
 
   /** m_localExplosion (IEveSpaceObjectChildPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("IEveSpaceObjectChild")
   localExplosion = null;
 
   /** m_localExplosionShared (IEveSpaceObjectChildPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("IEveSpaceObjectChild")
   localExplosionShared = null;
 
   /** m_globalExplosions (PEveSpaceObjectChildVector) [READ, PERSIST] */
-
   @type.list("EveSpaceObjectChild")
   globalExplosions = new BlueList();
 
   /** m_localExplosionIntervalFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   localExplosionIntervalFactor = 1;
 
   /** m_localExplosionDelay (float) [READWRITE, PERSIST] */
-
   @type.float32
   localExplosionDelay = 0;
 
   /** m_globalExplosionDelay (float) [READWRITE, PERSIST] */
-
   @type.float32
   globalExplosionDelay = 0;
 
@@ -179,7 +170,6 @@ export class EveChildExplosion extends EveChildContainer
   totalDuration = 0;
 
   /** m_globalDuration (float) [READWRITE, PERSIST] */
-
   @type.float32
   globalDuration = 0;
 
@@ -188,12 +178,10 @@ export class EveChildExplosion extends EveChildContainer
   isPlaying = false;
 
   /** m_localExplosions (PEveSpaceObjectChildVector) [READ, PERSIST] */
-
   @type.list("EveSpaceObjectChild")
   localExplosions = new BlueList();
 
   /** m_localExplosionInterval (float) [READWRITE, PERSIST] */
-
   @type.float32
   localExplosionInterval = 1;
 
@@ -214,7 +202,6 @@ export class EveChildExplosion extends EveChildContainer
   playTime = 0;
 
   /** m_localDuration (float) [READWRITE, PERSIST] */
-
   @type.float32
   localDuration = 0;
 
@@ -256,7 +243,6 @@ export class EveChildExplosion extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     super.RegisterComponents();
@@ -269,7 +255,6 @@ export class EveChildExplosion extends EveChildContainer
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     if (this.generatedGlobalExplosions)
@@ -342,7 +327,6 @@ export class EveChildExplosion extends EveChildContainer
    * @param {object} params Child update params from the owner.
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     if (this.isPlaying)
@@ -451,7 +435,6 @@ export class EveChildExplosion extends EveChildContainer
    * @param {Tr2QuadRenderer} quadRenderer Quad renderer.
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const localExplosion of this.localExplosions) localExplosion.RegisterWithQuadRenderer(quadRenderer);
@@ -470,7 +453,6 @@ export class EveChildExplosion extends EveChildContainer
    * @param {number} localExplosionCount Number of local explosions.
    * @carbon
    */
-
   CalculateExplosionTimes(localExplosionCount)
   {
     this._localExplosionTimes.length = 0;
@@ -510,7 +492,6 @@ export class EveChildExplosion extends EveChildContainer
    *   structure list hold no Blue object here and are not pushed.
    * @carbon
    */
-
   FindSharedObjects()
   {
     this._sharedObjects.clear();
@@ -553,7 +534,6 @@ export class EveChildExplosion extends EveChildContainer
    * @returns {{result: number, dest?: object}} Copier override result.
    * @carbon
    */
-
   CopyElement(source)
   {
     return this._sharedObjects.has(source)
@@ -603,7 +583,6 @@ export class EveChildExplosion extends EveChildContainer
    * @param {mat4} transform Local explosion transform in this child's local frame.
    * @carbon
    */
-
   SpawnLocalExplosion(transform)
   {
     if (!this.localExplosion && !this.localExplosions.length)

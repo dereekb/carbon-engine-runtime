@@ -40,7 +40,6 @@ export class SpawnDrones extends IBehavior
 {
 
   /** m_gridSpacing (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   gridSpacing = vec3.create();
 
@@ -55,37 +54,30 @@ export class SpawnDrones extends IBehavior
   regenerateDrones = true;
 
   /** m_count (int) [READWRITE, PERSIST] */
-
   @type.int32
   count = 1;
 
   /** m_seconds (float) [READWRITE, PERSIST] */
-
   @type.float32
   seconds = -1;
 
   /** m_addOnGrid (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   addOnGrid = false;
 
   /** m_addByCount (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   addByCount = false;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
   /** m_time (float) [READ, PERSIST] */
-
   @type.float32
   time = 0;
 
   /** m_spawnPosition (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   spawnPosition = vec3.create();
 
@@ -106,7 +98,6 @@ export class SpawnDrones extends IBehavior
    * @param {Object} group - owning BehaviorGroup
    * @carbon
    */
-
   UpdateGrid(group)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "SpawnDrones::UpdateGrid");
@@ -188,7 +179,6 @@ export class SpawnDrones extends IBehavior
    * @returns {Array} empty (as Carbon)
    * @carbon
    */
-
   CalculateBehavior(_agents, _scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "SpawnDrones::CalculateBehavior");

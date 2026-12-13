@@ -97,7 +97,6 @@ export class EveChildPlug extends EveSpaceObjectChild
   _controllerVariables = new Map();
 
   /** m_objects (PEveSpaceObjectChildVector) [READ, PERSIST] */
-
   @type.list("EveSpaceObjectChild")
   objects = new BlueList();
 
@@ -108,17 +107,14 @@ export class EveChildPlug extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
-
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
-
   @type.list("ITr2Controller")
   controllers = new BlueList();
 
@@ -172,7 +168,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.RegisterChildren(this.objects);
@@ -192,7 +187,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "display"))
@@ -214,7 +208,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
@@ -323,7 +316,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
@@ -337,7 +329,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetPartTag(tag)
   {
     const next = Number(tag) >>> 0;
@@ -386,7 +377,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayAllCurveSets()
   {
     for (const object of this.objects)
@@ -402,7 +392,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopAllCurveSets()
   {
     for (const object of this.objects)
@@ -418,7 +407,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     for (const object of this.objects)
@@ -434,7 +422,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     for (const object of this.objects)
@@ -450,7 +437,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     for (const object of this.objects)
@@ -466,7 +452,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     let duration = 0;
@@ -484,7 +469,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     let duration = 0;
@@ -776,7 +760,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -797,7 +780,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -816,7 +798,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetEffectChildByName(name)
   {
     for (const child of this.objects)
@@ -892,7 +873,6 @@ export class EveChildPlug extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   FindSoundEmitter(name)
   {
     for (const child of this.objects)

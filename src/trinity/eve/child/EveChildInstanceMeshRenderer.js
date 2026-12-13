@@ -142,7 +142,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     if (!this.mesh || !this.distribution)
@@ -160,7 +159,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *   sphere and threshold policy are unchanged.
    * @carbon
    */
-
   @be.contextual(["camera"])
   IsVisible(updateContext)
   {
@@ -244,7 +242,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
     this._placementVisible = this.IsVisible(updateContext);
@@ -266,7 +263,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *   logical transform production and refresh policy remain Trinity-owned.
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     super.UpdateSyncronous(updateContext, params);
@@ -321,7 +317,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     super.UpdateAsyncronous(updateContext, params);
@@ -338,7 +333,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *   canonical transform layout and bytes.
    * @carbon
    */
-
   ConfigureInstanceData()
   {
     // Carbon's BlueCastPtr<Tr2InstancedMesh>( m_mesh ), a silent QueryThisInterface (cpp:336).
@@ -358,7 +352,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetNumberOfEntities()
   {
     return this.distribution ? Number(this.distribution.GetNumberOfPlacements()) >>> 0 : 0;
@@ -384,7 +377,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *   packing to Tr2RuntimeInstanceData. The camera is the renderer's (cpp:243).
    * @carbon
    */
-
   UpdateGeometryResource(placements, size)
   {
     this._totalObjectCount = Number(size) >>> 0;
@@ -517,7 +509,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *   TriGeometryRes's maintained geometry facade.
    * @carbon
    */
-
   UpdateBoundingSphere(placements, distribution)
   {
     if (!this.mesh || !distribution)
@@ -573,7 +564,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *   own physical instance-buffer realization.
    * @carbon
    */
-
   UpdateInstanceData(instances)
   {
     // Carbon's BlueCastPtr<Tr2InstancedMesh>( m_mesh ), a silent QueryThisInterface (cpp:356).

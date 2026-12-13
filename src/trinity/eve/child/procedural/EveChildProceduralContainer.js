@@ -113,7 +113,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   _proceduralContainerVariables = new Map();
 
   /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST] */
-
   @type.list("IEveChildTransformModifier")
   transformModifiers = new BlueList();
 
@@ -122,17 +121,14 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   selectedObject = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_selectionMethod (IEveProceduralSelectionMethodPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("IEveProceduralSelectionMethod")
   selectionMethod = null;
 
@@ -149,7 +145,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -164,7 +159,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "display"))
@@ -181,7 +175,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   OnListModified(_event = 0, _key = 0, _key2 = 0, _value = null, _list = null)
   {
   }
@@ -218,7 +211,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ConfigureSelectedObject()
   {
     const child = this.selectionMethod.GetSelectedChild();
@@ -256,7 +248,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @param {Tr2QuadRenderer} quadRenderer
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.selectedObject !== null)
@@ -274,7 +265,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @param {Tr2QuadRenderer} quadRenderer
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display)
@@ -296,7 +286,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @param {IEveSpaceObject2|null} owner
    * @carbon
    */
-
   SetOwner(owner)
   {
     if (this.GetOwner() !== owner)
@@ -317,7 +306,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @param {number} tag
    * @carbon
    */
-
   SetPartTag(tag)
   {
     if (this.GetPartTag() !== tag)
@@ -394,7 +382,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @param {EveChildUpdateParams} params
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     const newParams = this._newParams.Copy(params);
@@ -424,7 +411,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @returns {Float32Array} worldTransform
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     this.UpdateTransform(params.localToWorldTransform);
@@ -451,7 +437,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
   {
     if (!this.display)
@@ -468,7 +453,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (this.display && this.selectedObject)
@@ -488,7 +472,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     const childSphere = vec4.create();
@@ -508,7 +491,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -520,7 +502,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ChangeLOD(lod)
   {
     if (this.selectedObject) this.selectedObject.ChangeLOD(lod);
@@ -532,7 +513,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
@@ -545,7 +525,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
@@ -558,7 +537,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
@@ -571,7 +549,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
@@ -584,7 +561,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
@@ -597,7 +573,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayAllCurveSets()
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
@@ -610,7 +585,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopAllCurveSets()
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
@@ -641,7 +615,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   FindSoundEmitter(name)
   {
     const owner = BeClasses.DynamicCast(this.selectedObject, ITr2SoundEmitterOwner);
@@ -655,7 +628,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddTransformModifier(modifier)
   {
     this.transformModifiers.push(modifier);
@@ -667,7 +639,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     if (this.selectedObject) this.selectedObject.SetShaderOption(name, value);
@@ -680,7 +651,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     if (BeClasses.DynamicCast(this.selectedObject, IEveInheritPropertiesOwner)) this.selectedObject.SetInheritProperties(colorSet);
@@ -695,7 +665,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -714,7 +683,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();

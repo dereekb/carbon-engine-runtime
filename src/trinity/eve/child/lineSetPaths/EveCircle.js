@@ -160,7 +160,6 @@ export class EveCircle extends IEveLineSetPath
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._regeneratePoints = true;
@@ -174,7 +173,6 @@ export class EveCircle extends IEveLineSetPath
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "completeness")) this.completeness = Math.min(2, Math.max(0, this.completeness));
@@ -192,7 +190,6 @@ export class EveCircle extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   Update(updateContext, _params = null)
   {
     if (this.movementSpeed !== 0)
@@ -215,7 +212,6 @@ export class EveCircle extends IEveLineSetPath
    * @param {Float32Array} [parentTransform] - a non-identity matrix is used and cached, so later identity calls reuse the last real parent transform
    * @carbon
    */
-
   GeneratePoints(parentTransform = mat4.create())
   {
     const segmentCount = this._getSegmentCount();
@@ -259,7 +255,6 @@ export class EveCircle extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   GetPointCount()
   {
     return this._points.length;
@@ -272,7 +267,6 @@ export class EveCircle extends IEveLineSetPath
    * @param {Number} [meshSize] - a non-zero value is remembered and reused on later zero-argument calls
    * @carbon
    */
-
   CalculateBoundingSphere(meshSize = 0, _reCalculateChildren = true)
   {
     if (meshSize !== 0)
@@ -294,7 +288,6 @@ export class EveCircle extends IEveLineSetPath
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     return sph3.transformMat4(out, this._boundingSphere, this.localTransform);
@@ -308,7 +301,6 @@ export class EveCircle extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   UpdateVisibility(frustum, _parentLod = null, systemLocation = mat4.create())
   {
     if (!this.display)
@@ -330,7 +322,6 @@ export class EveCircle extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   AddLinesToSet(lineSet, color, animColor, scrollSpeed = 0)
   {
     if (!this.display || !this.isVisible)
@@ -370,7 +361,6 @@ export class EveCircle extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   UpdateBuffer(renderContext, cursor, systemLocation, stride)
   {
     if (!this.isVisible || !this.display)
@@ -430,7 +420,6 @@ export class EveCircle extends IEveLineSetPath
    * @adapted
    * @carbon
    */
-
   GetDebugOptions(_options)
   {
   }
@@ -446,7 +435,6 @@ export class EveCircle extends IEveLineSetPath
    * @param {mat4} systemLocation
    * @carbon
    */
-
   RenderDebugInfo(renderer, systemLocation)
   {
     if (!renderer.HasOption(this, "LineSets"))

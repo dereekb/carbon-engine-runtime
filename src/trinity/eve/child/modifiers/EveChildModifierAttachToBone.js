@@ -40,7 +40,6 @@ export class EveChildModifierAttachToBone extends IEveChildTransformModifier
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, boneCount, bones, out)
   {
     // Carbon checks only the index (cpp:15-18); an in-range index reads the
@@ -76,7 +75,6 @@ export class EveChildModifierAttachToBone extends IEveChildTransformModifier
    * @implemented
    * @carbon
    */
-
   SetBoneIndex(index)
   {
     this.boneIndex = Number(index) | 0;

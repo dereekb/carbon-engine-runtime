@@ -90,7 +90,6 @@ export class EveChildModifierCameraOrientedRotationConstrained extends IEveChild
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, boneCount, bones, out)
   {
     const { rotation, translation, scale, p, rotMatrix, result } = this.constructor.scratch;

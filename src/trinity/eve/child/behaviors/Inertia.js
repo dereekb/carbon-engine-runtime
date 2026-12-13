@@ -55,22 +55,18 @@ export class Inertia extends IBehavior
   behaviorPriority = 0;
 
   /** m_minInertiaWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   minInertiaWeight = 0.1;
 
   /** m_maxRotationSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxRotationSpeed = 3.14;
 
   /** m_maxAcceleration (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxAcceleration = 60;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
@@ -82,7 +78,6 @@ export class Inertia extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -95,7 +90,6 @@ export class Inertia extends IBehavior
    *   agent, so any non-zero value means 'has scratch'.
    * @carbon
    */
-
   GetScratchMemorySize()
   {
     return 1;
@@ -108,7 +102,6 @@ export class Inertia extends IBehavior
    *   record instead.
    * @carbon
    */
-
   InitializeScratch()
   {
     return {
@@ -134,7 +127,6 @@ export class Inertia extends IBehavior
    * @returns {Array} debug forces when group.collectForces is on
    * @carbon
    */
-
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Inertia::CalculateBehavior");
@@ -216,7 +208,6 @@ export class Inertia extends IBehavior
    * @param {mat4} _parentWorldLocation
    * @carbon
    */
-
   RenderDebugInfo(_renderer, _agents, _parentWorldLocation)
   {
   }

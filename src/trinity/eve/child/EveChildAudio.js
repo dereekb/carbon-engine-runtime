@@ -93,7 +93,6 @@ export class EveChildAudio extends EveSpaceObjectChild
    * @notImplemented ITr2AudParentBall is not ported (cpp:23, 41)
    * @carbon
    */
-
   Initialize()
   {
     if (this.audioEmitter)
@@ -160,7 +159,6 @@ export class EveChildAudio extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "mute"))
@@ -183,7 +181,6 @@ export class EveChildAudio extends EveSpaceObjectChild
    * @notImplemented ITr2AudParentBall is not ported, so _parentBall stays null and SetParentBall never runs
    * @carbon
    */
-
   UpdateSyncronous(_updateContext, params)
   {
     const scratch = EveChildAudio.scratch, mat4_0 = scratch.mat4_0;
@@ -226,7 +223,6 @@ export class EveChildAudio extends EveSpaceObjectChild
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -240,7 +236,6 @@ export class EveChildAudio extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     const tmp = BeClasses.DynamicCast(this.audioEmitter, ITr2DebugRenderable);
@@ -258,7 +253,6 @@ export class EveChildAudio extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     const tmp = BeClasses.DynamicCast(this.audioEmitter, ITr2DebugRenderable);

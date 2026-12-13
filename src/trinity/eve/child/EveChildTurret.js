@@ -107,12 +107,10 @@ export class EveChildTurret extends EveChildMesh
   trackingInfluence = 0;
 
   /** How long tracking takes to fade in - and its influence ceiling. */
-
   @type.float32
   maxTrackingTime = 1;
 
   /** State of the turret (persisted but not editable). */
-
   @type.int32
   state = EveTurretSet.State.STATE_IDLE;
 
@@ -154,12 +152,10 @@ export class EveChildTurret extends EveChildMesh
   sysBonePitch03Offset = 0;
 
   /** If greater than one, firing cycles through this many muzzle groups. */
-
   @type.uint32
   maxCyclingFirePos = 1;
 
   /** The number of muzzles in one cycle group, usually one. */
-
   @type.uint32
   cyclingFireGroupCount = 1;
 
@@ -243,22 +239,18 @@ export class EveChildTurret extends EveChildMesh
   impactBehaviour = EveTurretTarget.ImpactBehaviour.DAMAGE_LOCATOR;
 
   /** The observer for turret movement sounds; positioned automatically. */
-
   @type.object.ref("TriObserverLocal")
   turretMovementObserver = null;
 
   /** Whether mechanical movement sounds play when events are authored. */
-
   @type.boolean
   playMovementSound = true;
 
   /** Audio event for mechanical noise when moving from idle to targeting. */
-
   @type.wstring
   idleToTargetingMovementAudioEvent = "";
 
   /** Audio event for mechanical noise when moving from targeting to idle. */
-
   @type.wstring
   targetingToIdleMovementAudioEvent = "";
 
@@ -355,7 +347,6 @@ export class EveChildTurret extends EveChildMesh
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this.target.SetImpactBehaviour(this.impactSize, this.impactBehaviour);
@@ -376,7 +367,6 @@ export class EveChildTurret extends EveChildMesh
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "impactSize") || IsMatch(value, "impactBehaviour"))
@@ -423,7 +413,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     super.RegisterComponents();
@@ -444,7 +433,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     super.UnRegisterComponents();
@@ -466,7 +454,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     const deltaT = updateContext.GetDeltaT();
@@ -522,7 +509,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     const deltaT = updateContext.GetDeltaT();
@@ -601,7 +587,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
     const result = super.UpdateVisibility(updateContext, parentTransform, parentLod);
@@ -624,7 +609,6 @@ export class EveChildTurret extends EveChildMesh
    * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     super.RegisterWithQuadRenderer(quadRenderer);
@@ -644,7 +628,6 @@ export class EveChildTurret extends EveChildMesh
    * @param {Array<ITr2Renderable>} renderables The scene's renderables, appended to.
    * @carbon
    */
-
   GetUnboundedRenderables(renderables)
   {
     if (this.display && this._firingEffect)
@@ -662,7 +645,6 @@ export class EveChildTurret extends EveChildMesh
    * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    * @carbon
    */
-
   AddUnboundedQuads(frustum, quadRenderer)
   {
     if (this.display && this._firingEffect)
@@ -678,7 +660,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateCachedGeometryData()
   {
     const geometryRes = this.GetGeometryRes();
@@ -699,7 +680,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   BuildCachedGeometryData(geometryRes)
   {
     if (geometryRes.GetSkeletonCount())
@@ -724,7 +704,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   ReleaseCachedGeometryData()
   {
     this._cachedGeometryRes = null;
@@ -909,7 +888,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   SetupFiringState()
   {
     const State = EveChildTurret.State;
@@ -1012,7 +990,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   ForceIdleAnimation()
   {
     const State = EveChildTurret.State;
@@ -1076,7 +1053,6 @@ export class EveChildTurret extends EveChildMesh
    *   (cpp:692-695) is not reproduced; the count is clamped as Carbon clamps it.
    * @carbon
    */
-
   InitializeFiringEffect()
   {
     this._firingEffectMuzzlePosSet = false;
@@ -1108,7 +1084,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   InitializeAnimation()
   {
     if (!this.animationUpdater)
@@ -1170,7 +1145,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   ModifyPose(_skeleton, pose)
   {
     if (this.trackingInfluence === 0) return;
@@ -1204,7 +1178,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetTurretBoneTransform(boneID, out)
   {
     mat4.copy(out, this.worldTransform);
@@ -1225,7 +1198,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetGeometryRes()
   {
     return this.mesh ? this.mesh.GetGeometryResource() : null;
@@ -1239,7 +1211,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   PlayAnimation(animName, animNameIdle, delay = 0)
   {
     const updater = this.animationUpdater;
@@ -1272,7 +1243,6 @@ export class EveChildTurret extends EveChildMesh
    * @returns {string} The fire animation name.
    * @carbon
    */
-
   _GetFireAnimationName()
   {
     let name = "Fire";
@@ -1290,7 +1260,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetFiringEffect()
   {
     return this._firingEffect;
@@ -1304,7 +1273,6 @@ export class EveChildTurret extends EveChildMesh
    * @adapted
    * @carbon
    */
-
   SetFiringEffect(firingEffect)
   {
     ++this._firingEffectRequest;
@@ -1388,7 +1356,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   SetTargetObject(target)
   {
     if (!target)
@@ -1420,7 +1387,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetTargetObject()
   {
     return this.target.GetTargetable();
@@ -1432,7 +1398,6 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   SetTargetScale()
   {
     if (this._firingEffect)

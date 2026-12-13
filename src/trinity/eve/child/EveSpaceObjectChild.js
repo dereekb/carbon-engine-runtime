@@ -77,7 +77,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -88,7 +87,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name ?? "");
@@ -99,7 +97,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
   {
   }
@@ -109,7 +106,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   GetRenderables(_renderables)
   {
   }
@@ -119,7 +115,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   GetBoundingSphere(_sphere, _query)
   {
     return false;
@@ -130,7 +125,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   RegisterWithQuadRenderer(_quadRenderer)
   {
   }
@@ -140,7 +134,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
   }
@@ -150,7 +143,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   UpdateSyncronous(_updateContext, _params)
   {
   }
@@ -160,7 +152,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
   }
@@ -170,7 +161,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   GetLocalToWorldTransform(_transform)
   {
   }
@@ -180,7 +170,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   IsAlwaysOn()
   {
     return false;
@@ -191,7 +180,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   Setup(_scale, _rotation, _translation, _lowestLodVisible)
   {
   }
@@ -201,7 +189,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   ChangeLOD(_lod)
   {
   }
@@ -211,7 +198,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetControllerVariable(_name, _value)
   {
   }
@@ -221,7 +207,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   HandleControllerEvent(_name)
   {
   }
@@ -231,7 +216,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   StartControllers()
   {
   }
@@ -241,7 +225,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetProceduralContainerVariable(_name, _value)
   {
   }
@@ -251,7 +234,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetShaderOption(_name, _value)
   {
   }
@@ -261,7 +243,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetOrigin(_origin)
   {
   }
@@ -271,7 +252,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   AddTransformModifier(_modifier)
   {
   }
@@ -281,7 +261,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetMute(_isMuted)
   {
   }
@@ -291,7 +270,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   GetPartTag()
   {
     return this.partTag;
@@ -302,7 +280,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetPartTag(tag)
   {
     this.partTag = Number(tag) >>> 0;
@@ -323,7 +300,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetOwner(owner)
   {
     this._owner = owner ?? null;
@@ -344,7 +320,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   SetParent(parent)
   {
     this._parent = parent ?? null;
@@ -355,7 +330,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   CollectOwnedLocatorSets(_parentTransform, _out)
   {
   }
@@ -368,7 +342,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   CollectOwnedGeometry(_type, _parentTransform, _out, _areaPool)
   {
   }
@@ -380,7 +353,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartDamageOverlay(_partTag)
   {
     return null;
@@ -392,7 +364,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CreatePartDamageOverlay(_partTag)
   {
   }
@@ -404,7 +375,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartArmorDamageShaderEffect(_partTag)
   {
     return null;
@@ -417,7 +387,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartDamageLocatorAnimatedLocal(_partTag, _index, _position, _direction)
   {
     return false;
@@ -428,7 +397,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   RegisterChild(child)
   {
     if (child === null || child === undefined)
@@ -450,7 +418,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   UnregisterChild(child)
   {
     if (child === null || child === undefined)
@@ -473,7 +440,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   RegisterChildren(children)
   {
     for (const child of children)
@@ -487,7 +453,6 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    *
    * @carbon
    */
-
   UnregisterChildren(children)
   {
     for (const child of children)

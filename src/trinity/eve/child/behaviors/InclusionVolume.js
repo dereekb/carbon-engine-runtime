@@ -49,22 +49,18 @@ export class InclusionVolume extends IBehavior
   behaviorPriority = 0;
 
   /** m_inclusionVolumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   inclusionVolumes = new BlueList();
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   behaviorWeight = 60;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
   /** m_framesBetweenUpdates (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   framesBetweenUpdates = 11;
 
@@ -80,7 +76,6 @@ export class InclusionVolume extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -103,7 +98,6 @@ export class InclusionVolume extends IBehavior
    * @returns {Array} debug force pairs when group.collectForces is on
    * @carbon
    */
-
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "InclusionVolume::CalculateBehavior");
@@ -171,7 +165,6 @@ export class InclusionVolume extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("InclusionVolumes");
@@ -187,7 +180,6 @@ export class InclusionVolume extends IBehavior
    * @param {mat4} parentWorldLocation
    * @carbon
    */
-
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
   {
     if (renderer.HasOption(this, "InclusionVolumes"))

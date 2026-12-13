@@ -36,22 +36,18 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
   _selectedChildModified = false;
 
   /** m_parameters (PEveProceduralMethodThresholdParameterVector) [READ, PERSIST] */
-
   @type.list("EveProceduralMethodThresholdParameter")
   parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   debugVolumes = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_thresholdAttribute (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   thresholdAttribute = "";
 
@@ -60,7 +56,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
   selectedChild = -1;
 
   /** m_seed (float) [READWRITE, NOTIFY] */
-
   @type.float32
   seed_temp = -1;
 
@@ -81,7 +76,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.SortParameters();
@@ -95,7 +89,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "seed_temp"))
@@ -113,7 +106,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, _value, list)
   {
     if (list === this.parameters && (event & BELIST_LOADING) === 0)
@@ -131,7 +123,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   SelectParameter()
   {
     const currentChild = this.selectedChild;
@@ -159,7 +150,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   SortParameters()
   {
     if (this.parameters.length < 2)
@@ -178,7 +168,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   IsSelectedChildModified()
   {
     return this._selectedChildModified;
@@ -193,7 +182,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GetSelectedChild()
   {
     if (this.selectedChild < 0 || this.selectedChild > this.parameters.length - 1)
@@ -224,7 +212,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
     let reselect = false;
@@ -249,7 +236,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GetDebugVolumes()
   {
     return this.debugVolumes;
@@ -263,7 +249,6 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   SetProceduralMethodVariable(name, value)
   {
     if (String(name ?? "") === this.thresholdAttribute)

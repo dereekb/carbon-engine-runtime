@@ -171,17 +171,14 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   minVisibleQuality = 0;
 
   /** m_sortingModifier (float) [READWRITE, PERSIST] */
-
   @type.float32
   sortingModifier = 1;
 
   /** m_animation (Tr2TextureAnimationPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2TextureAnimation")
   animation = null;
 
   /** m_shadowMapDS (Tr2DepthStencilPtr) [READWRITE, NOTIFY] */
-
   @type.object.ref("Tr2DepthStencil")
   shadowMapDS = null;
 
@@ -194,27 +191,22 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   lightmapSizeScale = 0.5;
 
   /** m_lights (PTr2LightVector) [READ, PERSIST] */
-
   @type.list("Tr2Light")
   lights = new BlueList();
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
-
   @type.float32
   minScreenSize = 0;
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
@@ -231,7 +223,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   effect = null;
 
   /** m_noiseTextureSize (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   noiseTextureSize = 32;
 
@@ -248,32 +239,26 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   mapOffset2 = vec3.create();
 
   /** m_castShadows (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   castShadows = true;
 
   /** m_receiveShadows (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   receiveShadows = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_mapTiling[1] (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   detailTiling1 = vec3.fromValues(1, 1, 1);
 
   /** m_mapTiling[2] (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   detailTiling2 = vec3.fromValues(1, 1, 1);
 
   /** m_mapTiling[0] (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   textureTiling = vec3.fromValues(1, 1, 1);
 
@@ -527,7 +512,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *   by its first use.
    * @carbon
    */
-
   Initialize()
   {
     for (const effect of [this.effect, this.reflectionEffect])
@@ -545,7 +529,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const context = Tr2RenderContext_GetMainThreadRenderContext();
@@ -575,7 +558,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *   Carbon; explicit AL destruction frees registered storage without member RAII.
    * @carbon
    */
-
   ReleaseResources(storage = 0)
   {
     this._declaration = Tr2EffectStateManager.Unknown;
@@ -613,7 +595,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @adapted AL options express the native Create overload.
    * @carbon
    */
-
   CreateEmptyLightMap(context = Tr2RenderContext_GetMainThreadRenderContext())
   {
     const texture = this._emptyLightMap.GetTexture();
@@ -630,7 +611,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, _value, list)
   {
     if (list !== this.lights) return;
@@ -650,7 +630,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ClearVariableStore()
   {
     if (this.depthShadowMapHandle) this.depthShadowMapHandle.Clear();
@@ -663,7 +642,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Bounding Box");
@@ -679,7 +657,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Bounding Box"))
@@ -714,7 +691,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(names)
   {
     if (IsMatch(names, "reflectionMode") || IsMatch(names, "display") || IsMatch(names, "reflectionEffect"))
@@ -747,7 +723,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -778,7 +753,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params)
   {
     if (this.effect)
@@ -852,7 +826,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     // Carbon TransformationMatrix(m_scaling, m_rotation, m_translation)
@@ -913,7 +886,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     out[0] = this.boundingSphere.center[0];
@@ -931,7 +903,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -948,7 +919,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsVisible(updateContext)
   {
     const frustum = updateContext.GetFrustum();
@@ -973,7 +943,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasValidTransform()
   {
     const det = mat4.determinant(this.worldTransform);
@@ -986,7 +955,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsLightmapDirty()
   {
     return this._lightmapDirty;
@@ -1000,7 +968,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   MarkLightmapDirty(dirty)
   {
     this._lightmapDirty = !!dirty;
@@ -1019,7 +986,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this.display)
@@ -1045,7 +1011,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return FLOAT32_MAX;
@@ -1060,7 +1025,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue__Frustum(frustum)
   {
     const viewPos = frustum.viewPos;
@@ -1084,7 +1048,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetVolumetricBatches(frustum, batches)
   {
     if (this.currentQuality < this.minVisibleQuality)
@@ -1142,7 +1105,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateVolumetricLightmap(renderContext)
   {
     if (this.currentQuality < this.minVisibleQuality || !this.hasUpdated)
@@ -1214,7 +1176,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetSceneInformation(sceneInformation)
   {
     let lightmapSizeScale;
@@ -1278,7 +1239,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *   dropped otherwise; NULL_DECLARATION maps to declaration 0.
    * @carbon
    */
-
   GetVolumetricShadowBatches(batches)
   {
     if (!this.display || !this.effect || !this.castShadows)
@@ -1315,7 +1275,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetVolumetricShadowInfo(shadowInfo, sunDir)
   {
     return this.SetupShadowFrustum(shadowInfo, sunDir);
@@ -1338,7 +1297,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetupShadowFrustum(shadowInfo, sunDir)
   {
     vec3.set(SUN_SCRATCH, -sunDir[0], -sunDir[1], -sunDir[2]);
@@ -1390,7 +1348,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *   the surface. The caller restores the three pushed states after rendering.
    * @carbon
    */
-
   PrepareCloudShadowMap(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildCloud2::PrepareCloudShadowMap");
@@ -1430,7 +1387,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   SetCloudShadowMapHandle()
   {
     if (this.shadowMapDS.IsValid())
@@ -1452,7 +1408,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetBatches(batches, batchType, _perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (this.currentQuality < this.minVisibleQuality)
@@ -1491,7 +1446,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;
@@ -1504,7 +1458,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     return this.GetPerObjectData__ScreenSize(accumulator, 1);
@@ -1517,7 +1470,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPerObjectData__ScreenSize(accumulator, screenSize)
   {
     const record = EveChildCloud2PerObjectData.alloc(accumulator);
@@ -1533,7 +1485,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *   Noise offsets use CRT rand; zero noise size retains the existing zero guard.
    * @carbon
    */
-
   PopulatePerObjectData(data, screenSize = 1)
   {
     const w = this.worldTransform;

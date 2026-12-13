@@ -45,7 +45,6 @@ export class EveCloudEditableVolume extends IInitialize
 {
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
@@ -56,7 +55,6 @@ export class EveCloudEditableVolume extends IInitialize
   animated = false;
 
   /** m_balls (PEveCloudVolumeBallVector) [READ, PERSIST] */
-
   @type.list("EveCloudVolumeBall")
   balls = new BlueList();
 
@@ -87,7 +85,6 @@ export class EveCloudEditableVolume extends IInitialize
   width = 64;
 
   /** m_renderDebugInfo (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   renderDebugInfo = false;
 
@@ -133,7 +130,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.OnVolumeModified();
@@ -146,7 +142,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_names)
   {
     this.OnVolumeModified();
@@ -182,7 +177,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update(time)
   {
     if (this._currentParams?.status === Status.DataReady)
@@ -294,7 +288,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetTexture()
   {
     return this.texture;
@@ -332,7 +325,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Cloud Balls");
@@ -350,7 +342,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @param {mat4} worldTransform
    * @carbon
    */
-
   RenderDebugInfo(renderer, worldTransform)
   {
     if (renderer.HasOption(this, "Cloud Balls"))
@@ -392,7 +383,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @param {Tr2RenderContext} _renderContext
    * @carbon
    */
-
   RenderDebugInfo__RenderContext(_world, _renderContext)
   {
     throw new Error("EveCloudEditableVolume.RenderDebugInfo__RenderContext requires Tr2Renderer::DrawOrientedBox and Tr2Renderer::DrawSphere, which are not ported.");
@@ -404,7 +394,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @adapted
    * @carbon
    */
-
   static *threadProc(params)
   {
     yield* EveCloudEditableVolume.rasterizeBalls(params);
@@ -417,7 +406,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @adapted
    * @carbon
    */
-
   static *threadProcAnimated(params)
   {
     yield* EveCloudEditableVolume.rasterizeBallsAnimated(params);
@@ -430,7 +418,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @adapted
    * @carbon
    */
-
   static *rasterizeBalls(params)
   {
     const pixels = new Float32Array(params.pixels.length); // alloc: native floating-point accumulation
@@ -453,7 +440,6 @@ export class EveCloudEditableVolume extends IInitialize
    * @adapted
    * @carbon
    */
-
   static *rasterizeBallsAnimated(params)
   {
     const pixels = new Float32Array(params.pixels.length); // alloc: native reusable frame accumulation
@@ -483,7 +469,6 @@ export class EveCloudEditableVolume extends IInitialize
    *   channels round to float32; native floating-point byte identity is not claimed.
    * @carbon
    */
-
   static *rasterizeBall(ball, params, pixels)
   {
     const red = num.gammaToLinearCarbon(ball.selfIllumination[0]);

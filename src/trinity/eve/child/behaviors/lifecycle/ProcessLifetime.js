@@ -70,7 +70,6 @@ export class ProcessLifetime extends IBehavior
   splineTunnels = new BlueList();
 
   /** m_respawnAgentsOnDeath (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   respawnAgentsOnDeath = true;
 
@@ -79,7 +78,6 @@ export class ProcessLifetime extends IBehavior
   firstAgentLifetime = 0;
 
   /** m_returningAge (float) [READWRITE, PERSIST] */
-
   @type.float32
   returningAge = -1;
 
@@ -96,7 +94,6 @@ export class ProcessLifetime extends IBehavior
   firstSpawnAtRandomPlaces = true;
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   behaviorWeight = 900;
 
@@ -140,7 +137,6 @@ export class ProcessLifetime extends IBehavior
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._intialSpawn = this.firstSpawnAtRandomPlaces;
@@ -158,7 +154,6 @@ export class ProcessLifetime extends IBehavior
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     if (list !== this.splineTunnels) return;
@@ -182,7 +177,6 @@ export class ProcessLifetime extends IBehavior
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.UpdateTunnelRegistry();
@@ -195,7 +189,6 @@ export class ProcessLifetime extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -207,7 +200,6 @@ export class ProcessLifetime extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetBehaviorName()
   {
     return "ProcessLifetime";
@@ -219,7 +211,6 @@ export class ProcessLifetime extends IBehavior
    * @adapted Carbon returns a byte size; scratch here is one record per agent, so any non-zero value means it has one.
    * @carbon
    */
-
   GetScratchMemorySize()
   {
     return 1;
@@ -231,7 +222,6 @@ export class ProcessLifetime extends IBehavior
    * @adapted Carbon initializes caller-provided raw memory; here the fresh record is returned.
    * @carbon
    */
-
   InitializeScratch()
   {
     return new ProcessLifetimeData();
@@ -243,7 +233,6 @@ export class ProcessLifetime extends IBehavior
    * @implemented
    * @carbon
    */
-
   UpdateState(state)
   {
     this.exit = !!state;
@@ -269,7 +258,6 @@ export class ProcessLifetime extends IBehavior
    * per-agent loop allocation-free.
    * @carbon
    */
-
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "ProcessLifetime::CalculateBehavior");
@@ -405,7 +393,6 @@ export class ProcessLifetime extends IBehavior
    * @implemented
    * @carbon
    */
-
   UpdateTunnelRegistry()
   {
     this._privateTunnels.length = 0;
@@ -426,7 +413,6 @@ export class ProcessLifetime extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("SplineTunnels");
@@ -442,7 +428,6 @@ export class ProcessLifetime extends IBehavior
    * @param {mat4} parentWorldLocation
    * @carbon
    */
-
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
   {
     if (renderer.HasOption(this, "SplineTunnels"))
@@ -461,7 +446,6 @@ export class ProcessLifetime extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetEntrancePoints()
   {
     const entrancePoints = [];
@@ -490,7 +474,6 @@ export class ProcessLifetime extends IBehavior
    *
    * @carbon
    */
-
   _ReassignTunnelIDsAndAddSystemTunnels(system)
   {
     const localTunnels = this._privateTunnels.slice();
@@ -517,7 +500,6 @@ export class ProcessLifetime extends IBehavior
    *
    * @carbon
    */
-
   _ProcessTunnel(agent, tunnel, data, boundingSphere)
   {
     const points = tunnel.splinePoints;
@@ -625,7 +607,6 @@ export class ProcessLifetime extends IBehavior
    *
    * @carbon
    */
-
   _FindAndAssignAnExitTunnel(agent, data)
   {
     let closestPointIndex = -1;
@@ -667,7 +648,6 @@ export class ProcessLifetime extends IBehavior
    * @returns {Boolean} false when no entrance tunnel with loaded curves is available
    * @carbon
    */
-
   _FindInitialSpawnPoint(drone, data, pos, systemTunnels)
   {
     // if we have local tunnels use them, otherwise use system-wide ones
@@ -740,7 +720,6 @@ export class ProcessLifetime extends IBehavior
    *
    * @carbon
    */
-
   _FindASpawnPoint(agent, data, group)
   {
     const potentialPoints = [];

@@ -224,7 +224,6 @@ export class EveChildCloud extends ITr2Renderable
    *   use.
    * @carbon
    */
-
   Initialize()
   {
     this.ReleaseResources();
@@ -241,7 +240,6 @@ export class EveChildCloud extends ITr2Renderable
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "preTesselationLevel"))
@@ -263,7 +261,6 @@ export class EveChildCloud extends ITr2Renderable
    *   explicit AL destruction frees registered storage without C++ member RAII.
    * @carbon
    */
-
   ReleaseResources()
   {
     this._declaration = Tr2EffectStateManager.Unknown;
@@ -290,7 +287,6 @@ export class EveChildCloud extends ITr2Renderable
    *   Native quirks retained: LODs stop ABOVE 16, and uint16 indices wrap.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const dimension = this.preTesselationLevel;
@@ -357,7 +353,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (!this.isVisible || !this.hasUpdated) return;
@@ -372,7 +367,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const { vec3_0 } = EveChildCloud.scratch;
@@ -388,7 +382,6 @@ export class EveChildCloud extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_TRANSPARENT || !this.effect ||
@@ -412,7 +405,6 @@ export class EveChildCloud extends ITr2Renderable
    *   replacing the donor's uninitialized points[0] read when every point is clipped.
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const record = EveChildCloudPerObjectData.alloc(accumulator);
@@ -465,7 +457,6 @@ export class EveChildCloud extends ITr2Renderable
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Bounding Box");
@@ -484,7 +475,6 @@ export class EveChildCloud extends ITr2Renderable
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Bounding Box"))
@@ -511,7 +501,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     if (this.volume)
@@ -542,7 +531,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
     updateBoundingSphere(this);
@@ -554,7 +542,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
   {
     const frustum = updateContext.GetFrustum();
@@ -571,7 +558,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     vec4.copy(out, this.boundingSphere);
@@ -584,7 +570,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -596,7 +581,6 @@ export class EveChildCloud extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;

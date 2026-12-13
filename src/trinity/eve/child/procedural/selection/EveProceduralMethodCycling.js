@@ -43,22 +43,18 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
   _startTime = 0;
 
   /** m_parameters (PEveProceduralMethodCyclingParameterVector) [READ, PERSIST] */
-
   @type.list("EveProceduralMethodCyclingParameter")
   parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   debugVolumes = new BlueList();
 
   /** m_startTimeOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   startTimeOffset = 0;
 
   /** m_randomizeOrder (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   randomizeOrder = false;
 
@@ -120,7 +116,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     return true;
@@ -133,7 +128,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, _value, list)
   {
     if (list === this.parameters && (event & BELIST_LOADING) === 0)
@@ -149,7 +143,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   IsSelectedChildModified()
   {
     return this._selectedChildModified;
@@ -164,7 +157,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GetSelectedChild()
   {
     if (this.selectedChild < 0 || this.selectedChild > this.parameters.length - 1)
@@ -196,7 +188,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
     if (this.selectedChild < 0 || this.selectedChild > this.parameters.length - 1)
@@ -223,7 +214,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GetDebugVolumes()
   {
     return this.debugVolumes;

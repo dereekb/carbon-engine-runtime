@@ -33,7 +33,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -50,7 +49,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.child)
@@ -69,7 +67,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "threshold"))
@@ -95,7 +92,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * @implemented
    * @carbon
    */
-
   SetModified(isModified)
   {
     this._modified = !!isModified;
@@ -107,7 +103,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * @implemented
    * @carbon
    */
-
   IsModified()
   {
     return this._modified;
@@ -119,7 +114,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetThreshold()
   {
     return this.threshold;
@@ -131,7 +125,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetChild()
   {
     return this.child;
@@ -144,7 +137,6 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * @implemented
    * @carbon
    */
-
   Load()
   {
     this.child?.Reload(true);

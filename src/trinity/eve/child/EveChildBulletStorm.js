@@ -110,7 +110,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(names)
   {
     if (IsMatch(names, "multiplier") || IsMatch(names, "sourceObject") || IsMatch(names, "sourceLocatorSet"))
@@ -169,7 +168,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   worldTransform = mat4.create();
 
   /** m_targetObjects (PIEveSpaceObject2Vector) [READ, NOTIFY] */
-
   @type.list("IEveSpaceObject2")
   targetObjects = new BlueList();
 
@@ -186,7 +184,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   sourceRadius = 0;
 
   /** m_sourceObject (EveSpaceObject2Ptr) [READWRITE, NOTIFY] */
-
   @type.object.ref("EveSpaceObject2")
   sourceObject = null;
 
@@ -209,12 +206,10 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   sourceLocatorSet = "";
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_range (float) [READWRITE, PERSIST] */
-
   @type.float32
   range = 1000;
 
@@ -223,7 +218,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   display = true;
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
@@ -244,7 +238,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    *   by its first use.
    * @carbon
    */
-
   Initialize()
   {
     if (this._state === Tr2DeviceResourceState.PREPARED) this.PrepareResources();
@@ -257,7 +250,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -284,7 +276,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.getVertexDeclarationHandle(EveChildBulletStorm._VertexDefinition());
@@ -374,7 +365,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (this.display && this._hasUpdated) renderables.push(this);
@@ -387,7 +377,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(_sphere, _query = 0)
   {
     return true;
@@ -401,7 +390,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -437,7 +425,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -449,7 +436,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -463,7 +449,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE) return;
@@ -498,7 +483,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = accumulator.Alloc("EveChildBulletStormPerObjectData");
@@ -529,7 +513,6 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params = {})
   {
     if (params.spaceObjectParent) params.spaceObjectParent.GetLocalToWorldTransform(this.worldTransform);

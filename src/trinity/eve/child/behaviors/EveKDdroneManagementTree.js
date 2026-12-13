@@ -155,7 +155,6 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {Number} numberOfBehaviors
    * @carbon
    */
-
   CreateTree(agents, numberOfBehaviors)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveKDdroneManagementTree::CreateTree");
@@ -197,7 +196,6 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {Number} dt - delta time in seconds
    * @carbon
    */
-
   UpdateTree(dt)
   {
     if (this.timeBetweenUpdate !== -1 && this.updateTimeCounter >= this.timeBetweenUpdate)
@@ -221,7 +219,6 @@ export class EveKDdroneManagementTree extends IRoot
    * @returns {Object|null} the closest DroneAgent record
    * @carbon
    */
-
   FindClosestAgent(pos)
   {
     // cpp:278.
@@ -307,7 +304,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _SearchThroughTree(infoBlock, node, agents, searchRanges)
   {
     for (let c = 0; c < agents.length; c++)
@@ -324,7 +320,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _ChangeAgentsIntoAgentRefs(agents)
   {
     const refs = this.agentRefs;
@@ -349,7 +344,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _SplitSort(b, e, planeType)
   {
     const refs = this.agentRefs;
@@ -389,7 +383,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _SortByAxis(refs, b, endExclusive, planeType)
   {
     for (let i = b; i < endExclusive; i++)
@@ -413,7 +406,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _CompareNodeToChildren(node)
   {
     if (node === null)
@@ -444,7 +436,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _IsBiggestOnAxis(node, n, planeType)
   {
     if (node === null)
@@ -468,7 +459,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _IsSmallestOnAxis(node, n, planeType)
   {
     if (node === null)
@@ -493,7 +483,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _FindClosestAgentRecursive(pos, node, closest)
   {
     if (node === null)
@@ -536,7 +525,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   _SearchThroughTreeHelperFunction(closeAgents, node, agent, ranges, c)
   {
     if (node === null)
@@ -601,7 +589,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   static _AddAgentToSearchLists(closeAgents, node, dist, ranges, activeRange, agentNbr)
   {
     for (let i = activeRange; i < ranges.length; i++)
@@ -626,7 +613,6 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {mat4} parentWorldLocation Only its translation offsets the split planes.
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentWorldLocation)
   {
     const debugSquareCorner1 = vec3.set(DEBUG_SQUARE_CORNER1, this.debugSquareSize, this.debugSquareSize, this.debugSquareSize);
@@ -652,7 +638,6 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {vec3} pwt The parent world translation.
    * @carbon
    */
-
   _DrawDebugTree(renderer, tree, debugSquareCorner1, debugSquareCorner2, pwt)
   {
     if (tree === null)
@@ -720,7 +705,6 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {vec3} pwt The parent world translation.
    * @carbon
    */
-
   _DrawSquareInnerLines(renderer, agentPos, P1, P2, C, pt, pwt)
   {
     switch (pt)
@@ -752,7 +736,6 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @carbon
    */
-
   static _FindNextSplitAxis(planeType)
   {
     switch (planeType)

@@ -127,22 +127,18 @@ export class SeekTarget extends IBehavior
   behaviorPriority = 0;
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   behaviorWeight = 1200;
 
   /** m_distFromOrigin (float) [READWRITE, PERSIST] */
-
   @type.float32
   distFromOrigin = 10;
 
   /** m_arrivedRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   arrivedRadius = 10;
 
   /** m_slowDownRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   slowDownRadius = 33;
 
@@ -151,7 +147,6 @@ export class SeekTarget extends IBehavior
   target = null;
 
   /** m_firstSpawnAtRandomPlaces (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   firstSpawnAtRandomPlaces = false;
 
@@ -168,7 +163,6 @@ export class SeekTarget extends IBehavior
   secondsToTurn = 0.35;
 
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   locatorSetName = "damage";
 
@@ -185,7 +179,6 @@ export class SeekTarget extends IBehavior
   repair = false;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
@@ -352,7 +345,6 @@ export class SeekTarget extends IBehavior
    *   (undefined behaviour in C++, a throw here); the matching box is dropped too.
    * @carbon
    */
-
   SortLocators()
   {
     const locators = this.target.GetLocatorsForSet(this.locatorSetName);
@@ -409,7 +401,6 @@ export class SeekTarget extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -422,7 +413,6 @@ export class SeekTarget extends IBehavior
    * @adapted
    * @carbon
    */
-
   GetScratchMemorySize()
   {
     return 1;
@@ -434,7 +424,6 @@ export class SeekTarget extends IBehavior
    * @adapted
    * @carbon
    */
-
   InitializeScratch()
   {
     return {
@@ -459,7 +448,6 @@ export class SeekTarget extends IBehavior
    * @adapted
    * @carbon
    */
-
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "SeekTarget::CalculateBehavior");
@@ -630,7 +618,6 @@ export class SeekTarget extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("SeekTarget");
@@ -648,7 +635,6 @@ export class SeekTarget extends IBehavior
    * @param {mat4} parentWorldLocation Places the locators in world space.
    * @carbon
    */
-
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
   {
     const { Wireframe, Lit } = ITr2DebugRenderer2.Effect;
@@ -707,7 +693,6 @@ export class SeekTarget extends IBehavior
    *
    * @carbon
    */
-
   _GetLocatorsForSet(setName)
   {
     return this.locatorSet !== null && this.locatorSet.HasName(setName) ? this.locatorSet.GetLocators() : null;
@@ -718,7 +703,6 @@ export class SeekTarget extends IBehavior
    *
    * @carbon
    */
-
   _FindSpawnPoint(out)
   {
     const seekLocators = this._GetLocatorsForSet(this.locatorSetName);

@@ -430,7 +430,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     if (this.staticTransform)
@@ -452,7 +451,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted JS arrays use the shared list mutation entry points; component interface IDs use the existing EveComponentType map.
    * @carbon
    */
-
   OnListModified(event, key, key2, value, list)
   {
     const kind = event & BLUELISTEVENT.BELIST_EVENTMASK;
@@ -543,7 +541,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @returns {Array<Float32Array>} the stored list
    * @carbon
    */
-
   SetInstanceTransforms(instances)
   {
     const next = [];
@@ -576,7 +573,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetMesh()
   {
     return this.mesh;
@@ -590,7 +586,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetMesh(mesh)
   {
     this.mesh = mesh ?? null;
@@ -604,7 +599,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddOverlayEffect(effect)
   {
     if (!effect) throw new TypeError("EveChildMesh overlay effect must not be null");
@@ -617,7 +611,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RemoveOverlayEffect(effect)
   {
     const index = this.overlayEffects.indexOf(effect);
@@ -630,7 +623,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetOverlayEffectByName(name)
   {
     return this.overlayEffects.find(effect => effect.name === String(name)) ?? null;
@@ -643,7 +635,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOrigin(origin)
   {
     this.origin = Number(origin) | 0;
@@ -656,7 +647,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetScale(scale)
   {
     vec3.copy(this.scaling, scale);
@@ -669,7 +659,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetReflectionMode(mode)
   {
     this.reflectionMode = Number(mode) | 0;
@@ -682,7 +671,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetCastShadow(castShadow)
   {
     this.castShadow = !!castShadow;
@@ -696,7 +684,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetMinScreenSize(minScreenSize)
   {
     this.minScreenSize = Number(minScreenSize);
@@ -710,7 +697,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -744,7 +730,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddTransformModifier(modifier)
   {
     this.transformModifiers.push(modifier);
@@ -758,7 +743,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddDecal(decal)
   {
     decal.SetPriority(this.decals.length);
@@ -772,7 +756,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddAttachment(attachment)
   {
     this.attachments.Append(attachment);
@@ -785,7 +768,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ClearAttachments()
   {
     this.attachments.Clear();
@@ -798,7 +780,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddLight(light)
   {
     this.lights.Append(light);
@@ -811,7 +792,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ClearLights()
   {
     this.lights.Clear();
@@ -823,7 +803,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsAlwaysOn()
   {
     return true;
@@ -835,7 +814,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     this.mesh?.SetShaderOption(name, value);
@@ -1070,7 +1048,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    *   there.
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params)
   {
     if (this.damageOverlay) this.damageOverlay.UpdateSyncronous(updateContext);
@@ -1103,7 +1080,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @returns {Float32Array} worldTransform
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     this._boneOffsets.AdvanceFrame();
@@ -1249,7 +1225,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @returns {Tr2GrannyAnimation|null} The updater.
    * @carbon
    */
-
   GetAnimationController()
   {
     return this.animationUpdater;
@@ -1270,7 +1245,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted Tr2AnimationMeshBinding remains unported; Carbon's identity rest-pose fallback is used when neither live palette source is available.
    * @carbon
    */
-
   GetBoneTransforms()
   {
     const updater = this.animationUpdater;
@@ -1331,7 +1305,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted The raytracing refresh is not ported yet; the LOD/screen-size math and the bone-fed attachment and decal passes are ported.
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
   {
     this._isVisible = false;
@@ -1445,7 +1418,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted The decal mesh cache is not ported yet (null placeholder); collection structure is ported.
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (!this._isVisible)
@@ -1493,7 +1465,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     if (this._worldBoundingSphere[3] > 0)
@@ -1510,7 +1481,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     if (this.display && this.mesh)
@@ -1535,7 +1505,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsVisible(updateContext)
   {
     if (this._worldBoundingSphere[3] > 0)
@@ -1564,7 +1533,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (!this.display)
@@ -1616,7 +1584,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetBatchesFromOverlayVector(batches, perObjectData, batchType)
   {
     const damageEffect = this.damageOverlay
@@ -1664,7 +1631,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetShadowBatches(batches, perObjectData, shadowPixelSize = Infinity)
   {
     if (this.display && this.mesh && this._hasUpdated)
@@ -1686,7 +1652,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
@@ -1703,7 +1668,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetShadowPerObjectData(accumulator = null)
   {
     return this.GetPerObjectData(accumulator);
@@ -1716,7 +1680,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @param {object} rtManager The Tr2RaytracingManager.
    * @carbon
    */
-
   PushRtGeometry(rtManager)
   {
     throw new Error("EveChildMesh.PushRtGeometry is not implemented in CarbonEngineJS.");
@@ -1728,7 +1691,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @notImplemented no ray-tracing manager: Tr2RaytracingManager is generated only
    * @carbon
    */
-
   MarkRtDirty()
   {
     throw new Error("EveChildMesh.MarkRtDirty is not implemented in CarbonEngineJS.");
@@ -1740,7 +1702,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @notImplemented no ray-tracing manager: Tr2RaytracingManager is generated only
    * @carbon
    */
-
   IsShadowCastingDirty()
   {
     throw new Error("EveChildMesh.IsShadowCastingDirty is not implemented in CarbonEngineJS.");
@@ -1761,7 +1722,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetPerObjectData(_accumulator = null)
   {
     this._perObjectData.vs.Set("activeMorphTargetsCount", [ 0 ]);
@@ -1911,7 +1871,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ChangeLOD(_lod)
   {
   }
@@ -1928,7 +1887,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1968,7 +1926,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted UnregisterAudioGeometry and ReleaseBvhVisualization (cpp:270-271) are not ported.
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1995,7 +1952,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this.lights.length || !this.display)
@@ -2019,7 +1975,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetID(_area = 0)
   {
     return this;
@@ -2036,7 +1991,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "reflectionMode") || IsMatch(propertyName, "display")
@@ -2064,7 +2018,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   InvalidateOwnerMergedLocators(reason = "structure")
   {
     this.GetOwner()?.InvalidateMergedLocators(reason);
@@ -2076,7 +2029,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
@@ -2092,7 +2044,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted Pushes plain records in place of EveChildLocatorSetsSource structs.
    * @carbon
    */
-
   CollectOwnedLocatorSets(parentTransform, out)
   {
     if (!this.ownedLocatorSets.length) return;
@@ -2113,7 +2064,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted Pushes plain records in place of EveChildGeometry structs.
    * @carbon
    */
-
   CollectOwnedGeometry(type, parentTransform, out, areaPool)
   {
     const geometry = this.mesh ? this.mesh.GetGeometryResource() : null;
@@ -2132,7 +2082,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   SetOwnedLocatorSets(sets)
   {
     this.ownedLocatorSets = Array.from(sets ?? []);
@@ -2147,7 +2096,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartDamageOverlay(_partTag)
   {
     return this.damageOverlay;
@@ -2159,7 +2107,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CreatePartDamageOverlay(_partTag)
   {
     this.damageOverlay ??= new EveDamageOverlay();
@@ -2171,7 +2118,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetArmorDamageShaderEffect(effect)
   {
     this.armorDamageShader = effect ?? null;
@@ -2183,7 +2129,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartArmorDamageShaderEffect(_partTag)
   {
     return this.armorDamageShader;
@@ -2196,7 +2141,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetOwnedDamageLocators()
   {
     for (const set of this.ownedLocatorSets)
@@ -2214,7 +2158,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetDamageLocatorBindPositionLocal(index, out)
   {
     const locators = this.GetOwnedDamageLocators();
@@ -2232,7 +2175,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartDamageLocatorAnimatedLocal(_partTag, index, outPosition, outDirection)
   {
     const locators = this.GetOwnedDamageLocators();
@@ -2253,7 +2195,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @param {Object} perObjectData - this child's per-object record
    * @carbon
    */
-
   GetPickingBatches(batches, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
   {
     if (pickTypes & Tr2PickType.PICK_TYPE_PICKING)
@@ -2302,7 +2243,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   InitializeAnimation()
   {
     const updater = this.animationUpdater;
@@ -2356,7 +2296,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @notImplemented
    * @carbon
    */
-
   BakeMorphs(..._args)
   {
     throw new Error("EveChildMesh.BakeMorphs is not implemented in CarbonEngineJS.");
@@ -2368,7 +2307,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @notImplemented
    * @carbon
    */
-
   UnbakeMorphs(..._args)
   {
     throw new Error("EveChildMesh.UnbakeMorphs is not implemented in CarbonEngineJS.");
@@ -2380,7 +2318,6 @@ export class EveChildMesh extends EveSpaceObjectChild
    * @notImplemented
    * @carbon
    */
-
   IsMeshBaked(..._args)
   {
     throw new Error("EveChildMesh.IsMeshBaked is not implemented in CarbonEngineJS.");

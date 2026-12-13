@@ -39,22 +39,18 @@ export class EveProceduralMethodCyclingParameter extends INotify
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_playDuration (float) [READWRITE, PERSIST] */
-
   @type.float32
   playDuration = 1;
 
   /** m_reloadRequired (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   reloadRequired = false;
 
   /** m_restartRequired (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   restartRequired = true;
 
@@ -65,7 +61,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.child)
@@ -83,7 +78,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "child"))
@@ -103,7 +97,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @implemented
    * @carbon
    */
-
   SetModified(isModified)
   {
     this._modified = !!isModified;
@@ -115,7 +108,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @implemented
    * @carbon
    */
-
   IsModified()
   {
     return this._modified;
@@ -127,7 +119,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -139,7 +130,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetChild()
   {
     return this.child;
@@ -151,7 +141,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetDuration()
   {
     return this.playDuration;
@@ -166,7 +155,6 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * @implemented
    * @carbon
    */
-
   Load()
   {
     if (this._hasLoaded && !this.reloadRequired)

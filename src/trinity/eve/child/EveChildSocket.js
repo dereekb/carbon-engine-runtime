@@ -135,7 +135,6 @@ export class EveChildSocket extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -344,7 +343,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Propogate()
   {
     if (this.plug) for (const parameter of this.parameters) parameter.Propagate();
@@ -357,7 +355,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     const operation = this.LoadChild();
@@ -380,7 +377,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPlugResPath()
   {
     return this.resPath;
@@ -393,7 +389,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    *   unlike Initialize, this setter does not bind or propagate parameters.
    * @carbon
    */
-
   SetPlugResPath(path)
   {
     if (this.resPath === path) return;
@@ -425,7 +420,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "resPath")) this.Initialize();
@@ -441,7 +435,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    *   resolves to the native success boolean; failure logs and leaves no plug.
    * @carbon
    */
-
   async LoadChild()
   {
     const request = ++this._loadRequest;
@@ -481,7 +474,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
@@ -495,7 +487,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetPartTag(tag)
   {
     const next = Number(tag) >>> 0;
@@ -535,7 +526,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   PlayAllCurveSets()
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.PlayAllCurveSets());
@@ -548,7 +538,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   StopAllCurveSets()
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.StopAllCurveSets());
@@ -561,7 +550,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.PlayCurveSet(name, rangeName));
@@ -574,7 +562,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   StopCurveSet(name)
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.StopCurveSet(name));
@@ -587,7 +574,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     if (this.plug) this.plug.UpdateCurveSet(name, time);
@@ -599,7 +585,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     return this.plug ? this.plug.GetCurveSetDuration(name) : 0;
@@ -611,7 +596,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     return this.plug ? this.plug.GetRangeDuration(name, rangeName) : 0;
@@ -624,7 +608,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     if (this.IsInRegistry() && this.plug !== null && this.display)
@@ -640,7 +623,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     if (this.IsInRegistry() && this.plug)
@@ -656,7 +638,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetEffectChildByName(name)
   {
     if (this.plug) return this.plug.GetEffectChildByName(name);
@@ -669,7 +650,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddToEffectChildrenList(_child)
   {
   }
@@ -680,7 +660,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RemoveFromEffectChildrenList(_child)
   {
   }
@@ -977,7 +956,6 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   FindSoundEmitter(name)
   {
     if (this.plug)

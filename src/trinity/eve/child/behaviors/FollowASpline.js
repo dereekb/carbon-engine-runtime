@@ -89,27 +89,22 @@ export class FollowASpline extends IBehavior
   tunnelGroupType = 2;
 
   /** m_splineTunnels (PSplineTunnelGroupVector) [READ, PERSIST] */
-
   @type.list("SplineTunnelGroup")
   splineTunnels = new BlueList();
 
   /** m_smoothPullFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   smoothPullFactor = 0.8;
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   behaviorWeight = 600;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
   /** m_cornerSmoothener (float) [READWRITE, PERSIST] */
-
   @type.float32
   cornerSmoothener = 0.8;
 
@@ -149,7 +144,6 @@ export class FollowASpline extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -161,7 +155,6 @@ export class FollowASpline extends IBehavior
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.UpdateTunnelRegistry();
@@ -182,7 +175,6 @@ export class FollowASpline extends IBehavior
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, value, theList)
   {
     if (theList !== this.splineTunnels) return;
@@ -205,7 +197,6 @@ export class FollowASpline extends IBehavior
    *   value means 'has scratch'.
    * @carbon
    */
-
   GetScratchMemorySize()
   {
     return 1;
@@ -217,7 +208,6 @@ export class FollowASpline extends IBehavior
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh record instead.
    * @carbon
    */
-
   InitializeScratch()
   {
     return {
@@ -242,7 +232,6 @@ export class FollowASpline extends IBehavior
    * @returns {Array} debug force pairs when group.collectForces is on
    * @carbon
    */
-
   CalculateBehavior(agents, scratchData, _deltaTime, group, system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "FollowASpline::CalculateBehavior");
@@ -404,7 +393,6 @@ export class FollowASpline extends IBehavior
    *
    * @carbon
    */
-
   _ReassignTunnelIDsAndAddSystemTunnels(system)
   {
     const tunnels = system.GetTunnels();
@@ -444,7 +432,6 @@ export class FollowASpline extends IBehavior
    *
    * @carbon
    */
-
   _ProcessTunnelEntrances(agent, tunnels, data)
   {
     // not associated with a tunnel
@@ -493,7 +480,6 @@ export class FollowASpline extends IBehavior
    *
    * @carbon
    */
-
   _ProcessAssignedTunnel(agent, tunnels, group, data)
   {
     if (data.tunnelLock > tunnels.length)
@@ -610,7 +596,6 @@ export class FollowASpline extends IBehavior
    *
    * @carbon
    */
-
   _CheckForAndUpdateFormation(agents, group, scratchData, tunnel, tunnelPoint)
   {
     // Carbon dynamic_cast<Formation*>( group.GetBehaviorByName( "Formation" ) ) (FollowASpline.cpp:297-304).
@@ -639,7 +624,6 @@ export class FollowASpline extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("SplineTunnels");
@@ -657,7 +641,6 @@ export class FollowASpline extends IBehavior
    * @param {mat4} parentWorldLocation Places the target points in world space.
    * @carbon
    */
-
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
   {
     if (renderer.HasOption(this, "SplineTunnels"))

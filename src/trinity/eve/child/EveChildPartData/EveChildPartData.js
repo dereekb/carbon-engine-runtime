@@ -49,7 +49,6 @@ export class EveChildPartData extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   GetUnusedPartID()
   {
     let nextId = 1;

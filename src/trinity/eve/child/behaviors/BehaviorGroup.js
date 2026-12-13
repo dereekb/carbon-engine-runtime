@@ -175,27 +175,22 @@ export class BehaviorGroup extends IInitialize
   _groupIndex = 0;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_maxVelocity (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxVelocity = 100;
 
   /** m_scale (float) [READWRITE, PERSIST] */
-
   @type.float32
   scale = 1;
 
   /** m_blendScreenSizeMax (float) [READWRITE, PERSIST] */
-
   @type.float32
   blendScreenSizeMax = 15;
 
   /** m_blendScreenSizeMin (float) [READWRITE, PERSIST] */
-
   @type.float32
   blendScreenSizeMin = 5;
 
@@ -204,7 +199,6 @@ export class BehaviorGroup extends IInitialize
   currentScreenSize = 0;
 
   /** m_renderThreshold (float) [READWRITE, PERSIST] */
-
   @type.float32
   renderThreshold = 1;
 
@@ -221,7 +215,6 @@ export class BehaviorGroup extends IInitialize
   actualCount = 0;
 
   /** m_count (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   count = 0;
 
@@ -238,12 +231,10 @@ export class BehaviorGroup extends IInitialize
   mesh = null;
 
   /** m_behaviorGroupName (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_boundingSphereRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   boundingSphereRadius = 5;
 
@@ -252,17 +243,14 @@ export class BehaviorGroup extends IInitialize
   debugMode = false;
 
   /** m_update (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   update = true;
 
   /** m_behaviors (PIBehaviorVector) [READ, PERSIST] */
-
   @type.list("IBehavior")
   behaviors = new BlueList();
 
   /** m_spawnPosition (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   spawnPosition = vec3.create();
 
@@ -292,7 +280,6 @@ export class BehaviorGroup extends IInitialize
    *   are the group's own arrays.
    * @carbon
    */
-
   Initialize()
   {
     this._EnsureScratchArrays();
@@ -314,7 +301,6 @@ export class BehaviorGroup extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "mesh"))
@@ -375,7 +361,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   InitializeGeometryResource()
   {
     this._agents.length = 0;
@@ -400,7 +385,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetVertexFunctionReferance(callback)
   {
     this._changeBufferVertexCount = callback;
@@ -412,7 +396,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSize()
   {
     return this._agents.length;
@@ -424,7 +407,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetCount()
   {
     return this.actualCount;
@@ -448,7 +430,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBehaviorByName(name)
   {
     const target = String(name ?? "");
@@ -468,7 +449,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   SortBehaviorIndexes()
   {
     this._sortedBehaviorIndexes.length = 0;
@@ -490,7 +470,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetMesh()
   {
     return this.mesh;
@@ -502,7 +481,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetMaxVelocity()
   {
     return this.maxVelocity;
@@ -514,7 +492,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetGroupIndexIndicator(index)
   {
     this._groupIndex = Number(index) | 0;
@@ -526,7 +503,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetGroupIndexIndicator()
   {
     return this._groupIndex;
@@ -551,7 +527,6 @@ export class BehaviorGroup extends IInitialize
    * @param {Array<Float32Array>} positions
    * @carbon
    */
-
   AddAgents(positions)
   {
     if (!Array.isArray(positions))
@@ -603,7 +578,6 @@ export class BehaviorGroup extends IInitialize
    * @param {Number} index
    * @carbon
    */
-
   RemoveSpecificAgent(index)
   {
     const lastIndex = this._agents.length - 1;
@@ -669,7 +643,6 @@ export class BehaviorGroup extends IInitialize
    * @param {Object} system - owning EveChildBehaviorSystem
    * @carbon
    */
-
   UpdateAgents(dt, system)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::UpdateAgents");
@@ -787,7 +760,6 @@ export class BehaviorGroup extends IInitialize
    * @param {Float32Array} worldTransform - owning system's world transform
    * @carbon
    */
-
   UpdateVisibility(updateContext, worldTransform)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::UpdateVisibility");
@@ -839,7 +811,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   IsGroupVisible()
   {
     return this.currentScreenSize >= this.renderThreshold;
@@ -852,7 +823,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   AllTheSame()
   {
     let same = -1;
@@ -878,7 +848,6 @@ export class BehaviorGroup extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetShipInfoForBuffer(data, _parentWorldLocation, offset = 0)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::GetShipInfoForBuffer");
@@ -926,7 +895,6 @@ export class BehaviorGroup extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetBoosterInfoForBuffer(data, parentWorldLocation, offset = 0)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::GetBoosterInfoForBuffer");
@@ -986,7 +954,6 @@ export class BehaviorGroup extends IInitialize
    *   the existing CarbonVertexElements bridge translates its CMF vocabulary.
    * @carbon
    */
-
   CreateVertexDeclaration()
   {
     const geometry = this.mesh ? this.mesh.GetGeometryResource() : null;
@@ -1013,7 +980,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetVertexDeclarationHandle()
   {
     return this._vertexDeclarationHandle;
@@ -1025,7 +991,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (this._playFXBehavior !== null)
@@ -1041,7 +1006,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext)
   {
     if (!this.update)
@@ -1062,7 +1026,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     if (!this.update)
@@ -1092,7 +1055,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetParent()
   {
     return this._parent;
@@ -1106,7 +1068,6 @@ export class BehaviorGroup extends IInitialize
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("AgentsKDTree");
@@ -1132,7 +1093,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBoundingSphereRadius()
   {
     return this.boundingSphereRadius * this.scale;
@@ -1144,7 +1104,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetKDTree()
   {
     return this._tree;
@@ -1156,7 +1115,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBooster()
   {
     return this.boosters;
@@ -1172,7 +1130,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetPlayFXBehavior()
   {
     // PlayFX is an EveEntity, so Carbon's BlueCastPtr to one (cpp:977, 982) only tests for null.
@@ -1202,7 +1159,6 @@ export class BehaviorGroup extends IInitialize
    * @param {Object} lightManager
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (this.boosters && this.boosters.GetDisplay())
@@ -1220,7 +1176,6 @@ export class BehaviorGroup extends IInitialize
    * @adapted
    * @carbon
    */
-
   AddLight(_light)
   {
   }
@@ -1231,7 +1186,6 @@ export class BehaviorGroup extends IInitialize
    * @adapted
    * @carbon
    */
-
   ClearLights()
   {
   }
@@ -1244,7 +1198,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1264,7 +1217,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1284,7 +1236,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.boosters)
@@ -1305,7 +1256,6 @@ export class BehaviorGroup extends IInitialize
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::AddQuadsToQuadRenderer");
@@ -1336,7 +1286,6 @@ export class BehaviorGroup extends IInitialize
    * @param {mat4} parentWorldLocation Places the agents in world space.
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentWorldLocation)
   {
     const { Wireframe } = ITr2DebugRenderer2.Effect;
@@ -1473,7 +1422,6 @@ export class BehaviorGroup extends IInitialize
    *
    * @carbon
    */
-
   _GetBlendModifier()
   {
     return 1 / Math.max(0.0001, this.blendScreenSizeMax - this.blendScreenSizeMin);
@@ -1549,7 +1497,6 @@ export class BehaviorGroup extends IInitialize
    *
    * @carbon
    */
-
   _AddAgentPrivate()
   {
     const agent = this._createAgent();
@@ -1565,7 +1512,6 @@ export class BehaviorGroup extends IInitialize
    *
    * @carbon
    */
-
   _AddAgentsByCount(count)
   {
     const sizeBeforeResize = this._agents.length;
@@ -1587,7 +1533,6 @@ export class BehaviorGroup extends IInitialize
    *
    * @carbon
    */
-
   _RemoveAgentsByCount(count)
   {
     this._agents.length = count;
@@ -1635,7 +1580,6 @@ export class BehaviorGroup extends IInitialize
    *
    * @carbon
    */
-
   _OnAgentCountChanged()
   {
     this._createAgentTree = true;

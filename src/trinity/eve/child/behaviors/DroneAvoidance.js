@@ -53,22 +53,18 @@ export class DroneAvoidance extends IBehavior
   behaviorPriority = 0;
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   behaviorWeight = 300;
 
   /** m_visionRange (float) [READWRITE, PERSIST] */
-
   @type.float32
   visionRange = 5;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
   /** m_framesBetweenUpdates (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   framesBetweenUpdates = 3;
 
@@ -87,7 +83,6 @@ export class DroneAvoidance extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -109,7 +104,6 @@ export class DroneAvoidance extends IBehavior
    * @returns {Array} debug force pairs when group.collectForces is on
    * @carbon
    */
-
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "DroneAvoidance::CalculateBehavior");
@@ -240,7 +234,6 @@ export class DroneAvoidance extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetBehaviorSearchRadius()
   {
     if (this._frameCounter >= this.framesBetweenUpdates)
@@ -259,7 +252,6 @@ export class DroneAvoidance extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("BehaviorVisionRanges");
@@ -276,7 +268,6 @@ export class DroneAvoidance extends IBehavior
    * @param {mat4} parentWorldLocation Places the agents in world space.
    * @carbon
    */
-
   RenderDebugInfo(renderer, agents, parentWorldLocation)
   {
     if (renderer.HasOption(this, "BehaviorVisionRanges"))

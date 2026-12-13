@@ -112,7 +112,6 @@ export class SplineTunnelGroup extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetTunnelGroupType()
   {
     return this.tunnelGroupType;
@@ -128,7 +127,6 @@ export class SplineTunnelGroup extends IListNotify
    * @param {Number} color - debug color (retained for parity; debug rendering is omitted)
    * @carbon
    */
-
   SetSystemTunnelFunctionReferenceAndColor(callback, color = 0xffffff00)
   {
     this._changeSystemTunnelRegistry = callback;
@@ -187,7 +185,6 @@ export class SplineTunnelGroup extends IListNotify
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, _value = null, list = null)
   {
     if (list !== this.curveSets) return;
@@ -204,7 +201,6 @@ export class SplineTunnelGroup extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetTunnels()
   {
     return this.tunnels;
@@ -216,7 +212,6 @@ export class SplineTunnelGroup extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetCurveSets()
   {
     return this.curveSets;
@@ -228,7 +223,6 @@ export class SplineTunnelGroup extends IListNotify
    * @implemented
    * @carbon
    */
-
   SetNumBreakPoints(value)
   {
     this.breakPoints = Number(value) | 0;
@@ -240,7 +234,6 @@ export class SplineTunnelGroup extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetNumBreakPoints()
   {
     return Math.max(this.breakPoints, 0);
@@ -252,7 +245,6 @@ export class SplineTunnelGroup extends IListNotify
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.createSplineTunnels();
@@ -266,7 +258,6 @@ export class SplineTunnelGroup extends IListNotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.createSplineTunnels();
@@ -280,7 +271,6 @@ export class SplineTunnelGroup extends IListNotify
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("SplineTunnels");
@@ -297,7 +287,6 @@ export class SplineTunnelGroup extends IListNotify
    * @param {mat4} parentWorldLocation Places the tunnel geometry in world space.
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentWorldLocation)
   {
     const { Wireframe } = ITr2DebugRenderer2.Effect;

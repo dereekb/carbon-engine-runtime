@@ -31,7 +31,6 @@ export class EveChildModifierBillboard2D extends IEveChildTransformModifier
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, boneCount, bones, out)
   {
     return EveChildModifierTransformCommon.billboard2D(transform, out);

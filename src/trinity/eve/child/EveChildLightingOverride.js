@@ -129,7 +129,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -149,7 +148,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     this.GetComponentRegistry().UnRegisterComponent(EveComponentType.EveLightingOverride, this);
@@ -163,7 +161,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetOverrides()
   {
     return {
@@ -207,7 +204,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @returns {Boolean} always true
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     vec4.set(out, this._boundingSphere.center[0], this._boundingSphere.center[1], this._boundingSphere.center[2], this._boundingSphere.radius);
@@ -225,7 +221,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @adapted the bound is a { center, radius, initialized } record; a singular world transform or an empty bound keeps the override off
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     this.UpdateTransform(params.localToWorldTransform);
@@ -263,7 +258,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @param {Float32Array} out - caller-owned, left unchanged
    * @returns {Float32Array} out
    */
-
   GetLocalToWorldTransform(out)
   {
     return out;
@@ -292,7 +286,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   IsAlwaysOn()
   {
     return true;
@@ -304,7 +297,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   Initialize()
   {
     this._RebuildBoundingSphere();
@@ -318,7 +310,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Volumes");
@@ -334,7 +325,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Volumes"))
@@ -368,7 +358,6 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   _RebuildBoundingSphere()
   {
     const target = this._boundingSphere;

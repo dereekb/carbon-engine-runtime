@@ -39,7 +39,6 @@ export class EveChildModifierTranslateWithCamera extends IEveChildTransformModif
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, _boneCount = 0, _bones = null, out)
   {
     mat4.copy(out, transform);

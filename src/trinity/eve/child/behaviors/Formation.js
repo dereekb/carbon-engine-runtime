@@ -69,7 +69,6 @@ export class Formation extends IBehavior
   behaviorPriority = 0;
 
   /** m_behaviorWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   behaviorWeight = 300;
 
@@ -78,22 +77,18 @@ export class Formation extends IBehavior
   inFormation = false;
 
   /** m_maxFormationVelocityScaler (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxFormationVelocityScaler = 0.85;
 
   /** m_stubbornness (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   stubbornness = 3;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   enabled = true;
 
   /** m_framesBetweenUpdates (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   framesBetweenUpdates = 15;
 
@@ -132,7 +127,6 @@ export class Formation extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -144,7 +138,6 @@ export class Formation extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetBehaviorName()
   {
     return "Formation";
@@ -157,7 +150,6 @@ export class Formation extends IBehavior
    *   agent, so any non-zero value means 'has scratch'.
    * @carbon
    */
-
   GetScratchMemorySize()
   {
     return 1;
@@ -170,7 +162,6 @@ export class Formation extends IBehavior
    *   record instead.
    * @carbon
    */
-
   InitializeScratch()
   {
     return {
@@ -184,7 +175,6 @@ export class Formation extends IBehavior
    * @implemented
    * @carbon
    */
-
   InFormation()
   {
     return this.inFormation;
@@ -196,7 +186,6 @@ export class Formation extends IBehavior
    * @implemented
    * @carbon
    */
-
   Reset()
   {
     this._BreakFormation();
@@ -218,7 +207,6 @@ export class Formation extends IBehavior
    * @returns {Array} empty (as Carbon)
    * @carbon
    */
-
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Formation::CalculateBehavior");
@@ -301,7 +289,6 @@ export class Formation extends IBehavior
    *
    * @carbon
    */
-
   _CheckIfFormalizing(agents, scratchData)
   {
     if (agents.length === 0)
@@ -360,7 +347,6 @@ export class Formation extends IBehavior
    *
    * @carbon
    */
-
   _InitializeFormation(agents, scratchData, radius)
   {
     if (agents.length === 0)
@@ -393,7 +379,6 @@ export class Formation extends IBehavior
    *
    * @carbon
    */
-
   _CreateFormationGrid(agents, targetDir, radius)
   {
     targetDir[1] = this._formationPosition[1];
@@ -427,7 +412,6 @@ export class Formation extends IBehavior
    *
    * @carbon
    */
-
   _AssignSlots(agents, scratchData)
   {
     for (let c = 0; c < agents.length; c++)
@@ -467,7 +451,6 @@ export class Formation extends IBehavior
    *
    * @carbon
    */
-
   _BreakFormation()
   {
     vec3.set(this._formationPosition, 0, 0, 0);
@@ -487,7 +470,6 @@ export class Formation extends IBehavior
    *
    * @carbon
    */
-
   _UpdateFormation(deltaTime, group)
   {
     vec3.copy(FORMATION_ACCELERATION, this._formationAcceleration);
@@ -547,7 +529,6 @@ export class Formation extends IBehavior
    *
    * @carbon
    */
-
   _UpdateAgents(agents, scratchData, radius)
   {
     const radiusSq = radius * radius;
@@ -587,7 +568,6 @@ export class Formation extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Formation");
@@ -604,7 +584,6 @@ export class Formation extends IBehavior
    * @param {mat4} parentWorldLocation Places the formation in world space.
    * @carbon
    */
-
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
   {
     const { Wireframe } = ITr2DebugRenderer2.Effect;

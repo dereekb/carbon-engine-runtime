@@ -110,7 +110,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   splineTunnels = new BlueList();
 
   /** m_behaviorGroups (PBehaviorGroupVector) [READ, PERSIST] */
-
   @type.list("BehaviorGroup")
   behaviorGroups = new BlueList();
 
@@ -227,7 +226,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    *   registered AL storage without deterministic member destruction.
    * @carbon
    */
-
   ReleaseResources()
   {
     this._shipInstanceBuffer.Destroy();
@@ -240,7 +238,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     this._shipInstanceBuffer.Destroy();
@@ -314,7 +311,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.staticTransform)
@@ -333,7 +329,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "display"))
@@ -352,7 +347,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PassInVertexesToBehaviorGroups()
   {
     for (const group of this.behaviorGroups)
@@ -370,7 +364,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PassInTunnelFunctionsToBehaviorGroups()
   {
     for (const group of this.splineTunnels)
@@ -390,7 +383,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @param {Object} params - EveChildUpdateParams
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     // might be a better way to get these initialized but IInitialize doesn't
@@ -427,7 +419,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @param {Object} params - EveChildUpdateParams (localToWorldTransform)
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     // Carbon chooses the immediate child parent first. Only a direct hull
@@ -487,7 +478,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform = null, _parentLod = null)
   {
     if (!this.display)
@@ -508,7 +498,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @adapted Waits for device-tick preparation before publishing or mapping streams.
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (!this.display || !this._hasUpdated)
@@ -540,7 +529,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetLocalToWorldTransform(_transform = null)
   {
   }
@@ -569,7 +557,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     if (!this.display)
@@ -590,7 +577,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     for (const group of this.behaviorGroups)
@@ -606,7 +592,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const group of this.behaviorGroups)
@@ -621,7 +606,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display)
@@ -641,7 +625,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetWorldTransform()
   {
     return this.worldTransform;
@@ -657,7 +640,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    *   nothing.
    * @carbon
    */
-
   ChangeBufferInstanceCount()
   {
     let count = 0;
@@ -695,7 +677,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("SplineTunnels");
@@ -715,7 +696,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     for (const group of this.behaviorGroups)
@@ -738,7 +718,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetTunnels()
   {
     return this._tunnels;
@@ -750,7 +729,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSplineTunnels()
   {
     return this.splineTunnels;
@@ -765,7 +743,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    *   reassigned IDs stay visible to their groups.
    * @carbon
    */
-
   UpdateTunnelRegistry()
   {
     this._tunnels.length = 0;
@@ -810,7 +787,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetInstanceBufferCount()
   {
     return 1;
@@ -842,7 +818,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetInstanceBufferVertexCount(_bufferIndex = 0)
   {
     let size = 0;
@@ -859,7 +834,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetInstanceBufferBoundingBox(_bufferIndex, _minBounds, _maxBounds)
   {
     return false;
@@ -871,7 +845,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     for (const group of this.behaviorGroups)
@@ -894,7 +867,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -906,7 +878,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason = 0)
   {
     if (!this.display || !this._shipInstanceBuffer.IsValid() || !this._boosterInstanceBuffer.IsValid()) return;
@@ -926,7 +897,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    *   before binding; a deferred geometry descriptor would overwrite instancing.
    * @carbon
    */
-
   GetGroupBatches(batches, batchType, perObjectData, mesh, group)
   {
     if (!group.display || !mesh) return;
@@ -965,7 +935,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetGroupBoosterBatches(batches, batchType, perObjectData, group)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE) return;
@@ -984,7 +953,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(_accumulator = null)
   {
     return { vs: this._perObjectData.vs, ps: this._perObjectData.ps };
@@ -1005,7 +973,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @param {Number} dt - elapsed seconds
    * @carbon
    */
-
   _UpdateAgents(dt)
   {
     for (const group of this.behaviorGroups)
@@ -1022,7 +989,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateBuffer(renderContext)
   {
     this._startInstanceValues.length = 0;

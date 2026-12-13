@@ -43,17 +43,14 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   _parameterMapping = [];
 
   /** m_parameters (PEveProceduralMethodRandomParameterVector) [READ, PERSIST] */
-
   @type.list("EveProceduralMethodRandomParameter")
   parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   debugVolumes = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -62,7 +59,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   totalWeight = 0;
 
   /** m_seedName (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   seedName = "";
 
@@ -71,7 +67,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   selectedChild = -1;
 
   /** m_seed (float) [READWRITE, NOTIFY] */
-
   @type.float32
   seed_temp = -1;
 
@@ -92,7 +87,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.GenerateParameterMapping();
@@ -106,7 +100,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "seed_temp"))
@@ -124,7 +117,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, _value, list)
   {
     if (list === this.parameters && (event & BELIST_LOADING) === 0)
@@ -140,7 +132,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GenerateParameterMapping()
   {
     this._parameterMapping.length = 0;
@@ -161,7 +152,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @adapted
    * @carbon
    */
-
   SelectARandomParameter()
   {
     if (this._parameterMapping.length === 0 || this.totalWeight <= 0)
@@ -195,7 +185,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   IsSelectedChildModified()
   {
     return this._selectedChildModified;
@@ -210,7 +199,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GetSelectedChild()
   {
     if (this.selectedChild < 0 || this.selectedChild > this.parameters.length - 1)
@@ -241,7 +229,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
     let regenerateParameterMap = false;
@@ -266,7 +253,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GetDebugVolumes()
   {
     return this.debugVolumes;
@@ -280,7 +266,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   SetProceduralMethodVariable(name, value)
   {
     if (String(name ?? "") === this.seedName)
@@ -301,7 +286,6 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * @implemented
    * @carbon
    */
-
   GetProceduralMethodVariable()
   {
     if (this.seedName === "")

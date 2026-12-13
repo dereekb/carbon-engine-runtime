@@ -61,7 +61,6 @@ export class IEveProceduralSelectionMethod extends IRoot
    * @adapted
    * @carbon
    */
-
   SetProceduralMethodVariable(_name, _value)
   {
   }
@@ -72,7 +71,6 @@ export class IEveProceduralSelectionMethod extends IRoot
    * @implemented
    * @carbon
    */
-
   GetProceduralMethodVariable(_name)
   {
     return "not Implemented";

@@ -45,7 +45,6 @@ export class EveChildModifierBooster extends IEveChildTransformModifier
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, boneCount, bones, out)
   {
     const { alignMat, d, scaleVec, transVec, scalingTransform, translationTransform } = this.constructor.scratch;

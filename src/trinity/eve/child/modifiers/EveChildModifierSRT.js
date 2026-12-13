@@ -52,7 +52,6 @@ export class EveChildModifierSRT extends IEveChildTransformModifier
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, _boneCount = 0, _bones = null, out)
   {
     const local = mat4.fromRotationTranslationScale(

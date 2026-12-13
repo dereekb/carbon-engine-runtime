@@ -33,7 +33,6 @@ export class EveProceduralMethodRandomParameter extends INotify
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -50,7 +49,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.child)
@@ -69,7 +67,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "weighting"))
@@ -95,7 +92,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -107,7 +103,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name ?? "");
@@ -119,7 +114,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   SetModified(isModified)
   {
     this._modified = !!isModified;
@@ -131,7 +125,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   IsModified()
   {
     return this._modified;
@@ -143,7 +136,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetWeighting()
   {
     return this.weighting;
@@ -155,7 +147,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetChild()
   {
     return this.child;
@@ -168,7 +159,6 @@ export class EveProceduralMethodRandomParameter extends INotify
    * @implemented
    * @carbon
    */
-
   Load()
   {
     this.child?.Reload(true);

@@ -38,7 +38,6 @@ export class EveChildSpherePin extends EveChildMesh
   pinColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
@@ -79,7 +78,6 @@ export class EveChildSpherePin extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     super.UpdateAsyncronous(updateContext, params);
@@ -99,7 +97,6 @@ export class EveChildSpherePin extends EveChildMesh
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = accumulator.Alloc("EveChildSpherePinPerObjectData");

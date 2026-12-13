@@ -161,7 +161,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   transformModifiers = new BlueList();
 
   /** m_transforms (PEveChildInstanceTransformStructureList) [READ, PERSIST] */
-
   @type.structList("EveChildInstanceTransform")
   transforms = new BlueStructureList(EveChildInstanceTransform);
 
@@ -172,17 +171,14 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_isAlwaysOn (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   alwaysOn = false;
 
   /** m_inheritProperties (EveChildInheritPropertiesPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveChildInheritProperties")
   inheritProperties = null;
 
@@ -258,7 +254,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetOwnerMaxSpeed()
   {
     return this._ownerMaxSpeed;
@@ -270,7 +265,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
@@ -285,7 +279,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetPartTag(tag)
   {
     const next = Number(tag) >>> 0;
@@ -301,7 +294,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   OnListModified(_event, _key = 0, _key2 = 0, _value = null, list = null)
   {
     if (list === this.transformModifiers) this.reset = true;
@@ -317,7 +309,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     // Blue's `locatorSet` is m_locatorSetName.
@@ -338,7 +329,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetSourceEffect(sourceEffect)
   {
     this.SetSource(sourceEffect);
@@ -351,7 +341,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSource()
   {
     return this._source;
@@ -364,7 +353,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetSource(source)
   {
     const registry = this.GetComponentRegistry();
@@ -386,7 +374,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddInstanceTransform(scale, rotation, translation, boneIndex = -1)
   {
     const transform = new EveChildInstanceTransform();
@@ -405,7 +392,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CreateInstances(parent)
   {
     this.ClearInstanceList();
@@ -427,7 +413,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetEffectChildByName(_name)
   {
     return null;
@@ -439,7 +424,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddToEffectChildrenList(_child)
   {
   }
@@ -450,7 +434,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RemoveFromEffectChildrenList(_child)
   {
   }
@@ -461,7 +444,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CreateInstance(scale, rotation, translation, boneIndex = -1)
   {
     if (!this._source) return;
@@ -497,7 +479,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateInstance(index, scale, rotation, translation)
   {
     const instance = this.instances[Number(index) >>> 0];
@@ -510,7 +491,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ClearInstanceList()
   {
     this.UnRegisterComponents();
@@ -528,7 +508,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   PopFront()
   {
     if (this.instances.length)
@@ -549,7 +528,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   DisableEditMode(disable)
   {
     this.disableEditMode = disable;
@@ -562,7 +540,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   SetControllerVariableForInstance(index, name, value)
   {
     index = Number(index) >>> 0;
@@ -577,7 +554,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   HandleControllerEventForInstance(index, name)
   {
     index = Number(index) >>> 0;
@@ -626,7 +602,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     this._RunOnInstances(instance => {
@@ -641,7 +616,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     this._RunOnInstances(instance => {
@@ -656,7 +630,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     this._RunOnInstances(instance => {
@@ -671,7 +644,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     const owner = BeClasses.DynamicCast(this._source, ITr2CurveSetOwner);
@@ -684,7 +656,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     const owner = BeClasses.DynamicCast(this._source, ITr2CurveSetOwner);
@@ -697,7 +668,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayAllCurveSets()
   {
     this._RunOnInstances(instance => {
@@ -712,7 +682,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopAllCurveSets()
   {
     this._RunOnInstances(instance => {
@@ -730,7 +699,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @param {string} value Shader option value.
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     this._RunOnInstances(instance => instance.SetShaderOption(name, value));
@@ -760,7 +728,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     if (!this.display) return;
@@ -791,7 +758,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     if (!this.display) return;
@@ -838,7 +804,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
   {
     if (!this.display) return;
@@ -854,7 +819,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (!this.display || !this._hasUpdated) return out;
@@ -877,7 +841,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @returns {boolean} True.
    * @carbon
    */
-
   GetBoundingSphere(sphere, query = 0)
   {
     if (!this.display)
@@ -896,7 +859,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this._source) this._source.RegisterWithQuadRenderer(quadRenderer);
@@ -908,7 +870,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     this._RunOnInstances(child => child.AddQuadsToQuadRenderer(frustum, quadRenderer));
@@ -924,7 +885,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     if (this.IsInRegistry() && this.display)
@@ -951,7 +911,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     if (this.IsInRegistry())

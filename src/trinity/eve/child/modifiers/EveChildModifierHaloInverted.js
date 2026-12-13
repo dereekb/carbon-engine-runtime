@@ -45,7 +45,6 @@ export class EveChildModifierHaloInverted extends IEveChildTransformModifier
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, boneCount, bones, out)
   {
     const { alignMat, d, forward, scaleVec, scalingTransform } = this.constructor.scratch;

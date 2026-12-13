@@ -241,7 +241,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   fogNoiseFrequencyEnabled = false;
 
   /** A colour multiplier for the fog's reflections; 1 is the realistic default (EveChildFogVolume.cpp:30). */
-
   @type.float32
   reflectionIntensity = 1;
 
@@ -256,7 +255,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   RebuildBoundingSphere()
   {
     vec3.set(this.boundingSphereCenter, 0, 0, 0);
@@ -305,7 +303,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @returns {Boolean} always true
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     vec4.set(out, this.boundingSphereCenter[0], this.boundingSphereCenter[1], this.boundingSphereCenter[2], this.boundingSphereRadius);
@@ -329,7 +326,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateTransformFromParent(params)
   {
     this.UpdateTransform(params.localToWorldTransform);
@@ -346,7 +342,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     this.UpdateTransform(params.localToWorldTransform);
@@ -383,7 +378,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -400,7 +394,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @param {number} lowestLodVisible
    * @carbon
    */
-
   Setup(scale, rotation, translation, lowestLodVisible)
   {
     EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
@@ -491,7 +484,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   IsAlwaysOn()
   {
     return true;
@@ -503,7 +495,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    *
    * @carbon
    */
-
   Initialize()
   {
     this.RebuildBoundingSphere();
@@ -517,7 +508,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Volumes");
@@ -533,7 +523,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Volumes"))
@@ -565,7 +554,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -584,7 +572,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     this.GetComponentRegistry().UnRegisterComponent(EveComponentType.FroxelFogSettings, this);
@@ -598,7 +585,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetFroxelFogSettings()
   {
     const out = this._froxelFogSettings;

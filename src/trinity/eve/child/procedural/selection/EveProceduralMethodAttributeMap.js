@@ -31,17 +31,14 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
   _selectedChildModified = false;
 
   /** m_parameters (PEveProceduralMethodAttributeMapParameterVector) [READ, PERSIST] */
-
   @type.list("EveProceduralMethodAttributeMapParameter")
   parameters = new BlueList();
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   debugVolumes = new BlueList();
 
   /** m_mappedAttribute (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   thresholdAttribute = "";
 
@@ -50,7 +47,6 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
   selectedChild = -1;
 
   /** m_seed (BlueSharedString) [READWRITE, NOTIFY] */
-
   @type.string
   seed_temp = "";
 
@@ -62,7 +58,6 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "seed_temp"))
@@ -82,7 +77,6 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * @implemented
    * @carbon
    */
-
   SelectParameter()
   {
     const currentChild = this.selectedChild;
@@ -109,7 +103,6 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * @implemented
    * @carbon
    */
-
   IsSelectedChildModified()
   {
     return this._selectedChildModified;
@@ -124,7 +117,6 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * @implemented
    * @carbon
    */
-
   GetSelectedChild()
   {
     if (this.selectedChild < 0 || this.selectedChild > this.parameters.length - 1)
@@ -155,7 +147,6 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
     let reselect = false;
@@ -179,7 +170,6 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * @implemented
    * @carbon
    */
-
   GetDebugVolumes()
   {
     return this.debugVolumes;

@@ -56,7 +56,6 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * @returns {Float32Array} out
    * @carbon
    */
-
   ApplyTransform(transform, _boneCount = 0, _bones = null, out)
   {
     const { sourceRotation, sourceTranslation, sourceScale, end, diff, arcMat, arcQuat, scale, mid, srcRotMat } =
@@ -88,7 +87,6 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * @implemented
    * @carbon
    */
-
   SetDest(dest)
   {
     this.dest = dest ?? null;
@@ -101,7 +99,6 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * @implemented
    * @carbon
    */
-
   SetDestPosition(destPosition)
   {
     vec3.copy(this._destPosition, destPosition);

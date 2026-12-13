@@ -107,22 +107,18 @@ export class EveChildLineSet extends EveSpaceObjectChild
   renderType = 1;
 
   /** m_lineSet (EveCurveLineSetPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveCurveLineSet")
   lineSet = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
-
   @type.float32
   minScreenSize = -1;
 
@@ -157,12 +153,10 @@ export class EveChildLineSet extends EveSpaceObjectChild
   scrollSpeed = 0;
 
   /** m_lines (PIEveLineSetPathVector) [READ, PERSIST] */
-
   @type.list("IEveLineSetPath")
   lines = new BlueList();
 
   /** m_isAlwaysOn (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   alwaysOn = false;
 
@@ -297,7 +291,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @returns {boolean} True, as Carbon's always answers.
    * @carbon
    */
-
   Initialize()
   {
     if (!this.lineSet) this.lineSet = new EveCurveLineSet();
@@ -312,7 +305,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(name)
   {
     if (IsMatch(name, "additiveBatches")) this.lineSet.SetAdditiveFlag(this.additiveBatches);
@@ -326,7 +318,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GenerateManagedPoints()
   {
     for (const line of this.lines) line.GeneratePoints(this.worldTransform);
@@ -339,7 +330,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   InitializeLineSet()
   {
     if (!this.lineSet || !this.lines.length) return;
@@ -360,7 +350,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateBoundingSphere(reCalculateChildren = true)
   {
     let objectSizeBonus = 0;
@@ -383,7 +372,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateVisibility(updateContext, _parentTransform, parentLod)
   {
     if (!this.display) return;
@@ -406,7 +394,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (!this.IsUpdating() || !this._hasUpdated) return;
@@ -426,7 +413,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     sph3.transformMat4(out, this._boundingSphere, this.worldTransform);
@@ -439,7 +425,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     this.CreateSpriteVertexDeclaration();
@@ -464,7 +449,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, params)
   {
     const { mat4_0, mat4_1 } = EveChildLineSet.scratch;
@@ -493,7 +477,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateBuffer(renderContext)
   {
     this._totalObjectCount = 0;
@@ -530,7 +513,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   CreateSpriteVertexDeclaration()
   {
     if (this.mesh)
@@ -572,7 +554,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (!this.display) return;
@@ -605,7 +586,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetPerObjectData(_accumulator)
   {
     const data = new EveChildLineSetPerObjectData();
@@ -620,7 +600,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return !!(this.display && this.mesh && this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).length);
@@ -637,7 +616,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     return !Failed(this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(
@@ -654,7 +632,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    *   strongly registered AL storage without deterministic member destruction.
    * @carbon
    */
-
   ReleaseResources()
   {
     this._cachedSVD = this._vertexDeclarationHandle = Tr2EffectStateManager.Unknown;
@@ -667,7 +644,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     mat4.copy(out, this.worldTransform);
@@ -679,7 +655,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsAlwaysOn()
   {
     return this.alwaysOn;
@@ -698,7 +673,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsUpdating()
   {
     return this.display && this._isVisible;
@@ -727,7 +701,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetMesh()
   {
     return this.mesh;
@@ -739,7 +712,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetOwnerMaxSpeed()
   {
     return this._ownerMaxSpeed;
@@ -751,7 +723,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetWorldVelocity(out)
   {
     vec3.copy(out, this._worldVelocity);
@@ -763,7 +734,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -775,7 +745,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   SetShaderOption(_name, _value)
   {
   }
@@ -786,7 +755,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   ChangeLOD(_lod)
   {
   }
@@ -798,7 +766,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("LineSets");
@@ -814,7 +781,6 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (!this.display)

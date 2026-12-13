@@ -295,7 +295,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   UpdateVisibility(updateContext)
   {
     this._lastCameraFrustum = updateContext.GetFrustum();
@@ -310,7 +309,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (this.hasUpdated &&
@@ -330,7 +328,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere()
   {
     return false;
@@ -411,7 +408,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     mat4.copy(this.worldTransform, params.localToWorldTransform);
@@ -448,7 +444,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *   skipped.
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     const previousWorldTransform = mat4.create();
@@ -750,7 +745,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -764,7 +758,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Setup()
   {
   }
@@ -813,7 +806,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *   write, hash refresh and registration lifecycle otherwise follow Carbon.
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     for (const mesh of this.meshes)
@@ -1021,7 +1013,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *   them by reference.
    * @carbon
    */
-
   RemoveInstancesByPartTag(partTag)
   {
     const tag = Number(partTag) >>> 0;
@@ -1099,7 +1090,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CollectOwnedGeometry(type, parentTransform, out, areaPool)
   {
     for (const mesh of this.meshes)
@@ -1139,7 +1129,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CollectOwnedLocatorSets(parentTransform, out)
   {
     for (const mesh of this.meshes)
@@ -1163,7 +1152,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartDamageOverlay(partTag)
   {
     return this._FindPartDamageOverlay(partTag);
@@ -1175,7 +1163,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CreatePartDamageOverlay(partTag)
   {
     if (!this._partDamageOverlays.has(partTag))
@@ -1190,7 +1177,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartArmorDamageShaderEffect(partTag)
   {
     return this._FindMeshByPartTag(partTag)?.mesh.armorDamageShader ?? null;
@@ -1204,7 +1190,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPartDamageLocatorAnimatedLocal(partTag, index, position, direction)
   {
     const found = this._FindMeshByPartTag(partTag);
@@ -1226,7 +1211,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetInstanceTransformByPartTag(partTag, translation, rotation, scale)
   {
     const tag = Number(partTag) >>> 0;
@@ -1531,7 +1515,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     for (const overlay of this._parentOverlayEffects ?? [])
@@ -1554,7 +1537,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
@@ -1570,7 +1552,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetPerObjectData(_accumulator = null)
   {
     if ((!this._parentOverlayEffects || !this._AnyMeshInheritsOverlayEffects()) &&
@@ -1600,7 +1581,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetBatches(
     batches,
     batchType,
@@ -1679,7 +1659,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1698,7 +1677,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     this._UnregisterAudioGeometry();
@@ -1827,7 +1805,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *   invalidated by the manager by reference).
    * @carbon
    */
-
   UnregisterFromMeshManager()
   {
     for (const mesh of this.meshes)
@@ -1905,7 +1882,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *   gate; the declaration argument is zero and the JavaScript object is the picking owner.
    * @carbon
    */
-
   AddMeshesToManager(manager)
   {
     this.KeepAlive();
@@ -2040,7 +2016,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetShadowBatches(..._args)
   {
   }
@@ -2052,7 +2027,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetShadowPerObjectData(..._args)
   {
     return null;

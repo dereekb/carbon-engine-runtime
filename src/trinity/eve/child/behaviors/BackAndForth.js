@@ -92,27 +92,22 @@ export class BackAndForth extends IBehavior
   locatorType = 0;
 
   /** m_locatorSets (PEveLocatorSetsVector) [READ, PERSIST] */
-
   @type.list("EveLocatorSets")
   locatorSet = new BlueList();
 
   /** m_arrivedRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   arrivedRadius = 50;
 
   /** m_distFromOrigin (float) [READWRITE, PERSIST] */
-
   @type.float32
   distFromOrigin = 20;
 
   /** m_slowDownRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   slowDownRadius = 200;
 
   /** m_backAndForthWeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   backAndForthWeight = 100;
 
@@ -133,7 +128,6 @@ export class BackAndForth extends IBehavior
   secondsToTurn = 0.25;
 
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   locatorSetName = "damage";
 
@@ -147,7 +141,6 @@ export class BackAndForth extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetProcessPriority()
   {
     return this.behaviorPriority;
@@ -159,7 +152,6 @@ export class BackAndForth extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetBehaviorName()
   {
     return "BackAndForth";
@@ -172,7 +164,6 @@ export class BackAndForth extends IBehavior
    *   value means 'has scratch'.
    * @carbon
    */
-
   GetScratchMemorySize()
   {
     return 1;
@@ -184,7 +175,6 @@ export class BackAndForth extends IBehavior
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh record instead.
    * @carbon
    */
-
   InitializeScratch()
   {
     return {
@@ -215,7 +205,6 @@ export class BackAndForth extends IBehavior
    * Random draws delegate to the matching generator in global/math/random.js.
    * @carbon
    */
-
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BackAndForth::CalculateBehavior");
@@ -377,7 +366,6 @@ export class BackAndForth extends IBehavior
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Locators");
@@ -396,7 +384,6 @@ export class BackAndForth extends IBehavior
    * @param {mat4} parentWorldLocation Places the locators in world space.
    * @carbon
    */
-
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
   {
     const { Wireframe, Lit } = ITr2DebugRenderer2.Effect;
@@ -558,7 +545,6 @@ export class BackAndForth extends IBehavior
    * @implemented
    * @carbon
    */
-
   SetParent(parent)
   {
     this.parent = parent ?? null;
@@ -570,7 +556,6 @@ export class BackAndForth extends IBehavior
    *
    * @carbon
    */
-
   _GetLocatorsForSet(setName)
   {
     for (const set of this.locatorSet)
@@ -591,7 +576,6 @@ export class BackAndForth extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetParentLocatorPosition(locatorIndex, outPosition, outDirection)
   {
     this._ReadOwnerLocator(this.parent, locatorIndex, outPosition, outDirection);
@@ -603,7 +587,6 @@ export class BackAndForth extends IBehavior
    * @implemented
    * @carbon
    */
-
   GetTargetLocatorPosition(locatorIndex, outPosition, outDirection)
   {
     this._ReadOwnerLocator(this.target, locatorIndex, outPosition, outDirection);

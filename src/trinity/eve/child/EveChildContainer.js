@@ -335,7 +335,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this.RegisterChildren(this.objects);
@@ -357,7 +356,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "display") || IsMatch(value, "displayFilter"))
@@ -416,7 +414,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOrigin(origin)
   {
     this.origin = Number(origin) | 0;
@@ -428,7 +425,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetAlwaysOn(alwaysOn)
   {
     this.alwaysOn = !!alwaysOn;
@@ -440,7 +436,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsAlwaysOn()
   {
     return this.alwaysOn;
@@ -454,7 +449,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetDisplayQualityModifier(filter)
   {
     this.displayFilter = Number(filter) | 0;
@@ -467,7 +461,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetMute(mute)
   {
     const next = !!mute;
@@ -485,7 +478,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   MuteChildren()
   {
     for (const child of this.objects)
@@ -505,7 +497,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddTransformModifier(modifier)
   {
     this.transformModifiers.push(modifier);
@@ -518,7 +509,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddObserver(observer)
   {
     this.observers.push(observer);
@@ -531,7 +521,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   AddController(controller)
   {
     // The link and the variable replay are the INSERTED arm (cpp:119-128).
@@ -617,7 +606,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetEffectChildByName(name)
   {
     const target = String(name ?? "");
@@ -644,7 +632,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
@@ -753,7 +740,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    *   replays them only here (EveChildContainer.cpp:984-990) and its arm does not (cpp:144-177)
    * @carbon
    */
-
   AddToEffectChildrenList(child)
   {
     this.objects.Append(child);
@@ -767,7 +753,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    *   before the Remove (EveChildContainer.cpp:993-1007)
    * @carbon
    */
-
   RemoveFromEffectChildrenList(child)
   {
     const index = this.objects.FindKey(child);
@@ -781,7 +766,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     for (const child of this.objects)
@@ -802,7 +786,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetAnimationOwner(animationOwner)
   {
     this.animationOwner = animationOwner ?? null;
@@ -816,7 +799,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetIsPlacementRoot(isPlacementRoot)
   {
     this.isPlacementRoot = !!isPlacementRoot;
@@ -829,7 +811,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddAttachment(attachment)
   {
     // Registering the attachment as an entity is the hook (cpp:180-210).
@@ -843,7 +824,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ClearAttachments()
   {
     this.attachments.Clear();
@@ -856,7 +836,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   Empty()
   {
     return this.objects.length === 0 &&
@@ -879,7 +858,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @param {EveChildUpdateParams} params
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     if (!this.IsUpdating())
@@ -918,7 +896,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @returns {Float32Array} worldTransform
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     // Carbon cpp:512: re-arm the once-per-frame palette upload, before the gate.
@@ -1041,7 +1018,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @returns {Boolean} whether the fan-out ran
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
   {
     if (!this.display)
@@ -1080,7 +1056,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (!this.display || !this._hasUpdated)
@@ -1114,7 +1089,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @returns {boolean} Whether any child reports a sphere.
    * @carbon EveChildContainer.cpp:428-446; Utilities/BoundingSphere.h:30-40
    */
-
   GetBoundingSphere(out, _query = BoundingSphereQuery.EVE_BOUNDS_NORMAL)
   {
     if (!this.IsUpdating())
@@ -1156,7 +1130,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const child of this.objects)
@@ -1177,7 +1150,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display || !this._hasUpdated)
@@ -1210,7 +1182,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -1222,7 +1193,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   ChangeLOD(lod)
   {
     for (const child of this.objects)
@@ -1240,7 +1210,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this.display || !this._hasUpdated)
@@ -1274,7 +1243,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (!this.display || reason !== Tr2RenderReason.TR2RENDERREASON_NORMAL || this._activationStrength === 0)
@@ -1297,7 +1265,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -1309,7 +1276,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -1326,7 +1292,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetPerObjectData(_accumulator = null)
   {
     let palette = null, paletteCount = 0;
@@ -1362,7 +1327,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   HasRenderables()
   {
     return this.attachments.length > 0;
@@ -1376,7 +1340,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @returns {boolean} Whether the container renders at the current shader model.
    * @carbon
    */
-
   IsRendering()
   {
     const settings = Tr2Renderer.GetShaderModel();
@@ -1413,7 +1376,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsUpdating()
   {
     return (this.display || !this.updateOnDisplay) &&
@@ -1428,7 +1390,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1462,7 +1423,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1489,7 +1449,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     if (!this.IsUpdating())
@@ -1528,7 +1487,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     if (!this.IsUpdating())
@@ -1559,7 +1517,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     const target = String(name ?? "");
@@ -1585,7 +1542,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   PlayAllCurveSets()
   {
     for (const child of this.objects)
@@ -1605,7 +1561,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   StopAllCurveSets()
   {
     for (const child of this.objects)
@@ -1626,7 +1581,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     if (!this.IsUpdating())
@@ -1659,7 +1613,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     if (!this.IsUpdating())
@@ -1694,7 +1647,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @adapted The bool + float& out-param pair collapses to value-or-null in JS.
    * @carbon
    */
-
   GetControllerValueByName(name)
   {
     const key = String(name ?? "");
@@ -1717,7 +1669,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetWorldVelocity(out)
   {
     return vec3.copy(out, this._worldVelocity);
@@ -1729,7 +1680,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetOwnerMaxSpeed()
   {
     return this._ownerMaxSpeed;
@@ -1741,7 +1691,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
@@ -1755,7 +1704,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetPartTag(tag)
   {
     const next = Number(tag) >>> 0;
@@ -1771,7 +1719,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CollectOwnedLocatorSets(parentTransform, out)
   {
     const transform = this.ComputeLocalTransform(mat4.create());
@@ -1786,7 +1733,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   CollectOwnedGeometry(type, parentTransform, out, areaPool)
   {
     const transform = this.ComputeLocalTransform(mat4.create());
@@ -1802,7 +1748,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     if (!this.inheritProperties)
@@ -1830,7 +1775,6 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @returns {ITr2AudEmitter|null} The first matching emitter, or null.
    * @carbon
    */
-
   FindSoundEmitter(name)
   {
     const target = String(name ?? "");
