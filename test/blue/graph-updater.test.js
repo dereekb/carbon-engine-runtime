@@ -173,6 +173,23 @@ function withoutGuids(values)
   return JSON.parse(JSON.stringify(values, (key, value) => key === "_guid" ? undefined : typeof value === "bigint" ? `${value}n` : ArrayBuffer.isView(value) ? Array.from(value) : value));
 }
 
+/**
+ * Asserts two values outputs are the same by their JSON text, and on a difference names where it starts. A failing
+ * `deepEqual` builds a diff of both values instead, and on a whole file's values that diff took the process past 9 GB.
+ * @param {*} actual The values made.
+ * @param {*} expected The values they should equal.
+ * @param {string} label What is compared.
+ */
+function assertSameValues(actual, expected, label)
+{
+  const a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a === b) return;
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) at++;
+  assert.fail(`${label}: values differ at character ${at} of ${a.length} and ${b.length}: ` +
+    `${JSON.stringify(a.slice(at, at + 80))} against ${JSON.stringify(b.slice(at, at + 80))}`);
+}
+
 /** A class mapping INotify that counts what it is told; `a` has NOTIFY, `b` does not. */
 class NotifyNode extends ICjsGraphRoot
 {
@@ -287,8 +304,8 @@ test("shipped files: values out, then Update a new object or FromValues, then va
     {
       const fresh = createInstance(values._type);
       blue.classes.graph.SetValues(fresh, values, { skipInitialize: true });
-      assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(fresh)), withoutGuids(values), "round trip");
-      assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(blue.classes.graph.ClassFrom(root.constructor, values, { skipInitialize: true }))), withoutGuids(values), "fromValues");
+      assertSameValues(withoutGuids(blue.classes.graph.GetValues(fresh)), withoutGuids(values), "round trip");
+      assertSameValues(withoutGuids(blue.classes.graph.GetValues(blue.classes.graph.ClassFrom(root.constructor, values, { skipInitialize: true }))), withoutGuids(values), "fromValues");
 
       const writer = new LibraryGraphWriter();
       writer._skipDefaults = false;
@@ -296,7 +313,7 @@ test("shipped files: values out, then Update a new object or FromValues, then va
       const before = withoutGuids(blue.classes.graph.GetValues(read));
       // A file carries no guids (skipGUIDs), so its lists match the read object's items by place.
       if (blue.classes.graph.SetValues(read, blue.classes.graph.GetValues(root, { skipGUIDs: true })) === false) unchanged++;
-      assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(read)), before, "library GraphReader's object");
+      assertSameValues(withoutGuids(blue.classes.graph.GetValues(read)), before, "library GraphReader's object");
     }
     catch (error)
     {
@@ -523,7 +540,7 @@ test("shipped files: CloneTo gives the Copier's copy", { timeout: 600000 }, asyn
     try
     {
       const clones = bothClones(root);
-      assert.deepEqual(clones.ours, clones.copier);
+      assertSameValues(clones.ours, clones.copier, "ours against the Copier's");
     }
     catch (error)
     {
