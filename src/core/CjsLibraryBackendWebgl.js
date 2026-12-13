@@ -32,7 +32,7 @@ function Webgl2Translator(textureUnitBudget)
 
 /**
  * Probes WebGL2 support, derives its per-stage texture-unit budget and realizes the selected context.
- * Modelled on: D3D11Info::InitializeD3D (d3dinfo/D3D11Info.cpp:130-217);
+ * Modelled on: D3D11Info::InitializeD3D (d3dinfo/D3D11Info.cpp:130-217)
  * browser extension and format evidence comes from the existing disposable WebGL probe.
  */
 export class CjsLibraryBackendWebgl

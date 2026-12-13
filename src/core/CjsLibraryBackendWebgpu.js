@@ -11,7 +11,7 @@ import { CjsWebgpuFormat } from "../resource/formats/webgpu/CjsWebgpuFormat.js";
 
 /**
  * Probes WebGPU support, resolves unpublished device configuration from its evidence and realizes the selected device.
- * Modelled on: D3D11Info::InitializeD3D (d3dinfo/D3D11Info.cpp:130-217);
+ * Modelled on: D3D11Info::InitializeD3D (d3dinfo/D3D11Info.cpp:130-217)
  * browser feature negotiation uses the existing WebGPU probe and device-limit resolver.
  */
 export class CjsLibraryBackendWebgpu

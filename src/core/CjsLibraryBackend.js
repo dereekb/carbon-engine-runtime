@@ -16,8 +16,8 @@ const OWNERS = {
  * The library's backend: it probes the candidates, picks one, realizes it and produces its abstraction layer,
  * and configures what depends on it (the effect policy and the texture-load policy). Its job ends there:
  * rendering, sizing and device loss are the device's (`TriDevice`), and the AL hides the backends' differences.
- * Modelled on: D3D11Info::InitializeD3D (d3dinfo/D3D11Info.cpp:130-217) and the client's platform choice;
- * browser candidate ranking is our extension.
+ * Modelled on: D3D11Info::InitializeD3D (d3dinfo/D3D11Info.cpp:130-217)
+ * and the client's platform choice; browser candidate ranking is our extension.
  */
 export class CjsLibraryBackend
 {

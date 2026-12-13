@@ -4,8 +4,8 @@ import { Tr2RenderContextALStub } from "../trinityal/stub/Tr2RenderContextALStub
 
 /**
  * Realizes Carbon's real data-bearing stub as the library's backend, without touching graphics APIs.
- * Modelled on: Tr2RenderContextAL::CreateDevice and SetPresentParameters
- * (trinity/trinityal/stub/Tr2RenderContextStub.cpp:230-261).
+ * Modelled on: Tr2RenderContextAL::CreateDevice (trinity/trinityal/stub/Tr2RenderContextStub.cpp:230-261)
+ * and SetPresentParameters, in the same lines.
  */
 export class CjsLibraryBackendStub
 {

@@ -5,7 +5,7 @@ import {exposure as be} from "#be";
 
 /**
  * Whole or partial physical bytes, or a window borrowing another buffer.
- * Modelled on: BlueAsyncRes (blue/include/BlueAsyncRes.h).
+ * Modelled on: BlueAsyncRes (blue/include/BlueAsyncRes.h:30-191)
  * @adapted Browsers read remote byte intervals rather than seek native files.
  * Paths owns acquisition; this resource slices and accounts its retained bytes.
  */
