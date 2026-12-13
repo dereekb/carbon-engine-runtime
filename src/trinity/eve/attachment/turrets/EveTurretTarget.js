@@ -95,7 +95,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   GetTargetable()
   {
     return this._targetable;
@@ -110,7 +109,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   SetTargetable(object)
   {
     if (!object)
@@ -138,7 +136,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   GetLocator()
   {
     return this.locator;
@@ -152,7 +149,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeOnLocatorChange(fade)
   {
     this._fadeOnLocatorChange = !!fade;
@@ -170,7 +166,6 @@ export class EveTurretTarget extends IRoot
    * @adapted
    * @carbon
    */
-
   StartFireAtLocator(locator, delay, length, source = EveTurretTarget._zero)
   {
     this.locator = Number(locator) | 0;
@@ -214,7 +209,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   StopFireAtLocator()
   {
     this.locator = -1;
@@ -242,7 +236,6 @@ export class EveTurretTarget extends IRoot
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
    */
-
   GetImpactPosition(source, out)
   {
     if (!this._targetable) return out;
@@ -279,7 +272,6 @@ export class EveTurretTarget extends IRoot
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
    */
-
   Update(deltaTime, source = EveTurretTarget._zero)
   {
     const dt = Number(deltaTime) || 0;
@@ -333,7 +325,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   GetTrackingPosition(out)
   {
     return copyOrReturn(this.GetShotMissed() ? this._positionMiss : this.position, out);
@@ -347,7 +338,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   GetTargetPosition(out)
   {
     return copyOrReturn(this.GetShotMissed() ? this._positionMiss : this.targetPosition, out);
@@ -361,7 +351,6 @@ export class EveTurretTarget extends IRoot
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
    */
-
   FindClosestLocator(source, out)
   {
     if (!this._targetable) return -1;
@@ -378,7 +367,6 @@ export class EveTurretTarget extends IRoot
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
    * @carbon
    */
-
   FindRandomValidLocator(source, out)
   {
     if (!this._targetable) return -1;
@@ -398,7 +386,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   SetBehaviour(laserMiss, projectileMiss, impactSize, impactBehaviour)
   {
     this._laserMissBehaviour = !!laserMiss;
@@ -413,7 +400,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   SetImpactBehaviour(impactSize, impactBehaviour)
   {
     this._impactSize = Number(impactSize);
@@ -427,7 +413,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   PopShotMissed()
   {
     this._lastShotMissed = this._missQueue.length ? this._missQueue.shift() : false;
@@ -441,7 +426,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   GetShotMissed()
   {
     return this._lastShotMissed;
@@ -498,7 +482,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   GetRadius()
   {
     // Carbon EveTurretTarget.cpp:438-445.
@@ -512,7 +495,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   GetImpactConfiguration()
   {
     // Carbon EveTurretTarget.cpp:451-458.
@@ -526,7 +508,6 @@ export class EveTurretTarget extends IRoot
    * @implemented
    * @carbon
    */
-
   ShowDestObject()
   {
     return !(this._projectileMissBehaviour && this.GetShotMissed());

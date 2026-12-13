@@ -210,7 +210,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
   }
@@ -312,7 +311,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const definition = new Tr2VertexDefinition();
@@ -341,7 +339,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE && batchType !== TriBatchType.TRIBATCHTYPE_PICKING) return;
@@ -372,7 +369,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   CreateBannerGeometry(vertices, indices, item)
   {
     const flatX = item.angleX <= 0;
@@ -389,7 +385,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   CreateFlatBannerGeometry(vertices, indices, item)
   {
     const start = vertices.length;
@@ -410,7 +405,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   CreateVerticalCurvedBannerGeometry(vertices, indices, item)
   {
     const start = vertices.length;
@@ -453,7 +447,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   CreateHorizontalCurvedBannerGeometry(vertices, indices, item)
   {
     const start = vertices.length;
@@ -497,7 +490,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   CreateCurvedBannerGeometry(vertices, indices, item)
   {
     const start = vertices.length;
@@ -565,7 +557,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetAabb(out, bones = null, boneCount = 0)
   {
     return GetItemSetAabb(out, this._staticBounds, this._boneBounds, bones, boneCount);
@@ -610,7 +601,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
     const aabb = this.GetAabb(EveBannerSet._aabbScratch, bones, boneCount);
@@ -673,7 +663,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Banner Sets");
@@ -703,7 +692,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @param {number} boneCount
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
   {
     if (renderer.HasOption(this, "Banner Sets"))
@@ -816,7 +804,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   static GetBannerAspectRatio(banner)
   {
     const flatX = banner.angleX <= 0;
@@ -870,7 +857,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   holds no device objects.
    * @carbon
    */
-
   Initialize()
   {
     this.Rebuild();
@@ -884,7 +870,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   AddBanner(banner)
   {
     // EveBannerSet.cpp:322-325: Append copies the record and tells this set (OnStructureListModified).
@@ -898,7 +883,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   OnStructureListModified()
   {
     this.Rebuild();
@@ -931,7 +915,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetEffect(effect)
   {
     this.effect = effect ?? null;
@@ -943,7 +926,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetKey(key)
   {
     this.key = Number(key) | 0;
@@ -955,7 +937,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetPickingID()
   {
     return (101 + this.key) >>> 0;
@@ -968,7 +949,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     if (this.effect)
@@ -984,7 +964,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   SetPrimaryTextureParameter(parameter)
   {
     this.primaryTextureParameter = parameter ?? null;
@@ -1011,7 +990,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1034,7 +1012,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
    */
-
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
   {
     for (const light of this.lights)
@@ -1068,7 +1045,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @returns {vec4} The destination colour.
    * @carbon
    */
-
   GetAverageColor(out)
   {
     const parameter = this.primaryTextureParameter;
@@ -1105,7 +1081,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   reference; average colour is read through the texture resource contract.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this.display || this.lights.length === 0)

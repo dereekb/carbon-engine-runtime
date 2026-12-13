@@ -98,7 +98,6 @@ export class EveSpriteLineSetItem extends IRoot
    * @adapted
    * @carbon
    */
-
   GetBounds(out)
   {
     if (this.isCircle)
@@ -119,7 +118,6 @@ export class EveSpriteLineSetItem extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBoneIndex()
   {
     return this.boneIndex;
@@ -133,7 +131,6 @@ export class EveSpriteLineSetItem extends IRoot
    * @adapted
    * @carbon
    */
-
   GetPositions()
   {
     const positions = [];

@@ -120,7 +120,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @param {number} _s TriStorageFlags.
    * @carbon
    */
-
   ReleaseResources(_s)
   {
   }
@@ -133,7 +132,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @returns {boolean} True.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._decalGeometry && !this._decalGeometry.indexBuffer.IsValid())
@@ -292,7 +290,6 @@ export class EveSpaceObjectDecal extends IInitialize
    *   holds no device objects.
    * @carbon
    */
-
   Initialize()
   {
     return this._UpdateDecalMatrix();
@@ -325,7 +322,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @param {EveSpaceObjectDecal} source
    * @carbon
    */
-
   CopyFrom(source)
   {
     this.display = source.display;
@@ -347,7 +343,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetPosition(out)
   {
     return vec3.copy(out, this.position);
@@ -361,7 +356,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetPosition(value)
   {
     vec3.copy(this.position, value);
@@ -374,7 +368,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetRotation(out)
   {
     return quat.copy(out, this.rotation);
@@ -388,7 +381,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetRotation(value)
   {
     quat.copy(this.rotation, value);
@@ -401,7 +393,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetScaling(out)
   {
     return vec3.copy(out, this.scaling);
@@ -437,7 +428,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetScaling(value)
   {
     vec3.copy(this.scaling, value);
@@ -450,7 +440,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetBoneIndex()
   {
     return this.parentBoneIndex;
@@ -463,7 +452,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetBoneIndex(index)
   {
     this.parentBoneIndex = Number(index) | 0;
@@ -477,7 +465,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetIndices(indices)
   {
     this.staticIndexBuffers = Array.from(indices || [], lod => Array.from(lod || [], value => Number(value) >>> 0));
@@ -502,7 +489,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   HasStaticIndexBuffers()
   {
     return this.staticIndexBuffers.some(lod => lod.length > 0);
@@ -525,7 +511,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetMinScreenSize(value)
   {
     this.minScreenSize = Number(value) || 0;
@@ -538,7 +523,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetEffect(effect)
   {
     this.decalEffect = effect ?? null;
@@ -552,7 +536,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     if (!this.decalEffect?.SetOption) return false;
@@ -567,7 +550,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetBatchType(value)
   {
     this.batchType = Number(value) | 0;
@@ -581,7 +563,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetPriority(value)
   {
     this._priority = Number(value) >>> 0;
@@ -597,7 +578,6 @@ export class EveSpaceObjectDecal extends IInitialize
    *   the native method returns void.
    * @carbon
    */
-
   SetBoneMatrix(boneMatrices, boneMatrixCount)
   {
     if (this.parentBoneIndex >= boneMatrixCount || this.parentBoneIndex === -1)
@@ -623,7 +603,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentData)
   {
     this._isVisible = 0;
@@ -728,7 +707,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;
@@ -740,7 +718,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 1;
@@ -753,7 +730,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetID(_areaId)
   {
     return this;
@@ -774,7 +750,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const record = EveDecalPerObjectData.alloc(accumulator);
@@ -847,7 +822,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @returns {boolean} Whether the decal was added.
    * @carbon
    */
-
   GetRenderables(out, _meshCache = null, geometryResource = null, screenSize = Infinity)
   {
     if (this._isVisible <= 0 || !geometryResource) return false;
@@ -900,7 +874,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @param {number} [instanceScreenSize] The instanced mesh's screen size.
    * @carbon
    */
-
   GetInstancedRenderables(out, meshCache, instancedMesh, instanceScreenSize = Number.MAX_VALUE)
   {
     this.GetRenderables(out, meshCache, instancedMesh.GetGeometryResource(), instanceScreenSize);
@@ -971,7 +944,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetHighDetailDecalState(isFrozen)
   {
     this._isGeometryFrozen = !!isFrozen;
@@ -997,7 +969,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (batchType !== this.batchType) return;
@@ -1061,7 +1032,6 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPickingBatches(batches, pickTypes, perObjectData)
   {
     if ((pickTypes & Tr2PickType.PICK_TYPE_ATTACHMENTS) === 0) return;
@@ -1075,7 +1045,6 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @carbon
    */
-
   _UpdateDecalMatrix()
   {
     mat4.fromRotationTranslationScale(this._decalMatrix, this.rotation, this.position, this.scaling);

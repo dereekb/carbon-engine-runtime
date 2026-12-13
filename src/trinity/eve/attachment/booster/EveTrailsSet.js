@@ -52,12 +52,10 @@ export class EveTrailsSet extends IInitialize
   geometryResource = null;
 
   /** m_fadeSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   fadeSpeed = 1;
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
@@ -140,7 +138,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.InitializeGeometryResource();
@@ -154,7 +151,6 @@ export class EveTrailsSet extends IInitialize
    * @adapted Manager-owned links replace native resource notify targets.
    * @carbon
    */
-
   InitializeGeometryResource()
   {
     if (this.geometryResource)
@@ -175,7 +171,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Cleanup()
   {
     this._trailVertexDeclElementCount = 0;
@@ -187,7 +182,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetEffect(effect)
   {
     this.effect = effect ?? null;
@@ -199,7 +193,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetMeshResPath(path)
   {
     this.geometryResPath = String(path ?? "");
@@ -215,7 +208,6 @@ export class EveTrailsSet extends IInitialize
    *   are read directly, as EveSpaceObjectDecal does.
    * @carbon
    */
-
   RebuildCachedData(resource)
   {
     // Carbon's notify target is told only of a successful load.
@@ -238,7 +230,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   ReleaseCachedData(_resource)
   {
     this.Cleanup();
@@ -282,7 +273,6 @@ export class EveTrailsSet extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "geometryResPath")) this.InitializeGeometryResource();
@@ -295,7 +285,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update(_time)
   {
   }
@@ -306,7 +295,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Clear()
   {
     this.trailData.length = 0;
@@ -319,7 +307,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Add(localMatrix, size)
   {
     if (!localMatrix || localMatrix.length !== 16)
@@ -338,7 +325,6 @@ export class EveTrailsSet extends IInitialize
    * @adapted Frees through the allocation's parent because shared buffers are per render context.
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     if (this._instanceBuffer && this._instanceBuffer.IsValid()) this._instanceBuffer._parent.Free(this._instanceBuffer);
@@ -357,7 +343,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._trailVertexDeclElementCount && this._vertexDeclHandle === Tr2EffectStateManager.Unknown)
@@ -376,7 +361,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   InitializeInstanceBuffer()
   {
     this._instanceBuffer = null;
@@ -404,7 +388,6 @@ export class EveTrailsSet extends IInitialize
    * @param {object} perObjectData The booster renderable's per-object data.
    * @carbon
    */
-
   GetBatches(accumulator, perObjectData)
   {
     if (this._destroyed || !this.display) return;
@@ -446,7 +429,6 @@ export class EveTrailsSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetFadeSpeed()
   {
     return this.fadeSpeed;

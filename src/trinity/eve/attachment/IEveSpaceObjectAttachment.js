@@ -21,7 +21,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform, _bones, _boneCount)
   {
     return false;
@@ -33,7 +32,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @adapted
    * @carbon
    */
-
   GetBatches(_batches, _batchType, _perObjectData, _reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
   }
@@ -44,7 +42,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @adapted
    * @carbon
    */
-
   RegisterWithQuadRenderer(_quadRenderer)
   {
   }
@@ -55,7 +52,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @adapted
    * @carbon
    */
-
   AddToQuadRenderer(_quadRenderer, _parentTransform, _activation, _boosterGain, _bones, _boneCount)
   {
   }
@@ -66,7 +62,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @adapted
    * @carbon
    */
-
   GetDebugOptions(_options)
   {
   }
@@ -77,7 +72,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @adapted
    * @carbon
    */
-
   RenderDebugInfo(_renderer, _parentTransform, _bones, _boneCount)
   {
   }
@@ -88,7 +82,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @adapted
    * @carbon
    */
-
   SetShaderOption(_name, _value)
   {
   }
@@ -99,7 +92,6 @@ export class IEveSpaceObjectAttachment extends IRoot
    * @adapted
    * @carbon
    */
-
   UpdateLights(_parentTransform, _bones, _boneCount, _parentStrength, _boosterGain)
   {
   }

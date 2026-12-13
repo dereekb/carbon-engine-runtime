@@ -234,7 +234,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.coneEffect) this._coneEffectHash = Number(this.coneEffect.GetHashValue()) >>> 0;
@@ -249,7 +248,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     this.RegisterQuadRendererCone(quadRenderer);
@@ -265,7 +263,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   AddToQuadRenderer(quadRenderer, world, activation, boosterGain, bones, boneCount)
   {
     if (!this.display || !this._glowBuffer.length) return;
@@ -326,7 +323,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetConeEffect()
   {
     return this.coneEffect;
@@ -338,7 +334,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetConeEffect(effect)
   {
     this.coneEffect = effect ?? null;
@@ -351,7 +346,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetGlowEffect()
   {
     return this.glowEffect;
@@ -363,7 +357,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetGlowEffect(effect)
   {
     this.glowEffect = effect ?? null;
@@ -379,7 +372,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterQuadRendererCone(quadRenderer)
   {
     quadRenderer.RegisterEffect(
@@ -399,7 +391,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterQuadRendererGlow(quadRenderer)
   {
     quadRenderer.RegisterEffect(
@@ -431,7 +422,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetAabb(out, bones = null, boneCount = 0)
   {
     return GetItemSetAabb(
@@ -451,7 +441,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
     const aabb = this.GetAabb(EveSpotlightSet._aabbScratch, bones, boneCount);
@@ -471,7 +460,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetSkinned(skinned)
   {
     this.skinned = !!skinned;
@@ -483,7 +471,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -495,7 +482,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name ?? "");
@@ -507,7 +493,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetSpotlightItems()
   {
     return this.spotlightItems;
@@ -520,7 +505,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   AddSpotlightItem(item)
   {
     this.spotlightItems.push(item);
@@ -533,7 +517,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     if (this.coneEffect)
@@ -557,7 +540,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Spotlight Sets");
@@ -586,7 +568,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @param {number} boneCount
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
   {
     if (renderer.HasOption(this, "Spotlight Sets"))
@@ -696,7 +677,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -719,7 +699,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
    */
-
   UpdateLights(parentTransform, bones, boneCount, activationStrength, boosterGain = 0)
   {
     for (const light of this.lights)
@@ -755,7 +734,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @adapted Profile-index packing is by-reference per lightConversion.js conventions.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     const features = EveSpotlightSet._features;

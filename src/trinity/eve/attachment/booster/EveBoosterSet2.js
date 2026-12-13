@@ -112,7 +112,6 @@ export class EveBoosterSet2 extends IInitialize
   indexInRegistry = -1;
 
   /** m_flareLodEnabled (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   flareLodEnabled = true;
 
@@ -131,47 +130,38 @@ export class EveBoosterSet2 extends IInitialize
   _trailsStaticOffsets = [ vec3.create(), vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
 
   /** m_lightOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   lightOffset = 0;
 
   /** m_lightFlickerAmplitude (float) [READWRITE, PERSIST] */
-
   @type.float32
   lightFlickerAmplitude = 0;
 
   /** m_lightFlickerFrequency (float) [READWRITE, PERSIST] */
-
   @type.float32
   lightFlickerFrequency = 0;
 
   /** m_lightRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   lightRadius = 0;
 
   /** m_lightColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   lightColor = vec4.create();
 
   /** m_lightWarpRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   lightWarpRadius = 0;
 
   /** m_lightWarpColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   lightWarpColor = vec4.create();
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_alwaysOnIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   alwaysOnIntensity = 1;
 
@@ -204,7 +194,6 @@ export class EveBoosterSet2 extends IInitialize
   warpHaloColor = vec4.create();
 
   /** m_effectFar (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   effectFar = null;
 
@@ -251,12 +240,10 @@ export class EveBoosterSet2 extends IInitialize
   haloScaleY = 1;
 
   /** m_trailsSmoothing (float) [READWRITE, PERSIST] */
-
   @type.float32
   trailsSmoothing = 10;
 
   /** m_glows (EveSpriteSetPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveSpriteSet")
   glows = null;
 
@@ -292,22 +279,18 @@ export class EveBoosterSet2 extends IInitialize
   warpIntensity = 0;
 
   /** m_physicsUpdate (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   physicsUpdate = true;
 
   /** m_destinyUpdate (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   destinyUpdate = true;
 
   /** m_alwaysOn (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   alwaysOn = false;
 
   /** m_trails (EveTrailsSetPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("EveTrailsSet")
   trails = null;
 
@@ -447,7 +430,6 @@ export class EveBoosterSet2 extends IInitialize
    *   never drawn holds no device objects.
    * @carbon
    */
-
   Initialize()
   {
     if (this._singleBoosters.length) EveBoosterSet2._DeriveFromBoosters(this);
@@ -466,7 +448,6 @@ export class EveBoosterSet2 extends IInitialize
    *   the shared buffer here is per render context (TriGeometryResAllocations).
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     if (this._instanceBuffer.IsValid()) this._instanceBuffer._parent.Free(this._instanceBuffer);
@@ -481,7 +462,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.getVertexDeclarationHandle(EveBoosterSet2._BoosterInstancedVertex());
@@ -509,7 +489,6 @@ export class EveBoosterSet2 extends IInitialize
    *   filling m_instanceBuffer in place.
    * @carbon
    */
-
   RebuildInstanceData(renderContext)
   {
     if (this._instanceBuffer.IsValid()) this._instanceBuffer._parent.Free(this._instanceBuffer);
@@ -564,7 +543,6 @@ export class EveBoosterSet2 extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (this.glows)
@@ -597,7 +575,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetCount(count)
   {
     const requested = Math.trunc(Number(count));
@@ -627,7 +604,6 @@ export class EveBoosterSet2 extends IInitialize
    * @adapted
    * @carbon
    */
-
   Update(
     deltaTime,
     time,
@@ -665,7 +641,6 @@ export class EveBoosterSet2 extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateTrails(deltaTime, time)
   {
     // cpp:729: trails advance only while the setting is on.
@@ -690,7 +665,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   Clear()
   {
     this._singleBoosters.length = 0;
@@ -711,7 +685,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   Add(
     localMatrix,
     functionality,
@@ -825,7 +798,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetLightData(offset, flickerAmplitude, flickerFrequency, radius, color, warpRadius, warpColor)
   {
     this.lightOffset = Number(offset);
@@ -844,7 +816,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetEffect(effect, effectFar)
   {
     this.effect = effect ?? null;
@@ -858,7 +829,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetGlow(glow)
   {
     this.glows = glow ?? null;
@@ -871,7 +841,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetTrail(trail)
   {
     this.trails = trail ?? null;
@@ -885,7 +854,6 @@ export class EveBoosterSet2 extends IInitialize
    * @returns {number}
    * @carbon
    */
-
   GetBoosterIntensity()
   {
     let intensity = 0;
@@ -927,7 +895,6 @@ export class EveBoosterSet2 extends IInitialize
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     for (const renderable of this.instances)
@@ -973,7 +940,6 @@ export class EveBoosterSet2 extends IInitialize
    *   output array.
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     sph3.empty(out);
@@ -1018,7 +984,6 @@ export class EveBoosterSet2 extends IInitialize
    * @returns {boolean} whether a glow is on screen
    * @carbon
    */
-
   UpdateVisibility(updateContext)
   {
     this._glowsVisible = false;
@@ -1052,7 +1017,6 @@ export class EveBoosterSet2 extends IInitialize
    * @param {Tr2QuadRenderer} quadRenderer
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.glows)
@@ -1071,7 +1035,6 @@ export class EveBoosterSet2 extends IInitialize
    * @param {mat4} _world - the parent's world transform
    * @carbon
    */
-
   AddToQuadRenderer(quadRenderer, _world)
   {
     if (!this.glows || !this._glowsVisible || !this.display)
@@ -1096,7 +1059,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (!this.display || !this.effect)
@@ -1117,7 +1079,6 @@ export class EveBoosterSet2 extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1146,7 +1107,6 @@ export class EveBoosterSet2 extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (this.lightRadius <= 0 && this.lightWarpRadius <= 0)
@@ -1190,7 +1150,6 @@ export class EveBoosterSet2 extends IInitialize
    *
    * @carbon
    */
-
   static _GetFlareParams(owner)
   {
     return {

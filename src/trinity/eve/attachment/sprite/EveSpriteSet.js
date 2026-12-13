@@ -146,7 +146,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   Clear()
   {
     this.sprites.Clear();
@@ -168,7 +167,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
    */
-
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
   {
     for (const light of this.lights)
@@ -201,7 +199,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @returns {EveSpriteSetItem}
    * @carbon
    */
-
   Add(newItem)
   {
     this.sprites.push(newItem);
@@ -259,7 +256,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetSprites()
   {
     return this.sprites;
@@ -271,7 +267,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -283,7 +278,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name ?? "");
@@ -295,7 +289,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetEffect()
   {
     return this.effect;
@@ -307,7 +300,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetEffect(effect)
   {
     this.effect = effect ?? null;
@@ -320,7 +312,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetSkinned(skinned)
   {
     this.skinned = !!skinned;
@@ -397,7 +388,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (!this.effect) return;
@@ -428,7 +418,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {number} [boneCount] Bones available.
    * @carbon
    */
-
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain = 0, bones = null, boneCount = 0)
   {
     if (!this.display || this._spriteData.length === 0) return;
@@ -478,7 +467,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   AddBoosterGlowToQuadRenderer(quadRenderer, world, boosterGain, warpIntensity)
   {
     if (!this.display || this._spriteData.length === 0) return;
@@ -540,7 +528,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetAabb(out, bones = null, boneCount = 0)
   {
     return GetItemSetAabb(
@@ -561,7 +548,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
     const aabb = this.GetAabb(EveSpriteSet._aabbScratch, bones, boneCount);
@@ -581,7 +567,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this.Rebuild();
@@ -608,7 +593,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -630,7 +614,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @adapted Profile-index packing is by-reference per lightConversion.js.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     const features = EveSpriteSet._features;
@@ -661,7 +644,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Sprite Sets");
@@ -689,7 +671,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {number} boneCount
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
   {
     if (renderer.HasOption(this, "Sprite Sets"))

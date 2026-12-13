@@ -82,7 +82,6 @@ export class EveTurretFiringFX extends IInitialize
    * Curve set played when a muzzle starts firing.
    * @type {TriCurveSet|null}
    */
-
   @type.object.ref("TriCurveSet")
   startCurveSet = null;
 
@@ -90,7 +89,6 @@ export class EveTurretFiringFX extends IInitialize
    * Curve set played when firing stops.
    * @type {TriCurveSet|null}
    */
-
   @type.object.ref("TriCurveSet")
   stopCurveSet = null;
 
@@ -98,7 +96,6 @@ export class EveTurretFiringFX extends IInitialize
    * Firing elements associated with the muzzle slots.
    * @type {Array<IEveFiringEffectElement>}
    */
-
   @type.list("IEveFiringEffectElement")
   stretch = new BlueList();
 
@@ -106,7 +103,6 @@ export class EveTurretFiringFX extends IInitialize
    * Name identifying the firing effect.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -114,7 +110,6 @@ export class EveTurretFiringFX extends IInitialize
    * Offset into the burst used to time the target impact.
    * @type {number}
    */
-
   @type.float32
   firingPeakTime = 0;
 
@@ -382,7 +377,6 @@ export class EveTurretFiringFX extends IInitialize
    * Observer updated at the target endpoint.
    * @type {TriObserverLocal|null}
    */
-
   @type.object.ref("TriObserverLocal")
   destinationObserver = null;
 
@@ -390,7 +384,6 @@ export class EveTurretFiringFX extends IInitialize
    * Observer updated from the first muzzle transform.
    * @type {TriObserverLocal|null}
    */
-
   @type.object.ref("TriObserverLocal")
   sourceObserver = null;
 
@@ -407,7 +400,6 @@ export class EveTurretFiringFX extends IInitialize
    * Whether firing elements use the full muzzle transform instead of its translation.
    * @type {boolean}
    */
-
   @type.boolean
   useMuzzleTransform = false;
 
@@ -415,7 +407,6 @@ export class EveTurretFiringFX extends IInitialize
    * Whether muzzle effects remain active beyond the resolved firing duration.
    * @type {boolean}
    */
-
   @type.boolean
   isLoopFiring = false;
 
@@ -423,7 +414,6 @@ export class EveTurretFiringFX extends IInitialize
    * Bone name used to locate the firing muzzle.
    * @type {string}
    */
-
   @type.string
   boneName = "Pos_Fire";
 
@@ -431,7 +421,6 @@ export class EveTurretFiringFX extends IInitialize
    * Whether active firing elements are registered for display.
    * @type {boolean}
    */
-
   @type.boolean
   display = true;
 
@@ -439,7 +428,6 @@ export class EveTurretFiringFX extends IInitialize
    * Whether target radius controls destination-object scale.
    * @type {boolean}
    */
-
   @type.boolean
   scaleEffectTarget = false;
 
@@ -447,7 +435,6 @@ export class EveTurretFiringFX extends IInitialize
    * Target radius mapped to the minimum destination-object scale.
    * @type {number}
    */
-
   @type.float32
   minRadius = 30;
 
@@ -455,7 +442,6 @@ export class EveTurretFiringFX extends IInitialize
    * Target radius mapped to the maximum destination-object scale.
    * @type {number}
    */
-
   @type.float32
   maxRadius = 3000;
 
@@ -463,7 +449,6 @@ export class EveTurretFiringFX extends IInitialize
    * Destination-object scale at or below the minimum target radius.
    * @type {number}
    */
-
   @type.float32
   minScale = 1;
 
@@ -510,7 +495,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.firingDurationOverride >= 0) this.firingDuration = this.firingDurationOverride;
@@ -531,7 +515,6 @@ export class EveTurretFiringFX extends IInitialize
    * @adapted
    * @carbon
    */
-
   CleanUp()
   {
     this.StopFiring();
@@ -550,7 +533,6 @@ export class EveTurretFiringFX extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "firingDurationOverride"))
@@ -573,7 +555,6 @@ export class EveTurretFiringFX extends IInitialize
    * @param {Array|null} list Changed list.
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     if (!this.isFiring || list !== this.stretch || (event & BLUELISTEVENT.BELIST_LOADING)) return;
@@ -592,7 +573,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetMuzzleBoneID(muzzleID, boneID)
   {
     if (muzzleID >= 0 && muzzleID < EveTurretFiringFX.MUZZLE_COUNT_MAX) this._perMuzzleData[muzzleID].muzzlePositionBoneID = Number(boneID) >>> 0;
@@ -605,7 +585,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetMuzzleTransform(muzzleID, transform)
   {
     if (muzzleID >= 0 && muzzleID < EveTurretFiringFX.MUZZLE_COUNT_MAX) mat4.copy(this._perMuzzleData[muzzleID].muzzleTransform, transform);
@@ -630,7 +609,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetEndPosition(value)
   {
     vec3.copy(this.endPosition, value);
@@ -645,7 +623,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetScaleByRadius(radius)
   {
     if (!this.scaleEffectTarget) return;
@@ -674,7 +651,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   PrepareFiringEffectMoveObjects()
   {
     for (const stretch of this.stretch)
@@ -698,7 +674,6 @@ export class EveTurretFiringFX extends IInitialize
    * @param {number} [muzzleCount] Number of consecutive muzzles in the group.
    * @carbon
    */
-
   PrepareFiring(delay, muzzleID = EveTurretFiringFX.INVALID_INDEX, muzzleCount = EveTurretFiringFX.INVALID_INDEX)
   {
     for (let index = 0; index < this.stretch.length; index++)
@@ -724,7 +699,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetCurveDuration()
   {
     let duration = 0;
@@ -744,7 +718,6 @@ export class EveTurretFiringFX extends IInitialize
    * @returns {boolean} False when the effect is not firing or no muzzle has started, in which case out is left untouched.
    * @carbon
    */
-
   GetStartPosition(out)
   {
     if (!this.isFiring) return false;
@@ -770,7 +743,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetFiringDuration()
   {
     return this.firingDurationOverride >= 0 ? this.firingDurationOverride : this.firingDuration;
@@ -783,7 +755,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetFiringPeakTime()
   {
     return this.firingPeakTime;
@@ -796,7 +767,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetFiringBoneName()
   {
     return this.boneName;
@@ -810,7 +780,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   StartMuzzleEffect(muzzleID)
   {
     const data = this._perMuzzleData[muzzleID];
@@ -831,7 +800,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   StopFiring()
   {
     if (!this.isFiring) return;
@@ -854,7 +822,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   ReadyToFire()
   {
     return this._perMuzzleData.slice(0, this.stretch.length).some(data =>
@@ -870,7 +837,6 @@ export class EveTurretFiringFX extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateAsynchronous(context)
   {
     const deltaTime = context.GetDeltaT();
@@ -922,7 +888,6 @@ export class EveTurretFiringFX extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateSynchronous(context)
   {
     for (let index = 0; index < this.stretch.length; index++)
@@ -954,7 +919,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(context)
   {
     if (!(this.display && this.isFiring)) return;
@@ -993,7 +957,6 @@ export class EveTurretFiringFX extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (!(this.display && this.isFiring)) return out;
@@ -1012,7 +975,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const stretch of this.stretch) stretch.RegisterWithQuadRenderer(quadRenderer);
@@ -1024,7 +986,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display || !this.isFiring) return;
@@ -1035,7 +996,6 @@ export class EveTurretFiringFX extends IInitialize
    * Destination-object scale at or above the maximum target radius.
    * @type {number}
    */
-
   @type.float32
   maxScale = 10;
 
@@ -1057,7 +1017,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPerMuzzleBoneID(muzzleID)
   {
     if (muzzleID >= 0 && muzzleID < EveTurretFiringFX.MUZZLE_COUNT_MAX) return this._perMuzzleData[muzzleID].muzzlePositionBoneID;
@@ -1071,7 +1030,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   IsLooping()
   {
     return this.isLoopFiring;
@@ -1084,7 +1042,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetDisplayDestObject(display)
   {
     this._displayDestObject = !!display;
@@ -1096,7 +1053,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetDisplayDestObject()
   {
     return this._displayDestObject;
@@ -1109,7 +1065,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetDisplaySourceObject(display)
   {
     this._displaySourceObject = !!display;
@@ -1121,7 +1076,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetDisplaySourceObject()
   {
     return this._displaySourceObject;
@@ -1133,7 +1087,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     for (const stretch of this.stretch)
@@ -1151,7 +1104,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   HandleControllerEvent(name)
   {
     for (const stretch of this.stretch)
@@ -1169,7 +1121,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   StartControllers()
   {
     for (const stretch of this.stretch)
@@ -1190,7 +1141,6 @@ export class EveTurretFiringFX extends IInitialize
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     for (const stretch of this.stretch)
@@ -1222,7 +1172,6 @@ export class EveTurretFiringFX extends IInitialize
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     for (const stretch of this.stretch)
@@ -1252,7 +1201,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1272,7 +1220,6 @@ export class EveTurretFiringFX extends IInitialize
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1294,7 +1241,6 @@ export class EveTurretFiringFX extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetImpactConfiguration(configuration)
   {
     if (configuration !== this._impactConfiguration)

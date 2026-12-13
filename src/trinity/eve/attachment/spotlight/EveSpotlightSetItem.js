@@ -64,7 +64,6 @@ export class EveSpotlightSetItem extends IRoot
    *   box3.
    * @carbon
    */
-
   GetBounds(out)
   {
     return box3.transformMat4(out, EveSpotlightSetItem._bounds, this.transform);
@@ -76,7 +75,6 @@ export class EveSpotlightSetItem extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBoneIndex()
   {
     return this.boneIndex;

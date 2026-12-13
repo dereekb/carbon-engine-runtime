@@ -61,7 +61,6 @@ export class EveHazeSetItem extends IRoot
    *   box3.
    * @carbon
    */
-
   GetBounds(out)
   {
     // Carbon (row-vector): TransformationMatrix(scaling, rotation, position).
@@ -80,7 +79,6 @@ export class EveHazeSetItem extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBoneIndex()
   {
     return this.boneIndex;

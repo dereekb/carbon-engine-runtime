@@ -74,7 +74,6 @@ export class EveSpriteSetItem extends IRoot
    *   out-parameter convention.
    * @carbon
    */
-
   GetBounds(out)
   {
     return box3.fromPositionRadius(out, this.position, this.maxScale);
@@ -86,7 +85,6 @@ export class EveSpriteSetItem extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBoneIndex()
   {
     return this.boneIndex;

@@ -141,7 +141,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "pickBufferID")) this.Rebuild();
@@ -279,7 +278,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this.Rebuild();
@@ -294,7 +292,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.effect) this._effectHash = Number(this.effect.GetHashValue()) >>> 0;
@@ -309,7 +306,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain, bones, boneCount)
   {
     if (!this.display) return;
@@ -359,7 +355,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetEffect(effect)
   {
     this.effect = effect ?? null;
@@ -373,7 +368,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   SetPickBufferID(pickBufferID)
   {
     this.pickBufferID = Number(pickBufferID) & 0xff;
@@ -387,7 +381,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetAabb(out, bones = null, boneCount = 0)
   {
     return GetItemSetAabb(
@@ -407,7 +400,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
     const aabb = this.GetAabb(EvePlaneSet._aabbScratch, bones, boneCount);
@@ -427,7 +419,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetIsSkinned(skinned)
   {
     this.skinned = !!skinned;
@@ -440,7 +431,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   AddPlaneItem(item)
   {
     this.planes.push(item);
@@ -452,7 +442,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   GetPlanes()
   {
     return this.planes;
@@ -465,7 +454,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Plane Sets");
@@ -494,7 +482,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @param {number} boneCount
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
   {
     if (renderer.HasOption(this, "Plane Sets"))
@@ -605,7 +592,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     if (this.effect)
@@ -621,7 +607,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   SetImageMapParameter(parameter)
   {
     this.imageMapParameter = parameter ?? null;
@@ -634,7 +619,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   SetLayerMap1Parameter(parameter)
   {
     this.layerMap1Parameter = parameter ?? null;
@@ -647,7 +631,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   SetLayerMap2Parameter(parameter)
   {
     this.layerMap2Parameter = parameter ?? null;
@@ -660,7 +643,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   SetMaskMapParameter(parameter)
   {
     this.maskMapParameter = parameter ?? null;
@@ -686,7 +668,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -709,7 +690,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
    */
-
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
   {
     for (const light of this.lights)
@@ -762,7 +742,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @returns {vec4} The destination colour.
    * @carbon
    */
-
   GetAverageColor(out)
   {
     const layer1 = this.GetAverageColor__Map(this.layerMap1Parameter);
@@ -788,7 +767,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted Light-profile packing follows the adapted light-manager surface.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     const features = EvePlaneSet._features;

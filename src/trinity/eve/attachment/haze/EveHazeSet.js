@@ -237,7 +237,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   Setup(effect)
   {
     this.effect = effect ?? null;
@@ -251,7 +250,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *   holds no device objects.
    * @carbon
    */
-
   Initialize()
   {
     this.CreateBoundingBox();
@@ -281,7 +279,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *   the shared buffer here is per render context (TriGeometryResAllocations).
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -298,7 +295,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     this._cachedTransforms = [];
@@ -364,7 +360,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @adapted
    * @carbon
    */
-
   GetBatches(accumulator, batchType, perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE || reason === Tr2RenderReason.TR2RENDERREASON_REFLECTION) return;
@@ -398,7 +393,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   CreateBoundingBox()
   {
     CreateItemSetBoundingBoxes(this._staticBounds, this._boneBounds, true, this.hazes);
@@ -412,7 +406,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
   {
     // Carbon IsMirrored (Utilities/MatrixUtils.cpp:28-31): Determinant( m ) < 0; a transpose keeps it.
@@ -440,7 +433,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   AddHazeItem(item)
   {
     this.hazes.push(item);
@@ -453,7 +445,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Haze Sets");
@@ -479,7 +470,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @param {number} boneCount
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
   {
     if (renderer.HasOption(this, "Haze Sets"))
@@ -566,7 +556,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     if (this.effect)
@@ -595,7 +584,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -618,7 +606,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *   Normal2Warp - so ours applies bone 0 like any other.
    * @carbon
    */
-
   UpdateLights(parentTransform, bones, boneCount, activationStrength, boosterGain = 0)
   {
     for (const light of this.lights)
@@ -652,7 +639,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @adapted Profile-index packing is by-reference per lightConversion.js conventions.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     const features = EveHazeSet._features;

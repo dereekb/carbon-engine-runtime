@@ -70,7 +70,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   boostersVisible = false;
 
   /** m_trailsTimeDelta (float) [READWRITE, PERSIST] */
-
   @type.float32
   trailsTimeDelta = 1;
 
@@ -187,7 +186,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   CalculateIntensity(acceleration)
   {
     const boosterSet = this._boosterSet;
@@ -222,7 +220,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   Update(deltaTime, _time, parentMatrix, parentSpeed, parentAcceleration, parentRotation)
   {
     const boosterSet = this._boosterSet;
@@ -259,7 +256,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   UpdateTrails(deltaTime, _time = 0)
   {
     const boosterSet = this._boosterSet;
@@ -343,7 +339,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetIntensity()
   {
     return this.overallIntensity;
@@ -356,7 +351,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -368,7 +362,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 1;
@@ -383,7 +376,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE) return;
@@ -459,7 +451,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const vs = accumulator.Alloc("EveBoosterSetVSData");
@@ -509,7 +500,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext)
   {
     const frustum = updateContext?.GetFrustum();
@@ -562,7 +552,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (this.isVisible)
@@ -599,7 +588,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     const boosterSet = this._boosterSet;
@@ -625,7 +613,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    *
    * @carbon
    */
-
   CalculateSplineData(deltaTime)
   {
     const elapsed = Number(deltaTime);

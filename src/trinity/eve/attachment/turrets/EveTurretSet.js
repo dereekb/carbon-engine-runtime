@@ -265,27 +265,22 @@ export class EveTurretSet extends IInitialize
   }
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_firingEffectResPath (std::string) [READWRITE, PERSIST] */
-
   @type.path("object")
   firingEffectResPath = "";
 
   /** m_chooseRandomLocator (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   chooseRandomLocator = true;
 
   /** m_boundingSphere (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   boundingSphere = vec4.create();
 
   /** m_randomizeExplosionRotation (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   randomizeExplosionRotation = true;
 
@@ -299,12 +294,10 @@ export class EveTurretSet extends IInitialize
   currentCyclingFiresPos = 0;
 
   /** m_useRandomFiringDelay (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useRandomFiringDelay = true;
 
   /** m_bottomClipHeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   bottomClipHeight = 0;
 
@@ -316,7 +309,6 @@ export class EveTurretSet extends IInitialize
   geometryResource = null;
 
   /** m_maxTrackingTime (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxTrackingTime = 1;
 
@@ -333,12 +325,10 @@ export class EveTurretSet extends IInitialize
   swarmID = 0;
 
   /** m_maxCyclingFirePos (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   maxCyclingFirePos = 1;
 
   /** m_playMovementSound (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   playMovementSound = true;
 
@@ -351,62 +341,50 @@ export class EveTurretSet extends IInitialize
   target = new EveTurretTarget();
 
   /** m_locatorName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   locatorName = "";
 
   /** m_sysBonePitchFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitchFactor = 1;
 
   /** m_sysBonePitchMax (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitchMax = 90;
 
   /** m_sysBonePitchMin (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitchMin = 0;
 
   /** m_sysBonePitchOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitchOffset = 0;
 
   /** m_sysBonePitch01Factor (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitch01Factor = 1;
 
   /** m_sysBonePitch01Offset (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitch01Offset = 0;
 
   /** m_sysBonePitch02Factor (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitch02Factor = 1;
 
   /** m_sysBonePitch02Offset (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitch02Offset = 0;
 
   /** m_sysBonePitch03Factor (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitch03Factor = 1;
 
   /** m_sysBonePitch03Offset (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBonePitch03Offset = 0;
 
   /** m_updatePitchPose (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   updatePitchPose = false;
 
@@ -417,18 +395,15 @@ export class EveTurretSet extends IInitialize
   geometryResPath = "";
 
   /** m_impactSize (float) [READWRITE, PERSIST] */
-
   @type.float32
   impactSize = 0;
 
   /** m_state (State - enum State) [READ, PERSIST] */
-
   @type.int32
   @type.enum("trinity.EveTurretSet.State")
   state = 2;
 
   /** m_sysBoneHeight (float) [READWRITE, PERSIST] */
-
   @type.float32
   sysBoneHeight = 1;
 
@@ -437,17 +412,14 @@ export class EveTurretSet extends IInitialize
   randomFiringDelay = 0;
 
   /** m_turretEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   turretEffect = null;
 
   /** m_idleToTargetingMovementAudioEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   idleToTargetingMovementAudioEvent = "";
 
   /** m_targetingToIdleMovementAudioEvent (std::wstring) [READWRITE, PERSIST] */
-
   @type.wstring
   targetingToIdleMovementAudioEvent = "";
 
@@ -456,12 +428,10 @@ export class EveTurretSet extends IInitialize
   generatedDistributedAmbientEffect = null;
 
   /** m_cyclingFireGroupCount (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   cyclingFireGroupCount = 1;
 
   /** m_turretMovementObserver (TriObserverLocalPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("TriObserverLocal")
   turretMovementObserver = null;
 
@@ -470,7 +440,6 @@ export class EveTurretSet extends IInitialize
   slotNumber = -1;
 
   /** m_ambientEffectEditingMode (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   ambientEffectEditingMode = false;
 
@@ -493,37 +462,30 @@ export class EveTurretSet extends IInitialize
   estimatedPixelDiameter = -1;
 
   /** m_lowLodFiringEffectScale (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   lowLodFiringEffectScale = vec3.fromValues(1, 1, 1);
 
   /** m_lowLodFiringEffectTranslation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   lowLodFiringEffectTranslation = vec3.create();
 
   /** m_lowLodFiringEffectRotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   lowLodFiringEffectRotation = quat.create();
 
   /** m_useLowLodFiringTransform (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useLowLodFiringTransform = false;
 
   /** m_laserMissBehaviour (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   laserMissBehaviour = false;
 
   /** m_projectileMissBehaviour (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   projectileMissBehaviour = false;
 
   /** Values the OnModified chain compares against; null until first snapshot. */
-
   _turrets = [];
 
   /** Explicit destruction prevents later update-time reacquisition. */
@@ -686,7 +648,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   InitializeInstanceBuffer()
   {
     if (this._instanceBuffer.IsValid()) this._instanceBuffer._parent.Free(this._instanceBuffer);
@@ -703,7 +664,6 @@ export class EveTurretSet extends IInitialize
    *   the shared buffer here is per render context (TriGeometryResAllocations).
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -720,7 +680,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._turretVertexDeclElementCount && this._vertexDeclHandle === Tr2EffectStateManager.Unknown)
@@ -751,7 +710,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetState()
   {
     return this.state;
@@ -763,7 +721,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetLocatorName()
   {
     return this.locatorName;
@@ -775,7 +732,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSlotNumber()
   {
     return this.slotNumber;
@@ -787,7 +743,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSwarmID()
   {
     return this.swarmID;
@@ -799,7 +754,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetFiringEffect()
   {
     return this._firingEffect;
@@ -811,7 +765,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetAmbientEffect()
   {
     return this._ambientEffect;
@@ -867,7 +820,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     if (this.turretEffect) this.turretEffect.SetOption(name, value);
@@ -881,7 +833,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetShader()
   {
     return this.turretEffect;
@@ -1217,7 +1168,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetTurretBoneTransform(turretIndex, boneID, out) // alloc: returned native matrix value belongs to the caller; hot-path callers provide out
   {
     const turret = this._turrets[turretIndex];
@@ -1292,7 +1242,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.target.SetBehaviour(this.laserMissBehaviour, this.projectileMissBehaviour, this.impactSize, this.impactBehaviour);
@@ -1310,7 +1259,6 @@ export class EveTurretSet extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "display") || IsMatch(propertyName, "geometryResPath"))
@@ -1347,7 +1295,6 @@ export class EveTurretSet extends IInitialize
    * @adapted Manager-owned links replace native resource notify targets.
    * @carbon
    */
-
   InitializeGeometryResource()
   {
     if (this.geometryResource)
@@ -1369,7 +1316,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetAmbientEffect(ambientEffect)
   {
     const previous = this._ambientEffect;
@@ -1384,7 +1330,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   InitializeAmbientEffect()
   {
     const registry = this.GetComponentRegistry();
@@ -1416,7 +1361,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetAmbientEffectControllerVariableOnInstance(index, name, value)
   {
     if (this.ambientEffectEditingMode) this.ambientEffect.SetControllerVariable(name, value);
@@ -1430,7 +1374,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   InitializeDynamicBounds(cmfData = null, skeleton = null)
   {
     this._boneBounds.length = 0;
@@ -1478,7 +1421,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   InitializeGrannyDynamicBounds(fi = null, skeleton = null)
   {
     this._boneBounds.length = 0;
@@ -1522,7 +1464,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetDynamicBounds(turret, boundingSphere = null, aabbMin = null, aabbMax = null)
   {
     if (!this._boneBounds.length || !this.geometryResource || !turret.sequencer) return false;
@@ -1569,7 +1510,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(aabbMin, aabbMax)
   {
     if (!this.useDynamicBounds) return false;
@@ -1603,7 +1543,6 @@ export class EveTurretSet extends IInitialize
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "TurretBounds"))
@@ -1656,7 +1595,6 @@ export class EveTurretSet extends IInitialize
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("TurretBounds");
@@ -1689,7 +1627,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateLOD(context)
   {
     if (this.lodLevel === EveTurretSet.LOD.LOD_DISABLED || this.estimatedPixelDiameter < 0) return false;
@@ -1708,7 +1645,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   Cleanup()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -1742,7 +1678,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   RebuildCachedData(resource)
   {
     if (resource !== this.geometryResource || !resource.IsPrepared()) return;
@@ -1788,7 +1723,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   InitializeAnimation()
   {
     if (!this._skeleton || !this.geometryResource || !this.geometryResource.IsPrepared()) return;
@@ -1861,7 +1795,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   PlayAnimation(turretIndex, animName, animNameIdle = "", delay = 0)
   {
     if (!this.geometryResource || !this.turretEffect) return 0;
@@ -1899,7 +1832,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   StopAnimation(turretIndex, delay = 0)
   {
     if (!this.geometryResource || !this.turretEffect) return;
@@ -1918,7 +1850,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   ForceIdleAnimation()
   {
     let name = "";
@@ -1940,7 +1871,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateSingleTurrets()
   {
     this.GetAiming();
@@ -1967,7 +1897,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   ReleaseCachedData(_resource)
   {
     this.Cleanup();
@@ -2021,7 +1950,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   InitializeFiringEffect()
   {
     if (!this.firingEffect) return;
@@ -2043,7 +1971,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetFiringEffect(effect)
   {
     const registry = this.GetComponentRegistry();
@@ -2064,7 +1991,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetTargetObject(object)
   {
     if (!object) return false;
@@ -2088,7 +2014,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetTargetObject()
   {
     return this.target.GetTargetable();
@@ -2101,7 +2026,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetTargetScale()
   {
     if (this.firingEffect) this.firingEffect.SetScaleByRadius(this.target.GetRadius());
@@ -2125,7 +2049,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetLocalTransform(turretIndex, localMatrix)
   {
     const index = Number(turretIndex) >>> 0;
@@ -2173,7 +2096,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateTurretTransforms(parentTransform)
   {
     for (const turret of this._turrets)
@@ -2219,7 +2141,6 @@ export class EveTurretSet extends IInitialize
    * @param {ArrayLike<number>} _parentMatrix Unused parent transform in this resource notification path.
    * @carbon
    */
-
   UpdateSyncronous(context, _parentMatrix)
   {
     if (this._destroyed) return;
@@ -2274,7 +2195,6 @@ export class EveTurretSet extends IInitialize
    * @adapted JS update deltas replace the renderer animation clock; the sampler modifier phase owns pose aiming.
    * @carbon
    */
-
   UpdateAsyncronous(context, parentData)
   {
     this._boneOffsets.AdvanceFrame();
@@ -2358,7 +2278,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (this.firingEffect) this.firingEffect.RegisterWithQuadRenderer(quadRenderer);
@@ -2372,7 +2291,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display) return;
@@ -2388,7 +2306,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetRenderables(out, shLighting = null)
   {
     this._parentShLighting = null;
@@ -2410,7 +2327,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   IsAmbientVisible()
   {
     return this.display && this.displayEffects && Math.abs(this._parentData.clipRadiusSq) < 0.05;
@@ -2424,7 +2340,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateVisibility(context)
   {
     this._parentShLighting = null;
@@ -2459,7 +2374,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -2480,7 +2394,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -2499,7 +2412,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -2514,7 +2426,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_OPAQUE || !this.display || !this.visibleCount || !this._instanceBuffer.IsValid()) return false;
@@ -2542,7 +2453,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 1;
@@ -2604,7 +2514,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetShadowBatches(batches, perObjectData, _shadowPixelSize)
   {
     if (!this.display || !this.visibleCount || !this._instanceBuffer.IsValid()) return false;
@@ -2639,7 +2548,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetPerObjectData(accumulator = null)
   {
     if (!this.geometryResource || !this.geometryResource.IsGood() || this.geometryResource.GetMeshCount() < 1 || !accumulator)
@@ -2748,7 +2656,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetShadowPerObjectData(accumulator = null)
   {
     return this.GetPerObjectData(accumulator);
@@ -2761,7 +2668,6 @@ export class EveTurretSet extends IInitialize
    * @param {object} rtManager The Tr2RaytracingManager.
    * @carbon
    */
-
   PushRtGeometry(rtManager)
   {
     throw new Error("EveTurretSet.PushRtGeometry is not implemented in CarbonEngineJS.");
@@ -2781,7 +2687,6 @@ export class EveTurretSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetupFiringState()
   {
     if (this.state === EveTurretSet.State.STATE_DEACTIVE) return false;
@@ -2839,7 +2744,6 @@ export class EveTurretSet extends IInitialize
    * @returns {string} The fire animation name.
    * @carbon
    */
-
   _GetFireAnimationName()
   {
     let name = "Fire";
@@ -2860,7 +2764,6 @@ export class EveTurretSet extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   _CalcRandomDelay()
   {
     this.randomFiringDelay = this.useRandomFiringDelay ? this.GetShotTimeVariance() * carbonRandom.triFloatRandom01() : 0;
@@ -2883,7 +2786,6 @@ export class EveTurretSet extends IInitialize
    * @returns {{turret: number, locator: number}} The shared pair record.
    * @carbon
    */
-
   _GetClosestTurretAndLocator()
   {
     const pair = EveTurretSet._closestPair;
@@ -2968,7 +2870,6 @@ export class EveTurretSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetAmbientEffectOrGeneratedEffect()
   {
     return this.ambientEffectEditingMode ? this.ambientEffect : this.generatedDistributedAmbientEffect;
