@@ -122,7 +122,6 @@ export class WodBakingScene extends ITr2Scene
    * @notImplemented
    * @carbon
    */
-
   Render()
   {
     throw new Error("WodBakingScene.Render is engine-owned and not implemented in CarbonEngineJS.");
@@ -137,7 +136,6 @@ export class WodBakingScene extends ITr2Scene
    * @notImplemented
    * @carbon
    */
-
   RenderDebugInfo()
   {
     throw new Error("WodBakingScene.RenderDebugInfo is engine-owned and not implemented in CarbonEngineJS.");
@@ -152,7 +150,6 @@ export class WodBakingScene extends ITr2Scene
    * @notImplemented
    * @carbon
    */
-
   Update()
   {
     throw new Error("WodBakingScene.Update is engine-owned and not implemented in CarbonEngineJS.");

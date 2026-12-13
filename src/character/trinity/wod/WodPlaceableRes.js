@@ -25,27 +25,22 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 export class WodPlaceableRes extends IRoot
 {
   /** Native visual model. */
-
   @type.object.ref("Tr2Model")
   visualModel = null;
 
   /** Native squared far fade distance. */
-
   @type.float32
   farFadeDistance = 10000;
 
   /** Native squared near fade distance. */
-
   @type.float32
   nearFadeDistance = 2500;
 
   /** Curves animating the placeable graph. */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** Whether this resource participates in shadow casting. */
-
   @type.boolean
   isShadowCaster = true;
 
@@ -65,7 +60,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   GetNearFadeDistance()
   {
     return this.nearFadeDistance;
@@ -77,7 +71,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFarFadeDistance()
   {
     return this.farFadeDistance;
@@ -89,7 +82,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   GetVisualModel()
   {
     return this.visualModel;
@@ -101,7 +93,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   GetCurveSets()
   {
     return this.curveSets;
@@ -113,7 +104,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   IsShadowCaster()
   {
     return this.isShadowCaster;
@@ -137,7 +127,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   HasTransparency()
   {
     return this.visualModel ? this.visualModel.HasTransparency() : false;
@@ -151,7 +140,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   IsReady()
   {
     if (this._isReady) return true;
@@ -166,7 +154,6 @@ export class WodPlaceableRes extends IRoot
    * @implemented
    * @carbon
    */
-
   GetBoundingBox(min, max)
   {
     this.IsReady();
