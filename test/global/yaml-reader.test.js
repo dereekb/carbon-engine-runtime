@@ -43,18 +43,13 @@ function register(Constructor, fields, extra = {})
     members.push(extra.binary === key ? [ be.ATTR_BINARY, key ] : [ be.ATTR, key, be.READWRITE | be.PERSIST ]);
   }
   delete extra.binary;
-  meta.define(Constructor, { name: "YamlReaderTest" + ++serial, members, ...extra });
+  // Carbon's readers lock each object they build, an IRoot (IRootReader.cpp), so every test class is one.
+  meta.define(Constructor, { name: "YamlReaderTest" + ++serial, inherit: [ IRoot ], members, ...extra });
   return getRegisteredClassName(Constructor);
 }
 const read = text => new YamlReader().CreateObjectFromString(text);
-const stream = text => {
-  const bytes = new TextEncoder().encode(text);
-  let offset = 0;
-  return { Read(buffer, size) {
-    const count = Math.min(size, bytes.length - offset);
-    buffer.set(bytes.subarray(offset, offset + count)); offset += count; return count;
-  } };
-};
+// The readers take the file's bytes, parsed whole (YamlReader.ReadFromStream).
+const stream = text => new TextEncoder().encode(text);
 
 test("Blue exposes native reader settings without persisting them", () => {
   assert.equal(getRegisteredClassName(YamlReader), "YamlReader");
@@ -70,7 +65,7 @@ test("Blue exposes native reader settings without persisting them", () => {
 });
 
 test("donor scalar conversions use declarations and retain int64 and float precision", () => {
-  class Root { f = 0; d = 0; i = 0; u = 0; big = 0n; unsigned = 0n; flag = true; text = ""; }
+  class Root extends IRoot { f = 0; d = 0; i = 0; u = 0; big = 0n; unsigned = 0n; flag = true; text = ""; }
   const name = register(Root, { f: type.float32, d: type.float64, i: type.int32, u: type.uint32,
     big: type.int64, unsigned: type.uint64, flag: type.boolean, text: type.string });
   const result = read(`type: ${name}
@@ -94,21 +89,22 @@ text: 00012
 });
 
 test("reads all metadata into the side table; values export preserves the metadata", () => {
-  class Root { value = 0; }
+  class Root extends IRoot { value = 0; }
   const name = register(Root, { value: type.int32 });
   const object = read(`type: ${name}\n__bluemetadata__:\n  unknown: "keep this"\n  nodePosition: "1,2"\nvalue: 4\n`);
   assert.equal(BeObjectMetadata.Get(object, "unknown"), "keep this");
   assert.equal(Object.hasOwn(object, "__bluemetadata__"), false);
   assert.equal(blue.classes.graph.GetValues(object).value, 4);
+  // Carbon's writer writes every metadata entry (YamlWriter.cpp:331-341).
   const text = new YamlWriter().WriteObjectToString(object);
-  assert.doesNotMatch(text, /unknown/);
+  assert.match(text, /"unknown": "keep this"/);
   assert.match(text, /nodePosition/);
 });
 
 test("backward aliases have no 100-alias cap; native forward/self references fail", () => {
-  class Leaf { value = 0; }
+  class Leaf extends IRoot { value = 0; }
   const leaf = register(Leaf, { value: type.int32 });
-  class Root { items = []; self = null; }
+  class Root extends IRoot { items = []; self = null; }
   const root = register(Root, { items: type.array({ kind: "rootRef" }), self: type.rootRef() });
   const text = `type: ${root}\nitems:\n- &shared {type: ${leaf}, value: 9}\n` + "- *shared\n".repeat(727);
   const object = read(text);
@@ -119,9 +115,9 @@ test("backward aliases have no 100-alias cap; native forward/self references fai
 });
 
 test("native anchor identifier compares only the first eight bytes", () => {
-  class Leaf { value = 0; }
+  class Leaf extends IRoot { value = 0; }
   const leaf = register(Leaf, { value: type.int32 });
-  class Root { a = null; b = null; c = null; }
+  class Root extends IRoot { a = null; b = null; c = null; }
   const root = register(Root, { a: type.rootRef(), b: type.rootRef(), c: type.rootRef() });
   const result = read(`type: ${root}\na: &abcdefgh1 {type: ${leaf}, value: 1}\nb: &abcdefgh2 {type: ${leaf}, value: 2}\nc: *abcdefgh1\n`);
   assert.equal(result.c, result.b, "YamlReader.cpp:938-945 truncates anchors");
@@ -129,7 +125,7 @@ test("native anchor identifier compares only the first eight bytes", () => {
 
 test("Initialize runs child before parent and suppresses mapped member notifications", () => {
   const calls = [];
-  class Root { value = 0; child = null; Initialize() { calls.push(this.value); } OnModified() { calls.push("notify"); } }
+  class Root extends IRoot { value = 0; child = null; Initialize() { calls.push(this.value); } OnModified() { calls.push("notify"); } }
   const name = register(Root, { value: type.int32, child: type.rootRef() }, { interfaces: [ IInitialize, INotify ] });
   const text = `type: ${name}\nvalue: 1\nchild: {type: ${name}, value: 2}`;
   read(text);
@@ -142,7 +138,7 @@ test("Initialize runs child before parent and suppresses mapped member notificat
 });
 
 test("float arrays preserve storage and short tails, accept legacy vectors and reject overflow", () => {
-  class Root { v = new Float32Array([7, 8, 9]); q = new Float32Array(4); }
+  class Root extends IRoot { v = new Float32Array([7, 8, 9]); q = new Float32Array(4); }
   const name = register(Root, { v: type.vec3, q: type.quat });
   const object = read(`type: ${name}\nv: [0.1]\nq: {type: TriQuaternion, x: 0.5}`);
   assert.deepEqual(object.v, new Float32Array([0.1, 8, 9]));
@@ -156,7 +152,7 @@ test("layout match appends typed rows; mismatch consumes rows but preserves exis
   meta.decorateField(Row, "value", meta.struct.UINT32_1(4));
   meta.struct.define({ size: 8 })(Row);
   meta.define(Row, { name: "YamlReaderRow" });
-  class Root { rows = new BlueStructureList(Row); tail = 0; constructor() { this.rows.Append(new Row()); } }
+  class Root extends IRoot { rows = new BlueStructureList(Row); tail = 0; constructor() { super(); this.rows.Append(new Row()); } }
   const name = register(Root, { rows: type.structList("YamlReaderRow"), tail: type.int32 });
   const text = `type: ${name}\nrows:\n  structure: [[time, 4, 0], [value, 10, 4]]\n  items: [[0.1, 4294967295]]\ntail: 7`;
   const object = read(text);
@@ -174,7 +170,7 @@ test("a structure-list row's vector field is read into the typed array its const
   meta.decorateField(Row, "scale", meta.struct.FLOAT32_3(0));
   meta.struct.define({ size: 12 })(Row);
   meta.define(Row, { name: "YamlReaderVectorRow" });
-  class Root { rows = new BlueStructureList(Row); }
+  class Root extends IRoot { rows = new BlueStructureList(Row); }
   const name = register(Root, { rows: type.structList("YamlReaderVectorRow") });
   const object = read(`type: ${name}\nrows:\n  structure: [[scale, 68, 0]]\n  items: [[[2, 3, 4]], [[5, 6, 7]]]`);
   assert.equal(object.rows.length, 2);
@@ -183,7 +179,7 @@ test("a structure-list row's vector field is read into the typed array its const
 });
 
 test("custom binary persistence receives allocated storage and decoded used size", () => {
-  class Root {
+  class Root extends IRoot {
     binary = new Uint8Array(0);
     AllocateReadBuffer(_name, size) { return new Uint8Array(size); }
     SetBufferAndSize(_name, bytes, size) { this.binary = bytes.subarray(0, size); }
@@ -194,7 +190,7 @@ test("custom binary persistence receives allocated storage and decoded used size
 });
 
 test("cache builds independent objects and resets completed anchors", () => {
-  class Root { value = 0; }
+  class Root extends IRoot { value = 0; }
   const name = register(Root, { value: type.int32 });
   const reader = new YamlReader();
   assert.equal(reader.ReadForCachingFromStream(stream(`&root {type: ${name}, value: 8}`)), true);
@@ -217,7 +213,7 @@ test("unknown classes warn to null, strict mode fails, and errors carry filename
 });
 
 test("donor unknown scalar member recovery leaves its value on the cursor", () => {
-  class Root { value = 0; }
+  class Root extends IRoot { value = 0; }
   const name = register(Root, { value: type.int32 });
   // :1372 only warns: "value" becomes the next member name and consumes 9.
   const object = read(`type: ${name}\nunknown: value\n9: 5`);
@@ -225,7 +221,7 @@ test("donor unknown scalar member recovery leaves its value on the cursor", () =
 });
 
 test("persisted script-read-only storage is restored by native readers", () => {
-  class Root { value = 1; }
+  class Root extends IRoot { value = 1; }
   meta.decorateField(Root, "value", type.int32);
   const name = register(Root, {}, { members: [
     [ be.ATTR, "value", be.READ | be.PERSIST ]
@@ -234,25 +230,25 @@ test("persisted script-read-only storage is restored by native readers", () => {
 });
 
 test("typed pointers use exposed interfaces rather than inheritance alone", () => {
-  class Leaf { value = 0; }
+  class Leaf extends IRoot { value = 0; }
   const leaf = register(Leaf, { value: type.int32 });
-  class Root { child = null; }
+  class Root extends IRoot { child = null; }
   const root = register(Root, { child: type.rootRef(leaf) });
   // A class with rows has an exposure block, so its table holds IRoot and the class (BlueExposureMacrosPython.h:39-42).
   assert.equal(read(`type: ${root}\nchild: {type: ${leaf}, value: 8}`).child.value, 8);
   // Its own interface table, IRoot and then the class (BlueExposureMacrosPython.h:31-42).
-  class Exposed { value = 0; }
+  class Exposed extends IRoot { value = 0; }
   const exposed = register(Exposed, { value: type.int32 }, { interfaces: [ Exposed ] });
-  class Owner { child = null; }
+  class Owner extends IRoot { child = null; }
   const owner = register(Owner, { child: type.rootRef(exposed) });
   assert.equal(read(`type: ${owner}\nchild: {type: ${exposed}, value: 8}`).child.value, 8);
 });
 
 test("cached proxies retain builders and inner markers without eager construction", () => {
   let constructed = 0;
-  class Leaf { value = 0; constructor() { ++constructed; } }
+  class Leaf extends IRoot { value = 0; constructor() { super(); ++constructed; } }
   const leaf = register(Leaf, { value: type.int32 });
-  class Proxy {
+  class Proxy extends IRoot {
     builder = null; marker = -1;
     SetBuilder(builder, marker) { this.builder = builder; this.marker = marker; }
   }
@@ -267,15 +263,15 @@ test("cached proxies retain builders and inner markers without eager constructio
 });
 
 test("native IList drops null entries and restores its observer after successful loading", () => {
-  class Leaf {}
+  class Leaf extends IRoot {}
   const leaf = register(Leaf, {}, { interfaces: [ IRoot ] });
   const events = [];
   class Observer extends IListNotify { OnListModified(event) { events.push(event); } }
   meta.define(Observer, { name: "YamlReaderListObserver", interfaces: [ IListNotify ] });
   const observer = new Observer();
-  class Root {
+  class Root extends IRoot {
     items = new BlueList();
-    constructor() { bindListMember(this.items, Root, "items"); this.items.SetNotify(observer); }
+    constructor() { super(); bindListMember(this.items, Root, "items"); this.items.SetNotify(observer); }
   }
   const root = register(Root, { items: type.list("IRoot") });
   const object = read(`type: ${root}\nitems: [null, {type: ${leaf}}, ~]`);
@@ -289,9 +285,9 @@ test("native IList drops null entries and restores its observer after successful
 test("half storage reproduces native infinity spelling and exact ties", () => {
   const scalar = text => {
     const reader = new YamlReader();
-    reader._LoadEvents(text);
-    reader._GetNextEvent(); // stream start
-    reader._GetNextEvent(); // document start
+    reader._parser = YamlReader.parseStream(stream(text));
+    // The parsed file holds no stream or document start events (YamlReader.parseStream), and reading a value takes the
+    // next event, so the scalar is read straight away.
     return reader._ReadFloat16();
   };
   assert.equal(scalar("1.0"), 0x3c00);
@@ -302,9 +298,9 @@ test("half storage reproduces native infinity spelling and exact ties", () => {
 });
 
 test("ReadFromStream retains native anchor state across calls, unlike cached CreateObject", () => {
-  class Leaf { value = 0; }
+  class Leaf extends IRoot { value = 0; }
   const leaf = register(Leaf, { value: type.int32 });
-  class Root { child = null; }
+  class Root extends IRoot { child = null; }
   const root = register(Root, { child: type.rootRef() });
   const reader = new YamlReader();
   const first = reader.CreateObjectFromString(`&previous {type: ${leaf}, value: 9}`);
@@ -313,7 +309,7 @@ test("ReadFromStream retains native anchor state across calls, unlike cached Cre
 });
 
 test("explicit scalar tags retain libyaml text before declared conversion", () => {
-  class Root { flag = true; text = ""; value = 0; }
+  class Root extends IRoot { flag = true; text = ""; value = 0; }
   const name = register(Root, { flag: type.boolean, text: type.string, value: type.int32 });
   const root = read(`type: ${name}\nflag: !!bool true\ntext: !!int 0012\nvalue: !!float 12.75\n`);
   assert.equal(root.flag, false, "native bool uses atoi on the spelling true");
@@ -322,7 +318,7 @@ test("explicit scalar tags retain libyaml text before declared conversion", () =
 });
 
 test("binary decoding writes bytes into a bounded byte view of wider storage", () => {
-  class Root {
+  class Root extends IRoot {
     binary = new Uint32Array(0);
     storage = new Uint32Array(8);
     allocated = null;
@@ -344,8 +340,10 @@ test("binary decoding writes bytes into a bounded byte view of wider storage", (
   assert.equal(root.storage[3], 0xdeadbeef);
 });
 
-test("initialization follows the requested IID registration through removal and restoration", () => {
-  class Root { initialized = 0; Initialize() { this.initialized++; return true; } }
+test("initialization asks the class's interface table, whatever the IID's registration", () => {
+  // Carbon casts by IID through the class's interface table (BlueCastPtr; BlueClasses.cpp:376-397), which a class
+  // registration does not enter into (YamlReader.cpp:920-921).
+  class Root extends IRoot { initialized = 0; Initialize() { this.initialized++; return true; } }
   const name = register(Root, {}, { interfaces: [ IInitialize ] });
   const text = `type: ${name}\n`;
   const classes = new BlueClasses();
@@ -356,8 +354,9 @@ test("initialization follows the requested IID registration through removal and 
   try {
     classes.UnregisterClasses([ { name: "IInitialize" } ]);
     assert.equal(classes.GetClassRegistration("IInitialize"), null);
-    assert.equal(classes.QueryThisInterface(new Root(), IInitialize, Root, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
-    assert.equal(read(text).initialized, 0);
+    const root = new Root();
+    assert.equal(classes.QueryThisInterface(root, IInitialize, Root, BlueClasses.BLUEQIOPT.BEQI_SILENT), root);
+    assert.equal(read(text).initialized, 1);
   } finally {
     classes.RegisterClasses([ registration ]);
   }
