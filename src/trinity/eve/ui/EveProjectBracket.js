@@ -373,6 +373,8 @@ export class EveProjectBracket extends ITriFunction
 
   /** @carbon */
   _isVisibleStateSet = false;
+  /** Ours: one projection scratch per nesting depth, so a nested projection does not overwrite its caller's. */
   _scratch = [];
+  /** Ours: how deep the projections currently nest, the index of the next free scratch. */
   _scratchDepth = 0;
 }

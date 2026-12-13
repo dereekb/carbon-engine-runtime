@@ -32,6 +32,7 @@ import { type } from "#schema";
 
 export class EveTacticalOverlayTrackObject extends IRoot
 {
+  /** m_positionCurve (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
@@ -43,6 +44,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
   @type.float32
   radius = 0;
 
+  /** m_aggressive (bool) [READWRITE, PERSIST] */
   @type.boolean
   isAggressive = false;
 

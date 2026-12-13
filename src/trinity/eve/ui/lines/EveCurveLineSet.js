@@ -237,6 +237,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
     return mat4.identity(out);
   }
 
+  /** Carbon's `Tr2Lod` (Resources/Tr2LodResource.h:7). */
   static Tr2Lod = Tr2Lod;
 
 

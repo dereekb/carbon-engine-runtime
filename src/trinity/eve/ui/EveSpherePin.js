@@ -189,6 +189,7 @@ export class EveSpherePin extends IInitialize
   _rebuildIndices = 0;
   /** @carbon */
   _indexBuffer = new Tr2BufferAL();
+  /** Ours: the index build's result, reused: its primitive count and indices. */
   _indexResult = { primitives: 0, indices: [] };
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpherePin.h:49-56).

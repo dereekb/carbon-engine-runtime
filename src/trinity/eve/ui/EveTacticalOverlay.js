@@ -636,10 +636,16 @@ export class EveTacticalOverlay extends IEveSpaceObject2
   _connectorBuffer = [];
   /** @carbon */
   _velocityBuffer = [];
+  /** Scratch: a tracked object's position. */
   _positionScratch = vec3.create();
+  /** Scratch: a tracked object's velocity. */
   _velocityScratch = vec3.create();
+  /** Scratch: a tracked object's bounding sphere. */
   _sphereScratch = vec4.create();
+  /** The key the anchor effect is registered under with the quad renderer (`RegisterWithQuadRenderer`). */
   _anchorEffectKey = null;
+  /** The key the connector effect is registered under with the quad renderer. */
   _connectorEffectKey = null;
+  /** The key the velocity effect is registered under with the quad renderer. */
   _velocityEffectKey = null;
 }

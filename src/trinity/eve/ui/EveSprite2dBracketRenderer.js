@@ -117,6 +117,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
   _indexBuffer = new Tr2BufferAL();
   /** @carbon */
   _bracketCountInBuffers = 0;
+  /** Scratch: an icon's texture window, u, v, du and dv. */
   _textureWindow = vec4.create();
 
   /**

@@ -31,11 +31,11 @@ export class EveEllipseDefinition extends INotify
   /** @carbon */
   _dirtyFlag = null;
 
-
+  /** m_center (Vector3) [READWRITE, NOTIFY, PERSIST] */
   @type.vec3
   center = vec3.create();
 
-
+  /** m_planeNormal (Vector3) [READWRITE, NOTIFY, PERSIST] */
   @type.vec3
   planeNormal = vec3.fromValues(0, 1, 0);
 
