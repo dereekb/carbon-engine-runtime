@@ -792,54 +792,79 @@ function RouteSelection(route, containerId)
 /** Interactive-music engine over the extracted Wwise music graph. */
 export class CjsMusicEngine extends ICjsMusicEngine
 {
+    /** The installed music graph, or null. */
     _graph = null;
 
+    /** The AudioContext the music plays in, or null. */
     _context = null;
 
+    /** Loads a source's decoded buffer, or null. */
     _loadMedia = null;
 
+    /** The node the music output connects to, or null. */
     _destination = null;
 
+    /** The music output GainNode, or null until made. */
     _musicGain = null;
 
+    /** The random source playlist choices use. */
     _random = carbonRandom.host;
 
+    /** The switch values set on the music, by group. */
     _switchValues = new Map();
 
+    /** The playing music node instances, by key. */
     _instances = new Map();
 
+    /** The playing groups of instances, by playing id. */
     _groups = new Map();
 
+    /** The scheduled switch and state setters, in time order. */
     _scheduledSetters = [];
 
+    /** The decoded buffers, by source id. */
     _buffers = new Map();
 
+    /** Each transport target's cached choice. */
     _transportChoices = new Map();
 
+    /** The id the next schedule takes. */
     _nextScheduleId = 1;
 
+    /** Counts graph installs and resets, so work started before one is dropped. */
     _epoch = 0;
 
+    /** The buses' RTPC bindings, indexed from the catalog. */
     _busRtpcCatalog = new Map();
 
+    /** Reads a global RTPC value, from the global readers given at construction. */
     _readGlobalRtpc = null;
 
+    /** Reads a global RTPC's transition boundaries, from the global readers. */
     _readGlobalRtpcTransitionBoundaries = null;
 
+    /** The buses' State bindings, indexed from the catalog. */
     _busStateCatalog = new Map();
 
+    /** Reads a global State group's weights, from the global readers. */
     _readGlobalStateWeights = null;
 
+    /** Reads a global State group's transition boundaries, from the global readers. */
     _readGlobalStateTransitionBoundaries = null;
 
+    /** The CjsBusDuckingController the music ducks through, or null. */
     _busDuckingController = null;
 
+    /** The buses' effects, indexed from the catalog. */
     _busEffectCatalog = new Map();
 
+    /** The CjsBusGraphRuntime the music routes resolve through, or null. */
     _busGraphRuntime = null;
 
+    /** The CjsSharedBusMixer the music mixes through, or null. */
     _busMixer = null;
 
+    /** Ends the ducking subscription, or null. */
     _unsubscribeBusDucking = null;
 
     /** Creates a scheduler over an optional authored graph and Web Audio context. */

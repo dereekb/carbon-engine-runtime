@@ -93,105 +93,152 @@ const SPATIAL_POSE_TIME_CONSTANT_SECONDS = 0.005;
  */
 export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 {
+    /** The AudioContext the engine plays in, or null. */
     _context = null;
 
+    /** Whether the output graph has been built. */
     _initialized = false;
 
+    /** The output DynamicsCompressorNode, or null. */
     _limiter = null;
 
+    /** Loads an SFX source's decoded buffer, or null. */
     _loadBuffer = null;
 
+    /** Answers whether an event loops, given at construction. */
     _isLoop = null;
 
+    /** Answers whether an event has stop actions, given at construction. */
     _hasEventStops = null;
 
+    /** Answers whether an event is an SFX event, given at construction. */
     _hasSfxEvent = null;
 
+    /** Resolves an SFX event's program, given at construction. */
     _resolveSfxProgram = null;
 
+    /** Continues a continuous SFX program, given at construction. */
     _continueSfxProgram = null;
 
+    /** Prepares an SFX program's selections, given at construction. */
     _prepareSfxProgram = null;
 
+    /** The master GainNode, or null until the output graph is built. */
     _masterGain = null;
 
+    /** The SFX GainNode, or null until the output graph is built. */
     _sfxGain = null;
 
+    /** Each game object's emitter nodes, by game object id. */
     _emitterNodes = new Map();
 
+    /** The playing records, by playing id. */
     _playing = new Map();
 
+    /** The CjsAudioBackendSfxVoiceLimitLedger that reserves voices. */
     _voiceLimitLedger = new CjsAudioBackendSfxVoiceLimitLedger({
         isOwnerActive: owner =>
             this._playing.get(owner.playingID) === owner,
     });
 
+    /** The scheduled SFX actions, in time order. */
     _scheduledSfxActions = [];
 
+    /** The global RTPC values, by name. */
     _globalRtpcValues = new Map();
 
+    /** The global State values, by group. */
     _globalStateValues = new Map();
 
+    /** The global voice high-pass values, by target. */
     _globalVoiceHighPasses = new Map();
 
+    /** The global voice low-pass values, by target. */
     _globalVoiceLowPasses = new Map();
 
+    /** The global bus volumes, by bus. */
     _globalBusVolumes = new Map();
 
+    /** The State groups' transitions, indexed from the catalog. */
     _stateTransitionCatalog = new Map();
 
+    /** The State property transitions in progress. */
     _statePropertyTransitions = new Map();
 
+    /** Each game object's RTPC values. */
     _objectRtpcValues = new Map();
 
+    /** Each game object's switch values. */
     _objectSwitchValues = new Map();
 
+    /** The RTPC transitions in progress. */
     _rtpcTransitions = new Map();
 
+    /** Whether SFX control refreshes are held until a batch of changes ends. */
     _deferSfxControlRefresh = false;
 
+    /** Called when an RTPC is applied, or null. */
     _applyRTPC = null;
 
+    /** The buses' RTPC bindings, indexed from the catalog. */
     _busRtpcCatalog = new Map();
 
+    /** The buses' State bindings, indexed from the catalog. */
     _busStateCatalog = new Map();
 
+    /** The CjsBusDuckingController the SFX duck through, or null. */
     _busDuckingController = null;
 
+    /** The buses' effects, indexed from the catalog. */
     _busEffectCatalog = new Map();
 
+    /** How Wwise dynamics effects are treated (a normalized mode). */
     _wwiseDynamics = "strict";
 
+    /** How Wwise distortion effects are treated (a normalized mode). */
     _wwiseDistortion = "strict";
 
+    /** How Wwise modulation effects are treated (a normalized mode). */
     _wwiseModulation = "strict";
 
+    /** How Wwise reverb effects are treated (a normalized mode). */
     _wwiseReverb = "strict";
+    /** How Wwise RoomVerb effects are treated (a normalized mode). */
     _wwiseRoomVerb = "strict";
 
+    /** How Wwise Meter feedback is treated (a normalized mode). */
     _wwiseMeterFeedback = "strict";
 
+    /** How Wwise obstruction and occlusion are treated (a normalized mode). */
     _wwiseObstructionOcclusion = "strict";
 
+    /** The CjsBusGraphRuntime the SFX routes resolve through, or null. */
     _busGraphRuntime = null;
 
+    /** The CjsSharedBusMixer the SFX mix through, or null. */
     _busMixer = null;
 
+    /** Ends the ducking subscription, or null. */
     _unsubscribeBusDucking = null;
 
+    /** The id the next playing record takes. */
     _nextPlayingID = 1;
 
     // Application world units -> WebAudio HRTF position units. Authored Wwise
     // curves remain in unscaled world units; this scale is used only by the
     // compatibility inverse fallback when a graph has no retained curve.
+    /** Scales emitter distances for attenuation. */
     _distanceScale = 1;
 
+    /** Whether the listener pose has been set once, so later poses are smoothed. */
     _listenerPoseInitialized = false;
 
+    /** The listener's position. */
     _listenerPosition = null;
 
     // Optional interactive-music engine (CjsMusicEngine); owns events found
     // in its graph and plays through its own gain into the master gain.
+    /** The music engine the backend drives, or null. */
     _musicEngine = null;
 
     /** Creates the Web Audio realization over an optional context and loaders. */

@@ -74,79 +74,117 @@ export class CjsAudioSystem
         return engine;
     }
 
+    /** The AudManager installed as the graph's audio manager. */
     manager = new AudManager();
 
+    /** The static data repository the manager reads event metadata from. */
     repository = new AudStaticDataRepository();
 
+    /** The sound engine: a CjsWebAudioSoundEngine once a context exists, or null. */
     backend = null;
 
+    /** The music engine, made with the backend, or null. */
     musicEngine = null;
 
+    /** Whether the system is attached to the graph's audio seams. */
     _attached = false;
 
+    /** Loads an SFX source's decoded buffer, or null. */
     _loadBuffer = null;
 
+    /** Answers whether an event has stop actions, given at construction. */
     _hasEventStops = null;
 
+    /** Answers whether an event is an SFX event, given at construction. */
     _hasSfxEvent = null;
 
+    /** Resolves an SFX event's program, given at construction. */
     _resolveSfxProgram = null;
 
+    /** Continues a continuous SFX program, given at construction. */
     _continueSfxProgram = null;
 
+    /** Prepares an SFX program's selections, given at construction. */
     _prepareSfxProgram = null;
 
+    /** The State transition catalog, or null. */
     _stateTransitions = null;
 
+    /** Makes the AudioContext, or null when none is given. */
     _createContext = null;
 
+    /** Scales emitter distances for attenuation. */
     _distanceScale = 1;
 
+    /** The music graph the music engine plays, or null. */
     _musicGraph = null;
 
+    /** Loads music media, or null. */
     _loadMedia = null;
 
+    /** Makes the music engine, or null for the default one. */
     _createMusicEngine = null;
 
+    /** A music engine given at construction, used in place of making one, or null. */
     _providedMusicEngine = null;
 
+    /** Called when an RTPC is applied, or null. */
     _applyRTPC = null;
 
+    /** Called when an emitter's game object is released, or null. */
     _releaseGameObj = null;
 
+    /** The buses' RTPC catalog, or null. */
     _busRtpcs = null;
 
+    /** The buses' State catalog, or null. */
     _busStates = null;
 
+    /** The buses' ducking catalog, or null. */
     _busDucking = null;
 
+    /** The buses' effect catalog, or null. */
     _busEffects = null;
 
+    /** The bus graph catalog, or null. */
     _busGraph = null;
 
+    /** The CjsBusDuckingController made from the ducking catalog. */
     _busDuckingController = null;
 
+    /** The CjsBusGraphRuntime made from the bus graph, or null. */
     _busGraphRuntime = null;
 
+    /** The CjsSharedBusMixer, made with the backend, or null. */
     _busMixer = null;
 
+    /** How Wwise dynamics effects are treated (a normalized mode). */
     _wwiseDynamics = "strict";
 
+    /** How Wwise distortion effects are treated (a normalized mode). */
     _wwiseDistortion = "strict";
 
+    /** How Wwise modulation effects are treated (a normalized mode). */
     _wwiseModulation = "strict";
 
+    /** How Wwise reverb effects are treated (a normalized mode). */
     _wwiseReverb = "strict";
+    /** How Wwise RoomVerb effects are treated (a normalized mode). */
     _wwiseRoomVerb = "strict";
 
+    /** How Wwise Meter feedback is treated (a normalized mode). */
     _wwiseMeterFeedback = "strict";
 
+    /** How Wwise obstruction and occlusion are treated (a normalized mode). */
     _wwiseObstructionOcclusion = "strict";
 
+    /** How Wwise voice limits are treated (a normalized mode). */
     _wwiseVoiceLimits = "strict";
 
+    /** The emitters adopted into the system. */
     _adoptedEmitters = new Set();
 
+    /** The curve set drivers adopted into the system. */
     _adoptedCurveSetDrivers = new Set();
 
     /** Creates a headless-first audio composition with optional realization inputs. */

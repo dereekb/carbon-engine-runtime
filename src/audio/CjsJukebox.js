@@ -28,48 +28,70 @@ const REPEAT_MODES = new Set([ "none", "playlist", "song" ]);
  */
 export class CjsJukebox
 {
+    /** The AudioContext the jukebox plays in, or null when detached. */
     _context = null;
 
+    /** The node the jukebox's output connects to, or null when detached. */
     _destination = null;
 
+    /** The installed music library, or null. */
     _library = null;
 
+    /** Loads a track's decoded buffer, or null when none is set. */
     _loadTrack = null;
 
+    /** Answers whether a track can be loaded, or null when none is set. */
     _isTrackAvailable = null;
 
+    /** Each track's availability answer. */
     _availability = new Map();
 
+    /** Counts availability checks, so a superseded check's answers are dropped. */
     _availabilityRequestID = 0;
 
+    /** Aborts the availability check in flight, or null. */
     _availabilityAbortController = null;
 
+    /** Called when the jukebox's state changes, or null. */
     _onChange = null;
 
+    /** The output GainNode the volume is set on, or null when detached. */
     _outputGain = null;
 
+    /** The selected playlist, or null. */
     _playlist = null;
 
+    /** The current song's index in the playlist, or -1. */
     _songIndex = -1;
 
+    /** The AudioBufferSourceNode playing, or null. */
     _source = null;
 
+    /** The current song's decoded buffer, or null. */
     _buffer = null;
 
+    /** Where in the song playback resumes, in seconds. */
     _offset = 0;
 
+    /** The context time the current source started. */
     _startedAt = 0;
 
+    /** The playback state. */
     _state = "stopped";
 
+    /** The output volume, from 0 to 1. */
     _volume = 1;
 
+    /** The repeat mode: none, playlist or song. */
     _repeat = "none";
 
+    /** Counts track loads, so a superseded load is dropped. */
     _requestID = 0;
 
+    /** Aborts the track load in flight, or null. */
     _abortController = null;
 
+    /** The last load error, or null. */
     _lastError = null;
 
     /**

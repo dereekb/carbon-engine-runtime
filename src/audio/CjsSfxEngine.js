@@ -63,32 +63,46 @@ function PreserveAuthoredPitch(source, target)
  */
 export class CjsSfxEngine
 {
+    /** The installed SFX library's event and program graph. */
     _graph = null;
 
+    /** The random source container selection uses, given at construction. */
     _random = null;
 
+    /** Each random container's recent picks, by container key. */
     _randomHistory = new Map();
 
+    /** Each shuffle container's remaining pool, by container key. */
     _shufflePools = new Map();
 
+    /** Each sequence container's position, by container key. */
     _sequencePositions = new Map();
 
+    /** Each continuous sequence container's position, by container key. */
     _continuousSequencePositions = new Map();
 
+    /** The tokens of the continuous containers playing. */
     _continuousSessions = new WeakSet();
 
+    /** Counts selection-state resets, so a continuation started before one is dropped. */
     _selectionGeneration = 0;
 
+    /** The CjsSfxEngineSelectionTransactionLedger that leases and settles selections. */
     _selectionLedger = null;
 
+    /** Each game object's release count, so a continuation of a released object is dropped. */
     _releasedGameObjGenerations = new Map();
 
+    /** The generations each playing token started under. */
     _tokenGenerations = new WeakMap();
 
+    /** The ids that some action sets a voice low-pass filter on. */
     _voiceLowPassTargets = new Set();
 
+    /** The ids that some action sets a voice high-pass filter on. */
     _voiceHighPassTargets = new Set();
 
+    /** The bus ids that some action sets a voice volume on. */
     _busVoiceVolumeTargets = new Set();
 
     /**

@@ -66,54 +66,79 @@ const ORIGINAL_MEDIA_TYPES = new Set([
  */
 export class CjsAudMan
 {
+    /** Whether decoded media is kept after its callers let go. */
     _cacheDecoded = true;
 
+    /** Whether whole bank bytes are kept after their callers let go. */
     _cacheWholeBanks = true;
 
+    /** The AudioContext, made on first use, or null. */
     _context = null;
 
+    /** Makes the AudioContext, given at construction. */
     _createContext = null;
 
+    /** The decoded media acquisitions, by selection key. */
     _decodedMedia = new Map();
 
+    /** The banks loaded with every library. */
     _defaultSoundBanks = new Set();
 
+    /** How media is delivered (a normalized mode). */
     _delivery = "auto";
 
+    /** The media languages in preference order. */
     _languages = [];
 
+    /** Whether the languages were set by the caller rather than taken from the library. */
     _languagesExplicit = false;
 
+    /** The installed audio library, or null. */
     _library = null;
 
+    /** The CjsJukebox the manager owns. */
     _jukebox = null;
 
+    /** The AudListener, made with the system, or null. */
     _listener = null;
 
+    /** The AudMusicPlayer emitter, or null. */
     _musicPlayer = null;
 
+    /** Fetches media bytes, or null when none is set. */
     _mediaProvider = null;
 
+    /** Loads a library file by path, or null when none is set. */
     _resourceLoader = null;
 
+    /** The library loads in flight, by path. */
     _loadOperations = new Map();
 
+    /** Counts library installs, so a superseded install is dropped. */
     _installGeneration = 0;
 
+    /** The banks asked for before the system was ready. */
     _banksWaitingToLoad = new Set();
 
+    /** Picks an event's media id, or null for the default choice. */
     _selectEventMedia = null;
 
+    /** The CjsSfxEngine of the installed library, or null. */
     _sfxEngine = null;
 
+    /** The CjsAudioSystem, made on first use, or null. */
     _system = null;
 
+    /** The options the CjsAudioSystem is made with. */
     _systemOptions = null;
 
+    /** A short silent buffer for timed silences, made on first use, or null. */
     _timedSilenceBuffer = null;
 
+    /** The whole bank acquisitions, by key. */
     _wholeBanks = new Map();
 
+    /** The random source the engines use, given at construction. */
     _random = null;
 
     /**
