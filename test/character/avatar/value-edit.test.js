@@ -281,6 +281,9 @@ async function Dressed(t, device, context, jobs, sex)
     const avatar = await controller.LoadDefault(sex);
     t.after(() => avatar.Destruct());
     const doll = avatar.GetFrontDoll();
+    // Edited: the doll keeps what composes it again.
+    avatar.editorMode = true;
+    doll.SetEditorMode(true);
     await UntilGood(device, doll);
     await ComposeUntilDone(doll, context, jobs);
 

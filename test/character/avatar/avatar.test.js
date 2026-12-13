@@ -200,6 +200,25 @@ test("PrePhysicsUpdate hands the frame to the doll, then runs Carbon's update", 
     assert.deepEqual(calls, [ ...frame(TICKS), ...frame(2 * TICKS), ...frame(3 * TICKS) ], "the doll is kept alive by drawing; it keeps an edit's slots alive itself");
 });
 
+test("PrePhysicsUpdate hands the avatar's editor mode to its doll before the doll's update; off by default", t =>
+{
+    Setup(t);
+    const avatar = new CjsAvatar();
+    const doll = new CjsAvatarDoll();
+    avatar.SetFrontDoll(doll);
+
+    const calls = [];
+    t.mock.method(doll, "SetEditorMode", mode => calls.push([ "SetEditorMode", mode ]));
+    t.mock.method(doll, "Update", () => calls.push("Update"));
+    t.mock.method(Object.getPrototypeOf(CjsAvatar.prototype), "PrePhysicsUpdate", () => {});
+
+    assert.equal(avatar.editorMode, false);
+    avatar.PrePhysicsUpdate(TICKS);
+    avatar.editorMode = true;
+    avatar.PrePhysicsUpdate(2 * TICKS);
+    assert.deepEqual(calls, [ [ "SetEditorMode", false ], "Update", [ "SetEditorMode", true ], "Update" ]);
+});
+
 test("SetLOD puts a pending edit in only once it is good and composed; Destruct ends the doll", t =>
 {
     Setup(t);

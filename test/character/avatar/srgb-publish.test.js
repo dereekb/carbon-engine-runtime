@@ -91,6 +91,8 @@ function Doll(publish = true)
     CjsAvatarDollPublisher.characterPublishSrgb = publish;
     const doll = new CjsAvatarDoll();
     CjsAvatarDollPublisher.characterPublishSrgb = previous;
+    // Edited: the doll keeps what composes it again, so its outputs compose again on a mark.
+    doll.SetEditorMode(true);
 
     const rows = new Map();
     for (const [ name, mips ] of [ [ "colour", true ], [ "normal", false ] ])

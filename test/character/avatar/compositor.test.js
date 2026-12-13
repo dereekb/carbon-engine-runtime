@@ -490,6 +490,76 @@ test("a released target is composed again once the device recreates it", { skip:
     assert.equal(doll.marked.size, 0);
 });
 
+/** A bare doll composing the base layers in flat colours (the shipped compositing effects, dynamic textures), drawn. */
+async function FlatComposed(t, generic, context, jobs, editorMode)
+{
+    const flat = { DiffuseMap: "dynamic:/color/0.5,0.5,0.5,1", NormalMap: "dynamic:/color/0.5,0.5,1,1", SpecularMap: "dynamic:/color/0,0,0,1" };
+    const layers = CjsAvatarSources.getBaseLayers({ targets: generic.targetOrder, foundation: { head: flat, body: flat, eyes: flat } });
+    const doll = new CjsAvatarDoll();
+    t.after(() => doll.Destruct());
+    doll.SetEditorMode(editorMode);
+    CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
+    TriDevice.resources._PreparePendingResources();
+    doll.Update(0);
+    await RenderUntilDone(context, jobs);
+    return doll;
+}
+
+test("outside editor mode a drawn composition is released: its layers, their effects and what it was composed with go, the targets stay", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    const { generic } = await Catalogue(t);
+    const { context, jobs } = Setup(t);
+    const doll = await FlatComposed(t, generic, context, jobs, false);
+    const effects = doll.layers.map(entry => entry.effect), targets = doll.targets.slice();
+    assert.ok(effects.length > 0 && doll.IsComposed(), "composed, and kept until the next update");
+
+    doll.Update(0);
+    assert.equal(doll.layers.length, 0, "the layers go");
+    assert.ok(effects.every(effect => effect.IsDestructed()), "their effects end, and with them what they read");
+    assert.equal(doll.GetComposedOutputs().size, 0);
+    assert.equal(doll.GetCompositionGeneric(), null);
+    assert.deepEqual(doll.targets, targets, "the composed targets stay");
+    assert.ok(targets.every(texture => texture.wrappedRenderTarget !== null));
+});
+
+test("in editor mode the composition stays; turning editor mode off releases it at the next update", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    const { generic } = await Catalogue(t);
+    const { context, jobs } = Setup(t);
+    const doll = await FlatComposed(t, generic, context, jobs, true);
+    const layers = doll.layers.length, outputs = doll.GetComposedOutputs().size;
+
+    doll.Update(0);
+    doll.Update(0);
+    assert.ok(layers > 0 && doll.layers.length === layers && doll.GetComposedOutputs().size === outputs, "kept while edited");
+
+    doll.SetEditorMode(false);
+    doll.Update(0);
+    assert.equal(doll.layers.length, 0);
+    assert.equal(doll.GetComposedOutputs().size, 0);
+});
+
+test("a released composition's target the device recreates blank is logged once and not marked", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    const { generic } = await Catalogue(t);
+    const { context, jobs, at } = Setup(t);
+    const doll = await FlatComposed(t, generic, context, jobs, false);
+    doll.Update(0);
+    assert.equal(doll.GetComposedOutputs().size, 0, "released");
+    const errors = CaptureErrors(t);
+
+    // Nothing asks for the doll's targets: the idle sweep releases them, which marks their outputs, and the device tick
+    // recreates them blank, which marks them again.
+    const target = doll.GetTarget("bodyCutMask").wrappedRenderTarget;
+    at(CjsTriDeviceResources.resourceIdleRule + 1);
+    TriDevice.resources.PurgeInactive();
+    for (let i = 0; i < 64 && target.GetRenderTarget() === null; i++) TriDevice.resources._PreparePendingResources();
+    doll.Update(0);
+    assert.equal(doll.marked.size, 0, "nothing is marked: nothing could compose it");
+    assert.equal(doll.IsComposed(), true, "an update can still go in");
+    assert.equal(errors.filter(line => line.includes("bodyCutMask") && line.includes("released")).length, 1, "logged once: " + errors.join(" | "));
+});
+
 test("a job waits while a layer's device program links, and composes once it is good", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     const { generic } = await Catalogue(t);

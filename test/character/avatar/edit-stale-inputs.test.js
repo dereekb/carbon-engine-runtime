@@ -196,6 +196,9 @@ async function Worn(t)
     const avatar = await controller.LoadDefault("female");
     t.after(() => avatar.Destruct());
     const doll = avatar.GetFrontDoll();
+    // Edited: the doll keeps what composes it again.
+    avatar.editorMode = true;
+    doll.SetEditorMode(true);
     await UntilGood(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     const scene = new Tr2InteriorScene();

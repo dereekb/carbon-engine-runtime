@@ -313,6 +313,9 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         const avatar = await controller.LoadDefault(sex);
         t.after(() => avatar.Destruct());
         const doll = avatar.GetFrontDoll(), updater = avatar.animationUpdater;
+        // Edited: the doll keeps what composes it again.
+        avatar.editorMode = true;
+        doll.SetEditorMode(true);
         await UntilGood(gpu.device, doll);
         await ComposeUntilDone(doll, gpu.context, gpu.jobs);
 
@@ -447,6 +450,9 @@ test("a new character's meshes are all in the model from its first frame, whethe
     const avatar = await controller.LoadDefault("female");
     t.after(() => avatar.Destruct());
     const doll = avatar.GetFrontDoll(), model = doll.model, built = Array.from(model.GetMeshes());
+    // Edited: the doll keeps what composes it again.
+    avatar.editorMode = true;
+    doll.SetEditorMode(true);
     const scene = new Tr2InteriorScene();
     t.after(() => scene.Destruct());
     scene.AddDynamic(avatar);
@@ -482,6 +488,9 @@ test("a switch on a part that wears no option builds nothing; an option of none 
     const avatar = await controller.LoadDefault("male");
     t.after(() => avatar.Destruct());
     const doll = avatar.GetFrontDoll();
+    // Edited: the doll keeps what composes it again.
+    avatar.editorMode = true;
+    doll.SetEditorMode(true);
     await UntilGood(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     const scene = new Tr2InteriorScene();
@@ -525,6 +534,9 @@ test("no slot holds a map the binding table binds over; another archetype builds
     const avatar = await controller.LoadDefault("male");
     t.after(() => avatar.Destruct());
     const doll = avatar.GetFrontDoll(), updater = avatar.animationUpdater, definition = controller.GetDefinition();
+    // Edited: the doll keeps what composes it again.
+    avatar.editorMode = true;
+    doll.SetEditorMode(true);
     await UntilGood(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     const scene = new Tr2InteriorScene();
@@ -568,6 +580,9 @@ test("edits made before the one pending is in: no slot leaks, the weights are th
     const avatar = await controller.LoadDefault("male");
     t.after(() => avatar.Destruct());
     const doll = avatar.GetFrontDoll();
+    // Edited: the doll keeps what composes it again.
+    avatar.editorMode = true;
+    doll.SetEditorMode(true);
     await UntilGood(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     const scene = new Tr2InteriorScene();

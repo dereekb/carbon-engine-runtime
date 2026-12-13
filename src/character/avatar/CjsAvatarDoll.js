@@ -282,6 +282,12 @@ export class CjsAvatarDoll extends IRoot
     /** @type {number} The debug mode the doll draws in (`SetDebugMode`, `CjsAvatar.DebugMode`). */
     _debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
 
+    /** @type {boolean} Its avatar's editor mode, handed each frame (`SetEditorMode`, `CjsAvatar.editorMode`). */
+    _editorMode = false;
+
+    /** @type {Set<string>} The outputs marked again after their composition was released, each logged once (`MarkOutput`). */
+    _lostOutputs = new Set();
+
     /**
      * @type {CjsAvatarDataGeneric|null} The generic the debug draw reads its rows from (`SetDebugData`), which the avatar
      *   factory hands the doll as it builds it; null before.
@@ -1219,7 +1225,9 @@ export class CjsAvatarDoll extends IRoot
      * the commit bakes again composes once more in the frame after (`RebuildCachedData`).
      *
      * First it applies or drops the sRGB copies that have settled, and starts one for each output composed since its
-     * last (`CjsAvatarDollPublisher.Update`).
+     * last (`CjsAvatarDollPublisher.Update`). Last, outside editor mode (`SetEditorMode`), once no update is pending and
+     * the composition is drawn (`IsComposed`), it drops what composes it again (`ReleaseComposition`): only the composed
+     * targets stay, and the parts' source textures are no longer reached.
      * @param {number} time Scene time.
      * @returns {void}
      */
@@ -1232,6 +1240,21 @@ export class CjsAvatarDoll extends IRoot
             if (!this.IsUpdateGood()) return;
         }
         CjsAvatarCompositor.schedule(this);
+        if (!this._editorMode && this._compositionGeneric !== null && !this.IsUpdatePending() && this.IsComposed()) this.ReleaseComposition();
+    }
+
+    /**
+     * Sets the editor mode the doll composes in, handed by its avatar each frame (`CjsAvatar.editorMode`). In editor
+     * mode the doll keeps what composes it again (its layers, their effects and bakes, and what it was composed with), as
+     * the model will change; otherwise `Update` drops them once the composition is drawn.
+     *
+     * Ours (extensions register: the avatar's editor mode).
+     * @param {boolean} editorMode Whether the avatar is being edited.
+     * @returns {void}
+     */
+    SetEditorMode(editorMode)
+    {
+        this._editorMode = editorMode;
     }
 
     /**
@@ -1341,12 +1364,22 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Marks an output to compose, and every output whose base reads it. Each mark is a new composition revision of the
-     * output (`CjsAvatarDollPublisher.MarkOutput`), so an sRGB copy started before it is dropped when it settles.
+     * output (`CjsAvatarDollPublisher.MarkOutput`), so an sRGB copy started before it is dropped when it settles. An
+     * output out of the composition (released, `ReleaseComposition`) is logged once instead.
      * @param {string} name The output's name.
      * @returns {void}
      */
     MarkOutput(name)
     {
+        // A released composition has nothing to compose the output again with: a target the device recreated blank stays
+        // blank until the avatar is built again, as a recreated device means a reload. Logged once.
+        if (!this._composedOutputs.has(name))
+        {
+            if (this._lostOutputs.has(name)) return;
+            this._lostOutputs.add(name);
+            CcpLog.CCP_LOGERR("Avatar doll: the %s output cannot compose again: its composition was released", name);
+            return;
+        }
         this._ResourcesChanged();
         this.marked.add(name);
         this._publisher.MarkOutput(name);

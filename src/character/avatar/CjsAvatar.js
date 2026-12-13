@@ -198,7 +198,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * Whether the avatar is being edited (character editor mode); false by default. Each avatar holds its own, so one
-     * scene holds edited and unedited avatars. Ours (extensions register: the avatar's editor mode); Carbon's SOF keeps
+     * scene holds edited and unedited avatars. Handed to the doll each frame (`PrePhysicsUpdate`,
+     * `CjsAvatarDoll.SetEditorMode`): an edited avatar's doll keeps what composes it again, as the model will change. Ours (extensions register: the avatar's editor mode); Carbon's SOF keeps
      * one editor mode for everything it builds (`m_editorMode`, `EveSOF.cpp:115`).
      * @type {boolean}
      */
@@ -732,6 +733,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @adapted the doll is asked IsGood once per update, before and whether or not it is shown, not where batches are collected as Carbon's objects ask their resources (Tr2IntSkinnedObject.cpp:242-246): the doll's walk covers every slot and compose input, and collection runs once per batch type per view (3 x 5 a frame with shadows); the doll records its answer, and nothing is taken out of a slot or the model to hide a part: each resource is gated where it is used, so the composed targets keep their pixels while an input loads
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
      * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's (extensions register: the avatar's debug draw)
+     * @adapted the doll is handed the editor mode (`editorMode`, `CjsAvatarDoll.SetEditorMode`) before its work, as the avatar's (extensions register: the avatar's editor mode)
      * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657; extensions register: movement on Carbon's controllers)
      * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's (extensions register: the avatar's plugin doors); Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
@@ -747,6 +749,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             // Once per frame, shown or not: asking renews everything the doll holds and requests again what expired.
             this._front.IsGood();
             this._front.SetDebugMode(this.debugMode);
+            this._front.SetEditorMode(this.editorMode);
             this._front.Update(time);
         }
 
