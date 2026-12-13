@@ -386,7 +386,7 @@ export class Tr2GStateAnimation extends IRoot
     this._requestedParams = [];
     for (let i = 0; i < parameterNodes.length; i++)
     {
-      const parameters = parameterNodes[i].parameters, values = new Float32Array(parameters.length);
+      const parameters = parameterNodes[i].parameters, values = new Float32Array(parameters.length); // alloc: kept, one per parameters node, sized by its parameters
       for (let j = 0; j < parameters.length; j++) values[j] = parameters[j].value;
       this._requestedParams.push(values);
     }

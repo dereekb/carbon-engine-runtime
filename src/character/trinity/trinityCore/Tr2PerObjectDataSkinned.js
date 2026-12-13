@@ -99,7 +99,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   }
 
   /** The packed 3x4 identity an unbound joint answers (see GetSkinningMatrix); never written. */
-  static unboundJoint = new Float32Array([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ]);
+  static unboundJoint = new Float32Array([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ]); // alloc: one packed 3x4, which no math type covers
 
   /**
    * Copies the world matrix without changing its byte orientation (h:124).

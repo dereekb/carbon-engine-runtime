@@ -1778,7 +1778,7 @@ export class CjsAvatarController
      */
     static _keepMovementHome(avatar)
     {
-        if (avatar.movementHome === null) avatar.movementHome = CjsAvatarActionCarry.readPlace(avatar, vec3.create());
+        if (avatar.movementHome === null) avatar.movementHome = CjsAvatarActionCarry.readPlace(avatar, vec3.create()); // alloc: kept as the avatar's movement home
     }
 
     /**
