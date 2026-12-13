@@ -196,17 +196,17 @@ export class EveStretch extends IEveFiringEffectElement
   /** @carbon */
   _destinationTransform = mat4.create();
   /** m_useTransformsForStretch (bool): the source transform already aims at the destination. @carbon */
-  _useTransforms = false;
+  _useTransformsForStretch = false;
   /** m_displaySourceObject (bool) @carbon */
-  _displaySource = true;
+  _displaySourceObject = true;
   /** m_displayDestObject (bool) @carbon */
-  _displayDestination = true;
+  _displayDestObject = true;
   /** m_sourceObjectScale (float) @carbon */
-  _sourceScale = 1;
+  _sourceObjectScale = 1;
   /** m_destObjectScale (float) @carbon */
-  _destinationScale = 1;
+  _destObjectScale = 1;
   /** m_isNegZForward (bool): the stretch runs along -z. @carbon */
-  _negativeZ = false;
+  _isNegZForward = false;
 
   /**
    * Samples the source and destination position curves for the frame; with no
@@ -222,7 +222,7 @@ export class EveStretch extends IEveFiringEffectElement
     // Carbon EveStretch.cpp:57-75: source and destination update through their Be::Time overloads.
     const time = context.GetTime();
     if (this.source) this.source.Update__Ticks(time, this._sourcePosition);
-    else if (this._useTransforms) mat4.getTranslation(this._sourcePosition, this._sourceTransform);
+    else if (this._useTransformsForStretch) mat4.getTranslation(this._sourcePosition, this._sourceTransform);
     if (this.dest) this.dest.Update__Ticks(time, this._destinationPosition);
     return true;
   }
@@ -258,10 +258,10 @@ export class EveStretch extends IEveFiringEffectElement
     if (!this.update) return true;
     this.UpdateCurves(context);
     this.length.value = vec3.distance(this._sourcePosition, this._destinationPosition);
-    if (this.sourceObject && this._displaySource) this.sourceObject.Update(context);
+    if (this.sourceObject && this._displaySourceObject) this.sourceObject.Update(context);
     if (this.stretchObject) this.stretchObject.Update(context);
     if (this.moveObject) this.moveObject.Update(context);
-    if (this.destObject && this._displayDestination) this.destObject.Update(context);
+    if (this.destObject && this._displayDestObject) this.destObject.Update(context);
     // Carbon dynamic_cast<Tr2AudioStretchBase*>( m_audio ) (EveStretch.cpp:111-114); the audio layer registers the class.
     const audioBase = getRegisteredConstructor("Tr2AudioStretchBase");
     const stretchAudioBase = audioBase ? BeClasses.DynamicCast(this.audio, audioBase) : null;
@@ -373,24 +373,24 @@ export class EveStretch extends IEveFiringEffectElement
     vec3.normalize(vec3_0, vec3.subtract(vec3_0, this._sourcePosition, this._destinationPosition));
     const scalingLength = this.length.value;
 
-    if (this.sourceObject && this._displaySource)
+    if (this.sourceObject && this._displaySourceObject)
     {
       // Artwork is authored aligned to the y-axis rather than z, so transform mode adds a rotation.
-      if (this._useTransforms) mat4.multiply(mat4_0, this._sourceTransform, EveStretch._sourceCorrection);
+      if (this._useTransformsForStretch) mat4.multiply(mat4_0, this._sourceTransform, EveStretch._sourceCorrection);
       else mat4.fromRotationTranslation(mat4_0, quat.rotationArcCarbon(quat_0, EveStretch._yAxis, vec3_0), this._sourcePosition);
       this.sourceObject.UpdateVisibility(context, mat4_0);
     }
 
-    if (this.destObject && this._displayDestination)
+    if (this.destObject && this._displayDestObject)
     {
-      vec3.set(vec3_2, this._destinationScale, this._destinationScale, this._destinationScale);
+      vec3.set(vec3_2, this._destObjectScale, this._destObjectScale, this._destObjectScale);
       mat4.fromRotationTranslationScale(mat4_0, quat.rotationArcCarbon(quat_0, EveStretch._yAxis, vec3_0), this._destinationPosition, vec3_2);
       this.destObject.UpdateVisibility(context, mat4_0);
     }
 
     if (this.stretchObject)
     {
-      if (this._useTransforms)
+      if (this._useTransformsForStretch)
       {
         // Carbon ScalingMatrix(1, 1, length) * m_sourceTransform: the source's Z axis stretched over the length.
         mat4.copy(mat4_0, this._sourceTransform);
@@ -400,7 +400,7 @@ export class EveStretch extends IEveFiringEffectElement
       }
       else
       {
-        if (!this._negativeZ) vec3.negate(vec3_0, vec3_0);
+        if (!this._isNegZForward) vec3.negate(vec3_0, vec3_0);
         vec3.set(vec3_2, 1, 1, scalingLength);
         mat4.fromRotationTranslationScale(mat4_0, quat.arcFromForwardCarbon(quat_0, vec3_0), this._sourcePosition, vec3_2);
       }
@@ -409,7 +409,7 @@ export class EveStretch extends IEveFiringEffectElement
 
     if (this.moveObject)
     {
-      if (!this._negativeZ) vec3.negate(vec3_0, vec3_0);
+      if (!this._isNegZForward) vec3.negate(vec3_0, vec3_0);
       quat.arcFromForwardCarbon(quat_0, vec3_0);
       vec3.copy(vec3_1, this._sourcePosition);
       const progressCurve = BeClasses.DynamicCast(this.progressCurve, Tr2CurveScalar);
@@ -451,8 +451,8 @@ export class EveStretch extends IEveFiringEffectElement
   GetRenderables__Impostors(out, impostors)
   {
     if (!this.display) return out;
-    if (this.sourceObject && this._displaySource) this.sourceObject.GetRenderables__Impostors(out, impostors);
-    if (this.destObject && this._displayDestination) this.destObject.GetRenderables__Impostors(out, impostors);
+    if (this.sourceObject && this._displaySourceObject) this.sourceObject.GetRenderables__Impostors(out, impostors);
+    if (this.destObject && this._displayDestObject) this.destObject.GetRenderables__Impostors(out, impostors);
     if (this.stretchObject) this.stretchObject.GetRenderables__Impostors(out, impostors);
     if (this.moveObject) this.moveObject.GetRenderables__Impostors(out, impostors);
     return out;
@@ -510,7 +510,7 @@ export class EveStretch extends IEveFiringEffectElement
    */
   SetSourcePosition(value)
   {
-    this._useTransforms = false;
+    this._useTransformsForStretch = false;
     vec3.copy(this._sourcePosition, value);
   }
 
@@ -537,7 +537,7 @@ export class EveStretch extends IEveFiringEffectElement
    */
   SetSourceTransform(value)
   {
-    this._useTransforms = true;
+    this._useTransformsForStretch = true;
     mat4.copy(this._sourceTransform, value);
     mat4.getTranslation(this._sourcePosition, value);
   }
@@ -564,7 +564,7 @@ export class EveStretch extends IEveFiringEffectElement
    */
   SetIsNegZForward(value)
   {
-    this._negativeZ = !!value;
+    this._isNegZForward = !!value;
   }
 
   /**
@@ -670,8 +670,8 @@ export class EveStretch extends IEveFiringEffectElement
    */
   DisplayEndPoints(displaySource, displayDestination)
   {
-    this._displaySource = !!displaySource;
-    this._displayDestination = !!displayDestination;
+    this._displaySourceObject = !!displaySource;
+    this._displayDestObject = !!displayDestination;
   }
 
   /**
@@ -683,7 +683,7 @@ export class EveStretch extends IEveFiringEffectElement
    */
   SetSourceObjectScale(scale)
   {
-    this._sourceScale = Number(scale);
+    this._sourceObjectScale = Number(scale);
   }
 
   /**
@@ -695,7 +695,7 @@ export class EveStretch extends IEveFiringEffectElement
    */
   SetDestObjectScale(scale)
   {
-    this._destinationScale = Number(scale);
+    this._destObjectScale = Number(scale);
   }
 
   /**
@@ -747,10 +747,10 @@ export class EveStretch extends IEveFiringEffectElement
   GetLights(lightManager)
   {
     if (!this.display) return;
-    const source = CjsStretchRuntime.translationMatrix(this._sourcePosition, EveStretch._lightSource, this._sourceScale);
-    const destination = CjsStretchRuntime.translationMatrix(this._destinationPosition, EveStretch._lightDestination, this._destinationScale);
-    if (this._displaySource) for (const light of this.sourceLights) light.AddLight(lightManager, source, this._sourceScale);
-    if (this._displayDestination) for (const light of this.destLights) light.AddLight(lightManager, destination, this._destinationScale);
+    const source = CjsStretchRuntime.translationMatrix(this._sourcePosition, EveStretch._lightSource, this._sourceObjectScale);
+    const destination = CjsStretchRuntime.translationMatrix(this._destinationPosition, EveStretch._lightDestination, this._destObjectScale);
+    if (this._displaySourceObject) for (const light of this.sourceLights) light.AddLight(lightManager, source, this._sourceObjectScale);
+    if (this._displayDestObject) for (const light of this.destLights) light.AddLight(lightManager, destination, this._destObjectScale);
   }
 
   /**
