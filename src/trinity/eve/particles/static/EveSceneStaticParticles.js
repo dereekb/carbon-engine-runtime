@@ -138,7 +138,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -155,7 +154,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update(updateContext)
   {
     if (Tr2Renderer.IsLowQuality() || this.clusters.length === 0 || !this.mesh)
@@ -191,7 +189,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext)
   {
     this.visible = false;
@@ -221,7 +218,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   IsVisible(updateContext)
   {
     vec4.set(SPHERE_SCRATCH, this.center[0], this.center[1], this.center[2], this.boundingSphere[3]);
@@ -236,7 +232,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderables(_frustum, out)
   {
     if (this.visible)
@@ -254,7 +249,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     this.mesh.GetBatches(batches, this.mesh.GetAreas(batchType), perObjectData, this.estimatedSize);
@@ -267,7 +261,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetShadowBatches(_batches, _perObjectData, _shadowPixelSize)
   {
     return false;
@@ -282,7 +275,6 @@ export class EveSceneStaticParticles extends IInitialize
    *   SetAndTranspose writes the stored layout.
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = accumulator.Alloc("EveSceneStaticParticlesPerObjectData");
@@ -301,7 +293,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -313,7 +304,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -326,7 +316,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Bounding Sphere");
@@ -340,7 +329,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Bounding Sphere"))
@@ -503,7 +491,6 @@ export class EveSceneStaticParticles extends IInitialize
    * @returns {Tr2RuntimeInstanceData|null} The accepted instance-data receiver.
    * @carbon
    */
-
   _GetInstanceDataObject()
   {
     if (!this.mesh) return null;
