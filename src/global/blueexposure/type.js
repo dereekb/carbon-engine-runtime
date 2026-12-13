@@ -620,7 +620,8 @@ function valuesItem(type)
 /**
  * How a member holds its objects on the graph, or undefined for a value. A private field cannot be walked, and an
  * array of plain values is not an object list. An array whose item is an object type (`type.object.embed.array("X")`,
- * or `type.array("rootRef")` by its name) holds each item as that type does.
+ * or `type.array("rootRef")` by its name) holds each item as that type does; an array of raw structs holds them
+ * by value, as Carbon's `std::vector` of a struct does.
  *
  * @param {object} type The declared type.
  * @param {string|symbol|undefined} key The member's key.
@@ -632,7 +633,7 @@ function edgeKindOf(type, key)
   const kind = type.kind;
   const declared = kind === "array" ? type.itemType : null;
   const item = typeof declared === "string" && OBJECT_ITEMS.has(declared) ? { kind: declared } : declared;
-  if (typeof item === "object" && item !== null && OBJECT_ITEMS.has(item.kind)) return KIND_EDGES[item.kind];
+  if (typeof item === "object" && item !== null && (OBJECT_ITEMS.has(item.kind) || item.kind === "rawStruct")) return KIND_EDGES[item.kind];
   const held = heldClass(type);
   if (kind === "array" && (!held || held === "unknown" || isTypeName(held))) return undefined;
   return KIND_EDGES[kind];

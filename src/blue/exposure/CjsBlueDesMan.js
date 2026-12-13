@@ -391,14 +391,12 @@ export class CjsBlueDesMan
 
   /**
    * Whether ending an object does nothing: its class's teardown is empty (`endsEmpty`, compiled with its record) and
-   * no weak reference or script wrapper is registered on it. An object with no class record (today, a test double in
-   * a typed pointer slot) has no teardown to read, so it waits for claims.
+   * no weak reference or script wrapper is registered on it.
    * @param {object} object A released pointer's target.
    * @returns {boolean} Whether it can end at once.
    */
   static _endsEmpty(object)
   {
-    if (ClassInfo.findNearest(object.constructor) === null) return false;
     if (!ClassInfo.exposeToBlue(object.constructor).compiled.teardown.endsEmpty) return false;
     const state = object.__cjs;
     return state == null || (state.weak === null && state.wrapper === null);
