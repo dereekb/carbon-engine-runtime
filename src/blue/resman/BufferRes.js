@@ -1,7 +1,7 @@
 import {BlueAsyncRes} from "./BlueAsyncRes.js";
 import {ICacheable} from "../interfaces/ICacheable.js";
 import {blue} from "../blue.js";
-import {exposure as be} from "#be";
+import {meta} from "#schema";
 
 /**
  * Whole or partial physical bytes, or a window borrowing another buffer.
@@ -9,7 +9,6 @@ import {exposure as be} from "#be";
  * @adapted Browsers read remote byte intervals rather than seek native files.
  * Paths owns acquisition; this resource slices and accounts its retained bytes.
  */
-@be.define({name:"BufferRes",chainTo:BlueAsyncRes,interfaces:[ICacheable],inherit:[BlueAsyncRes,ICacheable],members:[[be.ICACHEABLE_METHODS]]})
 export class BufferRes extends BlueAsyncRes
 {
   /** The bytes read, released with the cached data. */
@@ -233,3 +232,13 @@ export class BufferRes extends BlueAsyncRes
     return result;
   }
 }
+
+meta.define({
+  name: "BufferRes",
+  inherit: [ BlueAsyncRes, ICacheable ],
+  interfaces: [ ICacheable ],
+  members: [
+    [ meta.ICACHEABLE_METHODS ]
+  ],
+  chainTo: BlueAsyncRes
+})(BufferRes);
