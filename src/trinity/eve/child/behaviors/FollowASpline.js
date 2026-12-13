@@ -427,7 +427,7 @@ export class FollowASpline extends IBehavior
 
   // Pull-in test against the tunnel entrance spheres (Carbon
   // ProcessTunnelEntrances, cpp:70-104). Returns the ramping force and may
-  // lock the agent to a tunnel; mutates this.#desiredVector.
+  // lock the agent to a tunnel; mutates this._desiredVector.
   /**
    * Tests an unassigned agent against each tunnel's entrance sphere, locking it to a tunnel once inside the point-of-no-return radius and otherwise building a pull force as it nears.
    *
@@ -475,7 +475,7 @@ export class FollowASpline extends IBehavior
 
   // Steers a locked agent along its tunnel (Carbon ProcessAssignedTunnel,
   // cpp:107-189). Returns true when the tunnel state advanced; mutates the
-  // scratch record and this.#desiredVector.
+  // scratch record and this._desiredVector.
   /**
    * Steers a locked agent toward its current spline point, blending toward the next for smooth cornering, and advances or releases the lock as it arrives or drifts away.
    *

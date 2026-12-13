@@ -492,7 +492,7 @@ export class ProcessLifetime extends IBehavior
 
   // Steers the agent through one tunnel; returns true when it passed the last
   // point (Carbon ProcessTunnel, cpp:220-299). Mutates data.tunnelPoint and
-  // this.#desiredVector.
+  // this._desiredVector.
 
   /**
    * Steers one agent toward the next spline point of a tunnel, adding a random

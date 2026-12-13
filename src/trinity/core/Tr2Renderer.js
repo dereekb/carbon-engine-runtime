@@ -77,22 +77,22 @@ export class Tr2Renderer
   // shader model that did move them has somewhere to move them to.
 
   /** s_perFrameVSStartRegister */
-  #perFrameVSStartRegister = PER_FRAME_VS;
+  _perFrameVSStartRegister = PER_FRAME_VS;
 
   /** s_perFramePSStartRegister */
-  #perFramePSStartRegister = PER_FRAME_PS;
+  _perFramePSStartRegister = PER_FRAME_PS;
 
   /** s_perObjectVSStartRegister */
-  #perObjectVSStartRegister = PER_OBJECT_VS;
+  _perObjectVSStartRegister = PER_OBJECT_VS;
 
   /** s_perObjectPSStartRegister */
-  #perObjectPSStartRegister = PER_OBJECT_PS;
+  _perObjectPSStartRegister = PER_OBJECT_PS;
 
   /** s_perObjectRTVertexBufferDataRegister */
-  #perObjectRTVertexBufferDataRegister = 5;
+  _perObjectRTVertexBufferDataRegister = 5;
 
   /** s_perObjectVSGUIStartRegister */
-  #perObjectVSGUIStartRegister = PER_OBJECT_VS_GUI;
+  _perObjectVSGUIStartRegister = PER_OBJECT_VS_GUI;
 
   /**
    * The register the scene's per-frame vertex constants bind at.
@@ -103,7 +103,7 @@ export class Tr2Renderer
    */
   GetPerFrameVSStartRegister()
   {
-    return this.#perFrameVSStartRegister;
+    return this._perFrameVSStartRegister;
   }
 
   /**
@@ -115,7 +115,7 @@ export class Tr2Renderer
    */
   GetPerFramePSStartRegister()
   {
-    return this.#perFramePSStartRegister;
+    return this._perFramePSStartRegister;
   }
 
   /**
@@ -127,7 +127,7 @@ export class Tr2Renderer
    */
   GetPerObjectVSStartRegister()
   {
-    return this.#perObjectVSStartRegister;
+    return this._perObjectVSStartRegister;
   }
 
   /**
@@ -139,7 +139,7 @@ export class Tr2Renderer
    */
   GetPerObjectPSStartRegister()
   {
-    return this.#perObjectPSStartRegister;
+    return this._perObjectPSStartRegister;
   }
 
   /**
@@ -151,7 +151,7 @@ export class Tr2Renderer
    */
   GetPerObjectRTVertexBufferDataRegister()
   {
-    return this.#perObjectRTVertexBufferDataRegister;
+    return this._perObjectRTVertexBufferDataRegister;
   }
 
   /**
@@ -163,7 +163,7 @@ export class Tr2Renderer
    */
   GetPerObjectVSGUIStartRegister()
   {
-    return this.#perObjectVSGUIStartRegister;
+    return this._perObjectVSGUIStartRegister;
   }
 
   /**
@@ -187,13 +187,13 @@ export class Tr2Renderer
   }
 
   /** Carbon process-wide s_blitter (Tr2Renderer.cpp:25). */
-  static #blitter = null;
+  static _blitter = null;
 
   /** Carbon s_debugTextRenderer (Tr2Renderer.cpp:96), created by initialize. */
-  static #debugTextRenderer = null;
+  static _debugTextRenderer = null;
 
   /** Carbon s_debugLineSet (Tr2Renderer.cpp:98), created by prepareDeviceResources. */
-  static #debugLineSet = null;
+  static _debugLineSet = null;
 
   /**
    * Carbon `Initialize` (Tr2Renderer.cpp:330-356), called from
@@ -211,8 +211,8 @@ export class Tr2Renderer
    */
   static initialize()
   {
-    Tr2Renderer.#debugTextRenderer = new TriDebugTextRenderer();
-    Tr2Renderer.#RenderTimeVariable();
+    Tr2Renderer._debugTextRenderer = new TriDebugTextRenderer();
+    Tr2Renderer._RenderTimeVariable();
     Tr2Renderer._CameraVariables();
     return true;
   }
@@ -228,10 +228,10 @@ export class Tr2Renderer
   static shutdown()
   {
     // CCP_DELETE s_blitter (cpp:364): the blitter is a device resource that is not a graph root.
-    if (Tr2Renderer.#blitter) blue.desMan.FinalDelete(Tr2Renderer.#blitter);
-    Tr2Renderer.#blitter = null;
-    Tr2Renderer.#debugTextRenderer = null;
-    Tr2Renderer.#debugLineSet = null;
+    if (Tr2Renderer._blitter) blue.desMan.FinalDelete(Tr2Renderer._blitter);
+    Tr2Renderer._blitter = null;
+    Tr2Renderer._debugTextRenderer = null;
+    Tr2Renderer._debugLineSet = null;
   }
 
   /**
@@ -254,14 +254,14 @@ export class Tr2Renderer
    */
   static prepareDeviceResources()
   {
-    Tr2Renderer.#blitter ??= new Tr2Blitter();
-    Tr2Renderer.#blitter.PrepareResources();
+    Tr2Renderer._blitter ??= new Tr2Blitter();
+    Tr2Renderer._blitter.PrepareResources();
 
-    Tr2Renderer.#debugLineSet ??= new TriLineSet();
+    Tr2Renderer._debugLineSet ??= new TriLineSet();
 
     // "just call the Get* function, it will do the alloc" (cpp:1300-1301).
     Tr2Renderer.ReserveQuadListIndexBuffer(128);
-    return Tr2Renderer.#blitter;
+    return Tr2Renderer._blitter;
   }
 
   /**
@@ -280,9 +280,9 @@ export class Tr2Renderer
   {
     if (!(s & TriStorageFlags.TRISTORAGE_MANAGEDMEMORY)) return;
 
-    const allocation = Tr2Renderer.#quadListIndexBuffer;
+    const allocation = Tr2Renderer._quadListIndexBuffer;
     if (allocation._parent) allocation._parent.Free(allocation);
-    const reversed = Tr2Renderer.#reversedQuadListIndexBuffer;
+    const reversed = Tr2Renderer._reversedQuadListIndexBuffer;
     if (reversed._parent) reversed._parent.Free(reversed);
   }
 
@@ -305,8 +305,8 @@ export class Tr2Renderer
    */
   static drawScreenQuad(renderContext, material)
   {
-    if (!Tr2Renderer.#blitter) return false;
-    return Tr2Renderer.#blitter.Draw__Effect(renderContext, material);
+    if (!Tr2Renderer._blitter) return false;
+    return Tr2Renderer._blitter.Draw__Effect(renderContext, material);
   }
 
   /**
@@ -327,8 +327,8 @@ export class Tr2Renderer
    */
   static drawScreenQuadRect(renderContext, effect, topLeft, bottomRight)
   {
-    if (!Tr2Renderer.#blitter) return false;
-    return Tr2Renderer.#blitter.Draw__EffectVertexCoords(renderContext, effect, [ 0, 0 ], [ 1, 1 ], topLeft, bottomRight);
+    if (!Tr2Renderer._blitter) return false;
+    return Tr2Renderer._blitter.Draw__EffectVertexCoords(renderContext, effect, [ 0, 0 ], [ 1, 1 ], topLeft, bottomRight);
   }
 
   /**
@@ -345,8 +345,8 @@ export class Tr2Renderer
    */
   static drawCameraSpaceScreenQuad(renderContext, shader, material)
   {
-    if (!Tr2Renderer.#blitter) return false;
-    return Tr2Renderer.#blitter.DrawInCameraSpace(renderContext, shader, material);
+    if (!Tr2Renderer._blitter) return false;
+    return Tr2Renderer._blitter.DrawInCameraSpace(renderContext, shader, material);
   }
 
   /**
@@ -362,8 +362,8 @@ export class Tr2Renderer
    */
   static drawFullScreenWithShader(renderContext, material)
   {
-    if (!Tr2Renderer.#blitter) return false;
-    return Tr2Renderer.#blitter.Draw__Effect(renderContext, material);
+    if (!Tr2Renderer._blitter) return false;
+    return Tr2Renderer._blitter.Draw__Effect(renderContext, material);
   }
 
   /**
@@ -385,7 +385,7 @@ export class Tr2Renderer
    */
   static drawTexture(renderContext, texture, options = {})
   {
-    if (!Tr2Renderer.#blitter) return false;
+    if (!Tr2Renderer._blitter) return false;
 
     const { tlTexCoord, brTexCoord } = Tr2RenderUtils.adjustTextureCoordsToViewport(
       renderContext,
@@ -394,8 +394,8 @@ export class Tr2Renderer
     );
 
     return options.material
-      ? Tr2Renderer.#blitter.Draw__EffectTextureTexCoords(renderContext, options.material, texture, tlTexCoord, brTexCoord)
-      : Tr2Renderer.#blitter.Draw__Texture(renderContext, texture, tlTexCoord, brTexCoord, options.filter);
+      ? Tr2Renderer._blitter.Draw__EffectTextureTexCoords(renderContext, options.material, texture, tlTexCoord, brTexCoord)
+      : Tr2Renderer._blitter.Draw__Texture(renderContext, texture, tlTexCoord, brTexCoord, options.filter);
   }
   /**
    * Carbon DrawTexture( renderContext, effect, tlTexCoord, brTexCoord )
@@ -413,10 +413,10 @@ export class Tr2Renderer
    */
   static DrawTexture__EffectTexCoords(renderContext, effect, tlTexCoord, brTexCoord)
   {
-    if (!Tr2Renderer.#blitter) return false;
+    if (!Tr2Renderer._blitter) return false;
 
     const adjusted = Tr2RenderUtils.adjustTextureCoordsToViewport(renderContext, tlTexCoord, brTexCoord);
-    return Tr2Renderer.#blitter.Draw__EffectTexCoords(renderContext, effect, adjusted.tlTexCoord, adjusted.brTexCoord);
+    return Tr2Renderer._blitter.Draw__EffectTexCoords(renderContext, effect, adjusted.tlTexCoord, adjusted.brTexCoord);
   }
 
 
@@ -494,7 +494,7 @@ export class Tr2Renderer
    */
   static BeginFrame()
   {
-    const variable = Tr2Renderer.#RenderTimeVariable();
+    const variable = Tr2Renderer._RenderTimeVariable();
     const previous = variable?.GetValue() ?? [ 0, 0, 0, 0 ];
 
     const animationTime = trinity.device.GetAnimationTime();
@@ -532,14 +532,14 @@ export class Tr2Renderer
     if (typeof debugRenderer?.Clear === "function") debugRenderer.Clear();
 
     // Carbon EndFrame's own clears (cpp:1056-1067).
-    if (Tr2Renderer.#debugTextRenderer)
+    if (Tr2Renderer._debugTextRenderer)
     {
-      Tr2Renderer.#debugTextRenderer.Clear();
+      Tr2Renderer._debugTextRenderer.Clear();
     }
 
-    if (Tr2Renderer.#debugLineSet)
+    if (Tr2Renderer._debugLineSet)
     {
-      Tr2Renderer.#debugLineSet.Clear();
+      Tr2Renderer._debugLineSet.Clear();
     }
   }
 
@@ -554,16 +554,16 @@ export class Tr2Renderer
    */
   static RenderDebugInfo(renderContext)
   {
-    if (Tr2Renderer.#debugTextRenderer)
+    if (Tr2Renderer._debugTextRenderer)
     {
-      Tr2Renderer.#debugTextRenderer.Render(renderContext);
-      Tr2Renderer.#debugTextRenderer.Clear();
+      Tr2Renderer._debugTextRenderer.Render(renderContext);
+      Tr2Renderer._debugTextRenderer.Clear();
     }
 
-    if (Tr2Renderer.#debugLineSet)
+    if (Tr2Renderer._debugLineSet)
     {
-      Tr2Renderer.#debugLineSet.Render(renderContext);
-      Tr2Renderer.#debugLineSet.Clear();
+      Tr2Renderer._debugLineSet.Render(renderContext);
+      Tr2Renderer._debugLineSet.Clear();
     }
   }
 
@@ -624,7 +624,7 @@ export class Tr2Renderer
    */
   static GetShaderModel()
   {
-    return Tr2Renderer.#shaderModel;
+    return Tr2Renderer._shaderModel;
   }
 
   /**
@@ -649,7 +649,7 @@ export class Tr2Renderer
    */
   static SetShaderModel(shaderModel)
   {
-    Tr2Renderer.#shaderModel = shaderModel;
+    Tr2Renderer._shaderModel = shaderModel;
   }
 
   /**
@@ -683,22 +683,22 @@ export class Tr2Renderer
 
     let requested = Math.max(Number(numOfQuads) || 0, 0);
 
-    if (requested <= Tr2Renderer.#quadListSize && Tr2Renderer.#quadListIndexBuffer.IsValid() &&
-      Tr2Renderer.#reversedQuadListIndexBuffer.IsValid()) return;
+    if (requested <= Tr2Renderer._quadListSize && Tr2Renderer._quadListIndexBuffer.IsValid() &&
+      Tr2Renderer._reversedQuadListIndexBuffer.IsValid()) return;
 
-    requested = Math.max(requested, Tr2Renderer.#quadListSize);
+    requested = Math.max(requested, Tr2Renderer._quadListSize);
     if (requested === 0) return;
 
     const Typed = requested <= Math.floor(0xffff / 6) ? Uint16Array : Uint32Array;
 
     // Carbon's `&&` (cpp:1257-1258): the reversed buffer is made only once the forward one is.
-    const forward = Tr2Renderer.#CreateIndexBuffer(Typed, requested, Tr2Renderer.#quadListIndexBuffer);
+    const forward = Tr2Renderer._CreateIndexBuffer(Typed, requested, Tr2Renderer._quadListIndexBuffer);
     if (!forward) return;
-    Tr2Renderer.#quadListIndexBuffer = forward;
-    const reversed = Tr2Renderer.#CreateIndexBuffer(Typed, requested, Tr2Renderer.#reversedQuadListIndexBuffer, true);
+    Tr2Renderer._quadListIndexBuffer = forward;
+    const reversed = Tr2Renderer._CreateIndexBuffer(Typed, requested, Tr2Renderer._reversedQuadListIndexBuffer, true);
     if (!reversed) return;
-    Tr2Renderer.#reversedQuadListIndexBuffer = reversed;
-    Tr2Renderer.#quadListSize = requested;
+    Tr2Renderer._reversedQuadListIndexBuffer = reversed;
+    Tr2Renderer._quadListSize = requested;
   }
 
   /**
@@ -715,11 +715,11 @@ export class Tr2Renderer
    * @param {boolean} [reversedWinding] Carbon's `reversedWinding`.
    * @returns {Tr2SuballocatedBufferAllocation|null} The new allocation.
    */
-  static #CreateIndexBuffer(Typed, count, previous, reversedWinding = false)
+  static _CreateIndexBuffer(Typed, count, previous, reversedWinding = false)
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     const indices = new Typed(count * 6);
-    const pattern = reversedWinding ? Tr2Renderer.#reversedPattern : Tr2Renderer.#forwardPattern;
+    const pattern = reversedWinding ? Tr2Renderer._reversedPattern : Tr2Renderer._forwardPattern;
 
     for (let quad = 0, at = 0; quad < count; quad++, at += 6)
     {
@@ -740,10 +740,10 @@ export class Tr2Renderer
   }
 
   /** Carbon CreateIndexBuffer's `forwardPattern` (cpp:298). */
-  static #forwardPattern = [ 0, 2, 1, 0, 3, 2 ];
+  static _forwardPattern = [ 0, 2, 1, 0, 3, 2 ];
 
   /** Carbon CreateIndexBuffer's `reversedPattern` (cpp:299). */
-  static #reversedPattern = [ 0, 1, 2, 0, 2, 3 ];
+  static _reversedPattern = [ 0, 1, 2, 0, 2, 3 ];
 
   /**
    * The shared quad-list index buffer allocation (`Tr2Renderer.cpp:1267-1270`).
@@ -756,7 +756,7 @@ export class Tr2Renderer
    */
   static GetQuadListIndexBuffer()
   {
-    return Tr2Renderer.#quadListIndexBuffer;
+    return Tr2Renderer._quadListIndexBuffer;
   }
 
   /**
@@ -770,7 +770,7 @@ export class Tr2Renderer
    */
   static GetReversedQuadListIndexBuffer()
   {
-    return Tr2Renderer.#reversedQuadListIndexBuffer;
+    return Tr2Renderer._reversedQuadListIndexBuffer;
   }
 
   /**
@@ -1616,32 +1616,32 @@ export class Tr2Renderer
   static _viewTransformStack = [];
 
   /** Carbon s_shaderModel (`Tr2Renderer.cpp:34`). */
-  static #shaderModel = TR2SHADERMODEL.TR2SM_3_0_HI;
+  static _shaderModel = TR2SHADERMODEL.TR2SM_3_0_HI;
 
   /** Carbon s_quadListSize. */
-  static #quadListSize = 0;
+  static _quadListSize = 0;
 
   /** Carbon s_quadListIndexBuffer. */
-  static #quadListIndexBuffer = new Tr2SuballocatedBufferAllocation();
+  static _quadListIndexBuffer = new Tr2SuballocatedBufferAllocation();
 
   /** Carbon s_reversedQuadListIndexBuffer (cpp:103). */
-  static #reversedQuadListIndexBuffer = new Tr2SuballocatedBufferAllocation();
+  static _reversedQuadListIndexBuffer = new Tr2SuballocatedBufferAllocation();
 
   /**
    * Carbon's `s_renderTimeVar`, registered once and assigned every frame.
    *
    * @returns {object|null} The "Time" variable on the global store.
    */
-  static #RenderTimeVariable()
+  static _RenderTimeVariable()
   {
-    if (!Tr2Renderer.#renderTimeVar)
+    if (!Tr2Renderer._renderTimeVar)
     {
-      Tr2Renderer.#renderTimeVar = Tr2VariableStore.globalStore().RegisterVariableInternal("Time", TriVariableContentType.TRIVARIABLE_FLOAT4, [ 0, 0, 0, 0 ]);
+      Tr2Renderer._renderTimeVar = Tr2VariableStore.globalStore().RegisterVariableInternal("Time", TriVariableContentType.TRIVARIABLE_FLOAT4, [ 0, 0, 0, 0 ]);
     }
-    return Tr2Renderer.#renderTimeVar;
+    return Tr2Renderer._renderTimeVar;
   }
 
-  static #renderTimeVar = null;
+  static _renderTimeVar = null;
 
   /** Carbon's `Tr2RenderContextEnum::PIXEL_SHADER`, the one stage that differs. */
   static PIXEL_SHADER = 1;
