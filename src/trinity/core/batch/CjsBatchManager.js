@@ -37,18 +37,25 @@ function fail(message)
  */
 export class CjsBatchManager
 {
+  /** The registered producers by type: their Build and optional Realize hooks. */
   _producers = new Map();
 
+  /** The registered scene-global collectors by name. */
   _collectors = new Map();
 
+  /** The batch types collected, set at construction. */
   _batchTypes = null;
 
+  /** The producer types Initialize requires. */
   _requiredTypes = null;
 
+  /** Makes one accumulator per batch type. */
   _createAccumulator = null;
 
+  /** The TriRenderBatchMap Initialize builds, or null before. */
   _batchMap = null;
 
+  /** Whether Initialize has run; registration is refused after it. */
   _initialized = false;
 
   // batchTypes: TriBatchType values collected each frame. requiredTypes:

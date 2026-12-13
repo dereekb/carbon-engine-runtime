@@ -61,8 +61,10 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   })
   static eveSpacePickingFramework = "objectId";
 
+  /** Ours: the diagnostics recorded through AddDiagnostic, read with GetDiagnostics. */
   _diagnostics = [];
 
+  /** Ours: the CjsTrinityStepExecutor that runs render steps (SetStepExecutor); the direct executor by default. */
   _stepExecutor = DIRECT_STEP_EXECUTOR;
 
   /**
@@ -91,25 +93,28 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   @type.object.embed("Tr2RenderContextAL")
   _al = new Tr2RenderContextALStub();
 
+  /** The depth stencil last bound through SetDepthStencil, or null. */
   _depthStencil = null;
 
+  /** The viewport last set through SetViewport, or null. */
   _viewport = null;
 
   // Tr2Renderer owns the view and projection state and sets it per pass
   // (Tr2Renderer.cpp:51-118).
 
-  // Carbon keeps ONE pool allocator as a Tr2Renderer static, created in
-  // Initialize (Tr2Renderer.cpp:345), read through GetPoolAllocator
-  // (cpp:1083) and Clear()ed in EndRenderContext (cpp:1072-1081). Those
-  // renderer statics relocated onto this context (Tr2Renderer.EndRenderContext
-  // records the open work), so the pool lives here, per context rather than per process. Created on first
-  // request: constructing a context is not a frame, and the arena retains its
-  // chunks once it exists.
+  /**
+   * Carbon keeps ONE pool allocator as a Tr2Renderer static, created in Initialize (Tr2Renderer.cpp:345), read
+   * through GetPoolAllocator (cpp:1083) and Clear()ed in EndRenderContext (cpp:1072-1081). Those renderer statics
+   * relocated onto this context (Tr2Renderer.EndRenderContext records the open work), so the pool lives here, per
+   * context rather than per process. Created on first request: constructing a context is not a frame, and the arena
+   * retains its chunks once it exists.
+   */
   _poolAllocator = null;
 
   // TriDevice advances the frame clock. Tr2Renderer exposes the frame times
   // through its statics (Tr2Renderer.h:125-133).
 
+  /** The debug renderer, or null. */
   _debugRenderer = null;
 
   // Tr2RenderContextEnum's filter and address modes, from global/consts: one

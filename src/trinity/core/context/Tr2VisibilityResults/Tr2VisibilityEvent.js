@@ -98,8 +98,10 @@ export class Tr2VisibilityEvent
   /** Tr2Rect scissor - left/top/right/bottom in pixels. */
   scissorRect = { left: 0, top: 0, right: 0, bottom: 0 };
 
+  /** m_stencilWrite (int) @carbon */
   stencilWrite = 0;
 
+  /** m_stencilTest (int) @carbon */
   stencilTest = 0;
 
   /** m_mirrorIndex (int) @carbon */
@@ -108,8 +110,10 @@ export class Tr2VisibilityEvent
   /** m_eventType (EventType) @carbon */
   eventType = Tr2VisibilityEvent.EventType.INSTANCE_VISIBLE;
 
+  /** m_useClipPlane (bool) @carbon */
   useClipPlane = false;
 
+  /** m_isMirroredInLeftHandedSpace (bool) @carbon */
   isMirroredInLeftHandedSpace = false;
 
   static EventType = EventType;
