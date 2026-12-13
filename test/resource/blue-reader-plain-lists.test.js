@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { IList } from "../../npm/dist/blue/exposure/IList.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
@@ -20,7 +21,7 @@ const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const itemName = "BlueReaderPlainListItem";
 const ownerName = "BlueReaderPlainListOwner";
 
-class Item
+class Item extends IRoot
 {
   value = 0;
   initializeCount = 0;
@@ -38,7 +39,7 @@ function Info(list)
   return info;
 }
 
-class Owner
+class Owner extends IRoot
 {
   items = new BlueList();
   name = "";
@@ -46,7 +47,7 @@ class Owner
   initializeCount = 0;
   initialItems = this.items;
 
-  constructor() { bindListMember(this.items, Owner, "items"); this.items.SetNotify(this); }
+  constructor() { super(); bindListMember(this.items, Owner, "items"); this.items.SetNotify(this); }
 
   OnListModified(event, key, key2, value, list)
   {

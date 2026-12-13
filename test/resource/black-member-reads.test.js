@@ -9,6 +9,7 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { bindListMember } from "../support/listMembers.js";
@@ -68,11 +69,14 @@ test("a member a class does not persist, or a class Blue lacks, fails the read w
 test("stored keys bypass accessors, shared references stay shared, and children initialize before later siblings", () =>
 {
   const events = [];
-  class First { ready = false; Initialize() { this.ready = true; events.push("first ready"); return false; } }
-  class Later { constructor() { assert.equal(events.at(-1), "first ready"); events.push("later constructed"); } }
-  class Root
+  class First extends IRoot { ready = false; Initialize() { this.ready = true; events.push("first ready"); return false; } }
+  class Later extends IRoot { constructor() { super(); assert.equal(events.at(-1), "first ready"); events.push("later constructed"); } }
+  class Root extends IRoot
   {
     _label = "";
+    first = null;
+    later = null;
+    shared = null;
     get label() { throw new Error("live getter must not run"); }
     set label(_) { throw new Error("live setter must not run"); }
     SetValues() { throw new Error("values transport must not run"); }
@@ -238,7 +242,7 @@ test("a reference list keeps the owner's storage and drops nulls", () =>
 });
 
 const itemName = "BlackReadsListItem", ownerName = "BlackReadsListOwner";
-class ListItem { value = 0; initializeCount = 0; Initialize() { this.initializeCount++; } }
+class ListItem extends IRoot { value = 0; initializeCount = 0; Initialize() { this.initializeCount++; } }
 meta.decorateField(ListItem, "value", type.int32);
 meta.define(ListItem, { name: itemName, interfaces: [ IInitialize ], members: [
     [ be.ATTR, "value", 16 ]
