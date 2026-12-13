@@ -437,15 +437,19 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
     return true;
   }
 
+  /** m_cameraDistance (float) [READ] */
   @type.float32
   cameraDistance = 0;
 
+  /** m_projectedHeight (float) [READ] */
   @type.float32
   projectedHeight = 0;
 
+  /** m_screenMargin (float) [READWRITE] */
   @type.float32
   screenMargin = 0;
 
+  /** m_integerCoordinates (bool) [READWRITE] */
   @type.boolean
   integerCoordinates = true;
 
@@ -457,51 +461,67 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
   @type.boolean
   debugDraw = false;
 
+  /** m_maxProjectedHeight (float) [READWRITE] */
   @type.float32
   maxProjectedHeight = 0;
 
+  /** m_maxProjectedWidth (float) [READWRITE] */
   @type.float32
   maxProjectedWidth = 0;
 
+  /** m_minProjectedHeight (float) [READWRITE] */
   @type.float32
   minProjectedHeight = 0;
 
+  /** m_minProjectedWidth (float) [READWRITE] */
   @type.float32
   minProjectedWidth = 0;
 
+  /** m_name (std::wstring) [READWRITE] */
   @type.string
   name = "";
 
+  /** m_object (ITr2BoundingBoxPtr) [READWRITE] */
   @type.object.ref(BOUNDING_BOX_TYPE)
   object = null;
 
+  /** m_parent (Tr2Sprite2dContainerPtr) [READWRITE] */
   @type.object.ref("Tr2Sprite2dContainer")
   parent = null;
 
+  /** m_bracket (Tr2Sprite2dContainerPtr) [READWRITE] */
   @type.object.ref("Tr2Sprite2dContainer")
   bracket = null;
 
+  /** m_isProjectionValid (bool) [READ] */
   @type.boolean
   isProjectionValid = false;
 
+  /** m_containsCamera (bool) [READ] */
   @type.boolean
   containsCamera = false;
 
+  /** m_coversViewport (bool) [READ] */
   @type.boolean
   coversViewport = false;
 
+  /** m_extendsOffscreen (bool) [READ] */
   @type.boolean
   extendsOffscreen = false;
 
+  /** m_projectedWidth (float) [READ] */
   @type.float32
   projectedWidth = 0;
 
+  /** m_projectedX (float) [READ] */
   @type.float32
   projectedX = 0;
 
+  /** m_projectedY (float) [READ] */
   @type.float32
   projectedY = 0;
 
+  /** m_projectedZ (float) [READ] */
   @type.float32
   projectedZ = 0;
 }
