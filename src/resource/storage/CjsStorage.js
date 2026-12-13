@@ -1,6 +1,5 @@
 import { CjsMemoryStorage } from "./CjsMemoryStorage.js";
 import { storageAddress, storageError, storageKey, storageLimit, estimateStorageSize } from "./storageRecord.js";
-import { meta } from "#schema";
 
 /**
  * @typedef {object} CjsStorageCodec
@@ -526,5 +525,3 @@ export class CjsStorage
         return this._closing;
     }
 }
-
-meta.define("CjsStorage")(CjsStorage);

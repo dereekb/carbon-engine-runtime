@@ -11,7 +11,6 @@
 // the image format converts after its native read. null asks for the native
 // format, which is Carbon's behaviour.
 
-import { meta } from "#schema";
 
 /**
  * `ImageIO::LoadParameters` - the parameters of one image read.
@@ -103,7 +102,3 @@ export class LoadParameters
   }
 
 }
-
-
-// A call, not a decorator: see BitmapDimensions.js.
-meta.define("LoadParameters")(LoadParameters);

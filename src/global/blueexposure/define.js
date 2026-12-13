@@ -9,8 +9,6 @@ import { claimAbstractMethods } from "./abstract.js";
 import { CJS_CLASS_NAME } from "./className.js";
 import { OURS_ROW_PREFIX, exposureName, isExposureBag, meta } from "./meta.js";
 import { ClassRegistrarNullFactory } from "./registry.js";
-import { CcpLogChannel_t } from "../logging/CcpLogChannel_t.js";
-import { CjsBlueEnumRegistry } from "../enums/CjsBlueEnumRegistry.js";
 import { CjsUnusedMethodError } from "../utils/errors/CjsUnusedMethodError.js";
 
 
@@ -227,13 +225,6 @@ Object.assign(meta, {
     define: (bagOrConstructor, bag) => defineEntry(bagOrConstructor, bag),
     interface: nameOrBag => exposureBagDecorator(asBag(nameOrBag), false, true)
 });
-
-// Two classes whose layers may not import this one (global/enums imports nothing, global/logging only constants) are
-// defined here: the enum registry, which Blue and the define both need while their modules load, and CcpLog's channel.
-meta.define(CjsBlueEnumRegistry, { name: "CjsBlueEnumRegistry" });
-
-meta.define("CcpLogChannel_t")(CcpLogChannel_t);
-
 
 /**
  * `be.define(bag)` and `meta.define(bag)`: a class's whole exposure block in Carbon's order.

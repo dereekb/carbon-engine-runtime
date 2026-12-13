@@ -1,6 +1,5 @@
 // Source: imageio/include/Tr2ImageHandler.h (Cutout)
 
-import { meta } from "#schema";
 
 /**
  * `ImageIO::Cutout` - the normalized sub-rectangle a PNG can declare.
@@ -37,7 +36,3 @@ export class Cutout
    */
   height = 1;
 }
-
-
-// A call, not a decorator: see BitmapDimensions.js.
-meta.define("Cutout")(Cutout);

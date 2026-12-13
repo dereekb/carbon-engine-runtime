@@ -1,6 +1,5 @@
 import { CjsStorageBackend } from "./CjsStorageBackend.js";
 import { matchesStorage, storageKey, storageLimit, estimateStorageSize } from "./storageRecord.js";
-import { meta } from "#schema";
 
 /**
  * Our host-neutral bounded store. This is session storage, never durable
@@ -152,8 +151,3 @@ export class CjsMemoryStorage extends CjsStorageBackend
         this.estimatedSize = 0;
     }
 }
-
-meta.define({
-  name: "CjsMemoryStorage",
-  chainTo: CjsStorageBackend
-})(CjsMemoryStorage);

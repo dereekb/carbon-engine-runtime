@@ -1,5 +1,4 @@
 // Source: imageio/include/Tr2ImageHandler.h (Metadata, MetadataStrings)
-import { meta } from "#schema";
 import { Cutout } from "./Cutout.js";
 
 /**
@@ -23,7 +22,3 @@ export class Metadata
    */
   metadata = [];
 }
-
-
-// A call, not a decorator: see BitmapDimensions.js.
-meta.define("Metadata")(Metadata);

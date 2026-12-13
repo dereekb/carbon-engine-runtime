@@ -6,9 +6,6 @@
 // `Result` inside the ImageIO namespace; JavaScript has no namespace to put it
 // in, so the class carries the header's name.
 
-import { meta } from "#schema";
-
-
 /** `ImageIO::Result` - an image operation's outcome.
  *
  * Carbon: Result (imageio/include/ImageIOResult.h:10)
@@ -83,12 +80,6 @@ export class ImageIOResult
   }
 
 }
-
-
-// A call, not a decorator: see BitmapDimensions.js.
-// Blue does not expose ImageIO::Result: no EXPOSURE_BEGIN names it.
-meta.define(ImageIOResult, { name: "ImageIOResult" });
-
 
 const Code = ImageIOResult.Code;
 /** The fixed text per code (ImageIOResult.cpp:9-45). */

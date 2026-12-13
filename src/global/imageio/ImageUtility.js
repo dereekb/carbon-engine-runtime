@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 
 // Source: imageio/include/ImageUtility.h
 // Source: imageio/ImageUtility.cpp
@@ -222,5 +221,3 @@ export class ImageUtility
   }
 
 }
-
-meta.define("ImageUtility")(ImageUtility);

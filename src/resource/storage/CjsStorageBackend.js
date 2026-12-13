@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 
 /**
  * @typedef {object} CjsStorageAddress
@@ -125,5 +124,3 @@ export class CjsStorageBackend
     {
     }
 }
-
-meta.define("CjsStorageBackend")(CjsStorageBackend);

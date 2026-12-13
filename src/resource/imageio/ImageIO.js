@@ -2,7 +2,6 @@
 // Source: imageio/Tr2ImageHandler.cpp
 // A namespace of free functions becomes a class of statics, camelCase.
 import { ImageIOResult } from "#imageio";
-import { meta } from "#schema";
 
 const Code = ImageIOResult.Code;
 
@@ -166,7 +165,3 @@ export class ImageIO
   }
 
 }
-
-// Apply the same @meta.adapted metadata without decorator syntax, retaining
-// direct source imports for resource modules and their consumers.
-meta.define("ImageIO")(ImageIO);

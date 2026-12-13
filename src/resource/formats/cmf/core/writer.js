@@ -14,7 +14,6 @@ import {
 import { crc32 } from "./binary.js";
 import { readCmf } from "./schema.js";
 import { validateCmfGraph } from "./validate.js";
-import { meta } from "#schema";
 
 /*
  * Binary CMF v1 writer.
@@ -742,5 +741,3 @@ export async function writeCmfAsync(graph, options = {})
     encoderReady = true;
     return writeCmf(graph, { ...options, compress: options.compress !== false });
 }
-
-meta.define(Flattener, { name: "Flattener" });

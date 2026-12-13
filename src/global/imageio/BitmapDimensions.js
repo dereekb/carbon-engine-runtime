@@ -465,11 +465,6 @@ export class BitmapDimensions
 
 
 // States: each accessor is BitmapDimensions.h:146-280 line for line (Destroy, h:77-81, keeps its commented-out zeroing).
-// DECLARED AS A CALL, NOT A DECORATOR. The abstraction layer is imported
-// straight from source by its tests - `#trinityal/...` resolves to `src/` - and
-// raw Node cannot parse decorator syntax, so a decorator here breaks every test
-// that reaches this file without a build first. `meta.define` is the same
-// metadata through the door the schema already provides for exactly this, and
-// it keeps the layer free of the decorator chain it has never carried.
-// A C++ struct with no Blue exposure (BitmapDimensions.h:19).
+// A C++ struct with no Blue exposure (BitmapDimensions.h:19), so it takes no decorators. It keeps this definition
+// because Tr2TextureArray's typed member names it (`@type.rawStruct("BitmapDimensions")`) and HostBitmap chains to it.
 meta.define("BitmapDimensions")(BitmapDimensions);
