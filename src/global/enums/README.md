@@ -8,17 +8,19 @@ layers reach the same registry through `blue.enums`. Constant modules import
 this leaf directly because importing the Blue holder would cycle through schema
 and service setup.
 
-`Create` validates the values and chooser metadata, gives the supplied flat object
-a non-enumerable name symbol, freezes it and registers that identity. `Register`
-and `Set` retain checked registration of existing objects, including older frozen
-definitions. A conflicting name, object or metadata record fails without replacing
-the existing enum. `Get` returns the registered object. The compatibility spellings
-remain available while their callers migrate.
+`Create` validates the values and chooser metadata, freezes the supplied flat object
+and records its identity in the registry, which maps the object to its name
+(`GetEnumName`); the object gains no property. `Register` and `Set` retain checked
+registration of existing objects, including older frozen definitions. A conflicting
+name, object or metadata record fails without replacing the existing enum. `Get`
+returns the registered object. The compatibility spellings remain available while
+their callers migrate.
 
-The name symbol lets schema recognize an enum created by another registry without
-changing integer field storage or JSON output. Chooser labels and order remain
-separate from constant identifiers: aliases, omitted sentinels and repeated native
-chooser entries are preserved by value-name and bitmask lookup.
+Schema recognizes an enum by asking this registry for its name, so only an object
+this registry recorded is recognized; integer field storage and JSON output do not
+change. Chooser labels and order remain separate from constant identifiers: aliases,
+omitted sentinels and repeated native chooser entries are preserved by value-name and
+bitmask lookup.
 
 The npm side-effect list retains defining modules and their public constant
 barrels. Bundle regressions observe the registry leaf independently of Blue so
