@@ -123,7 +123,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.Setup();
@@ -138,7 +137,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @returns {{center: vec3, radius: number}}
    * @carbon
    */
-
   GetBoundingSphere()
   {
     return {
@@ -168,7 +166,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @returns {number} The intensity.
    * @carbon
    */
-
   GetIntensity(position)
   {
     const f = Math.fround;
@@ -209,7 +206,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @param excludeInnerVolume Keeps every point in the shell between the inner and outer shapes.
    * @carbon
    */
-
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
   {
     const count = Math.max(0, Math.trunc(howManyToAdd));
@@ -264,7 +260,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @adapted
    * @carbon
    */
-
   RegisterForChanges(callback)
   {
     const id = this._nextCallbackId++;
@@ -278,7 +273,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @implemented
    * @carbon
    */
-
   UnregisterForChanges(callbackId)
   {
     this._callbacks.delete(callbackId);
@@ -291,7 +285,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember()
   {
     this.Setup();
@@ -317,7 +310,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @param {vec4} [baseColor] Base colour, Carbon's `const Color&`; defaults to Color( 0xFFFFFFFF ).
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentTransform, baseColor = DEFAULT_BASE_COLOR)
   {
     color.copy(DEBUG_BASE_COLOR, baseColor);
@@ -361,7 +353,6 @@ export class EveEllipsoidVolume extends IEveVolume
    * @implemented
    * @carbon
    */
-
   Setup()
   {
     // XMVectorMax( 0, m_shape ) and XMVectorMax( 0, XMVectorMin( m_innerShape, m_shape ) ) are

@@ -155,7 +155,6 @@ export class EveBoxVolume extends IEveVolume
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.Setup();
@@ -170,7 +169,6 @@ export class EveBoxVolume extends IEveVolume
    * @returns {{center: vec3, radius: number}}
    * @carbon
    */
-
   GetBoundingSphere()
   {
     return {
@@ -203,7 +201,6 @@ export class EveBoxVolume extends IEveVolume
    * @returns {number} The intensity.
    * @carbon
    */
-
   GetIntensity(position)
   {
     const axisAlignedPosition = vec3.transformMat4(AXIS_ALIGNED_POSITION, position, this._inverseBoxTransform);
@@ -247,7 +244,6 @@ export class EveBoxVolume extends IEveVolume
    * @param excludeInnerVolume Drops the inner box from the choice, keeping every point in the shell.
    * @carbon
    */
-
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
   {
     if (this.scaling[0] === 0 || this.scaling[1] === 0 || this.scaling[2] === 0)
@@ -335,7 +331,6 @@ export class EveBoxVolume extends IEveVolume
    * @adapted
    * @carbon
    */
-
   RegisterForChanges(callback)
   {
     const id = this._nextCallbackId++;
@@ -349,7 +344,6 @@ export class EveBoxVolume extends IEveVolume
    * @implemented
    * @carbon
    */
-
   UnregisterForChanges(callbackId)
   {
     this._callbacks.delete(callbackId);
@@ -362,7 +356,6 @@ export class EveBoxVolume extends IEveVolume
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (["position", "scaling", "rotation", "innerScaling"].some(name => IsMatch(propertyName, name))) this.Setup();
@@ -391,7 +384,6 @@ export class EveBoxVolume extends IEveVolume
    * @param {vec4} [baseColor] Base colour, Carbon's `const Color&`; defaults to Color( 0xFFFFFFFF ).
    * @carbon
    */
-
   RenderDebugInfo(renderer, parentTransform, baseColor = DEFAULT_BASE_COLOR)
   {
     const owner = Tr2DebugObjectReference.create__Object(this);
@@ -434,7 +426,6 @@ export class EveBoxVolume extends IEveVolume
    * @implemented
    * @carbon
    */
-
   Setup()
   {
     // XMVectorMax( m_scaling, 0 ) and XMVectorMin( XMVectorMax( m_innerScaling, 0 ), m_scaling )
