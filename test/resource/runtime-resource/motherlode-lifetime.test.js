@@ -3,7 +3,7 @@ import {test, beforeEach, afterEach} from "node:test";
 import { meta } from "../../../npm/dist/global/blueexposure/index.js";
 import {blue, BlueAsyncRes, BlueResMan, MotherLode, ICacheable, getMotherLodeKey} from "../../../npm/dist/blue/index.js";
 import {TriTextureRes} from "../../../npm/dist/resource/index.js";
-import {normalizeResourcePath} from "#utils/path";
+import {normalizeResourcePath} from "../../../npm/dist/global/utils/path.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

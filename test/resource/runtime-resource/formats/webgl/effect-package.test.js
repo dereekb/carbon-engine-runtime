@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsWebglFormat } from "../../../../../src/resource/formats/webgl/index.js";
+import { CjsWebglFormat } from "../../../../../npm/dist/resource/formats/webgl/index.js";
 import {
     inspectGlslEffectContainer
-} from "../../../../../src/resource/formats/webgl/core/inspectGlslEffectContainer.js";
+} from "../../../../../npm/dist/resource/formats/webgl/core/inspectGlslEffectContainer.js";
 import { buildMinimalStagedEffectBytes } from "./synthetic.js";
 import { buildContainer, buildShex, opcodeToken, operandToken } from "../dxbc/synthetic.js";
-import { CjsCarbonEffectWriter } from "../../../../../src/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
-import { CjsCarbonEffectFormat } from "../../../../../src/resource/formats/carbonEffect/index.js";
+import { CjsCarbonEffectWriter } from "../../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
+import { CjsCarbonEffectFormat } from "../../../../../npm/dist/resource/formats/carbonEffect/index.js";
 import { buildSyntheticDescription, blob } from "../../format/carbonEffectSynthetic.js";
 import { Tr2EffectRes } from "../../../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { readEffectFixture, resourceIdentityFixture } from "../../../../support/resourceFixtures.js";

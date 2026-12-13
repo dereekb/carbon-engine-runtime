@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
-import { CjsCarbonEffectReader } from "../../../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
-import { CjsCarbonEffectWriter } from "../../../../src/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
+import { CjsCarbonEffectReader } from "../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
+import { CjsCarbonEffectWriter } from "../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
 import { Tr2EffectRes } from "../../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 
 /**

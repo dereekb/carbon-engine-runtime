@@ -3,8 +3,8 @@ import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { BCN_CALLBACK_MODULES, compressBitmapAsync } from "../../src/resource/codecs/bcn/index.js";
-import { IMAGE_DECODE_CALLBACK_MODULES } from "../../src/resource/imageio/imageDecodeCallbacks.js";
+import { BCN_CALLBACK_MODULES, compressBitmapAsync } from "../../npm/dist/resource/codecs/bcn/index.js";
+import { IMAGE_DECODE_CALLBACK_MODULES } from "../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
 import workerBundles from "../../rollup.workers.config.mjs";
 
 // BeCallbackMan imports each registered callback module by URL, in a worker

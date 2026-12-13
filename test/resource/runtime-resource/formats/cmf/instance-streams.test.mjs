@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCmfFromShared } from "../../../../../src/resource/formats/cmf/core/shared.js";
+import { buildCmfFromShared } from "../../../../../npm/dist/resource/formats/cmf/core/shared.js";
 import { TriGeometryRes } from "../../../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 
 test("explicit vertex count preserves four-component instance channels and their values",()=>{

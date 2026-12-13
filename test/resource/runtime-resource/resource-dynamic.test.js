@@ -4,7 +4,7 @@ import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 
-import { normalizeResourcePath } from "#utils/path";
+import { normalizeResourcePath } from "../../../npm/dist/global/utils/path.js";
 import { num } from "../../../npm/dist/global/math/num.js";
 import {
   BlueResMan,

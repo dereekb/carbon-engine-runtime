@@ -3,8 +3,8 @@ import { BeClasses } from "../../../../npm/dist/global/blueexposure/registry.js"
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { CjsCarbonEffectWriter } from "../../../../src/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
-import { CjsCarbonEffectReader } from "../../../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
+import { CjsCarbonEffectWriter } from "../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
+import { CjsCarbonEffectReader } from "../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import {
     buildSyntheticDescription,
     SYNTHETIC_PERMUTATIONS

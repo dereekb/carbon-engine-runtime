@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { Fixture, concat, u32 } from "../support/blackFixture.js";
 
 test("Black and YAML use the registered IInitialize interface to choose between initialization and notification", () =>
