@@ -879,48 +879,59 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadValue(uint64_t& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:560-577)
-   * Graph: the scalar is the JSON value, where Red parses its text (`_strtoull_l`).
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {*} The JSON value: a number, or decimal text for an integer a number cannot hold.
+   * @adapted Graph is JSON, which holds no 64-bit integer: the value is the [high, low] pair of its 32-bit words, as
+   *   the writer writes it (`BlueVariable.convertToJSON__INT64`), where Red parses one scalar's text (`_strtoull_l`).
+   * @returns {Array<number>|number} The pair, for `_Store` to decode through the row's `ConvertFromJSON`; 0 for no pair.
    */
   _ReadValue__UInt64()
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:562).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadValue");
     this._GetNextEvent();
-
-    let dst = 0;
-    if (this._VerifyEvent(YAML_SCALAR_EVENT))
-    {
-      const start = GraphReader.scalarValue(this._event);
-      dst = start;
-    }
+    const dst = this._ReadWords();
     TelemetryZone.end(zone);
     return dst;
+  }
+
+  /**
+   * Ours: the [high, low] pair of a 64-bit integer's 32-bit words at the current event, Graph's form of the value
+   * (`BlueVariable.convertToJSON__INT64`); 0 when the value is no sequence.
+   *
+   * @returns {Array<number>|number} The words, or 0.
+   */
+  _ReadWords()
+  {
+    if (!this._VerifyEvent(YAML_SEQUENCE_START_EVENT)) return 0;
+
+    const words = [];
+    this._GetNextEvent();
+    while (this._eventType === YAML_SCALAR_EVENT)
+    {
+      words.push(GraphReader.scalarValue(this._event));
+      this._GetNextEvent();
+    }
+    this._VerifyEvent(YAML_SEQUENCE_END_EVENT);
+    return words;
   }
 
   /**
    * `ReadValue(int64_t& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:579-596)
-   * Graph: the scalar is the JSON value, where Red parses its text (`_atoi64_l`).
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {*} The JSON value: a number, or decimal text for an integer a number cannot hold.
+   * @adapted Graph is JSON, which holds no 64-bit integer: the value is the [high, low] pair of its 32-bit words, as
+   *   the writer writes it (`BlueVariable.convertToJSON__INT64`), where Red parses one scalar's text (`_atoi64_l`).
+   * @returns {Array<number>|number} The pair, for `_Store` to decode through the row's `ConvertFromJSON`; 0 for no pair.
    */
   _ReadValue__Int64()
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:581).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadValue");
     this._GetNextEvent();
-
-    let dst = 0;
-    if (this._VerifyEvent(YAML_SCALAR_EVENT))
-    {
-      const start = GraphReader.scalarValue(this._event);
-      dst = start;
-    }
+    const dst = this._ReadWords();
     TelemetryZone.end(zone);
     return dst;
   }

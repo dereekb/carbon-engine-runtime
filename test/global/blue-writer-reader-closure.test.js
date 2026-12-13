@@ -18,6 +18,32 @@ class WriterClosureRoot extends IRoot
 meta.decorateField(WriterClosureRoot, "records", type.structList("WriterClosureRecord"));
 be.define({name: "WriterClosureRoot", inherit: [IRoot], members: [[be.ATTR, "records", be.PERSIST]]})(WriterClosureRoot);
 
+class WriterClosureWide extends IRoot
+{
+    signed = 0;
+    unsigned = 0;
+}
+meta.decorateField(WriterClosureWide, "signed", type.int64);
+meta.decorateField(WriterClosureWide, "unsigned", type.uint64);
+be.define({name: "WriterClosureWide", inherit: [IRoot], members: [[be.ATTR, "signed", be.PERSIST], [be.ATTR, "unsigned", be.PERSIST]]})(WriterClosureWide);
+
+test("Graph writes a 64-bit integer as its [high, low] words and reads it back, beyond 2^53 too", () =>
+{
+    const source = new WriterClosureWide();
+    source.signed = -(2n ** 60n) - 3n;
+    source.unsigned = 2n ** 63n + 5n;
+    const text = new GraphWriter().WriteObjectToString(source);
+    assert.match(text, /"signed":\[-?\d+,\d+\]/, "a pair of words, as JSON holds no 64-bit integer");
+    const restored = new GraphReader().CreateObjectFromString(text);
+    assert.equal(BigInt(restored.signed), source.signed);
+    assert.equal(BigInt(restored.unsigned), source.unsigned);
+
+    const small = new WriterClosureWide();
+    small.signed = 12;
+    const read = new GraphReader().CreateObjectFromString(new GraphWriter().WriteObjectToString(small));
+    assert.equal(Number(read.signed), 12, "a small value comes back as written");
+});
+
 test("selected Graph writer structure output is readable by its maintained format reader", () =>
 {
     const source = new WriterClosureRoot();
