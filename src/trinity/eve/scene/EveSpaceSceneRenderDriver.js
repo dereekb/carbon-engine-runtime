@@ -704,6 +704,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     return effect;
   }
 
+  /** Ours: the render context `_PrepareContext` last bound the pool and renderer to; the same one returns early. */
   _preparedContext = null;
 
   /** Explicit final retirement; Execute cannot restart an owner after teardown. */
@@ -2194,12 +2195,16 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /** @carbon */
   static AntiAliasingQuality = AntiAliasingQuality;
 
+  /** Carbon's `EveVisualizeMethod` (EveSpaceScene.h:180). */
   static EveVisualizeMethod = EveVisualizeMethod;
 
+  /** Carbon's post-process `Quality` (PostProcess/Effects/Tr2PPEffect.h:9). */
   static Quality = Quality;
 
+  /** Carbon's `ShadowQuality` (Tr2LightManager.h:26). */
   static ShadowQuality = ShadowQuality;
 
+  /** Carbon's `Tr2VolumerticQuality` (ITr2VolumetricRenderable.h:11). */
   static Tr2VolumerticQuality = Tr2VolumerticQuality;
 
   static PixelFormat = PixelFormat;

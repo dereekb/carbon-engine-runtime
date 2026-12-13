@@ -22,6 +22,7 @@ export class EvePendingPickingReadback
   blueObjects = [];
   /** m_readback (Tr2ReadbackAL) @carbon */
   readback = new Tr2ReadbackAL();
+  /** Ours: the request's number, in place of the process pointer that tells requests apart. */
   sequence = 0;
 
   /**
@@ -38,12 +39,16 @@ export class EvePendingPickingReadback
   @type.object.embed("Tr2PickBuffer")
   mainPickBuffer = null;
 
+  /** The debug pick buffer's readback, alongside the main one. */
   debugReadback = new Tr2ReadbackAL();
 
-  /** Pre-92483097 retained collision/traceback records. */
+  /** Pre-92483097 m_collisionSet (EvePicking.h:34): each pickable with its renderable. */
   collisionSet = [];
+  /** Pre-92483097 m_instancedTraceback (EvePicking.h:36): each instanced object with its index. */
   instancedTraceback = [];
+  /** Pre-92483097 m_debugLineObjects (EvePicking.h:29). */
   debugLineObjects = [];
+  /** Pre-92483097 m_debugTriangleObjects (EvePicking.h:30). */
   debugTriangleObjects = [];
 
   /**

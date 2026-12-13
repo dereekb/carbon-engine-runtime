@@ -761,10 +761,15 @@ export class EveSpaceScene extends ITr2Scene
 
   /** RenderReflectionPass's per-face DepthMap provider and matrices. */
   _reflectionFaceDepth = new Tr2TextureReference();
+  /** RenderReflectionPass's view for the face it draws. */
   _reflectionView = mat4.create();
+  /** RenderReflectionPass's view for the planets on the face it draws. */
   _reflectionPlanetView = mat4.create();
+  /** RenderReflectionPass's projection for the planets. */
   _reflectionPlanetProjection = mat4.create();
+  /** RenderReflectionPass's projection for the face. */
   _reflectionProjection = mat4.create();
+  /** RenderReflectionPass's jitter matrix for the face. */
   _reflectionJitter = mat4.create();
 
   /** m_updateTime (Be::Time) [READ] */
@@ -865,13 +870,16 @@ export class EveSpaceScene extends ITr2Scene
   /** @carbon */
   viewLast = mat4.create();
 
+  /** m_projectionLast (Matrix): the previous frame's projection (h:305). @carbon */
   projectionLast = mat4.create();
 
   /** @carbon */
   jitterMatrix = mat4.create();
 
-  // Carbon m_jitter (EveSpaceScene.h:624) - xy: projection offset, zw: pixel
-  // offset. The per-frame pixel block reports only whether it is non-zero.
+  /**
+   * Ours: the frame's jitter, xy the projection offset and zw the pixel offset; the per-frame pixel block reports only
+   * whether it is non-zero (`Jittering`, h:288).
+   */
   jitter = vec4.create();
 
   // Jitter writes jitterMatrix and jitter each frame, EndRender stores
@@ -2267,11 +2275,13 @@ export class EveSpaceScene extends ITr2Scene
   /** m_envMap1Var / m_envMap2Var: "EnvMap1" and "EnvMap2" (cpp:188-189). */
   _envMap1Handle = Tr2VariableStore.globalStore().RegisterVariableInternal("EnvMap1", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, new Tr2TextureReference());
 
+  /** m_envMap2Var: `EnvMap2` (cpp:189). */
   _envMap2Handle = Tr2VariableStore.globalStore().RegisterVariableInternal("EnvMap2", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, new Tr2TextureReference());
 
   /** m_reflectionMapVar / m_reflectionMaskMapVar: the same two maps under "ReflectionMap" and "ReflectionMaskMap" (cpp:190-191). */
   _reflectionMapHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("ReflectionMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, new Tr2TextureReference());
 
+  /** m_reflectionMaskMapVar: `ReflectionMaskMap` (cpp:191). */
   _reflectionMaskMapHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("ReflectionMaskMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, new Tr2TextureReference());
 
   /** m_nebulaIntensityVar: the float "NebulaIntensity" (cpp:202), which the background effect reads. */
@@ -5202,6 +5212,7 @@ export class EveSpaceScene extends ITr2Scene
   })
   static eveSpaceSceneLODFactor = 1;
 
+  /** Carbon's `ShadowQuality` (Tr2LightManager.h:26). */
   static ShadowQuality = ShadowQuality;
 
   /**
