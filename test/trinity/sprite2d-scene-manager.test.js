@@ -70,8 +70,9 @@ test("a claims round in a scene with label scenes walks only the 3D roots", t =>
   };
   t.after(() => { blue.scheduler.Run = run; });
 
+  // The scheduler starts a claims round when its limits are due; the test starts one itself.
   blue.desMan.ReleaseListItem(new Released());
-  blue.desMan.Tick();
+  blue.desMan.ProcessClaims();
 
   assert.equal(walked.includes(space), true, "the round walks the 3D scene");
   assert.deepEqual(walked.filter(root => root.constructor === Tr2Sprite2dScene), [], "and no label scene");
