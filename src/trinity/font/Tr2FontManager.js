@@ -287,7 +287,6 @@ export class Tr2FontManager extends IRoot
    * @returns {number} The face ID.
    * @carbon
    */
-
   GetFaceID(font)
   {
     if (this._faceMap.has(font)) return this._faceMap.get(font);
@@ -383,7 +382,6 @@ export class Tr2FontManager extends IRoot
    * @returns {string|null} The family, or null.
    * @carbon
    */
-
   LookupFace(faceID)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontManager::LookupFace");
@@ -403,7 +401,6 @@ export class Tr2FontManager extends IRoot
    * @implemented
    * @carbon
    */
-
   GetLoadFlag()
   {
     return this.loadFlag;
@@ -921,7 +918,6 @@ export class Tr2FontManager extends IRoot
    * @returns {void}
    * @carbon
    */
-
   OnTick(_realTime, _simTime, _cookie)
   {
     this.TrimGlyphCache(this.glyphCacheBudget);
@@ -979,7 +975,6 @@ export class Tr2FontManager extends IRoot
    * @returns {object|null} The glyph's atlas texture, or null.
    * @carbon
    */
-
   GetAtlasTextureForSbit(sbit)
   {
     const existing = this._sbitToTextureMap.get(sbit.key)?.deref();
@@ -1024,7 +1019,6 @@ export class Tr2FontManager extends IRoot
    * @returns {number} Glyphs in use.
    * @carbon
    */
-
   GetNumGlyphsInUse()
   {
     let count = 0;
@@ -1040,7 +1034,6 @@ export class Tr2FontManager extends IRoot
    * @returns {number} Glyphs cached.
    * @carbon
    */
-
   GetNumGlyphsCached()
   {
     return this._glyphs.size;
@@ -1078,7 +1071,6 @@ export class Tr2FontManager extends IRoot
    * @returns {void}
    * @carbon
    */
-
   ReleaseResources(storage)
   {
     if (!(storage & TriStorageFlags.TRISTORAGE_MANAGEDMEMORY)) return;
@@ -1117,7 +1109,6 @@ export class Tr2FontManager extends IRoot
    * @throws {Error} Always.
    * @carbon
    */
-
   _LoadFromDisk(_faceID)
   {
     throw new Error("Tr2FontManager.LoadFromDisk is not implemented: no synchronous file read or FreeType; use LoadFont.");
@@ -1133,7 +1124,6 @@ export class Tr2FontManager extends IRoot
    * @throws {Error} Always.
    * @carbon
    */
-
   GetManager()
   {
     throw new Error("Tr2FontManager.GetManager is not implemented: no FreeType cache manager in the browser.");
@@ -1148,7 +1138,6 @@ export class Tr2FontManager extends IRoot
    * @throws {Error} Always.
    * @carbon
    */
-
   GetCmCache()
   {
     throw new Error("Tr2FontManager.GetCmCache is not implemented: no FreeType charmap cache in the browser.");
@@ -1164,7 +1153,6 @@ export class Tr2FontManager extends IRoot
    * @throws {Error} Always.
    * @carbon
    */
-
   GetSbitCache()
   {
     throw new Error("Tr2FontManager.GetSbitCache is not implemented: no FreeType sbit cache in the browser.");
@@ -1176,7 +1164,6 @@ export class Tr2FontManager extends IRoot
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     return true;
@@ -1194,7 +1181,6 @@ export class Tr2FontManager extends IRoot
    * @throws {Error} Always.
    * @carbon
    */
-
   WeakRefNotify(_object)
   {
     throw new Error("Tr2FontManager.WeakRefNotify is not implemented: JS cannot resurrect a collected texture.");

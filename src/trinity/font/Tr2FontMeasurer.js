@@ -173,7 +173,6 @@ export class Tr2FontMeasurer extends IRoot
    * @adapted
    * @carbon
    */
-
   SetFont(value)
   {
     if (value === this._font) return;
@@ -188,7 +187,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFont()
   {
     return this._font;
@@ -200,7 +198,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFontSize(value)
   {
     if (value === this._fontSize) return;
@@ -215,7 +212,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFontSize()
   {
     return this._fontSize;
@@ -227,7 +223,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   _GetColor()
   {
     return this._color | 0;
@@ -239,7 +234,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   _SetColor(value)
   {
     this._color = value >>> 0;
@@ -524,7 +518,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetVertexCount()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::GetVertexCount");
@@ -547,7 +540,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   RegisterForChangeNotification(target)
   {
     this._changeListeners.add(target);
@@ -559,7 +551,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   UnregisterForChangeNotification(target)
   {
     this._changeListeners.delete(target);
@@ -571,7 +562,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   _NotifyListenersOfChange()
   {
     for (const target of this._changeListeners) target.FontMeasurerChanged(this);
@@ -583,7 +573,6 @@ export class Tr2FontMeasurer extends IRoot
    * @adapted writable byte views replace raw pointers; only grayscale browser sbits exist.
    * @carbon
    */
-
   _DrawToBuffer(width, height, buffer, pitch)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::DrawToBuffer");
@@ -705,7 +694,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeLeftStart()
   {
     return this._fadeLeftStart;
@@ -717,7 +705,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeLeftStart(value)
   {
     this._fadeLeftStart = value;
@@ -745,7 +732,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeLeftEnd()
   {
     return this._fadeLeftEnd;
@@ -757,7 +743,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeLeftEnd(value)
   {
     this._fadeLeftEnd = value;
@@ -785,7 +770,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeRightStart()
   {
     return this._fadeRightStart;
@@ -797,7 +781,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeRightStart(value)
   {
     this._fadeRightStart = value;
@@ -825,7 +808,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeRightEnd()
   {
     return this._fadeRightEnd;
@@ -837,7 +819,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeRightEnd(value)
   {
     this._fadeRightEnd = value;
@@ -865,7 +846,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeTopStart()
   {
     return this._fadeTopStart;
@@ -877,7 +857,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeTopStart(value)
   {
     this._fadeTopStart = value;
@@ -905,7 +884,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeTopEnd()
   {
     return this._fadeTopEnd;
@@ -917,7 +895,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeTopEnd(value)
   {
     this._fadeTopEnd = value;
@@ -945,7 +922,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeBottomStart()
   {
     return this._fadeBottomStart;
@@ -957,7 +933,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeBottomStart(value)
   {
     this._fadeBottomStart = value;
@@ -985,7 +960,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetFadeBottomEnd()
   {
     return this._fadeBottomEnd;
@@ -997,7 +971,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetFadeBottomEnd(value)
   {
     this._fadeBottomEnd = value;
@@ -1010,7 +983,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   _CalcAlphaForHorizontal(x)
   {
     if (this._fadeLeftStart > 0 && x < this._fadeLeftStart) return 0;
@@ -1027,7 +999,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   _CalcAlphaForVertical(y)
   {
     if (y < this._fadeTopStart || y > this._fadeBottomEnd) return 0;
@@ -1050,7 +1021,6 @@ export class Tr2FontMeasurer extends IRoot
    * @implemented
    * @carbon
    */
-
   ClearSprites()
   {
     this._vertices = this._indices = null;
@@ -1068,7 +1038,6 @@ export class Tr2FontMeasurer extends IRoot
    *   remain zero. Atlas identity still determines draw-call boundaries.
    * @carbon
    */
-
   PrepareSprites(renderer, translation, color, sfx, blendMode, target, glowBrightness, dropShadow, shadowOffset, shadowColor, shadowSfx)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::PrepareSprites");
@@ -1174,7 +1143,6 @@ export class Tr2FontMeasurer extends IRoot
    * @returns {void}
    * @carbon
    */
-
   SubmitSprites(renderer)
   {
     if (!this._indices?.length) return;
@@ -1206,7 +1174,6 @@ export class Tr2FontMeasurer extends IRoot
    * @returns {number[]} The batch's indices.
    * @carbon
    */
-
   _AdjustIndicesIfNeeded(startSprite, indexCount, vertexOffset)
   {
     const indices = this._indices.slice(startSprite * 6, startSprite * 6 + indexCount);
