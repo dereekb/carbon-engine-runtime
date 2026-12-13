@@ -5,6 +5,8 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
 import { TnyMobile } from "../../npm/dist/wrap/objects/TnyMobile.js";
+import { TnySlot } from "../../npm/dist/wrap/objects/TnySlot.js";
+import { withMethods } from "../support/withMethods.js";
 import { TnyStationary } from "../../npm/dist/wrap/objects/TnyStationary.js";
 import { EveStation2 } from "../../npm/dist/trinity/eve/spaceObject/EveStation2.js";
 import { EveMobile } from "../../npm/dist/trinity/eve/spaceObject/EveMobile.js";
@@ -21,17 +23,17 @@ import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/e
 import { dirtLevelFromWeeks } from "../../npm/dist/wrap/objects/TnySpaceObject.js";
 import { Tr2PostProcess2 } from "../../npm/dist/trinity/postProcess/Tr2PostProcess2.js";
 
-test("mobile wrapper teardown visits slots before detaching base listeners", () =>
+test("mobile wrapper teardown visits slots before detaching base listeners", t =>
 {
     const mobile = new TnyMobile();
     const listener = () => {};
     mobile._onModified = mobile._onTypeInfoModified = listener;
     let slotCalls = 0;
-    mobile.slots = [{ Destruct()
+    mobile.slots.Append(withMethods(t, new TnySlot(), { Destruct()
     {
         assert.equal(mobile._onModified, listener, "derived slots retire before base listener cleanup");
         slotCalls++;
-    } }];
+    } }));
     mobile.Destruct();
     assert.equal(slotCalls, 1);
     assert.equal(mobile._onModified, null);
