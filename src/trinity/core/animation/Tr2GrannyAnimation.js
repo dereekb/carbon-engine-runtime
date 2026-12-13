@@ -231,8 +231,12 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   _useMeshBinding = false;
 
-  /** Whether grannyRes was borrowed from the mesh rather than resolved here. */
-  _sharedGeometry = false;
+  /**
+   * m_geometryRes (TriGeometryResPtr): the geometry borrowed from the mesh this controller animates
+   * (Tr2GrannyAnimation.h:181), set by SetSharedGeometryRes. Carbon does not expose it.
+   * @carbon
+   */
+  _geometryRes = null;
 
   /** Prevents a destroyed controller from reacquiring an expired resource. */
   _destroyed = false;
@@ -382,9 +386,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * m_grannyRes (TriGrannyResPtr) [READ]
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Tr2GrannyAnimation_Blue.cpp:23).
    *
-   * Also holds borrowed geometry (Carbon's m_geometryRes, see _sharedGeometry) and decoded data given directly, which has no lifetime and is never linked.
+   * Also holds decoded data given directly, which has no lifetime and is never linked.
    */
-  @type.object.ref(["TriGrannyRes", "TriGeometryRes"])
+  @type.object.ref("TriGrannyRes")
   grannyRes = null;
 
   /** m_eventListener (IBlueEventListenerPtr) [READWRITE] */
@@ -417,8 +421,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * runs first, always. The resource comes from resMan's "raw" route; a resource
    * still loading builds the rig through RebuildCachedData when its notification arrives.
    *
-   * @adapted Explicit SetGrannyResource attachments survive a pathless Initialize;
-   *   borrowed geometry remains authoritative until detached, as in Carbon.
+   * @adapted Explicit SetGrannyResource attachments survive a pathless Initialize
+   *   without borrowed geometry; with it, grannyRes goes, as Carbon's always does (cpp:325-329).
    * @carbon
    */
 
@@ -426,7 +430,8 @@ export class Tr2GrannyAnimation extends IInitialize
   {
     // cpp:323.
     this.Cleanup();
-    if (!this._sharedGeometry && (this.resPath_ || this._resolvedPath))
+    if (this._geometryRes) this._ReplaceGrannyRes(null);
+    else if (this.resPath_ || this._resolvedPath)
     {
       this._ReplaceGrannyRes(this.resPath_ ? blue.resMan.GetResource(this.resPath_, { ex: "raw" }) : null);
       this._resolvedPath = this.resPath_;
@@ -442,11 +447,16 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   SetGrannyResource(resource)
   {
-    this._sharedGeometry = false;
     this._resolvedPath = "";
-    if ((resource ?? null) !== this.grannyRes) this.Cleanup();
+    if ((resource ?? null) !== this.grannyRes || this._geometryRes) this.Cleanup();
+    // An attached primary replaces borrowed geometry.
+    if (this._geometryRes)
+    {
+      if (!this._HeldBySecondary(this._geometryRes)) this._geometryRes.RemoveNotifyTarget(this);
+      this._geometryRes = null;
+    }
     this._ReplaceGrannyRes(resource ?? null);
-    const attached = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
+    const attached = BeClasses.DynamicCast(resource, TriGrannyRes);
     this._attachedPath = attached ? attached.GetPath() : "";
     this._attachedExt = attached ? attached.GetExt() : "";
     return this.RebuildCachedData();
@@ -459,32 +469,31 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon `SetSharedGeometryRes` (Tr2GrannyAnimation.h), driven by
    * `EveChildMesh::InitializeAnimation` when the updater has no authored path
    * of its own. A null resource clears the binding, which is Carbon's fallback
-   * when the mesh has no geometry yet.
+   * when the mesh has no geometry yet. The rig is built through the notify link: a prepared geometry rebuilds when
+   * the link is added, and one still loading when it arrives.
    *
-   * @adapted
+   * @adapted the paths this port keeps beside m_resPath (the resolved and attached ones) are cleared with it.
+   * @param {TriGeometryRes|null} resource The geometry, or null to clear the binding.
+   * @returns {void}
    * @carbon
    */
 
   SetSharedGeometryRes(resource)
   {
-    // Carbon cpp:283-286: rebinding the same geometry (or null to null) is a
-    // no-op - no Cleanup, and m_resPath is kept.
-    if ((resource ?? null) === (this._sharedGeometry ? this.grannyRes : null))
-    {
-      return this._initialized;
-    }
-    // Carbon cpp:288-294 moves its notify target to the new geometry, so a
-    // geometry still loading rebuilds this updater when it arrives.
-    this._sharedGeometry = !!resource;
+    // cpp:283-286: rebinding the same geometry (or null to null) is a no-op - no Cleanup, and m_resPath is kept.
+    if ((resource ?? null) === this._geometryRes) return;
+    // cpp:287-290; the pair's one link stays while a secondary slot holds the geometry.
+    if (this._geometryRes && !this._HeldBySecondary(this._geometryRes)) this._geometryRes.RemoveNotifyTarget(this);
+    // cpp:291.
+    this.Cleanup();
+    // cpp:292-296. Limit of the one link per resource: a geometry a secondary slot already links is not rebuilt here.
+    this._geometryRes = resource ?? null;
+    if (this._geometryRes) this._geometryRes.AddNotifyTarget(this);
+    // cpp:297.
     this.resPath_ = "";
     this._resolvedPath = "";
     this._attachedPath = "";
     this._attachedExt = "";
-    // cpp:290.
-    if ((resource ?? null) !== this.grannyRes) this.Cleanup();
-    this._ReplaceGrannyRes(resource ?? null);
-    const initialized = this.RebuildCachedData();
-    return initialized;
   }
 
   /**
@@ -512,6 +521,7 @@ export class Tr2GrannyAnimation extends IInitialize
   {
     this.ReleaseCachedData(resource);
     if (this.grannyRes === resource) this.grannyRes = null;
+    if (this._geometryRes === resource) this._geometryRes = null;
     for (const [ path, held ] of this._secondaryResources)
     {
       if (held === resource) this._secondaryResources.set(path, null);
@@ -523,8 +533,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Releases animation sampling state before removing primary and secondary resource links.
    * Carbon: ~Tr2GrannyAnimation (trinity/trinity/Tr2GrannyAnimation.cpp:99-120).
-   * @adapted Manager-owned links replace native targets; grannyRes also holds
-   *   Carbon's borrowed geometry resource, selected by _sharedGeometry. Decoded data has no notification link.
+   * @adapted Manager-owned links replace native targets. Decoded data has no notification link.
    * @adapted Native binding notifications remain absent: Tr2AnimationMeshBinding
    *   (cpp:2387-2413) is unported, as recorded by EveChildMesh.GetBoneTransforms.
    * @returns {void}
@@ -533,7 +542,8 @@ export class Tr2GrannyAnimation extends IInitialize
   _Destructor()
   {
     this.Cleanup();
-    const primary = BeClasses.DynamicCast(this.grannyRes, TriGeometryRes) ?? BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
+    if (this._geometryRes) this._geometryRes.RemoveNotifyTarget(this);
+    const primary = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
     if (primary) primary.RemoveNotifyTarget(this);
     for (const value of this._secondaryResources.values())
     {
@@ -544,9 +554,9 @@ export class Tr2GrannyAnimation extends IInitialize
     this._secondaryExts.clear();
     this._destroyed = true;
     this.grannyRes = null;
+    this._geometryRes = null;
     this._attachedPath = "";
     this._attachedExt = "";
-    this._sharedGeometry = false;
   }
 
   /**
@@ -557,31 +567,35 @@ export class Tr2GrannyAnimation extends IInitialize
    * Initialize always (cpp:323), the other doors when the resource changes, so
    * the notify targets hear one ReleaseCachedData.
    *
-   * @adapted The links live on resMan. notify.Remove drops this controller's one
-   *   link to the resource, so it is added again while a secondary slot still
-   *   holds it. Decoded data is held without a link.
-   * @param {TriGrannyRes|TriGeometryRes|object|null} resource The new primary.
+   * @adapted The links live on resMan, one per resource however many slots hold it, so the old resource is unlinked
+   *   only when no secondary slot holds it. Decoded data is held without a link.
+   * @param {TriGrannyRes|object|null} resource The new primary.
    * @returns {void}
    */
   _ReplaceGrannyRes(resource)
   {
     if (resource === this.grannyRes) return;
-    const previous = BeClasses.DynamicCast(this.grannyRes, TriGeometryRes) ?? BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
-    if (previous) previous.RemoveNotifyTarget(this);
+    const previous = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
+    if (previous && !this._HeldBySecondary(previous)) previous.RemoveNotifyTarget(this);
     this.grannyRes = resource;
-    if (previous)
-    {
-      for (const secondary of this._secondaryResources.values())
-      {
-        if (secondary === previous)
-        {
-          previous.AddNotifyTarget(this);
-          break;
-        }
-      }
-    }
-    const current = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
+    const current = BeClasses.DynamicCast(resource, TriGrannyRes);
     if (current) current.AddNotifyTarget(this);
+  }
+
+  /**
+   * Whether a secondary slot holds the resource. A resource has one manager link however many slots hold it, so a
+   * slot that lets it go unlinks it only when no other slot holds it.
+   *
+   * @param {object} resource The resource.
+   * @returns {boolean} Whether a secondary slot holds it.
+   */
+  _HeldBySecondary(resource)
+  {
+    for (const held of this._secondaryResources.values())
+    {
+      if (held === resource) return true;
+    }
+    return false;
   }
 
   /**
@@ -593,7 +607,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   _NeedsGrannyReload()
   {
-    return !this._destroyed && !this.grannyRes && !this._sharedGeometry && !!(this.resPath_ || this._attachedPath);
+    return !this._destroyed && !this.grannyRes && !this._geometryRes && !!(this.resPath_ || this._attachedPath);
   }
 
   /**
@@ -604,10 +618,10 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   Cleanup()
   {
-    // cpp:1883-1889: grannyRes also holds Carbon's m_geometryRes.
-    if (this.grannyRes)
+    // cpp:1883-1889.
+    if (this.grannyRes || this._geometryRes)
     {
-      for (const notify of this._notifyTargets) notify.ReleaseCachedData(this.grannyRes);
+      for (const notify of this._notifyTargets) notify.ReleaseCachedData(this.grannyRes ?? this._geometryRes);
     }
 
     this._baseLayer.Cleanup();
@@ -663,22 +677,21 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   HasSharedGeometryRes()
   {
-    return this._sharedGeometry;
+    return this._geometryRes !== null;
   }
 
   /**
    * The geometry borrowed from the mesh, or null (Carbon cpp:299-302,
-   * m_geometryRes). Adapted: this port holds it in `grannyRes`, flagged by
-   * `_sharedGeometry`.
+   * m_geometryRes).
    *
-   * @adapted
+   * @implemented
    * @returns {object|null} The TriGeometryRes.
    * @carbon
    */
 
   GetSharedGeometryRes()
   {
-    return this._sharedGeometry ? this.grannyRes : null;
+    return this._geometryRes;
   }
 
   /**
@@ -686,10 +699,8 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * Carbon `GetFileInfo` (cpp:367-389): a standalone resource answers its own
    * file; geometry borrowed from the mesh answers its `GetGrannyInfo()`, which
-   * is null when that geometry was read from a CMF file. Adapted because this
-   * port holds both of Carbon's members (m_grannyRes, m_geometryRes) in
-   * `grannyRes`, told apart by `_sharedGeometry`, and a standalone resource is
-   * a decoded payload rather than a granny_file.
+   * is null when that geometry was read from a CMF file. Adapted because a
+   * standalone resource is a decoded payload rather than a granny_file.
    *
    * @adapted
    * @returns {object|null} The gr2 read.
@@ -698,9 +709,9 @@ export class Tr2GrannyAnimation extends IInitialize
 
   GetFileInfo()
   {
-    if (!this.grannyRes) return null;
-    if (this._sharedGeometry) return this._getSource(this.grannyRes);
-    return this._getSource(this.grannyRes);
+    if (this.grannyRes) return this._getSource(this.grannyRes);
+    if (this._geometryRes) return this._getSource(this._geometryRes);
+    return null;
   }
 
   /**
@@ -718,7 +729,7 @@ export class Tr2GrannyAnimation extends IInitialize
 
   IsUsingCMF()
   {
-    return this._sharedGeometry && this.grannyRes ? this.grannyRes.IsUsingCMF() : false;
+    return !this.grannyRes && this._geometryRes ? this._geometryRes.IsUsingCMF() : false;
   }
 
   /**
@@ -732,7 +743,7 @@ export class Tr2GrannyAnimation extends IInitialize
 
   GetCMFData()
   {
-    return this._sharedGeometry && this.grannyRes ? this.grannyRes.GetCMFData() : null;
+    return !this.grannyRes && this._geometryRes ? this._geometryRes.GetCMFData() : null;
   }
 
   /** The file whose animations this updater plays: the CMF data or the granny file. */
@@ -756,7 +767,7 @@ export class Tr2GrannyAnimation extends IInitialize
     // geometry rebuilds, and not when the model is already built from it.
     if (resource !== undefined)
     {
-      if (resource !== this.grannyRes) return this._initialized;
+      if (resource !== this.grannyRes && resource !== this._geometryRes) return this._initialized;
       if (this._runtimeModel && this._runtimeModel.source === this._GetAnimationSource()) return this._initialized;
     }
     this._runtimeModel = null;
@@ -796,7 +807,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this.Update(0);
 
     // cpp:838-841.
-    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes);
+    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes ?? this._geometryRes);
     return true;
   }
 
@@ -838,7 +849,7 @@ export class Tr2GrannyAnimation extends IInitialize
       this._baseLayer.Cleanup();
       for (const layer of this._layers.values()) layer.Cleanup();
       this._initialized = false;
-      for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes);
+      for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes ?? this._geometryRes);
       return false;
     }
 
@@ -892,7 +903,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this.Update(0);
 
     // cpp:695-698.
-    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes);
+    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes ?? this._geometryRes);
     return true;
   }
 
@@ -1181,6 +1192,7 @@ export class Tr2GrannyAnimation extends IInitialize
   _RenewResources()
   {
     RenewAnimationResource(this.grannyRes, this);
+    RenewAnimationResource(this._geometryRes, this);
 
     let missing = false;
     for (const resource of this._secondaryResources.values())
@@ -1221,7 +1233,7 @@ export class Tr2GrannyAnimation extends IInitialize
       if (this._secondaryResources.get(path) !== null) reloaded = true;
     }
 
-    if (reloaded && !this._initialized && this.grannyRes) this.RebuildCachedData();
+    if (reloaded && !this._initialized && (this.grannyRes || this._geometryRes)) this.RebuildCachedData();
   }
 
   /**
@@ -1581,18 +1593,11 @@ export class Tr2GrannyAnimation extends IInitialize
     const oldResource = BeClasses.DynamicCast(previous, TriGeometryRes) ?? BeClasses.DynamicCast(previous, TriGrannyRes);
     // Carbon LoadSecondaryResPath (Tr2GrannyAnimation.cpp:345-359) only drops the old resource's notify target;
     // releasing cached data here cleaned up the whole rig, so re-setting a clip left the palette empty.
-    if (oldResource)
+    this._secondaryResources.set(path, resource ?? null);
+    // The pair has one link, so it goes only when no slot holds the resource any more.
+    if (oldResource && this.grannyRes !== oldResource && this._geometryRes !== oldResource && !this._HeldBySecondary(oldResource))
     {
       oldResource.RemoveNotifyTarget(this);
-    }
-    this._secondaryResources.set(path, resource ?? null);
-    // notify.Remove dropped the pair's one link; add it again while another slot still holds the resource.
-    if (oldResource)
-    {
-      let held = this.grannyRes === oldResource;
-      for (const [otherPath, other] of this._secondaryResources)
-        if (other === oldResource && otherPath !== path) held = true;
-      if (held) oldResource.AddNotifyTarget(this);
     }
     const current = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
     if (current)
@@ -2509,7 +2514,9 @@ export class Tr2GrannyAnimation extends IInitialize
     }
     // Carbon cpp:1482-1495: while the primary or any secondary is not prepared, the request queues by name and the
     // play succeeds; _advanceLayer finds its clip later. Prepared, a clip no resource has fails the play.
-    let prepared = isSlotPrepared(this.grannyRes);
+    let prepared = (this.grannyRes !== null || this._geometryRes !== null)
+      && (this.grannyRes === null || isSlotPrepared(this.grannyRes))
+      && (this._geometryRes === null || isSlotPrepared(this._geometryRes));
     for (const resource of this._secondaryResources.values()) prepared = prepared && isSlotPrepared(resource);
     const animation = this._findAnimation(name);
     if (!animation && prepared && this._GetAnimationSource())

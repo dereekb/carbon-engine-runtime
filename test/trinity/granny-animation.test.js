@@ -227,6 +227,8 @@ function cmfRig(animations)
     meshes: [],
     animations
   });
+  // A loaded geometry is prepared; the controller builds its rig when the notify link is added (BlueAsyncRes.cpp:275-278).
+  geometry._SetPrepared(true);
   const animation = new Tr2GrannyAnimation();
   animation.SetSharedGeometryRes(geometry);
   return animation;
@@ -557,6 +559,7 @@ test("a CMF file with no skeleton cleans up the layers and still tells its notif
 
   const empty = new TriGeometryRes();
   empty.ReadCMFFile({ skeletons: [], meshes: [], animations: [] });
+  empty._SetPrepared(true);
   animation.SetSharedGeometryRes(empty);
   assert.equal(animation.IsInitialized(), false);
   assert.deepEqual(told, [ empty ], "told once, with the new geometry");

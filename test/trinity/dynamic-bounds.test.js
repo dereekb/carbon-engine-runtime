@@ -69,11 +69,11 @@ test("CMF bounds use first mesh in skeleton order and rebuild with geometry",()=
     restTransforms:[0,1].map(()=>({position:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1]})),invBindTransforms:[mat4.create(),mat4.create()]}],
     meshes:[{skeleton:0,boneBindings:[{name:"tip",bounds:{min:[2,0,0],max:[2,0,0]}},{name:"root",bounds:{min:[0,0,0],max:[0,0,0]}}]},
       {skeleton:0,boneBindings:[{name:"root",bounds:{min:[900,0,0],max:[900,0,0]}}]}],animations:[]};
-  const geometry=new TriGeometryRes();geometry.ReadCMFFile(data);
+  const geometry=new TriGeometryRes();geometry.ReadCMFFile(data);prepareResourceFixture(geometry);
   const updater=new Tr2GrannyAnimation();updater.SetUseMeshBinding(true);updater.SetSharedGeometryRes(geometry);
   assert.deepEqual(Array.from(bounds(updater).sphere),[1,0,0,1]);
   assert.deepEqual(updater._boneBounds.map(b=>b.boneIndex),[0,1],"cpp:876-899 skeleton order, first mesh only");
-  const replacement=new TriGeometryRes();replacement.ReadCMFFile({...data,meshes:[{skeleton:0,boneBindings:[{name:"root",bounds:{min:[8,0,0],max:[8,0,0]}}]}]});
+  const replacement=new TriGeometryRes();replacement.ReadCMFFile({...data,meshes:[{skeleton:0,boneBindings:[{name:"root",bounds:{min:[8,0,0],max:[8,0,0]}}]}]});prepareResourceFixture(replacement);
   updater.SetSharedGeometryRes(replacement);
   assert.equal(updater._boneBounds.length,0,"cpp:1889 Cleanup invalidates cached binding corners");
   assert.deepEqual(Array.from(bounds(updater).sphere),[4,0,0,4]);

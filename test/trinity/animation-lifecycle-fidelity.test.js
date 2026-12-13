@@ -96,9 +96,9 @@ test("owned Granny paths refresh while borrowed and explicit resources retain ow
     animation.SetSharedGeometryRes(borrowed);
     assert.equal(animation.resPath, "");
     animation.resPath = pathB;
-    assert.ok(animation.grannyRes === borrowed, "borrowed geometry stays bound");
+    assert.ok(animation.GetSharedGeometryRes() === borrowed, "borrowed geometry stays bound");
     animation.SetSharedGeometryRes(null);
-    assert.equal(animation.grannyRes, null);
+    assert.equal(animation.GetSharedGeometryRes(), null);
     assert.equal(animation.resPath, "");
   }
   finally
@@ -139,8 +139,8 @@ test("each update renews the resources a controller samples, every one, decoded 
 {
   const make = () =>
   {
-    const resource = new TriGeometryRes();
-    resource.ReadGrannyFile({ models: [], animations: [], grannyFileFormatRevision: 7 });
+    // Carbon's primary and secondaries are TriGrannyResPtrs (Tr2GrannyAnimation.h:179-180).
+    const resource = new TriGrannyRes();
     prepareResourceFixture(resource);
     resource.asked = 0;
     const keepAlive = resource.KeepAlive.bind(resource);
