@@ -87,7 +87,7 @@ export class Tr2VolumetricsRenderer extends IRoot
 {
   /**
    * Releases the native by-value constant-buffer member.
-   * Carbon: ~Tr2VolumetricsRenderer, implicit: m_fogConstantBuffer (trinity/trinity/Tr2VolumetricsRenderer.h:307).
+   * Carbon: ~Tr2VolumetricsRenderer, implicit: m_fogConstantBuffer (trinity/trinity/Tr2VolumetricsRenderer.h:308).
    * @adapted Explicit Destroy replaces implicit shared_ptr member release; referenced effects and textures retain their existing lifetime policy.
    * @adapted Native batch accumulator and shadow constant buffer (Tr2VolumetricsRenderer.h:310-312) are not acquired by this JS class.
    * @returns {void}

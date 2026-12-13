@@ -17,7 +17,7 @@ export class Tr2StaticResourceBindings
 
   /**
    * Releases the vector's retained sampler values.
-   * Carbon: ~Tr2StaticResourceBindings, implicit (trinity/Shader/Tr2StaticResourceBindings.h:43; 1bcd480b), m_entries.
+   * Carbon: ~Tr2StaticResourceBindings, implicit: m_entries (trinity/trinity/Shader/Tr2StaticResourceBindings.h:42).
    * @adapted Explicitly clears the retained entries in place of C++ vector destruction.
    * @returns {void}
    */
