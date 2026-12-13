@@ -46,7 +46,7 @@ function makeFrustum({ visible = true, pixelSize = 100 } = {})
   })();
 }
 
-test("AddLight applies Carbon's gates, premultiply, and in-place shadow strip", () =>
+test("AddLight applies Carbon's gates, premultiply, and the shadow strip on its copy", () =>
 {
   const manager = new Tr2LightManager();
 
@@ -79,11 +79,12 @@ test("AddLight applies Carbon's gates, premultiply, and in-place shadow strip", 
   record.position.set([ 1, 2, 3 ]);
   manager.AddLight(record);
 
-  // The caller's scratch record is mutated in place, as Carbon's non-const
-  // reference is: the shadow flag is stripped under the shipping pin.
-  assert.equal(record.flags & Tr2LightManager.FLAG_CASTS_SHADOWS, 0);
+  // Carbon strips the shadow flag from the view's copy and leaves the caller's record alone
+  // (Tr2LightManager.cpp:440-458; g_useDynamicLightsShadows ships false).
+  assert.equal(record.flags & Tr2LightManager.FLAG_CASTS_SHADOWS, Tr2LightManager.FLAG_CASTS_SHADOWS);
 
   const stored = manager.GetLightData()[0];
+  assert.equal(stored.flags & Tr2LightManager.FLAG_CASTS_SHADOWS, 0);
   assert.notEqual(stored, record, "the manager copies; producers reuse scratch records");
   assert.deepEqual(Array.from(stored.color), [ 2, 1, 4 ]);
   record.position.set([ 9, 9, 9 ]);
