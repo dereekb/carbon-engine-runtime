@@ -28,11 +28,11 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { releaseDevice } from "./support/dawn.js";
-import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
-import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/core/platforms.js";
-import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
-import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
-import { readEffectAnalysis } from "../../src/resource/formats/carbonEffect/index.js";
+import { CompileEffectFile } from "../../npm/dist/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../npm/dist/resource/shader/compiler/core/platforms.js";
+import { Macro } from "../../npm/dist/resource/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGPU } from "../../npm/dist/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { readEffectAnalysis } from "../../npm/dist/resource/formats/carbonEffect/index.js";
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import {
     W, H, SENTINEL, DIFFUSE_TOLERANCE, LIGHTS, direction, hash, texture, skinMaps, makeRecords, setup, drawLit, litCase,
