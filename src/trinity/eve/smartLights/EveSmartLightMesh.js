@@ -94,7 +94,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * (EveSmartLightMesh_Blue.cpp:25). Ours: the storage is the inherited
    * castShadow member, so the row is an attribute over this accessor pair.
    */
-
   @type.boolean
   get castShadows()
   {
@@ -204,7 +203,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(_updateContext, _params)
   {
   }
@@ -217,7 +215,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
     EveChildMesh.prototype.UpdateSyncronous.call(this, updateContext, params);
@@ -302,7 +299,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext, _params)
   {
   }
@@ -314,7 +310,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous__Distribution(updateContext, params, _distribution)
   {
     return super.UpdateAsyncronous(updateContext, params);
@@ -326,7 +321,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
     return super.UpdateVisibility(updateContext, parentTransform, parentLod);
@@ -338,7 +332,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     return super.GetRenderables(renderables);
@@ -350,7 +343,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @implemented
    * @carbon
    */
-
   GetNumberOfEntities()
   {
     return this._lastEntityCount;
@@ -376,7 +368,6 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *   instead of Carbon's native GetMeshData pointer.
    * @carbon
    */
-
   SetMeshColorParameter(meshColor)
   {
     if (!this.shaderParamColorName || !this.display || vec4.exactEquals(this._lastAreaColor, meshColor))

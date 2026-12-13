@@ -45,7 +45,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   lifeTimeFormula = 0;
 
   /** m_activationOverLifetime (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2CurveScalar")
   activationOverLifetime = null;
 
@@ -58,12 +57,10 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   playTime = 0;
 
   /** m_crossFadeDuration (float) [READWRITE, PERSIST] */
-
   @type.float32
   crossFadeDuration = 1;
 
   /** m_crossFadeIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   crossFadeIntensity = 1;
 
@@ -78,22 +75,18 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   crossFadeCurve = 0;
 
   /** m_perInstanceOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   perInstanceOffset = 0;
 
   /** m_activationStrength (float) [READWRITE, PERSIST] */
-
   @type.float32
   attributeMultiplier = 1;
 
   /** m_startsActive (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   startsActive = true;
 
   /** m_restartPlayTimeWhenInactive (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   restartPlayTimeWhenInactive = true;
 
@@ -108,7 +101,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   active = true;
 
   /** m_delayedActivation (float) [READWRITE, PERSIST] */
-
   @type.float32
   delayedActivation = 0;
 
@@ -147,7 +139,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._isChangingActivation = this.active && !this.startsActive;
@@ -163,7 +154,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "active"))
@@ -185,7 +175,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @implemented
    * @carbon
    */
-
   ResetPlayTime(active)
   {
     if (active !== this.active)
@@ -209,7 +198,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @implemented
    * @carbon
    */
-
   MapActivationValue()
   {
     const scaleValue = this.active ? this._activationValuePreMapped : 1 - this._activationValuePreMapped;
@@ -225,7 +213,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateActivationStrength(parentActivationMultiplier, deltaTime)
   {
     if (this._isChangingActivation)
@@ -286,7 +273,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetActivationStrength(placement)
   {
     let activationMultiplier = 1;
@@ -321,7 +307,6 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @adapted
    * @carbon
    */
-
   ResetChildren(_parentActive)
   {
   }

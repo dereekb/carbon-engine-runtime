@@ -60,7 +60,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
   display = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -90,7 +89,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "display")) this.ReRegister();
@@ -105,7 +103,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, value, list)
   {
     const maskedEvent = Number(event) & BLUELISTEVENT.BELIST_EVENTMASK;
@@ -153,7 +150,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -175,7 +171,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -197,7 +192,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer)
   {
     if (!this.display)
@@ -217,7 +211,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (!this.display)
@@ -239,7 +232,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
     for (const group of this.lightGroups)
@@ -262,7 +254,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous__Distribution(updateContext, params, distribution)
   {
     const statics = EveSmartLightColorShareGroup;
@@ -297,7 +288,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     EveSmartLightBaseGroup.prototype.SetControllerVariable.call(this, name, value);
@@ -316,7 +306,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     if (colorSet)
@@ -335,7 +324,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const group of this.lightGroups)
@@ -350,7 +338,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   RenderDebugInfo(renderer, placements, size)
   {
     if (!this.display)
@@ -369,7 +356,6 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
     for (const group of this.lightGroups)

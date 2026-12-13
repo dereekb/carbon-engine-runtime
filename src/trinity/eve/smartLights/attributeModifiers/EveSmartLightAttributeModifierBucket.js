@@ -38,7 +38,6 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
   attributeModifiers = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "bucket";
 
@@ -64,7 +63,6 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    * @implemented
    * @carbon
    */
-
   SetActive(isActive)
   {
     this._isChangingActivation = isActive !== this.active;
@@ -83,7 +81,6 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    * @implemented
    * @carbon
    */
-
   ResetPlayTime(active)
   {
     this.ResetChildren(active);
@@ -95,7 +92,6 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     for (const attributeModifier of this.attributeModifiers)
@@ -111,7 +107,6 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params, activationMultiplier)
   {
     this.UpdateActivationStrength(activationMultiplier, updateContext.GetDeltaT());
@@ -130,7 +125,6 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    * @implemented
    * @carbon
    */
-
   ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, modifierStrength)
   {
     const activationStrength = this.GetActivationStrength(placement) * modifierStrength;
@@ -149,7 +143,6 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    * @implemented
    * @carbon
    */
-
   ResetChildren(parentActive = true)
   {
     for (const attributeModifier of this.attributeModifiers)

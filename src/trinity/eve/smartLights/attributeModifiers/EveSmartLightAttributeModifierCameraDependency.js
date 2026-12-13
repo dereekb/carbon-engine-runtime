@@ -42,87 +42,70 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
 {
 
   /** m_minimumDistance (float) [READWRITE, PERSIST] */
-
   @type.float32
   minimumDistance = 1000;
 
   /** m_maximumDistance (float) [READWRITE, PERSIST] */
-
   @type.float32
   maximumDistance = 10000;
 
   /** m_lookAtVisionCone (float) [READWRITE, PERSIST] */
-
   @type.float32
   lookAtVisionCone = 30;
 
   /** m_useCameraDistance (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useCameraDistance = false;
 
   /** m_inverselookAtFormula (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   inverselookAtFormula = false;
 
   /** m_useCameraLookAt (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useCameraLookAt = false;
 
   /** m_inverseDistanceFormula (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   inverseDistanceFormula = false;
 
   /** m_useCameraPlacement (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useCameraPlacement = false;
 
   /** m_inversePlacementFormula (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   inversePlacementFormula = false;
 
   /** m_angleOverwrite (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   angleOverwrite = vec3.create();
 
   /** m_positionOverwrite (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   positionOverwrite = vec3.create();
 
   /** m_lookAtIntencity (float) [READWRITE, PERSIST] */
-
   @type.float32
   lookAtIntensity = 1;
 
   /** m_placementIntencity (float) [READWRITE, PERSIST] */
-
   @type.float32
   placementIntensity = 1;
 
   /** m_overwriteDirection (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   overwriteObjectDirection = false;
 
   /** m_overwritePosition (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   overwritePosition = false;
 
   /** m_maximumActivation (float) [READWRITE, PERSIST] */
-
   @type.float32
   maximumActivation = 1;
 
   /** m_minimumActivation (float) [READWRITE, PERSIST] */
-
   @type.float32
   minimumActivation = 0;
 
@@ -134,7 +117,6 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params, activationMultiplier)
   {
     this.UpdateActivationStrength(activationMultiplier, updateContext.GetDeltaT());
@@ -147,7 +129,6 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, modifierStrength)
   {
     const activationValue = this._GetActivationValue(entityPosition, entityDirection);
@@ -170,7 +151,6 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   _GetActivationValue(objectPosition, entityDirection)
   {
     const camPos = Tr2Renderer.GetViewPosition();
@@ -196,7 +176,6 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    *
    * @carbon
    */
-
   _GetDistanceAmplitude(vec2obj)
   {
     if (!this.useCameraDistance)
@@ -219,7 +198,6 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   _GetLookAtAmplitude(vec2obj)
   {
     if (!this.useCameraLookAt)
@@ -249,7 +227,6 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    *
    * @carbon
    */
-
   _GetPlacementAmplitude(vec2obj, entityDirection)
   {
     if (!this.useCameraPlacement)

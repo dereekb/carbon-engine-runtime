@@ -37,7 +37,6 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
 {
 
   /** m_variableName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   variableName = "";
 
@@ -54,7 +53,6 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
   invertReceivedValue = false;
 
   /** m_defaultValue (float) [READWRITE, PERSIST] */
-
   @type.float32
   defaultValue = 0;
 
@@ -65,7 +63,6 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.value = this.defaultValue;
@@ -82,7 +79,6 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "value") || IsMatch(propertyName, "invertReceivedValue")) this._ApplyValue();
@@ -98,7 +94,6 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     if (this.variableName === name)

@@ -118,7 +118,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   }
 
   /** m_lightGroupData.radius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:27). */
-
   @type.float32
   get radius()
   {
@@ -132,7 +131,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   }
 
   /** m_lightGroupData.innerRadius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:28). */
-
   @type.float32
   get innerRadius()
   {
@@ -146,7 +144,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   }
 
   /** m_lightGroupData.brightness (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:30). */
-
   @type.float32
   get brightness()
   {
@@ -164,12 +161,10 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   lightProfile = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
@@ -188,12 +183,10 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   lightProfilePath = "";
 
   /** m_staticOffsetTranslation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   staticOffsetTranslation = vec3.create();
 
   /** m_staticOffsetRotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   staticOffsetRotation = quat.create();
 
@@ -231,7 +224,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._ResolveLightProfile();
@@ -262,7 +254,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "lightProfilePath")) this._ResolveLightProfile();
@@ -276,7 +267,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
     this._activationStrength = params?.activationStrength ?? 1;
@@ -298,7 +288,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    *   Lights/ITr2LightOwner.h:18).
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -325,7 +314,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    *   renderer backend; Trinity submits the typed CPU record per placement.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this.display || !this._distribution)
@@ -441,7 +429,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    * @param {number} size Number of placements to draw.
    * @carbon
    */
-
   RenderDebugInfo(renderer, placements, size)
   {
     if (!renderer.HasOption(this, "smartLightSets") || !this.display)

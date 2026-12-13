@@ -25,17 +25,14 @@ export class EveSmartLightAttributeModifierNoise extends EveSmartLightBaseAttrib
 {
 
   /** m_noiseAmplitude (float) [READWRITE, PERSIST] */
-
   @type.float32
   noiseAmplitude = 0;
 
   /** m_noiseFrequency (float) [READWRITE, PERSIST] */
-
   @type.float32
   noiseFrequency = 1;
 
   /** m_noiseOctaves (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   noiseOctaves = 1;
 
@@ -77,7 +74,6 @@ export class EveSmartLightAttributeModifierNoise extends EveSmartLightBaseAttrib
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params, activationMultiplier)
   {
     this.UpdateActivationStrength(activationMultiplier, updateContext.GetDeltaT());
@@ -92,7 +88,6 @@ export class EveSmartLightAttributeModifierNoise extends EveSmartLightBaseAttrib
    * @implemented
    * @carbon
    */
-
   ProcessAttributeModifier(attribute, placement, _entityPosition, _entityDirection, modifierStrength)
   {
     const activationStrength = this.GetActivationStrength(placement) * modifierStrength;

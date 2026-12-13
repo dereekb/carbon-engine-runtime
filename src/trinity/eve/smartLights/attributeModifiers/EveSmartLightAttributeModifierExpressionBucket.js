@@ -41,7 +41,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * write it directly, bypassing the setter; Initialize compiles it.
    * Carbon: EveSmartLightAttributeModifierExpressionBucket::m_expression (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierExpressionBucket.h:41); MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierExpressionBucket_Blue.cpp:20).
    */
-
   @type.expression
   _expression = "";
 
@@ -69,12 +68,10 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
   }
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "bucket";
 
   /** m_inputs (PITriScalarFunctionVector) [READ, PERSIST] */
-
   @type.list("ITriScalarFunction")
   expressionInputs = new BlueList();
 
@@ -117,7 +114,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *   the Tr2CurveScalarExpression consumer pattern.
    * @carbon
    */
-
   Initialize()
   {
     super.Initialize();
@@ -137,7 +133,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @returns {number}
    * @carbon
    */
-
   GetInputValue(index)
   {
     return this.GetInputValue__Time(index, this._arguments.time);
@@ -152,7 +147,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @returns {number}
    * @carbon
    */
-
   GetInputValue__Time(index, time)
   {
     const i = index | 0;
@@ -170,7 +164,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   GetRandomConstant()
   {
     return this._randomConstant;
@@ -182,7 +175,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   GetExpression()
   {
     return this._expression;
@@ -200,7 +192,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *   and its temp arena (cpp:162) has no counterpart.
    * @carbon
    */
-
   SetExpression(expression)
   {
     const text = String(expression ?? "");
@@ -226,7 +217,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   ResetRandomConstant()
   {
     this._randomConstant = carbonRandom.triFloatRandom01();
@@ -240,7 +230,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *   instead of Tr2ExpressionTermInfo instances.
    * @carbon
    */
-
   GetExpressionTermInfo()
   {
     return [
@@ -269,7 +258,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *   instead of Carbon's BlueStdResult out-parameter pair.
    * @carbon
    */
-
   EvaluateExpression(expression)
   {
     const program = CjsControllerExpressionProgram.Compile(String(expression ?? ""), { emptyValue: 0 });
@@ -288,7 +276,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     for (const modifier of this.attributeModifiers)
@@ -307,7 +294,6 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params, activationMultiplier)
   {
     this.finalAttributeMultiplier = activationMultiplier * this.attributeMultiplier * this.activationValue;

@@ -32,7 +32,6 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -44,22 +43,18 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
   factionColor = -1;
 
   /** m_blendValue (float) [READWRITE, PERSIST] */
-
   @type.float32
   blendValue = 1;
 
   /** m_useFactionColor (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useFactionColor = false;
 
   /** m_blendColor (Color) [READWRITE, PERSIST] */
-
   @type.color
   blendColor = color.createLinear();
 
   /** m_brightnessMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   brightnessMultiplier = 1;
 
@@ -74,7 +69,6 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
   activationDelay = 0;
 
   /** m_saturationMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   saturationMultiplier = 1;
 
@@ -110,7 +104,6 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     if (colorSet)
@@ -139,7 +132,6 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    * @implemented
    * @carbon
    */
-
   GetGroupColor()
   {
     return resolveFactionColor(
@@ -157,7 +149,6 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, _params, activationMultiplier)
   {
     this.UpdateActivationStrength(activationMultiplier, updateContext.GetDeltaT());
@@ -172,7 +163,6 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    * @implemented
    * @carbon
    */
-
   ProcessAttributeModifier(attribute, placement, _entityPosition, _entityDirection, modifierStrength)
   {
     const activationStrength = this.GetActivationStrength(placement) * modifierStrength;

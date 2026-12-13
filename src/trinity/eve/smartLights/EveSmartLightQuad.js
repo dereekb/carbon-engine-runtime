@@ -69,32 +69,26 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
   useStaticScale = false;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
   /** m_brightness (float) [READWRITE, PERSIST] */
-
   @type.float32
   brightness = 1;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_staticQuadScale (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   staticQuadScale = vec3.fromValues(1, 1, 1);
 
   /** m_staticOffsetTranslation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   staticOffsetTranslation = vec3.create();
 
@@ -151,7 +145,6 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "softQuad")) this._ApplyEffectPath();
@@ -191,7 +184,6 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     quadRenderer.RegisterEffect(
@@ -216,7 +208,6 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous__Distribution(updateContext, params, _distribution)
   {
     this._activationStrength = params.activationStrength;
@@ -252,7 +243,6 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous__Distribution(_updateContext, params, _distribution)
   {
     // Carbon cpp:100-114 copies the supplied matrix, then lets the parent fill it.
@@ -279,7 +269,6 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    *   through the supplied quad renderer.
    * @carbon
    */
-
   AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer)
   {
     if (!this.display || !this.effect)

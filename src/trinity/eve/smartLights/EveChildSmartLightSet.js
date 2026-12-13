@@ -78,22 +78,18 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
   indexInRegistry = -1;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_distribution (IEveDistributionMethodPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("IEveDistributionMethod")
   distribution = null;
 
   /** m_lightGroups (PIEveSmartLightGroupVector) [READ, PERSIST] */
-
   @type.list("IEveSmartLightGroup")
   lightGroups = new BlueList();
 
@@ -142,7 +138,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext, params)
   {
     this.UpdateTransform(params.localToWorldTransform);
@@ -164,7 +159,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     if (this.distribution)
@@ -184,7 +178,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
     if (this.distribution && this.display)
@@ -203,7 +196,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "display") || IsMatch(propertyName, "distribution")) this.ReRegister();
@@ -220,7 +212,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, value, list)
   {
     const maskedEvent = Number(event) & BLUELISTEVENT.BELIST_EVENTMASK;
@@ -269,7 +260,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -292,7 +282,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -314,7 +303,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetRenderables(renderables)
   {
     if (this.distribution && this.display)
@@ -335,7 +323,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @returns {mat4} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this.worldTransform);
@@ -347,7 +334,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     if (this.distribution)
@@ -367,7 +353,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (this.display && this.distribution)
@@ -387,7 +372,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @adapted The caller supplies a JavaScript Set for native debug-option strings.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("smartLightSets");
@@ -400,7 +384,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (this.display && this.distribution)
@@ -420,7 +403,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     for (const group of this.lightGroups)
@@ -436,7 +418,6 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     if (!this._inheritProperties)

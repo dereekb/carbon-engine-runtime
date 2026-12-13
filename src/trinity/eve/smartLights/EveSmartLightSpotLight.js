@@ -40,7 +40,6 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
   // record.
 
   /** m_lightGroupData.innerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:33). */
-
   @type.float32
   get innerAngle()
   {
@@ -54,7 +53,6 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
   }
 
   /** m_lightGroupData.outerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:34). */
-
   @type.float32
   get outerAngle()
   {
@@ -91,7 +89,6 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
    * @param {number} size Number of placements to draw.
    * @carbon
    */
-
   RenderDebugInfo(renderer, placements, size)
   {
     if (!renderer.HasOption(this, "smartLightSets") || !this.display)

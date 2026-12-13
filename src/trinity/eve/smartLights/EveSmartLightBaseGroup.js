@@ -63,17 +63,14 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
   factionColor = -1;
 
   /** m_useFactionColor (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useFactionColor = false;
 
   /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] */
-
   @type.list("IEveSmartLightGroupAttributeModifier")
   attributeModifiers = new BlueList();
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   customColor = color.createLinear();
 
@@ -115,7 +112,6 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * @implemented
    * @carbon
    */
-
   GetGroupColor()
   {
     return resolveGroupColor(
@@ -134,7 +130,6 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     if (colorSet)
@@ -154,7 +149,6 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * @implemented
    * @carbon
    */
-
   SetColor(color)
   {
     vec4.copy(this.customColor, color);
@@ -166,7 +160,6 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     for (const attributeModifier of this.attributeModifiers)
@@ -182,7 +175,6 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key, _key2, value, list)
   {
     if (
