@@ -52,42 +52,54 @@ import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemet
 })
 export class EveDistanceField extends IListNotify
 {
+  /** m_dimensions (Vector3) [READ] */
   @type.vec3
   dimensions = vec3.create();
 
   @type.vec3
   midpoint = vec3.create();
 
+  /** m_distanceThreshold (float) [READWRITE] */
   @type.float32
   distanceThreshold = 3;
 
+  /** m_maxXZRatio (float) [READWRITE] */
   @type.float32
   maxXZRatio = 1.5;
 
+  /** m_minYRatio (float) [READWRITE] */
   @type.float32
   minYRatio = 0.2;
 
+  /** m_timeAdjustmentSecondsIn (float) [READWRITE] */
   @type.float32
   timeAdjustmentSecondsIn = 0.25;
 
+  /** m_timeAdjustmentSecondsOut (float) [READWRITE] */
   @type.float32
   timeAdjustmentSecondsOut = 2;
 
+  /** m_objects (PITriVectorFunctionVector) [READ, NOTIFY] */
   @type.list("ITriVectorFunction")
   objects = new BlueList();
 
+  /** m_cameraView (TriViewPtr) [READWRITE] */
   @type.object.ref("TriView")
   cameraView = null;
 
+  /** m_curveSet (TriCurveSetPtr) [READWRITE] */
   @type.object.ref("TriCurveSet")
   curveSet = null;
 
+  /** m_distance (float) [READWRITE] */
   @type.float32
   distance = -1;
 
+  /** m_minDistance (float) [READWRITE, NOTIFY] */
   @type.float32
   minDistance = 0;
 
+  /** m_maxDistance (float) [READWRITE, NOTIFY] */
   @type.float32
   maxDistance = 75000;
 

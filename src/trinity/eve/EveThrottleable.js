@@ -25,15 +25,19 @@ import { blue, CcpTime } from "#blue";
 
 export class EveThrottleable extends IRoot
 {
+  /** m_currentUpdateFrequency (float) [READ] */
   @type.float32
   currentUpdateFrequency = 10;
 
+  /** m_updateThrottle (bool) [READWRITE, PERSIST] */
   @type.boolean
   updateThrottle = true;
 
+  /** m_maxUpdateFrequency (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   maxUpdateFrequency = 20;
 
+  /** m_minUpdateFrequency (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   minUpdateFrequency = 2;
 

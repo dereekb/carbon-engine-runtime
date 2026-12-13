@@ -35,27 +35,35 @@ export class EveCustomMask extends IRoot
 {
   static CUSTOM_MASK_COUNT = 2;
 
+  /** m_clampU (bool) [READWRITE, PERSIST] */
   @type.boolean
   clampU = false;
 
+  /** m_clampV (bool) [READWRITE, PERSIST] */
   @type.boolean
   clampV = false;
 
+  /** m_position (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   position = vec3.create();
 
+  /** m_scaling (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
   rotation = quat.create();
 
+  /** m_materialIndex (uint8_t) [READWRITE, PERSIST] */
   @type.uint8
   materialIndex = 0;
 
+  /** m_isMirrored (bool) [READWRITE, PERSIST] */
   @type.boolean
   isMirrored = false;
 
+  /** m_targetMaterials (Vector4) [READWRITE, PERSIST] */
   @type.vec4
   targetMaterials = vec4.fromValues(1, 1, 1, 1);
 

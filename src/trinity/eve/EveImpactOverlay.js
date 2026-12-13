@@ -71,12 +71,15 @@ const IMPACT_ARMOR_PARTICLE_LOD_FACTOR = 400;
 })
 export class EveImpactOverlay extends IInitialize
 {
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
+  /** m_damageOverlay (EveDamageOverlayPtr) [READ] */
   @type.object.ref("EveDamageOverlay")
   damageOverlay = new EveDamageOverlay();
 
@@ -279,33 +282,43 @@ export class EveImpactOverlay extends IInitialize
     this.SetHullDamageFactor(value);
   }
 
+  /** m_shieldImpactColorFade (float) [READWRITE] */
   @type.float32
   shieldImpactColorFade = 0;
 
+  /** m_shieldImpactParentSize (float) [READ] */
   @type.float32
   shieldImpactParentSize = 0;
 
+  /** m_shieldIsEllipsoid (bool) [READWRITE] */
   @type.boolean
   shieldIsEllipsoid = true;
 
+  /** m_mesh (Tr2MeshBasePtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2MeshBase")
   mesh = null;
 
+  /** m_maxShieldImpacts (uint32_t) [READ] */
   @type.uint32
   maxShieldImpacts = 8;
 
+  /** m_overallShieldImpact (float) [READWRITE] */
   @type.float32
   overallShieldImpact = -1;
 
+  /** m_shieldHardening (Tr2ScalarFaderPtr) [READWRITE] */
   @type.object.ref("Tr2ScalarFader")
   shieldHardening = new Tr2ScalarFader();
 
+  /** m_shieldBoosting (Tr2ScalarFaderPtr) [READWRITE] */
   @type.object.ref("Tr2ScalarFader")
   shieldBoosting = new Tr2ScalarFader();
 
+  /** m_armorImpactEmitter (Tr2GpuUniqueEmitterPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2GpuUniqueEmitter")
   armorImpactEmitter = null;
 
+  /** m_hullImpactEmitter (Tr2GpuUniqueEmitterPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2GpuUniqueEmitter")
   hullImpactEmitter = null;
 

@@ -52,6 +52,7 @@ export class AudioGameObject extends IWorldPosition
   _worldTransform = mat4.create();
 
 
+  /** m_audioEmitter (ITr2AudEmitterPtr) [READWRITE, PERSIST] */
   @type.object.ref("ITr2AudEmitter")
   audioEmitter = null;
 
@@ -64,25 +65,31 @@ export class AudioGameObject extends IWorldPosition
   rotationCurve = null;
 
 
+  /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList();
 
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
   rotation = quat.create();
 
 
+  /** m_translation (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   translation = vec3.create();
 
 
+  /** m_mute (bool) [READWRITE, NOTIFY] */
   @type.boolean
   mute = false;
 
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
