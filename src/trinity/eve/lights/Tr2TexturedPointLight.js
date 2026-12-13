@@ -67,9 +67,15 @@ export class Tr2TexturedPointLight extends Tr2PointLight
     this._lightData.texturePath = value;
   }
 
+  /**
+   * m_isDynamic (bool): the light updates itself each frame before it is added (Tr2Light.cpp:129-132); a textured
+   * point light sets it (Tr2TexturedPointLight.cpp:12).
+   * @carbon
+   */
   @type.boolean
   isDynamic = true;
 
+  /** m_type (LIGHT_TYPE): the light's kind, fixed by its class (Tr2Light.h:101). @carbon */
   @type.int32
   @type.enum("trinity.Tr2Light.LIGHT_TYPE")
   type = Tr2Light.POINT_LIGHT;

@@ -34,6 +34,7 @@ import { LightFeatures } from "./LightFeatures.js";
 })
 export class Tr2Light extends IInitialize
 {
+  /** Carbon's `LIGHT_TYPE` (Tr2Light.h:69-76), the values of `type`. */
   static LightType = {
     UNDEFINED_LIGHT: 0,
     POINT_LIGHT: 1,
@@ -41,9 +42,13 @@ export class Tr2Light extends IInitialize
     COUNT: 3
   };
 
+  /** Carbon's `Tr2Light::UNDEFINED_LIGHT` (Tr2Light.h:71). */
   static UNDEFINED_LIGHT = 0;
+  /** Carbon's `Tr2Light::POINT_LIGHT` (Tr2Light.h:72). */
   static POINT_LIGHT = 1;
+  /** Carbon's `Tr2Light::SPOT_LIGHT` (Tr2Light.h:73). */
   static SPOT_LIGHT = 2;
+  /** Carbon's `Tr2Light::COUNT` (Tr2Light.h:75). */
   static COUNT = 3;
 
   /** @carbon */
@@ -376,8 +381,10 @@ export class Tr2Light extends IInitialize
   /** @carbon */
   static LIGHT_TYPE = Tr2Light.LightType;
 
+  /** Carbon's `PerLightShadowSettingChooser` (Tr2Light.h:116), registered as `trinity.PerLightShadowSetting`. */
   static PerLightShadowSetting = PerLightShadowSetting;
 
+  /** Carbon's `Tr2LightFlagChooser`, the BlueEnum `Tr2LightFlags` (Tr2Light_Blue.cpp:34-39). */
   static Tr2LightFlags = Tr2LightFlags;
 
   /**

@@ -56,13 +56,15 @@ const DEBUG_SELECTED_OFFSET = color.fromValues(0, 0, 0, 0.2);
 })
 export class Tr2PointLight extends Tr2Light
 {
+  /** m_name (std::string) [READWRITE, PERSIST]: a name for artists (Tr2Light.h:103). */
   @type.string
   name = "";
 
-
+  /** m_lightProfilePath (std::wstring) [READWRITE, PERSIST, NOTIFY]: the IES profile's path (Tr2Light.h:111). */
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 
+  /** m_lightProfile (Tr2LightProfileResPtr) [READ]: the IES profile, loaded from its path (Tr2Light.h:110). */
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
@@ -293,6 +295,7 @@ export class Tr2PointLight extends Tr2Light
     this._lightData.isVolumetric = value;
   }
 
+  /** m_type (LIGHT_TYPE): the light's kind, fixed by its class (Tr2Light.h:101). @carbon */
   @type.int32
   @type.enum("trinity.Tr2Light.LIGHT_TYPE")
   type = Tr2Light.POINT_LIGHT;

@@ -355,8 +355,7 @@ export class Tr2FactionLight extends Tr2Light
   @type.boolean
   isSpotlight = false;
 
-
-
+  /** m_type (LIGHT_TYPE): the light's kind, fixed by its class (Tr2Light.h:101). @carbon */
   type = Tr2Light.POINT_LIGHT;
 
   /**
