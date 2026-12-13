@@ -85,6 +85,7 @@ export class BluePaths extends IBluePaths
   /** Paths known to exist locally; Carbon never removes one (cpp:152-166). */
   _existingFiles = new Set();
 
+  /** m_cacheFileExistance (bool) [READWRITE] */
   _cacheFileExistance = true;
 
   /**
