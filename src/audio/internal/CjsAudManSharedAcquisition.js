@@ -26,15 +26,6 @@ export class CjsAudManSharedAcquisition
     /** Starts one acquisition and installs its retention/eviction policy. */
     constructor({ start, evict, retain = true } = {})
     {
-        if (typeof start !== "function")
-        {
-            throw new TypeError("Shared audio acquisition requires a start function");
-        }
-        if (typeof evict !== "function")
-        {
-            throw new TypeError("Shared audio acquisition requires an eviction function");
-        }
-
         this._evict = evict;
         let operation;
 
@@ -140,7 +131,7 @@ export class CjsAudManSharedAcquisition
     /** Removes this entry from its owning cache when it is still current. */
     Evict()
     {
-        this._evict?.();
+        this._evict();
     }
 
     /** Releases one lease and cancels shared work after the final orphan. */
