@@ -10,17 +10,14 @@
     "ComputeWwiseHashForSoundBank",
     "GetSoundBankName",
     "GlobalCallbackEndRender",
-    "Init",
     "InitCommunication",
     "InitLowLevel",
     "InitMusic",
-    "InitSound",
     "LoadBankCallback",
     "MethodName",
     "RegisterForTicks",
     "ResourceMonitorCallback",
     "StopTrackingSoundBank",
-    "Terminate",
     "UnloadBankCallback"
   ],
   "AudStaticDataRepository": [
@@ -82,15 +79,6 @@
     "GetCurveSetDuration",
     "PlayCurveSet",
     "StopCurveSet"
-  ],
-  "EveChildPlug": [
-    "AddExternalParameter",
-    "GetExternalParameters",
-    "SetInheritProperties"
-  ],
-  "EveChildSocket": [
-    "AddParameterForExternal",
-    "SetInheritProperties"
   ],
   "EveDistanceField": [
     "SetMaxDistance"
@@ -225,9 +213,6 @@
     "SetDisplaySourceObject",
     "UpdateViewDependentData"
   ],
-  "EveSwarm": [
-    "SetBehavior"
-  ],
   "EveSwarmRenderable": [
     "GetPerObjectDataSize",
     "UpdatePerObjectBuffer"
@@ -339,11 +324,8 @@
     "GetGrannyModel",
     "GetMeshBoneCount",
     "GetMeshBoneMatrixList",
-    "GetParameterObjectByName",
     "InitializeBoundingInfo",
-    "InitializeParametersFromGState",
     "IsAnimationEnabled",
-    "IsInitialized",
     "LoadGrannyRes",
     "RebuildCachedData",
     "ReleaseCachedData",
@@ -371,7 +353,6 @@
     "Describe"
   ],
   "Tr2GrannyAnimation": [
-    "AddNotifyTarget",
     "CalculateSkinnedBoundingBoxFromTransform",
     "CalculateSkinnedBoundingSphere",
     "FindCMFAnimationByName",
@@ -385,7 +366,6 @@
     "GetSkeleton",
     "GetWorldTransforms",
     "IsAnimationEnabled",
-    "RemoveNotifyTarget",
     "RenderBones",
     "RenderDynamicBounds",
     "SetAnimationEnabled",
@@ -423,8 +403,7 @@
   ],
   "Tr2LightManager": [
     "GetRaytracingPipelineManager",
-    "GetRaytracingShaderTableDesc",
-    "GetShadowMapAtlas"
+    "GetRaytracingShaderTableDesc"
   ],
   "Tr2MainWindow": [
     "AdjustWindow",
@@ -451,7 +430,6 @@
     "OnMouseMove_MacOS",
     "OnMouseWheel_MacOS",
     "OnSetMarkedTextIME_MacOS",
-    "OnTick",
     "OnUpdateCursor_MacOS",
     "OnWindowChangedKey_MacOS",
     "OnWindowDidChangeBackingProperties_MacOS",
@@ -614,9 +592,6 @@
   "Tr2RuntimeInstanceData": [
     "CreateDeclaration"
   ],
-  "Tr2RuntimeTextureParameter": [
-    "AddUsedTexture"
-  ],
   "Tr2SSAO": [
     "ApplyConstBuffer",
     "PerformPass"
@@ -663,7 +638,6 @@
     "AllocateSkinningMatrices",
     "ClearBoneInfo",
     "FreeSkinningMatrices",
-    "GetSkinningMatrixFrameDelay",
     "ResetSkinningMatrices",
     "SetPosition",
     "SetRotation",
@@ -782,16 +756,12 @@
     "CreateLodFromGrannyMesh",
     "CreateMeshesFromCMFFile",
     "CreateMeshesFromGrannyFile",
-    "ExtractAudioGeometry",
     "GetAreaCount",
     "GetAreaData",
     "GetAreaIntersectionPointNormalBoneColorFromScript",
-    "GetAudioGeometry",
-    "GetDescription",
     "GetGpuBuffer",
     "GetIntersectionPointNormalBoneColorFromScript",
     "GetIntersectionPointsLegacy",
-    "OnPrepareResources",
     "ProcessMeshTriangles",
     "RebuildCachedData",
     "RecalculateBoundingBox",
@@ -808,13 +778,9 @@
   ],
   "TriRect": [
     "CopyRect",
-    "Destroy",
-    "GetAttr",
     "GetRect",
     "PySetRect",
     "Rect",
-    "Repr",
-    "SetAttr",
     "SetDimentions"
   ],
   "TriRenderBatchAccumulator": [
@@ -889,10 +855,6 @@
   "TriStepRenderSceneDebug": [
     "py__init__"
   ],
-  "TriStepRenderTexture": [
-    "BlankOut",
-    "SetTexture"
-  ],
   "TriStepResolve": [
     "py__init__"
   ],
@@ -922,7 +884,6 @@
     "SetUpdateable"
   ],
   "TriTextureParameter": [
-    "AddUsedTexture",
     "CacheTexture"
   ],
   "TriTextureRes": [
@@ -930,10 +891,8 @@
     "DoCleanupAsyncSave",
     "DoExecuteAsyncSave",
     "DoPrepareAsyncSave",
-    "GetDescription",
     "GetOriginalResolution",
     "GetType",
-    "OnPrepareResources",
     "OpenShared",
     "ProcessLodRequest",
     "ResourcePrepFinished",
@@ -941,8 +900,7 @@
     "UpdateLodRequest"
   ],
   "TriValueBinding": [
-    "DetermineCopyFunc",
-    "FindEntry"
+    "DetermineCopyFunc"
   ],
   "TriVariable": [
     "CCP_ASSERT",
