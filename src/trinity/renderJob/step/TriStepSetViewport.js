@@ -24,6 +24,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 })
 export class TriStepSetViewport extends TriRenderStep
 {
+  /** m_viewport (TriViewportPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriViewport")
   viewport = null;
 

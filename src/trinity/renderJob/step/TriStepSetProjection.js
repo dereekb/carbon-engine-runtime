@@ -21,6 +21,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 })
 export class TriStepSetProjection extends TriRenderStep
 {
+  /** m_projection (TriProjectionPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriProjection")
   projection = null;
 

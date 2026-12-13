@@ -23,6 +23,7 @@ import { TriRenderJob } from "../TriRenderJob.js";
 })
 export class TriStepPopRenderTarget extends TriRenderStep
 {
+  /** m_slot (uint32_t) [READWRITE] */
   @type.uint32
   slot = 0;
 

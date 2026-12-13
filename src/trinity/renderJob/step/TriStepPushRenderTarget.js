@@ -24,9 +24,11 @@ import { TriRenderJob } from "../TriRenderJob.js";
 })
 export class TriStepPushRenderTarget extends TriRenderStep
 {
+  /** m_slot (uint32_t) [READWRITE] */
   @type.uint32
   slot = 0;
 
+  /** m_renderTarget (Tr2RenderTargetPtr) [READWRITE] */
   @type.object.ref("Tr2RenderTarget")
   renderTarget = null;
 

@@ -31,26 +31,32 @@ import { TriRenderStep } from "./TriRenderStep.js";
 export class TriStepClear extends TriRenderStep
 {
 
+  /** m_color (Color) [READWRITE, PERSIST] */
   @type.color
   color = vec4.fromValues(0, 0, 0, 1);
 
 
+  /** m_depth (float) [READWRITE, PERSIST] */
   @type.float32
   depth = 1;
 
 
+  /** m_stencil (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   stencil = 0;
 
 
+  /** m_isColorCleared (bool) [READWRITE, PERSIST] */
   @type.boolean
   isColorCleared = true;
 
 
+  /** m_isDepthCleared (bool) [READWRITE, PERSIST] */
   @type.boolean
   isDepthCleared = true;
 
 
+  /** m_isStencilCleared (bool) [READWRITE, PERSIST] */
   @type.boolean
   isStencilCleared = false;
 

@@ -23,6 +23,7 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 
 export class TriStepRunJob extends TriRenderStep
 {
+  /** m_job (TriRenderJobPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriRenderJob")
   job = null;
 

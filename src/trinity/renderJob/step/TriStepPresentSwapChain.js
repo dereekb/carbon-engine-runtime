@@ -26,6 +26,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 })
 export class TriStepPresentSwapChain extends TriRenderStep
 {
+  /** m_swapChain (Tr2SwapChainPtr) [READWRITE] */
   @type.object.ref("Tr2SwapChain")
   swapChain = null;
 

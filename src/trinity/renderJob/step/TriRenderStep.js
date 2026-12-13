@@ -36,10 +36,12 @@ export class TriRenderStep extends IRoot
   static RS_IN_PROGRESS = 2;
   static RS_TERMINATE = 3;
 
+  /** m_enabled (bool) [READWRITE] */
   @type.boolean
   enabled = true;
 
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 

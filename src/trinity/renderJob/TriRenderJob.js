@@ -88,14 +88,17 @@ export class TriRenderJob extends IRoot
   status = TriRenderJob.Status.RJ_INIT;
 
 
+  /** m_stackGuard (bool) [READWRITE, PERSIST] */
   @type.boolean
   stackGuard = true;
 
 
+  /** m_enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   enabled = true;
 
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 

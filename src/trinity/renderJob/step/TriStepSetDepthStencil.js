@@ -26,6 +26,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 })
 export class TriStepSetDepthStencil extends TriRenderStep
 {
+  /** m_depthStencil (Tr2DepthStencilPtr) [READWRITE] */
   @type.object.ref("Tr2DepthStencil")
   depthStencil = null;
 

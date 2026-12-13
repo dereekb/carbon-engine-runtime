@@ -32,12 +32,15 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 })
 export class TriStepResolve extends TriRenderStep
 {
+  /** m_generateMipmap (bool) [READWRITE] */
   @type.boolean
   generateMipmap = false;
 
+  /** m_source (Tr2RenderTargetPtr) [READWRITE] */
   @type.object.ref("Tr2RenderTarget")
   source = null;
 
+  /** m_destination (Tr2RenderTargetPtr) [READWRITE] */
   @type.object.ref("Tr2RenderTarget")
   destination = null;
 

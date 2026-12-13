@@ -39,15 +39,18 @@ export class TriStepCopyRenderTarget extends TriRenderStep
   @type.object.ref("Tr2RenderTarget")
   Destination = null;
 
+  /** m_destinationTexture (TriTextureResPtr) [READWRITE] */
   @type.object.ref("TriTextureRes")
   destinationTexture = null;
 
   @type.object.ref("Tr2RenderTarget")
   Source = null;
 
+  /** m_sourceViewport (TriViewportPtr) [READWRITE] */
   @type.object.ref("TriViewport")
   sourceViewport = null;
 
+  /** m_destinationViewport (TriViewportPtr) [READWRITE] */
   @type.object.ref("TriViewport")
   destinationViewport = null;
 

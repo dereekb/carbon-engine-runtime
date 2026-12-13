@@ -27,9 +27,11 @@ import { mat4 } from "#math/mat4";
 })
 export class TriStepSetView extends TriRenderStep
 {
+  /** m_view (TriViewPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriView")
   view = null;
 
+  /** m_camera (EveCameraPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveCamera")
   camera = null;
 

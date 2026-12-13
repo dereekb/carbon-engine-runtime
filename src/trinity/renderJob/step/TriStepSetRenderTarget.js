@@ -24,6 +24,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 export class TriStepSetRenderTarget extends TriRenderStep
 {
 
+  /** m_renderTarget (Tr2RenderTargetPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2RenderTarget")
   renderTarget = null;
 

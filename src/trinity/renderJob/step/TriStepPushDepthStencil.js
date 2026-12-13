@@ -27,9 +27,11 @@ import { TriRenderJob } from "../TriRenderJob.js";
 })
 export class TriStepPushDepthStencil extends TriRenderStep
 {
+  /** m_pushCurrent (bool) [READWRITE] */
   @type.boolean
   pushCurrent = false;
 
+  /** m_depthStencil (Tr2DepthStencilPtr) [READWRITE] */
   @type.object.ref("Tr2DepthStencil")
   depthStencil = null;
 

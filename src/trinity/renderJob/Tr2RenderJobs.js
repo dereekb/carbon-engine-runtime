@@ -49,6 +49,7 @@ export class Tr2RenderJobs extends IRoot
   chained = new BlueList();
 
 
+  /** m_updateRecurring (PTriRenderJobVector) [READ, PERSIST] */
   @type.list("TriRenderJob")
   updateRecurring = new BlueList();
 
