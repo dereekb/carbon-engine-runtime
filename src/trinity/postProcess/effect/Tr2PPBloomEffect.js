@@ -43,14 +43,17 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
 export class Tr2PPBloomEffect extends Tr2PPEffect
 {
 
+  /** m_directionalWeight (float) [READWRITE, PERSIST] */
   @type.float32
   directionalWeight = 0;
 
 
+  /** m_steps (int32_t) [READWRITE, NOTIFY] */
   @type.int32
   steps = 6;
 
 
+  /** m_sizeScale (float) [READWRITE, PERSIST] */
   @type.float32
   sizeScale = 4;
 
@@ -107,22 +110,27 @@ export class Tr2PPBloomEffect extends Tr2PPEffect
   brightness = 0.2;
 
 
+  /** m_exposureDependency (bool) [READWRITE, PERSIST] */
   @type.boolean
   exposureDependency = false;
 
 
+  /** m_grimePath (BlueSharedString) [READWRITE, PERSIST] */
   @type.path("TriTextureRes")
   grimePath = "res:/texture/global/black.dds";
 
 
+  /** m_grimeWeight (float) [READWRITE, PERSIST] */
   @type.float32
   grimeWeight = 0;
 
 
+  /** m_luminanceScale (float) [READWRITE, PERSIST] */
   @type.float32
   luminanceScale = 0.5;
 
 
+  /** m_luminanceThreshold (float) [READWRITE, PERSIST] */
   @type.float32
   luminanceThreshold = -1;
 

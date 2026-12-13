@@ -46,48 +46,63 @@ export class Tr2PostProcess2 extends IRoot
   // Carbon exposes this as a registered engine setting. Keeping it static makes
   // the graph deterministic while allowing a concrete backend to configure it.
 
+  /** m_signalLoss (Tr2PPSignalLossEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPSignalLossEffect")
   signalLoss = null;
 
+  /** m_godRays (Tr2PPGodRaysEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPGodRaysEffect")
   godRays = null;
 
+  /** m_bloom (Tr2PPBloomEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPBloomEffect")
   bloom = null;
 
+  /** m_dynamicExposure (Tr2PPDynamicExposureEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPDynamicExposureEffect")
   dynamicExposure = null;
 
+  /** m_filmGrain (Tr2PPFilmGrainEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPFilmGrainEffect")
   filmGrain = null;
 
+  /** m_desaturate (Tr2PPDesaturateEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPDesaturateEffect")
   desaturate = null;
 
+  /** m_fade (Tr2PPFadeEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPFadeEffect")
   fade = null;
 
+  /** m_luts (PTr2PPLutEffectVector) [READ, PERSIST] */
   @type.list("Tr2PPLutEffect")
   luts = new BlueList();
 
+  /** m_lut (Tr2PPLutEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPLutEffect")
   lut = null;
 
+  /** m_vignette (Tr2PPVignetteEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPVignetteEffect")
   vignette = null;
 
+  /** m_fog (Tr2PPFogEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPFogEffect")
   fog = null;
 
+  /** m_depthOfField (Tr2PPDepthOfFieldEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPDepthOfFieldEffect")
   depthOfField = null;
 
+  /** m_taa (Tr2PPTaaEffectPtr) [READWRITE] */
   @type.object.ref("Tr2PPTaaEffect")
   taa = null;
 
+  /** m_tonemapping (Tr2PPTonemappingEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPTonemappingEffect")
   tonemapping = null;
 
+  /** m_colorCorrection (Tr2PPColorCorrectionEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPColorCorrectionEffect")
   colorCorrection = null;
 

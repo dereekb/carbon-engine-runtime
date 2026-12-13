@@ -37,6 +37,7 @@ export class Tr2PPTaaEffect extends Tr2PPEffect
   @type.enum("trinity.Tr2PPTaaEffect.Quality")
   quality = Tr2PPTaaEffect.TAA_HIGH;
 
+  /** m_earlyOutThreshold (float) [READWRITE] */
   @type.float32
   earlyOutThreshold = 0.001;
 

@@ -23,6 +23,7 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
 })
 export class Tr2PostProcess extends IInitialize
 {
+  /** m_stages (PTr2EffectVector) [READ, PERSIST] */
   @type.list("Tr2Effect")
   stages = new BlueList();
 

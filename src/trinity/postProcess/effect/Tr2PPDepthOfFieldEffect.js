@@ -37,21 +37,27 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
   @type.enum("trinity.Tr2Bokeh.Shape")
   bokehShape = Tr2PPDepthOfFieldEffect.Disk;
 
+  /** m_scale (float) [READWRITE, PERSIST] */
   @type.float32
   scale = 0;
 
+  /** m_cocScale (float) [READWRITE] */
   @type.float32
   cocScale = 1;
 
+  /** m_useTAAFriendlyBokeh (bool) [READWRITE] */
   @type.boolean
   useTAAFriendlyBokeh = true;
 
+  /** m_focalLength (float) [READWRITE, PERSIST] */
   @type.float32
   focalLength = 0;
 
+  /** m_foregroundBlurNeeded (bool) [READWRITE, PERSIST] */
   @type.boolean
   foregroundBlurNeeded = true;
 
+  /** m_focalDistance (float) [READWRITE, PERSIST] */
   @type.float32
   focalDistance = 0;
 

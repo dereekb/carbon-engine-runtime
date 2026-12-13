@@ -124,6 +124,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
   // THE EFFECTS CARBON'S CONSTRUCTOR CREATES (cpp:537-635), in its order.
 
+  /** m_tonemappingEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   tonemappingEffect = effectAt(PostProcessEffectPaths.ToneMapping);
 
@@ -133,6 +134,7 @@ export class Tr2PostProcessRenderer extends IRoot
   /** @carbon */
   _transparencyMaskEffect = effectAt(PostProcessEffectPaths.TransparencyMask);
 
+  /** m_bloomHighPassFilter (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   bloomHighPassFilter = effectAt(PostProcessEffectPaths.HighPassFilter);
 
@@ -148,15 +150,19 @@ export class Tr2PostProcessRenderer extends IRoot
   /** @carbon */
   _upsamplerVertical = effectAt(PostProcessEffectPaths.Upsample, { UPSAMPLING_STEP: "UPSAMPLING_STEP_SECOND" });
 
+  /** m_dynamicExposureToTextureShader (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   dynamicExposureToTextureShader = effectAt(PostProcessEffectPaths.ExposureToTexture);
 
+  /** m_dynamicExposureCreateHistogramShader (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   dynamicExposureCreateHistogramShader = effectAt(PostProcessEffectPaths.CreateHistograms);
 
+  /** m_dynamicExposureMergeHistogramShader (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   dynamicExposureMergeHistogramShader = effectAt(PostProcessEffectPaths.MergeHistograms);
 
+  /** m_dynamicExposureMeasureExposureShader (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   dynamicExposureMeasureExposureShader = effectAt(PostProcessEffectPaths.MeasureExposure);
 
@@ -166,27 +172,34 @@ export class Tr2PostProcessRenderer extends IRoot
   /** @carbon */
   _downsampleDepthEffect = effectAt(PostProcessEffectPaths.DownsampleDepth);
 
+  /** m_fogColorEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   fogColorEffect = effectAt(PostProcessEffectPaths.EnvironmentFogColor);
 
+  /** m_fogCompositeEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   fogCompositeEffect = effectAt(PostProcessEffectPaths.EnvironmentFogComposit);
 
+  /** m_depthOfFieldBokehBlurShader (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   depthOfFieldBokehBlurShader = effectAt(PostProcessEffectPaths.Bokeh, { BOKEH_PIXEL_METHOD: "BOKEH_PIXEL_AVERAGE" });
 
+  /** m_depthOfFieldBokehFillShader (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   depthOfFieldBokehFillShader = effectAt(PostProcessEffectPaths.Bokeh, { BOKEH_PIXEL_METHOD: "BOKEH_PIXEL_MAX" });
 
   /** @carbon */
   _depthOfFieldBokehTAAShader = effectAt(PostProcessEffectPaths.BokehTAA);
 
+  /** m_depthOfFieldCoCShader (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   depthOfFieldCoCShader = effectAt(PostProcessEffectPaths.CircleOfConfusion);
 
+  /** m_godrayEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   godrayEffect = effectAt(PostProcessEffectPaths.Godrays);
 
+  /** m_signalLossEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   signalLossEffect = effectAt(PostProcessEffectPaths.SignalLoss);
 

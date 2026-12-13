@@ -100,6 +100,7 @@ export class Tr2SSAO extends IRoot
 
 
 
+  /** m_cortaoBentNormal (bool) [READWRITE, NOTIFY, PERSIST] */
   @type.boolean
   cortaoBentNormal = true;
 
@@ -120,11 +121,13 @@ export class Tr2SSAO extends IRoot
   shadowMultiplier = 1;
 
 
+  /** m_cortaoBlur (bool) [READWRITE, NOTIFY] */
   @type.boolean
   cortaoBlur = true;
 
 
 
+  /** m_cortaoEnabled (bool) [READWRITE, NOTIFY, PERSIST] */
   @type.boolean
   cortaoEnabled = true;
 
@@ -136,18 +139,22 @@ export class Tr2SSAO extends IRoot
   enabled = true;
 
 
+  /** m_cortaoMipBias (float) [READWRITE, NOTIFY] */
   @type.float32
   cortaoMipBias = -4;
 
 
+  /** m_cortaoMaxBlockerSearchRadius (float) [READWRITE, NOTIFY] */
   @type.float32
   cortaoMaxBlockerSearchRadius = 0.25;
 
 
+  /** m_cortaoRadius (float) [READWRITE, NOTIFY] */
   @type.float32
   cortaoRadius = 1e10;
 
 
+  /** m_cortaoStrength (float) [READWRITE, NOTIFY] */
   @type.float32
   cortaoStrength = 1;
 

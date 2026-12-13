@@ -51,6 +51,7 @@ export class Tr2PPGenericEffect extends Tr2PPEffect
   @type.enum("trinity.PostProcess.Quality")
   quality = Quality.LOW;
 
+  /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   effect = null;
 
