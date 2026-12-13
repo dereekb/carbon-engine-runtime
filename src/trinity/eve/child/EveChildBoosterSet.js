@@ -137,6 +137,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   static DEFAULT_EFFECT_PATH = "res:/Graphics/Effect/Managed/Space/Booster/ChildBoosterVolumetric.fx";
 
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 
@@ -154,69 +155,84 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
 
 
 
+  /** m_glowScale (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   glowScale = 1;
 
 
 
+  /** m_glowColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
   glowColor = vec4.create();
 
 
 
+  /** m_symHaloScale (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   symHaloScale = 1;
 
 
 
+  /** m_haloScaleX (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   haloScaleX = 1;
 
 
 
+  /** m_haloScaleY (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   haloScaleY = 1;
 
 
 
+  /** m_haloColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
   haloColor = vec4.create();
 
 
 
+  /** m_warpGlowColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
   warpGlowColor = vec4.create();
 
 
 
+  /** m_warpHaloColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
   warpHaloColor = vec4.create();
 
 
+  /** m_lightOffset (float) [READWRITE, PERSIST] */
   @type.float32
   lightOffset = 0;
 
 
+  /** m_lightFlickerAmplitude (float) [READWRITE, PERSIST] */
   @type.float32
   lightFlickerAmplitude = 0;
 
 
+  /** m_lightFlickerFrequency (float) [READWRITE, PERSIST] */
   @type.float32
   lightFlickerFrequency = 0;
 
 
+  /** m_lightRadius (float) [READWRITE, PERSIST] */
   @type.float32
   lightRadius = 0;
 
 
+  /** m_lightColor (Color) [READWRITE, PERSIST] */
   @type.vec4
   lightColor = vec4.create();
 
 
+  /** m_lightWarpRadius (float) [READWRITE, PERSIST] */
   @type.float32
   lightWarpRadius = 0;
 
 
+  /** m_lightWarpColor (Color) [READWRITE, PERSIST] */
   @type.vec4
   lightWarpColor = vec4.create();
 
@@ -229,10 +245,12 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   flareLodEnabled = true;
 
 
+  /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   effect = null;
 
 
+  /** m_effectFar (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
   effectFar = null;
 

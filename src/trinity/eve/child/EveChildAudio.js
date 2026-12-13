@@ -70,10 +70,12 @@ export class EveChildAudio extends EveSpaceObjectChild
   @type.string
   name = "EveChildAudio";
 
+  /** m_mute (bool) [READWRITE, NOTIFY] */
   @type.boolean
   mute = false;
 
 
+  /** m_audioEmitter (ITr2AudEmitterPtr) [READ, PERSIST] */
   @type.object.ref("ITr2AudEmitter")
   audioEmitter = null;
 

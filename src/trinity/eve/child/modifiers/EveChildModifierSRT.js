@@ -26,12 +26,15 @@ import { type } from "#schema";
 })
 export class EveChildModifierSRT extends IEveChildTransformModifier
 {
+  /** m_scaling (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
   rotation = quat.create();
 
+  /** m_translation (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   translation = vec3.create();
 

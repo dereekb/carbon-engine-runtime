@@ -26,6 +26,7 @@ import { IEveChildTransformModifier } from "./IEveChildTransformModifier.js";
 })
 export class EveChildModifierStretch extends IEveChildTransformModifier
 {
+  /** m_dest (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
   @type.object.ref("ITriVectorFunction")
   dest = null;
 

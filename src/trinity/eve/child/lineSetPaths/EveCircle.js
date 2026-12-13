@@ -85,20 +85,25 @@ export class EveCircle extends IEveLineSetPath
   /** @carbon */
   useStaticScale = false;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 
+  /** m_isVisible (bool) [READ] */
   @type.boolean
   isVisible = true;
 
 
+  /** m_circleRadius (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   circleRadius = 100;
 
 
+  /** m_circleDistort (Vector4) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
   circleDistort = vec4.fromValues(1, 0, 1, 0);
 
@@ -107,35 +112,44 @@ export class EveCircle extends IEveLineSetPath
   numSegments = 64;
 
 
+  /** m_completeness (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   completeness = 1;
 
 
+  /** m_startPoint (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   startPoint = 0;
 
 
+  /** m_lineWidth (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   lineWidth = 1;
 
 
+  /** m_scaleSegmentsByCompleteness (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   scaleSegmentsByCompleteness = false;
 
 
+  /** m_scaleEndpoints (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   scaleEndpoints = true;
 
 
+  /** m_billboardObjects (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   billboardObjects = false;
 
+  /** m_objectScale (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   objectScale = vec3.fromValues(1, 1, 1);
 
+  /** m_movementSpeed (float) [READWRITE, PERSIST] */
   @type.float32
   movementSpeed = 0;
 
+  /** m_animValue (float) [READ] */
   @type.float32
   animValue = 0;
 

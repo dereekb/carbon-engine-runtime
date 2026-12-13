@@ -22,6 +22,7 @@ import { IEveChildTransformModifier } from "./IEveChildTransformModifier.js";
 })
 export class EveChildModifierAttachToBone extends IEveChildTransformModifier
 {
+  /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
   boneIndex = -1;
 

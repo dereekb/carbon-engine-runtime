@@ -98,40 +98,51 @@ export class EveChildCloud extends ITr2Renderable
   /** @carbon */
   partTag = 0;
 
+  /** m_sortingModifier (float) [READWRITE, PERSIST] */
   @type.float32
   sortingModifier = 1;
 
   @type.uint64
   currentLod = 0;
 
+  /** m_minScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
   minScreenSize = 0;
 
 
+  /** m_preTesselationLevel (uint32_t) [READWRITE, PERSIST, NOTIFY] */
   @type.uint32
   preTesselationLevel = 32;
 
+  /** m_rotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
   rotation = quat.create();
 
+  /** m_translation (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   translation = vec3.create();
 
+  /** m_scaling (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** m_effect (Tr2MaterialPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Material")
   effect = null;
 
+  /** m_volume (EveCloudEditableVolumePtr) [READWRITE, PERSIST] */
   @type.object.ref("EveCloudEditableVolume")
   volume = null;
 
+  /** m_cellScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
   cellScreenSize = 0.3;
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
+  /** m_boundingSphere (Vector4) [READ] */
   @type.vec4
   boundingSphere = vec4.create();
 

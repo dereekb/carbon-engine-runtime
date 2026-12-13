@@ -86,15 +86,19 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   @type.enum("trinity.EveChildInstanceMeshRenderer.RotationalConstraints")
   rotationConstraint = RotationalConstraints.NONE;
 
+  /** m_staticOffsetRotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
   staticOffsetRotation = quat.create();
 
+  /** m_staticOffsetTranslation (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   staticOffsetTranslation = vec3.create();
 
+  /** m_distribution (IEveDistributionMethodPtr) [READWRITE, PERSIST] */
   @type.object.ref("IEveDistributionMethod")
   distribution = null;
 
+  /** m_staticOffsetScale (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   staticOffsetScale = vec3.fromValues(1, 1, 1);
 

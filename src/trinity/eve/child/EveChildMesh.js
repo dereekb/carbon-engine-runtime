@@ -328,18 +328,23 @@ export class EveChildMesh extends EveSpaceObjectChild
   @type.enum("trinity.EntityComponents.ReflectionMode")
   reflectionMode = 3;
 
+  /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST] */
   @type.list("IEveChildTransformModifier")
   transformModifiers = new BlueList();
 
+  /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   display = true;
 
+  /** m_inheritOverlayEffects (bool) [READWRITE, PERSIST] */
   @type.boolean
   inheritOverlayEffects = true;
 
+  /** m_overlayEffects (PEveMeshOverlayEffectVector) [READ, PERSIST] */
   @type.list("EveMeshOverlayEffect")
   overlayEffects = new BlueList();
 
+  /** m_damageOverlay (EveDamageOverlayPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveDamageOverlay")
   damageOverlay = null;
 
@@ -350,47 +355,60 @@ export class EveChildMesh extends EveSpaceObjectChild
   _getDamageLocatorPositionOS = (index, out) => this.GetDamageLocatorBindPositionLocal(index, out);
 
 
+  /** m_castShadow (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   castShadow = false;
 
 
+  /** m_mesh (Tr2MeshBasePtr) [READWRITE, PERSIST, NOTIFY] */
   @type.object.ref("Tr2MeshBase")
   mesh = null;
 
   @type.string
   name = "";
 
+  /** m_decals (PEveSpaceObjectDecalVector) [READ, PERSIST] */
   @type.list("EveSpaceObjectDecal")
   decals = new BlueList();
 
+  /** m_animationUpdater (Tr2GrannyAnimationPtr) [READWRITE, PERSIST, NOTIFY] */
   @type.object.ref("Tr2GrannyAnimation")
   animationUpdater = null;
 
+  /** m_attachments (PIEveSpaceObjectAttachmentVector) [READ, PERSIST] */
   @type.list("IEveSpaceObjectAttachment")
   attachments = new BlueList();
 
+  /** m_lights (PTr2LightVector) [READ, PERSIST] */
   @type.list("Tr2Light")
   lights = new BlueList();
 
+  /** m_lowestLodVisible (Tr2Lod) [READWRITE, PERSIST] */
   @type.int32
   @type.enum("trinity.Tr2Lod")
   lowestLodVisible = 0;
 
+  /** m_minScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
   minScreenSize = 0;
 
+  /** m_sortValueOffset (float) [READWRITE, PERSIST] */
   @type.float32
   sortValueOffset = 0;
 
+  /** m_sortValueScale (float) [READWRITE, PERSIST] */
   @type.float32
   sortValueScale = 1;
 
+  /** m_currentScreenSize (float) [READ] */
   @type.float32
   currentScreenSize = -1;
 
+  /** m_currentInstanceScreenSize (float) [READ] */
   @type.float32
   currentInstanceScreenSize = -1;
 
+  /** m_updateAnimation (bool) [READWRITE, PERSIST] */
   @type.boolean
   updateAnimation = true;
 

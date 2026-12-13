@@ -163,19 +163,24 @@ export class EveChildContainer extends EveSpaceObjectChild
   @type.enum("trinity.EveChildContainer.DisplayQualityModifier")
   displayFilter = 5;
 
+  /** m_objects (PEveSpaceObjectChildVector) [READ, PERSIST] */
   @type.list("EveSpaceObjectChild")
   objects = new BlueList();
 
+  /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST] */
   @type.list("IEveChildTransformModifier")
   transformModifiers = new BlueList();
 
+  /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
+  /** m_mute (bool) [READWRITE, NOTIFY] */
   @type.boolean
   mute = false;
 
 
+  /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   display = true;
 
@@ -185,21 +190,27 @@ export class EveChildContainer extends EveSpaceObjectChild
   @type.boolean
   alwaysOn = false;
 
+  /** m_updateOnDisplay (bool) [READWRITE, PERSIST] */
   @type.boolean
   updateOnDisplay = true;
 
+  /** m_attachments (PIEveSpaceObjectAttachmentVector) [READ, PERSIST] */
   @type.list("IEveSpaceObjectAttachment")
   attachments = new BlueList();
 
+  /** m_observers (PTriObserverLocalVector) [READ, PERSIST] */
   @type.list("TriObserverLocal")
   observers = new BlueList();
 
+  /** m_fxAttributes (PIEveFxAttributeVector) [READ, PERSIST] */
   @type.list("IEveFxAttribute")
   fxAttributes = new BlueList();
 
+  /** m_lights (PTr2LightVector) [READ, PERSIST] */
   @type.list("Tr2Light")
   lights = new BlueList();
 
+  /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
   @type.list("ITr2Controller")
   controllers = new BlueList();
 
@@ -220,6 +231,7 @@ export class EveChildContainer extends EveSpaceObjectChild
     this.lights.SetNotify(null);
   }
 
+  /** m_inheritProperties (EveChildInheritPropertiesPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveChildInheritProperties")
   inheritProperties = null;
 

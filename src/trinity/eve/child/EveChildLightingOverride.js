@@ -107,6 +107,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   @type.float32
   backgroundIntensity = 1;
 
+  /** m_intensity (float) [READWRITE, PERSIST] */
   @type.float32
   intensity = 1;
 
@@ -119,6 +120,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   @type.color
   sunColor = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_volumes (PIEveVolumeVector) [READ, PERSIST] */
   @type.list("IEveVolume")
   volumes = new BlueList();
 

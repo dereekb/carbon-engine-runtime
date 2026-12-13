@@ -59,6 +59,7 @@ export function EveCollectAreas(type, mesh, areaPool)
 })
 export class EveSpaceObjectChild extends IEveSpaceObjectChild
 {
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 

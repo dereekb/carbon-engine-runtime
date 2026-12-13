@@ -159,6 +159,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   @type.enum("trinity.PostProcessEnums.Priority")
   priority = 2;
 
+  /** m_volumes (PIEveVolumeVector) [READ, PERSIST] */
   @type.list("IEveVolume")
   volumes = new BlueList();
 
@@ -171,6 +172,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   @type.string
   name = "";
 
+  /** m_intensity (float) [READWRITE, PERSIST] */
   @type.float32
   intensity = 1;
 

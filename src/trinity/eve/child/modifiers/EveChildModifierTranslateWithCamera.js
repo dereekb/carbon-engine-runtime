@@ -23,6 +23,7 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 })
 export class EveChildModifierTranslateWithCamera extends IEveChildTransformModifier
 {
+  /** m_attachedToCamera (bool) [READWRITE, PERSIST] */
   @type.boolean
   attachedToCamera = false;
 

@@ -26,6 +26,7 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 })
 export class EveChildModifierBillboard3D extends IEveChildTransformModifier
 {
+  /** m_fixed (bool) [READWRITE, PERSIST] */
   @type.boolean
   fixed = false;
 

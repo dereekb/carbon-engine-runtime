@@ -88,61 +88,77 @@ export class EveBezierCurve extends IEveLineSetPath
   /** @carbon */
   useStaticScale = false;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_display (bool) [READWRITE, PERSIST] */
   @type.boolean
   display = true;
 
+  /** m_isVisible (bool) [READ] */
   @type.boolean
   isVisible = true;
 
 
+  /** m_point1 (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   point1 = vec3.create();
 
 
+  /** m_point2 (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   point2 = vec3.create();
 
 
+  /** m_bezierPoint (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   bezierPoint = vec3.create();
 
 
+  /** m_completeness (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   completeness = 1;
 
 
+  /** m_segments (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   segments = 24;
 
 
+  /** m_segmentOffset (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   segmentOffset = 0;
 
 
+  /** m_lineWidth (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   lineWidth = 1;
 
 
+  /** m_scaleSegmentsByCompleteness (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   scaleSegmentsByCompleteness = true;
 
 
+  /** m_scaleEndpoints (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   scaleEndpoints = true;
 
 
+  /** m_billboardObjects (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
   billboardObjects = true;
 
+  /** m_objectScale (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   objectScale = vec3.fromValues(1, 1, 1);
 
+  /** m_movementSpeed (float) [READWRITE, PERSIST] */
   @type.float32
   movementSpeed = 0;
 
+  /** m_animValue (float) [READ] */
   @type.float32
   animValue = 0;
 

@@ -257,6 +257,7 @@ export class EveChildTurret extends EveChildMesh
   // Carbon m_target: created in the constructor with fade-on-locator-change
   // enabled (EveChildTurret.cpp:26-27); Blue exposes it READ-only.
 
+  /** m_target (EveTurretTargetPtr) [READ] */
   @type.object.ref("EveTurretTarget")
   target = new EveTurretTarget();
 
