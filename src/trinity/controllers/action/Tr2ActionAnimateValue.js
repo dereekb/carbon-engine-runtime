@@ -99,8 +99,10 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
     return !!this._runtime.program?.IsValid();
   }
 
+  /** m_destination (Tr2BindingPoint) @carbon */
   _bindingPoint = null;
 
+  /** m_evaluator's program, with m_controller, m_startTime and m_lastSimTime, held as one record. */
   _runtime = CjsControllerExpressionProgram.createRuntimeState();
 
   /**

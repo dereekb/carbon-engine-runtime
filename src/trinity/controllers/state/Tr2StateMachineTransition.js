@@ -70,14 +70,19 @@ export class Tr2StateMachineTransition extends INotify
   /** @carbon */
   _destination = null;
 
+  /** m_evaluator's compiled program (Tr2ControllerExpression::m_program). */
   _program = null;
 
+  /** The condition text _program was compiled from. */
   _programSource = null;
 
+  /** The variable names _program references. */
   _variableNames = [];
 
+  /** The function names _program references. */
   _functionNames = [];
 
+  /** Whether m_condition compiled. */
   _isConditionValid = false;
 
   /**

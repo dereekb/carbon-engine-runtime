@@ -83,18 +83,25 @@ const CURVE_EXPRESSION_TERMS = [
  */
 export class CjsControllerExpressionProgram
 {
+  /** The expression text. */
   source = "";
 
+  /** The compile options. */
   options = {};
 
+  /** The parsed AST, or null when compilation failed. */
   ast = null;
 
+  /** The compile error message, or empty. */
   error = "";
 
+  /** The variable names the program references. */
   variableNames = new Set();
 
+  /** The function names the program references. */
   functionNames = new Set();
 
+  /** The compile error, or null. */
   _error = null;
 
   /**

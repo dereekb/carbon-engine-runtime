@@ -117,6 +117,7 @@ export class Tr2TimelineController extends ITr2ActionController
   @type.float32
   timeScale = 1;
 
+  /** m_isActive (bool) [READ] */
   @type.boolean
   isPlaying = false;
 

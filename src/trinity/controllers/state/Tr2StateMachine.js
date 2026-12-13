@@ -83,6 +83,7 @@ export class Tr2StateMachine extends IListNotify
   /** @carbon */
   _controller = null;
 
+  /** m_startTime (Be::Time) @carbon */
   _machineStartTime = 0;
 
   /** @carbon */

@@ -10,13 +10,19 @@ import { meta } from "#schema";
  */
 export class CjsControllerExpressionParser
 {
+  /** The expression text. */
   source = "";
+  /** The compile options. */
   options = null;
+  /** The tokens of source. */
   tokens = null;
+  /** The index of the next token to read. */
   index = 0;
 
+  /** The variable names the expression references. */
   variableNames = new Set();
 
+  /** The function names the expression references. */
   functionNames = new Set();
 
   /**

@@ -9,7 +9,9 @@ export class CjsControllerExpressionEvaluateError extends Error
   /** Error.prototype.name is shadowed with the class's own name. */
   name = "CjsControllerExpressionEvaluateError";
 
+  /** The expression text. */
   expression = "";
+  /** Why evaluation failed. */
   reason = "";
 
   /**

@@ -147,6 +147,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
   /** @carbon */
   _controller = null;
 
+  /** The object m_destination resolves to when linked, or null. */
   _resolvedDestination = null;
 
   /**

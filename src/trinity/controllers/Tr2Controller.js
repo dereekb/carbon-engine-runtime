@@ -114,6 +114,7 @@ export class Tr2Controller extends ITr2ActionController
   @type.list("Tr2ControllerEventHandler")
   eventHandlers = new BlueList();
 
+  /** m_isActive (bool) [READ] */
   @type.boolean
   isPlaying = false;
 

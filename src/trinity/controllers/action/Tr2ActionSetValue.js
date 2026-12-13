@@ -95,8 +95,10 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
     return this.IsBindingValid();
   }
 
+  /** m_destination (Tr2BindingPoint) @carbon */
   _bindingPoint = null;
 
+  /** m_evaluator (Tr2ControllerExpression), held as a record of its program and state. */
   _expression = {
     program: null,
     source: ""

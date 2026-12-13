@@ -9,8 +9,11 @@ export class CjsControllerExpressionCompileError extends Error
   /** Error.prototype.name is shadowed with the class's own name. */
   name = "CjsControllerExpressionCompileError";
 
+  /** The expression text. */
   expression = "";
+  /** Why parsing failed. */
   reason = "";
+  /** The character position where parsing failed. */
   position = 0;
 
   /**
