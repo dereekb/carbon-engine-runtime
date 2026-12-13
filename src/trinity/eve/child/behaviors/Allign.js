@@ -72,6 +72,7 @@ export class Allign extends IBehavior
   /** @carbon */
   _lastPullForces = [];
 
+  /** Reused for Carbon's local returnForces (Allign.cpp:29); CalculateBehavior returns it. */
   _returnForces = [];
 
   /**

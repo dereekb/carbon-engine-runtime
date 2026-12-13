@@ -35,6 +35,7 @@ const NO_FORCES = [];
 export class CollisionAvoidance extends IBehavior
 {
 
+  /** IBehavior::ProcessPriority (IBehavior.h:18-27). */
   static ProcessPriority = ProcessPriority;
 
   /**
@@ -59,6 +60,7 @@ export class CollisionAvoidance extends IBehavior
 
   // Per-frame cache of the exclusion volume centres, prefetched so the
   // per-agent loop stays allocation-free.
+  /** Each exclusion volume's bounding-sphere center, gathered once per call; Carbon reads it inside the agent loop (CollisionAvoidance.cpp:41). */
   _volumeCenters = [];
 
   /**

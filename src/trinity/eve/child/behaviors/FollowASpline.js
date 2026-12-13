@@ -125,6 +125,7 @@ export class FollowASpline extends IBehavior
   /** @carbon */
   _desiredVector = vec3.create();
 
+  /** Reused for Carbon's local forceVectors (FollowASpline.cpp:205); CalculateBehavior returns it. */
   _returnForces = [];
 
   /**
@@ -674,6 +675,7 @@ export class FollowASpline extends IBehavior
     return force;
   }
 
+  /** IBehavior::TunnelGroupType (IBehavior.h:11-16). */
   static TunnelGroupType = TunnelGroupType;
 
 }

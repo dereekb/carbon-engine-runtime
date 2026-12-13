@@ -109,6 +109,7 @@ export class SeekTarget extends IBehavior
   /** CalculateBehavior's (position + offset, force) pairs, rewritten each update (Carbon m_returnForces). */
   _returnForces = [];
 
+  /** The vectors _returnForces holds, reused across updates; see _PooledForce. */
   _forcePool = [];
 
   /**

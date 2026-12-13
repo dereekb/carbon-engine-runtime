@@ -38,6 +38,7 @@ const NO_FORCES = [];
 export class InclusionVolume extends IBehavior
 {
 
+  /** IBehavior::ProcessPriority (IBehavior.h:18-27). */
   static ProcessPriority = ProcessPriority;
 
   /**
@@ -66,8 +67,10 @@ export class InclusionVolume extends IBehavior
 
   // Per-frame cache of the inclusion volume centres, prefetched so the
   // per-agent loop stays allocation-free.
+  /** Each inclusion volume's bounding-sphere center, gathered once per call; Carbon reads it inside the agent loop (InclusionVolume.cpp:44). */
   _volumeCenters = [];
 
+  /** Reused for Carbon's local returnForces (InclusionVolume.cpp:30); CalculateBehavior returns it. */
   _returnForces = [];
 
   /**

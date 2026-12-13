@@ -75,6 +75,7 @@ export class DroneAvoidance extends IBehavior
   /** @carbon */
   _lastPullForces = [];
 
+  /** Reused for Carbon's local returnForces (DroneAvoidance.cpp:31); CalculateBehavior returns it. */
   _returnForces = [];
 
   /**

@@ -72,6 +72,7 @@ export class ApproachGroup extends IBehavior
   /** @carbon */
   _lastPullForces = [];
 
+  /** Reused for Carbon's local returnForces (ApproachGroup.cpp:29); CalculateBehavior returns it. */
   _returnForces = [];
 
   /**

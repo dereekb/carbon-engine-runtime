@@ -154,7 +154,7 @@ export class BehaviorGroup extends IInitialize
   /** @carbon */
   _forces = [];
 
-  // Reused per-frame search radii (Carbon local `ranges`).
+  /** Reused for Carbon's local ranges, the per-frame search radii (BehaviorGroup.cpp:554). */
   _ranges = [];
 
   // agentIndex -> vec4(position.xyz, lightScale) (Carbon m_lightInfo);

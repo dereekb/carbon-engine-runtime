@@ -135,12 +135,10 @@ export class EveKDdroneManagementTree extends IRoot
   @type.rootRef("Agent")
   right = null;
 
-  // Reused SearchRange records ({behaviorNbr, radius}) - rebuilt each
-  // FindDronesInRange call without reallocating the array shell.
+  /** Reused for Carbon's local searchRanges (EveKDdroneManagementTree.cpp:384), rebuilt each FindDronesInRange call. */
   _searchRanges = [];
 
-  // Carbon threads activeRange as an int& through the recursive search; the
-  // JS port carries it as instance state reset per agent.
+  /** Carbon's local activeRange (EveKDdroneManagementTree.cpp:426), passed as int& through the recursive search; held here and reset per agent. */
   _activeRange = 0;
 
   /**

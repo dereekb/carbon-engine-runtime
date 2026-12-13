@@ -38,6 +38,7 @@ const NO_FORCES = [];
 export class Wander extends IBehavior
 {
 
+  /** IBehavior::ProcessPriority (IBehavior.h:18-27). */
   static ProcessPriority = ProcessPriority;
 
   /**
@@ -72,6 +73,7 @@ export class Wander extends IBehavior
   @type.boolean
   enabled = true;
 
+  /** Reused for Carbon's local forceVectors (Wander.cpp:32); CalculateBehavior returns it. */
   _returnForces = [];
 
   /**

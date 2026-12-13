@@ -53,6 +53,7 @@ const SPAWN_POSITION = vec3.create();
 })
 export class ProcessLifetime extends IBehavior
 {
+  /** IBehavior::ProcessPriority (IBehavior.h:18-27). */
   static ProcessPriority = ProcessPriority;
 
   /**
@@ -116,8 +117,10 @@ export class ProcessLifetime extends IBehavior
   /** @carbon */
   _desiredVector = vec3.create();
 
+  /** Reused for Carbon's local forceVectors (ProcessLifetime.cpp:107); CalculateBehavior returns it. */
   _returnForces = [];
 
+  /** Reused for Carbon's local dronesThatDie (ProcessLifetime.cpp:106). */
   _dronesThatDie = [];
 
   /**

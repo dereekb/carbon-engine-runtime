@@ -70,6 +70,7 @@ export class Inertia extends IBehavior
   @type.boolean
   enabled = true;
 
+  /** Reused for Carbon's local force (Inertia.cpp:41); CalculateBehavior returns it. */
   _returnForces = [];
 
   /**

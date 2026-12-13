@@ -124,6 +124,7 @@ export class BehaviorGroupBooster extends IInitialize
   /** @carbon */
   _ambientFlares = [];
 
+  /** Scratch for one packed quad instance handed to AddQuads. */
   _quadBytes = new Uint8Array(QUAD_INSTANCE_SIZE);
 
   /**
