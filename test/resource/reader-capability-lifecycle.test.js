@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { Fixture, concat, u32 } from "../support/blackFixture.js";
 
-test("Black and YAML use the registered IInitialize interface to choose between initialization and notification", () =>
+test("Black and YAML use the IInitialize interface to choose between initialization and notification", () =>
 {
 
     // One host class per interface table, each declared in its bag: the notifying one, then one that also initializes.
@@ -67,24 +65,12 @@ test("Black and YAML use the registered IInitialize interface to choose between 
     expectCalls(notifying, [ [ "value", 7 ] ]);
     expectCalls(initializing, [ [ "initialize", 7 ] ]);
     expectCalls(initializing, [], false);
-
-    const classes = new BlueClasses();
-    const registration = classes.GetClassRegistration("IInitialize");
-    assert.equal(registration.type, IInitialize);
-    try
-    {
-        classes.UnregisterClasses([ { name: "IInitialize" } ]);
-        expectCalls(initializing, [ [ "value", 7 ] ]);
-    }
-    finally
-    {
-        classes.RegisterClasses([ registration ]);
-    }
-    expectCalls(initializing, [ [ "initialize", 7 ] ]);
 });
 
-test("Black leaves the binary size field unread without the registered ICustomPersist interface", () =>
+test("Black hands a binary block to the instance's ICustomPersist", () =>
 {
+    // Carbon skips the block when QueryInterface for ICustomPersist fails (IRootReader.cpp:84-88); our define refuses a
+    // binary-block row on a class that does not map it, so only the mapped case can be built.
     class Host
     {
         bytes = new Uint8Array();
@@ -99,29 +85,10 @@ test("Black leaves the binary size field unread without the registered ICustomPe
             [ be.ATTR_BINARY, "bytes" ]
         ]
     })(Host);
-    const definition = ClassInfo.exposeToBlue(Host);
     const block = concat([ u32(2), Uint8Array.of(7, 9) ]);
-    const read = () =>
-    {
-        const reader = new BlackReader(), host = new Host();
-        reader._data = new DataView(block.buffer, block.byteOffset, block.byteLength);
-        reader.HandleAttribute("bytes", host, definition, null);
-        return [ reader._curData, Array.from(host.bytes) ];
-    };
-    assert.deepEqual(read(), [ block.byteLength, [ 7, 9 ] ]);
-
-    const classes = new BlueClasses();
-    const registration = classes.GetClassRegistration("ICustomPersist");
-    assert.equal(registration.type, ICustomPersist);
-    try
-    {
-        classes.UnregisterClasses([ { name: "ICustomPersist" } ]);
-        // Carbon leaves the stream at the size field when QueryInterface fails (IRootReader.cpp:84-88).
-        assert.deepEqual(read(), [ 0, [] ]);
-    }
-    finally
-    {
-        classes.RegisterClasses([ registration ]);
-    }
-    assert.deepEqual(read(), [ block.byteLength, [ 7, 9 ] ]);
+    const reader = new BlackReader(), host = new Host();
+    reader._data = new DataView(block.buffer, block.byteOffset, block.byteLength);
+    reader._dataSize = block.byteLength;
+    reader._HandleAttribute("bytes", host, null);
+    assert.deepEqual([ reader._curData, Array.from(host.bytes) ], [ block.byteLength, [ 7, 9 ] ]);
 });

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
-import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -16,7 +15,7 @@ for (const declarations of [ false, true ])
         return reader.CreateObject({ _type: name, value });
     };
 
-    test(`DictReader (${mode}) dispatches the current registered lifecycle after assigning members`, () =>
+    test(`DictReader (${mode}) dispatches the lifecycle after assigning members`, () =>
     {
         const name = `DictLifecycle${mode}`;
         class Host
@@ -37,24 +36,9 @@ for (const declarations of [ false, true ])
             assert.deepEqual(host.calls, calls);
         };
 
-        const classes = new BlueClasses();
         expect([ [ "initialize", 7 ] ]);
         expect([], { initialize: false });
         expect([], {}, false);
-
-        const initialize = classes.GetClassRegistration("IInitialize");
-        try
-        {
-            classes.UnregisterClasses([ { name: "IInitialize" } ]);
-            expect([ [ "value", 7 ] ]);
-            expect([ [ "value", 7 ] ], { initialize: false });
-            expect([ [ "value", 7 ] ], {}, false);
-        }
-        finally
-        {
-            classes.RegisterClasses([ initialize ]);
-        }
-        expect([ [ "initialize", 7 ] ]);
     });
 
     test(`DictReader (${mode}) initializes once its members are read, and Initialize's throw reaches the caller`, () =>
