@@ -65,6 +65,7 @@ export class Tr2EffectRes extends BlueAsyncRes
   /** @carbon */
   _shaders = new Map();
 
+  /** Ours: the reader over the loaded container's bytes, null until a load and after _OnShutdown. */
   _reader = null;
 
   /** Whether this container carries per-pass backend blocks; null when unknown. */

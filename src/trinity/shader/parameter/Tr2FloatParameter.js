@@ -52,6 +52,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
   @type.string
   name = "";
 
+  /** m_isUsedByEffect (bool) [READ] */
   @type.boolean
   usedByCurrentEffect = false;
 

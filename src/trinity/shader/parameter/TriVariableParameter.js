@@ -45,6 +45,7 @@ export class TriVariableParameter extends ITriEffectParameter
   /** @carbon */
   variable = null;
 
+  /** Ours: the variable store Initialize binds against, kept for a later call that passes none. */
   variableStore = null;
 
   /** @carbon */

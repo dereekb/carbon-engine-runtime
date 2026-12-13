@@ -469,6 +469,7 @@ export class Tr2EffectStateManager
   @type.rawStruct("Tr2Variable")
   viewportSizeVar = null;
 
+  /** Tr2EffectStateManager::RenderingMode (Tr2EffectStateManager.h:59) */
   static RenderingMode = RenderingMode;
 
   /**

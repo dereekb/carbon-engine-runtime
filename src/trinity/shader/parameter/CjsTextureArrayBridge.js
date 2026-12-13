@@ -17,14 +17,19 @@ import { RealizeTexture } from "../../core/Tr2ImageIOHelpers.js";
 /** Binds one merged register from its member texture parameters, named in layer order. */
 export class CjsTextureArrayBridge
 {
+  /** The effect whose named parameters are the members. */
   _effect = null;
 
+  /** Member parameter names, layer (or channel) 0 first. */
   _members = null;
 
+  /** The dynamic path prefix: a texture array, or a texture pack when the members are channels of one 2D texture. */
   _prefix = "";
 
+  /** The merged texture's path, last built from the members' paths. */
   _path = null;
 
+  /** The merged texture resource for _path. */
   _resource = null;
 
   /**

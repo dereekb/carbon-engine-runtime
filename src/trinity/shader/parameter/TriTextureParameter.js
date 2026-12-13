@@ -57,6 +57,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.uint32
   uavMipLevel = 0;
 
+  /** m_uvDensityScale[0] (float) [READ] */
   @type.float32
   positionScale = 0;
 
@@ -76,15 +77,19 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.string
   name = "";
 
+  /** m_uvDensityScale[1] (float) [READ] */
   @type.float32
   uvDensityScale0 = 0;
 
+  /** m_uvDensityScale[2] (float) [READ] */
   @type.float32
   uvDensityScale1 = 0;
 
+  /** m_uvDensityScale[3] (float) [READ] */
   @type.float32
   uvDensityScale2 = 0;
 
+  /** m_uvDensityScale[4] (float) [READ] */
   @type.float32
   uvDensityScale3 = 0;
 
