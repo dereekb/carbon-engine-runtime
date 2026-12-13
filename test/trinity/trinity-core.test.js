@@ -729,9 +729,9 @@ test("TriProjection exposes its source-backed schema and identity default", () =
   assertMatrixValues(projection.GetTransform(mat4.create()), mat4.create());
 });
 
-test("TriProjection keeps explicit exposure order and its cached transform adaptation", () =>
+test("TriProjection keeps explicit exposure order and builds transform on each read", () =>
 {
-  // The bag's method rows are the method table's, in its order; its attribute row is the member table's.
+  // The bag's method rows are the method table's, in its order; transform is a read-only property over GetTransform.
   const info = ClassInfo.exposeToBlue(TriProjection);
   assert.deepEqual(info.pyMethodTable.map(row => [row.name, row.macro]), [
     ["PerspectiveFov", "MAP_METHOD_AND_WRAP"],
@@ -740,27 +740,21 @@ test("TriProjection keeps explicit exposure order and its cached transform adapt
     ["GetProjectionType", "MAP_METHOD_AND_WRAP"],
     ["CustomProjection", "MAP_METHOD_AND_WRAP"]
   ]);
-  assert.deepEqual(info.memberTable.map(row => [row.name, row.role]), [["transform", "member"]]);
+  assert.deepEqual(info.memberTable.map(row => [row.name, row.role]), [["transform", "property"]]);
   assert.deepEqual([...exposedInterfaces(TriProjection)], [ExposureRoot, TriProjection]);
-  const field = fieldRow(TriProjection, "transform");
-  assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
-  assert.notEqual(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
-  assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
 
+  // Carbon's GetTransform returns a new matrix from the current settings (TriProjection.cpp:153-158).
   const projection = new TriProjection();
-  const cached = projection.transform;
   projection.PerspectiveFov(Math.PI / 2, 2, 1, 11);
-  assert.equal(projection.transform, cached);
-  assertAlmostEquals(cached[0], 0.5);
+  const first = projection.transform;
+  assertAlmostEquals(first[0], 0.5);
+  assert.notEqual(projection.transform, first);
   projection.aspect = 4;
-  assertAlmostEquals(cached[0], 0.5);
+  assertAlmostEquals(projection.transform[0], 0.25);
+  assertAlmostEquals(first[0], 0.5);
   const out = mat4.create();
   assert.equal(projection.GetTransform(out), out);
-  assert.equal(projection.transform, cached);
-  assertAlmostEquals(cached[0], 0.25);
-  assertMatrixValues(out, cached);
-  out[0] = 9;
-  assertAlmostEquals(cached[0], 0.25);
+  assertMatrixValues(out, projection.transform);
   const written = projection.GetValues();
   for (const key of ["transform", "projectionType", "fov", "aspect", "left", "right", "bottom", "top", "zn", "zf", "customTransform"])
   {

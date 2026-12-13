@@ -15,8 +15,7 @@ const VIEWPORT_ADJUSTMENT = mat4.create();
  * The camera projection: the selected projection mode with its parameters, plus
  * the 4x4 matrix built from them.
  * TriProjection_Blue.cpp:15-48 supplies the explicit member order below.
- * Its readonly GetTransform property remains a READ attribute of the cached
- * matrix here, preserving the existing cached-storage adaptation.
+ * Its read-only transform property builds the matrix on each read, as Carbon's GetTransform does.
  */
 @be.define({
   name: "TriProjection",
@@ -29,7 +28,7 @@ const VIEWPORT_ADJUSTMENT = mat4.create();
     [be.METHOD, "PerspectiveOrthographic", be.WRAP],
     [be.METHOD, "GetProjectionType", be.WRAP],
     [be.METHOD, "CustomProjection", be.WRAP],
-    [be.ATTR, "transform", be.READ]
+    [be.PROP_RO, "transform"]
   ]
 })
 export class TriProjection extends IRoot
@@ -82,13 +81,21 @@ export class TriProjection extends IRoot
   @type.mat4
   customTransform = mat4.create();
 
-  /** Carbon's read-only "transform" property (GetTransform, TriProjection_Blue.cpp:48), held here and rebuilt when the settings change. */
+  /**
+   * transform (MAP_PROPERTY_READONLY): Carbon's property over GetTransform (TriProjection_Blue.cpp:48), a new
+   * matrix on each read.
+   *
+   * @implemented
+   */
   @type.mat4
-  transform = mat4.create();
+  get transform()
+  {
+    return this.GetTransform(mat4.create()); // alloc: Carbon returns the matrix by value
+  }
 
   /**
    * Selects the field-of-view perspective mode, storing fov (in radians), aspect
-   * and the near/far planes, and rebuilds the transform.
+   * and the near/far planes.
    *
    * @implemented
    */
@@ -99,12 +106,11 @@ export class TriProjection extends IRoot
     this.aspect = aspect;
     this.zn = zn;
     this.zf = zf;
-    TriProjection._perspectiveFov(this.transform, fov, aspect, zn, zf);
   }
 
   /**
    * Selects the off-centre perspective mode from explicit frustum edges measured
-   * at the near plane, and rebuilds the transform.
+   * at the near plane.
    *
    * @implemented
    */
@@ -117,7 +123,6 @@ export class TriProjection extends IRoot
     this.top = top;
     this.zn = zn;
     this.zf = zf;
-    TriProjection._perspectiveOffCenter(this.transform, left, right, bottom, top, zn, zf);
   }
 
   /**
@@ -133,7 +138,6 @@ export class TriProjection extends IRoot
     this.top = height;
     this.zn = front;
     this.zf = back;
-    TriProjection._ortho(this.transform, width, height, front, back);
   }
 
   /**
@@ -146,7 +150,6 @@ export class TriProjection extends IRoot
   {
     this.projectionType = TriProjection.CUSTOM;
     mat4.copy(this.customTransform, value);
-    mat4.copy(this.transform, value);
   }
 
   /**
@@ -268,16 +271,14 @@ export class TriProjection extends IRoot
   }
 
   /**
-   * Rebuilds the cached transform field from the current parameters, then copies
-   * it into out and returns it.
+   * The projection matrix without view adjustment (TriProjection.cpp:153-158).
    *
-   * @adapted
+   * @adapted writes into out where Carbon returns the matrix by value.
    * @carbon
    */
   GetTransform(out)
   {
-    this.GetMatrixWithoutViewAdjustment(this.transform);
-    return mat4.copy(out, this.transform);
+    return this.GetMatrixWithoutViewAdjustment(out);
   }
 
   /**

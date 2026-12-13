@@ -400,6 +400,9 @@ export class EveCamera extends INotify
   @type.object.ref("TriProjection")
   projectionMatrix = new TriProjection();
 
+  /** m_projectionTransform (Matrix) @carbon */
+  _projectionTransform = mat4.create();
+
   /** m_viewMatrix (TriViewPtr) [READ] */
   @type.object.ref("TriView")
   viewMatrix = new TriView();
@@ -876,7 +879,7 @@ export class EveCamera extends INotify
     // Carbon (row-vector): view * interestRotation - view first.
     mat4.multiply(CAMERA_INTEREST_VIEW, CAMERA_INTEREST_ROTATION, CAMERA_VIEW);
     EveCamera.CalculateProjectionMatrix(
-      this.projectionMatrix.transform,
+      this._projectionTransform,
       aspectRatio,
       this.fieldOfView,
       this.centerOffset,
