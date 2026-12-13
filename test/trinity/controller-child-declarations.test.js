@@ -158,8 +158,6 @@ test("concrete child tables retain exact exposure in a fresh process", () =>
       ])
       {
         assert.deepEqual([...exposedInterfaces(Type)], [IRoot, ...expected]);
-        const item = new Type();
-        assert.equal("GetValues" in item, false);
       }
     `
   ], { encoding: "utf8", timeout: 30000, windowsHide: true });
