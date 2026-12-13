@@ -30,6 +30,7 @@ export class Tr2ShaderProgramALStub extends Tr2DeviceResourceAL
   /** The shaders the program linked, in the order they were given. */
   _shaders = [];
 
+  /** The program's register map, empty in the stub. */
   _registerMap = new Tr2RegisterMapAL();
 
   /**

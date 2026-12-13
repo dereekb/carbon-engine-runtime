@@ -11,7 +11,9 @@ import { ALResult } from "../ALResult.js";
  */
 export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
 {
+  /** Ours: a copy of the bytes read back, null once released. */
   _data = null;
+  /** Ours: the bytes per row of _data. */
   _rowPitch = 0;
 
   /** Copies bytes instead of retaining a mutable texture mapping. */

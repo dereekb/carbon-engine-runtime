@@ -101,6 +101,7 @@ export class Tr2RenderContextALStub
   /** The slice each bound target was last asked for; Carbon threads this as `slice`. */
   _boundRenderTargetSlices = new Array(MAX_RENDER_TARGET).fill(0);
 
+  /** The bound depth-stencil target, a copy the context owns; null for none. */
   _depthStencil = null;
 
   // ONE STACK PER SLOT, as Carbon has (`m_stackRT[MAX_RENDER_TARGET]`). A single
@@ -110,8 +111,10 @@ export class Tr2RenderContextALStub
   /** Carbon keeps real stacks and reports their depth (GetStackSizeRT/DS). */
   _renderTargetStacks = Array.from({ length: MAX_RENDER_TARGET }, () => []);
 
+  /** The depth-stencil targets saved by PushDepthStencil, a copy or null each, popped in reverse. */
   _depthStencilStack = [];
 
+  /** The viewport set last, or null for the whole target. */
   _viewport = null;
 
   /** Every draw the context was asked for, so a headless caller can assert. */
@@ -123,6 +126,7 @@ export class Tr2RenderContextALStub
   /** The render-state setup last applied, and the overrides it carried. */
   _renderStateSetup = null;
 
+  /** The render-state overrides set with the setup, read back by GetRenderState. */
   _renderStateOverrides = null;
 
   // m_frameNumber. THIS IS NOT THE TRINITY FRAME COUNTER. Trinity's counts
