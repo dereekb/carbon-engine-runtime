@@ -642,6 +642,9 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
 
 test("standalone BlackReader initializes canonical QI without starting domain services", () =>
 {
+    // Carbon's readers run with Blue composed: the reader claims what it stores through the desMan.
+    const blueURL = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
+    const rootURL = new URL("../../npm/dist/blue/exposure/IRoot.js", import.meta.url).href;
     const readerURL = new URL("../../npm/dist/blue/formats/black/BlackReader.js", import.meta.url).href;
     const schemaURL = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
     const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
@@ -658,11 +661,13 @@ test("standalone BlackReader initializes canonical QI without starting domain se
         const { BlackReader } = await import(process.argv[1]);
         const { be, type, meta } = await import(process.argv[2]);
         const { Fixture } = await import(process.argv[3]);
+        await import(process.argv[4]);
+        const { IRoot } = await import(process.argv[5]);
         class Contract {}
         meta.define(Contract, {name: "StandaloneBlackContract"});
-        class Value {}
+        class Value extends IRoot {}
         meta.define(Value, { name: "StandaloneBlackValue", interfaces: [ Contract ] });
-        class Host { strong = null; weak = null; }
+        class Host extends IRoot { strong = null; weak = null; }
         meta.decorateField(Host, "strong", type.object.ref("StandaloneBlackContract"));
         meta.decorateField(Host, "weak", type.object.weak("StandaloneBlackContract"));
         meta.define(Host, { name: "StandaloneBlackHost", members: [
@@ -678,7 +683,7 @@ test("standalone BlackReader initializes canonical QI without starting domain se
         assert.ok(result, reader.GetErrorMessage());
         assert.ok(result.strong instanceof Value);
         assert.ok(result.weak instanceof Value);
-    `, readerURL, schemaURL, fixtureURL ], { encoding: "utf8", timeout: 15000 });
+    `, readerURL, schemaURL, fixtureURL, blueURL, rootURL ], { encoding: "utf8", timeout: 15000 });
     assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
 });
 
@@ -689,6 +694,8 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
     const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
     const listURL = new URL("../../npm/dist/blue/exposure/IList.js", import.meta.url).href;
     const classesURL = new URL("../../npm/dist/blue/exposure/BlueClasses.js", import.meta.url).href;
+    const blueURL = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
+    const rootURL = new URL("../../npm/dist/blue/exposure/IRoot.js", import.meta.url).href;
     const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
         const { BlackReader } = await import(process.argv[1]);
@@ -696,7 +703,9 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
         const { Fixture } = await import(process.argv[3]);
         const { IList } = await import(process.argv[4]);
         const { BlueClasses } = await import(process.argv[5]);
-        class Item {}
+        await import(process.argv[6]);
+        const { IRoot } = await import(process.argv[7]);
+        class Item extends IRoot {}
         be.define("BlackListDispatchItem")(Item);
         class Storage
         {
@@ -777,6 +786,6 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
         }
         assert.equal(read(mapped).items.length, 2);
         assert.equal(read(chained).items.length, 2);
-    `, readerURL, schemaURL, fixtureURL, listURL, classesURL ], { encoding: "utf8", timeout: 15000 });
+    `, readerURL, schemaURL, fixtureURL, listURL, classesURL, blueURL, rootURL ], { encoding: "utf8", timeout: 15000 });
     assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
 });
