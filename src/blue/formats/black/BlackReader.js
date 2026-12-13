@@ -822,7 +822,7 @@ export class BlackReader extends IBlueObjectBuilder
     const at = this._data.byteOffset + this._curData;
     if (at % 4 === 0 && this._curData + toCopy <= this._data.byteLength)
     {
-      dest.set(new Float32Array(this._data.buffer, at, count));
+      dest.set(new Float32Array(this._data.buffer, at, count)); // alloc: view of the file's floats, copied into dest
     }
     else
     {
@@ -1108,7 +1108,7 @@ export class BlackReader extends IBlueObjectBuilder
     const size = this._ReadValue__Int32();
 
     const data = cPersist.AllocateReadBuffer(propertyName, size);
-    data.set(new Uint8Array(this._data.buffer, this._data.byteOffset + this._curData, size));
+    data.set(new Uint8Array(this._data.buffer, this._data.byteOffset + this._curData, size)); // alloc: view of the block's bytes in the file
 
     // The persist class needs to handles the data from here.
     cPersist.SetBufferAndSize(propertyName, data, size);

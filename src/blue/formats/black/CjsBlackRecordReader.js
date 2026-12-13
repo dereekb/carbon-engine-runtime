@@ -55,8 +55,8 @@ export class CjsBlackRecordReader extends BlackReader
     ReadRecord(stream)
     {
         const bytes = ArrayBuffer.isView(stream)
-            ? new Uint8Array(stream.buffer, stream.byteOffset, stream.byteLength)
-            : new Uint8Array(stream);
+            ? new Uint8Array(stream.buffer, stream.byteOffset, stream.byteLength) // alloc: view of the stream's bytes
+            : new Uint8Array(stream); // alloc: view of the stream's bytes
         const object = this.ReadFromStream(bytes);
         if (object === null) throw new IRootReaderException(this._errorMessage);
         return { comments: [], object };
@@ -277,7 +277,7 @@ export class CjsBlackRecordReader extends BlackReader
         else if (entry.wrapped !== null)
         {
             // New storage at the wrapper's construction value, Carbon's identity (TriMatrix.cpp:72-90), as an array.
-            const value = Array.from(mat4.create());
+            const value = Array.from(mat4.create()); // alloc: the member's new storage
             entry.wrapped.readWrapped(this._ReadEmbeddedRecord(entry), value);
             holder[key] = value;
         }

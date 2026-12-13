@@ -23,7 +23,7 @@ export class MemStream extends IBlueMemStream
    *
    * @type {Uint8Array}
    */
-  _data = new Uint8Array(0);
+  _data = new Uint8Array(0); // alloc: empty until the stream allocates
 
   /**
    * `mSize`: the stream's size in bytes.
@@ -80,7 +80,7 @@ export class MemStream extends IBlueMemStream
     let own;
     if (ptr === null)
     {
-      ptr = new Uint8Array(size);
+      ptr = new Uint8Array(size); // alloc: the stream's buffer
       own = true;
     }
     else
@@ -123,7 +123,7 @@ export class MemStream extends IBlueMemStream
       {
         newAllocSize = reqsize;
       }
-      const tmp = new Uint8Array(newAllocSize);
+      const tmp = new Uint8Array(newAllocSize); // alloc: the grown buffer, which replaces the old one
       tmp.set(this._data.subarray(0, Math.min(this._data.length, newAllocSize)));
       this._data = tmp;
       this._allocSize = newAllocSize;

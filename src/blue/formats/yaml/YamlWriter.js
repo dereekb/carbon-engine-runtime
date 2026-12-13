@@ -288,7 +288,7 @@ export class YamlWriter extends IRootWriter
     // the outputted size is roughly 1.37 the original size
     // bytes = (string_length(encoded_string) - 814) / 1.37
     // We just play it safe and make it 2x the size.
-    const outBuffer = new Uint8Array(nLenOut);
+    const outBuffer = new Uint8Array(nLenOut); // alloc: the encoded output
     nLenOut = Base64.toBase64(buffer, bufferSize, outBuffer, nLenOut);
     if (nLenOut > 0)
     {
