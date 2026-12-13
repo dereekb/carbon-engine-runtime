@@ -190,8 +190,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   @type.boolean
   reset = true;
 
-  /** m_instances (PIEveSpaceObjectChildVector) [READ] */
-  @type.list("IEveSpaceObjectChild")
+  /** m_instances (PEveSpaceObjectChildVector) [READ] */
+  @type.list("EveSpaceObjectChild")
   instances = new BlueList();
 
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */

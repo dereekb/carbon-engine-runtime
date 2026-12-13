@@ -163,7 +163,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   @type.enum("trinity.EveChildContainer.DisplayQualityModifier")
   displayFilter = 5;
 
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   objects = new BlueList();
 
   @type.list("IEveChildTransformModifier")

@@ -236,12 +236,12 @@ export class EveSpaceObject2 extends IInitialize
   @type.enum("trinity.EntityComponents.ReflectionMode")
   reflectionMode = 3;
 
-  /** m_effectChildren (PIEveSpaceObjectChildVector) [READ, PERSIST]
+  /** m_effectChildren (PEveSpaceObjectChildVector) [READ, PERSIST]
    * Effect children updated and rendered with the hull.
-   * @type {Array<IEveSpaceObjectChild>}
+   * @type {Array<EveSpaceObjectChild>}
    */
 
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   effectChildren = new BlueList();
 
   /** m_children (PIEveTransformVector) [READ, PERSIST]

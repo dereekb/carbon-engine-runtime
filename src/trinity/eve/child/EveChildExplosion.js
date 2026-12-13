@@ -154,9 +154,9 @@ export class EveChildExplosion extends EveChildContainer
   @type.object.ref("IEveSpaceObjectChild")
   localExplosionShared = null;
 
-  /** m_globalExplosions (PIEveSpaceObjectChildVector) [READ, PERSIST] */
+  /** m_globalExplosions (PEveSpaceObjectChildVector) [READ, PERSIST] */
 
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   globalExplosions = new BlueList();
 
   /** m_localExplosionIntervalFactor (float) [READWRITE, PERSIST] */
@@ -187,9 +187,9 @@ export class EveChildExplosion extends EveChildContainer
   @type.boolean
   isPlaying = false;
 
-  /** m_localExplosions (PIEveSpaceObjectChildVector) [READ, PERSIST] */
+  /** m_localExplosions (PEveSpaceObjectChildVector) [READ, PERSIST] */
 
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   localExplosions = new BlueList();
 
   /** m_localExplosionInterval (float) [READWRITE, PERSIST] */
@@ -219,7 +219,7 @@ export class EveChildExplosion extends EveChildContainer
   localDuration = 0;
 
   /** Blue read-only alias for m_objects (EveChildExplosion_Blue.cpp:108): the spawned explosions. */
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   get generatedLocalExplosions()
   {
     return this.objects;

@@ -96,9 +96,9 @@ export class EveChildPlug extends EveSpaceObjectChild
   /** @carbon */
   _controllerVariables = new Map();
 
-  /** m_objects (PIEveSpaceObjectChildVector) [READ, PERSIST] */
+  /** m_objects (PEveSpaceObjectChildVector) [READ, PERSIST] */
 
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   objects = new BlueList();
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */

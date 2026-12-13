@@ -503,7 +503,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    */
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   get cameraAttachments()
   {
     return this._GetCameraAttachments();

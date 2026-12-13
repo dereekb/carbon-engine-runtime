@@ -108,9 +108,9 @@ export class EveEffectRoot2 extends IWorldPosition
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
-  /** m_effectChildren (PIEveSpaceObjectChildVector) [READ, PERSIST] */
+  /** m_effectChildren (PEveSpaceObjectChildVector) [READ, PERSIST] */
 
-  @type.list("IEveSpaceObjectChild")
+  @type.list("EveSpaceObjectChild")
   effectChildren = new BlueList();
 
   /** m_estimatedSize (float) [READ] */
