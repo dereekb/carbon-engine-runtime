@@ -13,20 +13,33 @@ import { PER_OBJECT_VS_GUI } from "../core/Tr2Renderer.js";
 @meta.define({"name":"Tr2Sprite2dDisplayList::Entry","carbon":"Tr2Sprite2dDisplayList::Entry"})
 export class Tr2Sprite2dDisplayListEntry
 {
+  /** job (TriRenderJobPtr): a render job to run in place of a draw call */
   job = null;
+  /** numVertices (uint32_t) */
   numVertices = 0;
+  /** startIndex (uint32_t) */
   startIndex = 0;
+  /** primitiveCount (uint32_t) */
   primitiveCount = 0;
+  /** texelSize0 (Vector4) */
   texelSize0 = vec4.create();
+  /** texelSize1 (Vector4) */
   texelSize1 = vec4.create();
+  /** texture0 (Tr2AtlasTexturePtr) */
   texture0 = null;
+  /** texture1 (Tr2AtlasTexturePtr) */
   texture1 = null;
+  /** textureRegisters (uint32_t[2]) */
   textureRegisters = [ 0, 1 ];
+  /** colorSpace (Tr2RenderContextEnum::ColorSpace) */
   colorSpace = Tr2ColorSpace.COLOR_SPACE_LINEAR;
+  /** effect (Tr2EffectPtr) */
   effect = null;
+  /** transformArray (Matrix[TR2_SS_MAX_TRANSFORM_COUNT]) */
   transformArray = Array.from({ length: 32 }, () => mat4.create()); // alloc: per-instance transform palette, retained for subsequent draws
   /** Carbon's public Entry::m_uiTransformsCb (Tr2Sprite2dDisplayList.h:38): the scene's transform constant buffer. @type {object|null} */
   uiTransformsCb = null;
+  /** transformArray packed and transposed for the constant buffer */
   _transposedTransforms = new Float32Array(32 * 16); // alloc: per-instance packed matrix palette, not a vector
 
   /**

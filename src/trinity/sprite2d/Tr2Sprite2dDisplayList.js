@@ -19,8 +19,11 @@ import { Tr2Sprite2dDisplayListEntry } from "./Tr2Sprite2dDisplayListEntry.js";
 })
 export class Tr2Sprite2dDisplayList extends Tr2DeviceResource
 {
+  /** vertexBuffer (Tr2BufferAL) */
   vertexBuffer = new Tr2BufferAL();
+  /** indexBuffer (Tr2BufferAL) */
   indexBuffer = new Tr2BufferAL();
+  /** entries (std::list<Entry>) */
   entries = [];
   /** m_owner (ITr2SpriteObject*) @carbon */
   _owner = null;

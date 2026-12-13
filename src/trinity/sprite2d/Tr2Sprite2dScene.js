@@ -1667,8 +1667,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
   _indexBuffer = new Tr2RingIndexBuffer();
   /** @carbon */
   _vertexDecl = -1;
+  /** m_vertexBufferData (CcpMallocBuffer): the CPU vertex storage, allocated on preparation. @carbon */
   _vertexBytes = null;
+  /** A DataView over _vertexBytes. */
   _vertexView = null;
+  /** m_indexBufferData (CcpMallocBuffer): the CPU index storage. @carbon */
   _indexData = null;
   /** @carbon */
   _vertexCount = 0;
@@ -1678,6 +1681,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   _transformCurrent = 0;
   /** @carbon */
   _transformArray = Array.from({ length: 32 }, () => mat4.create()); // alloc: per-instance transform palette, retained for subsequent draws
+  /** _transformArray packed and transposed for the constant buffer */
   _transposedTransforms = new Float32Array(32 * 16); // alloc: per-instance packed matrix palette, not a vector
   /** @carbon */
   _uiTransformsCb = new Tr2ConstantBufferAL();
@@ -1693,10 +1697,13 @@ export class Tr2Sprite2dScene extends ITr2Scene
   _drawCallsRendered = 0;
   /** @carbon */
   _itemsRendered = 0;
+  /** The world transform handed to Tr2Renderer for the frame. */
   _worldTransform = mat4.create();
+  /** The value _viewportSizeVar publishes. */
   _viewportSizeValue = vec4.create();
   /** @carbon */
   _viewportSizeVar = Tr2VariableStore.globalStore().RegisterVariableInternal("UIViewportSize", TriVariableContentType.TRIVARIABLE_FLOAT4, this._viewportSizeValue);
+  /** The values _texelSizeVar publish, one per texture slot. */
   _texelSizeValues = [vec4.create(), vec4.create()];
   /** @carbon */
   _texelSizeVar = this._texelSizeValues.map((value, index) => Tr2VariableStore.globalStore().RegisterVariableInternal(`g_texelSizeUI${index}`, TriVariableContentType.TRIVARIABLE_FLOAT4, value));
