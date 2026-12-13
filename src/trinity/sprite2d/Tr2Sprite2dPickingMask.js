@@ -109,7 +109,6 @@ export class Tr2Sprite2dPickingMask extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMaskPath()
   {
     return this._maskPath;
@@ -125,7 +124,6 @@ export class Tr2Sprite2dPickingMask extends IRoot
    * @returns {void}
    * @carbon
    */
-
   SetMaskPath(path)
   {
     if (this._maskPath === path) return;
@@ -172,7 +170,6 @@ export class Tr2Sprite2dPickingMask extends IRoot
    * @returns {boolean} Whether the mask passes at the point.
    * @carbon
    */
-
   SampleMask(point, topLeft, width, height)
   {
     const mask = this.mask;

@@ -28,7 +28,6 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
 {
 
   /** m_clip (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   clip = false;
 
@@ -37,12 +36,10 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
   isCachingContents = true;
 
   /** m_depthMax (float) [READWRITE, NOTIFY] */
-
   @type.float32
   depthMax = 1;
 
   /** m_depthMin (float) [READWRITE, NOTIFY] */
-
   @type.float32
   depthMin = -1;
 
@@ -51,12 +48,10 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
   pickRadius = 0;
 
   /** m_cacheContentsHint (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   cacheContents = false;
 
   /** m_absoluteCoordinates (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   absoluteCoordinates = false;
 
@@ -87,7 +82,6 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * @implemented
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     if (!this.display || (!this.children.length && !this.background.length)) return;
@@ -154,7 +148,6 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * @implemented
    * @carbon
    */
-
   _GatherSpritesHelper(renderer)
   {
     if (this.absoluteCoordinates) renderer.PushTransformAbsolute();
@@ -191,7 +184,6 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * @implemented
    * @carbon
    */
-
   PickPoint(x, y, renderer)
   {
     if (!this.display || this.pickState === Tr2SpriteObjectPickState.TR2_SPS_OFF) return null;

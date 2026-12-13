@@ -112,7 +112,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * PERSIST, where Tr2Sprite2dContainerBase exposes it READ only. The redeclaration keeps the
    * list the base constructor created and wired for notifications.
    */
-
   @type.list("ITr2SpriteObject")
   children = this.children;
 
@@ -164,7 +163,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {void}
    * @carbon
    */
-
   SetChildDirty(_child)
   {
     this.isDirty = true;
@@ -185,7 +183,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {void}
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -234,7 +231,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {boolean} Whether the render target exists.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._renderTarget.IsValid()) return true;
@@ -262,7 +258,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {void}
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._FreeRenderTarget();
@@ -276,7 +271,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {void}
    * @carbon
    */
-
   _AllocateRenderTarget()
   {
     if (this._renderTarget.IsValid() && toUint32(this.displayWidth) === this._renderTarget.GetWidth() && toUint32(this.displayHeight) === this._renderTarget.GetHeight()) return;
@@ -297,7 +291,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {void}
    * @carbon
    */
-
   _FreeRenderTarget()
   {
     this._renderTarget.Destroy();
@@ -312,7 +305,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {number} 0.
    * @carbon
    */
-
   GetVertexCount()
   {
     return 0;
@@ -327,7 +319,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {void}
    * @carbon
    */
-
   _SetTextureSecondary(t)
   {
     if (t !== this._textureSecondary)
@@ -346,7 +337,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {ITr2Sprite2dTexture|null} The secondary texture.
    * @carbon
    */
-
   _GetTextureSecondary()
   {
     return this._textureSecondary;
@@ -361,7 +351,6 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @returns {void}
    * @carbon
    */
-
   Sprite2dTextureChanged(_p)
   {
     this.SetDirty();

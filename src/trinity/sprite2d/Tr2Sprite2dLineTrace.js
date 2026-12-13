@@ -124,42 +124,34 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
 
 
   /** m_cornerType (int) [READWRITE, NOTIFY] */
-
   @type.int32
   cornerType = CornerType.CORNERTYPE_MITER;
 
   /** m_isLoop (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   isLoop = false;
 
   /** m_textureOffset (float) [READWRITE, NOTIFY] */
-
   @type.float32
   textureOffset = 0;
 
   /** m_end (float) [READWRITE, NOTIFY] */
-
   @type.float32
   end = 1;
 
   /** m_start (float) [READWRITE, NOTIFY] */
-
   @type.float32
   start = 0;
 
   /** m_vertices (PTr2Sprite2dLineTraceVertexVector) [READ, NOTIFY] */
-
   @type.list("Tr2Sprite2dLineTraceVertex")
   vertices = new BlueList();
 
   /** m_lineWidth (float) [READWRITE, NOTIFY] */
-
   @type.float32
   lineWidth = 1;
 
   /** m_textureWidth (float) [READWRITE, NOTIFY] */
-
   @type.float32
   textureWidth = 1;
 

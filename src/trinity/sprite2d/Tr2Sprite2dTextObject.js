@@ -44,22 +44,18 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
   hasAuxiliaryTooltip = false;
 
   /** m_textHeight (float) [READWRITE, NOTIFY] */
-
   @type.float32
   textHeight = 0;
 
   /** m_useSizeFromTexture (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   useSizeFromTexture = false;
 
   /** m_useShadowSpriteEffect (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   useShadowSpriteEffect = false;
 
   /** m_texturePrimary (ITr2Sprite2dTexturePtr) [READWRITE, NOTIFY] */
-
   @type.object.ref("ITr2Sprite2dTexture")
   texturePrimary = null;
 
@@ -68,7 +64,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
   pickRadius = 0;
 
   /** m_textWidth (float) [READWRITE, NOTIFY] */
-
   @type.float32
   textWidth = 0;
 
@@ -125,7 +120,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   SetFontMeasurer(value)
   {
     if (value === this._fontMeasurer) return;
@@ -141,7 +135,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   GetFontMeasurer()
   {
     return this._fontMeasurer;
@@ -153,7 +146,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   FontMeasurerChanged(_source)
   {
     this.SetDirty();
@@ -165,7 +157,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     if (!this.display || this.textWidth <= 0 || this.textHeight <= 0 || !this._fontMeasurer) return;
@@ -192,7 +183,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   PickPoint(x, y, renderer)
   {
     if (!this.display) return null;
@@ -206,7 +196,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   IsAuxMouseover()
   {
     return this.pickState !== Tr2SpriteObjectPickState.TR2_SPS_ON && this.hasAuxiliaryTooltip;
@@ -218,7 +207,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   GetVertexCount()
   {
     return this.display && this._fontMeasurer ? this._fontMeasurer.GetVertexCount() : 0;
@@ -230,7 +218,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this.SetDirty();
@@ -243,7 +230,6 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     return true;

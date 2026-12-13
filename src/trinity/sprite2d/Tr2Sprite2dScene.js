@@ -370,7 +370,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {boolean} Whether the scene renders in linear colour space.
    * @carbon
    */
-
   _IsUsingLinearColorSpace()
   {
     return this._useLinearColorSpace;
@@ -389,7 +388,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _SetUseLinearColorSpace(use)
   {
     this._useLinearColorSpace = use;
@@ -407,7 +405,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _SetGammaCorrectText(use)
   {
     this._isGammaCorrectingText = use;
@@ -421,7 +418,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {boolean} Whether font output is gamma corrected.
    * @carbon
    */
-
   _IsGammaCorrectingText()
   {
     return this._isGammaCorrectingText;
@@ -479,7 +475,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PushTranslation(translation)
   {
     const parent = this._transformStack.at(-1);
@@ -504,7 +499,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PopTranslation()
   {
     this._transformStack.pop();
@@ -516,7 +510,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   GetTranslation()
   {
     return this._transformStack.at(-1)?.translation ?? [0, 0];
@@ -528,7 +521,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   PushTransform(matrix)
   {
     const parent = this._transformStack.at(-1);
@@ -553,7 +545,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PopTransform()
   {
     this._transformStack.pop();
@@ -565,7 +556,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PushTransformAbsolute()
   {
     this._transformStack.push({ isTranslationOnly: true, isTranslationOnlySet: true, translation: [0, 0], transform: null });
@@ -577,7 +567,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PopTransformAbsolute()
   {
     this._transformStack.pop();
@@ -589,7 +578,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   InverseTransformPoint(point)
   {
     const parent = this._transformStack.at(-1);
@@ -619,7 +607,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _TransformPoint(result, point, matrix)
   {
     const x = point[0], y = point[1];
@@ -633,7 +620,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PushClipRectangle(x, y, width, height)
   {
     if (this.ignoreClip || !this.is2dRender) return;
@@ -687,7 +673,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PopClipRectangle()
   {
     if (this.ignoreClip || !this.is2dRender) return;
@@ -701,7 +686,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   GetClipRectangle()
   {
     return this._clipStack.at(-1);
@@ -713,7 +697,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   IsInsideClipRect(point)
   {
     const clip = this._clipStack.at(-1);
@@ -726,7 +709,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   IsInside(point, topLeft, width, height, radius)
   {
     if (!this.IsInsideClipRect(point)) return false;
@@ -755,7 +737,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   IsInsideLineSegment(point, start, end, lineWidth)
   {
     if (!this.IsInsideClipRect(point)) return false;
@@ -790,7 +771,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   IsInsideTriangle(point, v0, v1, v2)
   {
     if (!this.IsInsideClipRect(point)) return false;
@@ -868,7 +848,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetColor(value)
   {
     vec4.copy(this._color, value);
@@ -880,7 +859,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetOutlineColor(value)
   {
     vec4.copy(this._outlineColor, value);
@@ -892,7 +870,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetOutlineThreshold(value)
   {
     this._outlineThreshold = value;
@@ -904,7 +881,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetBlendmode(value)
   {
     this._blendMode = value;
@@ -916,7 +892,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetSpriteTarget(value)
   {
     this._spriteTarget = value;
@@ -928,7 +903,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetGlowBrightness(value)
   {
     this._glowBrightness = value;
@@ -940,7 +914,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetTileMode(value)
   {
     this._tileMode = value & (Tr2Sprite2dTextureSettings.S2D_TS_TILE_X | Tr2Sprite2dTextureSettings.S2D_TS_TILE_Y);
@@ -952,7 +925,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetSpriteEffect(value)
   {
     if (this._spriteEffect === value) return;
@@ -973,7 +945,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetTextureWindow(index, x, y, width, height)
   {
     if (this._texture[index]) this._texture[index].CalcSubTextureWindow(this._textureSettings[index].textureWindow, x, y, width, height);
@@ -985,7 +956,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetTextureTransform(index, matrix)
   {
     const setting = this._textureSettings[index];
@@ -999,7 +969,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted Renews every required texture even when an earlier slot is unavailable.
    * @carbon
    */
-
   _TexturesReady()
   {
     let good = true;
@@ -1022,7 +991,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   SetSpriteVerticesUVs(uv, width, height)
   {
     const corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -1199,7 +1167,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetAccumulatedAlpha(value)
   {
     this._accumulatedAlpha = value;
@@ -1211,7 +1178,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   GetAccumulatedAlpha()
   {
     return this._accumulatedAlpha;
@@ -1223,7 +1189,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   _PrepareStacksBeforeRender()
   {
     const maximum = 3.4028234663852886e38;
@@ -1238,7 +1203,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   _CleanUpStacksAfterRender()
   {
     this._depthStack.pop();
@@ -1251,7 +1215,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PushDepthRange(min, max)
   {
     if (this._is2dRenderContext) return;
@@ -1266,7 +1229,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   PopDepthRange()
   {
     if (!this._is2dRenderContext) this._depthStack.pop();
@@ -1278,7 +1240,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   SetDepth(depth)
   {
     if (this._is2dRenderContext) return;
@@ -1307,7 +1268,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   Update(realTime, simTime)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::Update");
@@ -1353,7 +1313,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _RemoveFinishedCurveSets()
   {
     for (let index = 0; index < this.curveSets.length;)
@@ -1372,7 +1331,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value)
   {
     if (IsMatch(value, "maxSpriteCount"))
@@ -1389,7 +1347,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   ReleaseResources(storage)
   {
     // m_uiTransformsCb = Tr2ConstantBufferAL() (Tr2Sprite2dScene.cpp:1201).
@@ -1439,7 +1396,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   Render(renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::Render");
@@ -1498,7 +1454,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _DetermineWorldTransform()
   {
     this._is2dRenderContext = this.is2dRender;
@@ -1517,7 +1472,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _DetermineViewportSize()
   {
     if (this.isFullscreen)
@@ -1539,7 +1493,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _SetViewportSizeToVariableStore(displayWidth, displayHeight)
   {
     this._viewportSizeValue.set([displayWidth, displayHeight, this.is2dRender ? 1 : 0, 1]);
@@ -1554,7 +1507,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _PrepareRenderContextForRendering(renderContext)
   {
     const esm = renderContext.GetEffectStateManager();
@@ -1578,7 +1530,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _PrepareRenderContextAfterRendering(renderContext)
   {
     const esm = renderContext.GetEffectStateManager();
@@ -1599,7 +1550,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _FlashDefaultTexture()
   {
     if (!this.defaultTextureUpdates) return;
@@ -1629,7 +1579,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   RenderDebugInfo(_renderContext)
   {
   }
@@ -1769,7 +1718,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {boolean} Whether rendering can go forward.
    * @carbon
    */
-
   _PrepareResourcesForRender()
   {
     // Prepare resources if we don't have valid index or vertex buffers.
@@ -1812,7 +1760,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._vertexDecl === -1)
@@ -1853,7 +1800,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   _SelectEffect()
   {
     const effect = this.is2dRender ? this.ubershader2d : this.ubershader3d;
@@ -1898,7 +1844,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   SetTexture(index, texture, settings)
   {
     const al = texture ? texture.GetTexture() ?? texture.GetRenderTarget() : null;
@@ -1926,7 +1871,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   IsCapturing()
   {
     return this._captureDisplayList !== null;
@@ -1959,7 +1903,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {boolean} Always true; the capture storage always exists here.
    * @carbon
    */
-
   StartCapture(owner)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::StartCapture");
@@ -1976,7 +1919,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   _GrowCaptureVertexBuffer(vertexCount)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::GrowCaptureVertexBuffer");
@@ -1993,7 +1935,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   _GrowCaptureIndexBuffer(indexCount)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::GrowCaptureIndexBuffer");
@@ -2011,7 +1952,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   EndCapture(previousDisplayList)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::EndCapture");
@@ -2067,7 +2007,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted
    * @carbon
    */
-
   _ResetCapture()
   {
     if (this._captureDisplayList) blue.desMan.FinalDelete(this._captureDisplayList);
@@ -2089,7 +2028,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   ReplayCapture(list)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::ReplayCapture");
@@ -2148,7 +2086,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   RunJob(job)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::RunJob");
@@ -2188,7 +2125,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   RunJobHelper(job)
   {
     const context = Tr2RenderContext_GetMainThreadRenderContext(), esm = context.GetEffectStateManager();
@@ -2230,7 +2166,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   StartLayer(rt)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::StartLayer");
@@ -2287,7 +2222,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   EndLayer(x, y, width, height, secondaryTexture)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::EndLayer");
@@ -2349,7 +2283,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   GetMaxVertexCountPerDrawCall()
   {
     return this.maxSpriteCount * 4;
@@ -2361,7 +2294,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @carbon
    */
-
   GetMaxIndexCountPerDrawCall()
   {
     return this.maxSpriteCount * 6;
@@ -2494,7 +2426,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   _IssueDrawCall()
   {
     const context = Tr2RenderContext_GetMainThreadRenderContext();
@@ -2584,7 +2515,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @returns {void}
    * @carbon
    */
-
   SubmitGeometry(context)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dScene::SubmitGeometry");

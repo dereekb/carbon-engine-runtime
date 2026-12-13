@@ -52,7 +52,6 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
    * @returns {void}
    * @carbon
    */
-
   SetChildDirty(_child)
   {
     this.isDirty = true;
@@ -131,7 +130,6 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
   children = new BlueList();
 
   /** m_opacity (float) [READWRITE, NOTIFY] */
-
   @type.float32
   opacity = 1;
 

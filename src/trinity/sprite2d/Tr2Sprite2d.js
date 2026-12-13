@@ -33,12 +33,10 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
 {
 
   /** m_effectOpacity (float) [READWRITE, NOTIFY] */
-
   @type.float32
   effectOpacity = 1;
 
   /** m_useSizeFromTexture (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   useSizeFromTexture = false;
 
@@ -47,7 +45,6 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
   pickRadius = 0;
 
   /** m_saturation (float) [READWRITE, NOTIFY] */
-
   @type.float32
   saturation = 1;
 
@@ -72,7 +69,6 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
    * @adapted Array slices replace native pointers; indices stay relative to the slice.
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     const effects = Tr2SpriteObjectEffect;
@@ -144,7 +140,6 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
    * @implemented
    * @carbon
    */
-
   PickPoint(x, y, renderer)
   {
     if (!this.display || this.pickState !== Tr2SpriteObjectPickState.TR2_SPS_ON) return null;
@@ -163,7 +158,6 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
    * @implemented
    * @carbon
    */
-
   GetVertexCount()
   {
     if (!this.display) return 0;

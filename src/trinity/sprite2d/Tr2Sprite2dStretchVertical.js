@@ -93,32 +93,26 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
 {
 
   /** m_topEdgeSize (unsigned int) [READWRITE, NOTIFY]: fixed pixels on the texture's top edge. */
-
   @type.uint32
   topEdgeSize = 0;
 
   /** m_bottomEdgeSize (unsigned int) [READWRITE, NOTIFY]: fixed pixels on the texture's bottom edge. */
-
   @type.uint32
   bottomEdgeSize = 0;
 
   /** m_edgeScale (float) [READWRITE, NOTIFY]: edge scaling when rendering, for UI scaling. */
-
   @type.float32
   edgeScale = 1;
 
   /** m_fillCenter (bool) [READWRITE, NOTIFY]: whether the centre piece is drawn. */
-
   @type.boolean
   fillCenter = true;
 
   /** m_saturation (float) [READWRITE, NOTIFY]: used by TR2_SFX_COLOROVERLAY and TR2_SFX_SOFTLIGHT. */
-
   @type.float32
   saturation = 1;
 
   /** m_effectOpacity (float) [READWRITE, NOTIFY]: used by TR2_SFX_COLOROVERLAY and TR2_SFX_SOFTLIGHT. */
-
   @type.float32
   effectOpacity = 1;
 
@@ -167,7 +161,6 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * @returns {void}
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     if (!this.display) return;
@@ -242,7 +235,6 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * @returns {Tr2Sprite2dStretchVertical|null} This sprite when hit, otherwise null.
    * @carbon
    */
-
   PickPoint(x, y, renderer)
   {
     if (!this.display) return null;
@@ -266,7 +258,6 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * @returns {number} 0 when hidden, otherwise 24.
    * @carbon
    */
-
   GetVertexCount()
   {
     if (!this.display) return 0;
@@ -292,7 +283,6 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * @returns {void}
    * @carbon
    */
-
   _PrepareVertices(v, srcHeight, vertOffset, scale)
   {
     const topEdgeSize = this.topEdgeSize;

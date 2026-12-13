@@ -66,52 +66,42 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
   spriteTarget = 1;
 
   /** m_color (Color) [READWRITE, NOTIFY] */
-
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
   /** m_depth (float) [READWRITE, NOTIFY] */
-
   @type.float32
   depth = 0;
 
   /** m_glowBrightness (float) [READWRITE, NOTIFY] */
-
   @type.float32
   glowBrightness = 1;
 
   /** m_glowColor (Color) [READWRITE, NOTIFY] */
-
   @type.color
   glowColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_glowExpand (float) [READWRITE, NOTIFY] */
-
   @type.float32
   glowExpand = 0;
 
   /** m_glowFactor (float) [READWRITE, NOTIFY] */
-
   @type.float32
   glowFactor = 0;
 
   /** m_shadowOffset (Vector2) [READWRITE, NOTIFY] */
-
   @type.vec2
   shadowOffset = vec2.create();
 
   /** m_outlineColor (Color) [READWRITE, NOTIFY] */
-
   @type.color
   outlineColor = color.createLinear();
 
   /** m_outlineThreshold (float) [READWRITE, NOTIFY] */
-
   @type.float32
   outlineThreshold = 0;
 
   /** m_shadowColor (Color) [READWRITE, NOTIFY] */
-
   @type.color
   shadowColor = color.createLinear();
 
@@ -128,7 +118,6 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   _SetRegularRenderState(renderer)
   {
     renderer.SetBlendmode(this.blendMode);
@@ -144,7 +133,6 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   _SetGlowRenderState(renderer)
   {
     const tint = vec4.alloc();
@@ -167,7 +155,6 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   _SetShadowRenderState(renderer)
   {
     const tint = vec4.alloc();
@@ -190,7 +177,6 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   _SetOutlineRenderState(renderer)
   {
     const tint = vec4.alloc();
@@ -210,7 +196,6 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   GetColor()
   {
     return vec4.clone(this.color); // alloc: native value return belongs to the caller
@@ -222,7 +207,6 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   SetColor(value)
   {
     if (this.color[0] === value[0] && this.color[1] === value[1] && this.color[2] === value[2] && this.color[3] === value[3]) return;

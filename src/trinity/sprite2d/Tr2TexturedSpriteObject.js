@@ -71,7 +71,6 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   Sprite2dTextureChanged(_texture)
   {
     this.SetDirty();
@@ -83,7 +82,6 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   SetTexturePrimary(texture)
   {
     if (texture === this._texturePrimary) return;
@@ -100,7 +98,6 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   GetTexturePrimary()
   {
     return this._texturePrimary;
@@ -112,7 +109,6 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   SetTextureSecondary(texture)
   {
     if (texture === this._textureSecondary) return;
@@ -129,7 +125,6 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   GetTextureSecondary()
   {
     return this._textureSecondary;
@@ -141,7 +136,6 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * @adapted Renews both required textures before returning for an unavailable slot.
    * @carbon
    */
-
   _ValidateAndSetTextures(renderer)
   {
     if (this.spriteEffect >= Tr2SpriteObjectEffect.TR2_SFX_ONE_TEXTURE)
@@ -169,7 +163,6 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * @implemented
    * @carbon
    */
-
   _SetValidatedTextures(renderer)
   {
     if (this.spriteEffect < Tr2SpriteObjectEffect.TR2_SFX_ONE_TEXTURE) return;

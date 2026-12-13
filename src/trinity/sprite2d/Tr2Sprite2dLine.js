@@ -60,47 +60,38 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
 {
 
   /** m_translationFrom (Vector2) [READWRITE, NOTIFY]: start point, relative to the translation. */
-
   @type.vec2
   translationFrom = vec2.create();
 
   /** m_translationTo (Vector2) [READWRITE, NOTIFY]: end point, relative to the translation. */
-
   @type.vec2
   translationTo = vec2.create();
 
   /** m_widthFrom (float) [READWRITE, NOTIFY]: line width at the start point. */
-
   @type.float32
   widthFrom = 0;
 
   /** m_colorFrom (Color) [READWRITE, NOTIFY]: line colour at the start point. */
-
   @type.color
   colorFrom = vec4.fromValues(1, 1, 1, 1);
 
   /** m_widthTo (float) [READWRITE, NOTIFY]: line width at the end point. */
-
   @type.float32
   widthTo = 0;
 
   /** m_textureWidth (float) [READWRITE, NOTIFY]: texture repeat length along the line. */
-
   @type.float32
   textureWidth = 1;
 
   /** m_textureOffsetBase (float) [READWRITE, NOTIFY]: base texture offset, to hide seams between lines. */
-
   @type.float32
   textureOffsetBase = 0;
 
   /** m_textureOffset (float) [READWRITE, NOTIFY]: texture offset along the line, for animation. */
-
   @type.float32
   textureOffset = 0;
 
   /** m_colorTo (Color) [READWRITE, NOTIFY]: line colour at the end point. */
-
   @type.color
   colorTo = vec4.fromValues(1, 1, 1, 1);
 
@@ -123,7 +114,6 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
    * @returns {void}
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dLine::GatherSprites");
@@ -225,7 +215,6 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
    * @returns {null} Always null.
    * @carbon
    */
-
   PickPoint(_x, _y, _renderer)
   {
     return null;
@@ -238,7 +227,6 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
    * @returns {number} 4.
    * @carbon
    */
-
   GetVertexCount()
   {
     return 4;

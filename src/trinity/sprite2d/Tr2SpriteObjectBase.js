@@ -79,7 +79,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {boolean} Whether the sprite is displayed.
    * @carbon
    */
-
   GetDisplay()
   {
     return this._display;
@@ -94,7 +93,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {void}
    * @carbon
    */
-
   SetDisplay(value)
   {
     const next = Boolean(value);
@@ -112,7 +110,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {number} Display x.
    * @carbon
    */
-
   GetDisplayX()
   {
     return this.displayX;
@@ -127,7 +124,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {void}
    * @carbon
    */
-
   SetDisplayX(value)
   {
     this._SetDisplayValue("displayX", value);
@@ -140,7 +136,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {number} Display y.
    * @carbon
    */
-
   GetDisplayY()
   {
     return this.displayY;
@@ -155,7 +150,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {void}
    * @carbon
    */
-
   SetDisplayY(value)
   {
     this._SetDisplayValue("displayY", value);
@@ -168,7 +162,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {number} Display width.
    * @carbon
    */
-
   GetDisplayWidth()
   {
     return this.displayWidth;
@@ -183,7 +176,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {void}
    * @carbon
    */
-
   SetDisplayWidth(value)
   {
     this._SetDisplayValue("displayWidth", value);
@@ -196,7 +188,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {number} Display height.
    * @carbon
    */
-
   GetDisplayHeight()
   {
     return this.displayHeight;
@@ -211,7 +202,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {void}
    * @carbon
    */
-
   SetDisplayHeight(value)
   {
     this._SetDisplayValue("displayHeight", value);
@@ -225,7 +215,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {void}
    * @carbon
    */
-
   SetParent(parent)
   {
     this._parent = parent;
@@ -255,7 +244,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {void}
    * @carbon
    */
-
   SetChildDirty(_child)
   {
   }
@@ -267,7 +255,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @returns {boolean} Always false for the base object.
    * @carbon
    */
-
   IsAuxMouseover()
   {
     return false;
@@ -281,7 +268,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value)
   {
     this.SetDirty();
@@ -330,22 +316,18 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   isDirty = true;
 
   /** Horizontal translation component, stored separately from native Vector2. @type {number} */
-
   @type.float32
   displayX = 0;
 
   /** Vertical translation component, stored separately from native Vector2. @type {number} */
-
   @type.float32
   displayY = 0;
 
   /** Displayed sprite width in pixels; external writes notify. @type {number} */
-
   @type.float32
   displayWidth = 0;
 
   /** Displayed sprite height in pixels; external writes notify. @type {number} */
-
   @type.float32
   displayHeight = 0;
 

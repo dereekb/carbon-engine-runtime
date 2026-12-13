@@ -25,7 +25,6 @@ export class Tr2Sprite2dVertexBase
    * @type {Float32Array}
    * @carbon
    */
-
   @type.vec3
   position = vec3.create();
 

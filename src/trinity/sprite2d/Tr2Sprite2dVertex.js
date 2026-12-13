@@ -99,7 +99,6 @@ export class Tr2Sprite2dVertex extends IRoot
    * @returns {void}
    * @carbon
    */
-
   SetColor(c)
   {
     vec4.copy(this.color, c);
@@ -112,7 +111,6 @@ export class Tr2Sprite2dVertex extends IRoot
    * @returns {Float32Array} A copy of the colour.
    * @carbon
    */
-
   GetColor()
   {
     return vec4.clone(this.color); // alloc: native value return belongs to the caller

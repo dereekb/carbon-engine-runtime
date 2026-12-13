@@ -32,7 +32,6 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Sprite2dRenderJob::GatherSprites");
@@ -49,7 +48,6 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   PickPoint(x, y, renderer)
   {
     if (!this.display || this.pickState !== Tr2SpriteObjectPickState.TR2_SPS_ON)
@@ -89,7 +87,6 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * @implemented
    * @carbon
    */
-
   GetVertexCount()
   {
     return 0;

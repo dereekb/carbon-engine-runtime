@@ -26,17 +26,14 @@ export class Tr2Sprite2dLineTraceVertex extends IRoot
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_position (Vector2) [READWRITE, PERSIST] */
-
   @type.vec2
   position = vec2.create();
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 

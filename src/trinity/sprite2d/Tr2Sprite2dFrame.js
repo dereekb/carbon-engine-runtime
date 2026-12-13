@@ -73,22 +73,18 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
 {
 
   /** m_offset (int) [READWRITE, NOTIFY]: positive values make the frame smaller, negative bigger. */
-
   @type.int32
   offset = 0;
 
   /** m_cornerSize (unsigned int) [READWRITE, NOTIFY]: size of the frame corner, in texels. */
-
   @type.uint32
   cornerSize = 0;
 
   /** m_cornerScale (float) [READWRITE, NOTIFY]: corner scaling when rendering, for UI scaling. */
-
   @type.float32
   cornerScale = 1;
 
   /** m_fillCenter (bool) [READWRITE, NOTIFY]: whether the centre piece is drawn. */
-
   @type.boolean
   fillCenter = true;
 
@@ -140,7 +136,6 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    * @returns {void}
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     if (!this.display) return;
@@ -220,7 +215,6 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    * @returns {Tr2Sprite2dFrame|null} This frame when hit, otherwise null.
    * @carbon
    */
-
   PickPoint(x, y, renderer)
   {
     if (!this.display) return null;
@@ -245,7 +239,6 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    * @returns {number} 48.
    * @carbon
    */
-
   GetVertexCount()
   {
     return 16 * 3;
@@ -270,7 +263,6 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    * @returns {void}
    * @carbon
    */
-
   _PrepareVertices(v, srcWidth, srcHeight, vertOffset, scale)
   {
     const cs = Math.floor(0.5 + this.cornerScale * this.cornerSize);

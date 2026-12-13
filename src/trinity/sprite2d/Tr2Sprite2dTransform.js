@@ -36,7 +36,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Native m_rotationCenter (Vector2) [READWRITE, NOTIFY].
    * @type {Float32Array}
    */
-
   @type.vec2
   rotationCenter = vec2.create();
 
@@ -45,7 +44,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Native m_rotation (float) [READWRITE, NOTIFY].
    * @type {number}
    */
-
   @type.float32
   rotation = 0;
 
@@ -54,7 +52,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Native m_scalingCenter (Vector2) [READWRITE, NOTIFY].
    * @type {Float32Array}
    */
-
   @type.vec2
   scalingCenter = vec2.create();
 
@@ -63,7 +60,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Native m_scalingRotation (float) [READWRITE, NOTIFY].
    * @type {number}
    */
-
   @type.float32
   scalingRotation = 0;
 
@@ -72,7 +68,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Native m_scale (Vector2) [READWRITE, NOTIFY].
    * @type {Float32Array}
    */
-
   @type.vec2
   scale = vec2.fromValues(1, 1);
 
@@ -82,7 +77,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * @implemented
    * @carbon
    */
-
   GatherSprites(renderer)
   {
     if (!this.display) return;
@@ -111,7 +105,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * @implemented
    * @carbon
    */
-
   PickPoint(x, y, renderer)
   {
     if (!this.display || this.pickState === Tr2SpriteObjectPickState.TR2_SPS_OFF) return null;
@@ -161,7 +154,6 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * @returns {Float32Array} Owned 4x4 local transform.
    * @carbon
    */
-
   _GetTransformationMatrix()
   {
     const sx = Math.floor(this.scalingCenter[0] * this.displayWidth + 0.5);

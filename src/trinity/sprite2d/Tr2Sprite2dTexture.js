@@ -51,17 +51,14 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
 {
 
   /** m_rotationCenter (Vector2) [READWRITE, NOTIFY] */
-
   @type.vec2
   rotationCenter = vec2.fromValues(0.5, 0.5);
 
   /** m_scalingCenter (Vector2) [READWRITE, NOTIFY] */
-
   @type.vec2
   scalingCenter = vec2.fromValues(0.5, 0.5);
 
   /** m_useTransform (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   useTransform = false;
 
@@ -70,22 +67,18 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
   name = "";
 
   /** m_rotation (float) [READWRITE, NOTIFY] */
-
   @type.float32
   rotation = 0;
 
   /** m_scale (Vector2) [READWRITE, NOTIFY] */
-
   @type.vec2
   scale = vec2.fromValues(1, 1);
 
   /** m_scalingRotation (float) [READWRITE, NOTIFY] */
-
   @type.float32
   scalingRotation = 0;
 
   /** m_translation (Vector2) [READWRITE, NOTIFY] */
-
   @type.vec2
   translation = vec2.create();
 
@@ -107,7 +100,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @returns {void}
    * @carbon
    */
-
   RegisterForChangeNotification(target)
   {
     this._changeListeners.add(target);
@@ -122,7 +114,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @returns {void}
    * @carbon
    */
-
   UnregisterForChangeNotification(target)
   {
     this._changeListeners.delete(target);
@@ -134,7 +125,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_name)
   {
     this._SetDirty();
@@ -147,7 +137,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   AtlasTextureChanged(_texture)
   {
     this._SetDirty();
@@ -161,7 +150,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @returns {void}
    * @carbon
    */
-
   _SetDirty()
   {
     for (const target of this._changeListeners) target.Sprite2dTextureChanged(this);
@@ -206,7 +194,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this._resPath) this.SetResPath(this._resPath);
@@ -219,7 +206,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetResPath()
   {
     return this._resPath;
@@ -232,7 +218,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @notImplemented
    * @carbon
    */
-
   SetResPath(_path)
   {
     throw new Error("Tr2Sprite2dTexture.SetResPath requires the unported atlas resource acquisition path.");
@@ -244,7 +229,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetAtlasTexture()
   {
     return this._atlasTexture;
@@ -256,7 +240,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetAtlasTexture(texture)
   {
     if (this._atlasTexture) this._atlasTexture.UnregisterForChangeNotification(this);
@@ -272,7 +255,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   Apply(renderer, index)
   {
     renderer.SetTexture(index, this._atlasTexture, this._settings);
@@ -287,7 +269,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   CheckTextureWindow()
   {
     if (this._srcX === 0 && this._srcY === 0 && this._srcWidth === 0 && this._srcHeight === 0)
@@ -312,7 +293,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetTransform()
   {
     if (!this.useTransform) return null;
@@ -337,7 +317,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetTextureRepeatMode()
   {
     return (this._settings & (Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_MIRROR | Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_CLAMP)) >> 1;
@@ -350,7 +329,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetTextureRepeatMode(value)
   {
     const rest = this._settings & ~(Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_MIRROR | Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_CLAMP);
@@ -364,7 +342,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetSrcX()
   {
     return this._srcX;
@@ -376,7 +353,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetSrcX(value)
   {
     this._srcX = value;
@@ -390,7 +366,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetSrcY()
   {
     return this._srcY;
@@ -402,7 +377,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetSrcY(value)
   {
     this._srcY = value;
@@ -416,7 +390,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetSrcWidth()
   {
     return this._srcWidth;
@@ -428,7 +401,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetSrcWidth(value)
   {
     this._srcWidth = value;
@@ -442,7 +414,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetSrcHeight()
   {
     return this._srcHeight;
@@ -454,7 +425,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetSrcHeight(value)
   {
     this._srcHeight = value;
@@ -468,7 +438,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetWidth()
   {
     return this._atlasTexture ? this._atlasTexture.GetWidth() : 0;
@@ -480,7 +449,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetHeight()
   {
     return this._atlasTexture ? this._atlasTexture.GetHeight() : 0;
@@ -492,7 +460,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   IsLoading()
   {
     return this._atlasTexture ? this._atlasTexture.IsLoading() : false;
@@ -504,7 +471,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   IsGood()
   {
     return this._atlasTexture ? this._atlasTexture.IsGood() : false;
@@ -516,7 +482,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetTileX()
   {
     return (this._settings & Tr2Sprite2dTextureSettings.S2D_TS_TILE_X) !== 0;
@@ -528,7 +493,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetTileX(value)
   {
     if (value) this._settings |= Tr2Sprite2dTextureSettings.S2D_TS_TILE_X;
@@ -542,7 +506,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   GetTileY()
   {
     return (this._settings & Tr2Sprite2dTextureSettings.S2D_TS_TILE_Y) !== 0;
@@ -554,7 +517,6 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @carbon
    */
-
   SetTileY(value)
   {
     if (value) this._settings |= Tr2Sprite2dTextureSettings.S2D_TS_TILE_Y;
