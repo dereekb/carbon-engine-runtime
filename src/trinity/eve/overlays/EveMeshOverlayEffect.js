@@ -109,7 +109,6 @@ export class EveMeshOverlayEffect extends IInitialize
    *   for unsupported or hidden batches.
    * @carbon
    */
-
   GetEffects(batchType)
   {
     if (!this.display) return null;
@@ -132,7 +131,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetType(batchType)
   {
     return batchType === TriBatchType.TRIBATCHTYPE_OPAQUE
@@ -147,7 +145,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasTransparentArea()
   {
     return this.transparentEffects.length > 0;
@@ -159,7 +156,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     for (const effects of this._effectLists())
@@ -175,7 +171,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @adapted Blue root locking is represented by the hydrated JavaScript object identity.
    * @carbon
    */
-
   Initialize()
   {
     for (const controller of this.controllers)
@@ -194,7 +189,6 @@ export class EveMeshOverlayEffect extends IInitialize
    *   the equivalent event explicitly.
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = this.controllers)
   {
     if (list !== this.controllers || (event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
@@ -219,7 +213,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetControllerVariable(name, value)
   {
     for (const controller of this.controllers) controller?.SetVariable(name, value);
@@ -231,7 +224,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   HandleControllerEvent(name)
   {
     for (const controller of this.controllers) controller?.HandleEvent(name);
@@ -243,7 +235,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   StartControllers()
   {
     for (const controller of this.controllers) controller?.Start();
@@ -257,7 +248,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     const curveSet = this._matchingCurveSet(name);
@@ -277,7 +267,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     this._matchingCurveSet(name)?.Stop();
@@ -290,7 +279,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     // Carbon cpp:240-254: max( 0, duration ) when the name matches.
@@ -305,7 +293,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     // Carbon cpp:256-271.
@@ -321,7 +308,6 @@ export class EveMeshOverlayEffect extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update(realTime, simTime)
   {
     if (!this.update || !this.curveSet) return;

@@ -144,7 +144,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -156,7 +155,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetSeed(seed)
   {
     this.seed = Number(seed) >>> 0;
@@ -168,7 +166,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetDamageLocatorCount(count)
   {
     this.damageLocatorCount = Number(count) >>> 0;
@@ -183,7 +180,6 @@ export class EveDamageOverlay extends IInitialize
    * @param {Array<boolean>} enabled Per-locator flags.
    * @carbon
    */
-
   SetEnabledDamageLocators(enabled)
   {
     this._disabledDamageLocators.length = 0;
@@ -199,7 +195,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetDebugForceSpawnDebris(value)
   {
     this.debugForceSpawnDebris = !!value;
@@ -210,7 +205,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetHullDamageFactor(value)
   {
     this.hullDamageFactor = Number(value);
@@ -221,7 +215,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetArmorDamageShaderEffect(value)
   {
     this.armorDamageShader = value;
@@ -232,7 +225,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetHullDamageFlickerCurve(value)
   {
     this.hullDamageFlickerCurve = value;
@@ -243,7 +235,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetArmorRepairing(value)
   {
     this.armorRepairing = value;
@@ -254,7 +245,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetArmorHardening(value)
   {
     this.armorHardening = value;
@@ -265,7 +255,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetHullRepairing(value)
   {
     this.hullRepairing = value;
@@ -276,7 +265,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   SetImpactIndexSource(value)
   {
     this._impactIndexSource = value;
@@ -287,7 +275,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetSeed()
   {
     return this.seed;
@@ -298,7 +285,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetImpactDataNextIdx()
   {
     return this.impactDataNextIdx;
@@ -309,7 +295,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetArmorImpactGoalCount()
   {
     return this.armorImpactGoalCount;
@@ -320,7 +305,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetArmorImpactParentSize()
   {
     return this.armorImpactParentSize;
@@ -331,7 +315,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetDebugForceSpawnDebris()
   {
     return this.debugForceSpawnDebris;
@@ -342,7 +325,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetHullDamageFactor()
   {
     return this.hullDamageFactor;
@@ -353,7 +335,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetArmorDamageShaderEffect()
   {
     return this.armorDamageShader;
@@ -364,7 +345,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetHullDamageFlickerCurve()
   {
     return this.hullDamageFlickerCurve;
@@ -375,7 +355,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetArmorRepairing()
   {
     return this.armorRepairing;
@@ -386,7 +365,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetArmorHardening()
   {
     return this.armorHardening;
@@ -397,7 +375,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetHullRepairing()
   {
     return this.hullRepairing;
@@ -408,7 +385,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetRenderPriority()
   {
     return this.renderPriority;
@@ -419,7 +395,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetDataTextureOffset()
   {
     return this._dataTextureOffset;
@@ -430,7 +405,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetDataTextureBlockID()
   {
     return this.dataTextureBlockID;
@@ -441,7 +415,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   GetImpactConfiguration()
   {
     return this.configuration;
@@ -468,7 +441,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   HeaderRow()
   {
     return this._header;
@@ -479,7 +451,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   TexelRow(index)
   {
     return this._texelRows[index];
@@ -490,7 +461,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   ArmorImpacts()
   {
     return this._armorImpacts;
@@ -502,7 +472,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   AllocateImpactIndex()
   {
     return this._impactIndexSource
@@ -516,7 +485,6 @@ export class EveDamageOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, ownerInfo, minTexelRows, hasExternalActivity)
   {
     if (this.armorImpactGoalCount < this._armorImpacts.size)
@@ -578,7 +546,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     this.UpdateBlockData(updateContext.GetDataTextureManager(), this.HasGeneralActivity());
@@ -590,7 +557,6 @@ export class EveDamageOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateBlockData(dataTextureManager, hasActivity)
   {
     if (!hasActivity)
@@ -609,7 +575,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   HasArmorActivity()
   {
     return EveDamageOverlay.impactEffectEnabled &&
@@ -621,7 +586,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   HasHullActivity()
   {
     return EveDamageOverlay.impactEffectEnabled && !this.hullRepairing.IsZero();
@@ -632,7 +596,6 @@ export class EveDamageOverlay extends IInitialize
    *
    * @carbon
    */
-
   HasGeneralActivity()
   {
     return this.HasHullActivity() || this.HasArmorActivity();
@@ -644,7 +607,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetActivationStrength(updateContext)
   {
     if (EveDamageOverlay.impactEffectEnabled && this.hullDamageFactor > 0 && this.hullDamageFlickerCurve)
@@ -761,7 +723,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasImpact(impactIndex)
   {
     return this._armorImpacts.has(Number(impactIndex) | 0);
@@ -773,7 +734,6 @@ export class EveDamageOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetArmorDamageShader(batchType)
   {
     if (!this.display || batchType !== TriBatchType.TRIBATCHTYPE_DECAL ||
