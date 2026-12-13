@@ -1,4 +1,5 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { color } from "#math/color";
 import { GradientPrefix, RasterizeGradient } from "../procedural/gradientTexture.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
@@ -288,7 +289,7 @@ export class TriTextureRes extends BlueAsyncRes
 
   format = null;
   type = null;
-  averageColor = [0, 0, 0, 0];
+  averageColor = color.create();
   depth = 0;
   cutoutHeight = 1;
   height = 0;
@@ -1092,7 +1093,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   SetAverageColor(red = 0, green = 0, blue = 0, alpha = 0)
   {
-    this.averageColor = [red, green, blue, alpha];
+    color.set(this.averageColor, red, green, blue, alpha);
     return this;
   }
 

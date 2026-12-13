@@ -32,14 +32,14 @@ const SOLID = [ 204 / 255, 102 / 255, 51 / 255, 1 ];
 test("TriTextureRes caches the loaded image's average colour (TriTextureRes.cpp:627-629)", () =>
 {
     close(loadedTexture().GetAverageColor(), SOLID);
-    assert.deepEqual(new TriTextureRes().GetAverageColor(), [ 0, 0, 0, 0 ]);
+    assert.deepEqual(Array.from(new TriTextureRes().GetAverageColor()), [ 0, 0, 0, 0 ]);
 });
 
 test("TriTextureRes.SetAverageColor is the push hook a video source uses (VideoPlayer.cpp:179)", () =>
 {
     const texture = new TriTextureRes();
     texture.SetAverageColor(0.25, 0.5, 0.75, 1);
-    assert.deepEqual(texture.GetAverageColor(), [ 0.25, 0.5, 0.75, 1 ]);
+    assert.deepEqual(Array.from(texture.GetAverageColor()), [ 0.25, 0.5, 0.75, 1 ]);
 });
 
 test("EveBannerSet reads its primary texture's average, zero without one (EveBannerSet.cpp:441-455)", () =>

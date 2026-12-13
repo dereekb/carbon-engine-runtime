@@ -100,7 +100,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
 
   /** m_boundingSphere.center (CcpMath::Sphere) [READ] */
   @type.vec3
-  boundingSphereCenter = null;
+  boundingSphereCenter = vec3.create();
 
   /** m_boundingSphere.radius (CcpMath::Sphere) [READ] */
   @type.float32
@@ -526,10 +526,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /** Refreshes the schema's read-only center/radius mirrors from the packed bound. */
   _MirrorBoundingSphere()
   {
-    if (!this.boundingSphereCenter)
-    {
-      this.boundingSphereCenter = vec3.create();
-    }
     vec3.set(this.boundingSphereCenter, this._boundingSphere[0], this._boundingSphere[1], this._boundingSphere[2]);
     this.boundingSphereRadius = this._boundingSphere[3];
   }

@@ -70,7 +70,7 @@ test("decoded frames upload once for 100 consumers; media clock, cached light co
   v.currentTime=2.5;assert.equal(f.player.GetMediaTime(),2_500_000_000);
   f.player.Seek(1_250_000_000);assert.equal(v.currentTime,1.25);
   v.frame(1,0);await settle();
-  assert.deepEqual(f.texture.GetAverageColor(),[1,0,0,1]);
+  assert.deepEqual(Array.from(f.texture.GetAverageColor()),[1,0,0,1]);
   for(let i=0;i<100;i++) {RealizeTexture(f.texture,f.render);f.texture.GetAverageColor();}
   assert.equal(f.counts.uploads,1);assert.equal(f.counts.reads,1);assert.equal(f.counts.allocations,1);
   v.frame(2,40);v.frame(3,80);assert.equal(f.counts.reads,1,"no sample inside the interval");
@@ -108,10 +108,10 @@ test("old clip callbacks and in-flight samples cannot overwrite the replacement"
   old.frame(1,0);const callback=old.frames.values().next().value;
   assert.equal(f.counts.reads,1);f.texture.SetAverageColor(0,0,1,1);
   f.player.Create(new Uint8Array([2]));finish(new Float32Array([1,0,0,1]));callback(200,{presentedFrames:2});await settle();
-  assert.deepEqual(f.texture.GetAverageColor(),[0,0,1,1],"the old clip's sample is discarded");
+  assert.deepEqual(Array.from(f.texture.GetAverageColor()),[0,0,1,1],"the old clip's sample is discarded");
   assert.equal(old.frames.size,0);assert.equal(old.listeners.size,0);
   f.state.answer=()=>Promise.resolve(new Float32Array([1,0,0,1]));
-  f.videos[1].frame(1,0);await settle();assert.deepEqual(f.texture.GetAverageColor(),[1,0,0,1]);
+  f.videos[1].frame(1,0);await settle();assert.deepEqual(Array.from(f.texture.GetAverageColor()),[1,0,0,1]);
   f.player.Destruct();assert.equal(f.revoked.length,2);
 });
 
@@ -121,7 +121,7 @@ test("the light-averaging settings: both OFF takes no sample; WEB_CODEC falls ba
   t.after(()=>{Tr2PlatformInfo.webgl2LightAveraging=webgl2;Tr2PlatformInfo.webgpuLightAveraging=webgpu;});
   Tr2PlatformInfo.webgl2LightAveraging=Webgl2LightAveraging.OFF;Tr2PlatformInfo.webgpuLightAveraging=WebgpuLightAveraging.OFF;
   let f=fixture();f.player.Create(new Uint8Array([1]));f.videos[0].frame(1,0);await settle();
-  assert.equal(f.counts.reads,0);assert.notDeepEqual(f.texture.GetAverageColor(),[1,0,0,1],"no average is taken");f.player.Destruct();
+  assert.equal(f.counts.reads,0);assert.notDeepEqual(Array.from(f.texture.GetAverageColor()),[1,0,0,1],"no average is taken");f.player.Destruct();
   Tr2PlatformInfo.webgpuLightAveraging=WebgpuLightAveraging.COMPUTE;Tr2PlatformInfo.webgl2LightAveraging=Webgl2LightAveraging.WEB_CODEC;
   f=fixture();f.host.VideoFrame=class { copyTo() {} };
   f.player.Create(new Uint8Array([1]));f.videos[0].frame(1,0);await settle();
@@ -217,15 +217,15 @@ test("GPU colour reads coalesce and discard completed results from replaced clip
   const texture=f.texture.GetTexture();
   texture.RequestAverageColor=()=>{requests++;return new Promise(done=>{resolve=done;});};
   v.frame(2,150);v.frame(3,300);assert.equal(requests,1);
-  assert.deepEqual(f.texture.GetAverageColor(),[1,0,0,1]);
+  assert.deepEqual(Array.from(f.texture.GetAverageColor()),[1,0,0,1]);
   resolve(new Float32Array([0,1,0,1]));await settle();
-  assert.deepEqual(f.texture.GetAverageColor(),[0,1,0,1]);assert.equal(f.counts.reads,1);
+  assert.deepEqual(Array.from(f.texture.GetAverageColor()),[0,1,0,1]);assert.equal(f.counts.reads,1);
   v.frame(4,450);f.player.Create(new Uint8Array([2]));
   resolve(new Float32Array([0,0,1,1]));await settle();
-  assert.deepEqual(f.texture.GetAverageColor(),[0,1,0,1]);
+  assert.deepEqual(Array.from(f.texture.GetAverageColor()),[0,1,0,1]);
   const next=f.videos[1];next.frame(1,0);assert.equal(requests,3);
   f.texture.ReleaseResources();resolve(new Float32Array([1,0,1,1]));await settle();
-  assert.deepEqual(f.texture.GetAverageColor(),[0,1,0,1]);f.player.Destruct();
+  assert.deepEqual(Array.from(f.texture.GetAverageColor()),[0,1,0,1]);f.player.Destruct();
 });
 
 test("Carbon player methods use media nanoseconds, expose unknown alpha, clear and retarget storage", () =>
@@ -238,7 +238,7 @@ test("Carbon player methods use media nanoseconds, expose unknown alpha, clear a
   v.frame(1,0);f.flush();const first=f.texture.GetTexture();
   f.player.OnTick(1000000000,2000000000,null);assert.equal(f.counts.uploads,1);
   f.player.ClearTextures();assert.equal(f.texture.GetTexture(),first);
-  assert.deepEqual(f.texture.GetAverageColor(),[0,0,0,0]);assert.equal(f.counts.uploads,2);
+  assert.deepEqual(Array.from(f.texture.GetAverageColor()),[0,0,0,0]);assert.equal(f.counts.uploads,2);
   f.player._OnNotifyMember();f.player.OnTick(0,0,null);assert.equal(f.counts.uploads,3);
   const other=new TriTextureRes();other.Initialize("dynamic:/color/0,0,0,1", "");
   f.player.SetBgraTexture(other);assert.equal(f.player.GetBgraTexture(),other);

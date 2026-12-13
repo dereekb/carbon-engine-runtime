@@ -868,6 +868,7 @@ export class BlueVariable
     }
 
     const storage = holder[key];
+    // An empty slot gets storage: GraphUpdater converts values into a scratch holder before it applies them.
     if (storage === null || storage === undefined || (entry.length === 0 && storage.length !== count))
     {
       const Storage = entry.ctor ?? (entry.type === VARTYPE.DOUBLEARRAY ? Float64Array : Float32Array);
