@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { meta, be, type } from "#schema";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
+import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 // The reader asks Blue's class registry (BeClasses) for each class, as Carbon's does; importing
 // BlueClasses runs BlueClasses.initialize(), which installs it.
-import "../../src/blue/exposure/BlueClasses.js";
+import "../../npm/dist/blue/exposure/BlueClasses.js";
 
 // YamlReader populates a declared class through its persisted rows.
 

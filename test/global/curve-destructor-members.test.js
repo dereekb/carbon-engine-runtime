@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BlueScriptCallback } from '../../src/blue/exposure/BlueScriptCallback.js';
-import { CjsBlueDesMan } from '../../src/blue/exposure/CjsBlueDesMan.js';
-import { TriEventKey } from '../../src/trinity/curves/key/TriEventKey.js';
+import { BlueScriptCallback } from '../../npm/dist/blue/exposure/BlueScriptCallback.js';
+import { CjsBlueDesMan } from '../../npm/dist/blue/exposure/CjsBlueDesMan.js';
+import { TriEventKey } from '../../npm/dist/trinity/curves/key/TriEventKey.js';
 test('standalone callback ending releases only its own callable once', () =>
 {
   let calls = 0,

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
-import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
-import { GraphWriter } from "../../src/blue/formats/graph/GraphWriter.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 
 test("GraphWriter releases a one-byte custom buffer before refusing it", () =>
 {

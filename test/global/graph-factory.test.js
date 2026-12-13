@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { meta } from "../../src/global/blueexposure/index.js";
-import { createInstance, getRegisteredConstructor, unregisterClass } from "../../src/blue/exposure/classes/registry.js";
-import { blue } from "../../src/blue/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { createInstance, getRegisteredConstructor, unregisterClass } from "../../npm/dist/global/blueexposure/registry.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("a defined class registers its ordinary constructor as its factory", () =>
 {

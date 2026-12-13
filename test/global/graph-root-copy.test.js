@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue, IRoot } from "../../npm/dist/blue/index.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "#be";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 class NativeCopyRoot extends IRoot
 {

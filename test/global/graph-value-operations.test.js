@@ -1,14 +1,14 @@
-import { IRoot, blue } from "../../src/blue/index.js";
-import { Copier } from "../../src/blue/exposure/Copier.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { IRoot, blue } from "../../npm/dist/blue/index.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { be } from "../../src/global/blueexposure/index.js";
-import { meta as schemaMeta, meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
+import { be } from "../../npm/dist/global/blueexposure/index.js";
+import { meta as schemaMeta, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 

@@ -1,18 +1,18 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { blue } from "../../src/blue/index.js";
-import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
-import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
-import { type, meta } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
+import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
-import { exposure as be } from "#be";
+import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 const { memberRows, rowsOf } = classRows(ClassInfo);
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 

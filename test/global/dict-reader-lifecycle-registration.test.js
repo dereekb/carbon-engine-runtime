@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type, be, meta } from "../../src/global/blueexposure/index.js";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
+import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 for (const declarations of [ false, true ])
 {

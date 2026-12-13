@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { blue, Copier, ICopier, ICopierCustomAssignment, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { CJS_CLASS_NAME, type, meta } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "#be";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 // Blue's Copier (blueexposure/Copier.cpp), reached through blue.classes.CopyTo
 // as BlueClasses.cpp:498-516 does.

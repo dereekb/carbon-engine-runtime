@@ -2,21 +2,21 @@ import assert from "node:assert/strict";
 
 import test from "node:test";
 
-import { meta } from "../../src/global/blueexposure/meta.js";
+import { meta } from "../../npm/dist/global/blueexposure/meta.js";
 
-import { type } from "../../src/global/blueexposure/type.js";
+import { type } from "../../npm/dist/global/blueexposure/type.js";
 
-import { exposure as be } from "../../src/global/blueexposure/be.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
-import { INotify } from "../../src/blue/exposure/INotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 
-import { GraphReader } from "../../src/blue/formats/graph/GraphReader.js";
+import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
 
-import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
 class ScalarRow { byte = 0; flag = false; text = ""; single = 0; vector = new Float32Array(3); }
 

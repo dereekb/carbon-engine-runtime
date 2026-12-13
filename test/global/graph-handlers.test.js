@@ -1,15 +1,15 @@
-import { Copier } from "../../src/blue/exposure/Copier.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GRAPH_TRAITS, VARTYPE } from "../../src/global/graph/index.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { memberFacts } from "../../src/global/blueexposure/type.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { blue } from "../../src/blue/index.js";
+import { GRAPH_TRAITS, VARTYPE } from "../../npm/dist/global/graph/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 /** The row a typed field of a type makes, with its BlueVariable. */
 const member = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });

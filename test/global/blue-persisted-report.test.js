@@ -4,7 +4,7 @@ import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { type } from "../../npm/dist/global/blueexposure/index.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { exposure as be } from "#be";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { fieldDecorator } from "../../npm/dist/global/blueexposure/type.js";
 
 

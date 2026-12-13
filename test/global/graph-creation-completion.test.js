@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../src/global/graph/index.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { blue } from "../../src/blue/index.js";
+import { ClassInfo } from "../../npm/dist/global/graph/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 let events = [];
 class Node

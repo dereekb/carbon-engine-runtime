@@ -1,17 +1,17 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { be, meta, type } from "../../src/global/blueexposure/index.js";
-import { BlueList } from "../../src/blue/exposure/BlueList.js";
-import { IList } from "../../src/blue/exposure/IList.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
-import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { IList } from "../../npm/dist/blue/exposure/IList.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
+import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
-import "../../src/blue/index.js";
+import "../../npm/dist/blue/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

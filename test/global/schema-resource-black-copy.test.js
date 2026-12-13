@@ -1,14 +1,14 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 // Composes Blue: a copy over a held pointer hands the old one to its desMan.
-import "../../src/blue/index.js";
+import "../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../src/global/blueexposure/index.js";
-import { type } from "../../src/global/blueexposure/index.js";
-import { Copier } from "../../src/blue/exposure/Copier.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { exposure as be } from "../../src/global/blueexposure/be.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { type } from "../../npm/dist/global/blueexposure/index.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 
 

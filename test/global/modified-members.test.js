@@ -1,4 +1,4 @@
-import { IsMatch } from "#blue";
+import { IsMatch } from "../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

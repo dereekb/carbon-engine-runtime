@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { type, meta, be } from "../../src/global/blueexposure/index.js";
-import { blue } from "../../src/blue/index.js";
+import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 // The top-level values rule: from/set exist for
 // hydration and dehydration, so what arrives at the top is a plain values

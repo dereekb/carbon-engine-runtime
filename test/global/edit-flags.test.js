@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type, meta, be } from "#schema";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { blue } from "../../src/blue/index.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo);
 
 

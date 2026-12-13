@@ -1,20 +1,20 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BlueList } from "../../src/blue/exposure/BlueList.js";
-import { IList } from "../../src/blue/exposure/IList.js";
-import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
-import { Copier } from "../../src/blue/exposure/Copier.js";
-import { ICopier } from "../../src/blue/exposure/ICopier.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { type, meta } from "../../src/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
-import { exposure as be } from "../../src/global/blueexposure/be.js";
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { IList } from "../../npm/dist/blue/exposure/IList.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { ICopier } from "../../npm/dist/blue/exposure/ICopier.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
-import "../../src/blue/index.js";
+import "../../npm/dist/blue/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

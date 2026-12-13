@@ -1,11 +1,11 @@
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { blue } from "../../src/blue/index.js";
-import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 

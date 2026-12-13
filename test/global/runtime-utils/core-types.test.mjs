@@ -1,5 +1,5 @@
-import { Copier } from "../../../src/blue/exposure/Copier.js";
-import { blue } from "../../../src/blue/index.js";
+import { Copier } from "../../../npm/dist/blue/exposure/Copier.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 
 // Preorder over blue.EnumerateChildren, once per object.
 function preorder(root)
@@ -17,21 +17,21 @@ function preorder(root)
     if (root) visit(root);
     return visited;
 }
-import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerMode.js";
+import { ResourceHandlerMode } from "../../../npm/dist/global/consts/resourceHandlerMode.js";
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as schema from "../../../src/global/blueexposure/index.js";
+import * as schema from "../../../npm/dist/global/blueexposure/index.js";
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../../src/global/blueexposure/registry.js";
-import { exposure as be } from "#be";
-import { ClassInfoUI } from "../../../src/global/blueexposure/ClassInfoUI.js";
-import { VarEntryUI } from "../../../src/global/blueexposure/VarEntryUI.js";
-import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
-import { blueEnums } from "../../../src/global/enums/CjsBlueEnumRegistry.js";
-import { getEnumName } from "../../../src/global/blueexposure/type.js";
-import { VarEntry } from "../../../src/global/blueexposure/VarEntry.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { exposure as be } from "../../../npm/dist/global/blueexposure/be.js";
+import { ClassInfoUI } from "../../../npm/dist/global/blueexposure/ClassInfoUI.js";
+import { VarEntryUI } from "../../../npm/dist/global/blueexposure/VarEntryUI.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { blueEnums } from "../../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
+import { getEnumName } from "../../../npm/dist/global/blueexposure/type.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 const { fieldRow, methodRow, rowsOf } = classRows(ClassInfo);
 
 const { meta } = schema;

@@ -1,11 +1,11 @@
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { be } from "../../src/global/blueexposure/index.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { blue } from "../../src/blue/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { be } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 // Preorder over blue.EnumerateChildren, once per object.
 function preorder(root)
@@ -23,9 +23,9 @@ function preorder(root)
     if (root) visit(root);
     return visited;
 }
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 let fixtureId = 0;
 
@@ -321,8 +321,8 @@ test("registered lifetimes keep bodies and ancestry without capability policy", 
 
 test("initialize: false builds without Initialize alike through the graph and DictReader, as LDOBJ_DONT_INITIALIZE does", async () =>
 {
-  const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
-  const { INotify } = await import("../../src/blue/exposure/INotify.js");
+  const { DictReader } = await import("../../npm/dist/blue/formats/graph/DictReader.js");
+  const { INotify } = await import("../../npm/dist/blue/exposure/INotify.js");
   const calls = [];
   class InitLeaf { value = 0; Initialize() { calls.push(`leaf.Initialize ${this.value}`); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
   meta.decorateField(InitLeaf, "value", type.int32);
@@ -351,8 +351,8 @@ test("initialize: false builds without Initialize alike through the graph and Di
 
 test("initialize: false also leaves an IInitialize object a load reads into untold, as Carbon's reader does", async () =>
 {
-  const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
-  const { INotify } = await import("../../src/blue/exposure/INotify.js");
+  const { DictReader } = await import("../../npm/dist/blue/formats/graph/DictReader.js");
+  const { INotify } = await import("../../npm/dist/blue/exposure/INotify.js");
   const calls = [];
   class HeldLeaf { value = 0; Initialize() { calls.push("leaf.Initialize"); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
   meta.decorateField(HeldLeaf, "value", type.int32);

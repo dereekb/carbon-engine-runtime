@@ -1,21 +1,21 @@
-import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
-import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { BlueWrapper } from "../../src/blue/exposure/BlueWrapper.js";
-import { SliceList } from "../../src/blue/exposure/SliceList.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
+import { SliceList } from "../../npm/dist/blue/exposure/SliceList.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
-import "../../src/blue/index.js";
-import { BlueList } from "../../src/blue/exposure/BlueList.js";
-import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { BlueStructureDataType as DT } from "../../src/global/consts/blue.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
-import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
-import { IBlueStructureListNotify } from "../../src/blue/exposure/IBlueStructureListNotify.js";
-import { meta } from "../../src/global/blueexposure/meta.js";
+import "../../npm/dist/blue/index.js";
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { BlueStructureDataType as DT } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { IBlueStructureListNotify } from "../../npm/dist/blue/exposure/IBlueStructureListNotify.js";
+import { meta } from "../../npm/dist/global/blueexposure/meta.js";
 
 /** Records each list event as [event, key]. */
 class Recorder extends IListNotify
@@ -31,12 +31,12 @@ const url = path => new URL(path, import.meta.url).href;
 /** Builds decorated test classes, as schema-exposure-bag.test.js does. */
 async function load(source)
 {
-  const header = `import { exposure as be } from ${JSON.stringify(url("../../src/global/blueexposure/be.js"))};
-import { meta, type } from ${JSON.stringify(url("../../src/global/blueexposure/index.js"))};
-import { BlueList } from ${JSON.stringify(url("../../src/blue/exposure/BlueList.js"))};
-import { INotify } from ${JSON.stringify(url("../../src/blue/exposure/INotify.js"))};
-import { IListNotify } from ${JSON.stringify(url("../../src/blue/exposure/IListNotify.js"))};
-import { IRoot } from ${JSON.stringify(url("../../src/blue/exposure/IRoot.js"))};\n`;
+  const header = `import { exposure as be } from ${JSON.stringify(url("../../npm/dist/global/blueexposure/be.js"))};
+import { meta, type } from ${JSON.stringify(url("../../npm/dist/global/blueexposure/index.js"))};
+import { BlueList } from ${JSON.stringify(url("../../npm/dist/blue/exposure/BlueList.js"))};
+import { INotify } from ${JSON.stringify(url("../../npm/dist/blue/exposure/INotify.js"))};
+import { IListNotify } from ${JSON.stringify(url("../../npm/dist/blue/exposure/IListNotify.js"))};
+import { IRoot } from ${JSON.stringify(url("../../npm/dist/blue/exposure/IRoot.js"))};\n`;
   const code = transformSync(header + source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 }

@@ -1,13 +1,13 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Copier } from "../../src/blue/exposure/Copier.js";
-import { ICopierCustomAssignment } from "../../src/blue/exposure/ICopierCustomAssignment.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
-import { type, be, meta } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BeClasses, getClassRegistration, unregisterClass } from "../../src/global/blueexposure/registry.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCustomAssignment.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { BeClasses, getClassRegistration, unregisterClass } from "../../npm/dist/global/blueexposure/registry.js";
 
 function withReplacement(name, Contract, exercise)
 {
@@ -107,11 +107,11 @@ test("Copier retains configured list storage while IList registration changes", 
 {
     // BlueList loads the facade; keep that import after the raw Copier callback checks. A list claims and releases its
     // items through the desMan, so Blue is composed here too.
-    await import("../../src/blue/index.js");
-    const { BlueList } = await import("../../src/blue/exposure/BlueList.js");
-    const { IList } = await import("../../src/blue/exposure/IList.js");
-    const { IListNotify } = await import("../../src/blue/exposure/IListNotify.js");
-    const { BLUELISTEVENT } = await import("../../src/global/consts/blue.js");
+    await import("../../npm/dist/blue/index.js");
+    const { BlueList } = await import("../../npm/dist/blue/exposure/BlueList.js");
+    const { IList } = await import("../../npm/dist/blue/exposure/IList.js");
+    const { IListNotify } = await import("../../npm/dist/blue/exposure/IListNotify.js");
+    const { BLUELISTEVENT } = await import("../../npm/dist/global/consts/blue.js");
     const itemName = "CopierOwnershipListItem";
     class Item {}
     class OtherItem {}
