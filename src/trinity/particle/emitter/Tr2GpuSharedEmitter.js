@@ -228,7 +228,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this._ReadParameters();
@@ -246,7 +245,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember()
   {
     this._ReadParameters();
@@ -262,7 +260,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   Enable(value)
   {
     this._enabled = !!value;
@@ -274,7 +271,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    *
    * @adapted
    */
-
   IsEnabled()
   {
     return this._enabled;
@@ -286,7 +282,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetDirection(value)
   {
     vec3.copy(this.direction, value || Tr2GpuSharedEmitter._zero3);
@@ -298,7 +293,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetPosition(value)
   {
     vec3.copy(this.position, value || Tr2GpuSharedEmitter._zero3);
@@ -311,7 +305,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted authored schema fields are projected onto the native structs at entry.
    * @carbon
    */
-
   Update(arguments_)
   {
     this._ReadParameters();
@@ -459,7 +452,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   SpawnOnce(arguments_, velocity, scale = 1, rateModifier = 1)
   {
     if (!arguments_.system || !this._enabled) return;
@@ -497,7 +489,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @implemented
    * @carbon
    */
-
   GenerateID()
   {
     this._id = this.GetID(this._paramsHash);
@@ -511,7 +502,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetID(hash)
   {
     return (hash & ~128) >>> 0;
@@ -523,7 +513,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateHash()
   {
     this._paramsHash = this.GetHash(this._params);
@@ -538,7 +527,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetHash(params)
   {
     const data = HASH_DATA;
@@ -615,7 +603,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * attractorStrength is only forwarded on subclasses that declare it.
    * @carbon
    */
-
   Setup(rate, emitterData, paramsData)
   {
     const emitter = emitterData || {};
@@ -678,7 +665,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetThreadSafeFlag()
   {
   }

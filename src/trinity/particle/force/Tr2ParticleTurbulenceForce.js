@@ -28,22 +28,18 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
   _time = 0;
 
   /** m_amplitude (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   amplitude = vec3.fromValues(1, 1, 1);
 
   /** m_frequency (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   frequency = vec4.fromValues(1, 1, 1, 1);
 
   /** m_noiseLevel (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   noiseLevel = 3;
 
   /** m_noiseRatio (float) [READWRITE, PERSIST] */
-
   @type.float32
   noiseRatio = 0.5;
 
@@ -53,7 +49,6 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
    * @adapted Uses core-math's browser port of Carbon's four-dimensional turbulence lookup.
    * @carbon
    */
-
   GetForce(position, _velocity, _dt, _mass, out)
   {
     vec3.set(out, 0, 0, 0);
@@ -96,7 +91,6 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
    * @implemented
    * @carbon
    */
-
   Update(dt)
   {
     this._time += dt;

@@ -51,7 +51,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
   _lastUpdate = 0;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -60,17 +59,14 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
   isValid = false;
 
   /** m_generators (PITr2AttributeGeneratorVector) [READ, PERSIST] */
-
   @type.list("ITr2AttributeGenerator")
   generators = new BlueList();
 
   /** m_maxParticles (int32_t) [READWRITE, PERSIST] */
-
   @type.int32
   maxParticles = -1;
 
   /** m_rate (float) [READWRITE, PERSIST] */
-
   @type.float32
   rate = 0;
 
@@ -143,7 +139,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @implemented
    * @carbon
    */
-
   Update(updateArguments)
   {
     if (!this.isValid || !this.particleSystem)
@@ -166,7 +161,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this.particleSystem)
@@ -187,7 +181,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "particleSystem"))
@@ -208,7 +201,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    *   only for Carbon contract parity.
    * @carbon
    */
-
   SetThreadSafeFlag()
   {
     this._isThreadSafe = true;
@@ -227,7 +219,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @returns {number} Particles spawned.
    * @carbon
    */
-
   SpawnParticles(arguments_, position = null, velocity = null, rateModifier = 1)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DynamicEmitter::SpawnParticles");
@@ -288,7 +279,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @implemented
    * @carbon
    */
-
   SpawnParticles__StartEnd(arguments_, _positionStart, positionEnd, _velocityStart, velocityEnd, deltaTime)
   {
     return this.SpawnParticles(arguments_, positionEnd, velocityEnd, deltaTime);
@@ -302,7 +292,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @returns {boolean}
    * @carbon
    */
-
   IsValid()
   {
     return this.isValid;
@@ -314,7 +303,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @implemented
    * @carbon
    */
-
   GetEmittedParticleCount()
   {
     return this._emittedParticles;
@@ -326,7 +314,6 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @implemented
    * @carbon
    */
-
   ResetEmittedParticleCount()
   {
     this._emittedParticles = 0;

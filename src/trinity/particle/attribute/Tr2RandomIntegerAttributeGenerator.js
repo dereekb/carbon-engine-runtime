@@ -40,17 +40,14 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
   elementType = Tr2ParticleElementDeclaration.Type.CUSTOM;
 
   /** m_name.m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   customName = "";
 
   /** m_maxRange (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   maxRange = vec4.create();
 
   /** m_minRange (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   minRange = vec4.create();
 
@@ -90,7 +87,6 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * @implemented
    * @carbon
    */
-
   Bind(particleSystem, boundElements)
   {
     this._element = this.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM
@@ -106,7 +102,6 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * @adapted
    * @carbon
    */
-
   Generate(position, velocity, index)
   {
     if (!this.valid)
@@ -130,7 +125,6 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * @implemented
    * @carbon
    */
-
   GetDimension()
   {
     return this.valid ? this._element.dimension : 0;
@@ -142,7 +136,6 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM

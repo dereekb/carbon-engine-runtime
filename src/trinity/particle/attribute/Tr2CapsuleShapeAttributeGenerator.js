@@ -45,72 +45,58 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
   #velocityElement = null;
 
   /** m_minPhi (float) [READWRITE, PERSIST] */
-
   @type.float32
   minPhi = 0;
 
   /** m_maxPhi (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxPhi = 360;
 
   /** m_minTheta (float) [READWRITE, PERSIST] */
-
   @type.float32
   minTheta = 0;
 
   /** m_maxTheta (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxTheta = 360;
 
   /** m_controlVelocity (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   controlVelocity = true;
 
   /** m_positionEnd (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   positionEnd = vec3.create();
 
   /** m_rotationStart (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotationStart = quat.create();
 
   /** m_rotationEnd (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotationEnd = quat.create();
 
   /** m_positionStart (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   positionStart = vec3.create();
 
   /** m_parentVelocityFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   parentVelocityFactor = 1;
 
   /** m_maxSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxSpeed = 0;
 
   /** m_minSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   minSpeed = 0;
 
   /** m_maxRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxRadius = 0;
 
   /** m_minRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   minRadius = 0;
 
@@ -165,7 +151,6 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * @adapted
    * @carbon
    */
-
   Generate(parentPosition, parentVelocity, index)
   {
     if (!this.valid)
@@ -224,7 +209,6 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.controlVelocity ? "POSITION + VELOCITY" : "POSITION";

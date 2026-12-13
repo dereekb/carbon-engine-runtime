@@ -88,37 +88,30 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
   _radiusElement = null;
 
   /** m_affectPosition (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   affectPosition = true;
 
   /** m_affectVelocity (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   affectVelocity = true;
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   position = vec3.create();
 
   /** m_radius (float) [READWRITE, PERSIST] */
-
   @type.float32
   radius = 1;
 
   /** m_elasticity (float) [READWRITE, PERSIST] */
-
   @type.float32
   elasticity = 1;
 
   /** m_friction (float) [READWRITE, PERSIST] */
-
   @type.float32
   friction = 1;
 
   /** m_invertSphere (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   invertSphere = false;
 
@@ -127,27 +120,22 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
   isValid = false;
 
   /** m_onCollisionEmitters (PITr2GenericEmitterVector) [READ, PERSIST] */
-
   @type.list("ITr2GenericEmitter")
   onCollisionEmitters = new BlueList();
 
   /** m_generators (PITr2AttributeGeneratorVector) [READ, PERSIST] */
-
   @type.list("ITr2AttributeGenerator")
   generators = new BlueList();
 
   /** m_particleRadiusComponent (std::string) [READWRITE, PERSIST] */
-
   @type.string
   particleRadiusComponent = "";
 
   /** m_reflectionNoise (float) [READWRITE, PERSIST] */
-
   @type.float32
   reflectionNoise = 0;
 
   /** m_particleRadiusCoefficient (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   particleRadiusCoefficient = vec4.fromValues(1, 0, 0, 0);
 
@@ -157,7 +145,6 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     for (const emitter of this.onCollisionEmitters)
@@ -173,7 +160,6 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * @adapted
    * @carbon
    */
-
   Bind(particleSystem)
   {
     this.isValid = false;
@@ -210,7 +196,6 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * @adapted Runs single-threaded against CPU element views, using the shared particle RNG.
    * @carbon
    */
-
   ApplyConstraint(arguments_, _buffers, _strides, count, dt)
   {
     if (!this.isValid)
@@ -306,7 +291,6 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * @param {box3} _aabb The particle system's bounds, packed min/max.
    * @carbon
    */
-
   RenderDebugInfo(renderer, worldTransform, _aabb)
   {
     if (!this.isValid)

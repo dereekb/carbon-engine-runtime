@@ -32,7 +32,6 @@ export class Tr2ParticleFluidDragForce extends ITr2ParticleForce
    * @adapted
    * @carbon
    */
-
   GetForce(_position, velocity, dt, mass, out)
   {
     const f = Math.fround;
@@ -59,7 +58,6 @@ export class Tr2ParticleFluidDragForce extends ITr2ParticleForce
    * @adapted
    * @carbon
    */
-
   Update(_dt)
   {
   }

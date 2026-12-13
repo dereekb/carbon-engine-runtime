@@ -45,22 +45,18 @@ export class Tr2ParticleElementDeclaration extends IRoot
   }
 
   /** m_name.m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   customName = "";
 
   /** m_dimension (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   dimension = 1;
 
   /** m_usedByGPU (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   usedByGPU = true;
 
   /** m_usageIndex (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   usageIndex = 0;
 
@@ -73,7 +69,6 @@ export class Tr2ParticleElementDeclaration extends IRoot
    * or the custom dimension.
    * @carbon
    */
-
   GetSize()
   {
     if (this.elementType === Tr2ParticleElementDeclarationName.Type.CUSTOM)
@@ -91,7 +86,6 @@ export class Tr2ParticleElementDeclaration extends IRoot
    *
    * @carbon
    */
-
   GetName()
   {
     return this.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM

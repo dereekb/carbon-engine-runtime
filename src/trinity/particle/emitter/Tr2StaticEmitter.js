@@ -82,7 +82,6 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
   hasSpawnedParticles = false;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -97,7 +96,6 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
   geometryResource = null;
 
   /** m_meshIndex (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   meshIndex = 0;
 
@@ -204,7 +202,6 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * @returns {boolean} Always true.
    * @carbon
    */
-
   Initialize()
   {
     if (this.geometryResourcePath) this.geometryResource = Tr2StaticEmitter.GetGeometry(this.geometryResourcePath);
@@ -224,7 +221,6 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "geometryResourcePath"))
@@ -246,7 +242,6 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    *   only for Carbon contract parity.
    * @carbon
    */
-
   SetThreadSafeFlag()
   {
     this._isThreadSafe = true;
@@ -281,7 +276,6 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * @returns {void}
    * @carbon
    */
-
   Update(_updateArguments)
   {
     if (!this.hasSpawnedParticles) this.DoSpawn();

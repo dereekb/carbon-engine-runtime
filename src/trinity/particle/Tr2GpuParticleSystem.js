@@ -510,7 +510,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @implemented
    * @carbon
    */
-
   InitializeBuffers()
   {
     this._particleData = new Tr2GpuStructuredBuffer();
@@ -529,7 +528,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @implemented
    * @carbon
    */
-
   RegisterVariables()
   {
     const store = this._variableStore;
@@ -550,7 +548,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     for (const slot of EFFECT_SLOTS) this.SetVariableStore(this[slot]);
@@ -571,7 +568,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {number} maxParticles The capacity.
    * @carbon
    */
-
   SetMaxParticles(maxParticles)
   {
     this.maxParticles = maxParticles >>> 0;
@@ -587,7 +583,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {number} storage The TriStorage mask being released.
    * @carbon
    */
-
   ReleaseResources(storage)
   {
     // m_xCB = Tr2ConstantBufferAL() (cpp:182-192).
@@ -605,7 +600,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {boolean} True.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -669,7 +663,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     for (const slot of EFFECT_SLOTS)
@@ -687,7 +680,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object|null} effect A Tr2Effect.
    * @carbon
    */
-
   SetVariableStore(effect)
   {
     if (!effect) return;
@@ -717,7 +709,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   Update(time, originShift, renderContext)
   {
     const noCompute = this._GetNoCompute();
@@ -789,7 +780,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} _renderContext The Tr2RenderContext.
    * @carbon
    */
-
   UpdateLiveCount(_renderContext)
   {
     if (!this.updateVisibleCount) return;
@@ -805,7 +795,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {boolean} Whether the clear kernel ran.
    * @carbon
    */
-
   DoClear(renderContext)
   {
     this._liveTime = 0;
@@ -830,7 +819,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   RunSimulation(dt, originShift, renderContext)
   {
     this._updateTimer.KeepAlive();
@@ -877,7 +865,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {number} dt The frame time.
    * @carbon
    */
-
   ExpireEmitterParams(dt)
   {
     for (const [ id, entry ] of this._emitterParamsIndex)
@@ -902,7 +889,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   UpdateEmitterParams(renderContext)
   {
     let maxLiveTime = 0;
@@ -958,7 +944,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   UpdateGpuEmitterParams(renderContext)
   {
     const noCompute = this._GetNoCompute();
@@ -992,7 +977,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   EmitParticles(renderContext)
   {
     this._emitTimer.KeepAlive();
@@ -1033,7 +1017,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   Sort(renderContext)
   {
     if (!CheckEffect(this.setSortParameters) || !CheckEffect(this.sort) || !CheckEffect(this.sortStep) || !CheckEffect(this.sortInner))
@@ -1076,7 +1059,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {boolean} Whether this was the last level.
    * @carbon
    */
-
   SortIncremental(presorted, renderContext)
   {
     const maxSize = this.maxParticles;
@@ -1125,7 +1107,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   Render(renderContext)
   {
     if (!this.render || !this.display || this._liveTime <= 0) return;
@@ -1155,7 +1136,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-
   SubmitGeometry(renderContext)
   {
     const noCompute = this._GetNoCompute();
@@ -1185,7 +1165,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {object} params A Tr2GpuSharedEmitter params record.
    * @carbon
    */
-
   Emit(emitter, id, hash, params)
   {
     if (!this.enableEmit) return;
@@ -1220,7 +1199,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {number}
    * @carbon
    */
-
   GetEmitTime()
   {
     return this._emitTimer.GpuTime();
@@ -1242,7 +1220,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {number}
    * @carbon
    */
-
   GetUpdateTime()
   {
     return this._updateTimer.GpuTime();
@@ -1264,7 +1241,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {number}
    * @carbon
    */
-
   GetSortTime()
   {
     return this._sortTimer.GpuTime();
@@ -1286,7 +1262,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {number}
    * @carbon
    */
-
   GetRenderTime()
   {
     return this._renderTimer.GpuTime();
@@ -1310,7 +1285,6 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @returns {boolean} Whether any particle may be alive.
    * @carbon
    */
-
   HasParticles()
   {
     return this._liveTime > 0;

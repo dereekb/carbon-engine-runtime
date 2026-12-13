@@ -85,12 +85,10 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   _radiusElement = null;
 
   /** m_affectPosition (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   affectPosition = true;
 
   /** m_affectVelocity (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   affectVelocity = true;
 
@@ -101,12 +99,10 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   plane = vec4.fromValues(0, 1, 0, 0);
 
   /** m_elasticity (float) [READWRITE, PERSIST] */
-
   @type.float32
   elasticity = 1;
 
   /** m_friction (float) [READWRITE, PERSIST] */
-
   @type.float32
   friction = 1;
 
@@ -115,27 +111,22 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   isValid = false;
 
   /** m_onCollisionEmitters (PITr2GenericEmitterVector) [READ, PERSIST] */
-
   @type.list("ITr2GenericEmitter")
   onCollisionEmitters = new BlueList();
 
   /** m_generators (PITr2AttributeGeneratorVector) [READ, PERSIST] */
-
   @type.list("ITr2AttributeGenerator")
   generators = new BlueList();
 
   /** m_particleRadiusComponent (std::string) [READWRITE, PERSIST] */
-
   @type.string
   particleRadiusComponent = "";
 
   /** m_reflectionNoise (float) [READWRITE, PERSIST] */
-
   @type.float32
   reflectionNoise = 0;
 
   /** m_particleRadiusCoefficient (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   particleRadiusCoefficient = vec4.fromValues(1, 0, 0, 0);
 
@@ -145,7 +136,6 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._normalizePlane();
@@ -162,7 +152,6 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "plane"))
@@ -196,7 +185,6 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * @adapted
    * @carbon
    */
-
   Bind(particleSystem)
   {
     this.isValid = false;
@@ -228,7 +216,6 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * @adapted
    * @carbon
    */
-
   ApplyConstraint(arguments_, _buffers, _strides, count, _dt)
   {
     if (!this.isValid)
@@ -300,7 +287,6 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * @param {box3} aabb The particle system's bounds, packed min/max.
    * @carbon
    */
-
   RenderDebugInfo(renderer, worldTransform, aabb)
   {
     if (!this.isValid)

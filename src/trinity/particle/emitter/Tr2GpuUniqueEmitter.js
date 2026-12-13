@@ -63,7 +63,6 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * @adapted
    * @carbon
    */
-
   GenerateID()
   {
   }
@@ -83,7 +82,6 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * @adapted
    * @carbon
    */
-
   Update(arguments_)
   {
     this._ReadParameters();

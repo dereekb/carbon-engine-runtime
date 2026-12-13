@@ -36,17 +36,14 @@ export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
   elementType = Tr2ParticleElementDeclaration.Type.CUSTOM;
 
   /** m_name.m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   customName = "";
 
   /** m_value (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   value = vec4.create();
 
   /** m_originalFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   originalFactor = 1;
 
@@ -60,7 +57,6 @@ export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
    * @implemented
    * @carbon
    */
-
   Bind(particleSystem)
   {
     this._element = this.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM
@@ -76,7 +72,6 @@ export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
    * @implemented
    * @carbon
    */
-
   ApplyConstraint(_arguments, buffers, strides, count, _dt)
   {
     if (!this.isValid || !this._element)

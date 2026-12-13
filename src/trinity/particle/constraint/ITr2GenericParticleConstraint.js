@@ -56,7 +56,6 @@ export class ITr2GenericParticleConstraint extends IRoot
    * @param {box3} _aabb The particle system's bounds, packed min/max.
    * @carbon
    */
-
   RenderDebugInfo(_renderer, _worldTransform, _aabb)
   {
   }

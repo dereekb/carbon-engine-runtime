@@ -29,7 +29,6 @@ export class Tr2ParticleDragForce extends ITr2ParticleForce
    * @adapted
    * @carbon
    */
-
   GetForce(_position, velocity, _dt, _mass, out)
   {
     return vec3.scale(out, velocity, -this.drag);
@@ -42,7 +41,6 @@ export class Tr2ParticleDragForce extends ITr2ParticleForce
    * @adapted
    * @carbon
    */
-
   Update(_dt)
   {
   }

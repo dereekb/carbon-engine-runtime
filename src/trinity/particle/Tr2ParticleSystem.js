@@ -236,7 +236,6 @@ export class Tr2ParticleSystem extends IInitialize
   _mappedData = null;
 
   /** m_elements (PTr2ParticleElementDeclarationVector) [READ, PERSIST] */
-
   @type.list("Tr2ParticleElementDeclaration")
   elements = new BlueList();
 
@@ -245,17 +244,14 @@ export class Tr2ParticleSystem extends IInitialize
   isValid = false;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_constraints (PITr2GenericParticleConstraintVector) [READ, PERSIST] */
-
   @type.list("ITr2GenericParticleConstraint")
   constraints = new BlueList();
 
   /** m_forces (PITr2ParticleForceVector) [READ, PERSIST] */
-
   @type.list("ITr2ParticleForce")
   forces = new BlueList();
 
@@ -272,27 +268,22 @@ export class Tr2ParticleSystem extends IInitialize
   emitParticleDuringLifeEmitter = null;
 
   /** m_applyForce (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   applyForce = true;
 
   /** m_applyAging (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   applyAging = true;
 
   /** m_isGlobal (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   isGlobal = false;
 
   /** m_updateSimulation (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   updateSimulation = true;
 
   /** m_updateBoundingBox (bool), retired at trinity 01619dd0: old interior records write it; nothing uses it. */
-
   @type.boolean
   updateBoundingBox = false;
 
@@ -327,7 +318,6 @@ export class Tr2ParticleSystem extends IInitialize
    * the setter; the declaration rebuild then sizes the buffers from it.
    * Carbon: Tr2ParticleSystem::m_maxParticleCount (trinity/trinity/Particle/Tr2ParticleSystem.h:215); MAP_ATTRIBUTE (trinity/trinity/Particle/Tr2ParticleSystem_Blue.cpp:97).
    */
-
   @type.uint32
   _maxParticleCount = 0;
 
@@ -1687,7 +1677,6 @@ export class Tr2ParticleSystem extends IInitialize
    * @returns {Set<Tr2ParticleSystem>}
    * @carbon
    */
-
   static getAllSystems()
   {
     return Tr2ParticleSystem._allSystems;
@@ -1708,7 +1697,6 @@ export class Tr2ParticleSystem extends IInitialize
    * @param {ITr2GenericEmitterUpdateArguments} updateArguments
    * @carbon
    */
-
   static updateAllSystems(updateArguments)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ParticleSystem::UpdateAllSystems");

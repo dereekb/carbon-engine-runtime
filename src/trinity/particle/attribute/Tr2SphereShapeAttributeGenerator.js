@@ -45,72 +45,58 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
   _velocityElement = null;
 
   /** m_minPhi (float) [READWRITE, PERSIST] */
-
   @type.float32
   minPhi = 0;
 
   /** m_maxPhi (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxPhi = 360;
 
   /** m_minTheta (float) [READWRITE, PERSIST] */
-
   @type.float32
   minTheta = 0;
 
   /** m_maxTheta (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxTheta = 360;
 
   /** m_distributionExponent (float) [READWRITE, PERSIST] */
-
   @type.float32
   distributionExponent = 1;
 
   /** m_controlPosition (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   controlPosition = true;
 
   /** m_controlVelocity (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   controlVelocity = true;
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   position = vec3.create();
 
   /** m_parentVelocityFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   parentVelocityFactor = 1;
 
   /** m_maxSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxSpeed = 0;
 
   /** m_minSpeed (float) [READWRITE, PERSIST] */
-
   @type.float32
   minSpeed = 0;
 
   /** m_maxRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxRadius = 0;
 
   /** m_minRadius (float) [READWRITE, PERSIST] */
-
   @type.float32
   minRadius = 0;
 
@@ -167,7 +153,6 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * @adapted
    * @carbon
    */
-
   Generate(parentPosition, parentVelocity, index)
   {
     if (!this.valid || (!this.controlPosition && !this.controlVelocity))
@@ -219,7 +204,6 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.controlPosition
@@ -234,7 +218,6 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * @adapted Carbon's paired reference outputs become caller-provided out arguments.
    * @carbon
    */
-
   GetTransform(outPosition, outRotation)
   {
     vec3.copy(outPosition, this.position);
@@ -247,7 +230,6 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * @implemented
    * @carbon
    */
-
   SetTransform(position, rotation)
   {
     vec3.copy(this.position, position);

@@ -31,22 +31,18 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
   _contribution = vec3.create();
 
   /** m_exponent (float) [READWRITE, PERSIST] */
-
   @type.float32
   exponent = 1;
 
   /** m_forces (PITr2ParticleForceVector) [READ, PERSIST] */
-
   @type.list("ITr2ParticleForce")
   forces = new BlueList();
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   position = vec3.create();
 
   /** m_radius (float) [READWRITE, PERSIST] */
-
   @type.float32
   radius = 1;
 
@@ -61,7 +57,6 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
    * @adapted
    * @carbon
    */
-
   Update(_dt)
   {
   }
@@ -73,7 +68,6 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
    * @adapted
    * @carbon
    */
-
   GetForce(position, velocity, dt, mass, out)
   {
     vec3.set(out, 0, 0, 0);
@@ -104,7 +98,6 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
    * @param {box3} aabb The particle system's bounds, packed min/max.
    * @carbon
    */
-
   RenderDebugInfo(renderer, worldTransform, aabb)
   {
     renderer.DrawSphere__TransformCenterRadius(
