@@ -25,15 +25,19 @@ import { meta, type } from "#schema";
 })
 export class EveChildPartDataPartData
 {
+  /** partId (PartTag) */
   @type.uint32
   partId = 0;
 
+  /** position (Vector3) */
   @type.vec3
   position = vec3.create();
 
+  /** rotation (Quaternion) */
   @type.quat
   rotation = quat.create();
 
+  /** scale (Vector3) */
   @type.vec3
   scale = vec3.fromValues(1, 1, 1);
 

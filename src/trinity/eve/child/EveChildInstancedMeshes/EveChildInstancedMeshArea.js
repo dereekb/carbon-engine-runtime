@@ -28,17 +28,20 @@ import { meta, type } from "#schema";
 export class EveChildInstancedMeshArea
 {
 
-  /** Carbon: effect (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:76).
+  /** Carbon: effect (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:78).
    */
   @type.object.ref("Tr2Effect")
   effect = null;
 
+  /** MeshArea::batchType (TriBatchType) */
   @type.uint32
   batchType = 0;
 
+  /** MeshArea::areaIndex (uint32_t) */
   @type.uint32
   areaIndex = 0;
 
+  /** MeshArea::areaCount (uint32_t) */
   @type.uint32
   areaCount = 1;
 
@@ -52,6 +55,7 @@ export class EveChildInstancedMeshArea
   @type.boolean
   reversed = false;
 
+  /** MeshArea::effectHash (uint64_t) */
   @type.uint64
   effectHash = 0;
 

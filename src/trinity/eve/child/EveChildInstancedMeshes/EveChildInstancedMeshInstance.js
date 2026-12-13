@@ -36,10 +36,11 @@ import { meta, type } from "#schema";
 })
 export class EveChildInstancedMeshInstance
 {
-
+  /** StaticPerInstanceData::worldTransform (Float4x3), held as a mat4. */
   @type.mat4
   transform = mat4.create();
 
+  /** StaticPerInstanceData::sphereIndex (uint32_t) */
   @type.uint32
   sphereIndex = 0;
 

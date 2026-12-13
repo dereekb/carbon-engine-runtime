@@ -37,21 +37,27 @@ import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js"
 })
 export class EveChildInstancedMesh
 {
+  /** Mesh::geometryPath (std::string) */
   @type.path("TriGeometryRes")
   geometryPath = "";
 
+  /** AddMesh's castsShadow argument (cpp:512); Carbon keeps it only as the CASTS_SHADOW flag (cpp:651). */
   @type.boolean
   castsShadow = false;
 
+  /** Mesh::reflectionMode (EntityComponents::ReflectionMode), REFLECT_NEVER by default. */
   @type.int32
   reflectionMode = 3;
 
+  /** Mesh::meshIndex (uint32_t) */
   @type.uint32
   meshIndex = 0;
 
+  /** Mesh::areas (std::vector<MeshArea>) */
   @type.object.embed.array("EveChildInstancedMeshes::MeshArea")
   areas = [];
 
+  /** Mesh::instances (std::vector<StaticPerInstanceData>) */
   @type.object.embed.array("EveInstancedMeshManager::StaticPerInstanceData")
   instances = [];
 
@@ -59,36 +65,42 @@ export class EveChildInstancedMesh
   @type.uint32.array()
   partTags = [];
 
+  /** Mesh::sofHullName (BlueSharedString) */
   @type.string
   sofHullName = "";
 
+  /** Mesh::sofLocatorSetName (BlueSharedString) */
   @type.string
   sofLocatorSetName = "";
 
-  // Carbon Mesh::ownedLocatorSets and Mesh::armorDamageShader
-  // (EveChildInstancedMeshes.h:163-164), set by SOF BuildChild through AddMesh;
-  // CarbonEngineJS delivers built objects as documents, so both persist.
+  /** Mesh::ownedLocatorSets (h:165), set by SOF BuildChild through AddMesh; persisted because SOF delivers built objects as documents. */
   @type.object.ref.array("EveLocatorSets")
   ownedLocatorSets = [];
 
-  /** Carbon: armorDamageShader (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:164).
+  /** Carbon: armorDamageShader (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:166).
    */
   @type.object.ref("Tr2Effect")
   armorDamageShader = null;
 
+  /** Mesh::display (bool) */
   @type.boolean
   display = true;
 
+  /** Mesh::inheritOverlayEffects (bool) */
   @type.boolean
   inheritOverlayEffects = true;
 
+  /** Mesh::ownOverlayEffects (std::vector<EveMeshOverlayEffectPtr>) */
   @type.object.ref.array("EveMeshOverlayEffect")
   ownOverlayEffects = [];
 
+  /** Mesh::overlayAreaBlocks, one list per EveMeshOverlayEffect type; runtime state. */
   overlayAreaBlocks = [ [], [] ];
 
+  /** Mesh::overlayAreaBlocksBuilt (bool); runtime state. */
   overlayAreaBlocksBuilt = false;
 
+  /** Mesh::overlayPods, one OverlayInstancePod per instance, or null; runtime state. */
   overlayPods = null;
 
   /** Carbon Mesh::sphereHandle (h:110) - manager registration handle;
@@ -118,6 +130,7 @@ export class EveChildInstancedMesh
    */
   combinedVertexDeclaration = Tr2EffectStateManager.Unknown;
 
+  /** Mesh::geometry (TriGeometryResPtr) @carbon */
   _geometry = null;
 
   /**

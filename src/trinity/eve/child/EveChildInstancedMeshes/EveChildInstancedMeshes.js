@@ -118,6 +118,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
@@ -133,6 +134,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   @type.object.embed.array("EveChildInstancedMeshes::Mesh")
   meshes = [];
 
+  /** Ours: counts structural changes, read through GetRevision. */
   _revision = 0;
 
   /**

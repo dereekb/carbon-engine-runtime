@@ -107,7 +107,7 @@ export class EveCircle extends IEveLineSetPath
   @type.vec4
   circleDistort = vec4.fromValues(1, 0, 1, 0);
 
-
+  /** m_segments (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   numSegments = 64;
 
