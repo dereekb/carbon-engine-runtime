@@ -101,40 +101,40 @@ export class EveStretch extends IEveFiringEffectElement
     return true;
   }
 
- /** m_name (std::string) [READWRITE, PERSIST] */
- @type.string
+  /** m_name (std::string) [READWRITE, PERSIST] */
+  @type.string
   name = "";
 
- /** m_source (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
- @type.object.ref("ITriVectorFunction")
+  /** m_source (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
+  @type.object.ref("ITriVectorFunction")
   source = null;
 
- /** m_dest (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
- @type.object.ref("ITriVectorFunction")
+  /** m_dest (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
+  @type.object.ref("ITriVectorFunction")
   dest = null;
 
- /** m_stretchAudio (IStretchAudioPtr) [READWRITE, PERSIST] */
- @type.object.ref("IStretchAudio")
+  /** m_stretchAudio (IStretchAudioPtr) [READWRITE, PERSIST] */
+  @type.object.ref("IStretchAudio")
   stretchAudio = null;
   /** m_lodLevel (Tr2Lod) [READ] */
   @type.int32
   @type.enum("trinity.Tr2Lod")
   lodLevel = 0;
 
- /** m_progressCurve (ITriScalarFunctionPtr) [READWRITE, PERSIST] */
- @type.object.ref("ITriScalarFunction")
+  /** m_progressCurve (ITriScalarFunctionPtr) [READWRITE, PERSIST] */
+  @type.object.ref("ITriScalarFunction")
   progressCurve = null;
 
- /** m_moveCompletion (TriCurveSetPtr) [READWRITE, PERSIST] */
- @type.object.ref("TriCurveSet")
+  /** m_moveCompletion (TriCurveSetPtr) [READWRITE, PERSIST] */
+  @type.object.ref("TriCurveSet")
   moveCompletion = null;
 
- /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
- @type.list("TriCurveSet")
+  /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
+  @type.list("TriCurveSet")
   curveSets = new BlueList();
 
- /** m_length (TriFloatPtr) [READ, PERSIST] */
- @type.object.ref("TriFloat")
+  /** m_length (TriFloatPtr) [READ, PERSIST] */
+  @type.object.ref("TriFloat")
   length = new TriFloat();
   /** m_moving (bool) [READWRITE] */
   @type.boolean
@@ -144,47 +144,47 @@ export class EveStretch extends IEveFiringEffectElement
   moveCompleted = false;
 
 
- /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
- @type.boolean
+  /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
+  @type.boolean
   display = true;
 
- /** m_update (bool) [READWRITE, PERSIST] */
- @type.boolean
+  /** m_update (bool) [READWRITE, PERSIST] */
+  @type.boolean
   update = true;
 
- /** m_destLights (PTr2LightVector) [READ, PERSIST] */
- @type.list("Tr2Light")
+  /** m_destLights (PTr2LightVector) [READ, PERSIST] */
+  @type.list("Tr2Light")
   destLights = new BlueList();
 
- /** m_sourceLights (PTr2LightVector) [READ, PERSIST] */
- @type.list("Tr2Light")
+  /** m_sourceLights (PTr2LightVector) [READ, PERSIST] */
+  @type.list("Tr2Light")
   sourceLights = new BlueList();
 
- /** m_destObject (EveTransformPtr) [READWRITE, PERSIST] */
- @type.object.ref("EveTransform")
+  /** m_destObject (EveTransformPtr) [READWRITE, PERSIST] */
+  @type.object.ref("EveTransform")
   destObject = null;
 
- /** m_sourceObject (EveTransformPtr) [READWRITE, PERSIST] */
- @type.object.ref("EveTransform")
+  /** m_sourceObject (EveTransformPtr) [READWRITE, PERSIST] */
+  @type.object.ref("EveTransform")
   sourceObject = null;
 
- /** m_stretchObject (EveTransformPtr) [READWRITE, PERSIST] */
- @type.object.ref("EveTransform")
+  /** m_stretchObject (EveTransformPtr) [READWRITE, PERSIST] */
+  @type.object.ref("EveTransform")
   stretchObject = null;
 
- /** m_useCurveLod (bool) [READWRITE, PERSIST] */
- @type.boolean
+  /** m_useCurveLod (bool) [READWRITE, PERSIST] */
+  @type.boolean
   useCurveLod = true;
   /** m_startTime (Be::Time) [READ] */
   @type.float64
   startTime = -1;
 
- /** m_audio (ITr2AudioPtr) [READWRITE, PERSIST] */
- @type.object.ref("ITr2Audio")
+  /** m_audio (ITr2AudioPtr) [READWRITE, PERSIST] */
+  @type.object.ref("ITr2Audio")
   audio = null;
 
- /** m_moveObject (EveTransformPtr) [READWRITE, PERSIST] */
- @type.object.ref("EveTransform")
+  /** m_moveObject (EveTransformPtr) [READWRITE, PERSIST] */
+  @type.object.ref("EveTransform")
   moveObject = null;
 
   /** @carbon */
@@ -195,11 +195,17 @@ export class EveStretch extends IEveFiringEffectElement
   _sourceTransform = mat4.create();
   /** @carbon */
   _destinationTransform = mat4.create();
+  /** m_useTransformsForStretch (bool): the source transform already aims at the destination. @carbon */
   _useTransforms = false;
+  /** m_displaySourceObject (bool) @carbon */
   _displaySource = true;
+  /** m_displayDestObject (bool) @carbon */
   _displayDestination = true;
+  /** m_sourceObjectScale (float) @carbon */
   _sourceScale = 1;
+  /** m_destObjectScale (float) @carbon */
   _destinationScale = 1;
+  /** m_isNegZForward (bool): the stretch runs along -z. @carbon */
   _negativeZ = false;
 
   /**
@@ -816,6 +822,7 @@ export class EveStretch extends IEveFiringEffectElement
     return this.lodLevel;
   }
 
+  /** Tr2Lod (Tr2LodResource.h:7), the type GetLODLevel returns. */
   static Tr2Lod = Tr2Lod;
   static _identity = mat4.create();
   /** The audio as Carbon's Tr2AudioStretchAuto, or null; the audio layer registers the class. */

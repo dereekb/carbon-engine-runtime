@@ -106,37 +106,39 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
     this.SetActive(value);
   }
 
-  /** m_source (Matrix) [READWRITE] */
+  /** m_source translation (Vector3) [READWRITE]: Carbon exposes it as a view of the source matrix. */
   @type.vec3
   source = vec3.create();
 
- @type.mat4
+  /** m_source (Matrix) [READWRITE, PERSIST] */
+  @type.mat4
   sourceTransform = mat4.create();
 
- /** m_destination (Vector3) [READWRITE, PERSIST] */
- @type.vec3
+  /** m_destination (Vector3) [READWRITE, PERSIST] */
+  @type.vec3
   destination = vec3.create();
 
- /** m_useSourceTransform (bool) [READWRITE, PERSIST] */
- @type.boolean
+  /** m_useSourceTransform (bool) [READWRITE, PERSIST] */
+  @type.boolean
   useSourceTransform = false;
 
- /** m_displayDestination (bool) [READWRITE, PERSIST] */
- @type.boolean
+  /** m_displayDestination (bool) [READWRITE, PERSIST] */
+  @type.boolean
   displayDestination = true;
 
- /** m_displaySource (bool) [READWRITE, PERSIST] */
- @type.boolean
+  /** m_displaySource (bool) [READWRITE, PERSIST] */
+  @type.boolean
   displaySource = true;
 
- /** m_display (bool) [READWRITE, PERSIST] */
- @type.boolean
+  /** m_display (bool) [READWRITE, PERSIST] */
+  @type.boolean
   display = true;
 
- /** m_destinationScale (float) [READWRITE, PERSIST] */
- @type.float32
+  /** m_destinationScale (float) [READWRITE, PERSIST] */
+  @type.float32
   destinationScale = 1;
 
+  /** m_isActive (bool): read and written through the active property. @carbon */
   _active = false;
 
   /**

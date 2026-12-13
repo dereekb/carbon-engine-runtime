@@ -60,8 +60,10 @@ export class EveRemotePositionCurve extends ITriVectorFunction
   /** @carbon */
   _startTime = 0;
 
+  /** Scratch for Carbon's local startPos (EveRemotePositionCurve.cpp:64). */
   _startPosition = vec3.create();
 
+  /** Scratch for Carbon's local currentOffsetDir (EveRemotePositionCurve.cpp:61). */
   _currentOffsetDir = vec3.create();
 
   /**
