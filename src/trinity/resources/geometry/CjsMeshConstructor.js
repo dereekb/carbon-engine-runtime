@@ -33,7 +33,6 @@ export class CjsMeshConstructor extends IBlueDynamicResourceConstructor
    * @implemented
    * @returns {boolean} Always true.
    */
-
   IsCacheable()
   {
     return true;
@@ -46,7 +45,6 @@ export class CjsMeshConstructor extends IBlueDynamicResourceConstructor
    * @param {string} query Mesh index and source path after the dynamic mesh prefix.
    * @returns {TriGeometryRes} Initialized mesh resource.
    */
-
   GetResource(query)
   {
     const geometry = new TriGeometryRes();
@@ -63,7 +61,6 @@ export class CjsMeshConstructor extends IBlueDynamicResourceConstructor
    * @param {string} query `<meshIndex>/<source path>`.
    * @returns {{meshIndex: number, path: string}|null} The request.
    */
-
   static parseQuery(query)
   {
     const match = /^(\d+)\/(.+)$/u.exec(String(query).trim());
@@ -82,7 +79,6 @@ export class CjsMeshConstructor extends IBlueDynamicResourceConstructor
    * @param {string} sourcePath The `.gr2` or `.cmf` resource path.
    * @returns {string} The mesh path.
    */
-
   static meshPath(meshIndex, sourcePath)
   {
     return `${MeshPrefix}${meshIndex}/${sourcePath}`;
