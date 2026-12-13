@@ -250,6 +250,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * decal measures instead of the unit cube. Stamped by the loader. */
   _minBounds = vec3.create();
 
+  /** m_maxBounds (h:215), the upper corner beside _minBounds. @carbon */
   _maxBounds = vec3.create();
 
   /** m_instanceData (h:212) - non-null selects the instanced visibility path.
@@ -278,6 +279,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * no member for it. */
   _inverseParentBoneMatrix = mat4.create();
 
+  /** Scratch for the seven packed SH coefficients copied per fill (cpp:376-383). */
   _shLightingScratch = new Float32Array(IEveSpaceObject2ParentData.SH_COEFFICIENT_COUNT * 4);
 
   /**
@@ -1072,6 +1074,7 @@ export class EveSpaceObjectDecal extends IInitialize
 
   static _pointScratch = vec3.create();
 
+  /** TriBatchType (ITr2Renderable.h:18). */
   static TriBatchType = TriBatchType;
 
 

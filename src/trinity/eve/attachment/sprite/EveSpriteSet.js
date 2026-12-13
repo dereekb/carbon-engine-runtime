@@ -129,13 +129,13 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * UpdateLights). */
   _activationStrength = 0;
 
-  // Carbon m_effectHash / m_buffer / m_spriteData (h:126-134): the quad
-  // renderer key and the persistent instance buffer Rebuild packs and the
-  // submission paths mutate in place.
+  /** m_effectHash (unsigned): the quad renderer key. @carbon */
   _effectKey = 0;
 
+  /** m_buffer (TrackableStdVector<PoolVertex>, h:132): the instance buffer Rebuild packs and the submission paths change in place. @carbon */
   _poolBuffer = new Uint8Array(0);
 
+  /** A DataView over _poolBuffer, or null before the first rebuild. */
   _poolView = null;
 
   /** @carbon */

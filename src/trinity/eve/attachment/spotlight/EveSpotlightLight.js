@@ -42,6 +42,7 @@ export class EveSpotlightLight
   @type.uint32
   index = 0;
 
+  /** Ours: the profilePath Carbon's constructor loads into lightProfile (EveSpotlightSet.cpp:67-75). */
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

@@ -59,6 +59,7 @@ export class EveSpriteLight
   @type.mat4
   boneMatrix = mat4.create();
 
+  /** Ours: the profilePath Carbon's constructor loads into lightProfile (EveSpriteSet.cpp:46-57). */
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

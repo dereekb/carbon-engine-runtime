@@ -2900,6 +2900,7 @@ export class EveTurretSet extends IInitialize
     return data;
   }
 
+  /** ImpactBehaviour::Type (EveTurretTarget.h:13-22), shared with EveTurretTarget. */
   static ImpactBehaviour = EveTurretTarget.ImpactBehaviour;
 
   /** @carbon */
@@ -2910,8 +2911,7 @@ export class EveTurretSet extends IInitialize
     LOD_DISABLED: 3,
   };
 
-  // The enum belongs to the extracted aiming math (EveTurretAiming.h:13-31);
-  // the alias keeps this host's established surface on one identity.
+  /** EveTurretAiming::SystemBones (EveTurretAiming.h:13-31), shared with the aiming math. */
   static SystemBones = EveTurretAiming.SystemBones;
 
   /** @carbon */

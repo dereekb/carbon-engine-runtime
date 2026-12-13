@@ -47,12 +47,14 @@ export class EveTurretTarget extends IRoot
   /** m_targetPosition (Vector3) [READ] */
   @type.vec3
   targetPosition = vec3.create();
+  /** m_impactBehaviour (ImpactBehaviour::Type) [READ] */
   @type.int32
   @type.enum("trinity.ImpactBehaviour")
   behaviour = 0;
   /** m_positionOldInfluence (float) [READ] */
   @type.float32
   positionOldInfluence = -1;
+  /** m_trackingPosition (Vector3) [READ] */
   @type.vec3
   position = vec3.create();
   /** m_positionOld (Vector3) [READ] */
@@ -62,7 +64,9 @@ export class EveTurretTarget extends IRoot
   @type.int32
   locator = -1;
 
+  /** m_object (ITriTargetablePtr) @carbon */
   _targetable = null;
+  /** m_objectPos (IWorldPositionPtr) @carbon */
   _worldPositionObject = null;
   /** @carbon */
   _impactLength = -1;
@@ -74,11 +78,13 @@ export class EveTurretTarget extends IRoot
   _positionMiss = vec3.create();
   /** @carbon */
   _missQueue = [];
+  /** m_lastShotIsMiss (bool) @carbon */
   _lastShotMissed = false;
   /** @carbon */
   _lastShotTime = 0;
   /** @carbon */
   _laserMissBehaviour = false;
+  /** m_projectileMissBehaviour (bool) @carbon */
   _projectileMissBehaviour = false;
   /** @carbon */
   _impactSize = 0;
@@ -517,7 +523,9 @@ export class EveTurretTarget extends IRoot
     return !(this._projectileMissBehaviour && this.GetShotMissed());
   }
 
+  /** ImpactBehaviour::Type (EveTurretTarget.h:13-22). */
   static ImpactBehaviour = { DAMAGE_LOCATOR: 0, SHIELD_ELLIPSOID: 1, CENTER: 2 };
+  /** ITriTargetable::ImpactConfiguration (ITriTargetable.h:9). */
   static ImpactConfiguration = ImpactConfiguration;
   static _zero = vec3.create();
   static _direction = vec3.create();

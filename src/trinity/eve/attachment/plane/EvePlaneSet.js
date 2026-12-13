@@ -160,6 +160,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   @type.object.ref("Tr2Effect")
   effect = null;
 
+  /** m_isSkinned (bool) [READWRITE, PERSIST] */
   @type.boolean
   skinned = false;
 

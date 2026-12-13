@@ -28,12 +28,18 @@ import { FadeType } from "../EveSpaceObjectAttachmentUtils.js";
 })
 export class EvePlaneLight
 {
+  /** EveSpaceObjectAttachmentUtils::FadeType (EveSpaceObjectAttachmentUtils.h:7-14). */
   static FadeType = FadeType;
 
+  /** FadeType FT_NONE. */
   static FT_NONE = 0;
+  /** FadeType FT_BLINK. */
   static FT_BLINK = 1;
+  /** FadeType FT_FADEIN. */
   static FT_FADEIN = 2;
+  /** FadeType FT_FADEOUT. */
   static FT_FADEOUT = 3;
+  /** FadeType FT_FADEINOUT. */
   static FT_FADEINOUT = 4;
 
   /** @carbon */
@@ -69,6 +75,7 @@ export class EvePlaneLight
   @type.mat4
   boneMatrix = mat4.create();
 
+  /** Ours: the profilePath Carbon's constructor loads into lightProfile (EvePlaneSet.cpp:29-40). */
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 
