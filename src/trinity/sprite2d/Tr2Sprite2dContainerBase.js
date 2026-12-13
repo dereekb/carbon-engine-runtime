@@ -16,6 +16,10 @@ import { Tr2SpriteObjectBase } from "./Tr2SpriteObjectBase.js";
  */
 @be.define({
   name: "Tr2Sprite2dContainerBase",
+  boundaries: [
+    "children",
+    "background"
+  ],
   abstract: true,
   // Tr2Sprite2dContainer.h:14-15: the C++ base list, in Carbon's order.
   inherit: [ Tr2SpriteObjectBase, IListNotify ],

@@ -59,6 +59,9 @@ const s_layerIndices = [0, 1, 3, 3, 1, 2];
  * Native automatic device-resource registration remains unported; resource
  * teardown is explicit (`Destruct`).
  *
+ * It manages its own content, as a manager does, so it is not in Blue's scene list and no walk enters it: nothing
+ * outside reaches into it, and its children, background and curve sets end with it or, removed, at once.
+ *
  * Build choice: Carbon's `#if !CCP_DEPLOY` and `CCP_ASSERT` branches are ported as the
  * shipping (deploy, NDEBUG) build compiles them: the default-texture substitution in
  * SetTexture is absent and asserts are no-ops. `exefile/version.h:5-7` names the
@@ -68,6 +71,11 @@ const s_layerIndices = [0, 1, 3, 3, 1, 2];
  */
 @be.define({
   name: "Tr2Sprite2dScene",
+  boundaries: [
+    "children",
+    "background",
+    "curveSets"
+  ],
   // Tr2Sprite2dScene.h:29-32: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene, INotify, IRenderCallback, Tr2DeviceResource ],
   interfaces: [ ITr2Scene, ITr2Updateable, INotify ],
@@ -317,29 +325,16 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Carbon constructor (Tr2Sprite2dScene.cpp:58-173): creates both UI ubershaders and points
    * them at their effect paths. The other constructor work is in field initializers; the
    * atlas lookup (cpp:139-149) is repeated by _OnPrepareResources and is not done here.
-   * @adapted Adds itself to Blue's scene list, which Carbon lacks: its reference count keeps a scene's content alive.
    */
   constructor()
   {
     super();
-    blue.scenes.Add(this);
 
     this.ubershader2d = new Tr2Effect();
     this.ubershader2d.SetEffectPathName(EFFECT_UBERSHADER_RESPATH);
 
     this.ubershader3d = new Tr2Effect();
     this.ubershader3d.SetEffectPathName(EFFECT_RENDER_UBERSHADER_RESPATH_3D);
-  }
-
-  /**
-   * Leaves Blue's scene list, which Carbon lacks.
-   * @param {object} [options] What Destruct was given.
-   * @returns {boolean} The parent's answer.
-   */
-  OnDestruct(options)
-  {
-    blue.scenes.Remove(this);
-    return super.OnDestruct(options);
   }
 
   /** Blue useLinearColorSpace (Tr2Sprite2dScene_Blue.cpp:229-233). @returns {boolean} Whether UI colour math is linear. */
