@@ -47,6 +47,12 @@ const EVE_LINE_DATA_SIZE = EVE_LINE_DATA_FLOATS * 4;
   inherit: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2, Tr2DeviceResource ],
   // EveLineSet_Blue.cpp:10-78, in Carbon's order.
   interfaces: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2 ],
+  // Counted pointers to the ball the line set follows (ITriVectorFunctionPtr m_ballPosition, ITriQuaternionFunctionPtr
+  // m_ballRotation, EveLineSet.h:116-117), which the 3D scene owns: ending the line set leaves them alive.
+  notOwned: [
+    "translationCurve",
+    "rotationCurve"
+  ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "display", be.READWRITE | be.PERSIST ],

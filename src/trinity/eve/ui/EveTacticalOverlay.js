@@ -96,6 +96,11 @@ function getSubdivisionCount(pixelSize, low, medium, high, updateContext)
   inherit: [ IEveSpaceObject2, IInitialize, INotify ],
   // EveTacticalOverlay_Blue.cpp:22-53, in Carbon's order.
   interfaces: [ IEveSpaceObject2, IInitialize ],
+  // A counted pointer to the ball the overlay follows (ITriVectorFunctionPtr m_positionCurve, EveTacticalOverlay.h:162),
+  // which the 3D scene owns: ending the overlay leaves it alive.
+  notOwned: [
+    "translationCurve"
+  ],
   members: [
     [ be.ATTR, "trackObjects", be.READ ],
     [ be.ATTR, "interestObject", be.READWRITE ],

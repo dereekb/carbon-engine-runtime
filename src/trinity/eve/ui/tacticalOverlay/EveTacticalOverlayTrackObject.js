@@ -16,6 +16,11 @@ import { type } from "#schema";
   // EveTacticalOverlay.h:14-15: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   // EveTacticalOverlay_Blue.cpp:8-15, in Carbon's order.
+  // A counted pointer to the tracked object's ball (ITriVectorFunctionPtr m_positionCurve, EveTacticalOverlay.h:48),
+  // which the 3D scene owns: ending the track object leaves it alive.
+  notOwned: [
+    "translationCurve"
+  ],
   members: [
     [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
