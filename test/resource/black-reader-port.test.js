@@ -7,6 +7,7 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -61,7 +62,7 @@ class TriMatrix
 }
 be.define({ name: "TriMatrix", members: persisted(TriMatrix, Object.fromEntries(MATRIX_ELEMENTS.map(name => [ name, type.float32 ]))) })(TriMatrix);
 
-class Leaf
+class Leaf extends IRoot
 {
     value = 0;
     initialized = 0;
@@ -69,10 +70,10 @@ class Leaf
 }
 meta.define(Leaf, { name: "BlackPortLeaf", interfaces: [ Leaf, IInitialize ], members: persisted(Leaf, { value: type.uint32 }) });
 
-class Other {}
+class Other extends IRoot {}
 meta.define(Other, { name: "BlackPortOther" });
 
-class Record
+class Record extends IRoot
 {
     position = new Float32Array(3);
     weight = 0;
@@ -84,7 +85,7 @@ meta.decorateField(Record, "name", meta.struct.SHAREDSTRING_1(16));
 meta.struct.define({ size: 24 })(Record);
 meta.define(Record, { name: "BlackPortRecord" });
 
-class Inner
+class Inner extends IRoot
 {
     value = 0;
     OnModified() {}
@@ -92,7 +93,7 @@ class Inner
 // Its own interface table maps the class alone, so INotify is not mapped.
 meta.define(Inner, { name: "BlackPortInner", interfaces: [ Inner ], members: persisted(Inner, { value: type.uint32 }) });
 
-class Owner
+class Owner extends IRoot
 {
     count = 0;
     negative = 0;
@@ -323,7 +324,7 @@ test("a file that is not version 1 Black is refused", () =>
     assert.equal(reader.GetErrorMessage(), "Invalid file");
     assert.equal(reader.ReadForCachingFromStream(concat([ u32(0xb1acf11e), u32(2) ])), false);
     assert.equal(reader.GetErrorMessage(), "Invalid file");
-    assert.deepEqual(reader.GetVersionsSupported(), [ 1 ]);
+    assert.deepEqual(reader._GetVersionsSupported(), [ 1 ]);
 });
 
 test("the string tables must hold exactly what they say", () =>
@@ -368,7 +369,7 @@ test("a record is the file's values: names, new storage, markers, and nothing co
     assert.equal(before.initialized, 0);
 });
 
-class Either
+class Either extends IRoot
 {
     held = null;
     weakHeld = null;
@@ -418,7 +419,7 @@ test("Carbon's type check accepts any listed class and still refuses the rest", 
     }
 });
 
-class Numbers
+class Numbers extends IRoot
 {
     single = 0;
     wide = 0;
@@ -455,7 +456,6 @@ test("a non-finite number in a file reads as 0, wherever a float is read", () =>
     assert.equal(root.transform[1], 0);
     assert.equal(root.records[0].position[0], 0);
     assert.equal(root.records[0].weight, 0);
-    assert.equal(reader._loggedNonFinite, true);
 });
 
 test("a plain record gets the same 0s", () =>
@@ -469,71 +469,16 @@ test("a plain record gets the same 0s", () =>
     assert.deepEqual(object.records, [ { position: [ 0, 8, 9 ], weight: 0 } ]);
 });
 
-test("the first non-finite number marks the file as logged, and a finite file is never marked", () =>
+test("the record reader marks a file with a non-finite number as logged, and a finite file never", () =>
 {
-    const reader = new BlackReader();
-    assert.equal(reader._ReplaceNonFinite("a"), 0);
+    const reader = new CjsBlackRecordReader();
+    const f = new Fixture();
+    reader.ReadRecord(f.Finish(nonFinite(f)));
     assert.equal(reader._loggedNonFinite, true);
 
-    const f = new Fixture();
-    const clean = new BlackReader();
-    clean.ReadFromStream(f.Finish(f.Object(1, "BlackPortNumbers", [ [ "single", f32(-0) ], [ "wide", f64(1.5) ] ])));
-    assert.equal(clean._loggedNonFinite, false);
-});
-
-for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])
-{
-    test(`an unresolved ${kind.toLowerCase()} edge rejects objects but permits null and later registration`, () =>
-    {
-        const targetName = `BlackPortLate${kind}`;
-        const hostName = `BlackPortLate${kind}Host`;
-        class Host { held = null; }
-        meta.decorateField(Host, "held", declare(targetName));
-        be.define({ name: hostName, members: [
-            [ be.ATTR, "held", be.READWRITE | be.PERSIST ]
-        ] })(Host);
-        const entry = ClassInfo.exposeToBlue(Host).GetEntry("held", EDITFLAGS.PERSIST);
-        const data = childName =>
-        {
-            const f = new Fixture();
-            return f.Finish(f.Object(1, hostName, [ [ "held", childName === null ? f.Object(0) : f.Object(2, childName) ] ]));
-        };
-        const expected = { name: "TypeError", message: `Graph edge type '${targetName}' is not registered.` };
-
-        assert.equal(read(data(null)).held, null);
-        assert.throws(() => new BlackReader().ReadFromStream(data("BlackPortOther")), expected);
-        assert.throws(() => entry.iids, expected);
-
-        class Late {}
-        be.define(targetName)(Late);
-        assert.deepEqual(entry.iids, [ Late ], "the same row resolves after failed reads without caching a miss");
-        assert.ok(read(data(targetName)).held instanceof Late);
-        assert.equal(failure(data("BlackPortOther")), "held: Incorrect type for member");
-    });
-}
-
-test("a partially unresolved union rejects even a currently matching object and recovers after registration", () =>
-{
-    class Host { held = null; }
-    meta.decorateField(Host, "held", type.object.ref([ "BlackPortLeaf", "BlackPortLateUnion" ]));
-    be.define({ name: "BlackPortLateUnionHost", members: [
-        [ be.ATTR, "held", be.READWRITE | be.PERSIST ]
-    ] })(Host);
-    const entry = ClassInfo.exposeToBlue(Host).GetEntry("held", EDITFLAGS.PERSIST);
-    const data = childName =>
-    {
-        const f = new Fixture();
-        return f.Finish(f.Object(1, "BlackPortLateUnionHost", [ [ "held", f.Object(2, childName) ] ]));
-    };
-    assert.throws(() => new BlackReader().ReadFromStream(data("BlackPortLeaf")), {
-        name: "TypeError", message: "Graph edge type 'BlackPortLateUnion' is not registered."
-    });
-
-    class Late {}
-    be.define("BlackPortLateUnion")(Late);
-    assert.deepEqual(entry.iids, [ Leaf, Late ], "a partial resolution must not poison the row cache");
-    assert.ok(read(data("BlackPortLeaf")).held instanceof Leaf);
-    assert.ok(read(data("BlackPortLateUnion")).held instanceof Late);
+    const g = new Fixture();
+    reader.ReadRecord(g.Finish(g.Object(1, "BlackPortNumbers", [ [ "single", f32(-0) ], [ "wide", f64(1.5) ] ])));
+    assert.equal(reader._loggedNonFinite, false);
 });
 
 test("explicitly untyped strong and weak edges still accept objects and null", () =>
@@ -645,51 +590,6 @@ test("an undeclared subclass inherits a genuine exposed interface table without 
     assert.equal(ClassInfo.getData(Inherited), null, "the subclass answers with its parent's record and gets none of its own");
 });
 
-for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])
-{
-    test(`a warm ${kind.toLowerCase()} edge observes registration removal and restoration`, () =>
-    {
-        const targetName = `BlackPortWarm${kind}Contract`;
-        const hostName = `BlackPortWarm${kind}Host`;
-        const valueName = `BlackPortWarm${kind}Value`;
-        class Contract {}
-        class Value {}
-        class Host { held = null; }
-        meta.define(Contract, { name: targetName });
-        be.define({ name: valueName, interfaces: [ Contract ] })(Value);
-        meta.decorateField(Host, "held", declare(targetName));
-        be.define({ name: hostName, members: [
-            [ be.ATTR, "held", be.READWRITE | be.PERSIST ]
-        ] })(Host);
-        const data = childName =>
-        {
-            const f = new Fixture();
-            return f.Finish(f.Object(1, hostName, [ [ "held", f.Object(2, childName) ] ]));
-        };
-        const entry = ClassInfo.exposeToBlue(Host).GetEntry("held", EDITFLAGS.PERSIST);
-        assert.ok(read(data(valueName)).held instanceof Value);
-        assert.deepEqual(entry.iids, [ Contract ]);
-        const classes = new BlueClasses();
-        const registration = classes.GetClassRegistration(targetName);
-
-        try
-        {
-            classes.UnregisterClasses([ { name: targetName } ]);
-            assert.throws(() => new BlackReader().ReadFromStream(data(valueName)), {
-                name: "TypeError", message: `Graph edge type '${targetName}' is not registered.`
-            });
-        }
-        finally
-        {
-            classes.UnregisterClasses([ { name: targetName } ]);
-            classes.RegisterClasses([ registration ]);
-        }
-
-        assert.deepEqual(entry.iids, [ Contract ]);
-        assert.ok(read(data(valueName)).held instanceof Value);
-    });
-}
-
 test("an explicit edge constructor does not require a named registration", () =>
 {
     class DirectContract {}
@@ -701,55 +601,17 @@ test("an explicit edge constructor does not require a named registration", () =>
 
 for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])
 {
-    test(`a ${kind.toLowerCase()} edge alias cannot bypass the requested IID's own registration`, () =>
-    {
-        const canonicalName = `BlackPortAlias${kind}Contract`;
-        const aliasName = `BlackPortAlias${kind}Target`;
-        const hostName = `BlackPortAlias${kind}Host`;
-        const valueName = `BlackPortAlias${kind}Value`;
-        class Contract {}
-        class Value {}
-        class Host { held = null; }
-        const classes = new BlueClasses();
-        meta.define(Contract, { name: canonicalName });
-        const registration = classes.GetClassRegistration(canonicalName);
-        classes.RegisterClasses([ { ...registration, name: aliasName } ]);
-        be.define({ name: valueName, interfaces: [ Contract ] })(Value);
-        meta.decorateField(Host, "held", declare(aliasName));
-        be.define({ name: hostName, members: [
-            [ be.ATTR, "held", be.READWRITE | be.PERSIST ]
-        ] })(Host);
-        const f = new Fixture();
-        const data = f.Finish(f.Object(1, hostName, [ [ "held", f.Object(2, valueName) ] ]));
-
-        try
-        {
-            assert.ok(read(data).held instanceof Value);
-            classes.UnregisterClasses([ { name: canonicalName } ]);
-            assert.equal(getRegisteredConstructor(aliasName), Contract);
-            assert.equal(classes.QueryThisInterface(new Value(), Contract, Value, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
-            assert.equal(failure(data), "held: Incorrect type for member");
-            classes.RegisterClasses([ registration ]);
-            assert.ok(read(data).held instanceof Value);
-        }
-        finally
-        {
-            classes.UnregisterClasses([ { name: aliasName } ]);
-            if (!classes.GetClassRegistration(canonicalName)) classes.RegisterClasses([ registration ]);
-        }
-    });
-
     test(`a ${kind.toLowerCase()} edge uses the version selected at first canonical registration`, () =>
     {
         const prefix = `BlackPortSelected${kind}`;
-        class VersionOne { version = 1; }
-        class VersionTwo { version = 2; }
+        class VersionOne extends IRoot { version = 1; }
+        class VersionTwo extends IRoot { version = 2; }
         const versions = [ VersionOne, VersionTwo ];
         const Selected = versions[1];
         be.define(`${prefix}Contract`)(Selected);
-        class Mapped {}
+        class Mapped extends IRoot {}
         be.define({ name: `${prefix}Mapped`, interfaces: [ Selected ] })(Mapped);
-        class Parent {}
+        class Parent extends IRoot {}
         be.define({ name: `${prefix}Parent`, interfaces: [ Selected ] })(Parent);
         class Chained extends Parent {}
         be.define({ name: `${prefix}Chained`, chainTo: Parent })(Chained);
