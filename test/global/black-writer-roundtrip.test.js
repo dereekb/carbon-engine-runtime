@@ -21,7 +21,7 @@ function read(bytes)
 function write(object)
 {
   const out=new CjsByteWriter();
-  new BlackWriter().WriteObjectToStream(object,{Write(bytes){out.bytes(bytes);return true;}});
+  new BlackWriter().WriteObjectToStream(object,{Write(bytes,size){out.bytes(bytes.subarray(0,size));return size;}});
   return out.toBytes();
 }
 
