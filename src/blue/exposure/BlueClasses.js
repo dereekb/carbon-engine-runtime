@@ -203,8 +203,9 @@ export class BlueClasses extends IBlueClasses
    *   here, and JavaScript has no offsets, so it is `self` or null. `type` is
    *   the class itself, a JavaScript class being its own type information. The
    *   log names the class without Carbon's module prefix, which JavaScript
-   *   classes do not carry. The graph compiles table/chain membership into a flat IID set;
-   *   the requested constructor must own the registration for its IID name. A class with no define of its own answers
+   *   classes do not carry. The graph compiles table/chain membership into a flat set of IID names; Carbon's
+   *   identity compare is the asked class being the record ClassInfo keeps under its name, so a second class
+   *   defined under a taken name is refused. A class with no define of its own answers
    *   as its nearest declared ancestor, as an unexposed C++ subclass inherits ClassType() and the virtual
    *   QueryInterface; a class with its own define answers with its own table only.
    * @param {object} self The object to query.
@@ -215,13 +216,13 @@ export class BlueClasses extends IBlueClasses
    */
   QueryThisInterface(self, riid, type, options = BlueClasses.BLUEQIOPT.BEQI_NONE)
   {
-    const iid = ClassInfo.getData(riid)?.classId ?? null;
-    if (typeof type === "function" && iid !== null && getClassRegistration(iid)?.type === riid
-      && ClassInfo.findNearest(type)?.compiled.interfaces.has(iid)) return self;
+    const info = ClassInfo.getData(riid);
+    if (typeof type === "function" && info !== null && ClassInfo.getData(info.classId) === info
+      && ClassInfo.findNearest(type)?.compiled.interfaces.has(info.classId)) return self;
     if (type && (options & BlueClasses.BLUEQIOPT.BEQI_SILENT) === 0)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Interface %s not found on class %s",
-        iid, ClassInfo.findNearest(type)?.classId ?? null);
+        info === null ? null : info.classId, ClassInfo.findNearest(type)?.classId ?? null);
     }
     return null;
   }

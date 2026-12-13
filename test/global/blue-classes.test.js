@@ -29,6 +29,13 @@ test("QI requires the requested IID's own registration", () =>
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), null);
   assert.equal(classes.DynamicCast(value, Contract), null, "mapping an IID does not add a native base");
 
+  // A second class defined under the taken name has a record of its own, but is not the interface the table names.
+  class Twin {}
+  meta.define(Twin, { name: "QIRegisteredContract" });
+  assert.notEqual(ClassInfo.getData(Twin), null, "the twin has a record of its own");
+  assert.equal(classes.QueryThisInterface(value, Twin, Holder, silent), null, "a same-named second class is refused");
+  assert.equal(classes.QueryThisInterface(value, Contract, Holder, silent), value, "the real interface is accepted");
+
 });
 
 test("DynamicCast answers the first base by extends and a second by the record's inherit", () =>
