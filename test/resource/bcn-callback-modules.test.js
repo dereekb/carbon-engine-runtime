@@ -29,9 +29,10 @@ test("every registered callback module (bcn, image decode) exists, exports its c
     assert.ok(existsSync(file), `${name}: ${file} exists`);
     const module = await import(url);
     assert.equal(typeof module.callbacks[name], "function", `${name}: exported as a callback`);
-    const source = "./" + file.replaceAll("\\", "/").slice(fileURLToPath(ROOT).replaceAll("\\", "/").length);
+    // The module is the build's (npm/dist/X); the package exports name its source (./src/X), which the build rewrites.
+    const dist = file.replaceAll("\\", "/").slice(fileURLToPath(ROOT).replaceAll("\\", "/").length);
+    const source = dist.replace("npm/dist/", "./src/");
     assert.ok(published.has(source), `${name}: ${source} is a package export`);
-    const dist = source.replace("./src/", "npm/dist/");
     assert.ok([ ...bundled ].some(input => input.endsWith(dist)), `${name}: the worker build bundles ${dist}`);
   }
 });
