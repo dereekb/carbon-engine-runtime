@@ -22,6 +22,7 @@ import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
 })
 export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
 {
+  /** m_value (float) [READ] */
   @type.float32
   value = 0;
 

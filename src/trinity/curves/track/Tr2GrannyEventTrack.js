@@ -27,6 +27,7 @@ import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
 })
 export class Tr2GrannyEventTrack extends Tr2GrannyTrack
 {
+  /** m_eventListener (IBlueEventListenerPtr) [READWRITE] */
   @type.object.ref("IBlueEventListener")
   eventListener = null;
 

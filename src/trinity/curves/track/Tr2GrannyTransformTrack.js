@@ -28,15 +28,19 @@ import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
 })
 export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
 {
+  /** m_compressCurves (bool) [READWRITE] */
   @type.boolean
   compressCurves = false;
 
+  /** m_rotation (Quaternion) [READ] */
   @type.quat
   rotation = quat.create();
 
+  /** m_translation (Vector3) [READ] */
   @type.vec3
   translation = vec3.create();
 
+  /** m_scale (Vector3) [READ] */
   @type.vec3
   scale = vec3.create();
 

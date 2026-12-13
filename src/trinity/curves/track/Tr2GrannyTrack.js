@@ -42,9 +42,11 @@ export class Tr2GrannyTrack extends ITriFunction
   @type.path
   grannyResPath = "";
 
+  /** m_cycle (bool) [READWRITE, PERSIST] */
   @type.boolean
   cycle = false;
 
+  /** m_duration (granny_real32) [READ] */
   @type.float32
   duration = 0;
 
@@ -61,10 +63,12 @@ export class Tr2GrannyTrack extends ITriFunction
   _destroyed = false;
 
 
+  /** m_name (std::string) [READWRITE, PERSIST, NOTIFY] */
   @type.string
   name = "";
 
 
+  /** m_group (std::string) [READWRITE, PERSIST, NOTIFY] */
   @type.string
   group = "";
 
