@@ -10,8 +10,10 @@ test("stretch teardown detaches retained dynamic-binding back pointers", () =>
   owner.dynamicBindings.push(binding);
   binding.SetOwner(owner);
   peerBinding.SetOwner(peer);
+  // The destructor body is Carbon's controller unlink (EveStretch3.cpp:42-48); the binding's owner pointer is let go in OnDestruct.
   assertControllerDestruct(owner);
+  assert.equal(binding._owner, owner);
+  owner.Destruct();
   assert.equal(binding._owner, null);
   assert.equal(peerBinding._owner, peer);
-  assert.deepEqual(Array.from(owner.dynamicBindings), [binding]);
 });
