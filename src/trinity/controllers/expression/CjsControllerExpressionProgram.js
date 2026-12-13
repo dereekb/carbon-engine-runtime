@@ -110,6 +110,13 @@ export class CjsControllerExpressionProgram
    * Compiles a constrained expression into an AST.
    * Set options.allowEmpty to false to require an expression, as Carbon does;
    * other callers retain the existing emptyValue fallback.
+   *
+   * Carbon: CcpParser::Parse (parser/include/ccpparser.h:19-23)
+   *
+   * @adapted Carbon's free Parse fills a Program from the expression and its externals; here the program parses its own source, with the externals in its options.
+   * @param {string} [source] The expression.
+   * @param {object} [options] The externals and the empty-expression policy.
+   * @returns {CjsControllerExpressionProgram} This program.
    */
   Compile(source = this.source, options = this.options)
   {
@@ -145,6 +152,12 @@ export class CjsControllerExpressionProgram
 
   /**
    * Evaluates the compiled expression without using dynamic JavaScript eval.
+   *
+   * Carbon: CcpParser::Program::Eval (parser/include/ccpparser.h:29)
+   *
+   * @adapted Carbon runs bytecode over extern data and a temp arena; this walks the AST over a context object, as a content security policy allows no eval.
+   * @param {object} [context] The values and functions the expression reads.
+   * @returns {number} The value.
    */
   Evaluate(context = {})
   {
@@ -169,6 +182,11 @@ export class CjsControllerExpressionProgram
 
   /**
    * Checks whether the expression compiled successfully.
+   *
+   * Carbon: CcpParser::Program::IsValid (parser/include/ccpparser.h:32)
+   *
+   * @implemented
+   * @returns {boolean} Whether it compiled.
    */
   IsValid()
   {
@@ -177,6 +195,11 @@ export class CjsControllerExpressionProgram
 
   /**
    * Gets variable names referenced by the expression.
+   *
+   * Carbon: CcpParser::Observer::OnVariable (parser/include/ccpparser.h:15)
+   *
+   * @adapted Carbon reports each variable to an observer during Parse; the program keeps the names for its callers' dirty tracking.
+   * @returns {string[]} The names.
    */
   GetVariableNames()
   {
@@ -185,6 +208,11 @@ export class CjsControllerExpressionProgram
 
   /**
    * Gets function names referenced by the expression.
+   *
+   * Carbon: CcpParser::Observer::OnFunction (parser/include/ccpparser.h:16)
+   *
+   * @adapted Carbon reports each function to an observer during Parse; the program keeps the names for its callers' dirty tracking.
+   * @returns {string[]} The names.
    */
   GetFunctionNames()
   {
