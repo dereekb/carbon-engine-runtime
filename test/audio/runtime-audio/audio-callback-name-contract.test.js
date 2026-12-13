@@ -2,24 +2,53 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { AudGameObjResource, AudManager, AudUIPlayer } from "../../../npm/dist/audio/index.js";
 
-test("UI completion captures the posted event name without replacing a missing record", async t =>
+/** A UI player under an enabled manager, whose PostEvent records the name it prepares, as the base's does. */
+function Player(t, prefix = "")
 {
   const previous = AudGameObjResource.manager;
   t.after(() => { AudGameObjResource.manager = previous; });
   AudGameObjResource.manager = null;
   const player = new AudUIPlayer();
   AudGameObjResource.manager = Object.assign(new AudManager(), { _state: "enabled" });
+  player.eventPrefix = prefix;
+  let nextID = 17;
+  player.PostEvent = name =>
+  {
+    const playingID = nextID++;
+    player._playingEvents.set(playingID, player.PrepareEvent(name, false));
+    return playingID;
+  };
+  return player;
+}
+
+test("UI completion calls the callback with the prepared name of the event posted with it (AudUIPlayer.cpp:33-48, 113-133)", async t =>
+{
+  const player = Player(t);
+  const completed = [];
+  assert.equal(player.SendEventWithCallback("authored"), 0, "a callback is required");
+  player.eventSenderCallback = name => completed.push(name);
+  const playingID = player.SendEventWithCallback("authored");
+  assert.equal(playingID, 17);
+  player.EventFinishedCallback(playingID);
+  await new Promise(resolve => queueMicrotask(resolve));
+  assert.deepEqual(completed, [ "authored" ]);
+
+  // Another event finishing does not call it.
+  player._playingEvents.set(99, "other");
+  player.EventFinishedCallback(99);
+  await new Promise(resolve => queueMicrotask(resolve));
+  assert.deepEqual(completed, [ "authored" ]);
+});
+
+test("a nonempty prefix is applied twice, so the completion callback does not run (Carbon's quirk)", async t =>
+{
+  const player = Player(t, "p_");
   const completed = [];
   player.eventSenderCallback = name => completed.push(name);
-  player.PostEvent = () => 17;
-  player.GetPlayingEvents = () => new Map();
-  assert.equal(player.SendEventWithCallback("authored"), 17);
-  player.EventFinishedCallback(17);
+  const playingID = player.SendEventWithCallback("event");
+  assert.equal(player._callbackEventName, "p_event");
+  assert.equal(player._playingEvents.get(playingID), "p_p_event");
+  player.EventFinishedCallback(playingID);
   await new Promise(resolve => queueMicrotask(resolve));
-  assert.deepEqual(completed, [undefined]);
-  player.GetPlayingEvents = () => new Map([[17, "prefixed_authored"]]);
-  player.SendEventWithCallback("authored");
-  player.EventFinishedCallback(17);
-  await new Promise(resolve => queueMicrotask(resolve));
-  assert.deepEqual(completed, [undefined, "prefixed_authored"]);
+  assert.deepEqual(completed, []);
 });

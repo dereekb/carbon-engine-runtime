@@ -5,6 +5,7 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { AudEmitter } from "./AudEmitter.js";
 import { BlueScriptCallback } from "#blue";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 export const UI_GAME_OBJ_ID = 2;
 
@@ -35,8 +36,8 @@ export class AudUIPlayer extends AudEmitter
   /** Carbon's m_callback storage: a BlueScriptCallback, or null. */
   _eventSenderCallback = null;
 
-  /** The callback and event name of each event posted with a callback, by playing id; Carbon keeps one, m_callback and m_callbackEventName (AudUIPlayer.h:28-31). */
-  _callbackEvents = new Map();
+  /** m_callbackEventName (std::wstring): the prepared name of the last event posted with a callback. @carbon */
+  _callbackEventName = "";
 
   /** m_callback (BlueScriptCallback) [READWRITE]: the stored script callback, or null. */
   @type.scriptCallback
@@ -101,59 +102,49 @@ export class AudUIPlayer extends AudEmitter
   }
 
   /**
-   * Posts an event and captures its completion callback by playing ID.
+   * Posts an event whose completion calls m_callback with the event's name (AudUIPlayer.cpp:33-48). Without a
+   * callback it logs and posts nothing.
    *
-   * The native prefix quirk prepares the name twice (AudUIPlayer.cpp:37-40 and
-   * AudGameObjResource.cpp:184,610-619); this implementation prepares it only
-   * through PostEvent and therefore does not reproduce that quirk.
+   * Quirk (AudUIPlayer.cpp:37-40, AudGameObjResource.cpp:184, 610-619; Carbon known defect CE-325): the name is
+   * prepared here and again by PostEvent, so a nonempty prefix is applied twice, the posted name differs from
+   * m_callbackEventName, and the completion callback does not run.
    *
-   * @adapted Carbon retains one callback event name and reads the current callback
-   *   at dispatch (audio/src/AudUIPlayer.cpp:33-48,100-133). JavaScript captures the
-   *   callback and posted name for each playing ID, so overlapping requests and
-   *   callback replacement do not change earlier registrations. The posted name is
-   *   read directly from PostEvent's playing-event record; an authored-name fallback
-   *   would conceal a missing record and lose the event prefix. A missing callback
-   *   returns zero without Carbon's error log.
+   * @implemented
    * @param {string} name Event name.
    * @returns {number} Playing identifier, or zero when not posted.
+   * @carbon
    */
   SendEventWithCallback(name)
   {
-    if (!this.constructor.manager?.enabled || !this.eventSenderCallback)
+    if (this.constructor.manager?.enabled)
     {
-      return 0;
+      this._callbackEventName = this.PrepareEvent(name, false);
+      if (this._eventSenderCallback)
+      {
+        return this.PostEvent(this._callbackEventName, false, 0);
+      }
+      CcpLog.CCP_LOGERR("SendEventWithCallback called without any callback function set");
     }
-    const callback = this.eventSenderCallback;
-    const playingID = this.PostEvent(name, false, 0);
-    if (playingID)
-    {
-      this._callbackEvents.set(playingID, {
-        callback,
-        eventName: this.GetPlayingEvents().get(playingID)
-      });
-    }
-    return playingID;
+    return 0;
   }
 
   /**
-   * Removes the completion registration, runs base bookkeeping, and schedules its callback.
+   * Runs the base bookkeeping, then queues m_callback when the finished event is the one posted with a callback
+   * (AudUIPlayer.cpp:113-133). The queued call reads the player's callback and event name when it runs, as
+   * PropagatePythonCallback does (cpp:100-104).
    *
-   * @adapted A playing ID replaces Wwise's callback-info structure. Carbon queues
-   *   a main-thread callback that reads the player's current callback and event name;
-   *   JavaScript queues a microtask with this playing ID's captured registration
-   *   (audio/src/AudUIPlayer.cpp:100-133).
+   * @adapted A playing ID replaces Wwise's callback-info structure, and a microtask the main-thread queue.
    * @param {number} playingID Completed event identifier.
    * @returns {void}
    * @carbon
    */
   EventFinishedCallback(playingID)
   {
-    const callbackEvent = this._callbackEvents.get(playingID) ?? null;
-    this._callbackEvents.delete(playingID);
+    const eventName = this._playingEvents.get(playingID) ?? "";
     super.EventFinishedCallback(playingID);
-    if (callbackEvent)
+    if (this._eventSenderCallback && eventName === this._callbackEventName)
     {
-      queueMicrotask(() => AudUIPlayer._InvokeCallback(callbackEvent.callback, callbackEvent.eventName));
+      queueMicrotask(() => AudUIPlayer._InvokeCallback(this._eventSenderCallback, this._callbackEventName));
     }
   }
 
