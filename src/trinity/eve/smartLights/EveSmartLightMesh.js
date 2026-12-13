@@ -68,13 +68,15 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
   @type.int32
   factionColor = -1;
 
+  /** m_useFactionColor (bool) [READWRITE, PERSIST]: the area colour is the faction colour, not `customColor`. */
   @type.boolean
   useFactionColor = false;
 
-
+  /** m_attributeModifiers [READ, PERSIST, NOTIFY]: the group's attribute modifiers. */
   @type.list("IEveSmartLightGroupAttributeModifier")
   attributeModifiers = new BlueList();
 
+  /** m_color (Color) [READWRITE, PERSIST]: the area colour when no faction colour is used, linear. */
   @type.color
   customColor = color.createLinear();
 
