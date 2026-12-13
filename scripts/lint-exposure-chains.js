@@ -36,7 +36,10 @@
 // class it sits in (BlueStructureList.h:49, :379). A block a macro writes for its first
 // parameter (SOF_PARAM_EXPOSE_TO_BLUE, SOCKET_PARAM_EXPOSE_TO_BLUE) is read at
 // each call of that macro. A class retired from Carbon is checked against the
-// block in the donor commit its file cites (RETIRED_BLOCKS).
+// block in the donor commit its file cites (RETIRED_BLOCKS). A class of ours
+// whose exposure follows a Carbon class's block is checked against that block
+// (DONOR_BLOCKS): GraphWriter extends IRootWriter as YamlWriter does, and
+// YamlWriter's block closes on EXPOSURE_END() (YamlWriter_Blue.cpp:12-50).
 //
 // Classes are read from CJS_DIST or npm/dist, which this needs, and Carbon's
 // exposure blocks from CARBON_ROOT, which must be set. There is no baseline:
@@ -62,6 +65,11 @@ const RETIRED_BLOCKS = new Map([
     [ "Tr2InteriorFlare", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorFlare_Blue.cpp:10" } ],
     [ "Tr2InteriorFlareData", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorFlareData_Blue.cpp:9" } ],
     [ "Tr2InteriorParticleObject", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorParticleObject_Blue.cpp:15" } ],
+]);
+
+/** Classes of ours whose exposure follows a Carbon class's block, by name, to that class's name. */
+const DONOR_BLOCKS = new Map([
+    [ "GraphWriter", "YamlWriter" ],
 ]);
 
 /**
@@ -217,6 +225,14 @@ export async function check(carbon)
         {
             if (!info.interfaceTable.includes(parentName))
                 findings.push(`${name}: extends the interface ${parentName} and its bag's interfaces do not list it.`);
+            continue;
+        }
+        if (DONOR_BLOCKS.has(name))
+        {
+            const donor = DONOR_BLOCKS.get(name), block = carbon.get(donor);
+            if (!block) findings.push(`${name}: its donor ${donor} has no EXPOSURE_BEGIN in Carbon's sources.`);
+            else if (block.chainTo !== ownName)
+                findings.push(`${name}: chains to ${ownName ?? "nothing"}; its donor ${donor}'s ${block.chainTo ? `EXPOSURE_CHAINTO( ${block.chainTo} )` : "EXPOSURE_END()"} at ${block.at}.`);
             continue;
         }
         if (!own) findings.push(`${name}: extends ${parentName} and declares no exposure chain.`);
