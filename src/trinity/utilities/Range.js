@@ -65,7 +65,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   SetCenterPoint(value)
   {
     const delta = value - this.centerPoint;
@@ -80,7 +79,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   Setup(rangeCenterPoint, rangeDeltaFromCenter, sliderMin, sliderMax)
   {
     this.centerPoint = rangeCenterPoint;
@@ -96,7 +94,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   SetMinRangePoint(value)
   {
     this._minRange = Math.min(value, this.centerPoint);
@@ -112,7 +109,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   SetMaxRangePoint(value)
   {
     this._maxRange = Math.max(value, this.centerPoint);
@@ -128,7 +124,6 @@ export class Range extends IRoot
    * @implemented
    * @carbon
    */
-
   GetCenterPoint()
   {
     return this.centerPoint;
@@ -140,7 +135,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   GetMinRangePoint()
   {
     return Math.min(this._minRange, this._sliderRangeMin);
@@ -165,7 +159,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   GetMaxRangePoint()
   {
     return Math.min(this._maxRange, this._sliderRangeMax);
@@ -190,7 +183,6 @@ export class Range extends IRoot
    * @implemented
    * @carbon
    */
-
   ToggleIsUniform()
   {
     this.isUniform = !this.isUniform;
@@ -207,7 +199,6 @@ export class Range extends IRoot
    * @implemented
    * @carbon
    */
-
   SetIsUniform(value)
   {
     this.isUniform = value;
@@ -224,7 +215,6 @@ export class Range extends IRoot
    * @implemented
    * @carbon
    */
-
   FixUniformity()
   {
     const minRangeDelta = this.centerPoint - this._minRange;
@@ -241,7 +231,6 @@ export class Range extends IRoot
    * @implemented
    * @carbon
    */
-
   GetIsUniform()
   {
     return this.isUniform;
@@ -254,7 +243,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   SetSliderMin(value)
   {
     this._sliderRangeMin = value;
@@ -267,7 +255,6 @@ export class Range extends IRoot
    * @adapted
    * @carbon
    */
-
   SetSliderMax(value)
   {
     this._sliderRangeMax = value;
@@ -279,7 +266,6 @@ export class Range extends IRoot
    * @implemented
    * @carbon
    */
-
   GetSliderMin()
   {
     return this._sliderRangeMin;
@@ -291,7 +277,6 @@ export class Range extends IRoot
    * @implemented
    * @carbon
    */
-
   GetSliderMax()
   {
     return this._sliderRangeMax;
