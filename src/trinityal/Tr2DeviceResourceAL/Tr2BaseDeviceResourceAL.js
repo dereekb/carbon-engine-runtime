@@ -49,6 +49,7 @@ let resourcesMutated = false;
  */
 export class Tr2BaseDeviceResourceAL
 {
+  /** Whether the resource is in the AL's resource set, which the constructor joins as Carbon's does; Unregister leaves it once. */
   _registered = false;
 
   /** Registers the resource, as Carbon's constructor does. */
