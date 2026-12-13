@@ -9,15 +9,19 @@ export class Texture
     /** Stable name independent of minification; no registry is required. */
     static className = "Texture";
 
+    /** name (StringReference) */
     name = "";
 
     /** A `TextureType` value. */
     type = 0;
 
+    /** count (uint32_t) */
     count = 1;
 
+    /** isSRGB (bool) */
     isSRGB = false;
 
+    /** isAutoregister (bool) */
     isAutoregister = false;
 
     /**

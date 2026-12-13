@@ -12,17 +12,22 @@ export class PipelineInputDescription
     /** Stable name independent of minification; no registry is required. */
     static className = "PipelineInputDescription";
 
+    /** name (uint8_t) */
     name = 0;
 
+    /** registerIndex (uint8_t) */
     registerIndex = 0;
 
+    /** index (uint8_t) */
     index = 0;
 
+    /** usedMask (uint8_t) */
     usedMask = 0;
 
     /** A `ConstantType` value. */
     type = 0;
 
+    /** dimension (uint8_t) */
     dimension = 0;
 
     /**

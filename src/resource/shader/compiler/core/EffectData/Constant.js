@@ -12,21 +12,28 @@ export class Constant
     /** Stable name independent of minification; no registry is required. */
     static className = "Constant";
 
+    /** name (StringReference) */
     name = "";
 
+    /** offset (uint32_t) */
     offset = 0;
 
-    /** m_size (size_t) @carbon */
+    /** size (uint32_t) */
     size = 0;
 
+    /** type (PackAs<ConstantType, uint8_t>) */
     type = 0;
 
+    /** dimension (uint8_t) */
     dimension = 0;
 
+    /** elements (uint32_t) */
     elements = 0;
 
+    /** isSRGB (bool) */
     isSRGB = false;
 
+    /** isAutoregister (bool) */
     isAutoregister = false;
 
     /**

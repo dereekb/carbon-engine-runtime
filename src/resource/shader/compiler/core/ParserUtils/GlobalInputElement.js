@@ -11,8 +11,10 @@ export class GlobalInputElement
     /** Stable name independent of minification; no registry is required. */
     static className = "GlobalInputElement";
 
+    /** type (Type) */
     type = new Type();
 
+    /** name (InlineString) */
     name = new InlineString();
 
     /** @type {import("../ASTNode/ASTNode.js").ASTNode|null} Carbon leaves it unset. */

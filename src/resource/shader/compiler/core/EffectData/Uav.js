@@ -12,12 +12,15 @@ export class Uav
     /** Stable name independent of minification; no registry is required. */
     static className = "Uav";
 
+    /** name (StringReference) */
     name = "";
 
     /** A `TextureType` value. */
     type = 0;
 
+    /** count (uint32_t) */
     count = 1;
 
+    /** isAutoregister (bool) */
     isAutoregister = false;
 }

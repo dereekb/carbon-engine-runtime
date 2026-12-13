@@ -18,8 +18,10 @@ export class CodeStream
     /** Stable name independent of minification; no registry is required. */
     static className = "CodeStream";
 
+    /** shadingLanguage (ShadingLanguage) */
     shadingLanguage = null;
 
+    /** Ours: the text written so far. */
     _text = "";
 
     /**

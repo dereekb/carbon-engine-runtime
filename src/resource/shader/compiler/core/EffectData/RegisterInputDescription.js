@@ -11,10 +11,13 @@ export class RegisterInputDescription
     /** A `RegisterInputType` value. */
     registerType = 0;
 
+    /** registerIndex (uint32_t) */
     registerIndex = 0;
 
+    /** registerCount (uint32_t) */
     registerCount = 0;
 
+    /** registerSpace (uint8_t) */
     registerSpace = 0;
 
     /**

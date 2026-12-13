@@ -148,8 +148,10 @@ export class ParserState
     /** Carbon's `m_bindlessSamplers` (ParserState.h:261). @type {SamplerDefinition[]} */
     bindlessSamplers = [];
 
+    /** Ours: the include handler given to the constructor, through which IncludeFile opens a file. */
     _includeHandler = null;
 
+    /** Ours: the message sink given to the constructor, which ShowMessage writes to. */
     _messages = null;
 
     /**

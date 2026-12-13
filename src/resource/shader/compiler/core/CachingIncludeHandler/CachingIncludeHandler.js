@@ -28,6 +28,7 @@ export class CachingIncludeHandler
     /** Stable name independent of minification; no registry is required. */
     static className = "CachingIncludeHandler";
 
+    /** Ours: the function given to the constructor that reads a file's text by path. */
     _read = null;
 
     /** Carbon's `m_fileFromPath`. @type {Map<string, IncludedFile>} */

@@ -16,8 +16,10 @@ export class Annotation
     /** An `AnnotationType` value. */
     type = 0;
 
+    /** Ours: the four bytes of Carbon's float floatValue and int32_t intValue union, read through the accessors. */
     _bits = new DataView(new ArrayBuffer(4));
 
+    /** stringValue (StringReference) */
     stringValue = "";
 
     /** @returns {number} The union read as a 32-bit float. */

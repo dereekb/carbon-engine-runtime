@@ -30,6 +30,7 @@ export class CjsFxStdMap extends Map
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsFxStdMap";
 
+    /** Ours: the key order entries() iterates in, as a std::map orders its keys. */
     _compare = null;
 
     /**

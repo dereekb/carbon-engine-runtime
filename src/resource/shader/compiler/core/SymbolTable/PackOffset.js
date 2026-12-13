@@ -13,8 +13,10 @@ export class PackOffset
     /** Stable name independent of minification; no registry is required. */
     static className = "PackOffset";
 
+    /** subComponent (int) */
     subComponent = 0;
 
+    /** component (InlineString) */
     component = new InlineString();
 
     /**

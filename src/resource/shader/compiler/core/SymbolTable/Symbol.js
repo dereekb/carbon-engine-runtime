@@ -23,16 +23,22 @@ export class Symbol
     /** Stable name independent of minification; no registry is required. */
     static className = "Symbol";
 
+    /** name (InlineString) */
     name = new InlineString();
 
+    /** semantic (InlineString) */
     semantic = new InlineString();
 
+    /** isTypeName (bool) */
     isTypeName = false;
 
+    /** isFunction (bool) */
     isFunction = false;
 
+    /** interpolationModifier (int) */
     interpolationModifier = 0;
 
+    /** packOffset (PackOffset) */
     packOffset = new PackOffset();
 
     /** Carbon's `registerSpecifier` (SymbolTable.h:73), by value. @type {CjsFxStdMap} */

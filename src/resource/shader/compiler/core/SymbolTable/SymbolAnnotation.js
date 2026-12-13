@@ -18,7 +18,9 @@ export class SymbolAnnotation
     /** Carbon leaves it unset. */
     type = 0;
 
+    /** name (InlineString) */
     name = new InlineString();
 
+    /** value (ScannerToken) */
     value = new ScannerToken();
 }

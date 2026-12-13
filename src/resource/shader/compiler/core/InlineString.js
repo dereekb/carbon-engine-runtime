@@ -22,10 +22,13 @@ export class InlineString
     /** Stable name independent of minification; no registry is required. */
     static className = "InlineString";
 
+    /** Ours: the text start and end index into; Carbon's InlineString holds pointers into the text itself. */
     buffer = null;
 
+    /** start (const char*): here an index into buffer */
     start = null;
 
+    /** end (const char*): here an index into buffer */
     end = null;
 
     /**

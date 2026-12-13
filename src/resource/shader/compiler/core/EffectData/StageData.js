@@ -35,5 +35,6 @@ export class StageData
     /** @type {CjsFxStdMap} register to `Uav` */
     uavs = new CjsFxStdMap();
 
+    /** annotations (ParameterAnnotation) */
     annotations = new ParameterAnnotation();
 }

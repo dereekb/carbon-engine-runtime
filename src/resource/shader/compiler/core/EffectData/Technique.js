@@ -8,6 +8,7 @@ export class Technique
     /** Stable name independent of minification; no registry is required. */
     static className = "Technique";
 
+    /** name (StringReference) */
     name = "";
 
     /** @type {import("./Pass.js").Pass[]} */

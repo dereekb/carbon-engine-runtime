@@ -21,11 +21,13 @@ export class StageInput extends StageData
     /** @type {string|Uint8Array|null} */
     shaderData = null;
 
+    /** threadGroupSize (uint32_t[3]) */
     threadGroupSize = [0, 0, 0];
 
     /** @type {import("./PipelineInputDescription.js").PipelineInputDescription[]} */
     pipelineInputs = [];
 
+    /** source (std::string): not persisted, for testing and debugging only */
     source = "";
 
     // Source: trinity/shadercompiler/EffectData.h:14-22

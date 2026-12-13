@@ -11,17 +11,21 @@ export class Permutation
     /** Stable name independent of minification; no registry is required. */
     static className = "Permutation";
 
+    /** name (std::string) */
     name = "";
 
     /** @type {import("./PermutationOption.js").PermutationOption[]} */
     options = [];
 
+    /** defaultOption (std::string) */
     defaultOption = "";
 
+    /** description (std::string) */
     description = "";
 
     /** Carbon leaves it unset. */
     type = 0;
 
+    /** location (FileLocation) */
     location = new FileLocation();
 }

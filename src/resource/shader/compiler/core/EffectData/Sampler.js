@@ -17,38 +17,55 @@ export class Sampler
     /** Stable name independent of minification; no registry is required. */
     static className = "Sampler";
 
+    /** name (StringReference) */
     name = "";
 
+    /** filter (uint8_t), which Carbon does not save */
     filter = 0;
 
+    /** comparison (uint8_t) */
     comparison = 0;
 
+    /** minFilter (uint8_t) */
     minFilter = 0;
 
+    /** magFilter (uint8_t) */
     magFilter = 0;
 
+    /** mipFilter (uint8_t) */
     mipFilter = 0;
 
+    /** addressU (uint8_t) */
     addressU = 0;
 
+    /** addressV (uint8_t) */
     addressV = 0;
 
+    /** addressW (uint8_t) */
     addressW = 0;
 
+    /** mipLODBias (float) */
     mipLODBias = 0;
 
+    /** maxAnisotropy (uint8_t) */
     maxAnisotropy = 0;
 
+    /** comparisonFunc (uint8_t) */
     comparisonFunc = 0;
 
+    /** borderColor (Vector4) */
     borderColor = new Vector4();
 
+    /** minLOD (float) */
     minLOD = 0;
 
+    /** maxLOD (float) */
     maxLOD = 0;
 
+    /** srgbTexture (uint8_t), which Carbon does not save */
     srgbTexture = 0;
 
+    /** isDynamic (uint8_t) */
     isDynamic = 0;
 
     /**

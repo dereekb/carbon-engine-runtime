@@ -16,18 +16,25 @@ export class RegisterSpecifier
     /** Stable name independent of minification; no registry is required. */
     static className = "RegisterSpecifier";
 
+    /** shaderProfile (InlineString) */
     shaderProfile = new InlineString();
 
+    /** registerType (char) */
     registerType = "";
 
+    /** registerNumber (int) */
     registerNumber = 0;
 
+    /** subComponent (int) */
     subComponent = 0;
 
+    /** space (int) */
     space = 0;
 
+    /** explicitRegister (bool) */
     explicitRegister = false;
 
+    /** explicitSpace (bool) */
     explicitSpace = false;
 
     /**

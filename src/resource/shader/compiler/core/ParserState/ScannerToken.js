@@ -17,12 +17,16 @@ export class ScannerToken
     /** Stable name independent of minification; no registry is required. */
     static className = "ScannerToken";
 
+    /** type (int) */
     type = null;
 
+    /** intValue (long) */
     intValue = null;
 
+    /** stringValue (InlineString) */
     stringValue = null;
 
+    /** fileLocation (FileLocation) */
     fileLocation = null;
 
     /**

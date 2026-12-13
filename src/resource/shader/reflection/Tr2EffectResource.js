@@ -108,6 +108,7 @@ export class Tr2EffectResource
 
   static BINDLESS_SAMPLER = 100;
 
+  /** Tr2EffectResource::Type (Tr2EffectDescription.h:72) */
   static Type = Object.freeze({
     TEXTURE_1D: 1,
     TEXTURE_2D: 2,

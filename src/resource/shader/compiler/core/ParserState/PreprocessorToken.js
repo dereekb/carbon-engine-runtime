@@ -15,8 +15,10 @@ export class PreprocessorToken
     /** Carbon leaves it unset. */
     type = 0;
 
+    /** string (InlineString) */
     string = new InlineString();
 
+    /** fileLocation (FileLocation) */
     fileLocation = new FileLocation();
 
     /**

@@ -12,6 +12,7 @@ export class Library
     /** Stable name independent of minification; no registry is required. */
     static className = "Library";
 
+    /** payloadSize (uint32_t) */
     payloadSize = 0;
 
     /** @type {string|Uint8Array|null} */
@@ -20,11 +21,15 @@ export class Library
     /** @type {import("./ShaderExport.js").ShaderExport[]} */
     exports = [];
 
+    /** hitGroupName (StringReference) */
     hitGroupName = "";
 
+    /** globalInputs (StageData) */
     globalInputs = new StageData();
 
+    /** localInputs (StageData) */
     localInputs = new StageData();
 
+    /** source (std::string): not persisted, for testing and debugging only */
     source = "";
 }

@@ -80,6 +80,7 @@ export class Tr2EffectConstant
     };
   }
 
+  /** Tr2EffectConstant::Type (Tr2EffectDescription.h:35) */
   static Type = Object.freeze({
     FLOAT: 0,
     INT: 1,

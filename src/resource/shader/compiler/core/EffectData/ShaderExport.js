@@ -11,6 +11,7 @@ export class ShaderExport
     /** An `RtShaderType` value. */
     type = 0;
 
+    /** name (StringReference) */
     name = "";
 
     // Source: trinity/shadercompiler/EffectData.h:118-125

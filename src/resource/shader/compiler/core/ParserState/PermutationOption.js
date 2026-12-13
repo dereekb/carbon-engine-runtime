@@ -8,6 +8,7 @@ export class PermutationOption
     /** Stable name independent of minification; no registry is required. */
     static className = "PermutationOption";
 
+    /** name (std::string) */
     name = "";
 
     /** Carbon leaves it unset. */

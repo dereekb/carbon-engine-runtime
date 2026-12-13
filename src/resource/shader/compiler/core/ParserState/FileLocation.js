@@ -10,8 +10,10 @@ export class FileLocation
     /** Stable name independent of minification; no registry is required. */
     static className = "FileLocation";
 
+    /** lineNumber (unsigned) */
     lineNumber = null;
 
+    /** fileName (InlineString) */
     fileName = null;
 
     /**
