@@ -4515,7 +4515,6 @@ export class BlueResMan extends IBlueResMan
    * @param {string|number|symbol} property Property key.
    * @returns {boolean}
    */
-
   static _defaultQueueYield()
   {
     return new Promise(resolve => setTimeout(resolve, 0));
