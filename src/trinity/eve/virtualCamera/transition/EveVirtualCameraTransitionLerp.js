@@ -23,6 +23,7 @@ import { EveVirtualCameraTransitionBase } from "./EveVirtualCameraTransitionBase
 })
 export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBase
 {
+  /** m_transitionTime (float) [READWRITE, PERSIST]: the transition's length, in seconds. */
   @type.float32
   tansitionTime = 1;
 

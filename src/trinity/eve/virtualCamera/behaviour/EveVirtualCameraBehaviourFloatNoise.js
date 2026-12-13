@@ -44,9 +44,11 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
   @type.float32
   magnitude = 1;
 
+  /** m_frequency (float) [READWRITE, PERSIST]: scales the perlin noise's time; higher is a higher frequency. */
   @type.float32
   perlineScale = 1;
 
+  /** Ours: the noise's time offset, a per-instance count masked to 12 bits for Carbon's `uintptr_t( this ) & 0xfff` (cpp:174). */
   _phase = EveVirtualCameraBehaviourFloatNoise._allocatePhase();
 
   /**

@@ -23,6 +23,7 @@ import { EveVirtualCameraBehaviourFloatBase } from "./EveVirtualCameraBehaviourF
 })
 export class EveVirtualCameraBehaviourFloatDamping extends EveVirtualCameraBehaviourFloatBase
 {
+  /** m_dampingRatio (float) [READWRITE, PERSIST]: the share of the way the value moves toward the current each update. */
   @type.float32
   dampingFactor = 1;
 

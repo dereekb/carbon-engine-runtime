@@ -144,6 +144,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   @type.string
   name = "Virtual Camera";
 
+  /** m_isRunning (bool) [READ]: true while the camera is active and its timeline advances. */
   @type.boolean
   running = false;
 

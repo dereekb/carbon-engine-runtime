@@ -45,6 +45,7 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
   @type.vec3
   magnitude = vec3.fromValues(1, 0.6, 0.2);
 
+  /** m_frequency (float) [READWRITE, PERSIST]: scales the perlin noise's time; higher is a higher frequency. */
   @type.float32
   perlineScale = 1;
 
@@ -52,6 +53,7 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
   @type.boolean
   scaleByView = true;
 
+  /** Ours: the noise's time offset, a per-instance count masked to 12 bits for Carbon's `uintptr_t( this ) & 0xfff` (cpp:514-516). */
   _phase = EveVirtualCameraBehaviourVector3Shake._allocatePhase();
 
   /**
