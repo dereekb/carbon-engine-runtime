@@ -74,7 +74,7 @@ function AlignStride(packed)
   if (packed.stride > 0 && remainder === 0) return packed;
 
   const stride = packed.stride + (STRIDE_ALIGNMENT - remainder);
-  const bytes = new Uint8Array(stride * packed.count);
+  const bytes = new Uint8Array(stride * packed.count); // alloc: the aligned vertex bytes
 
   for (let i = 0; i < packed.count; i++)
   {
@@ -765,7 +765,7 @@ export class TriGeometryRes extends BlueAsyncRes
   static grannyIndices(grannyMesh)
   {
     const { Indices16, Indices } = grannyMesh.PrimaryTopology;
-    if (Indices16 && Indices16.length) return new Uint16Array(Indices16.buffer, Indices16.byteOffset, Indices16.length);
+    if (Indices16 && Indices16.length) return new Uint16Array(Indices16.buffer, Indices16.byteOffset, Indices16.length); // alloc: view of the file's indices
     return Indices;
   }
 

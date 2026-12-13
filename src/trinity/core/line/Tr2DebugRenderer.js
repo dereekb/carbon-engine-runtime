@@ -183,8 +183,8 @@ function GetVertexDeclarationHandle()
 function PackVertices(geometry)
 {
   const buffer = new ArrayBuffer(geometry.length * VERTEX_STRIDE);
-  const floats = new Float32Array(buffer);
-  const words = new Uint32Array(buffer);
+  const floats = new Float32Array(buffer); // alloc: float view of the packed vertices
+  const words = new Uint32Array(buffer); // alloc: word view of the packed vertices
 
   for (let i = 0; i < geometry.length; i++)
   {
@@ -202,7 +202,7 @@ function PackVertices(geometry)
     words[base + 9] = vertex.zFailColor;
   }
 
-  return new Uint8Array(buffer);
+  return new Uint8Array(buffer); // alloc: byte view of the packed vertices
 }
 
 /**

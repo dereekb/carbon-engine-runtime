@@ -43,6 +43,6 @@ export class EveInstancedMeshManagerMeshData
 
   /** screenSizeThresholds (std::vector<float>): each LOD's authored maximum screen size. */
   @type.float32Array
-  screenSizeThresholds = new Float32Array(0);
+  screenSizeThresholds = new Float32Array(0); // alloc: empty until authored
 
 }

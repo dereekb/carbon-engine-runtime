@@ -217,7 +217,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   _cpuLightLists = false;
 
   /** The flags the CPU lists were built with, one per light. */
-  _cpuListFlags = new Uint16Array(0);
+  _cpuListFlags = new Uint16Array(0); // alloc: empty until the first build
   /** The CPU light-list grid width, in tiles. */
   _cpuListWidth = 0;
   /** The CPU light-list grid height, in tiles. */
@@ -226,19 +226,19 @@ export class Tr2LightManager extends Tr2DeviceResource
   _cpuListDirty = true;
 
   /** The view and projection the CPU lists were built with; a change rebuilds them. */
-  _cpuListView = new Float32Array(16);
+  _cpuListView = new Float32Array(16); // alloc: the manager's own state
   /** See _cpuListView. */
-  _cpuListProjection = new Float32Array(16);
+  _cpuListProjection = new Float32Array(16); // alloc: the manager's own state
 
   /** Each light's position and radius the CPU lists were built with, four floats a light. */
-  _cpuListSpheres = new Float32Array(0);
+  _cpuListSpheres = new Float32Array(0); // alloc: empty until the first build
 
   /** Scratch for the CPU lists: tile side planes, tile and run bitsets, run maps and node chains. */
   _cpuListScratch = {
-    columnPlanes: new Float64Array(0), rowPlanes: new Float64Array(0),
-    columnBits: new Uint32Array(0), rowBits: new Uint32Array(0), particleBits: new Uint32Array(0), setBits: new Uint32Array(0),
-    columnRun: new Int32Array(0), rowRun: new Int32Array(0), runHeads: new Uint32Array(0),
-    nodes: new Uint32Array(0), chainBits: new Uint32Array(0), chainHead: new Uint32Array(0), chainNext: new Int32Array(0),
+    columnPlanes: new Float64Array(0), rowPlanes: new Float64Array(0), // alloc: empty until the first build
+    columnBits: new Uint32Array(0), rowBits: new Uint32Array(0), particleBits: new Uint32Array(0), setBits: new Uint32Array(0), // alloc: empty until the first build
+    columnRun: new Int32Array(0), rowRun: new Int32Array(0), runHeads: new Uint32Array(0), // alloc: empty until the first build
+    nodes: new Uint32Array(0), chainBits: new Uint32Array(0), chainHead: new Uint32Array(0), chainNext: new Int32Array(0), // alloc: empty until the first build
     chains: new Map()
   };
 
@@ -1586,7 +1586,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   {
     const { result, data } = buffer.MapForWriting(renderContext);
     if (!Succeeded(result)) return false;
-    if (source) data.set(new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
+    if (source) data.set(new Uint8Array(source.buffer, source.byteOffset, source.byteLength)); // alloc: byte view of the source
     else data.fill(0);
     buffer.UnmapForWriting(renderContext);
     return true;

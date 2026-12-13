@@ -18,11 +18,11 @@ export class EveInstancedMeshManagerDynamicPerInstanceBufferElement
 
   /** worldTransform (Float4x3). Carbon leaves it unset. */
   @type.float32Array
-  worldTransform = new Float32Array(12);
+  worldTransform = new Float32Array(12); // alloc: the element's Float4x3 storage
 
   /** prevWorldTransform (Float4x3). Carbon leaves it unset. */
   @type.float32Array
-  prevWorldTransform = new Float32Array(12);
+  prevWorldTransform = new Float32Array(12); // alloc: the element's Float4x3 storage
 
   /** perObjectDataIndex (uint32_t). */
   @type.uint32

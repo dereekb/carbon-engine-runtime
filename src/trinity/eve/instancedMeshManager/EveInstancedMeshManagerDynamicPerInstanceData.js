@@ -16,11 +16,11 @@ export class EveInstancedMeshManagerDynamicPerInstanceData
 
   /** worldTransform (Float4x3): the packed 3x4 world matrix. Carbon leaves it unset. */
   @type.float32Array
-  worldTransform = new Float32Array(12);
+  worldTransform = new Float32Array(12); // alloc: the element's Float4x3 storage
 
   /** prevWorldTransform (Float4x3): last frame's packed 3x4 world matrix. Carbon leaves it unset. */
   @type.float32Array
-  prevWorldTransform = new Float32Array(12);
+  prevWorldTransform = new Float32Array(12); // alloc: the element's Float4x3 storage
 
   /** sphereIndex (uint32_t). */
   @type.uint32

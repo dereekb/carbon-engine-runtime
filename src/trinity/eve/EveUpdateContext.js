@@ -151,7 +151,7 @@ export class EveUpdateContext
    * @carbon
    * so the first UpdateOrigin produces no shift. */
   @type.vec3d
-  origin = new Float64Array(3).fill(Infinity);
+  origin = new Float64Array(3).fill(Infinity); // alloc: doubles; no math type holds a double vector
 
   /**
    * m_originShift (Vector3)
@@ -167,7 +167,7 @@ export class EveUpdateContext
    * @carbon
    */
   @type.vec3d
-  originShiftRemainder = new Float64Array(3);
+  originShiftRemainder = new Float64Array(3); // alloc: doubles; no math type holds a double vector
 
   // --- Runtime composition (NOT in the Carbon schema) ---------------------
   // device -> TriDevice, swappable per pass; a reference field, default null.
@@ -530,6 +530,6 @@ export class EveUpdateContext
     return this.frustum;
   }
 
-  static _originScratch = new Float64Array(3);
+  static _originScratch = new Float64Array(3); // alloc: doubles; no math type holds a double vector
 
 }

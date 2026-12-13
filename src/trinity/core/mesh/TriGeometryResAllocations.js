@@ -89,7 +89,7 @@ function ReversedIndices(bytes, format)
 
   for (let index = 0; index < source.length; index += 1) reversed[index] = source[source.length - 1 - index];
 
-  return new Uint8Array(reversed.buffer);
+  return new Uint8Array(reversed.buffer); // alloc: byte view of the returned indices
 }
 
 
@@ -213,7 +213,7 @@ function GrannyIndexBytes(grannyMesh)
   const vertexCount = grannyMesh.PrimaryVertexData.Vertices.count;
   const Typed = indices instanceof Uint16Array || vertexCount <= 65535 ? Uint16Array : Uint32Array;
   const copy = Typed.from(indices); // alloc: Carbon's tempBuffer, uploaded and reversed
-  return { bytes: new Uint8Array(copy.buffer), format: Typed === Uint16Array ? "uint16" : "uint32", count: copy.length };
+  return { bytes: new Uint8Array(copy.buffer), format: Typed === Uint16Array ? "uint16" : "uint32", count: copy.length }; // alloc: byte view of the returned indices
 }
 
 /**
@@ -299,7 +299,7 @@ function EdgeIndices(bytes, format)
     edges[out + 5] = a;
   }
 
-  return new Uint8Array(edges.buffer);
+  return new Uint8Array(edges.buffer); // alloc: byte view of the returned edges
 }
 
 /** LODs already reported as having no CPU indices to build edges from. */

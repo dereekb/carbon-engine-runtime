@@ -46,7 +46,7 @@ export class EveInstancedMeshManagerSphereGroup
 
   /** screenSizes (std::vector<float>). */
   @type.float32Array
-  screenSizes = new Float32Array(0);
+  screenSizes = new Float32Array(0); // alloc: empty until authored
 
   /** lastTestResult (TriFrustumTestResult). Carbon initializes it to Outside. */
   @type.int32

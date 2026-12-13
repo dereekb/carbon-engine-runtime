@@ -20,7 +20,7 @@ export const s_charHeight = [9,12,16];
 function decode(text)
 {
   const binary = atob(text);
-  const bytes = new Uint8Array(binary.length);
+  const bytes = new Uint8Array(binary.length); // alloc: the decoded bitmap, once per font at load
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
