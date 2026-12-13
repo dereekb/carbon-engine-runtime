@@ -19,8 +19,10 @@ export class CompilerInputStream extends CodeStream
     /** Stable name independent of minification; no registry is required. */
     static className = "CompilerInputStream";
 
+    /** m_state (ParserState&) @carbon */
     _state = null;
 
+    /** m_location (FileLocation) @carbon */
     _location = new FileLocation(0xffffffff, InlineString.makeInlineString(""));
 
     /**

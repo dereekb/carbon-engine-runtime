@@ -17,10 +17,13 @@ export class SymbolTable
     /** Stable name independent of minification; no registry is required. */
     static className = "SymbolTable";
 
+    /** m_current (ScopeSymbolTable*) @carbon */
     _current = null;
 
+    /** m_bufferSymbols (ScopeSymbolTable*) @carbon */
     _bufferSymbols = new ScopeSymbolTable(null);
 
+    /** m_root (ScopeSymbolTable*) @carbon */
     _root = new ScopeSymbolTable(null);
 
     /** Starts name lookup in the root scope. */

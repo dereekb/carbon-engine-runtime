@@ -16,6 +16,7 @@ export class Constant
 
     offset = 0;
 
+    /** m_size (size_t) @carbon */
     size = 0;
 
     type = 0;

@@ -20,20 +20,25 @@ export class ASTNode
     /** Stable name independent of minification; no registry is required. */
     static className = "ASTNode";
 
+    /** m_nodeType (ASTNodeType) @carbon */
     _nodeType = null;
 
+    /** m_token (ScannerToken) @carbon */
     _token = null;
 
     /** @type {import("../SymbolTable/Symbol.js").Symbol|null} */
     _symbol = null;
 
+    /** m_type (Type) @carbon */
     _type = new Type();
 
+    /** m_location (FileLocation) @carbon */
     _location = null;
 
     /** @type {Array<ASTNode|null>} */
     _children = [];
 
+    /** m_scope (ScopeSymbolTable*) @carbon */
     _scope = null;
 
     /** Carbon's `m_extraData`, a slot the writers use. */

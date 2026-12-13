@@ -36,6 +36,7 @@ export class CachingIncludeHandler
     /** Carbon's `m_pathFromFile`: a file's buffer to its directory. @type {Map<object, string>} */
     _pathFromFile = new Map();
 
+    /** m_rootPath (std::string) @carbon */
     _rootPath = "";
 
     /**

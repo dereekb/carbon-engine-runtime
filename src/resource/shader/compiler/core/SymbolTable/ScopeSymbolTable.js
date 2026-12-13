@@ -18,6 +18,7 @@ export class ScopeSymbolTable
     /** Stable name independent of minification; no registry is required. */
     static className = "ScopeSymbolTable";
 
+    /** m_parent (ScopeSymbolTable*) @carbon */
     _parent = null;
 
     /** @type {Symbol[]} */
