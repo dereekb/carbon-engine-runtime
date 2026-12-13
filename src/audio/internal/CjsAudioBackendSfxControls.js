@@ -7,14 +7,19 @@ import { ICjsSfxControls } from "../ICjsSfxControls.js";
  */
 export class CjsAudioBackendSfxControls extends ICjsSfxControls
 {
+    /** The game object the post belongs to. */
     gameObjID = 0;
 
+    /** The abort signal of the post. */
     signal = null;
 
+    /** The CjsWebAudioSoundEngine the controls read and install through. */
     _backend = null;
 
+    /** The playing id of the post. */
     _playingID = 0;
 
+    /** The post's program record. */
     _record = null;
 
     /**

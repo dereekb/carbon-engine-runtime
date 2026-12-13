@@ -4,6 +4,7 @@ import { ICjsAudioGlobalReaders } from "../ICjsAudioGlobalReaders.js";
 /** Reads global RTPC and State values from one `CjsWebAudioSoundEngine`. */
 export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
 {
+    /** The CjsWebAudioSoundEngine the global RTPC and State values are read from. */
     _backend = null;
 
     /** @param {import("../CjsWebAudioSoundEngine.js").CjsWebAudioSoundEngine} backend */

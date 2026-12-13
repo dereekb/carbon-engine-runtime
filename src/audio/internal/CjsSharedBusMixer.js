@@ -41,57 +41,82 @@ const SILENT_AUX_REASONS = new Set([
  */
 export class CjsSharedBusMixer
 {
+    /** The AudioContext the mixer's nodes are made in. */
     _context = null;
 
+    /** The CjsBusGraphRuntime whose route handles the mixer accepts. */
     _runtime = null;
 
+    /** The bus graph catalog, or null once disposed. */
     _catalog = null;
 
+    /** The node the mixed buses end at, or null once disposed. */
     _destination = null;
 
+    /** The realized buses, by bus id. */
     _buses = new Map();
 
+    /** Each route's entry gain node, by route key. */
     _entries = new Map();
 
+    /** Each route handle's qualification answer, cached. */
     _qualification = new Map();
 
+    /** Each route handle's auxiliary sends. */
     _routeAuxSends = new Map();
 
+    /** Each bus's qualified effect stages, cached by bus id. */
     _busEffects = new Map();
 
+    /** The buses' RTPC bindings, indexed from the catalog. */
     _busRtpcs = new Map();
 
+    /** The buses' State bindings, indexed from the catalog. */
     _busStates = new Map();
 
+    /** Each auxiliary bus's silent return gain, by target id. */
     _silentAuxReturnGains = new Map();
 
+    /** Each route's auxiliary send gain nodes, by route key. */
     _auxSendGains = new Map();
 
+    /** Each route's filter records, by route key. */
     _routeFilters = new Map();
 
+    /** Each route's ducking gain records, by route key. */
     _routeDuckGains = new Map();
 
+    /** The CjsBusDuckingController the routes duck through, or null. */
     _busDuckingController = null;
 
+    /** Reads a global RTPC value, from the global readers given at construction. */
     _readGlobalRtpc = null;
 
+    /** Reads a global RTPC's transition boundaries, from the global readers. */
     _readGlobalRtpcTransitionBoundaries = null;
 
+    /** Reads a global State group's weights, from the global readers. */
     _readGlobalStateWeights = null;
 
+    /** Reads a global State group's transition boundaries, from the global readers. */
     _readGlobalStateTransitionBoundaries = null;
 
+    /** How Wwise dynamics effects are treated (a normalized mode). */
     _wwiseDynamics = "strict";
 
+    /** How Wwise Meter feedback is treated (a normalized mode). */
     _wwiseMeterFeedback = "strict";
 
+    /** How Wwise voice limits are treated (a normalized mode; "ignore" skips them). */
     _wwiseVoiceLimits = "strict";
 
+    /** Each category's volume, applied to its routes' entry gains. */
     _categoryVolumes = new Map([
         [ "sfx", 1 ],
         [ "music", 1 ],
     ]);
 
+    /** Whether the mixer has been disposed. */
     _disposed = false;
 
     /** Creates a generation-scoped mixer for one validated Bus graph. */

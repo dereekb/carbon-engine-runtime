@@ -6,20 +6,28 @@ import { meta } from "#schema";
 /** Owns speculative SFX selection leases, snapshots, and settlement. */
 export class CjsSfxEngineSelectionTransactionLedger
 {
+    /** The selection transaction being prepared, or null. */
     _activeTransaction = null;
 
+    /** Each continuous sequence container's position, shared with the engine. */
     _continuousSequencePositions = null;
 
+    /** Each leased selection token's transaction. */
     _leasedTokens = new WeakMap();
 
+    /** The token whose selection is being prepared, or null. */
     _preparingToken = null;
 
+    /** Each random container's recent picks, shared with the engine. */
     _randomHistory = null;
 
+    /** The selections reserved by transactions not yet settled, by container key. */
     _selectionReservations = new Map();
 
+    /** Each sequence container's position, shared with the engine. */
     _sequencePositions = null;
 
+    /** Each shuffle container's remaining pool, shared with the engine. */
     _shufflePools = null;
 
     /** Creates a ledger over the engine's mutable selection state maps. */

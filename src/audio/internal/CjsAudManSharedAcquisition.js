@@ -8,14 +8,19 @@ import { throwIfAborted } from "#utils/errors";
 /** Owns one shared acquisition, its caller leases, and orphan cancellation. */
 export class CjsAudManSharedAcquisition
 {
+    /** The AbortController whose signal the shared acquisition runs under. */
     _controller = new AbortController();
 
+    /** Removes this acquisition from its owner's cache, given at construction. */
     _evict = null;
 
+    /** The callers still waiting on the acquisition. */
     _leases = 0;
 
+    /** Whether the acquisition is still running. */
     _pending = true;
 
+    /** The acquisition's result, shared by every caller. */
     _promise = null;
 
     /** Starts one acquisition and installs its retention/eviction policy. */

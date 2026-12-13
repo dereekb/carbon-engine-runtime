@@ -6,14 +6,19 @@ import { meta } from "#schema";
 /** Owns backend SFX voice-limit reservations and their owner/key invariants. */
 export class CjsAudioBackendSfxVoiceLimitLedger
 {
+    /** Answers whether a reservation's owner is still playing, given at construction. */
     _isOwnerActive = null;
 
+    /** Each owner's reservation ids. */
     _ownerReservations = new WeakMap();
 
+    /** Each reservation key's reservation id, so a key is reserved once. */
     _reservationKeys = new Map();
 
+    /** The reservations by id. */
     _reservations = new Map();
 
+    /** The id the next reservation takes. */
     _nextReservationID = 1;
 
     /** Creates one ledger against the backend's active-owner identity check. */

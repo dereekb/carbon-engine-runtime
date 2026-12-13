@@ -8,14 +8,19 @@ const FILTER_REMAINING_AT_AUTHORED_TIME = 0.005;
 /** Owns one voice-local approximation of a filtered Wwise control timeline. */
 export class CjsWwiseFilteredControl
 {
+    /** The value the current transition starts from. */
     _from = 0;
 
+    /** The value the current transition moves to. */
     _to = 0;
 
+    /** The context time the current transition started. */
     _startTime = 0;
 
+    /** The exponential filter's time constant, in seconds; zero or less jumps. */
     _timeConstant = 0;
 
+    /** The context time the transition counts as settled. */
     _settleTime = 0;
 
     /** Creates a settled control at one initial value and context time. */

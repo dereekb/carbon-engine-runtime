@@ -5,28 +5,40 @@ import { meta } from "#schema";
 /** One retained music clip whose disposable Web Audio source may be resumed. */
 export class CjsMusicEngineScheduledClip
 {
+    /** Fetches the clip's decoded buffer, given at construction. */
     _acquireBuffer = null;
 
+    /** The clip's decoded AudioBuffer, or null until acquired. */
     _buffer = null;
 
+    /** The AudioContext the clip plays in. */
     _context = null;
 
+    /** The node the clip's source connects to. */
     _destination = null;
 
+    /** Answers whether the clip's segment is still playing, given at construction. */
     _isLive = null;
 
+    /** Answers the authored stop time, given at construction. */
     _getStopAt = null;
 
+    /** Where in the buffer the clip starts, in seconds. */
     _offsetSeconds = 0;
 
+    /** The context time the clip was paused at, or null while playing. */
     _pausedAt = null;
 
+    /** The time left before the clip's start when it was paused. */
     _pausedDelay = 0;
 
+    /** The clip's remaining length when it was paused. */
     _pausedDuration = 0;
 
+    /** The context time a pause is scheduled for, or null. */
     _scheduledPauseAt = null;
 
+    /** Schedules the clip's ducking activity, given at construction. */
     _scheduleDuck = null;
 
     /** Retains one already-windowed clip and begins asynchronous realization. */

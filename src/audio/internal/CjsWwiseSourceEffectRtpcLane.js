@@ -41,12 +41,16 @@ const MAX_TREMOLO_DEPTH_PERCENT = 100;
  */
 export class CjsWwiseSourceEffectRtpcLane
 {
+    /** The source effect's RTPC bindings. */
     _bindings = null;
 
+    /** The AudioContext the voice plays in. */
     _context = null;
 
+    /** Reads an RTPC curve's value, given at construction. */
     _readCurve = null;
 
+    /** Each binding's filtered control, by key. */
     _filteredControls = new Map();
 
     /** Creates a lane over qualified bindings and one authored RTPC reader. */

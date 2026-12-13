@@ -143,16 +143,22 @@ export function indexBusDuckingCatalog(value)
  */
 export class CjsBusDuckingController
 {
+    /** The ducking sources by source bus id, indexed from the authored catalog. */
     _catalog = new Map();
 
+    /** Each source bus's active ducks, by token id. */
     _activities = new Map();
 
+    /** The ids of every bus some source ducks. */
     _targetBusIds = new Set();
 
+    /** The functions told when a duck changes. */
     _listeners = new Set();
 
+    /** The id the next duck token takes. */
     _nextTokenId = 1;
 
+    /** Whether the controller has been disposed. */
     _disposed = false;
 
     /** Installs one validated portable ducking catalog. */

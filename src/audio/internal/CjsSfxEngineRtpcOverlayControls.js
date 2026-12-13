@@ -8,10 +8,13 @@ import { ICjsSfxControls } from "../ICjsSfxControls.js";
  */
 export class CjsSfxEngineRtpcOverlayControls extends ICjsSfxControls
 {
+    /** The post's controls the overlay lies over. */
     _controls = null;
 
+    /** The game-object RTPC values the program has set, by name. */
     _objectRtpcs = null;
 
+    /** The global RTPC values the program has set, by name. */
     _globalRtpcs = null;
 
     /**

@@ -8,14 +8,19 @@ import { assertBusGraphRouteProjection } from "./busGraph.js";
  */
 export class CjsBusGraphRuntime
 {
+    /** The installed bus graph catalog, or null once disposed. */
     _catalog = null;
 
+    /** The graph's route handles, in catalog order. */
     _routes = [];
 
+    /** Each SFX sound's route handles, by node id. */
     _sfxRoutes = new Map();
 
+    /** Each music track's route handles, by track id. */
     _musicRoutes = new Map();
 
+    /** Whether the runtime has been disposed. */
     _disposed = false;
 
     /** Installs one validated portable Bus graph generation. */

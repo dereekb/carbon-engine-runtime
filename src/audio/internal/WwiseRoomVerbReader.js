@@ -755,7 +755,9 @@ function NormalizeImpulse(data, quality)
 /** Sequential little-endian reader for one exact v150 RoomVerb payload. */
 class WwiseRoomVerbReader
 {
+    /** A DataView over the payload. */
     _view = null;
+    /** The next byte to read. */
     _offset = 0;
 
     /** Wraps one already length-qualified RoomVerb byte block. */
