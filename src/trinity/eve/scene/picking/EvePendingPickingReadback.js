@@ -14,9 +14,13 @@ let nextSequence = 1;
 @meta.define({ name: "EvePendingPickingReadback", carbon: "EvePendingPickingReadback" })
 export class EvePendingPickingReadback
 {
+  /** m_pickedX (uint32_t) @carbon */
   pickedX = 0;
+  /** m_pickedY (uint32_t) @carbon */
   pickedY = 0;
+  /** m_blueObjects (std::vector<IRootPtr>) @carbon */
   blueObjects = [];
+  /** m_readback (Tr2ReadbackAL) @carbon */
   readback = new Tr2ReadbackAL();
   sequence = 0;
 
