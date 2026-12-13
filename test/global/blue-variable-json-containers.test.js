@@ -62,7 +62,8 @@ test("GraphUpdater JSON creation/update restores containers from actual stringif
 {
   const source = new ContainerRoot();
   source.array = [NaN, Infinity];
-  source.list = [-Infinity, null];
+  // A float32 element is a float: Carbon's std::vector<float> holds no null.
+  source.list = [-Infinity, 0.5];
   const json = JSON.parse(JSON.stringify(new GraphUpdater().GetValues(source, { target: "json" })));
   const copy = new GraphUpdater().FromValues(json, { source: "json", skipInitialize: true });
   assert.deepEqual(copy.array, source.array);
