@@ -46,7 +46,7 @@ export class CjsCharacterFoundationCoveragePolicy
                 evidence: {
                     status: "policy",
                     rule: "authored-modifier-foundation-coverage-v1",
-                    sourceRule: "reviewed-authored-modifier-coverage-source-v1",
+                    sourceRule: "authored-modifier-coverage-source-v1",
                     sex: normalizedSex,
                     ...(normalizedSex === "female" ? {
                         foundationLayout: String(foundationLayout ?? "")
@@ -73,7 +73,7 @@ export class CjsCharacterFoundationCoveragePolicy
                 evidence: {
                     status: "policy",
                     rule: "authored-footwear-foundation-coverage-v1",
-                    sourceRule: "reviewed-authored-footwear-coverage-source-v1",
+                    sourceRule: "authored-footwear-coverage-source-v1",
                     sex: normalizedSex,
                     groupID: normalizedGroupID,
                     partSourceRecordID: normalizedSourceID,

@@ -1,6 +1,6 @@
 # Generated audio classes
 
-These data-only classes are generated from reviewed Carbon schema metadata by
+These data-only classes are generated from Carbon schema metadata by
 the source-generation tooling owned by `@carbonenginejs/tools-core`. They ship
 as runtime source because schema registration and Black/RED hydration require
 their class identities at runtime.

@@ -241,7 +241,7 @@ export class CjsCharacterFoundationConstruction
             evidence: {
                 status: "policy",
                 rule: "character-foundation-construction-v1",
-                sourceRule: "reviewed-foundation-construction-source-v1",
+                sourceRule: "foundation-construction-source-v1",
                 layout: femaleLayout.layout,
                 ...(femaleLayout.fallback ? {
                     requestedLayout: this._femaleFoundationLayout,

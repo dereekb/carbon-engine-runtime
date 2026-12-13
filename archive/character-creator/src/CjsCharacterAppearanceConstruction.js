@@ -207,7 +207,7 @@ export class CjsCharacterAppearanceConstruction
             evidence: hasContributions ? {
                 status: "policy",
                 rule: "character-appearance-construction-v1",
-                sourceRule: "reviewed-character-appearance-source-v1",
+                sourceRule: "character-appearance-source-v1",
                 foundationRule: foundation.evidence?.rule ?? null,
                 resolvedPartRule: "appearance-plan-resolved-parts-v1"
             } : { ...foundation.evidence },
@@ -363,7 +363,7 @@ function ResolveMorphTargets(appearancePlan)
             evidence: {
                 status: "policy",
                 rule: "normalized-character-morph-target-v1",
-                sourceRule: "reviewed-normalized-morph-target-source-v1",
+                sourceRule: "normalized-morph-target-source-v1",
                 sourceStatus: value.origin?.kind ?? null,
                 document: value.origin?.document ?? null,
                 recordID: value.origin?.recordID ?? null,
