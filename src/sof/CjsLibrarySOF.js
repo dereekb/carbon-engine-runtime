@@ -34,15 +34,16 @@ const KINDS = {
  * - lazy: `LoadData` reads generic.black and its generic wreck materials when the manager lacks them, and each door
  *   also reads, before it calls the factory, the records its DNA names that the manager lacks: hulls, faction, race,
  *   materials, pattern, the faction's default pattern and area materials, and each layout's placements, recursively.
- *   Each record is read through resMan and installed under its own name with the manager's `Update*`, as Carbon
- *   installs one record.
+ *   Each record is read through resMan and installed with the manager's `Update*` under the file name it was read
+ *   by, as Carbon's `Update*(name, data)` keys by the caller's name (EveSOFDataMgr.cpp:365-377).
  *
  * A name that names nothing follows Carbon's nulls; there is no error path of the door's own. resMan's LoadObject
  * logs a file it cannot read and answers null, so nothing is installed; the factory's Setup then logs a missing
  * hull, faction or race and the build answers null, skips a missing layout and finds a missing material absent.
  *
- * A file can hold a record of another name (hulls/shoe01_t1.black holds shoe_t1): the record is installed under its
- * own name, as Carbon keys records, and the folder listing names it so once the file has been read.
+ * Lazy mode lists and keys records by file name; full mode keys them by their own name, as `LoadData` does. A file
+ * holding a record of another name (hulls/shoe01_t1.black holds shoe_t1) is a content defect: lazy mode answers it
+ * under its file name, and a DNA naming the record's own name finds nothing.
  *
  * Modelled on: EveSOFDataMgr::LoadData (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp:592-610)
  */
@@ -81,9 +82,6 @@ export class CjsLibrarySOF
 
   /** The live updater, over the same factory. */
   _updater = new CjsSOFUpdater(this.factory);
-
-  /** Record names learned from files that hold another name, keyed `kind:fileName`. */
-  _recordNames = new Map();
 
   /** Full mode's one data load, made by the first `LoadData`; every later call answers it. */
   _dataLoad = null;
@@ -387,8 +385,8 @@ export class CjsLibrarySOF
 
   /**
    * One kind's names, after `LoadData`. Full mode answers the manager's names. Lazy mode lists the kind's folder
-   * through `paths` without reading a file: each record file's name, lowercase, or the record's own name once its
-   * file has been read and named it otherwise. Async, as names from later sources need not come from `paths`.
+   * through `paths` without reading a file: each record file's name, lowercase, the name `_Fetch` installs it under.
+   * Async, as names from later sources need not come from `paths`.
    *
    * @param {string} kind A record kind (`KINDS`).
    * @returns {Promise<string[]>} The names, sorted.
@@ -403,8 +401,7 @@ export class CjsLibrarySOF
     {
       const match = RECORD_FILE.exec(entry);
       if (match === null) continue;
-      const file = match[1].toLowerCase();
-      names.push(this._recordNames.get(`${kind}:${file}`) ?? file);
+      names.push(match[1].toLowerCase());
     }
     return names.sort((left, right) => left.localeCompare(right));
   }
@@ -546,9 +543,9 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Reads one record file through resMan and installs the record under its own name with the manager's `Update*`
-   * (EveSOFDataMgr.cpp:363-512), as Carbon keys a record by its name. The file is the name, lowercase, in the kind's
-   * folder; a file holding a record of another name is remembered for the folder listing.
+   * Reads one record file through resMan and installs the record with the manager's `Update*` under the file name it
+   * was read by, as Carbon's `Update*(name, data)` keys by the caller's name (EveSOFDataMgr.cpp:363-512). The file is
+   * the name, lowercase, in the kind's folder.
    *
    * @param {string} kind A record kind (`KINDS`).
    * @param {string} name The record file's name.
@@ -560,8 +557,7 @@ export class CjsLibrarySOF
     const record = await this._LoadObject(`${BASE_PATH}/${KINDS[kind].directory}/${file}.black`);
     if (record === null) return null;
 
-    this.factory.dataMgr[KINDS[kind].update](record.name, record);
-    if (record.name !== file) this._recordNames.set(`${kind}:${file}`, record.name);
+    this.factory.dataMgr[KINDS[kind].update](file, record);
     return record;
   }
 

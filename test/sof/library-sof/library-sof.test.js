@@ -221,6 +221,14 @@ test("a lazy DNA request walks each layout's placements, nested layouts included
   assert.equal(reads.includes(`${BASE}/hulls/unused.black`), false);
 });
 
+test("lazy mode builds a file name, and a DNA naming a renamed record's own name finds nothing", async () =>
+{
+  serveFiles();
+  const sof = await prewarmedLazyDoor();
+  assert.ok(await sof.BuildValuesFromDNA("shoe01_t1:neutral:neutral"), "the listed file name builds");
+  assert.equal(await sof.BuildValuesFromDNA("shoe_t1:neutral:neutral"), null, "the record's own name is a content defect in lazy mode");
+});
+
 test("missing parts follow Carbon's nulls: the build answers null and nothing throws", async () =>
 {
   serveFiles();
@@ -292,12 +300,13 @@ test("Fetch[Kind] installs the record and answers its values; a file of another 
   assert.equal((await sof.FetchRace("neutral")).name, "neutral");
   assert.equal((await sof.FetchLayout("inner")).name, "inner");
 
+  // A file holding a record of another name is installed under the file's name (EveSOFDataMgr.cpp:365-377).
   assert.equal((await sof.FetchHull("shoe01_t1")).name, "shoe_t1");
-  assert.equal(sof.factory.dataMgr.HasHullData("shoe_t1"), true);
-  assert.equal(sof.factory.dataMgr.HasHullData("shoe01_t1"), false);
+  assert.equal(sof.factory.dataMgr.HasHullData("shoe01_t1"), true);
+  assert.equal(sof.factory.dataMgr.HasHullData("shoe_t1"), false);
 });
 
-test("Fetch[Kind]Names lists the folders through the door's paths, and names a record once its file is read", async () =>
+test("Fetch[Kind]Names lists the folders' file names through the door's paths", async () =>
 {
   const served = files();
   installSofResMan(path => served[path] ? served[path]() : null);
@@ -322,7 +331,7 @@ test("Fetch[Kind]Names lists the folders through the door's paths, and names a r
   assert.deepEqual(await sof.FetchHullNames(), [ "pod", "shoe01_t1", "test", "unused" ]);
   assert.deepEqual(listed, [ `${BASE}/hulls` ]);
   await sof.FetchHull("shoe01_t1");
-  assert.deepEqual(await sof.FetchHullNames(), [ "pod", "shoe_t1", "test", "unused" ], "the folder names the record it read");
+  assert.deepEqual(await sof.FetchHullNames(), [ "pod", "shoe01_t1", "test", "unused" ], "a file read stays listed by its name");
   assert.deepEqual(await sof.FetchMaterialNames(), [ "chrome", "hullpaint", "layer1", "podpaint", "wreck" ]);
   assert.deepEqual(await sof.FetchLayoutNames(), [ "inner", "ring" ]);
 });
