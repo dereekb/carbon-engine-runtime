@@ -73,7 +73,11 @@ test("teardown discovery exercises registered hooks", () => assert.ok(hooks.leng
 const nestedHolderFixtures = new Map([
   [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (teardown drops every slot link)" ]
 ]);
-for (const { name } of hooks) if (!nestedHolderFixtures.has(name)) checkOwner(name);
+// Notify targets that hold no resource link of their own, so their teardown has none to drop.
+const withoutResourceLinks = new Map([
+  [ "CjsAvatar", "a notify target of its updater, told only RebuildCachedData and ReleaseCachedData (Tr2GrannyAnimation.cpp:1883-1889)" ]
+]);
+for (const { name } of hooks) if (!nestedHolderFixtures.has(name) && !withoutResourceLinks.has(name)) checkOwner(name);
 
 test("every registered resource owner has a teardown hook, including abstract bases", () =>
 {

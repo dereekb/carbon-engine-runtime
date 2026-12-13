@@ -3,7 +3,7 @@ import test from "node:test";
 // Load both public registration families: the main barrel excludes character.
 import "../../../npm/dist/index.js";
 import "../../../npm/dist/character/index.js";
-import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
+import { BlueAsyncRes, BlueResMan, BufferRes, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { type } from "../../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -62,14 +62,20 @@ test("resource-owner discovery has concrete registered classes", () =>
   }
 });
 
-// Owners that hold their resources in nested records, each covered by its own reviewed fixture.
+// Owners that hold their resources in nested records or private fields, each covered by its own reviewed fixture.
 const nestedHolderFixtures = new Map([
-  [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (slot records keep the path; expiry empties the slot)" ]
+  [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (slot records keep the path; expiry empties the slot)" ],
+  [ "BufferRes", "this file: a window lets go of the backing it borrows" ]
+]);
+
+// Notify targets that hold no resource link of their own, so they have no slot to clear.
+const withoutResourceLinks = new Map([
+  [ "CjsAvatar", "a notify target of its updater, told only RebuildCachedData and ReleaseCachedData (Tr2GrannyAnimation.cpp:1883-1889)" ]
 ]);
 
 for (const { name, type: Owner } of owners)
 {
-  if (nestedHolderFixtures.has(name)) continue;
+  if (nestedHolderFixtures.has(name) || withoutResourceLinks.has(name)) continue;
   test(`${name}: RemoveCachedData clears every declared resource slot`, t =>
   {
     const { notify } = manager(t);
@@ -134,6 +140,14 @@ test("Granny animation clears primary and secondary map aliases without deleting
   assert.equal(notify.GetByOwner(owner).length, 1);
   assertRemoved(notify, owner, other, [[ map, "res:/other.gr2" ]]);
   assert.deepEqual(notify.GetByOwner(owner), []);
+});
+
+test("a BufferRes window lets go of the backing it borrows", t =>
+{
+  const { notify } = manager(t), window = new BufferRes(), backing = new BufferRes();
+  window._BindBacking(backing);
+  assertRemoved(notify, window, backing, [[ window, "_backing" ]]);
+  assert.equal(window.GetBackingResource(), null);
 });
 
 test("contract assertion rejects an owner that unregisters but retains its slot", t =>
