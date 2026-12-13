@@ -176,6 +176,25 @@ async function Frame({ device, context, jobs }, scene, frame, look = () => {})
     await new Promise(resolve => setTimeout(resolve, 5));
 }
 
+/** Each composed output's layers' effects, by output name. */
+function Effects(doll)
+{
+    return new Map(Array.from(doll.GetComposedOutputs().keys(), name => [ name, doll.layers.filter(entry => entry.output === name).map(entry => entry.effect) ]));
+}
+
+/** Whether a composed output holds the effects it held (`Effects`): not composed again with new ones. */
+function SameEffects(doll, before, name)
+{
+    const effects = doll.layers.filter(entry => entry.output === name).map(entry => entry.effect), held = before.get(name);
+    return effects.length === held.length && effects.every((effect, i) => effect === held[i]);
+}
+
+/** Whether a job of the doll waits to run (`CjsAvatarDoll.GetRunningJob`). */
+function Waiting(doll)
+{
+    return Array.from(doll.GetComposedOutputs().keys()).some(name => doll.GetRunningJob(name) !== null);
+}
+
 /** A doll's composed layers by output name, the full-colour copies left out (their outputs are texture paths). */
 function LayersByOutput(doll)
 {
@@ -306,10 +325,10 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         // The part edit: the feet's slot and the carriers it hides are built beside; the drawn doll is untouched.
         const option = await FeetHidingCarrier(factory, mgr, sex);
         assert.equal(controller.GetDefinition().GetPart("feet"), null, sex + ": the default wears no feet part");
-        const model = doll.model, meshes = Array.from(model.GetMeshes()), slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), jobs = new Map(doll.jobs.map(item => [ item.name, item ]));
+        const model = doll.model, meshes = Array.from(model.GetMeshes()), slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), effects = Effects(doll);
         const targets = new Map(doll.targets.map(item => [ item.name, item ])), shape = Shape(doll), layers = LayersByOutput(doll), rules = doll.build.rules;
         const records = output => doll.layers.filter(entry => entry.output === output).map(entry => entry.layer);
-        const recordsBefore = new Map(Array.from(jobs.keys(), output => [ output, records(output) ]));
+        const recordsBefore = new Map(Array.from(effects.keys(), output => [ output, records(output) ]));
         await controller.SetOption("feet", option);
         await controller.SetEnabled("feet", true);
         assert.equal(controller.GetDefinition().IsDirty(), false, "the update took the flags");
@@ -341,7 +360,7 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
                 assert.ok(Array.from(slots.values()).filter(slot => Meshes(slot).length > 0).every(slot => slot.joined), "every shown slot with meshes stays drawn while its replacement builds");
                 assert.ok(Draws(model, meshes), "the old meshes draw while the edit is pending");
                 assert.deepEqual(Shape(doll), shape, "the drawn doll draws as before while the edit is pending");
-                if (!doll.IsUpdateGood() && Array.from(doll.jobs).some(job => gpu.jobs.once.includes(job))) early++;
+                if (!doll.IsUpdateGood() && Waiting(doll)) early++;
             });
         }
         assert.ok(committed > 0, sex + ": the edit went in");
@@ -366,8 +385,9 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         // Only the outputs whose layers changed composed again, and each whose base composed again: with new effects and
         // a new job, or, where only their values changed, in their kept effects, which took the new layers
         // (`CjsAvatarCompositor.sameDrawing`).
-        const after = LayersByOutput(doll), recomposed = Array.from(doll.jobs.map(item => [ item.name, item ])).filter(([ name, job ]) => jobs.has(name) && jobs.get(name) !== job).map(([ name ]) => name);
-        const valued = doll.jobs.map(item => item.name).filter(name => jobs.get(name) === doll.GetJob(name)
+        const composed = Array.from(doll.GetComposedOutputs().keys());
+        const after = LayersByOutput(doll), recomposed = composed.filter(name => effects.has(name) && !SameEffects(doll, effects, name));
+        const valued = composed.filter(name => effects.has(name) && SameEffects(doll, effects, name)
             && !records(name).every((layer, i) => layer === recordsBefore.get(name)[i]));
         const changed = Object.keys(after).filter(name => !CjsAvatarCompositor.sameValue(after[name], layers[name]));
         for (const name of recomposed)
@@ -376,8 +396,8 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
             assert.ok(changed.includes(name) || (reader !== undefined && recomposed.includes(reader.reads)), sex + ": " + name + " composed again with its layers unchanged");
         }
         for (const name of valued) assert.ok(changed.includes(name), sex + ": " + name + " took new values with its layers unchanged");
-        assert.ok(changed.every(name => !jobs.has(name) || recomposed.includes(name) || valued.includes(name)), sex + ": every output whose layers changed composed again");
-        assert.ok(recomposed.length < jobs.size, sex + ": not every output composed again");
+        assert.ok(changed.every(name => !effects.has(name) || recomposed.includes(name) || valued.includes(name)), sex + ": every output whose layers changed composed again");
+        assert.ok(recomposed.length < effects.size, sex + ": not every output composed again");
 
         // The shown doll equals a fresh build of the edited definition: meshes, their order, bindings, composed layers.
         const fresh = new CjsAvatarDoll();
@@ -413,7 +433,7 @@ test("a part edit builds its slots beside the drawn ones; they draw until the ne
         scene.RemoveDynamic(avatar);
         t.diagnostic(sex + ": feet " + option + " and " + colour.name + " " + colour.palette + "; in at frame " + committed + " after " + pendingFrames
             + " pending frames; new slots " + added.length + ", carriers built again " + flipped.size + "; outputs composed again " + recomposed.length
-            + " of " + jobs.size + "; meshes " + meshes.length + " then " + doll.model.GetMeshes().length);
+            + " of " + effects.size + "; meshes " + meshes.length + " then " + doll.model.GetMeshes().length);
     }
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
@@ -470,7 +490,7 @@ test("a switch on a part that wears no option builds nothing; an option of none 
     for (let i = 0; i < 3; i++) await Frame(gpu, scene, ++frame);
 
     // The male default's hair section offers a choice, so its switch wears no option: nothing is built or composed.
-    const definition = controller.GetDefinition(), slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes()), jobs = new Map(doll.jobs.map(item => [ item.name, item ]));
+    const definition = controller.GetDefinition(), slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes()), effects = Effects(doll);
     const update = t.mock.method(controller._factory, "UpdateSlots");
     await controller.SetEnabled("hair", true);
     assert.equal(update.mock.callCount(), 1, "the switch goes through the one door");
@@ -479,7 +499,7 @@ test("a switch on a part that wears no option builds nothing; an option of none 
     assert.equal(doll.IsUpdatePending(), false, "nothing is pending");
     assert.ok(doll._slots.map(slot => [ slot.name, slot ]).every(([ name, slot ]) => slots.get(name) === slot) && doll._slots.length === slots.size, "every slot is the same");
     assert.ok(Draws(doll.model, meshes), "the same meshes");
-    assert.ok(Array.from(doll.jobs.map(item => [ item.name, item ])).every(([ name, job ]) => jobs.get(name) === job) && doll.marked.size === 0, "nothing composes again");
+    assert.ok(Array.from(effects.keys()).every(name => SameEffects(doll, effects, name)) && doll.marked.size === 0 && !Waiting(doll), "nothing composes again");
 
     // A worn style, then an option of none: no throw, and the hair goes once the edit is in.
     await controller.LoadOptionData("hair");
@@ -594,10 +614,10 @@ test("edits made before the one pending is in: no slot leaks, the weights are th
             if (!doll.IsUpdatePending())
             {
                 committed = frame;
-                assert.ok(Array.from(doll.jobs).every(job => !gpu.jobs.once.includes(job)), "no job of the doll waits at the commit");
+                assert.ok(!Waiting(doll), "no job of the doll waits at the commit");
                 return;
             }
-            if (Array.from(doll.jobs).some(job => gpu.jobs.once.includes(job))) lastQueued = frame;
+            if (Waiting(doll)) lastQueued = frame;
         });
     }
     assert.ok(committed > 0 && lastQueued > 0 && committed === lastQueued + 1, "the edit went in the frame after its jobs ran (" + lastQueued + ", " + committed + ")");

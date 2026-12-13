@@ -363,10 +363,10 @@ async function WithTattoo(t, factory, mgr, sex, other = "")
     return null;
 }
 
-/** What a doll's composition holds: its layers, its composed targets and its jobs. */
+/** What a doll's composition holds: its layers, its composed targets and its composed outputs. */
 function Held(doll)
 {
-    return { layers: doll.layers.length, targets: doll.targets.length, jobs: doll.jobs.length };
+    return { layers: doll.layers.length, targets: doll.targets.length, outputs: doll.GetComposedOutputs().size };
 }
 
 test("recomposing a tattoo's output ends the dropped layers' effects, bakes and bake targets; the count stays flat", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
@@ -464,16 +464,16 @@ test("a full-colour copy no area samples any more is released with its slot; swa
         const { slot, parameter } = SampleSlot(doll, "garment", path, generic);
         await resMan.Ready(slot.GetTextureByPath(path).resource);
         doll.SetMaterialExpansion(path, parameter, generic);
-        assert.ok((doll.GetJob(path) !== null) && (doll.GetTarget(path) !== null), "swap " + i + ": the map is composed into a copy");
-        const copy = doll.layers.find(entry => entry.output === path), target = doll.GetTarget(path), job = doll.GetJob(path);
+        assert.ok((doll.GetComposedOutput(path) !== null) && (doll.GetTarget(path) !== null), "swap " + i + ": the map is composed into a copy");
+        const copy = doll.layers.find(entry => entry.output === path), target = doll.GetTarget(path);
         assert.equal(parameter.resource, target, "swap " + i + ": the area samples the copy");
 
         doll.RemoveSlot("garment");
         assert.deepEqual({ ...Held(doll), copies: doll._materialExpansions.size, meshes: doll.model.GetMeshes().length }, start,
-            "swap " + i + ": no copy, target, job or layer is left");
+            "swap " + i + ": no copy, target, output or layer is left");
         assert.ok(copy.effect.IsDestructed(), "swap " + i + ": the copy's effect ends");
         assert.equal(target.wrappedRenderTarget, null, "swap " + i + ": its target is released");
-        assert.equal(job.enabled, false, "swap " + i + ": its job is disabled");
+        assert.equal(doll.GetRunningJob(path), null, "swap " + i + ": no job of it waits to run");
         assert.equal(doll.marked.has(path), false);
     }
 

@@ -21,6 +21,7 @@ import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { RecordJobs } from "../../support/avatarJobs.js";
 
 const resources = await clientResources();
 
@@ -234,10 +235,10 @@ function Outputs(generic)
     return new Map(generic.targetOrder.flatMap(target => target.outputs.map(output => [ output.name, output ])));
 }
 
-/** The compose-inputs step of an output's job: its prepared layers. */
+/** An output's prepared layers, as its job's compose-inputs step holds them (`CjsAvatarCompositor.schedule`). */
 function Prepared(doll, name)
 {
-    return doll.GetJob(name).steps[0];
+    return { layers: doll.layers.filter(entry => entry.output === name) };
 }
 
 let catalogue = null;
@@ -315,7 +316,7 @@ test("each sex's character composes: one draw per layer, one clear per output, e
     {
         const { layers, parts } = await Character(mgr, generic, sexName);
         t.diagnostic(sexName + ": " + layers.length + " layers from " + parts.join(", "));
-        const doll = Doll(layers);
+        const doll = Doll(layers), recorded = RecordJobs(t, doll);
         t.after(() => doll.Destruct());
         CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
         TriDevice.resources._PreparePendingResources();
@@ -345,9 +346,9 @@ test("each sex's character composes: one draw per layer, one clear per output, e
         let drawn = 0, passes = 0, left = 0, bakes = 0;
         for (const name of outputs.keys())
         {
-            const job = doll.GetJob(name);
+            const { job, steps } = recorded.get(name);
             assert.equal(job.status, TriRenderJob.Status.RJ_DONE, name + " composed");
-            bakes += job.steps.filter(step => step.constructor === CjsAvatarTattooBake).length;
+            bakes += steps.filter(step => step.constructor === CjsAvatarTattooBake).length;
             for (const entry of Prepared(doll, name).layers)
             {
                 if (!entry.steps[2].enabled)
@@ -367,7 +368,7 @@ test("each sex's character composes: one draw per layer, one clear per output, e
         // Each layer: its operation's effect, its rendering mode, and the viewport of its region texture's cutout.
         for (const [ name, output ] of outputs)
         {
-            const job = doll.GetJob(name), prepared = Prepared(doll, name);
+            const { steps } = recorded.get(name), prepared = Prepared(doll, name);
             // An output with no base of its own (the lashes) or a part type's base (the brow) takes its layers from the
             // build (build.test.js, bindings.test.js); this doll is handed none for it.
             if (prepared.layers.length === 0 && (output.baseType === "none" || output.baseType === "partType")) continue;
@@ -378,7 +379,7 @@ test("each sex's character composes: one draw per layer, one clear per output, e
                 assert.equal(entry.effect.effectFilePath, operation.effect);
                 assert.equal(entry.steps[1].renderingMode, RenderingMode[output.renderingMode === "" ? operation.renderingMode : output.renderingMode]);
                 assert.equal(entry.steps[2].effect, entry.effect);
-                assert.ok(job.steps.includes(entry.steps[2]));
+                assert.ok(steps.includes(entry.steps[2]));
 
                 const role = operation.regionRole, path = entry.layer.textures[role];
                 // A path's texture from resMan; a composed one (another output, or a tattoo's bake) as handed in.
@@ -390,10 +391,10 @@ test("each sex's character composes: one draw per layer, one clear per output, e
                     [ x, y, Math.round((texture.cutoutX + texture.cutoutWidth) * width) - x, Math.round((texture.cutoutY + texture.cutoutHeight) * height) - y ],
                     name + " " + entry.layer.operation + " draws in its " + role + "'s cutout");
             }
-            const last = job.steps.at(-1);
+            const last = steps.at(-1);
             if (output.mips) assert.equal(last.constructor, TriStepGenerateMipMaps, name + " generates its mips last");
-            else assert.equal(job.steps.filter(step => step.constructor === TriStepGenerateMipMaps).length, 0);
-            assert.equal(job.steps.filter(step => step.constructor === TriStepClear).length, 1 + job.steps.filter(step => step.constructor === CjsAvatarTattooBake).length);
+            else assert.equal(steps.filter(step => step.constructor === TriStepGenerateMipMaps).length, 0);
+            assert.equal(steps.filter(step => step.constructor === TriStepClear).length, 1 + steps.filter(step => step.constructor === CjsAvatarTattooBake).length);
         }
 
         // The skin outputs' base takes the median alpha of the skin's detail (`alphaFrom`).
@@ -425,7 +426,7 @@ test("a failed input's layer is left out and logged; the rest of its output comp
     const good = CjsAvatarSources.layer("HEAD", "head", "DiffuseMap", "Simple", { texture: "dynamic:/color/1,0,0,1" }, null, 1);
     layers.push(failed, good);
 
-    const doll = Doll(layers);
+    const doll = Doll(layers), recorded = RecordJobs(t, doll);
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
     TriDevice.resources._PreparePendingResources();
@@ -436,10 +437,10 @@ test("a failed input's layer is left out and logged; the rest of its output comp
     const head = Prepared(doll, "headDiffuse").layers;
     assert.equal(head.length, 3);
     assert.deepEqual(head.map(entry => entry.steps.every(step => step.enabled)), [ true, false, true ], "only the failed layer is left out");
-    assert.equal(doll.GetJob("headDiffuse").status, TriRenderJob.Status.RJ_DONE);
+    assert.equal(recorded.get("headDiffuse").job.status, TriRenderJob.Status.RJ_DONE);
     assert.ok(errors.some(line => line.includes(missing) && line.includes("headDiffuse")), "logged: " + errors.join(" | "));
 
-    const all = doll.jobs.map(item => item.name).flatMap(name => Prepared(doll, name).layers).filter(entry => entry.steps[2].enabled);
+    const all = [ ...doll.GetComposedOutputs().keys() ].flatMap(name => Prepared(doll, name).layers).filter(entry => entry.steps[2].enabled);
     assert.equal(al.GetDrawCount() - draws, all.reduce((sum, entry) => sum + entry.effect.GetShaderStateInterface().GetPassCount(0), 0));
 });
 
@@ -451,13 +452,13 @@ test("a released target is composed again once the device recreates it", { skip:
     // Flat colours only: the effects are the shipped compositing effects, the inputs dynamic textures.
     const flat = { DiffuseMap: "dynamic:/color/0.5,0.5,0.5,1", NormalMap: "dynamic:/color/0.5,0.5,1,1", SpecularMap: "dynamic:/color/0,0,0,1" };
     const layers = CjsAvatarSources.getBaseLayers({ targets: generic.targetOrder, foundation: { head: flat, body: flat, eyes: flat } });
-    const doll = new CjsAvatarDoll();
+    const doll = new CjsAvatarDoll(), recorded = RecordJobs(t, doll);
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
     TriDevice.resources._PreparePendingResources();
     doll.Update(0);
     await RenderUntilDone(context, jobs);
-    assert.equal(doll.GetJob("headDiffuse").status, TriRenderJob.Status.RJ_DONE);
+    assert.equal(recorded.get("headDiffuse").job.status, TriRenderJob.Status.RJ_DONE);
 
     const target = doll.GetTarget("bodyCutMask").wrappedRenderTarget, surface = target.GetRenderTarget();
     const draws = al.GetDrawCount();
@@ -471,8 +472,8 @@ test("a released target is composed again once the device recreates it", { skip:
     // Its job waits, drawing nothing, until the device tick recreates it.
     doll.Update(0);
     RenderFrame(context, jobs);
-    assert.equal(doll.GetJob("bodyCutMask").status, TriRenderJob.Status.RJ_IN_PROGRESS);
-    assert.ok(jobs.once.includes(doll.GetJob("bodyCutMask")));
+    assert.equal(doll.GetRunningJob("bodyCutMask").status, TriRenderJob.Status.RJ_IN_PROGRESS, "a new job, built from the doll's layers");
+    assert.ok(jobs.once.includes(doll.GetRunningJob("bodyCutMask")));
     assert.equal(al.GetDrawCount(), draws, "nothing drawn into a released target");
 
     // The device tick recreates it blank, which marks it again; the waiting job composes it, and that clears the mark.
@@ -483,7 +484,8 @@ test("a released target is composed again once the device recreates it", { skip:
     await RenderUntilDone(context, jobs);
     doll.Update(0);
     assert.equal(jobs.once.length, 0, "the recreation's mark was cleared by the composition that followed it");
-    assert.equal(doll.GetJob("bodyCutMask").status, TriRenderJob.Status.RJ_DONE);
+    assert.equal(recorded.get("bodyCutMask").job.status, TriRenderJob.Status.RJ_DONE);
+    assert.equal(doll.GetRunningJob("bodyCutMask"), null, "the doll keeps no job that has run");
     assert.ok(al.GetDrawCount() > draws, "the recreated target was drawn into");
     assert.equal(doll.marked.size, 0);
 });
@@ -502,7 +504,7 @@ test("a job waits while a layer's device program links, and composes once it is 
 
     const flat = { DiffuseMap: "dynamic:/color/0.5,0.5,0.5,1", NormalMap: "dynamic:/color/0.5,0.5,1,1", SpecularMap: "dynamic:/color/0,0,0,1" };
     const layers = CjsAvatarSources.getBaseLayers({ targets: generic.targetOrder, foundation: { head: flat, body: flat, eyes: flat } });
-    const doll = new CjsAvatarDoll();
+    const doll = new CjsAvatarDoll(), recorded = RecordJobs(t, doll);
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
     TriDevice.resources._PreparePendingResources();
@@ -518,20 +520,20 @@ test("a job waits while a layer's device program links, and composes once it is 
     assert.equal(doll.layers.some(entry => CjsAvatarStepComposeInputs.getFailed(entry) !== ""), false, "every input is good");
     RenderFrame(context, jobs);
     // An output with no layers (this doll is handed none for the parts' outputs) has no program to wait for.
-    const drawing = doll.jobs.map(item => item.name).filter(name => Prepared(doll, name).layers.length > 0);
+    const drawing = [ ...doll.GetComposedOutputs().keys() ].filter(name => Prepared(doll, name).layers.length > 0);
     assert.ok(drawing.length > 0);
     for (const name of drawing)
     {
-        assert.equal(doll.GetJob(name).status, TriRenderJob.Status.RJ_IN_PROGRESS, name + " waits");
-        assert.ok(jobs.once.includes(doll.GetJob(name)), name + " stays in the render jobs");
+        assert.equal(doll.GetRunningJob(name).status, TriRenderJob.Status.RJ_IN_PROGRESS, name + " waits");
+        assert.ok(jobs.once.includes(doll.GetRunningJob(name)), name + " stays in the render jobs");
     }
     assert.equal(al.GetDrawCount(), draws, "nothing drawn while a program links");
 
     // The programs link: every output composes, with every layer drawn.
     linked = true;
     await RenderUntilDone(context, jobs);
-    for (const [ name, job ] of doll.jobs.map(item => [ item.name, item ])) assert.equal(job.status, TriRenderJob.Status.RJ_DONE, name + " composed");
-    const all = doll.jobs.map(item => item.name).flatMap(name => Prepared(doll, name).layers);
+    for (const [ name, { job } ] of recorded) assert.equal(job.status, TriRenderJob.Status.RJ_DONE, name + " composed");
+    const all = [ ...doll.GetComposedOutputs().keys() ].flatMap(name => Prepared(doll, name).layers);
     assert.equal(all.filter(entry => !entry.steps[2].enabled).length, 0, "no layer left out");
     assert.equal(al.GetDrawCount() - draws, all.reduce((sum, entry) => sum + entry.effect.GetShaderStateInterface().GetPassCount(0), 0), "one draw per pass of each layer");
     assert.equal(errors.filter(line => line.includes("left out")).length, 0, errors.join(" | "));
@@ -544,10 +546,12 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     const outputs = Outputs(generic);
     const { device } = Setup(t);
     const { layers } = await Character(mgr, generic, "female");
-    const doll = Doll(layers);
+    const doll = Doll(layers), recorded = RecordJobs(t, doll);
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
     TriDevice.resources._PreparePendingResources();
+    // The update builds each output's job, and with it each layer's steps.
+    doll.Update(0);
 
     // A-V44: the body cut mask is its own output, on a white base drawn opaque.
     const cut = Prepared(doll, "bodyCutMask").layers[0];
@@ -573,7 +577,7 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     for (const [ name, output ] of outputs)
     {
         const target = doll.GetTarget(name).wrappedRenderTarget;
-        if (output.mips) assert.equal(doll.GetJob(name).steps.at(-1).renderTarget, target);
+        if (output.mips) assert.equal(recorded.get(name).steps.at(-1).renderTarget, target);
         if (output.region === "body") assert.deepEqual([ target.GetWidth(), target.GetHeight() ], [ 2048, 2048 ]);
         if (output.region === "head") assert.deepEqual([ target.GetWidth(), target.GetHeight() ], [ 2048, 1024 ]);
         assert.ok([ PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM ].includes(target.GetFormat()));

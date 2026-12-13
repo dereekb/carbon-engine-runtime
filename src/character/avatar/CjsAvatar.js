@@ -197,6 +197,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
 
     /**
+     * Whether the avatar is being edited (character editor mode); false by default. Each avatar holds its own, so one
+     * scene holds edited and unedited avatars. Ours (extensions register: the avatar's editor mode); Carbon's SOF keeps
+     * one editor mode for everything it builds (`m_editorMode`, `EveSOF.cpp:115`).
+     * @type {boolean}
+     */
+    @type.boolean
+    editorMode = false;
+
+    /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
      * (`Tr2SkinnedObject.cpp:792-805`): a changed model invalidates the rig bindings, and the bones are posed now so
      * no frame draws the model in its rest pose. A doll shown before is released to the desMan, then the model it

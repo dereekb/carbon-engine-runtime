@@ -6,10 +6,10 @@
 // which outputs are copied, the swap, the commit gate, a stale copy dropped, and the owner contract.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarCompositor, CjsAvatarDoll, CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
+import { CjsAvatarCompositor, CjsAvatarDataGeneric, CjsAvatarDataOutput, CjsAvatarDoll, CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import {
-    Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, TriTextureParameter, trinity
+    Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriTextureParameter, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
@@ -81,7 +81,7 @@ function Effect(resources, effectResource)
 }
 
 /**
- * A doll with two composed outputs, "colour" (mipped) and "normal", each with an empty render job, and one consumer
+ * A doll with two composed outputs, "colour" (mipped) and "normal", each with no layers, and one consumer
  * effect whose DiffuseMap binds colour and whose NormalMap binds normal; the reflection samples DiffuseMap as sRGB only.
  * The doll is made with `characterPublishSrgb` as `publish` says (on by default), which it reads when it is made.
  */
@@ -92,14 +92,18 @@ function Doll(publish = true)
     const doll = new CjsAvatarDoll();
     CjsAvatarDollPublisher.characterPublishSrgb = previous;
 
+    const rows = new Map();
     for (const [ name, mips ] of [ [ "colour", true ], [ "normal", false ] ])
     {
         doll.SetTarget(name, CjsAvatarCompositor.createTarget(8, 8, mips));
-        const job = new TriRenderJob();
-        job.name = name;
-        doll.SetJob(job);
-        doll.MarkOutput(name);
+        const output = new CjsAvatarDataOutput();
+        output.name = name;
+        output.mips = mips;
+        output.size[0] = output.size[1] = 8;
+        rows.set(name, output);
     }
+    doll.SetComposition(new CjsAvatarDataGeneric(), rows);
+    for (const name of rows.keys()) doll.MarkOutput(name);
 
     const diffuse = Parameter("DiffuseMap", doll.GetTarget("colour")), normal = Parameter("NormalMap", doll.GetTarget("normal"));
     const effectRes = EffectRes([ "DiffuseMap" ]), effect = Effect([ diffuse, normal ], effectRes);

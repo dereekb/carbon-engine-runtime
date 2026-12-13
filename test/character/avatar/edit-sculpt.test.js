@@ -16,13 +16,14 @@ import {
     CjsAvatarBuildMorph, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
+import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { Tr2SuballocatedBufferAllocation } from "../../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { IsOutputComposed } from "../../support/avatarJobs.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -404,7 +405,7 @@ test("a sculpt edit of the head marks the tattoo output whose bake draws it", { 
         assert.equal(doll.IsUpdatePending(), false, sex + ": a sculpt builds no slot: it is in at once");
         assert.ok(doll.marked.has(tattoo.output), sex + ": the sculpt marks " + tattoo.output);
         await ComposeUntilDone(doll, context, jobs);
-        assert.equal(doll.GetJob(tattoo.output).status, TriRenderJob.Status.RJ_DONE, sex + ": " + tattoo.output + " composed");
+        assert.ok(IsOutputComposed(doll, tattoo.output), sex + ": " + tattoo.output + " composed");
         checked++;
         t.diagnostic(sex + ": tattoo " + option + " into " + tattoo.output + ", sculpted " + limit.name);
     }

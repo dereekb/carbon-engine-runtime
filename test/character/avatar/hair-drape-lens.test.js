@@ -45,13 +45,14 @@ import {
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
-import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
+import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { IsOutputComposed } from "../../support/avatarJobs.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
@@ -269,7 +270,7 @@ function Output(doll, texture)
         return {
             name, size: [ surface.GetWidth(), surface.GetHeight() ], mips: surface.GetMipCount() > 1,
             layers: doll.layers.filter(entry => entry.output === name).map(entry => entry.layer),
-            done: doll.GetJob(name).status === TriRenderJob.Status.RJ_DONE
+            done: IsOutputComposed(doll, name)
         };
     }
     return null;
@@ -575,12 +576,12 @@ test("glasses worn and taken off in place compose their outputs and then release
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     const composed = names.filter(name => doll.GetTarget(name) !== null);
     assert.ok(composed.length > 0, "the glasses' sampled outputs are composed");
-    for (const name of composed) assert.equal(doll.GetJob(name).status, TriRenderJob.Status.RJ_DONE, name);
+    for (const name of composed) assert.ok(IsOutputComposed(doll, name), name);
 
     factory.UpdateSlots(definition, doll, [ "glasses" ]);
     await Commit(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
-    assert.deepEqual(names.filter(name => doll.GetTarget(name) !== null || (doll.GetJob(name) !== null)), [], "taken off: released");
+    assert.deepEqual(names.filter(name => doll.GetTarget(name) !== null || (doll.GetComposedOutput(name) !== null)), [], "taken off: released");
     assert.equal(doll.layers.some(entry => composed.includes(entry.output)), false, "their layers left the composition");
     assert.equal(doll.IsComposed(), true);
     t.diagnostic("composed then released: " + composed.join(", "));

@@ -16,12 +16,13 @@ import {
     CjsAvatarCompositor, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
+import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { IsOutputComposed } from "../../support/avatarJobs.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -247,9 +248,10 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         await ComposeUntilDone(doll, context, jobs);
 
         const { name, palette, original } = FindPaletteEdit(factory, mgr, controller, doll);
-        const slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes()), outputJobs = new Map(doll.jobs.map(item => [ item.name, item ]));
+        const slots = new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes = Array.from(doll.model.GetMeshes()), outputs = [ ...doll.GetComposedOutputs().keys() ];
         const effectsOf = output => doll.layers.filter(entry => entry.output === output).map(entry => entry.effect);
-        const outputEffects = new Map(Array.from(outputJobs.keys(), output => [ output, effectsOf(output) ]));
+        const outputEffects = new Map(outputs.map(output => [ output, effectsOf(output) ]));
+        const keptEffects = output => effectsOf(output).every((effect, i) => effect === outputEffects.get(output)[i]);
         const before = LayersByOutput(doll), editedLayers = doll.GetSlot(name).layers, textures = Array.from(doll._slots).reduce((sum, slot) => sum + slot.textures.length, 0);
         const resets = t.mock.method(avatar, "ResetAnimationBindings"), bindings = t.mock.method(doll.model, "ResetBindings");
         const consumers = new Map(Array.from(doll.consumers, ([ group, effects ]) => [ group, Array.from(effects) ]));
@@ -270,14 +272,14 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         assert.ok(SameGroups(doll.consumers, consumers), sex + ": the same consumer groups, effect for effect");
 
         // Only the outputs whose layers changed are composed again, marked with each output whose base reads one; the
-        // others keep job and effects. One whose layers changed in their colours and weight alone keeps its job and
-        // effects, which take the new values (`CjsAvatarCompositor.sameDrawing`); any other gets new ones.
+        // others keep their effects. One whose layers changed in their colours and weight alone keeps its effects, which
+        // take the new values (`CjsAvatarCompositor.sameDrawing`); any other gets new ones.
         const after = LayersByOutput(doll), changed = new Set(), kept = [];
-        for (const [ output, job ] of outputJobs)
+        for (const output of outputs)
         {
             if (output.includes(":/") || CjsAvatarCompositor.sameValue(after.get(output) ?? [], before.get(output) ?? [])) continue;
             changed.add(output);
-            if (doll.GetJob(output) === job) kept.push(output);
+            if (keptEffects(output)) kept.push(output);
         }
         for (let grown = true; grown;)
         {
@@ -289,16 +291,14 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
                 grown = true;
             }
         }
-        assert.ok(changed.size > 0 && changed.size < outputJobs.size, sex + ": some outputs composed again, not all (" + Array.from(changed).join(", ") + ")");
+        assert.ok(changed.size > 0 && changed.size < outputs.length, sex + ": some outputs composed again, not all (" + Array.from(changed).join(", ") + ")");
         assert.deepEqual(new Set(doll.marked), changed, "the changed outputs and their readers are marked, and only they");
-        for (const [ output, job ] of outputJobs)
+        for (const output of outputs)
         {
             if (output.includes(":/") || changed.has(output)) continue;
-            assert.equal(doll.GetJob(output), job, output + " kept its job");
-            assert.ok(effectsOf(output).every((effect, i) => effect === outputEffects.get(output)[i]), output + " kept its effects");
+            assert.ok(keptEffects(output), output + " kept its effects");
         }
-        assert.ok(kept.length > 0, sex + ": an output whose values alone changed kept its job (" + kept.join(", ") + ")");
-        for (const output of kept) assert.ok(effectsOf(output).every((effect, i) => effect === outputEffects.get(output)[i]), output + " changed its values only, and kept its effects");
+        assert.ok(kept.length > 0, sex + ": an output whose values alone changed kept its effects (" + kept.join(", ") + ")");
 
         // Composing draws only those: one clear per output and per bake, one draw per pass of each layer.
         const draws = al.GetDrawCount(), clears = al.GetClearCount();
@@ -307,14 +307,13 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         let passes = 0, bakes = 0;
         for (const output of changed)
         {
-            const job = doll.GetJob(output);
-            assert.equal(job.status, TriRenderJob.Status.RJ_DONE, output + " composed");
-            for (const entry of job.steps[0].layers) if (entry.steps[2].enabled) passes += entry.effect.GetShaderStateInterface().GetPassCount(0);
-            bakes += job.steps[0].layers.filter(entry => entry.bake !== null).length;
+            const layers = doll.layers.filter(entry => entry.output === output);
+            assert.ok(IsOutputComposed(doll, output), output + " composed");
+            for (const entry of layers) if (entry.steps[2].enabled) passes += entry.effect.GetShaderStateInterface().GetPassCount(0);
+            bakes += layers.filter(entry => entry.bake !== null).length;
         }
         assert.equal(al.GetClearCount() - clears, changed.size + bakes, sex + ": one clear per changed output and per bake");
         if (bakes === 0) assert.equal(al.GetDrawCount() - draws, passes, sex + ": one draw per pass of each changed output's layers");
-        for (const [ output, job ] of outputJobs) if (!changed.has(output) && !output.includes(":/")) assert.equal(doll.GetJob(output), job);
 
         // The composed layers and their effects' values equal a fresh build's of the same definition.
         const fresh = new CjsAvatarDoll();
@@ -334,7 +333,7 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         assert.equal(resets.mock.callCount(), 0);
         await UntilGood(device, doll);
 
-        t.diagnostic(sex + ": " + name + " to " + palette + " composed " + Array.from(changed).join(", ") + " of " + outputJobs.size
+        t.diagnostic(sex + ": " + name + " to " + palette + " composed " + Array.from(changed).join(", ") + " of " + outputs.length
             + " outputs (" + kept.length + " keeping their effects): " + passes + " draws, " + (changed.size + bakes) + " clears");
     }
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
@@ -449,10 +448,10 @@ test("a garment that shows or hides a body carrier builds that carrier again bes
     assert.deepEqual(errors.filter(line => /^Avatar (build|update)/u.test(line)), [], "no build errors");
 });
 
-/** What a doll's composition holds alive: its composed targets, its jobs, its full-colour copies and their layers. */
+/** What a doll's composition holds alive: its composed targets, its composed outputs, its full-colour copies and their layers. */
 function LiveCopies(doll)
 {
-    return { targets: doll.targets.length, jobs: doll.jobs.length, copies: doll._materialExpansions.size, copyLayers: doll.layers.filter(entry => entry.output.includes(":/")).length };
+    return { targets: doll.targets.length, outputs: doll.GetComposedOutputs().size, copies: doll._materialExpansions.size, copyLayers: doll.layers.filter(entry => entry.output.includes(":/")).length };
 }
 
 test("an eyebrow swap builds the brow carrier again, its specular on the new map's full-colour copy, and releases the old copy", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
@@ -493,7 +492,7 @@ test("an eyebrow swap builds the brow carrier again, its specular on the new map
             const option = type === undefined ? "" : CjsAvatarDataMgr.optionName(type._pdpID);
             if (option === "" || option === worn || swaps.includes(option)) continue;
 
-            const oldTarget = doll.GetTarget(previous), oldJob = doll.GetJob(previous), oldEffect = effect;
+            const oldTarget = doll.GetTarget(previous), oldEffect = effect;
             const oldMeshes = doll.model.GetMeshes().filter(mesh => mesh.GetAllAreas().some(area => area.effect === oldEffect));
             definition.SetPart("eyebrows", CjsAvatarPart.from({ enabled: true, option }));
             assert.equal(await factory.LoadRecords(definition), true);
@@ -513,13 +512,12 @@ test("an eyebrow swap builds the brow carrier again, its specular on the new map
             if (path === previous) continue;
             swaps.push(option);
 
-            assert.ok((doll.GetJob(path) !== null) && (doll.GetTarget(path) !== null), sex + ": " + option + "'s map is composed into a copy");
+            assert.ok((doll.GetComposedOutput(path) !== null) && (doll.GetTarget(path) !== null), sex + ": " + option + "'s map is composed into a copy");
             assert.ok(parameter.resource === doll.GetTarget(path), sex + ": the brow samples " + option + "'s copy");
-            assert.equal(doll._materialExpansions.has(previous) || (doll.GetTarget(previous) !== null) || (doll.GetJob(previous) !== null), false,
+            assert.equal(doll._materialExpansions.has(previous) || (doll.GetTarget(previous) !== null) || (doll.GetComposedOutput(previous) !== null), false,
                 sex + ": the old map's copy is gone");
             assert.equal(oldTarget.wrappedRenderTarget, null, sex + ": the old copy's target is released");
-            assert.equal(oldJob.enabled, false, sex + ": the old copy's job is disabled");
-            assert.deepEqual(LiveCopies(doll), start, sex + ": " + option + ": as many targets, jobs and copies");
+            assert.deepEqual(LiveCopies(doll), start, sex + ": " + option + ": as many targets, outputs and copies");
             previous = path;
         }
         assert.equal(swaps.length, 2, sex + ": two eyebrow options name other specular maps");

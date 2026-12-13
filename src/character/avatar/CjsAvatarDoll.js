@@ -4,7 +4,7 @@ import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
 import { BeClasses } from "../../global/blueexposure/registry.js";
-import { trinity } from "../../trinity/CjsTrinity.js";
+import { TriRenderJob } from "../../trinity/renderJob/TriRenderJob.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTexture.js";
@@ -147,9 +147,24 @@ export class CjsAvatarDoll extends IRoot
     @type.list("TriTextureRes")
     targets = [];
 
-    /** @type {TriRenderJob[]} The composition's render job of each output, named by the output (`GetJob`). */
-    @type.list("TriRenderJob")
-    jobs = [];
+    /**
+     * @type {CjsAvatarDataGeneric|null} The generic the composition was composed with, handed down by the compositor
+     *   (`SetComposition`). The doll holds it for the compositor and applies nothing from it.
+     */
+    _compositionGeneric = null;
+
+    /**
+     * @type {Map<string, CjsAvatarDataOutput>} Each composed output's row by name, in composing order (an output after
+     *   the outputs it reads), handed down by the compositor (`SetComposition`, `AddComposedOutput`). The doll holds
+     *   them for the compositor, which builds an output's job from its row when it schedules it.
+     */
+    _composedOutputs = new Map();
+
+    /**
+     * @type {TriRenderJob[]} The composition's jobs handed to the device's one-off render jobs that have not run yet.
+     *   The device keeps a job only until it has run (`Tr2RenderJobs.cpp:47-69`), and so does the doll.
+     */
+    _runningJobs = [];
 
     /**
      * @type {CjsAvatarDollLayer[]} The composition's layers (`CjsAvatarCompositor`), each with the output it draws into,
@@ -161,7 +176,7 @@ export class CjsAvatarDoll extends IRoot
     /** @type {Array<{ name: string, reads: string }>} The outputs whose base is another output, and that output. */
     readers = [];
 
-    /** @type {Set<string>} The outputs to compose: their jobs are handed to the render jobs on the next update. */
+    /** @type {Set<string>} The outputs to compose: the next update builds their jobs for the render jobs. */
     marked = new Set();
 
     /** @type {Map<string, { doll: CjsAvatarDoll, name: string, Changed: function(): void }>} Each output target's change listener, kept here because the event holds its listeners weakly. */
@@ -668,6 +683,19 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
+     * Whether a job the doll handed to the device's one-off render jobs is still to run: enabled, and not run to its
+     * end (`TriRenderJob.status`, Carbon's `m_status`, `TriRenderJob.cpp:9, 104-116`). A disabled job runs no step
+     * and keeps its status, so it is not running.
+     * @param {TriRenderJob} job The job.
+     * @returns {boolean}
+     */
+    static isRunning(job)
+    {
+        const status = job.status;
+        return job.enabled && (status === TriRenderJob.Status.RJ_INIT || status === TriRenderJob.Status.RJ_IN_PROGRESS);
+    }
+
+    /**
      * Puts an item in one of the doll's named lists, or its publisher's, in place of the one of its name, or at the end
      * when there is none.
      * @template {{ name: string }} T
@@ -788,11 +816,11 @@ export class CjsAvatarDoll extends IRoot
     _ReleaseExpansion(path)
     {
         this._materialExpansions.delete(path);
-        if (this.GetJob(path) !== null) this.ReleaseOutput(path);
+        if (this.GetComposedOutput(path) !== null) this.ReleaseOutput(path);
     }
 
     /**
-     * Releases a composed output nothing samples any more: its job, if it has one, is disabled and dropped, its layers'
+     * Releases a composed output nothing samples any more: its job, if one has not run yet, is disabled, its layers'
      * effects end and they leave the composition (`CjsAvatarCompositor.releaseOutput`), it is no longer marked, and its
      * target is released and stops being listened to (`_ReleaseTarget`). Composing it again builds a new target.
      * @param {string} name The output's name.
@@ -804,7 +832,7 @@ export class CjsAvatarDoll extends IRoot
         const layers = this.layers.filter(entry => entry.output === name);
         CjsAvatarCompositor.releaseOutput(this, name, layers);
         for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === name) this.layers.Remove(i);
-        CjsAvatarDoll.takeNamed(this.jobs, name);
+        this._composedOutputs.delete(name);
         this.marked.delete(name);
         this._ReleaseTarget(name);
     }
@@ -1235,25 +1263,80 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * A composed output's render job, by the output's name.
-     * @param {string} name The output's name.
-     * @returns {TriRenderJob|null} Its job, or null when the composition has none.
+     * Holds what the compositor composed with (`CjsAvatarCompositor.compose`): the generic and each composed output's
+     * row, in composing order. The doll stores them for the compositor (`CjsAvatarCompositor.schedule`) and applies
+     * nothing from them.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @param {Map<string, CjsAvatarDataOutput>} outputs The composed outputs' rows by name.
+     * @returns {void}
      */
-    GetJob(name)
+    SetComposition(generic, outputs)
     {
-        return CjsAvatarDoll.findNamed(this.jobs, name);
+        this._compositionGeneric = generic;
+        this._composedOutputs = outputs;
     }
 
     /**
-     * Puts in an output's render job, named by its output, in place of the job it had (`CjsAvatarCompositor.compose`,
-     * `expand`).
+     * Adds one composed output's row after the others (`CjsAvatarCompositor.expand`).
+     * @param {CjsAvatarDataGeneric} generic The generic it was composed with.
+     * @param {CjsAvatarDataOutput} output Its row.
+     * @returns {void}
+     */
+    AddComposedOutput(generic, output)
+    {
+        this._compositionGeneric = generic;
+        this._composedOutputs.set(output.name, output);
+    }
+
+    /**
+     * The generic the composition was composed with.
+     * @returns {CjsAvatarDataGeneric|null} The generic, or null before a composition.
+     */
+    GetCompositionGeneric()
+    {
+        return this._compositionGeneric;
+    }
+
+    /**
+     * A composed output's row, by name.
+     * @param {string} name The output's name.
+     * @returns {CjsAvatarDataOutput|null} Its row, or null when the composition has none.
+     */
+    GetComposedOutput(name)
+    {
+        return this._composedOutputs.get(name) ?? null;
+    }
+
+    /**
+     * The composed outputs' rows by name, in composing order.
+     * @returns {Map<string, CjsAvatarDataOutput>}
+     */
+    GetComposedOutputs()
+    {
+        return this._composedOutputs;
+    }
+
+    /**
+     * An output's job that is still to run (`isRunning`). A job that has run, or was disabled, is let go here.
+     * @param {string} name The output's name.
+     * @returns {TriRenderJob|null} The job, or null when none waits to run.
+     */
+    GetRunningJob(name)
+    {
+        const running = this._runningJobs;
+        for (let i = running.length - 1; i >= 0; i--) if (!CjsAvatarDoll.isRunning(running[i])) running.splice(i, 1);
+        for (let i = 0; i < running.length; i++) if (running[i].name === name) return running[i];
+        return null;
+    }
+
+    /**
+     * Notes a job handed to the device's one-off render jobs (`CjsAvatarCompositor.schedule`), until it has run.
      * @param {TriRenderJob} job The job.
      * @returns {void}
      */
-    SetJob(job)
+    AddRunningJob(job)
     {
-        this._ResourcesChanged();
-        CjsAvatarDoll.putNamed(this.jobs, job);
+        this._runningJobs.push(job);
     }
 
     /**
@@ -1272,16 +1355,18 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Drops what a composition built, output by output as the compositor drops one it composes again
-     * (`CjsAvatarCompositor.releaseOutput`): its jobs (a job still queued is disabled, so it runs no step), its layers'
-     * effects, their bakes and the bakes' targets; then its layers, the full-colour copies' among them. The composed
-     * outputs and their targets stay.
+     * (`CjsAvatarCompositor.releaseOutput`): a job that has not run yet (disabled, so it runs no step), its layers'
+     * effects, their bakes and the bakes' targets; then its layers, the full-colour copies' among them, and what it was
+     * composed with (`SetComposition`). The composed outputs' targets stay.
      * @returns {void}
      */
     ReleaseComposition()
     {
         this._ResourcesChanged();
-        for (const { name } of this.jobs) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
-        this.jobs.length = 0;
+        for (const name of this._composedOutputs.keys()) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
+        this._composedOutputs = new Map();
+        this._compositionGeneric = null;
+        this._runningJobs.length = 0;
         this.layers.Remove(-1);
         this.readers.length = 0;
         this.marked.clear();
@@ -1401,9 +1486,10 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * Whether every composed output is drawn: no output is marked to compose, and no output's render job waits in the
-     * device's one-off render jobs, which keep a job until it has run (`Tr2RenderJobs.cpp:47-69`). `IsGood` answers only
-     * that the targets exist; a doll shown before this answers true would draw a target its job has not drawn yet.
+     * Whether every composed output is drawn: no output is marked to compose, and no job the doll handed to the
+     * device's one-off render jobs is still to run (`isRunning`); the device keeps a job until it has run
+     * (`Tr2RenderJobs.cpp:47-69`). `IsGood` answers only that the targets exist; a doll shown before this answers true
+     * would draw a target its job has not drawn yet.
      *
      * A doll that makes sRGB copies also waits for each output's copy to settle at the output's current revision
      * (`CjsAvatarDollPublisher.IsComposed`). So an update never goes in drawing the previous revision's copy
@@ -1413,9 +1499,9 @@ export class CjsAvatarDoll extends IRoot
     IsComposed()
     {
         if (this.marked.size > 0) return false;
-        const once = trinity.device.GetRenderJobs().once;
-        const jobs = this.jobs;
-        for (let i = 0; i < jobs.length; i++) if (once.includes(jobs[i])) return false;
+        const running = this._runningJobs;
+        for (let i = 0; i < running.length; i++) if (CjsAvatarDoll.isRunning(running[i])) return false;
+        running.length = 0;
         return this._publisher.IsComposed();
     }
 
@@ -1622,7 +1708,7 @@ export class CjsAvatarDoll extends IRoot
     {
         if (!expansion.generic.textureEncodings.some(entry => texture.format === PixelFormat[entry.value])) return;
         const path = texture.GetPath();
-        const copy = this.GetJob(path) !== null ? this.GetTarget(path) : CjsAvatarCompositor.expand(this, expansion.generic, texture);
+        const copy = this.GetComposedOutput(path) !== null ? this.GetTarget(path) : CjsAvatarCompositor.expand(this, expansion.generic, texture);
         for (const parameter of expansion.parameters) this.BindParameter(parameter, copy);
         if (this._publisher.GetPublishedTarget(path) !== null) this._publisher.BindPublished(path);
     }

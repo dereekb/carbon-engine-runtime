@@ -64,15 +64,16 @@ export class CjsAvatarCompositor
      * Composes a doll's outputs from the layers handed, each output something samples (`sampled`, and each output a
      * sampled one's base reads): builds its target where the doll holds none; then, for each such output whose layers
      * are not the ones it last composed (by value, `sameLayers`), or whose base output composes again, drops that
-     * output's earlier work (`releaseOutput`), builds an effect for each of its layers, a bake for each projected layer,
-     * and its render job, and marks it to compose. An output whose layers differ only in their colour values and weight
-     * (`sameDrawing`) keeps its job, effects and bakes: each layer is the new one, its values written into its effect
-     * (`setValues`), and the output is marked to compose. Every other sampled output keeps its job, effects and bakes,
-     * and is not marked: a colour edit composes only the outputs its layers draw into. An output nothing samples is not
+     * output's earlier work (`releaseOutput`), builds an effect for each of its layers and a bake for each projected
+     * layer, and marks it to compose. An output whose layers differ only in their colour values and weight
+     * (`sameDrawing`) keeps its effects and bakes: each layer is the new one, its values written into its effect
+     * (`setValues`), and the output is marked to compose. Every other sampled output keeps its effects and bakes, and is
+     * not marked: a colour edit composes only the outputs its layers draw into. An output nothing samples is not
      * composed, and one the doll composed before is released (`CjsAvatarDoll.ReleaseOutput`). The full-colour copies
-     * (`expand`) are kept as they are. A layer draws into the output `CjsAvatarSources.getOutputName` places it in: the
-     * one it names (`output`), else the first whose target, region and channel it names; an output's first layer is its
-     * base.
+     * (`expand`) are kept as they are. The doll is handed the generic and the composed outputs' rows
+     * (`SetComposition`), from which `schedule` builds each marked output's job. A layer draws into the output
+     * `CjsAvatarSources.getOutputName` places it in: the one it names (`output`), else the first whose target, region
+     * and channel it names; an output's first layer is its base.
      *
      * Ours: a target rebinds only when its layers changed, and a private target is made only for the regions a part's
      * areas bind.
@@ -113,7 +114,7 @@ export class CjsAvatarCompositor
         const previous = new Map(outputs.map(({ output }) => [ output.name, [] ])), copies = [];
         for (const entry of doll.layers) (previous.has(entry.output) ? previous.get(entry.output) : copies).push(entry);
 
-        const entries = [], changed = new Set(), valued = new Set();
+        const entries = [], changed = new Set(), valued = new Set(), rows = new Map();
         doll.readers.length = 0;
         for (const { output, layers: drawn } of outputs)
         {
@@ -124,8 +125,8 @@ export class CjsAvatarCompositor
             }
 
             const old = previous.get(output.name);
-            const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && doll.GetJob(output.base) !== null ? output.base : "";
-            const kept = doll.GetJob(output.name) !== null && !changed.has(reads);
+            const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && rows.has(output.base) ? output.base : "";
+            const kept = doll.GetComposedOutput(output.name) !== null && !changed.has(reads);
             if (kept && CjsAvatarCompositor.sameLayers(old, drawn))
             {
                 for (const entry of old) entries.push(entry);
@@ -145,12 +146,16 @@ export class CjsAvatarCompositor
             {
                 CjsAvatarCompositor.releaseOutput(doll, output.name, old);
                 const built = drawn.map(layer => CjsAvatarCompositor.getLayer(doll, output.name, layer, operations.get(layer.operation), bakeMeshes));
-                doll.SetJob(CjsAvatarCompositor.getJob(doll, generic, output, built, reads === "" ? [] : [ doll.GetJob(reads) ]));
                 for (const entry of built) entries.push(entry);
                 changed.add(output.name);
             }
             if (reads !== "") doll.readers.push({ name: output.name, reads });
+            rows.set(output.name, output);
         }
+
+        // The full-colour copies' rows stay, after the outputs'.
+        for (const [ name, row ] of doll.GetComposedOutputs()) if (!previous.has(name)) rows.set(name, row);
+        doll.SetComposition(generic, rows);
 
         // The doll's layers in the new order: the outputs' layers, then the copies'.
         doll.layers.Remove(-1);
@@ -161,8 +166,9 @@ export class CjsAvatarCompositor
     }
 
     /**
-     * Drops what one output's earlier composition built: its job, disabled so a queued one runs no step; each layer's
-     * effect; and each bake, which ends the effect it built (`CjsAvatarTattooBake.OnDestruct`), and the bake's target.
+     * Drops what one output's earlier composition built: its job if it has not run yet, disabled so it runs no step;
+     * each layer's effect; and each bake, which ends the effect it built (`CjsAvatarTattooBake.OnDestruct`), and the
+     * bake's target.
      * The output's own target stays.
      * @param {CjsAvatarDoll} doll The doll.
      * @param {string} name The output's name.
@@ -171,7 +177,7 @@ export class CjsAvatarCompositor
      */
     static releaseOutput(doll, name, entries)
     {
-        const job = doll.GetJob(name);
+        const job = doll.GetRunningJob(name);
         if (job !== null) job.enabled = false;
         for (const entry of entries)
         {
@@ -286,28 +292,39 @@ export class CjsAvatarCompositor
         layer.output = path;
         const entry = CjsAvatarCompositor.getLayer(doll, path, layer, generic.operations.find(row => row.name === output.baseOperation), []);
         doll.layers.Append(entry);
-        doll.SetJob(CjsAvatarCompositor.getJob(doll, generic, output, [ entry ], []));
+        doll.AddComposedOutput(generic, output);
         doll.MarkOutput(path);
         return doll.GetTarget(path);
     }
 
     /**
-     * Hands the jobs of the outputs a doll has marked to compose to the device's one-off render jobs, in output order,
-     * so an output runs after the outputs it reads. A job still queued keeps its mark until it has run.
+     * Builds the job of each output a doll has marked to compose (`getJob`), from the output's row, the generic the
+     * doll was composed with and the output's layers, and hands it to the device's one-off render jobs, which keep it
+     * until it has run, in output order, so an output runs after the outputs it reads and waits for their jobs. An
+     * output whose job has not run yet keeps its mark. The doll notes each job until it has run (`AddRunningJob`).
      * @param {CjsAvatarDoll} doll The doll.
      * @returns {void}
      */
     static schedule(doll)
     {
         if (doll.marked.size === 0) return;
-        const once = trinity.device.GetRenderJobs().once;
-        const jobs = doll.jobs;
-        for (let i = 0; i < jobs.length; i++)
+        const once = trinity.device.GetRenderJobs().once, generic = doll.GetCompositionGeneric();
+        for (const output of doll.GetComposedOutputs().values())
         {
-            const job = jobs[i];
-            if (!doll.marked.has(job.name) || once.includes(job)) continue;
-            doll.marked.delete(job.name);
+            const name = output.name;
+            if (!doll.marked.has(name) || doll.GetRunningJob(name) !== null) continue;
+            doll.marked.delete(name);
+
+            const waits = [];
+            for (const reader of doll.readers)
+            {
+                if (reader.name !== name) continue;
+                const base = doll.GetRunningJob(reader.reads);
+                if (base !== null) waits.push(base);
+            }
+            const job = CjsAvatarCompositor.getJob(doll, generic, output, doll.layers.filter(entry => entry.output === name), waits);
             once.push(job);
+            doll.AddRunningJob(job);
         }
     }
 
@@ -499,6 +516,8 @@ export class CjsAvatarCompositor
         CjsAvatarCompositor.pushTarget(job, texture, output.clearColor);
         for (const layer of layers)
         {
+            // A layer's steps are its current job's.
+            layer.steps.length = 0;
             const viewport = new TriStepSetViewport();
             viewport.__init__(layer.viewport);
             const states = new TriStepSetStdRndStates();

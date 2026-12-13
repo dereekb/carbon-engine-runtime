@@ -1,6 +1,5 @@
 import { meta, type, SettingApplies, SettingBackend, SettingCategory } from "#schema";
 import { BeClasses } from "../../global/blueexposure/registry.js";
-import { trinity } from "../../trinity/CjsTrinity.js";
 import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
 import { Tr2HostBitmap } from "../../trinity/core/Tr2HostBitmap.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
@@ -137,10 +136,8 @@ export class CjsAvatarDollPublisher
     IsComposed()
     {
         if (!this._publishSrgb) return true;
-        const jobs = this._owner.jobs;
-        for (let i = 0; i < jobs.length; i++)
+        for (const name of this._owner.GetComposedOutputs().keys())
         {
-            const name = jobs[i].name;
             if (this._publishedRevisions.get(name) !== this._revisions.get(name)) return false;
         }
         return true;
@@ -284,14 +281,11 @@ export class CjsAvatarDollPublisher
             CcpLog.CCP_LOGERR("Avatar doll: the sRGB copy of the %s output failed: %s", name, publishing.error === null ? "the readback failed" : String(publishing.error));
         }
 
-        const jobs = this._owner.jobs, marked = this._owner.marked;
-        if (jobs.length === 0) return;
-        const once = trinity.device.GetRenderJobs().once;
-        for (let i = 0; i < jobs.length; i++)
+        const owner = this._owner, marked = owner.marked;
+        for (const name of owner.GetComposedOutputs().keys())
         {
-            const job = jobs[i], name = job.name;
             const revision = this._revisions.get(name);
-            if (this._publishedRevisions.get(name) === revision || this._publishing.has(name) || marked.has(name) || once.includes(job)) continue;
+            if (this._publishedRevisions.get(name) === revision || this._publishing.has(name) || marked.has(name) || owner.GetRunningJob(name) !== null) continue;
             this._StartPublish(name, revision);
         }
     }

@@ -12,13 +12,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
+import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { IsOutputComposed } from "../../support/avatarJobs.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -265,7 +266,7 @@ test("each sex's default character binds every composed output where today's bin
             assert.ok(generic.materialMaps.includes(parameter));
             const source = blue.resMan.GetResource(name);
             assert.ok(source.IsGood() && compact.has(source.format), name + " is compact");
-            assert.equal(doll.GetJob(name).status, TriRenderJob.Status.RJ_DONE, name + " is copied");
+            assert.ok(IsOutputComposed(doll, name), name + " is copied");
         }
 
         // The lashes: the eyelash detail colourised through its zone map in the eyelash colours, composed.
@@ -302,9 +303,8 @@ test("each sex's default character binds every composed output where today's bin
         // Both composed: every layer's inputs good, so no layer is left out.
         for (const name of [ "lashesDiffuse", "browDiffuse" ])
         {
-            const job = doll.GetJob(name);
-            assert.equal(job.status, TriRenderJob.Status.RJ_DONE, name + " composed");
-            assert.ok(job.steps.every(step => step.enabled), name + ": no layer left out");
+            assert.ok(IsOutputComposed(doll, name), name + " composed");
+            assert.ok(doll.layers.filter(entry => entry.output === name).every(entry => entry.steps.every(step => step.enabled)), name + ": no layer left out");
         }
 
         // The EYES outputs are the eye meshes' own diffuse size (`CjsPaperDollEyesComposer.js:88-89`).
@@ -394,6 +394,6 @@ test("a morph bake marks the tattoo output whose bake draws the re-baked head", 
     doll.SetMorphCorrection(false);
     assert.ok(doll.marked.has(tattoo.output), "the correction switch marks " + tattoo.output);
     await ComposeUntilDone(doll, context, jobs);
-    assert.equal(doll.GetJob(tattoo.output).status, TriRenderJob.Status.RJ_DONE);
+    assert.ok(IsOutputComposed(doll, tattoo.output));
     t.diagnostic("tattoo " + option + " into " + tattoo.output);
 });
