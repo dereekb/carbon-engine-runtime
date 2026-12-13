@@ -126,6 +126,10 @@ const ACCEPTED = new Map([
         "Ported as the named overloads SetSrv__BufferAL and SetSrv__TextureAL; @adapted at each in CjsWebgpuResourceBindings.js." ],
     [ "CjsWebgpuResourceBindings.SetUav",
         "Ported as the named overloads SetUav__BufferAL and SetUav__TextureAL; @adapted at each in CjsWebgpuResourceBindings.js." ],
+    [ "Tr2ResourceBindingsWebgl2.UnbindShaderResources",
+        "D3D11 null-binds SRVs left bound from earlier draws (Tr2ResourceBindingsDx11.cpp:150-168); the WebGL2 context binds every unit the program samples at each draw, and WebGL2's feedback-loop check covers only those units, so no stale binding reaches a draw." ],
+    [ "Tr2ResourceBindingsWebgl2.ClearBoundSamplers",
+        "Resets D3D11's bound-sampler cache (Tr2ResourceBindingsDx11.cpp:144-147); the WebGL2 context binds every unit's sampler at each draw and keeps no cache to reset." ],
     [ "Tr2ResourceBindingsWebgl2.UnbindUnorderedAccessViews",
         "Dx11 unbinds its UAVs from UnbindShaderResources and Commit (Tr2ResourceBindingsDx11.cpp:64, 164, 390); WebGL2 has no unordered access views to unbind." ],
 ]);
