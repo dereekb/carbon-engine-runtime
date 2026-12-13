@@ -43,9 +43,13 @@ import { BlueList } from "#blue";
 })
 export class EveMissile extends EveSpaceObject2
 {
+  /** m_warheads (PEveMissileWarheadVector) [READ, PERSIST] */
   @type.list("EveMissileWarhead") warheads = new BlueList();
+  /** m_updateWarheads (bool) [READWRITE] */
   @type.boolean updateWarheads = true;
+  /** m_target (ITriTargetablePtr) [READWRITE] */
   @type.object.ref("ITriTargetable") target = null;
+  /** m_targetRadius (float) [READWRITE] */
   @type.float32 targetRadius = 0;
   @type.scriptCallback explosionCallback = null;
 

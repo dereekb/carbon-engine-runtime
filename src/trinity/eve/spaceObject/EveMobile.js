@@ -40,6 +40,7 @@ import { EveSpaceObject2 } from "./EveSpaceObject2.js";
 export class EveMobile extends EveSpaceObject2
 {
 
+  /** m_turretSets (PEveTurretSetVector) [READ, PERSIST, NOTIFY] */
   @type.list("EveTurretSet")
   turretSets = new BlueList();
 

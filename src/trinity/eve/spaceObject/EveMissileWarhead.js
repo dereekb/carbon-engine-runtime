@@ -56,32 +56,48 @@ import { State, StateChangeEvent } from "../../generated/eve/spaceObject/enums.j
 })
 export class EveMissileWarhead extends EveTransform
 {
+  /** m_pathOffsetNoiseScale (float) [READWRITE, PERSIST] */
   @type.float32 pathOffsetNoiseScale = 0;
 
+  /** m_pathOffsetNoiseSpeed (float) [READWRITE, PERSIST] */
   @type.float32 pathOffsetNoiseSpeed = 1;
+  /** m_startDataValid (bool) [READWRITE] */
   @type.boolean startDataValid = false;
+  /** m_pathOffset (Vector3) [READWRITE] */
   @type.vec3 pathOffset = vec3.create();
 
+  /** m_maxExplosionDistance (float) [READWRITE, PERSIST] */
   @type.float32 maxExplosionDistance = 40;
 
+  /** m_impactDuration (float) [READWRITE, PERSIST] */
   @type.float32 impactDuration = 0.6;
+  /** m_explosionPosition (Vector3) [READ] */
   @type.vec3 explosionPosition = vec3.create();
 
+  /** m_impactSize (float) [READWRITE, PERSIST] */
   @type.float32 impactSize = 0;
 
+  /** m_spriteSet (EveSpriteSetPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveSpriteSet") spriteSet = null;
   @type.int32 targetLocatorID = -1;
 
+  /** m_durationEjectPhase (float) [READWRITE, PERSIST] */
   @type.float32 durationEjectPhase = 0;
+  /** m_doSpread (bool) [READWRITE] */
   @type.boolean doSpread = true;
 
+  /** m_acceleration (float) [READWRITE, PERSIST] */
   @type.float32 acceleration = 1;
+  /** m_id (int) [READWRITE] */
   @type.int32 id = -1;
 
+  /** m_startEjectVelocity (float) [READWRITE, PERSIST] */
   @type.float32 startEjectVelocity = 0;
 
+  /** m_warheadLength (float) [READWRITE, PERSIST] */
   @type.float32 warheadLength = 1;
 
+  /** m_warheadRadius (float) [READWRITE, PERSIST] */
   @type.float32 warheadRadius = 1;
 
   /** @carbon */
