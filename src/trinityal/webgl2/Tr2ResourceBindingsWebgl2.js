@@ -88,7 +88,7 @@ export function placeWebgl2AddressModes(program, readSampler)
   {
     const binding = bindings[i];
     if (binding.symbol !== CARBON_BACKEND_ADDRESS_MODES_SYMBOL) continue;
-    const modes = new Float32Array(binding.sizeInVec4 * 4);
+    const modes = new Float32Array(binding.sizeInVec4 * 4); // alloc: once per bindings, at the first Commit
     for (let j = 0; j < textures.length; ++j)
     {
       const texture = textures[j];

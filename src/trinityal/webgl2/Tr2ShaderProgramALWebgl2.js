@@ -472,7 +472,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
           if (binding.symbol === CARBON_BACKEND_ADDRESS_MODES_SYMBOL)
           {
             record.symbol = binding.symbol;
-            record.addressModes = { empty: new Float32Array(binding.sizeInVec4 * 4), current: null };
+            record.addressModes = { empty: new Float32Array(binding.sizeInVec4 * 4), current: null }; // alloc: once per program binding
           }
 
           if (binding.style === "std140")

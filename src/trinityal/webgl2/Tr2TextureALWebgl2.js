@@ -100,7 +100,7 @@ const CANONICAL_BC = new Map([
 /** Swaps the R and B bytes of every four-byte pixel, into a new array. */
 export function SwapRedBlue(source)
 {
-  const out = new Uint8Array(source.length);
+  const out = new Uint8Array(source.length); // alloc: the swapped copy uploaded in the source's place
   for (let i = 0; i + 3 < source.length; i += 4)
   {
     out[i] = source[i + 2];
@@ -114,7 +114,7 @@ export function SwapRedBlue(source)
 /** A byte view over any `ArrayBufferView`. */
 function BytesOf(view)
 {
-  return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  return new Uint8Array(view.buffer, view.byteOffset, view.byteLength); // alloc: byte view of the source
 }
 
 /** The typed array a GL upload of `type` expects, over the same bytes. */
@@ -123,18 +123,18 @@ function PixelsFor(gl, type, bytes)
   const aligned = bytes.byteOffset % 4 === 0 ? bytes : bytes.slice();
   switch (type)
   {
-    case gl.FLOAT: return new Float32Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 2);
+    case gl.FLOAT: return new Float32Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 2); // alloc: view of the aligned upload bytes
     case gl.UNSIGNED_INT:
     case gl.UNSIGNED_INT_24_8:
     case gl.UNSIGNED_INT_2_10_10_10_REV:
     case gl.UNSIGNED_INT_10F_11F_11F_REV:
-    case gl.UNSIGNED_INT_5_9_9_9_REV: return new Uint32Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 2);
-    case gl.INT: return new Int32Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 2);
+    case gl.UNSIGNED_INT_5_9_9_9_REV: return new Uint32Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 2); // alloc: view of the aligned upload bytes
+    case gl.INT: return new Int32Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 2); // alloc: view of the aligned upload bytes
     case gl.HALF_FLOAT:
     case gl.UNSIGNED_SHORT:
-    case gl.UNSIGNED_SHORT_5_6_5: return new Uint16Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 1);
-    case gl.SHORT: return new Int16Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 1);
-    case gl.BYTE: return new Int8Array(aligned.buffer, aligned.byteOffset, aligned.byteLength);
+    case gl.UNSIGNED_SHORT_5_6_5: return new Uint16Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 1); // alloc: view of the aligned upload bytes
+    case gl.SHORT: return new Int16Array(aligned.buffer, aligned.byteOffset, aligned.byteLength >>> 1); // alloc: view of the aligned upload bytes
+    case gl.BYTE: return new Int8Array(aligned.buffer, aligned.byteOffset, aligned.byteLength); // alloc: view of the aligned upload bytes
     default: return bytes;
   }
 }
@@ -536,7 +536,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
       }
       else
       {
-        const packed = new Uint8Array(packedSlicePitch * depth);
+        const packed = new Uint8Array(packedSlicePitch * depth); // alloc: the repacked upload rows
         for (let layer = 0; layer < depth; ++layer)
         {
           for (let row = 0; row < rows; ++row)
@@ -888,7 +888,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     const height = box ? box.bottom - box.top : this._desc.GetMipHeight(mip);
     const pitch = width * GetBytesPerPixel(this._desc.GetFormat());
 
-    const bytes = new Uint8Array(pitch * height);
+    const bytes = new Uint8Array(pitch * height); // alloc: the read-back copy; WebGL2 cannot map a texture
 
     this._BindForRead(gl, mip, region.startFace);
     gl.readPixels(x, y, width, height, this._layout.format, this._layout.type, PixelsFor(gl, this._layout.type, bytes));
@@ -950,7 +950,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     const rows = region.HasBox() ? box.bottom - box.top : this._desc.GetMipNumRows(mip);
     const depth = Math.max(1, box.back - box.front);
 
-    this._writeStaging = new Uint8Array(pitch * rows * depth);
+    this._writeStaging = new Uint8Array(pitch * rows * depth); // alloc: the write staging; WebGL2 cannot map a texture
     this._writeRegion = { mip, face: region.startFace, box: region.HasBox() ? box : null, pitch, slicePitch: pitch * rows };
 
     return { result: ALResult.S_OK, data: this._writeStaging, pitch };

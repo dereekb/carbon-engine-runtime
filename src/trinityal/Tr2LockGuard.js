@@ -110,7 +110,7 @@ export class Tr2LockGuard
    */
   Lock(size, originalMemory)
   {
-    this._memory = new Uint8Array(size).fill(0xde);
+    this._memory = new Uint8Array(size).fill(0xde); // alloc: Carbon's Lock allocates the block (Tr2LockGuard.cpp:18-50)
     this._originalMemory = originalMemory;
     this._size = size;
   }

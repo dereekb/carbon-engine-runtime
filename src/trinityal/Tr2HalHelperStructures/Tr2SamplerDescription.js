@@ -135,7 +135,7 @@ export class Tr2SamplerDescription
    *
    * @carbon
    */
-  borderColor = new Float32Array(4);
+  borderColor = new Float32Array(4); // alloc: Carbon's float m_borderColor[4]
 
   /**
    * m_minLOD

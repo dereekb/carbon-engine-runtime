@@ -47,7 +47,7 @@ export class CjsWebgl2VideoColorSampler
   _destroyed = false;
 
   /** The plane bytes, reused while the frame size holds. */
-  _bytes = new Uint8Array(0);
+  _bytes = new Uint8Array(0); // alloc: empty until the first frame
 
   /** The approximation's GL objects: mip texture, two framebuffers, pack buffer; null until used. */
   _mip = null;
@@ -326,7 +326,7 @@ export class CjsWebgl2VideoColorSampler
   OnDestruct()
   {
     this._destroyed = true;
-    this._bytes = new Uint8Array(0);
+    this._bytes = new Uint8Array(0); // alloc: lets the plane bytes go
     this._ReleaseMip();
     return true;
   }
