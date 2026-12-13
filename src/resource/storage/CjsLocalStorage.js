@@ -169,7 +169,7 @@ function encodeRecord(record)
 
     if (value instanceof ArrayBuffer || value instanceof Uint8Array)
     {
-        const bytes = value instanceof ArrayBuffer ? new Uint8Array(value) : value;
+        const bytes = value instanceof ArrayBuffer ? new Uint8Array(value) : value; // alloc: view of the stored buffer
 
         // Bounded chunks keep String.fromCharCode under the engine's argument limit.
         let text = "";

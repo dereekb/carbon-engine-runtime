@@ -126,7 +126,7 @@ export class CjsBitReader extends CjsReader
      * Source payload; set by the constructor.
      * @type {Uint8Array}
      */
-    bytes = new Uint8Array(0);
+    bytes = new Uint8Array(0); // alloc: empty until the reader is given bytes
 
     /**
      * Current absolute bit position, counted from the start of `bytes`.

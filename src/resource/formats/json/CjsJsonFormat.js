@@ -95,11 +95,11 @@ function NormalizeText(input, options)
 
     if (input instanceof ArrayBuffer)
     {
-        bytes = new Uint8Array(input);
+        bytes = new Uint8Array(input); // alloc: view of the input bytes
     }
     else if (ArrayBuffer.isView(input))
     {
-        bytes = new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+        bytes = new Uint8Array(input.buffer, input.byteOffset, input.byteLength); // alloc: view of the input bytes
     }
     else
     {

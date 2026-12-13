@@ -47,7 +47,7 @@ export class CjsByteReader extends CjsReader
      * Source payload; set by the constructor.
      * @type {Uint8Array}
      */
-    bytes = new Uint8Array(0);
+    bytes = new Uint8Array(0); // alloc: empty until the reader is given bytes
 
     /**
      * Little-endian view over `bytes`; set by the constructor.
@@ -294,7 +294,7 @@ export class CjsByteReader extends CjsReader
         {
             return {
                 offset,
-                bytes: new Uint8Array(0)
+                bytes: new Uint8Array(0) // alloc: an absent blob reads as no bytes
             };
         }
         this._requireStringTable(offset, size);

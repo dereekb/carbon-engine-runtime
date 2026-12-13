@@ -317,8 +317,8 @@ export async function decodePngToRgba(bytes, metadata, nativePrecision = false)
     const inflated = await decompressBytes(compressed, "deflate");
     const channels = pngChannels(metadata.colorType);
     const rgba = nativePrecision && metadata.bitDepth === 16
-        ? new Uint16Array(metadata.width * metadata.height * 4)
-        : new Uint8Array(metadata.width * metadata.height * 4);
+        ? new Uint16Array(metadata.width * metadata.height * 4) // alloc: the decoded pixels
+        : new Uint8Array(metadata.width * metadata.height * 4); // alloc: the decoded pixels
     if (metadata.interlaceMethod === 0)
     {
         const bytesPerSample = metadata.bitDepth >= 8 ? Math.ceil(metadata.bitDepth / 8) : 1;
@@ -488,7 +488,7 @@ function readPngChunkSummary(bytes)
 function concatBytes(chunks)
 {
     const length = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
-    const output = new Uint8Array(length);
+    const output = new Uint8Array(length); // alloc: the joined chunks
     let offset = 0;
     for (const chunk of chunks)
     {
@@ -500,7 +500,7 @@ function concatBytes(chunks)
 
 function unfilterPngRows(inflated, height, rowBytes, bytesPerPixel)
 {
-    const rows = new Uint8Array(height * rowBytes);
+    const rows = new Uint8Array(height * rowBytes); // alloc: the unfiltered rows
     let inputOffset = 0;
     for (let y = 0; y < height; y++)
     {
@@ -530,7 +530,7 @@ function decodePngRow(rows, rowOffset, output, outputOffset, metadata, rowWidth,
     const channels = pngChannels(metadata.colorType);
     const bitDepth = metadata.bitDepth;
     const maximum = output.BYTES_PER_ELEMENT === 2 ? 65535 : 255;
-    const samples = new Uint16Array(channels);
+    const samples = new Uint16Array(channels); // alloc: one row's samples; decoding is not per frame
     for (let x = 0; x < rowWidth; x++)
     {
         for (let channel = 0; channel < channels; channel++)

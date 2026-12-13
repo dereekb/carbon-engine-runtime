@@ -199,8 +199,8 @@ function FsdError(code, message, options)
 function NormalizeBytes(input, options)
 {
     if (input instanceof Uint8Array) return input;
-    if (input instanceof ArrayBuffer) return new Uint8Array(input);
-    if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    if (input instanceof ArrayBuffer) return new Uint8Array(input); // alloc: view of the input bytes
+    if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength); // alloc: view of the input bytes
 
     const error = FsdError("CJS_FSD_INPUT_INVALID", "Legacy 32-bit FSD input must be an ArrayBuffer or ArrayBufferView.", options);
     Object.setPrototypeOf(error, TypeError.prototype);

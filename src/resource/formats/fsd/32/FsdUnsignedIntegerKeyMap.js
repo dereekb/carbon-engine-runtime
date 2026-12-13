@@ -43,8 +43,8 @@ export class FsdUnsignedIntegerKeyMap
         }
 
         const data = bytes instanceof ArrayBuffer
-            ? new Uint8Array(bytes)
-            : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            ? new Uint8Array(bytes) // alloc: view of the input bytes
+            : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength); // alloc: view of the input bytes
         const size = Math.floor(data.byteLength / KEY_OFFSET_SIZE);
         const start = data.byteLength % KEY_OFFSET_SIZE;
         const view = BinaryLoaderHelper.getDataView(data);

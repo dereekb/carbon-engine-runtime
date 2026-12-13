@@ -58,7 +58,7 @@ export class Type
     arrayDimensions = 0;
 
     /** Carbon's `int arraySizes[8]` (Type.h:41). Carbon leaves it unset. */
-    arraySizes = new Int32Array(8);
+    arraySizes = new Int32Array(8); // alloc: Carbon's int arraySizes[8]
 
     /** Carbon leaves it unset. */
     modifier = 0;

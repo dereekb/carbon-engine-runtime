@@ -244,7 +244,7 @@ export function readGr2Raw(buf, options = {})
         total += secs[i].expandedSize;
     }
 
-    const mem = new Uint8Array(total);
+    const mem = new Uint8Array(total); // alloc: the file's decompressed sections
     for (let i = 0; i < secCount; i++)
     {
         mem.set(datas[i], sectionBase[i]);
@@ -619,7 +619,7 @@ export function readGr2Raw(buf, options = {})
             count,
             stride,
             type: members.map(m => ({ name: m.name, type: m.type, arrayWidth: m.arrayWidth })),
-            bytes: count > 0 && p >= 0 ? mem.slice(p, p + count * stride) : new Uint8Array(0)
+            bytes: count > 0 && p >= 0 ? mem.slice(p, p + count * stride) : new Uint8Array(0) // alloc: an absent stream reads as no bytes
         };
     }
 
