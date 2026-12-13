@@ -212,6 +212,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /** @carbon */
   _psData = RawData.create("EveSpaceObjectPSData");
 
+  /** The mapped vertex buffer's DataView and the write offset each line's UpdateBuffer advances. */
   _instanceCursor = { view: null, offset: 0 };
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveChildLineSet.h:19-26).

@@ -292,19 +292,20 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     return this._boosterBoundingSphereCenter;
   }
 
-  // The packed Tr2ChildBoosterInstanceData rows (CPU half of cpp:107-117).
+  /** m_ringBufferData (h:227): the packed Tr2ChildBoosterInstanceData rows (cpp:107-117). @carbon */
   _instanceData = new Float32Array(0);
 
+  /** A Uint32Array view over _instanceData's buffer, for the packed integer fields. */
   _instanceDataU32 = new Uint32Array(0);
 
+  /** The number of rows in _instanceData. */
   _instanceCount = 0;
 
-  // The AL ring buffer (Carbon's Tr2RingBuffer singleton) and this set's
-  // per-consumer cursor (Carbon m_ringBufferOffsets, a Tr2RingBufferOffsets
-  // value member, EveChildBoosterSet.h:229). Until the AL lane ships the
-  // real classes the engine installs both; a null pair keeps the frame
-  // offset INVALID and the set undrawn, exactly as Carbon's invalid ring
-  // offset does.
+  /**
+   * Carbon's Tr2RingBuffer::GetInstance<Tr2ChildBoosterInstanceData>() (cpp:119), installed by the engine with
+   * _ringBufferOffsets (h:226). While the pair is null the frame offset stays INVALID and the set is not drawn, as
+   * with Carbon's invalid ring offset.
+   */
   _ringBuffer = null;
 
   /** @carbon */

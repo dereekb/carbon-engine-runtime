@@ -91,6 +91,7 @@ export class EveCloudEditableVolume extends IInitialize
   /** @carbon */
   _thread = null;
 
+  /** The timeout that runs the next rasterization step of _thread, or null. */
   _timer = null;
 
   /** @carbon */

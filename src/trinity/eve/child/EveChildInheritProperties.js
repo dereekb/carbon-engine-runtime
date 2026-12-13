@@ -598,6 +598,7 @@ export class EveChildInheritProperties extends IRoot
   @type.color
   PrimaryDockedFx = vec4.create();
 
+  /** The colour members in COLOR_PROPERTIES order, as GetProperties returns them. */
   _properties = COLOR_PROPERTIES.map(name => this[name]);
 
   /**

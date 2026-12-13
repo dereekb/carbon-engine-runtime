@@ -156,11 +156,13 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   _shipInstanceBuffer = new Tr2BufferAL();
 
+  /** m_boosterInstanceBuffer (Tr2BufferAL, h:137) @carbon */
   _boosterInstanceBuffer = new Tr2BufferAL();
 
   /** @carbon */
   _shipStride = 96;
 
+  /** m_boosterStride (unsigned const, h:139) @carbon */
   _boosterStride = 48;
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveChildBehaviorSystem.h:24-33).

@@ -149,6 +149,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    */
   _perInstanceBuffer = new Tr2BufferAL();
 
+  /** m_clipShereMul (float, h:99; Carbon's spelling): +1 while StartEffect grows the clip sphere, -1 while StopEffect shrinks it. @carbon */
   _clipSphereMultiplier = 0;
 
   /**

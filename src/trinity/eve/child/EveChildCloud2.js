@@ -457,6 +457,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   _indexBuffer = new Tr2BufferAL();
   /** @carbon */
   _declaration = Tr2EffectStateManager.Unknown;
+  /** Reused for Carbon's local perObjectData in the lightmap pass (EveChildCloud2.cpp:331). */
   _lightmapPerObjectData = new EveChildCloud2PerObjectData();
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveChildCloud2.h:29-39).
@@ -1547,8 +1548,10 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     4,0,3,3,7,4, 4,5,1,1,0,4, 3,2,6,6,7,3]);
   static _gray = new Uint8Array([127,127,127,127]);
 
+  /** EntityComponents::ReflectionMode (EveEntity.h:9-15). */
   static ReflectionMode = ReflectionMode;
 
+  /** Tr2VolumerticQuality (ITr2VolumetricRenderable.h:11; Carbon's spelling). */
   static Tr2VolumerticQuality = Tr2VolumerticQuality;
 
 

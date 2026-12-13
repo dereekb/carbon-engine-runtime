@@ -102,6 +102,7 @@ export class EveChildCloud extends ITr2Renderable
   @type.float32
   sortingModifier = 1;
 
+  /** m_currentIB [READ]: the index buffer, so the LOD, in use. */
   @type.uint64
   currentLod = 0;
 
