@@ -763,13 +763,15 @@ export class Tr2GrannyAnimation extends IInitialize
 
   RebuildCachedData(resource)
   {
-    // Notify-target path (Tr2GrannyAnimation.cpp:513-520): only the borrowed
-    // geometry rebuilds, and not when the model is already built from it.
+    // Notify-target path (Tr2GrannyAnimation.cpp:513-545): the borrowed geometry rebuilds nothing once the rig is
+    // built, and a resource that is neither member (a secondary) is not the rig's.
     if (resource !== undefined)
     {
+      if (resource === this._geometryRes && this._initialized) return this._initialized;
       if (resource !== this.grannyRes && resource !== this._geometryRes) return this._initialized;
-      if (this._runtimeModel && this._runtimeModel.source === this._GetAnimationSource()) return this._initialized;
     }
+    // The notify targets hear of the resource that changed (cpp:697, :840); called directly, of the one rebuilt from.
+    const changed = resource ?? this.grannyRes ?? this._geometryRes;
     this._runtimeModel = null;
     this._boneBounds.length = 0;
     this._meshBoneIndices.length = 0;
@@ -779,7 +781,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this.boneOffset.ClearRigBindings();
     if (this.IsUsingCMF())
     {
-      return this._RebuildFromCMF();
+      return this._RebuildFromCMF(changed);
     }
 
     const source = this.GetFileInfo();
@@ -807,7 +809,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this.Update(0);
 
     // cpp:838-841.
-    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes ?? this._geometryRes);
+    for (const notify of this._notifyTargets) notify.RebuildCachedData(changed);
     return true;
   }
 
@@ -827,9 +829,10 @@ export class Tr2GrannyAnimation extends IInitialize
    * (skinned-hull-animation.test.js). No natively authored animated .cmf has
    * been checked yet: Serenity ships gr2, including its animated skins.
    *
+   * @param {object} changed The resource the notify targets hear of (cpp:697).
    * @returns {boolean} Whether a skeleton was found.
    */
-  _RebuildFromCMF()
+  _RebuildFromCMF(changed)
   {
     // cpp:586-590: no CMF data, nothing to tell.
     const data = this.GetCMFData();
@@ -849,7 +852,7 @@ export class Tr2GrannyAnimation extends IInitialize
       this._baseLayer.Cleanup();
       for (const layer of this._layers.values()) layer.Cleanup();
       this._initialized = false;
-      for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes ?? this._geometryRes);
+      for (const notify of this._notifyTargets) notify.RebuildCachedData(changed);
       return false;
     }
 
@@ -903,7 +906,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this.Update(0);
 
     // cpp:695-698.
-    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes ?? this._geometryRes);
+    for (const notify of this._notifyTargets) notify.RebuildCachedData(changed);
     return true;
   }
 
