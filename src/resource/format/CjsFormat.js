@@ -99,6 +99,7 @@ export class CjsFormat
   /** Optional plain resource metadata; a concrete format creates its own cache. */
   static resCache = null;
 
+  /** The format's default read options, merged under each call's. */
   options = {};
 
   /** Our per-registration worker policy, separate from decoder options. */

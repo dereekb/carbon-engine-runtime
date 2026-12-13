@@ -79,7 +79,9 @@ export class CjsTableData
     }
 
     static className = "CjsTableData";
+    /** The tables by name, each with its key path, columns and records. */
     tables = new Map();
+    /** The caller's provenance for the table set. */
     metadata = {};
 
     /**

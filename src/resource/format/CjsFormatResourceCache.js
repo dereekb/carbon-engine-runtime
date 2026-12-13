@@ -5,6 +5,7 @@
  */
 export class CjsFormatResourceCache
 {
+  /** The stored metadata by lower-cased resource path. */
   _entries = new Map();
 
   /**

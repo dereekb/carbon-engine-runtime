@@ -265,18 +265,25 @@ export class CjsCarbonEffectWriter
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsCarbonEffectWriter";
 
+    /** The string table the container's names go into, given or made. */
     _table = null;
 
+    /** The permutation axes added, in order. */
     _permutations = [];
 
+    /** The permutation bodies added: an effect description or ready bytes each. */
     _bodies = [];
 
+    /** The compiler version written to the header. */
     _compilerVersion = null;
 
+    /** The source hash written to the header. */
     _sourceHash = "";
 
+    /** Whether the descriptions carry backend blocks. */
     _backend = false;
 
+    /** The container version written. */
     _version = 0;
 
     /**

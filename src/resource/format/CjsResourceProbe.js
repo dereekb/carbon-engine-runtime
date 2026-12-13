@@ -10,32 +10,46 @@ export class CjsResourceProbe
   /** Stable name independent of minification; no registry is required. */
   static className = "CjsResourceProbe";
 
+  /** The format that answered. */
   format = "";
 
+  /** The source name probed. */
   source = "";
 
+  /** Whether the format recognized the input. */
   recognized = false;
 
+  /** The output asked about. */
   output = "";
 
+  /** Whether the format can produce that output. */
   supported = false;
 
+  /** Whether that support is verified, not only claimed. */
   verified = false;
 
+  /** The output the format would choose. */
   preferredOutput = "";
 
+  /** Why the input is not supported, when it is not. */
   reason = "";
 
+  /** What the format read of the input, or null. */
   metadata = null;
 
+  /** The capability entry for the output asked about, or null. */
   capability = null;
 
+  /** The capability entries for every output the format has. */
   outputs = [];
 
+  /** The warnings the probe raised. */
   warnings = [];
 
+  /** The errors the probe raised. */
   errors = [];
 
+  /** The error that stopped the probe, or null. */
   error = null;
 
   /**

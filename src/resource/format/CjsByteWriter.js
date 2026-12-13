@@ -20,10 +20,13 @@ export class CjsByteWriter
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsByteWriter";
 
+    /** The output buffer, grown as writes need. */
     _bytes = null;
 
+    /** A DataView over _bytes, made again when it grows. */
     _view = null;
 
+    /** The bytes written so far. */
     _length = 0;
 
     /**

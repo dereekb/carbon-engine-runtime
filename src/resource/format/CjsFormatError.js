@@ -10,6 +10,7 @@ export class CjsFormatReadError extends Error
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsFormatReadError";
 
+    /** The error's name. */
     name = "CjsFormatReadError";
 
     /** Stable machine-readable error code. */
@@ -59,6 +60,7 @@ export class CjsFormatRangeError extends RangeError
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsFormatRangeError";
 
+    /** The error's name. */
     name = "CjsFormatRangeError";
 
     /** Stable machine-readable error code. */
@@ -91,6 +93,7 @@ export class CjsFormatWriteError extends Error
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsFormatWriteError";
 
+    /** The error's name. */
     name = "CjsFormatWriteError";
 
     /** Stable machine-readable error code. */

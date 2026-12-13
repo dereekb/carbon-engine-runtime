@@ -89,14 +89,19 @@ export class CjsStringTable
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsStringTable";
 
+    /** The entries in the order added; an entry's index is its reference. */
     _blobs = [];
 
+    /** The entries by content hash, for finding a repeat (Carbon's m_table finds one by content). */
     _buckets = new Map();
 
+    /** The table's byte length, every entry's bytes (Carbon's m_size). */
     _byteLength = 0;
 
+    /** Each entry's offset, by reference, once finish has laid the table out; null before. */
     _offsets = null;
 
+    /** Ours: whether an offset has been handed out, after which an addition would move it and is refused. */
     _handedOutOffsets = false;
 
     /**
