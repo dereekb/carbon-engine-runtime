@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BlueScriptCallback } from "@carbonenginejs/runtime/blue";
+import { BlueScriptCallback } from "../../../npm/dist/blue/index.js";
 
 test("an unset script callback is invalid and safe to invoke", () =>
 {
