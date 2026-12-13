@@ -23,6 +23,7 @@ import { type } from "#schema";
 })
 export class Tr2ParticleFluidDragForce extends ITr2ParticleForce
 {
+  /** m_dragConstant (float) [READWRITE, PERSIST] */
   @type.float32
   drag = 1;
 

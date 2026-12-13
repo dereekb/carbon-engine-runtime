@@ -80,6 +80,7 @@ export class Tr2GpuSharedEmitter extends IInitialize
   emissionDensity = 0;
 
 
+  /** m_maxDensity (float) [READWRITE, PERSIST] */
   @type.float32
   maxEmissionDensity = 10000;
 
@@ -99,14 +100,17 @@ export class Tr2GpuSharedEmitter extends IInitialize
   direction = vec3.fromValues(0, 1, 0);
 
 
+  /** m_emitter.angle (float) [READWRITE, PERSIST] */
   @type.float32
   angle = 0;
 
 
+  /** m_emitter.innerAngle (float) [READWRITE, PERSIST] */
   @type.float32
   innerAngle = 0;
 
 
+  /** m_emitter.radius (float) [READWRITE, PERSIST] */
   @type.float32
   radius = 0;
 
@@ -116,85 +120,102 @@ export class Tr2GpuSharedEmitter extends IInitialize
   inheritVelocity = 1;
 
 
+  /** m_emitter.minSpeed (float) [READWRITE, PERSIST] */
   @type.float32
   minSpeed = 0;
 
 
+  /** m_emitter.maxSpeed (float) [READWRITE, PERSIST] */
   @type.float32
   maxSpeed = 0;
 
 
 
+  /** m_params.minLifeTime (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   minLifeTime = 0;
 
 
 
+  /** m_params.maxLifeTime (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   maxLifeTime = 0;
 
 
 
+  /** m_params.sizes (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
   sizes = vec3.create();
 
 
 
+  /** m_params.sizeVariance (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   sizeVariance = 0;
 
 
 
+  /** m_params.colors[0] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
   color0 = color.create();
 
 
 
+  /** m_params.colors[1] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
   color1 = color.create();
 
 
 
+  /** m_params.colors[2] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
   color2 = color.create();
 
 
 
+  /** m_params.colors[3] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
   color3 = color.create();
 
 
 
+  /** m_params.textureIndex (uint32_t) [READWRITE, PERSIST, NOTIFY] */
   @type.uint32
   textureIndex = 0;
 
 
 
+  /** m_params.colorMidpoint (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   colorMidpoint = 0.5;
 
 
 
+  /** m_params.velocityStretchRotation (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   velocityStretchRotation = 0;
 
 
 
+  /** m_params.drag (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   drag = 0;
 
 
 
+  /** m_params.turbulenceAmplitude (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   turbulenceAmplitude = 0;
 
 
 
+  /** m_params.turbulenceFrequency (uint32_t) [READWRITE, PERSIST, NOTIFY] */
   @type.uint32
   turbulenceFrequency = 1;
 
 
 
+  /** m_params.gravity (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   gravity = 0;
 

@@ -45,6 +45,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
   attractorPosition = vec3.create();
 
 
+  /** m_params.attractorStrength (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
   attractorStrength = 0;
 

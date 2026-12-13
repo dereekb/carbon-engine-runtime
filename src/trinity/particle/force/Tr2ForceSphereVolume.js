@@ -26,8 +26,7 @@ import { BlueList } from "#blue";
 export class Tr2ForceSphereVolume extends ITr2ParticleForce
 {
 
-  // Per-instance scratch: volumes can nest other volumes, so a class-static
-  // accumulator would alias between the outer and inner GetForce calls.
+  /** Per-instance scratch: volumes nest, so a static accumulator would alias between outer and inner GetForce calls. */
   _contribution = vec3.create();
 
   /** m_exponent (float) [READWRITE, PERSIST] */

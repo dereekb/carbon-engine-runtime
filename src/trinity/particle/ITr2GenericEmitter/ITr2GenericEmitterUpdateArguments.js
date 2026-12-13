@@ -22,12 +22,15 @@ export class ITr2GenericEmitterUpdateArguments
   @type.object.ref("Tr2GpuParticleSystem")
   system = null;
 
+  /** parentTransform (Matrix): the parent object's world transform. */
   @type.mat4
   parentTransform = mat4.create();
 
+  /** originShift (Vector3) */
   @type.vec3
   originShift = vec3.create();
 
+  /** emitCountFactor (float) */
   @type.float32
   emitCountFactor = 1;
 }

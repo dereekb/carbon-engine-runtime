@@ -180,11 +180,13 @@ export class Tr2ParticleSystem extends IInitialize
   /** @carbon */
   _elementMap = new Map();
 
+  /** The element records, in declaration order, that hold each element's view into its buffer. */
   _runtimeElements = [];
 
   /** @carbon */
   _semanticElements = [null, null, null, null, null];
 
+  /** Each of _buffers' strides, in floats. */
   _strides = [0, 0];
 
   /** @carbon */
@@ -206,10 +208,13 @@ export class Tr2ParticleSystem extends IInitialize
    */
   _lastUpdate = 0;
 
+  /** The update arguments handed to the emitters, reused where Carbon copies them on the stack. */
   _updateArguments = new ITr2GenericEmitterUpdateArguments();
 
+  /** The instance-data record GetInstanceData refreshes and returns. */
   _instanceData = new ITr2InstanceDataInstanceData();
 
+  /** The box GetInstanceBufferBoundingBox refreshes and returns. */
   _instanceBounds = { min: vec3.create(), max: vec3.create() };
 
   /** @carbon */
@@ -233,6 +238,7 @@ export class Tr2ParticleSystem extends IInitialize
   /** @carbon */
   _indexes = [];
 
+  /** A Float32Array over the mapped vertex buffer, reused while the mapping's range is unchanged. */
   _mappedData = null;
 
   /** m_elements (PTr2ParticleElementDeclarationVector) [READ, PERSIST] */
