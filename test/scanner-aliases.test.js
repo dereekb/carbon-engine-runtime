@@ -417,6 +417,23 @@ test("enum parity CLI does not lend one registration's attribution to an adjacen
   assert.match(probe.stdout, /2 enums declared.*1 compared.*1 recorded findings/);
 });
 
+test("enum parity CLI reads a module const that its owning class's file declares", () =>
+{
+  const files = {
+    "src/trinity/ScannerOwner.js": "// Source: native/Owner.h\nconst Mode = { MODE_A: 0, MODE_B: 1 };\nexport class ScannerOwner { static Mode = Mode; }",
+    ".scanner-donor/native/Owner.h": "class ScannerOwner { enum Mode { MODE_A = 0, MODE_B = 1 }; };",
+    "scripts/enum-parity-baseline.json": "{}"
+  };
+  const probe = runScanner("scripts/lint-enum-parity.js", files);
+  expectStatus(probe, 0);
+  assert.match(probe.stdout, /1 enums declared by cited headers, 1 compared.*0 recorded findings/);
+
+  files["src/trinity/ScannerOwner.js"] = files["src/trinity/ScannerOwner.js"].replace("MODE_B: 1", "MODE_B: 2");
+  const wrong = runScanner("scripts/lint-enum-parity.js", files);
+  expectStatus(wrong, 1);
+  assert.match(wrong.stderr, /MODE_B = 2 where Carbon's MODE_B = 1/);
+});
+
 test("enum parity CLI rejects wrong donors, unrelated calls and unprovable metadata", () =>
 {
   for (const registration of [
