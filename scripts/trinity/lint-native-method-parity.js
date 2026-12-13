@@ -66,6 +66,25 @@ const CPP_ALLOCATION = /^(new|delete|reset)$/;
 
 const NON_METHOD = /^(~|operator\b|EXPOSE_TO_BLUE$|TYPEDEF_|BLUE_|Py__|PyNew$|bool$|void$)/;
 
+// Decisions, not debt: Carbon methods a ported class deliberately lacks, each with its reason. A key is Class.Method.
+const DX12 = "Dx12 barrier, descriptor or state machinery; neither ported backend follows Dx12.";
+const METAL = "Metal-only machinery; the WebGPU backend keeps its own device and CjsWebgpuWorkQueue.";
+const NO_CALLER = "Called only inside a platform branch our batch loop does not carry, or not at all; no caller in the port.";
+const REMOVED = "Removed from Carbon in trinity eee9b12d (resource descriptor sets); the schema predates it.";
+const ACCEPTED = new Map([
+  ...[ "CreateDx12", "FlushAndSyncDx12", "FlushBarriersDx12", "FlushComputeBarriersDx12", "FlushGraphicsBarriersDx12",
+    "IsBoundDx12", "PopDisableUAVBarriersDx12", "PushDisableUAVBarriersDx12", "ReApplyStateDx12", "ResetDx12",
+    "ResourceBarrierDx12", "DirtyDescriptorCache", "ResetDescriptorCaches", "GetRenderTargetHandles", "SetAllState",
+    "GetPipelineState" ].map(name => [ `Tr2RenderContextAL.${name}`, name === "SetAllState" || name === "GetPipelineState" || name === "GetRenderTargetHandles" ? `${DX12} ${NO_CALLER}` : DX12 ]),
+  ...[ "GetMetalContext", "GetMetalWorkQueue", "BeginParallelEncoding", "EndParallelEncoding", "CheckDrawResources",
+    "UseConstantBuffer", "BufferRewritten", "ForkContext" ].map(name => [ `Tr2RenderContextAL.${name}`,
+    name === "CheckDrawResources" || name === "ForkContext" ? `${METAL} ${NO_CALLER}` : METAL ]),
+  [ "Tr2RenderContextAL.SetResourceSet", "Not declared in any current Carbon header; the schema predates its removal." ],
+  [ "Tr2RenderContextAL.SetRtDsToDevice", "Private in Dx11 (Tr2RenderContextDx11.cpp:1305); WebGL2 ports it as _SetRtDsToDevice." ],
+  ...[ "ApplyShaderInputs", "GetPassDescription", "GetSortValue", "InvalidateResourceSets", "UpdateResourceSetDesc" ]
+    .map(name => [ `Tr2Material.${name}`, REMOVED ])
+]);
+
 const classes = await ReadJavaScriptClasses(sourceRoot);
 const schema = await ReadSchemaClasses(schemaRoot);
 
@@ -119,7 +138,7 @@ for (const [ className, records ] of schema)
     if (nested.nestedIn !== className) continue;
     for (const name of nested.methods) provided.add(name);
   }
-  const missing = [ ...declared ].filter(name => !provided.has(name)).sort();
+  const missing = [ ...declared ].filter(name => !provided.has(name) && !ACCEPTED.has(`${className}.${name}`)).sort();
   if (missing.length)
   {
     report.set(className, missing);
