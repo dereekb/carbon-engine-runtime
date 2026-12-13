@@ -11,16 +11,22 @@ const IDENTITY_PALETTE = [
 /** CPU-only mapping from animation-rig world transforms to a render-rig skinning palette. */
 export class CjsCharacterRigBinding
 {
+    /** @type {string[]} The animation rig's bone names, in the order its transforms come (`Bind`). */
     _animationBoneNames = [];
 
+    /** @type {boolean} Whether `Bind` has run: `Update` refuses before it, and `Reset` clears it. */
     _bound = false;
 
+    /** @type {Int32Array} Each animation bone's render-joint index, -1 for a bone the render rig lacks. */
     _mapping = new Int32Array();
 
+    /** @type {Float32Array} The skinning palette: a 3x4 matrix per animation bone, the bind pose for an unmapped one. */
     _palette = new Float32Array();
 
+    /** @type {object[]} The render rig's joints, each with its name and inverse world transform (`Bind`). */
     _renderJoints = [];
 
+    /** @type {number} Changes each time `Bind` or `Reset` changes the binding (`GetRevision`). */
     _revision = 0;
 
     /** Binds exact animation-bone names to render joints and resets the palette to bind pose. */
