@@ -184,13 +184,18 @@ export async function sourceIndex(packageRoot, carbonRoot)
     return { classes, sources, problems };
 }
 
-/** Ratchet known findings: new and stale entries both fail. */
+/**
+ * Ratchet known findings: new and stale entries both fail. Writing adds the new findings and drops the stale ones;
+ * an entry already recorded keeps its value, which is often a reason written by hand.
+ */
 export async function baselineProblems(findings, baselinePath, write)
 {
     const { writeFile } = await import("node:fs/promises");
     if (write)
     {
-        await writeFile(baselinePath, JSON.stringify(Object.fromEntries([ ...findings ].sort()), null, 2) + "\n");
+        const recorded = await readFile(baselinePath, "utf8").then(text => JSON.parse(text), () => ({}));
+        const entries = [ ...findings ].map(([ key, detail ]) => [ key, Object.hasOwn(recorded, key) ? recorded[key] : detail ]);
+        await writeFile(baselinePath, JSON.stringify(Object.fromEntries(entries.sort()), null, 2) + "\n");
         console.log(`Recorded ${findings.size} existing findings in ${path.basename(baselinePath)}.`);
         return true;
     }
