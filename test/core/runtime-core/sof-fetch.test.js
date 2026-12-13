@@ -48,7 +48,7 @@ test("the library preserves null builds and propagates SOF failures", async t =>
   await assert.rejects(library.Fetch("h:f:r"), error => error === failure);
 });
 
-test("the library's SOF awaits generic readiness and creates independent live graphs without changing values", async t =>
+test("the library's SOF loads nothing at Initialize and creates independent live graphs without changing values", async t =>
 {
   const library = cjs;
   t.after(() => library.Shutdown());
@@ -68,7 +68,7 @@ test("the library's SOF awaits generic readiness and creates independent live gr
     return records.get(path);
   });
   await library.Initialize();
-  assert.deepEqual(reads, [`${base}/generic.black`], "initialization awaits the generic catalog before DNA-specific records");
+  assert.deepEqual(reads, [], "Initialize loads nothing; the first door loads what it needs");
   const dna = "test:neutral:neutral";
   const values = await library.sof.BuildValuesFromDNA(dna);
   const before = structuredClone(values);
