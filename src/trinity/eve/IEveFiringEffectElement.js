@@ -141,7 +141,6 @@ export class IEveFiringEffectElement extends IRoot
    * @adapted
    * @carbon
    */
-
   Update(_updateContext)
   {
   }
@@ -152,7 +151,6 @@ export class IEveFiringEffectElement extends IRoot
    * @adapted
    * @carbon
    */
-
   RegisterWithQuadRenderer(_quadRenderer)
   {
   }
@@ -163,7 +161,6 @@ export class IEveFiringEffectElement extends IRoot
    * @adapted
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
   }
@@ -174,7 +171,6 @@ export class IEveFiringEffectElement extends IRoot
    * @adapted
    * @carbon
    */
-
   SetIntensity(_intensity)
   {
   }
@@ -185,7 +181,6 @@ export class IEveFiringEffectElement extends IRoot
    * @adapted
    * @carbon
    */
-
   SetDisplay(_display)
   {
   }

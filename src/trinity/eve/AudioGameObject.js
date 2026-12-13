@@ -93,7 +93,6 @@ export class AudioGameObject extends IWorldPosition
    *
    * @carbon
    */
-
   Initialize()
   {
     if (this.audioEmitter) return true;
@@ -156,7 +155,6 @@ export class AudioGameObject extends IWorldPosition
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "mute"))
@@ -176,7 +174,6 @@ export class AudioGameObject extends IWorldPosition
    *
    * @carbon
    */
-
   UpdateSyncronous(updateContext = null)
   {
     this.UpdateWorldTransform(updateContext.GetTime());
@@ -192,7 +189,6 @@ export class AudioGameObject extends IWorldPosition
    *
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext = null)
   {
   }
@@ -202,7 +198,6 @@ export class AudioGameObject extends IWorldPosition
    *
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform)
   {
   }
@@ -213,7 +208,6 @@ export class AudioGameObject extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   GetRenderables__Impostors(_renderables, _impostors)
   {
   }
@@ -223,7 +217,6 @@ export class AudioGameObject extends IWorldPosition
    * @param {Array} out - caller-owned packed (x, y, z, radius), overwritten
    * @carbon
    */
-
   GetBoundingSphere(out)
   {
     const position = this.GetWorldPosition(vec3.create());
@@ -237,7 +230,6 @@ export class AudioGameObject extends IWorldPosition
    * @returns {Array} out
    * @carbon
    */
-
   GetLocalToWorldTransform(out)
   {
     return mat4.copy(out, this._worldTransform);
@@ -249,7 +241,6 @@ export class AudioGameObject extends IWorldPosition
    * @returns {Array} out
    * @carbon
    */
-
   GetWorldPosition(out)
   {
     return mat4.getTranslation(out, this._worldTransform);
@@ -261,7 +252,6 @@ export class AudioGameObject extends IWorldPosition
    * @returns {Array} out
    * @carbon
    */
-
   GetWorldRotation(out)
   {
     return quat.normalize(out, mat4.getRotation(out, this._worldTransform));
@@ -273,7 +263,6 @@ export class AudioGameObject extends IWorldPosition
    *
    * @carbon
    */
-
   GetLocalBoundingBox(outMin, outMax)
   {
     vec3.set(outMin, -1, -1, -1);
@@ -286,7 +275,6 @@ export class AudioGameObject extends IWorldPosition
    * @returns {Array} the object's own matrix, valid only until the next call
    * @carbon
    */
-
   UpdateWorldTransform(time)
   {
     const { vec3_0, quat_0 } = AudioGameObject.scratch;
@@ -311,7 +299,6 @@ export class AudioGameObject extends IWorldPosition
    * @returns {vec3} position
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(position, t)
   {
     this.UpdateWorldTransform(t);
@@ -334,7 +321,6 @@ export class AudioGameObject extends IWorldPosition
    * @returns {vec3} position
    * @carbon
    */
-
   GetModelCenterWorldPosition(position)
   {
     const { mat4_0, mat4_1 } = AudioGameObject.scratch;
@@ -353,7 +339,6 @@ export class AudioGameObject extends IWorldPosition
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Audio Speaker");
@@ -378,7 +363,6 @@ export class AudioGameObject extends IWorldPosition
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Audio Speaker"))
@@ -407,7 +391,6 @@ export class AudioGameObject extends IWorldPosition
    * @adapted
    * @carbon
    */
-
   GetPerObjectStructs(_vsData, _psData)
   {
   }

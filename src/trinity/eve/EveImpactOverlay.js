@@ -329,7 +329,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -342,7 +341,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   Set(hullDamageFlickerCurve, armorDamageEmitter, hullImpactEmitter, armorDamageShader, shieldImpactMesh, shieldIsEllipsoid)
   {
     this.shieldIsEllipsoid = shieldIsEllipsoid;
@@ -360,7 +358,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetSeed(seed)
   {
     this.damageOverlay.SetSeed(seed);
@@ -374,7 +371,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetDamageLocatorCount(count)
   {
     this.damageOverlay.SetDamageLocatorCount(count);
@@ -409,7 +405,6 @@ export class EveImpactOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetDataTextureOffset()
   {
     return this.damageOverlay.GetDataTextureOffset();
@@ -421,7 +416,6 @@ export class EveImpactOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetImpactConfiguration()
   {
     return this.damageOverlay.GetImpactConfiguration();
@@ -434,7 +428,6 @@ export class EveImpactOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   HasShieldEllipsoid()
   {
     return this.shieldIsEllipsoid;
@@ -450,7 +443,6 @@ export class EveImpactOverlay extends IInitialize
    * @param {number} duration Seconds.
    * @carbon
    */
-
   ToggleEffect(name, on, duration)
   {
     if (name === "shieldboost")
@@ -473,7 +465,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetDamageOverlay()
   {
     return this.damageOverlay;
@@ -485,7 +476,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetImpactDataNextIdx()
   {
     return this.damageOverlay.GetImpactDataNextIdx();
@@ -497,7 +487,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetSeed()
   {
     return this.damageOverlay.GetSeed();
@@ -509,7 +498,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetArmorImpactGoalCount()
   {
     return this.damageOverlay.GetArmorImpactGoalCount();
@@ -521,7 +509,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetArmorImpactParentSize()
   {
     return this.damageOverlay.GetArmorImpactParentSize();
@@ -533,7 +520,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetDebugForceSpawnDebris()
   {
     return this.damageOverlay.GetDebugForceSpawnDebris();
@@ -545,7 +531,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetDebugForceSpawnDebris(value)
   {
     this.damageOverlay.SetDebugForceSpawnDebris(value);
@@ -557,7 +542,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderPriority()
   {
     return this.damageOverlay.GetRenderPriority();
@@ -569,7 +553,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetDataTextureBlockID()
   {
     return this.damageOverlay.GetDataTextureBlockID();
@@ -581,7 +564,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetHullDamageFactor()
   {
     return this.damageOverlay.GetHullDamageFactor();
@@ -593,7 +575,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetHullDamageFactor(value)
   {
     this.damageOverlay.SetHullDamageFactor(value);
@@ -605,7 +586,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetArmorDamageShaderEffect()
   {
     return this.damageOverlay.GetArmorDamageShaderEffect();
@@ -617,7 +597,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetArmorDamageShaderEffect(value)
   {
     this.damageOverlay.SetArmorDamageShaderEffect(value);
@@ -629,7 +608,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetHullDamageFlickerCurve()
   {
     return this.damageOverlay.GetHullDamageFlickerCurve();
@@ -641,7 +619,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetHullDamageFlickerCurve(value)
   {
     this.damageOverlay.SetHullDamageFlickerCurve(value);
@@ -653,7 +630,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetArmorRepairing()
   {
     return this.damageOverlay.GetArmorRepairing();
@@ -665,7 +641,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetArmorRepairing(value)
   {
     this.damageOverlay.SetArmorRepairing(value);
@@ -677,7 +652,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetArmorHardening()
   {
     return this.damageOverlay.GetArmorHardening();
@@ -689,7 +663,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetArmorHardening(value)
   {
     this.damageOverlay.SetArmorHardening(value);
@@ -701,7 +674,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetHullRepairing()
   {
     return this.damageOverlay.GetHullRepairing();
@@ -713,7 +685,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetHullRepairing(value)
   {
     this.damageOverlay.SetHullRepairing(value);
@@ -726,7 +697,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetDamageState(shield, armor, hull, doCreateArmorImpacts)
   {
     this.shieldImpactColorFade = Math.max(0, Math.min(1, (1 - shield) ** 2));
@@ -739,7 +709,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   Clear()
   {
     this._shieldImpacts.clear();
@@ -752,7 +721,6 @@ export class EveImpactOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   CreateImpact(damageLocatorIndex, direction, lifeTime, size, intensity = 1, lod = Tr2Lod.TR2_LOD_HIGH, parent = null)
   {
     if (!EveDamageOverlay.impactEffectEnabled) return -1;
@@ -782,7 +750,6 @@ export class EveImpactOverlay extends IInitialize
    *
    * @carbon
    */
-
   _CreateShieldImpact(damageLocatorIndex, direction, lifeTime, size, intensity, parent)
   {
     {
@@ -865,7 +832,6 @@ export class EveImpactOverlay extends IInitialize
    *
    * @carbon
    */
-
   _GetShieldImpactPosition(parentInverseWorldTransform, damageLocatorPositionWorld, impactDirection, ellipsoidCenter, ellipsoidRadii, out)
   {
     return getShieldImpactPosition(
@@ -879,7 +845,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   UpdateImpact(out, direction, impactIndex)
   {
     if (impactIndex === -1) return false;
@@ -895,7 +860,6 @@ export class EveImpactOverlay extends IInitialize
    *
    * @carbon
    */
-
   HasShieldActivity()
   {
     return EveDamageOverlay.impactEffectEnabled &&
@@ -908,7 +872,6 @@ export class EveImpactOverlay extends IInitialize
    *
    * @carbon
    */
-
   HasArmorActivity()
   {
     return this.damageOverlay.HasArmorActivity();
@@ -919,7 +882,6 @@ export class EveImpactOverlay extends IInitialize
    *
    * @carbon
    */
-
   HasHullActivity()
   {
     return this.damageOverlay.HasHullActivity();
@@ -930,7 +892,6 @@ export class EveImpactOverlay extends IInitialize
    *
    * @carbon
    */
-
   HasGeneralActivity()
   {
     return this.HasShieldActivity() || this.damageOverlay.HasGeneralActivity();
@@ -942,7 +903,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetActivationStrength(updateContext)
   {
     return this.damageOverlay.GetActivationStrength(updateContext);
@@ -954,7 +914,6 @@ export class EveImpactOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateSyncronous(updateContext, parent)
   {
     // Carbon EveImpactOverlay.cpp:96-110: debris spawns BEFORE the activity
@@ -977,7 +936,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   SpawnImpactDebris(updateContext, parent)
   {
     if (!EveDamageOverlay.impactEffectEnabled) return;
@@ -1033,7 +991,6 @@ export class EveImpactOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, parent)
   {
     const delta = updateContext.GetDeltaT();
@@ -1104,7 +1061,6 @@ export class EveImpactOverlay extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetBatches(accumulator, batchType, perObjectData, screenSize)
   {
     if (!this.display || !this.mesh ||
@@ -1121,7 +1077,6 @@ export class EveImpactOverlay extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetArmorDamageShader(batchType)
   {
     return this.damageOverlay.GetArmorDamageShader(batchType);

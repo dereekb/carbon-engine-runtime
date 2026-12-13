@@ -15,7 +15,6 @@ export class ITr2SoundEmitterOwner extends IRoot
    * @returns {object|null} The named ITr2AudEmitter, or null when absent.
    * @carbon
    */
-
   FindSoundEmitter(_name)
   {
   }
@@ -28,7 +27,6 @@ export class ITr2SoundEmitterOwner extends IRoot
    * @returns {void}
    * @carbon
    */
-
   AddObserver(_observer)
   {
   }

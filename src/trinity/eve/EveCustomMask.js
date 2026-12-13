@@ -67,7 +67,6 @@ export class EveCustomMask extends IRoot
    * @adapted
    * @carbon
    */
-
   Setup(position, scaling, rotation, isMirrored, clampU, clampV, sourceMaterialID, targets)
   {
     vec3.copy(this.position, position || EveCustomMask._zero);
@@ -89,7 +88,6 @@ export class EveCustomMask extends IRoot
    * @returns {Array} out
    * @carbon
    */
-
   GetDebugDrawMatrix(out, objectRadius = 0)
   {
     const radius = Number(objectRadius) || 0;
@@ -105,7 +103,6 @@ export class EveCustomMask extends IRoot
    * @returns {Boolean} false for an out-of-range slot, a missing struct, or a placement that cannot be inverted
    * @carbon
    */
-
   FillPerObjectData(index, vsData, psData)
   {
     if (!EveCustomMask._isValidSlot(index) || !vsData || !psData)
@@ -143,7 +140,6 @@ export class EveCustomMask extends IRoot
    * @returns {Boolean} false for an out-of-range slot or a missing struct
    * @carbon
    */
-
   static ZeroPerObjectData(index, vsData, psData)
   {
     if (!EveCustomMask._isValidSlot(index) || !vsData || !psData)

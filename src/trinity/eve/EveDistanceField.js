@@ -177,7 +177,6 @@ export class EveDistanceField extends IListNotify
    * @adapted
    * @carbon
    */
-
   Update(updateContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveDistanceField::Update");
@@ -302,7 +301,6 @@ export class EveDistanceField extends IListNotify
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("DistanceField");
@@ -323,7 +321,6 @@ export class EveDistanceField extends IListNotify
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (!renderer.HasOption(this, "DistanceField"))
@@ -385,7 +382,6 @@ export class EveDistanceField extends IListNotify
    *
    * @carbon
    */
-
   _CreateCurveSet()
   {
     this.curveSet = new TriCurveSet();
@@ -403,7 +399,6 @@ export class EveDistanceField extends IListNotify
    *
    * @carbon
    */
-
   _UpdateDistanceCurveSize()
   {
     // Carbon retains the resize request until the curve exists.
@@ -424,7 +419,6 @@ export class EveDistanceField extends IListNotify
    *
    * @carbon
    */
-
   _SetNeutralValues()
   {
     vec3.zero(this.midpoint);
@@ -440,7 +434,6 @@ export class EveDistanceField extends IListNotify
    *
    * @carbon
    */
-
   _CalculateFieldCoverageAndDistance(time, cameraPosition, originShift)
   {
     if (this.objects.length === 0)

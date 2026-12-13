@@ -28,7 +28,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {object} _updateContext The frame's EveUpdateContext.
    * @carbon
    */
-
   UpdateSyncronous(_updateContext)
   {
     throw new Error("IEveSpaceObject2.UpdateSyncronous must be implemented by a space object.");
@@ -40,7 +39,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {object} _updateContext The frame's EveUpdateContext.
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
     throw new Error("IEveSpaceObject2.UpdateAsyncronous must be implemented by a space object.");
@@ -53,7 +51,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {Float32Array} _parentTransform The parent's world transform.
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform)
   {
     throw new Error("IEveSpaceObject2.UpdateVisibility must be implemented by a space object.");
@@ -66,7 +63,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {object} [_impostors] The impostor manager, when one exists.
    * @carbon
    */
-
   GetRenderables__Impostors(_renderables, _impostors)
   {
     throw new Error("IEveSpaceObject2.GetRenderables__Impostors must be implemented by a space object.");
@@ -80,7 +76,6 @@ export class IEveSpaceObject2 extends IRoot
    * @returns {boolean} Whether a sphere was written.
    * @carbon
    */
-
   GetBoundingSphere(_sphere, _query)
   {
     throw new Error("IEveSpaceObject2.GetBoundingSphere must be implemented by a space object.");
@@ -93,7 +88,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {number} _time Sim seconds.
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(_position, _time)
   {
     throw new Error("IEveSpaceObject2.UpdateModelCenterWorldPosition must be implemented by a space object.");
@@ -105,7 +99,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {Float32Array} _position Receives the position.
    * @carbon
    */
-
   GetModelCenterWorldPosition(_position)
   {
     throw new Error("IEveSpaceObject2.GetModelCenterWorldPosition must be implemented by a space object.");
@@ -119,7 +112,6 @@ export class IEveSpaceObject2 extends IRoot
    * @returns {boolean} Whether a box was written.
    * @carbon
    */
-
   GetLocalBoundingBox(_min, _max)
   {
     throw new Error("IEveSpaceObject2.GetLocalBoundingBox must be implemented by a space object.");
@@ -131,7 +123,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {Float32Array} _transform Receives the matrix.
    * @carbon
    */
-
   GetLocalToWorldTransform(_transform)
   {
     throw new Error("IEveSpaceObject2.GetLocalToWorldTransform must be implemented by a space object.");
@@ -144,7 +135,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {Float32Array} velocity Receives the velocity.
    * @carbon
    */
-
   GetWorldVelocity(velocity)
   {
     vec3.set(velocity, 0, 0, 0);
@@ -156,7 +146,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {object} _quadRenderer The scene's quad renderer.
    * @carbon
    */
-
   RegisterWithQuadRenderer(_quadRenderer)
   {
   }
@@ -168,7 +157,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {object} _quadRenderer The scene's quad renderer.
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
   }
@@ -180,7 +168,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {object} _psData Receives EveSpaceObjectPSData.
    * @carbon
    */
-
   GetPerObjectStructs(_vsData, _psData)
   {
   }
@@ -192,7 +179,6 @@ export class IEveSpaceObject2 extends IRoot
    * @returns {boolean} True unless the object opts out.
    * @carbon
    */
-
   IsPickable()
   {
     return true;
@@ -205,7 +191,6 @@ export class IEveSpaceObject2 extends IRoot
    * @returns {boolean} False unless the object opts in.
    * @carbon
    */
-
   IsAudioOccluder()
   {
     return false;
@@ -218,7 +203,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {number} _value Its new value.
    * @carbon
    */
-
   SetProceduralContainerVariable(_name, _value)
   {
   }
@@ -229,7 +213,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {object} _parentData Receives the record.
    * @carbon
    */
-
   GetParentData(_parentData)
   {
   }
@@ -240,7 +223,6 @@ export class IEveSpaceObject2 extends IRoot
    * @param {number} _reason A LocatorInvalidationReason.
    * @carbon
    */
-
   InvalidateMergedLocators(_reason)
   {
   }

@@ -56,7 +56,6 @@ export class EveThrottleable extends IRoot
    * @returns {boolean} True to skip this update.
    * @carbon
    */
-
   ShouldSkipUpdate(normalizedUpdateFrequency = 0.5)
   {
     const currentTime = blue.os.GetActualTime();

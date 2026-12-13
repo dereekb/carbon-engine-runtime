@@ -43,7 +43,6 @@ export class IEveShadowCaster extends IRoot
    * @returns {boolean}
    * @carbon
    */
-
   IsCastingShadow__ShadowFrustum(_cameraFrustum, _shadowFrustum, _renderReason, _sizeInShadow)
   {
   }
@@ -56,7 +55,6 @@ export class IEveShadowCaster extends IRoot
    * @returns {boolean}
    * @carbon
    */
-
   IsCastingShadow__PositionRadius(_cameraFrustum, _position, _radius, _renderReason)
   {
     return false;
@@ -68,7 +66,6 @@ export class IEveShadowCaster extends IRoot
    * @abstract
    * @carbon
    */
-
   GetShadowBatches(_batches, _perObjectData, _shadowPixelSize)
   {
   }
@@ -79,7 +76,6 @@ export class IEveShadowCaster extends IRoot
    * @abstract
    * @carbon
    */
-
   GetShadowPerObjectData(_accumulator)
   {
   }
@@ -90,7 +86,6 @@ export class IEveShadowCaster extends IRoot
    * @implemented
    * @carbon
    */
-
   PushRtGeometry(_raytracingManager)
   {
   }
@@ -101,7 +96,6 @@ export class IEveShadowCaster extends IRoot
    * @implemented
    * @carbon
    */
-
   MarkRtDirty()
   {
   }
@@ -112,7 +106,6 @@ export class IEveShadowCaster extends IRoot
    * @implemented
    * @carbon
    */
-
   IsShadowCastingDirty()
   {
     return false;

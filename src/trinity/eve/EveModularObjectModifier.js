@@ -70,7 +70,6 @@ export class EveModularObjectModifier extends IRoot
    * @adapted
    * @carbon
    */
-
   Create(object, sof, objectLoader = null)
   {
     if (this._object && EveModularObjectModifier._pendingEdits.has(this._object))
@@ -408,7 +407,6 @@ export class EveModularObjectModifier extends IRoot
    *
    * @carbon
    */
-
   _AllocatePartId()
   {
     let id = this._data.GetUnusedPartID();
@@ -425,7 +423,6 @@ export class EveModularObjectModifier extends IRoot
    *
    * @carbon
    */
-
   _UpdateImpactOverlayLocatorCount()
   {
     if (!this._object.impactOverlay) return;

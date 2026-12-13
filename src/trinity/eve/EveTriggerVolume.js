@@ -68,37 +68,30 @@ export class EveTriggerVolume extends IWorldPosition
 {
 
   /** Name identifier, passed to the callback so one handler can serve many trigger volumes. */
-
   @type.string
   name = "";
 
   /** The volumes defining the trigger region. */
-
   @type.list("IEveVolume")
   volumes = new BlueList();
 
   /** Volumes subtracted from the trigger region. */
-
   @type.list("IEveVolume")
   exclusionVolumes = new BlueList();
 
   /** Volume intensity (0..1) at which the tracked position counts as inside. */
-
   @type.float32
   enterThreshold = 0.5;
 
   /** External parameters exposing per-placement values, e.g. for dungeon asset manipulations. */
-
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList();
 
   /** m_ballPosition: vector function slot placing the trigger volume. */
-
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
   /** m_ballRotation: quaternion function slot rotating the trigger volume. */
-
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 

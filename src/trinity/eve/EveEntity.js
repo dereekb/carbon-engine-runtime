@@ -63,7 +63,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   IsInRegistry()
   {
     return this.registry !== null;
@@ -78,7 +77,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   Register(registry)
   {
     if (this.registry === registry)
@@ -104,7 +102,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   UnRegister(registry)
   {
     if (!registry || this.registry !== registry)
@@ -123,7 +120,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   ReRegister()
   {
     this.registry?.ReRegister(this);
@@ -136,7 +132,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   GetComponentRegistry()
   {
     return this.registry;
@@ -149,7 +144,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   GetComponentIndex(componentBit)
   {
     return this._componentIndexLookup.get(componentBit);
@@ -162,7 +156,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   SetComponentState(componentBit, index)
   {
     this._componentIndexLookup.set(componentBit, index);
@@ -175,7 +168,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   RemoveComponentState(componentBit)
   {
     this._componentIndexLookup.delete(componentBit);
@@ -188,7 +180,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
   }
@@ -201,7 +192,6 @@ export class EveEntity extends IRoot
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
   }

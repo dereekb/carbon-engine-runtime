@@ -40,7 +40,6 @@ export class IEveTransform extends IRoot
    * @param {Float32Array} _parentTransform The parent's world transform.
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform)
   {
     throw new Error("IEveTransform.UpdateVisibility must be implemented by a transform child.");
@@ -52,7 +51,6 @@ export class IEveTransform extends IRoot
    * @param {Array} _renderables Collected renderables.
    * @carbon
    */
-
   GetRenderables(_renderables)
   {
     throw new Error("IEveTransform.GetRenderables must be implemented by a transform child.");
@@ -66,7 +64,6 @@ export class IEveTransform extends IRoot
    * @returns {boolean} Whether a sphere was written.
    * @carbon
    */
-
   GetBoundingSphere(_sphere, _query)
   {
     throw new Error("IEveTransform.GetBoundingSphere must be implemented by a transform child.");
@@ -78,7 +75,6 @@ export class IEveTransform extends IRoot
    * @returns {number} A Tr2Lod value.
    * @carbon
    */
-
   GetLODLevel()
   {
     throw new Error("IEveTransform.GetLODLevel must be implemented by a transform child.");
