@@ -67,6 +67,7 @@ export const VisualizerType = Object.freeze({
 });
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/Eve/EveSpaceSceneRenderDriver.h
 blueEnums.Create("trinity.EveSpaceSceneRenderDriver.AmbientOcclusionQuality", AmbientOcclusionQuality, {
   "exposedName": "EveSpaceSceneRenderDriverAmbientOcclusionQuality",
   "exposure": 2,
@@ -93,6 +94,7 @@ blueEnums.Create("trinity.EveSpaceSceneRenderDriver.AmbientOcclusionQuality", Am
     }
   ]
 });
+// Source: trinity/trinity/Eve/EveSpaceSceneRenderDriver.h
 blueEnums.Create("trinity.EveSpaceSceneRenderDriver.AntiAliasingQuality", AntiAliasingQuality, {
   "exposedName": "EveSpaceSceneRenderDriverAntiAliasingQuality",
   "exposure": 2,
@@ -119,6 +121,7 @@ blueEnums.Create("trinity.EveSpaceSceneRenderDriver.AntiAliasingQuality", AntiAl
     }
   ]
 });
+// Source: trinity/trinity/Eve/EveSpaceScene.h
 blueEnums.Create("trinity.EveSpaceScene.EveVisualizeMethod", EveVisualizeMethod, {
   "exposedName": "EveVisualizeMethod",
   "exposure": 2,
@@ -160,6 +163,7 @@ blueEnums.Create("trinity.EveSpaceScene.EveVisualizeMethod", EveVisualizeMethod,
     }
   ]
 });
+// Source: trinity/trinity/Eve/EveMultiEffectParameter.h
 blueEnums.Create("trinity.EveMultiEffectParameter.ParameterType", ParameterType, {
   "exposedName": "EveMultiEffectParameterType",
   "exposure": 2,

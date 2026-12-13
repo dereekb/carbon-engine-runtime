@@ -105,6 +105,7 @@ export const Quality = {
 };
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer.h
 blueEnums.Create("trinity.Tr2PostProcessRenderer.BloomDebugMode", BloomDebugMode, {
   "chooser": [
     {
@@ -149,10 +150,15 @@ blueEnums.Create("trinity.Tr2PostProcessRenderer.BloomDebugMode", BloomDebugMode
     }
   ]
 });
+// Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer.h
 blueEnums.Create("trinity.PostProcessBlur.BlurChannel", BlurChannel, {});
+// Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer.h
 blueEnums.Create("trinity.PostProcessBlur.BlurFinalize", BlurFinalize, {});
+// Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer.h
 blueEnums.Create("trinity.PostProcessBlur.BlurProcess", BlurProcess, {});
+// Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer.h
 blueEnums.Create("trinity.PostProcessBlur.BlurType", BlurType, {});
+// Source: trinity/trinity/PostProcess/Effects/Tr2PPTaaEffect.h
 blueEnums.Create("trinity.Tr2PPTaaEffect.Debug", Debug, {
   "exposedName": "TaaDebug",
   "exposure": 2,
@@ -174,6 +180,7 @@ blueEnums.Create("trinity.Tr2PPTaaEffect.Debug", Debug, {
     }
   ]
 });
+// Source: trinity/trinity/PostProcess/Tr2PostProcessEnums.h
 blueEnums.Create("trinity.PostProcessEnums.Priority", Priority, {
   "exposedName": "Tr2PostProcessPriority",
   "exposure": 2,
@@ -205,6 +212,7 @@ blueEnums.Create("trinity.PostProcessEnums.Priority", Priority, {
     }
   ]
 });
+// Source: trinity/trinity/PostProcess/Effects/Tr2PPEffect.h
 blueEnums.Create("trinity.PostProcess.Quality", Quality, {
   "exposedName": "PostProcessQuality",
   "exposure": 2,

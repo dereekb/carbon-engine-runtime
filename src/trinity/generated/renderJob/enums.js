@@ -22,6 +22,7 @@ export const TriStepResult = Object.freeze({
 });
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/RenderJob/TriStepFilterVisibilityResults.h
 blueEnums.Create("trinity.TriStepFilterVisibilityResults.FilterType", FilterType, {
   "exposedName": "TRIVISIBILITY_FILTER_TYPE",
   "exposure": 2,
@@ -38,6 +39,7 @@ blueEnums.Create("trinity.TriStepFilterVisibilityResults.FilterType", FilterType
     }
   ]
 });
+// Source: trinity/trinity/RenderJob/TriRenderJob.h
 blueEnums.Create("trinity.TriRenderJobStatus", TriRenderJobStatus, {
   "exposedName": "RENDERJOB_STATUS",
   "exposure": 2,

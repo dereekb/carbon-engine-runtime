@@ -80,6 +80,7 @@ export const Tr2StretchScaleBehavior = {
 };
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/Sprite2d/ITr2Sprite2dRenderer.h
 blueEnums.Create("trinity.Tr2Sprite2dRenderEffect", Tr2Sprite2dRenderEffect, {
   "exposedName": "Tr2Sprite2dRenderEffect",
   "exposure": 1,
@@ -101,6 +102,7 @@ blueEnums.Create("trinity.Tr2Sprite2dRenderEffect", Tr2Sprite2dRenderEffect, {
     }
   ]
 });
+// Source: trinity/trinity/Sprite2d/ITr2Sprite2dRenderer.h
 blueEnums.Create("trinity.Tr2SpriteObjectBlendMode", Tr2SpriteObjectBlendMode, {
   "exposedName": "Tr2SpriteObjectBlendMode",
   "exposure": 1,
@@ -127,6 +129,7 @@ blueEnums.Create("trinity.Tr2SpriteObjectBlendMode", Tr2SpriteObjectBlendMode, {
     }
   ]
 });
+// Source: trinity/trinity/Sprite2d/ITr2Sprite2dRenderer.h
 blueEnums.Create("trinity.Tr2SpriteObjectEffect", Tr2SpriteObjectEffect, {
   "exposedName": "Tr2SpriteObjectEffect",
   "exposure": 1,
@@ -218,6 +221,7 @@ blueEnums.Create("trinity.Tr2SpriteObjectEffect", Tr2SpriteObjectEffect, {
     }
   ]
 });
+// Source: trinity/trinity/Sprite2d/ITr2Sprite2dRenderer.h
 blueEnums.Create("trinity.Tr2SpriteObjectPickState", Tr2SpriteObjectPickState, {
   "chooser": [
     {
@@ -237,6 +241,7 @@ blueEnums.Create("trinity.Tr2SpriteObjectPickState", Tr2SpriteObjectPickState, {
     }
   ]
 });
+// Source: trinity/trinity/Sprite2d/ITr2Sprite2dRenderer.h
 blueEnums.Create("trinity.Tr2SpriteTarget", Tr2SpriteTarget, {
   "exposedName": "Tr2SpriteTarget",
   "exposure": 2,
@@ -258,6 +263,7 @@ blueEnums.Create("trinity.Tr2SpriteTarget", Tr2SpriteTarget, {
     }
   ]
 });
+// Source: trinity/trinity/Sprite2d/Tr2Sprite2dStretch.h
 blueEnums.Create("trinity.Tr2StretchScaleBehavior", Tr2StretchScaleBehavior, {
   "exposedName": "Tr2Sprite2dStretchDpiScaleBehaviorChooser",
   "exposure": 1,

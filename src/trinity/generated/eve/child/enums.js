@@ -51,6 +51,7 @@ export const TriggerType = {
 };
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h
 blueEnums.Create("trinity.EveSpaceObjectChild.Origin", Origin, {
   "exposedName": "EveSpaceObjectChildOrigin",
   "exposure": 2,
@@ -67,6 +68,7 @@ blueEnums.Create("trinity.EveSpaceObjectChild.Origin", Origin, {
     }
   ]
 });
+// Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h
 blueEnums.Create("trinity.EveChildEffectPropagator.PropagationType", PropagationType, {
   "exposedName": "EffectPropagationType",
   "exposure": 2,
@@ -88,6 +90,7 @@ blueEnums.Create("trinity.EveChildEffectPropagator.PropagationType", Propagation
     }
   ]
 });
+// Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceMeshRenderer.h
 blueEnums.Create("trinity.EveChildInstanceMeshRenderer.RotationalConstraints", RotationalConstraints, {
   "exposedName": "RotationalConstraint",
   "exposure": 2,
@@ -109,6 +112,7 @@ blueEnums.Create("trinity.EveChildInstanceMeshRenderer.RotationalConstraints", R
     }
   ]
 });
+// Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h
 blueEnums.Create("trinity.EveChildEffectPropagator.TriggerType", TriggerType, {
   "exposedName": "EffectPropagationTriggerType",
   "exposure": 2,

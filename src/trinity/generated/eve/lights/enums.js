@@ -9,6 +9,7 @@ export const PerLightShadowSetting = {
 };
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/Lights/Tr2Light.h
 blueEnums.Create("trinity.PerLightShadowSetting", PerLightShadowSetting, {
   "exposedName": "PerLightShadowSetting",
   "exposure": 2,

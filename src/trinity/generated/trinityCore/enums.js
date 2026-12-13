@@ -93,6 +93,7 @@ export const TriVariableContentType = Object.freeze({
 });
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/Tr2LightManager.h
 blueEnums.Create("trinity.ShadowQuality", ShadowQuality, {
   "exposedName": "ShadowQuality",
   "exposure": 2,
@@ -119,6 +120,7 @@ blueEnums.Create("trinity.ShadowQuality", ShadowQuality, {
     }
   ]
 });
+// Source: trinity/trinity/Tr2SSAO.h
 blueEnums.Create("trinity.SSAOQuality", SSAOQuality, {
   "exposedName": "SSAOQuality",
   "exposure": 2,
@@ -150,6 +152,7 @@ blueEnums.Create("trinity.SSAOQuality", SSAOQuality, {
     }
   ]
 });
+// Source: trinity/trinity/Tr2KelvinColor.h
 blueEnums.Create("trinity.Tr2StandardIlluminant", Tr2StandardIlluminant, {
   "exposedName": "Tr2StandardIlluminant",
   "exposure": 2,
@@ -246,6 +249,7 @@ blueEnums.Create("trinity.Tr2StandardIlluminant", Tr2StandardIlluminant, {
     }
   ]
 });
+// Source: trinity/trinity/Tr2Transform.h
 blueEnums.Create("trinity.Tr2TransformModifier", Tr2TransformModifier, {
   "chooser": [
     {
@@ -300,6 +304,7 @@ blueEnums.Create("trinity.Tr2TransformModifier", Tr2TransformModifier, {
     }
   ]
 });
+// Source: trinity/trinity/ITr2VolumetricRenderable.h
 blueEnums.Create("trinity.Tr2VolumerticQuality", Tr2VolumerticQuality, {
   "exposedName": "Tr2VolumerticQuality",
   "exposure": 2,

@@ -23,6 +23,7 @@ export const StretchState = Object.freeze({
 });
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/Eve/Renderable/Stretch/EveLocalPositionCurve.h
 blueEnums.Create("trinity.EveLocalPositionCurve.LocalPositionBehavior", LocalPositionBehavior, {
   "exposedName": "EveLocalPositionBehavior",
   "exposure": 2,
