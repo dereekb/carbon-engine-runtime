@@ -21,7 +21,7 @@ function register(Constructor, fields)
 function writeBlack(root, writer = new BlackWriter())
 {
   const out = new CjsByteWriter();
-  writer.WriteObjectToStream(root, { Write(bytes, size) { out.bytes(bytes); return size; } });
+  writer.WriteObjectToStream(root, { Write(bytes, size) { out.bytes(bytes.subarray(0, size)); return size; } });
   return out.toBytes();
 }
 
