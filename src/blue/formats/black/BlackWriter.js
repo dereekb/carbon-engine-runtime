@@ -139,7 +139,7 @@ export class BlackWriter extends IRootWriter
    */
   WriteObjectToStream(root, stream)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0, uint8Array_0 = scratch.uint8Array_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0, uint8array_0 = scratch.uint8array_0;
 
     // Strings are not cleared at the end so they can retrieved from the writer in Python after
     // writing an object. Clear them here to make sure we only get strings from this object.
@@ -165,8 +165,8 @@ export class BlackWriter extends IRootWriter
       const len = s.length;
       this._outputStream.Write(s, len);
 
-      dataView_0.setInt8(0, 0);
-      this._outputStream.Write(uint8Array_0, 1);
+      dataview_0.setInt8(0, 0);
+      this._outputStream.Write(uint8array_0, 1);
     }
 
     // Write wide string table to a separate stream
@@ -192,8 +192,8 @@ export class BlackWriter extends IRootWriter
       }
       this._outputStream.Write(data, 2 * len);
 
-      dataView_0.setUint16(0, 0, true);
-      this._outputStream.Write(uint8Array_0, 2);
+      dataview_0.setUint16(0, 0, true);
+      this._outputStream.Write(uint8array_0, 2);
     }
 
     // Switch back to the main stream
@@ -277,11 +277,11 @@ export class BlackWriter extends IRootWriter
    */
   _WriteMemberName(key)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
     const ix = this._GetStringIndex(key);
-    dataView_0.setUint16(0, ix, true);
-    this._outputStream.Write(scratch.uint8Array_0, 2);
+    dataview_0.setUint16(0, ix, true);
+    this._outputStream.Write(scratch.uint8array_0, 2);
   }
 
   /**
@@ -295,10 +295,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteInt8(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setInt8(0, value);
-    this._outputStream.Write(scratch.uint8Array_0, 1);
+    dataview_0.setInt8(0, value);
+    this._outputStream.Write(scratch.uint8array_0, 1);
   }
 
   /**
@@ -312,10 +312,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteInt16(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setInt16(0, value, true);
-    this._outputStream.Write(scratch.uint8Array_0, 2);
+    dataview_0.setInt16(0, value, true);
+    this._outputStream.Write(scratch.uint8array_0, 2);
   }
 
   /**
@@ -329,10 +329,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteInt32(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setInt32(0, value, true);
-    this._outputStream.Write(scratch.uint8Array_0, 4);
+    dataview_0.setInt32(0, value, true);
+    this._outputStream.Write(scratch.uint8array_0, 4);
   }
 
   /**
@@ -346,10 +346,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteUInt32(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setUint32(0, value, true);
-    this._outputStream.Write(scratch.uint8Array_0, 4);
+    dataview_0.setUint32(0, value, true);
+    this._outputStream.Write(scratch.uint8array_0, 4);
   }
 
   /**
@@ -363,10 +363,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteInt64(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setBigInt64(0, BigInt(value), true);
-    this._outputStream.Write(scratch.uint8Array_0, 8);
+    dataview_0.setBigInt64(0, BigInt(value), true);
+    this._outputStream.Write(scratch.uint8array_0, 8);
   }
 
   /**
@@ -380,10 +380,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteUInt64(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setBigUint64(0, BigInt(value), true);
-    this._outputStream.Write(scratch.uint8Array_0, 8);
+    dataview_0.setBigUint64(0, BigInt(value), true);
+    this._outputStream.Write(scratch.uint8array_0, 8);
   }
 
   /**
@@ -397,10 +397,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteFloat(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setFloat32(0, value, true);
-    this._outputStream.Write(scratch.uint8Array_0, 4);
+    dataview_0.setFloat32(0, value, true);
+    this._outputStream.Write(scratch.uint8array_0, 4);
   }
 
   /**
@@ -458,10 +458,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteDouble(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
-    dataView_0.setFloat64(0, value, true);
-    this._outputStream.Write(scratch.uint8Array_0, 8);
+    dataview_0.setFloat64(0, value, true);
+    this._outputStream.Write(scratch.uint8array_0, 8);
   }
 
   /**
@@ -475,11 +475,11 @@ export class BlackWriter extends IRootWriter
    */
   _WriteWChar(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
     const ix = this._GetWStringIndex(value);
-    dataView_0.setUint16(0, ix, true);
-    this._outputStream.Write(scratch.uint8Array_0, 2);
+    dataview_0.setUint16(0, ix, true);
+    this._outputStream.Write(scratch.uint8array_0, 2);
   }
 
   /**
@@ -493,11 +493,11 @@ export class BlackWriter extends IRootWriter
    */
   _WriteChar(value)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
     const ix = this._GetStringIndex(value);
-    dataView_0.setUint16(0, ix, true);
-    this._outputStream.Write(scratch.uint8Array_0, 2);
+    dataview_0.setUint16(0, ix, true);
+    this._outputStream.Write(scratch.uint8array_0, 2);
   }
 
   /**
@@ -552,13 +552,13 @@ export class BlackWriter extends IRootWriter
    */
   _WriteIRoot(instance)
   {
-    const scratch = this.constructor.scratch, dataView_0 = scratch.dataView_0;
+    const scratch = this.constructor.scratch, dataview_0 = scratch.dataview_0;
 
     if (instance === null)
     {
       const zero = 0;
-      dataView_0.setInt32(0, zero, true);
-      this._outputStream.Write(scratch.uint8Array_0, 4);
+      dataview_0.setInt32(0, zero, true);
+      this._outputStream.Write(scratch.uint8array_0, 4);
       return;
     }
 
@@ -570,8 +570,8 @@ export class BlackWriter extends IRootWriter
     {
       // We've already written this class, use alias.
       const referenceIx = foundIt;
-      dataView_0.setInt32(0, referenceIx, true);
-      this._outputStream.Write(scratch.uint8Array_0, 4);
+      dataview_0.setInt32(0, referenceIx, true);
+      this._outputStream.Write(scratch.uint8array_0, 4);
     }
     else
     {
@@ -579,8 +579,8 @@ export class BlackWriter extends IRootWriter
       const referenceIx = this._referenceMap.size + 1;
       this._referenceMap.set(theRawRoot, referenceIx);
 
-      dataView_0.setInt32(0, referenceIx, true);
-      this._outputStream.Write(scratch.uint8Array_0, 4);
+      dataview_0.setInt32(0, referenceIx, true);
+      this._outputStream.Write(scratch.uint8array_0, 4);
 
       this._WriteIRoot__DefaultInstance(theRawRoot, null);
     }
@@ -898,14 +898,14 @@ export class BlackWriter extends IRootWriter
   }
 
   /**
-   * Ours: the bytes of one value, which a method writes and then hands to the stream. `dataView_0` and
-   * `uint8Array_0` view the same 8 bytes.
+   * Ours: the bytes of one value, which a method writes and then hands to the stream. `dataview_0` and
+   * `uint8array_0` view the same 8 bytes.
    *
-   * @type {{dataView_0: DataView, uint8Array_0: Uint8Array}}
+   * @type {{dataview_0: DataView, uint8array_0: Uint8Array}}
    */
   static scratch = {
-    dataView_0: new DataView(scratchBuffer),
-    uint8Array_0: new Uint8Array(scratchBuffer)
+    dataview_0: new DataView(scratchBuffer),
+    uint8array_0: new Uint8Array(scratchBuffer)
   };
 }
 

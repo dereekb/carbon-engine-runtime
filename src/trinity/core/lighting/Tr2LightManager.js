@@ -1480,8 +1480,9 @@ export class Tr2LightManager extends Tr2DeviceResource
   static _TileSidePlanes(planes, tileCount, size, tileSize, columns)
   {
     const inverse = Tr2Renderer.GetInverseProjectionTransform();
-    const { vec4_0: a, vec4_1: b, vec4_2: c, vec4_3: inside } = Tr2LightManager.scratch;
-    // Two depths inside both clip conventions' NDC range ([0, 1] and [-1, 1]).
+    const { vec4_0, vec4_1, vec4_2, vec4_3 } = Tr2LightManager.scratch;
+    // Two depths inside both clip conventions' NDC range ([0, 1] and [-1, 1]). vec4_0, vec4_1 and vec4_2 are three
+    // points on a tile side plane; vec4_3 is a point inside the tile, which orients the plane.
     const unproject = (out, ndcX, ndcY, ndcZ = 0.25) =>
     {
       vec4.set(out, ndcX, ndcY, ndcZ, 1);
@@ -1493,14 +1494,14 @@ export class Tr2LightManager extends Tr2DeviceResource
       const ndc = Math.min(boundary * tileSize, size) / size * 2 - 1;
       // Rows count down the screen, so increasing row is decreasing NDC y.
       const step = 1e-3;
-      if (columns) { unproject(a, ndc, -1); unproject(b, ndc, 1); unproject(c, ndc, -1, 0.75); unproject(inside, ndc + step, 0); }
-      else { unproject(a, -1, -ndc); unproject(b, 1, -ndc); unproject(c, -1, -ndc, 0.75); unproject(inside, 0, -ndc - step); }
-      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      if (columns) { unproject(vec4_0, ndc, -1); unproject(vec4_1, ndc, 1); unproject(vec4_2, ndc, -1, 0.75); unproject(vec4_3, ndc + step, 0); }
+      else { unproject(vec4_0, -1, -ndc); unproject(vec4_1, 1, -ndc); unproject(vec4_2, -1, -ndc, 0.75); unproject(vec4_3, 0, -ndc - step); }
+      const ux = vec4_1[0] - vec4_0[0], uy = vec4_1[1] - vec4_0[1], uz = vec4_1[2] - vec4_0[2], vx = vec4_2[0] - vec4_0[0], vy = vec4_2[1] - vec4_0[1], vz = vec4_2[2] - vec4_0[2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       const length = Math.hypot(nx, ny, nz) || 1;
       nx /= length; ny /= length; nz /= length;
-      let d = -(nx * a[0] + ny * a[1] + nz * a[2]);
-      if (nx * inside[0] + ny * inside[1] + nz * inside[2] + d < 0) { nx = -nx; ny = -ny; nz = -nz; d = -d; }
+      let d = -(nx * vec4_0[0] + ny * vec4_0[1] + nz * vec4_0[2]);
+      if (nx * vec4_3[0] + ny * vec4_3[1] + nz * vec4_3[2] + d < 0) { nx = -nx; ny = -ny; nz = -nz; d = -d; }
       planes[boundary * 4] = nx; planes[boundary * 4 + 1] = ny; planes[boundary * 4 + 2] = nz; planes[boundary * 4 + 3] = d;
     }
   }

@@ -225,24 +225,24 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
       vec3.add(this._offset, this._offset, this._locator.position);
     }
 
-    const { mat4_0: rotationMatrix } = Tr2ObjectFollowCurveKey.scratch;
+    const { mat4_0 } = Tr2ObjectFollowCurveKey.scratch;
     switch (this.rotationSetting)
     {
       case RotationSetting.LOCATOR_ROTATION:
-        this._GetLocatorRotation(rotationMatrix);
+        this._GetLocatorRotation(mat4_0);
         break;
       case RotationSetting.MODEL_ROTATION:
-        this._GetModelRotation(rotationMatrix);
+        this._GetModelRotation(mat4_0);
         break;
       case RotationSetting.NO_ROTATION:
       default:
-        mat4.identity(rotationMatrix);
+        mat4.identity(mat4_0);
         break;
     }
 
-    vec3.transformMat4(this.rotatedLeftTangent, this.leftTangent, rotationMatrix);
-    vec3.transformMat4(this.rotatedRightTangent, this.rightTangent, rotationMatrix);
-    vec3.transformMat4(out, this._offset, rotationMatrix);
+    vec3.transformMat4(this.rotatedLeftTangent, this.leftTangent, mat4_0);
+    vec3.transformMat4(this.rotatedRightTangent, this.rightTangent, mat4_0);
+    vec3.transformMat4(out, this._offset, mat4_0);
 
     const { vec3_0 } = Tr2ObjectFollowCurveKey.scratch;
     if (this.GetWorldPosition(vec3_0))
