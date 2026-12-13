@@ -43,7 +43,6 @@ export class TriStepPopRenderTarget extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     renderContext.GetEffectStateManager().PopRenderTarget(this.slot);

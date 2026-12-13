@@ -28,7 +28,6 @@ export class TriStepPopViewport extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     // The manager owns the viewport save stack (`TriStepPopViewport.cpp:9`).

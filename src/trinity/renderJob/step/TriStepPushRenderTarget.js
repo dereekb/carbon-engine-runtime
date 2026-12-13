@@ -50,7 +50,6 @@ export class TriStepPushRenderTarget extends TriRenderStep
    * @adapted Using the target renews it (IsGood); a target without a surface (not yet prepared, or released by the idle sweep) fails the step before pushing, instead of binding empty, so the job draws nothing.
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     // CARBON BRANCHES BETWEEN TWO OVERLOADS HERE (`cpp:13-24`), and the

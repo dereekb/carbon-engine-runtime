@@ -54,7 +54,6 @@ export class TriRenderStep extends IRoot
    * @implemented
    * @carbon
    */
-
   IsEnabled()
   {
     return this.enabled;

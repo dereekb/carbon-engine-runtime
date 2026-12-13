@@ -41,7 +41,6 @@ export class TriStepGenerateMipMaps extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     // A released target has no surface until the device tick prepares it; there is nothing to generate from.

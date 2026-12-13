@@ -172,7 +172,6 @@ export class TriStepRenderDebug extends TriRenderStep
    * @notImplemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     throw new Error("TriStepRenderDebug.Execute is not ported yet; it needs the debug resource helper and fonts.");

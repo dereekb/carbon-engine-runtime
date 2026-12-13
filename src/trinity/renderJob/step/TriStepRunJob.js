@@ -54,7 +54,6 @@ export class TriStepRunJob extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(realTime, simTime, renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), this.name);

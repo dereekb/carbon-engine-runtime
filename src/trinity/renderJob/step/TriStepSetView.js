@@ -64,7 +64,6 @@ export class TriStepSetView extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(realTime, simTime, renderContext)
   {
     if (this.view)

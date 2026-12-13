@@ -52,7 +52,6 @@ export class TriStepSetProjection extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     if (this.projection)

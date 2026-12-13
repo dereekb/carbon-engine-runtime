@@ -27,7 +27,6 @@ export class TriStepPushViewTransform extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     // TriStepPushViewTransform.cpp:9.

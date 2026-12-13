@@ -47,7 +47,6 @@ export class TriStepUpdate extends TriRenderStep
    * @returns {number} Native render-step success result.
    * @carbon
    */
-
   Execute(realTime, simTime, _renderContext)
   {
     this.object?.Update(realTime, simTime);

@@ -51,7 +51,6 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
   viewport = null;
 
   /** m_inputNodes (PITr2RenderNodeVector) [READ, PERSIST] */
-
   @type.list("ITr2RenderNode")
   inputNodes = new BlueList();
 
@@ -62,7 +61,6 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
    *   records.
    * @carbon
    */
-
   Validate(destinationDimensions, outputs, realTime, simTime)
   {
     if (!destinationDimensions.length || outputs.length)

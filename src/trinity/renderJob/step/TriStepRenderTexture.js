@@ -136,7 +136,6 @@ export class TriStepRenderTexture extends TriRenderStep
    * @returns {number} Always `RS_OK`; a failed blit is not a failed step.
    * @carbon
    */
-
   ClearIfFail(result, renderContext)
   {
     if (!result) renderContext.Clear({ clearColor: true, color: this.failClearColor });
@@ -163,7 +162,6 @@ export class TriStepRenderTexture extends TriRenderStep
    * @adapted the m_atlasTexture branch (cpp:57-69) is not ported.
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     const source = this.texture;

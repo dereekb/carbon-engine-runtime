@@ -48,7 +48,6 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    *
    * @carbon
    */
-
   SetObject(object)
   {
     this.object = object ?? null;
@@ -60,7 +59,6 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    *
    * @carbon
    */
-
   SetVisualizationMode(mode)
   {
     this.mode = Number(mode) | 0;
@@ -74,7 +72,6 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute()
   {
     this.object?.SetVisualizationMode(this.mode);

@@ -74,7 +74,6 @@ export class TriStepRunComputeShader extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriStepRunComputeShader::Execute");

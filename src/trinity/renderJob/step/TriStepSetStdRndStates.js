@@ -65,7 +65,6 @@ export class TriStepSetStdRndStates extends TriRenderStep
    *
    * @carbon
    */
-
   SetState(state)
   {
     const value = Number(state) >>> 0;
@@ -82,7 +81,6 @@ export class TriStepSetStdRndStates extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     renderContext.ApplyStandardStates(this.renderingMode);

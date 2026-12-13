@@ -36,7 +36,6 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
   clearTargetOnFailure = true;
 
   /** m_node (ITr2RenderNodePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2RenderNode")
   node = null;
 
@@ -49,7 +48,6 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
    *   Tr2StepExecuteRenderNode.cpp:35-49.
    * @carbon
    */
-
   Execute(realTime, simTime, renderContext)
   {
     const target = this.destinationTarget;
@@ -99,7 +97,6 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
    *
    * @carbon
    */
-
   _ClearOnFailure(renderContext)
   {
     renderContext.SetRenderTarget(0, this.destinationTarget);

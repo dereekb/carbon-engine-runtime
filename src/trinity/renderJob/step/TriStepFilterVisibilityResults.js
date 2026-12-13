@@ -42,17 +42,14 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
   filterType = 1;
 
   /** m_inputResults (Tr2VisibilityResultsPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2VisibilityResults")
   inputResults = null;
 
   /** m_objects (PIRootVector) [READ, PERSIST] */
-
   @type.list("IRoot")
   objects = new BlueList();
 
   /** m_outputResults (Tr2VisibilityResultsPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2VisibilityResults")
   outputResults = null;
 
@@ -75,7 +72,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   SetEventFilter(eventFilter)
   {
     this.eventFilter = Number(eventFilter) >>> 0;
@@ -87,7 +83,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   SetFilterType(filterType)
   {
     this.filterType = Number(filterType) | 0;
@@ -99,7 +94,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   SetInputResults(results)
   {
     this.inputResults = results ?? null;
@@ -111,7 +105,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   SetOutputResults(results)
   {
     this.outputResults = results ?? null;
@@ -123,7 +116,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * @adapted
    * @carbon
    */
-
   Execute()
   {
     if (this.inputResults && this.outputResults)

@@ -26,7 +26,6 @@ export class TriStepPushViewport extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     // The manager owns the viewport save stack (`TriStepPushViewport.cpp:9`).

@@ -78,7 +78,6 @@ export class TriStepClear extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     renderContext.Clear({

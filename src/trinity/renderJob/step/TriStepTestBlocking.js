@@ -20,7 +20,6 @@ export class TriStepTestBlocking extends TriRenderStep
 {
 
   /** m_inProgress (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   inProgress = true;
 
@@ -38,7 +37,6 @@ export class TriStepTestBlocking extends TriRenderStep
    *   concern.
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     return this.inProgress ? TriRenderStep.Result.RS_IN_PROGRESS : TriRenderStep.Result.RS_OK;

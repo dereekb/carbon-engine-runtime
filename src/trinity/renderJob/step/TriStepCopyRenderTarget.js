@@ -108,7 +108,6 @@ export class TriStepCopyRenderTarget extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     const destinationRT = this.Destination;

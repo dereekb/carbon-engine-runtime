@@ -55,7 +55,6 @@ export class TriStepSetViewport extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     // Through the effect state manager, as Carbon's step does

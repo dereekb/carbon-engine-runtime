@@ -114,7 +114,6 @@ export class TriRenderJob extends IRoot
    * @implemented
    * @carbon
    */
-
   Steps()
   {
     return this.steps;
@@ -131,7 +130,6 @@ export class TriRenderJob extends IRoot
    * @returns {number} the resulting TriRenderJob.Status
    * @carbon
    */
-
   Run(realTime, simTime, executor = null)
   {
     if (!this.enabled) return TriRenderJob.Status.RJ_DONE;

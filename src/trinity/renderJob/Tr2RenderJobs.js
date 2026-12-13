@@ -60,7 +60,6 @@ export class Tr2RenderJobs extends IRoot
    * @param {object} [executor] performs the work the jobs describe; defaults to the shared Tr2RenderContext
    * @carbon
    */
-
   Run(realTime, simTime, executor = null)
   {
     // TRINITY_STATS_SCOPED_TIME (cpp:25).
@@ -115,7 +114,6 @@ export class Tr2RenderJobs extends IRoot
    * @adapted
    * @carbon
    */
-
   RunUpdate(realTime, simTime, executor = null)
   {
     const context = executor ?? Tr2RenderContext_GetMainThreadRenderContext();

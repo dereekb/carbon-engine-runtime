@@ -28,7 +28,6 @@ export class TriStepSetVariableStore extends TriRenderStep
 {
 
   /** m_variableName (std::string) [READWRITE, PERSIST] */
-
   @type.string
   variableName = "";
 

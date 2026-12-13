@@ -29,7 +29,6 @@ export class TriStepPopProjection extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     // TriStepPopProjection.cpp:9.

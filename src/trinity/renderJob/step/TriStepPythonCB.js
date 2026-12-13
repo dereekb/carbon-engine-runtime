@@ -65,7 +65,6 @@ export class TriStepPythonCB extends TriRenderStep
    * @returns {number} `TriRenderStep.Result.RS_OK`, as Carbon's, whether or not the callback failed.
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriStepPythonCB::Execute");

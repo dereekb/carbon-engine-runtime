@@ -32,27 +32,22 @@ export class TriStepRenderLineGraph extends TriRenderStep
   lineGraphs = new BlueList();
 
   /** m_scale (float) [READWRITE, PERSIST] */
-
   @type.float32
   scale = 1;
 
   /** m_legendScale (float) [READWRITE, PERSIST] */
-
   @type.float32
   legendScale = 1;
 
   /** m_autoScale (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   autoScale = true;
 
   /** m_showLegend (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   showLegend = true;
 
   /** m_maxLegend (float) [READWRITE, PERSIST] */
-
   @type.float32
   maxLegend = 1000000000000;
 
@@ -98,7 +93,6 @@ export class TriStepRenderLineGraph extends TriRenderStep
    * @notImplemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     if (this.autoScale)

@@ -92,7 +92,6 @@ export class TriStepRenderAtlas extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   SetAtlas(atlas)
   {
     this.atlas = atlas;
@@ -104,7 +103,6 @@ export class TriStepRenderAtlas extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   SetFocus(texture)
   {
     this.focus = texture;
@@ -117,7 +115,6 @@ export class TriStepRenderAtlas extends TriRenderStep
    * @notImplemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     if (this.atlas) throw new Error("TriStepRenderAtlas.Execute is not ported yet; it needs Tr2TextureAtlas GetFreeAreas/GetUsedAreas/GetMargin.");

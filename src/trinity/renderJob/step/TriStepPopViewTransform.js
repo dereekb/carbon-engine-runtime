@@ -29,7 +29,6 @@ export class TriStepPopViewTransform extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     // TriStepPopViewTransform.cpp:9.

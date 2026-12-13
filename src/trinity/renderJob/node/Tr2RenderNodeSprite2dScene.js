@@ -21,12 +21,10 @@ export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
 {
 
   /** m_scene (Tr2Sprite2dScenePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Sprite2dScene")
   scene = null;
 
   /** m_background (ITr2RenderNodePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2RenderNode")
   background = null;
 
@@ -49,7 +47,6 @@ export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
    *   returns false without asserting and lets the caller decide.
    * @carbon
    */
-
   Validate(destinationDimensions, outputs, realTime, simTime)
   {
     if (!destinationDimensions.length) return false;

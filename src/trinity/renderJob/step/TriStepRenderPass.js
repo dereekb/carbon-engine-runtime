@@ -31,7 +31,6 @@ export class TriStepRenderPass extends TriRenderStep
   passType = 0;
 
   /** m_scene (ITr2MultiPassScenePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2MultiPassScene")
   scene = null;
 
@@ -53,7 +52,6 @@ export class TriStepRenderPass extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     const result = this.scene?.RenderPass(this.passType, renderContext);

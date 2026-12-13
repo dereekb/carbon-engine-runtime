@@ -27,7 +27,6 @@ export class TriStepToggleCubemap extends TriRenderStep
   _scene = null;
 
   /** m_showCubemap (bool) [READWRITE]; Carbon exposes the member name itself (TriStepToggleCubemap_Blue.cpp:17). */
-
   @type.boolean
   showCubemap = true;
 
@@ -48,7 +47,6 @@ export class TriStepToggleCubemap extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, _renderContext)
   {
     if (this._scene)

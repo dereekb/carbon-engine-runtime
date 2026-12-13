@@ -20,7 +20,6 @@ export class TriStepRenderScene extends TriRenderStep
 {
 
   /** m_scene (ITr2ScenePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2Scene")
   scene = null;
 
@@ -41,7 +40,6 @@ export class TriStepRenderScene extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     this.scene?.Render(renderContext);

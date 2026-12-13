@@ -59,32 +59,26 @@ export class TriStepRenderObject extends TriRenderStep
   ];
 
   /** m_effectOverride (Tr2MaterialPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Material")
   effectOverride = null;
 
   /** m_typeEnabled[3] (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   renderAdditive = true;
 
   /** m_typeEnabled[1] (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   renderDecal = true;
 
   /** m_typeEnabled[0] (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   renderOpaque = true;
 
   /** m_typeEnabled[2] (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   renderTransparent = true;
 
   /** m_renderable (ITr2RenderablePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("ITr2Renderable")
   renderable = null;
 
@@ -123,7 +117,6 @@ export class TriStepRenderObject extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     if (!this.renderable) return TriRenderStep.Result.RS_OK;

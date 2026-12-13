@@ -24,7 +24,6 @@ export class TriStepPopDepthStencil extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     renderContext.GetEffectStateManager().PopDepthStencilBuffer();

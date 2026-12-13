@@ -53,7 +53,6 @@ export class TriStepSetDebugRenderer extends TriRenderStep
    * @adapted
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     renderContext.SetDebugRenderer(this.renderer);

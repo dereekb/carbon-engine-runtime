@@ -42,7 +42,6 @@ export class TriStepSetUpscalingContextID extends TriRenderStep
    * @adapted
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     renderContext.SetUpscalingContextID(this.upscalingContextID);

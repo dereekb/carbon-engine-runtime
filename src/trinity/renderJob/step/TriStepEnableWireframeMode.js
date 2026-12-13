@@ -39,7 +39,6 @@ export class TriStepEnableWireframeMode extends TriRenderStep
    * @implemented
    * @carbon
    */
-
   Execute(_realTime, _simTime, renderContext)
   {
     renderContext.SetWireframeRendering(this.enableWireframe);
