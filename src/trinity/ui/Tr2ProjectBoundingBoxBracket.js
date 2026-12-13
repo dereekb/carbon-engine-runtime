@@ -253,7 +253,6 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    * @notImplemented projects the world AABB from GetWorldBoundingBox where Carbon projects the oriented bounds from GetOrientedBoundingBox (cpp:364-371; unabsorbed c4fd6af4), and draws no debug bounds
    * @carbon
    */
-
   UpdateValue(_time)
   {
     if (!this.object || !this.object.IsBoundingBoxReady() || !this.object.GetWorldBoundingBox(boundsMin, boundsMax))
@@ -312,7 +311,6 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    * @implemented
    * @carbon
    */
-
   SetEmptyProjection()
   {
     this.projectedX = 0;
@@ -333,7 +331,6 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    * @implemented
    * @carbon
    */
-
   UpdateBracket()
   {
     if (!this.bracket) return;
@@ -348,7 +345,6 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    *
    * @carbon
    */
-
   _SetFullViewportProjection(viewport)
   {
     this.projectedX = viewport.x;
@@ -373,7 +369,6 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    *
    * @carbon
    */
-
   _ConstrainProjection(boxCenter, matrix, viewport)
   {
     let centerX = this.projectedX + this.projectedWidth * 0.5;
@@ -408,7 +403,6 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
    * @implemented
    * @carbon
    */
-
   _PublishProjection(viewport)
   {
     if (this.projectedWidth <= 0 || this.projectedHeight <= 0 || !this._ClampToScreenMargin(viewport))
