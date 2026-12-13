@@ -39,7 +39,7 @@ import { Tr2PipelineStatsQueryALWebgl2 } from "./Tr2PipelineStatsQueryALWebgl2.j
 // flip happens in `EndScene`'s copy to the canvas, whose row 0 is the bottom.
 //
 // ONE FRAMEBUFFER. dx11 binds render-target and depth-stencil views
-// (`SetRtDsToDevice`, `Tr2RenderContextDx11.cpp:1322-1423`); WebGL2 attaches
+// (`SetRtDsToDevice`, `Tr2RenderContextDx11.cpp:1305-1390`); WebGL2 attaches
 // the same subresources to one framebuffer object, re-attached when a binding
 // changes.
 //
@@ -89,7 +89,7 @@ const CULL_FRONT = 2;
 const CULL_BACK = 3;
 const FILL_SOLID = 3;
 
-/** dx11's default blend description (`Tr2RenderContextDx11.cpp:42-51`), as D3D11 values. */
+/** dx11's default blend description (`Tr2RenderContextDx11.cpp:41-50`), as D3D11 values. */
 const DEFAULT_BLEND = Object.freeze({
   blendEnable: false, srcBlend: 2, destBlend: 1, blendOp: 1,
   srcBlendAlpha: 2, destBlendAlpha: 1, blendOpAlpha: 1, writeMask: 0xf, separateAlpha: false
@@ -178,7 +178,7 @@ let primaryRenderContext = null;
 
 /**
  * A packed ARGB clear colour as four floats, in dx11's order
- * (`Tr2RenderContextDx11.cpp:1285-1292`). A four-float colour is taken as
+ * (`Tr2RenderContextDx11.cpp:1271-1277`). A four-float colour is taken as
  * r, g, b, a, as the WebGPU context takes it.
  */
 function ClearColor(value)
@@ -381,7 +381,7 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Records the primary render context (`Tr2RenderContextDx11.cpp:804-807`).
+   * Records the primary render context (`Tr2RenderContextDx11.cpp:801-804`).
    *
    * @implemented
    * @param {object|null} renderContext The context to make primary.
@@ -885,7 +885,7 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Whether a texture is the default back buffer (`Tr2RenderContextDx11.cpp:2254-2257`).
+   * Whether a texture is the default back buffer (`Tr2RenderContextDx11.cpp:2123-2126`).
    *
    * @implemented
    * @param {object} renderTarget The texture.
@@ -1027,7 +1027,7 @@ export class Tr2RenderContextALWebgl2
   // RENDER TARGETS AND DEPTH.
 
   /**
-   * Binds a render target to a slot (`Tr2RenderContextDx11.cpp:1464-1491`),
+   * Binds a render target to a slot (`Tr2RenderContextDx11.cpp:1431-1458`),
    * refusing a texture made without render-target usage.
    *
    * @adapted
@@ -1527,7 +1527,7 @@ export class Tr2RenderContextALWebgl2
   // setters record and the draw applies (`_ApplyDrawBindings`).
 
   /**
-   * Sets the primitive topology (`Tr2RenderContextDx11.cpp:2286-2325`). As
+   * Sets the primitive topology (`Tr2RenderContextDx11.cpp:2155-2193`). As
    * dx11, a triangle fan draws as a point list: dx11 no longer supports fans
    * and its lookup gives them `POINTLIST`, which `ComputeVertexCount` matches.
    *
@@ -1596,7 +1596,7 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Carbon's SetIndices( buffer ) (Tr2RenderContextDx11.cpp:1508): binds the
+   * Carbon's SetIndices( buffer ) (Tr2RenderContextDx11.cpp:1475): binds the
    * index buffer with its own description's stride.
    *
    * @implemented
@@ -1762,7 +1762,7 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Binds a constant buffer to a stage register (`Tr2RenderContextDx11.cpp:1171-1271`).
+   * Binds a constant buffer to a stage register (`Tr2RenderContextDx11.cpp:1154-1254`).
    *
    * A `ONE_SHOT` buffer's bytes are copied now into the slot's shared buffer,
    * as dx11 copies them, because the caller refills it for the next bind; an
@@ -2145,7 +2145,7 @@ export class Tr2RenderContextALWebgl2
     }
   }
 
-  // RENDER STATES: dx11's emulation (`Tr2RenderContextDx11.cpp:1608-1975`,
+  // RENDER STATES: dx11's emulation (`Tr2RenderContextDx11.cpp:1576-1943`,
   // `Tr2RenderStateEmulationDx11.cpp`). D3D9-style state pairs accumulate into
   // blend, depth-stencil and rasterizer descriptions, each with a dirty flag;
   // the draw applies the dirty ones. dx11 builds a D3D11 state object per
@@ -2526,7 +2526,7 @@ export class Tr2RenderContextALWebgl2
     }
   }
 
-  // DRAWS (`Tr2RenderContextDx11.cpp:971-1148`): apply the recorded states,
+  // DRAWS (`Tr2RenderContextDx11.cpp:945-1152`): apply the recorded states,
   // then the bindings, then draw.
 
   /**
@@ -2999,7 +2999,7 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Releases what a lost device invalidates (`Tr2RenderContextDx11.cpp:2264-2266`
+   * Releases what a lost device invalidates (`Tr2RenderContextDx11.cpp:2133-2135`
    * is empty); the bound targets are forgotten, as the stub forgets them.
    *
    * @adapted
@@ -3019,7 +3019,7 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Releases the context (`Tr2RenderContextDx11.cpp:820-889`,
+   * Releases the context (`Tr2RenderContextDx11.cpp:817-883`,
    * `Tr2PrimaryRenderContextDx11.cpp:63-105`).
    *
    * @adapted Releases GL state and resets the retained draw-buffer selection.
