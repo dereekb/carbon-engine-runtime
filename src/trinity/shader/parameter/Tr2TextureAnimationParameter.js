@@ -31,12 +31,10 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   animation = null;
 
   /** m_channel (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   channel = "";
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -52,7 +50,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -64,7 +61,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1Identity(this.animation, startingHash);
@@ -76,7 +72,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (!IsMatch(propertyName, "animation")) return true;
@@ -95,7 +90,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     // Tr2TextureAnimationParameter.cpp:61-69
@@ -146,7 +140,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   OnAddedToMaterial(material)
   {
     this._materials.push(material);
@@ -158,7 +151,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   OnRemovedFromMaterial(material)
   {
     const index = this._materials.indexOf(material);
@@ -175,7 +167,6 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * @adapted
    * @carbon
    */
-
   GetTexture()
   {
     return this.animation ? this.animation.GetTexture(this.channel) : null;

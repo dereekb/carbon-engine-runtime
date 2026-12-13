@@ -65,7 +65,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -77,7 +76,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1String(this.name, hashFnv1Floats(this._valueRef, startingHash));
@@ -90,7 +88,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetValue()
   {
     if (this._reroutedValue)
@@ -106,7 +103,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   SetValue(value)
   {
     this._valueRef[0] = Number(value);
@@ -140,7 +136,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   IsRerouted()
   {
     return this._reroutedValue !== null;
@@ -153,7 +148,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @param size destination capacity in bytes
    * @carbon
    */
-
   SetDestination(dest, size = 4)
   {
     if (size >= 4)
@@ -179,7 +173,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetDestination()
   {
     return {
@@ -195,7 +188,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RegisterBinding(binding)
   {
     // Carbon push_back (Tr2FloatParameter.cpp:108).
@@ -208,7 +200,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   UnregisterBinding(binding)
   {
     // Carbon erases the first match (Tr2FloatParameter.cpp:114).
@@ -227,7 +218,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     if (!effectRes && this._reroutedValue)
@@ -244,7 +234,6 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this._reroutedValue)

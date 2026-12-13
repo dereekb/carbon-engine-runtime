@@ -141,7 +141,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetX()
   {
     return this.x;
@@ -153,7 +152,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetY()
   {
     return this.y;
@@ -165,7 +163,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   SetX(x)
   {
     this.x = x;
@@ -177,7 +174,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   SetY(y)
   {
     this.y = y;
@@ -189,7 +185,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -201,7 +196,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1String(this.name, hashFnv1Floats(this.value, startingHash));
@@ -222,7 +216,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    *   that, so this copies rather than exposing internal state.
    * @carbon
    */
-
   GetValue(out)
   {
     this._RefreshFromReroute();
@@ -253,7 +246,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   SetValue(value)
   {
     for (let i = 0; i < 2; i++)
@@ -278,7 +270,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   IsRerouted()
   {
     return !this.isSrgb && this._reroutedValue !== null;
@@ -291,7 +282,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @param size destination capacity in bytes, not components
    * @carbon
    */
-
   SetDestination(dest, size = 8)
   {
     if (size >= 8 && !this.isSrgb)
@@ -322,7 +312,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetDestination()
   {
     return {
@@ -338,7 +327,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RegisterBinding(binding)
   {
     // Carbon push_back (Tr2Vector2Parameter.cpp:186).
@@ -351,7 +339,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   UnregisterBinding(binding)
   {
     // Carbon erases the first match (Tr2Vector2Parameter.cpp:201).
@@ -370,7 +357,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     this.isSrgb = false;
@@ -397,7 +383,6 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this._reroutedValue)

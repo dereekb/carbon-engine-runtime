@@ -51,7 +51,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -63,7 +62,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1String(this.name, hashFnv1Floats(this.value, startingHash));
@@ -76,7 +74,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @param {Float32Array} out Receives the 16 components.
    * @carbon
    */
-
   GetValue(out)
   {
     if (this._reroutedValue)
@@ -100,7 +97,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   SetValue(value)
   {
     for (let i = 0; i < 16; i++)
@@ -122,7 +118,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   IsRerouted()
   {
     return this._reroutedValue !== null;
@@ -135,7 +130,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @param size destination capacity in bytes, not components
    * @carbon
    */
-
   SetDestination(dest, size = 64)
   {
     if (size >= 64)
@@ -165,7 +159,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetDestination()
   {
     return {
@@ -181,7 +174,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RegisterBinding(binding)
   {
     // Carbon push_back (Tr2Matrix4Parameter.cpp:105).
@@ -194,7 +186,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   UnregisterBinding(binding)
   {
     // Carbon erases the first match (Tr2Matrix4Parameter.cpp:114).
@@ -213,7 +204,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     if (!effectRes && this._reroutedValue)

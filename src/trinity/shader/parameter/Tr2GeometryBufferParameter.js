@@ -34,7 +34,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
 {
 
   /** m_resourcePath (std::wstring) [READWRITE, NOTIFY, PERSIST] */
-
   @type.wpath
   resourcePath = "";
 
@@ -69,7 +68,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -81,7 +79,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     if (this.resourcePath)
@@ -103,7 +100,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @returns {boolean} Always true.
    * @carbon
    */
-
   Initialize()
   {
     if (this.resourcePath)
@@ -121,7 +117,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "resourcePath"))
@@ -140,7 +135,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     this.cachedEffect = effectRes;
@@ -188,7 +182,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   IsValid()
   {
     return !!this.gpuBuffer;
@@ -213,7 +206,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   SetGpuBuffer(buffer)
   {
     this.resourcePath = "";
@@ -227,7 +219,6 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   GetGpuBuffer()
   {
     return this.gpuBuffer;

@@ -26,7 +26,6 @@ export class Tr2ShaderOption
    *
    * @carbon
    */
-
   @meta.struct.SHAREDSTRING_1(0)
   name = "";
 
@@ -35,7 +34,6 @@ export class Tr2ShaderOption
    *
    * @carbon
    */
-
   @meta.struct.SHAREDSTRING_1(8)
   value = "";
 

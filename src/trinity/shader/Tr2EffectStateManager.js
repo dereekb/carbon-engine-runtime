@@ -508,7 +508,6 @@ export class Tr2EffectStateManager
    * @param {object} [signature] Stage signature; only `samplers` participates.
    * @returns {number} Stable handle, or `Unknown` when the body is absent.
    */
-
   static registerShader(stageType, bytecode, signature = null)
   {
     if (!bytecode || bytecode.length === 0) return Tr2EffectStateManager.Unknown;
@@ -552,7 +551,6 @@ export class Tr2EffectStateManager
    * @param {number[]} shaderHandles Handles from `registerShader`.
    * @returns {number} Stable handle, or `Unknown` for an empty or stale list.
    */
-
   static registerShaderProgram(shaderHandles)
   {
     const handles = [ ...(shaderHandles ?? []) ].map(Number);
@@ -592,7 +590,6 @@ export class Tr2EffectStateManager
    * @param {object} pass Reflected pass carrying `renderStateValues`.
    * @returns {number} Stable handle. This one never fails.
    */
-
   static registerRenderStateSetup(pass)
   {
     const authored = new Map();
@@ -797,7 +794,6 @@ export class Tr2EffectStateManager
    * @param {Array|Tr2VertexDefinition} elements A definition or plain element list.
    * @returns {number} Stable handle.
    */
-
   static getVertexDeclarationHandle(elements)
   {
     const key = elements?.items ?? elements ?? [];
@@ -828,7 +824,6 @@ export class Tr2EffectStateManager
    * @param {number} handle Vertex-declaration handle.
    * @returns {Array|Tr2VertexDefinition|null} The interned declaration.
    */
-
   static getVertexDeclarationElements(handle)
   {
     return vertexLayouts[handle] ?? null;

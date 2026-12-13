@@ -28,7 +28,6 @@ export class Tr2ConstantEffectParameter
    *
    * @carbon
    */
-
   @meta.struct.SHAREDSTRING_1(0)
   name = "";
 
@@ -37,7 +36,6 @@ export class Tr2ConstantEffectParameter
    *
    * @carbon
    */
-
   @meta.struct.FLOAT32_4(8)
   value = vec4.create();
 

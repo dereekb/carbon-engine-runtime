@@ -196,7 +196,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -208,7 +207,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1String(this.name, hashFnv1Floats(this.value, startingHash));
@@ -229,7 +227,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    *   that, so this copies rather than exposing internal state.
    * @carbon
    */
-
   GetValue(out)
   {
     this._RefreshFromReroute();
@@ -260,7 +257,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   SetValue(value)
   {
     for (let i = 0; i < 4; i++)
@@ -285,7 +281,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   IsRerouted()
   {
     return !this.isSrgb && this._reroutedValue !== null;
@@ -298,7 +293,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @param size destination capacity in bytes, not components
    * @carbon
    */
-
   SetDestination(dest, size = 16)
   {
     if (size >= 16 && !this.isSrgb)
@@ -329,7 +323,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetDestination()
   {
     return {
@@ -345,7 +338,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RegisterBinding(binding)
   {
     // Carbon push_back (Tr2Vector4Parameter.cpp:305).
@@ -358,7 +350,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   UnregisterBinding(binding)
   {
     // Carbon erases the first match (Tr2Vector4Parameter.cpp:314).
@@ -377,7 +368,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     this.isSrgb = false;
@@ -404,7 +394,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this._reroutedValue)

@@ -84,7 +84,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -96,7 +95,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1Identity(this.texture, startingHash);
@@ -108,7 +106,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "texture")) this._NotifyResourceChanged();
@@ -121,7 +118,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @notImplemented The browser AL currently supplies its own placeholders.
    * @carbon
    */
-
   RebuildEffectHandles(_effectRes)
   {
   }
@@ -199,7 +195,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   SetTextureProvider(texture)
   {
     if (this.texture === texture)
@@ -218,7 +213,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   GetTextureProvider()
   {
     return this.texture;
@@ -231,7 +225,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   SetUavMipLevel(mipLevel)
   {
     this.uavMipLevel = mipLevel >>> 0;
@@ -244,7 +237,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   OnAddedToMaterial(material)
   {
     if (!this._materials.includes(material))
@@ -285,7 +277,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * @implemented
    * @carbon
    */
-
   OnRemovedFromMaterial(material)
   {
     const index = this._materials.indexOf(material);

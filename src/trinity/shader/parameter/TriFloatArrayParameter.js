@@ -49,7 +49,6 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -61,7 +60,6 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     for (const row of this.value)
@@ -77,7 +75,6 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -90,7 +87,6 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_options = {})
   {
     this.RebuildEffectHandles(this._cachedEffect);
@@ -104,7 +100,6 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     this._cachedEffect = effectRes;

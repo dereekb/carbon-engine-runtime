@@ -39,32 +39,26 @@ export class TriTransformParameter extends ITriEffectParameter
   transformBase = 0;
 
   /** m_rotationCenter (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   rotationCenter = vec3.create();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_worldTransform (Matrix) [READWRITE, PERSIST] */
-
   @type.mat4
   worldTransform = mat4.create();
 
@@ -74,7 +68,6 @@ export class TriTransformParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   RebuildEffectHandles(_effectRes)
   {
   }
@@ -85,7 +78,6 @@ export class TriTransformParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -98,7 +90,6 @@ export class TriTransformParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     startingHash = hashFnv1Floats([this.transformBase], startingHash);

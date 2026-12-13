@@ -119,7 +119,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -131,7 +130,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     if (this.resourcePath)
@@ -149,7 +147,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @param {string} name The parameter name.
    * @carbon
    */
-
   SetParameterName(name)
   {
     this.name = String(name);
@@ -177,7 +174,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @param {string} resourcePath The authored texture path.
    * @carbon
    */
-
   SetResourcePath(resourcePath)
   {
     const path = String(resourcePath);
@@ -231,7 +227,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @adapted
    * @carbon
    */
-
   GetResource()
   {
     if (this._lowResResource)
@@ -324,7 +319,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @implemented
    * @carbon
    */
-
   SupportsDirtyNotification()
   {
     return true;
@@ -337,7 +331,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @param uvDensityScale five scales: the world-position scale first, then the four UV-set scales
    * @carbon
    */
-
   EnableTextureLoding(uvDensityScale)
   {
     this._textureLodEnabled = true;
@@ -354,7 +347,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @implemented
    * @carbon
    */
-
   DisableTextureLoding()
   {
     this._textureLodEnabled = false;
@@ -367,7 +359,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @returns {number} the requested LOD, 0 when LOD is disabled or no density applies
    * @carbon
    */
-
   UsedWithScreenSize(screenSize, worldRadius, uvDensities = [])
   {
     if (!this._textureLodEnabled)
@@ -416,7 +407,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_propertyName)
   {
     this._StopListening(this.resource);
@@ -437,7 +427,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._StopListening(this.resource);
@@ -488,7 +477,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *   and so does this.
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     this._cachedEffect = effectRes;
@@ -532,7 +520,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @implemented
    * @carbon
    */
-
   OnAddedToMaterial(material)
   {
     if (!this._materials.includes(material))
@@ -548,7 +535,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @implemented
    * @carbon
    */
-
   OnRemovedFromMaterial(material)
   {
     const index = this._materials.indexOf(material);
@@ -594,7 +580,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * @adapted
    * @carbon
    */
-
   OnTextureChanged()
   {
     for (const material of this._materials)

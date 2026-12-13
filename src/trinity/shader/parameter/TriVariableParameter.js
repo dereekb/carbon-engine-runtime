@@ -57,7 +57,6 @@ export class TriVariableParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetParameterName()
   {
     return this.name;
@@ -69,7 +68,6 @@ export class TriVariableParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   GetHashValue(startingHash = FNV1_INITIAL)
   {
     return hashFnv1String(this.name, startingHash);
@@ -82,7 +80,6 @@ export class TriVariableParameter extends ITriEffectParameter
    * @param variableStore store to bind against; null keeps the store supplied by an earlier call
    * @carbon
    */
-
   Initialize(variableStore = null)
   {
     this.variableStore = variableStore ?? this.variableStore;
@@ -107,7 +104,6 @@ export class TriVariableParameter extends ITriEffectParameter
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "name"))
@@ -129,7 +125,6 @@ export class TriVariableParameter extends ITriEffectParameter
    * @adapted
    * @carbon
    */
-
   RebuildEffectHandles(effectRes)
   {
     this.cachedEffect = effectRes;
@@ -207,7 +202,6 @@ export class TriVariableParameter extends ITriEffectParameter
    * @implemented
    * @carbon
    */
-
   GetVariableType()
   {
     return this.variable ? this.variable.GetType() : "invalid";

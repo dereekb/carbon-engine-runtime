@@ -119,7 +119,6 @@ export class Tr2Material extends IRoot
    *
    * @carbon
    */
-
   GetShaderStateInterface()
   {
     return this.shader;
@@ -200,7 +199,6 @@ export class Tr2Material extends IRoot
    * @returns {boolean} Whether a buffer was bound.
    * @carbon
    */
-
   ApplyConstants(shaderType, input, hasReroutables, renderContext)
   {
     const mirror = input.constantMirror;
@@ -265,7 +263,6 @@ export class Tr2Material extends IRoot
    * @returns {boolean} Whether the mirror was refilled.
    * @carbon
    */
-
   UpdateConstants(shaderType, input, hasReroutables, renderContext)
   {
     // Carbon's test is `cb.GetSize()` (cpp:318).
@@ -420,7 +417,6 @@ export class Tr2Material extends IRoot
    *
    * @carbon
    */
-
   UsedWithScreenSize(screenSize, worldRadius, uvDensities = [])
   {
     for (const value of this.lodTextureParameters)
@@ -438,7 +434,6 @@ export class Tr2Material extends IRoot
    * @returns {boolean}
    * @carbon
    */
-
   CompatibleWithGdr()
   {
     return this.compatibleWithGdr;
@@ -454,7 +449,6 @@ export class Tr2Material extends IRoot
    * @returns {boolean}
    * @carbon
    */
-
   CompatibleWithGdr__TechniqueName(techniqueName)
   {
     if (this.shader !== null && !(this.shader instanceof Tr2Shader))

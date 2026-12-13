@@ -69,7 +69,6 @@ export class Tr2DataTextureManager extends IInitialize
   maxPixelCount = 0;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -164,7 +163,6 @@ export class Tr2DataTextureManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -180,7 +178,6 @@ export class Tr2DataTextureManager extends IInitialize
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -215,7 +212,6 @@ export class Tr2DataTextureManager extends IInitialize
    * @adapted
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._dataTexture.SetTexture(null);
@@ -227,7 +223,6 @@ export class Tr2DataTextureManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetVariables()
   {
     Tr2VariableStore.globalStore().RegisterVariableInternal(IMPACT_SHIELD_DATA_MAP, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._dataTexture);
@@ -242,7 +237,6 @@ export class Tr2DataTextureManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   Update(_updateContext)
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -309,7 +303,6 @@ export class Tr2DataTextureManager extends IInitialize
    * @param {Number} priority - higher packs first
    * @carbon
    */
-
   RequestBlockData(header, blockLength, data, priority)
   {
     if (priority <= 0) return -1;
@@ -335,7 +328,6 @@ export class Tr2DataTextureManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetTextureOffset(blockID)
   {
     return this._dataTextureOffsets.get(Number(blockID) | 0) ?? -1;

@@ -73,7 +73,6 @@ export class Tr2ShaderBuffer extends IRoot
    *
    * @carbon
    */
-
   SetShaderType(shaderType)
   {
     this.shaderType = Number(shaderType) || 0;
@@ -88,7 +87,6 @@ export class Tr2ShaderBuffer extends IRoot
    * @returns {boolean} Whether the upload and binding succeeded.
    * @carbon
    */
-
   ApplyBuffer(renderContext)
   {
     return Tr2RenderUtils.fillAndSetConstants(

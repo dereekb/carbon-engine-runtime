@@ -160,7 +160,6 @@ export class Tr2Effect extends Tr2Material
    * @type {string}
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Shader/Tr2Effect_Blue.cpp:120); chooser EffectFileChooser (trinity/trinity/Shader/Tr2Effect_Blue.cpp:93).
    */
-
   @type.path("Tr2EffectRes")
   effectFilePath = "";
 
@@ -179,7 +178,6 @@ export class Tr2Effect extends Tr2Material
    * Authored name identifying this effect instance.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -349,7 +347,6 @@ export class Tr2Effect extends Tr2Material
    * @implemented
    * @carbon
    */
-
   SetVariableStore(store)
   {
     this.variableStore = store ?? null;
@@ -378,7 +375,6 @@ export class Tr2Effect extends Tr2Material
    * @implemented
    * @carbon
    */
-
   GetVariableStore()
   {
     return this.variableStore ?? Tr2VariableStore.globalStore();
@@ -391,7 +387,6 @@ export class Tr2Effect extends Tr2Material
    * @implemented
    * @carbon
    */
-
   GetConstParameters()
   {
     return this.constParameters;
@@ -406,7 +401,6 @@ export class Tr2Effect extends Tr2Material
    * @adapted
    * @carbon
    */
-
   GetHashValue()
   {
     let hash = 0;
@@ -577,7 +571,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   Render(callback, renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::Render");
@@ -619,7 +612,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   Initialize()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::Initialize");
@@ -985,7 +977,6 @@ export class Tr2Effect extends Tr2Material
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember()
   {
     this.Initialize();
@@ -1191,7 +1182,6 @@ export class Tr2Effect extends Tr2Material
    * @param {object} [resource] Resource that released its payload.
    * @carbon
    */
-
   ReleaseCachedData(resource)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::ReleaseCachedData");
@@ -1260,7 +1250,6 @@ export class Tr2Effect extends Tr2Material
    * @param {string} path The authored effect path, or empty to clear it.
    * @carbon
    */
-
   SetEffectPathName(path)
   {
     this.effectFilePath = path ? String(path) : "";
@@ -1273,7 +1262,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   GetEffectPathName()
   {
     return this.effectFilePath;
@@ -1285,7 +1273,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   GetEffectRes()
   {
     return this.effectResource;
@@ -1296,7 +1283,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -1309,7 +1295,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   AddResource(parameter)
   {
     // Carbon's signature takes ITriEffectParameter* (h:84) but appends to a
@@ -1332,7 +1317,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   AddResourceTexture2D(name, resourcePath = "")
   {
     if (this.GetResourceByName(name))
@@ -1352,7 +1336,6 @@ export class Tr2Effect extends Tr2Material
    * @adapted
    * @carbon
    */
-
   SetResourceTexture2D(name, resourcePath = "")
   {
     const updated = this._setNamedTexture(name, resourcePath);
@@ -1370,7 +1353,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   AddSamplerOverride(name, addressU = 1, addressV = addressU)
   {
     if (this.HasSamplerOverride(name))
@@ -1396,7 +1378,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   AddParameterVector4(name, value = vec4.create())
   {
     if (this.HasParameter(name))
@@ -1417,7 +1398,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   AddParameterFloat(name, value = 0)
   {
     return this.AddParameterVector4(name, vec4.fromValues(value, value, value, value));
@@ -1429,7 +1409,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   AddParameterColor(name, value)
   {
     return this.AddParameterVector4(name, value);
@@ -1508,7 +1487,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter(name, value)
   {
     this._SetValueParameter(name, Tr2FloatParameter, value);
@@ -1525,7 +1503,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__UInt32(name, value)
   {
     this._SetValueParameter(name, Tr2FloatParameter, float32FromBits(value));
@@ -1542,7 +1519,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__Vector2(name, value)
   {
     this.SetParameter__Vector4(name, vec4.set(VECTOR4_PAD, value[0], value[1], 0, 0));
@@ -1558,7 +1534,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__Vector3(name, value)
   {
     this.SetParameter__Vector4(name, vec4.set(VECTOR4_PAD, value[0], value[1], value[2], 0));
@@ -1574,7 +1549,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__Vector4(name, value)
   {
     this._SetValueParameter(name, Tr2Vector4Parameter, value);
@@ -1590,7 +1564,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__Matrix(name, value)
   {
     this._SetValueParameter(name, Tr2Matrix4Parameter, value);
@@ -1607,7 +1580,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__GpuBuffer(name, buffer)
   {
     const parameterName = String(name ?? "");
@@ -1634,7 +1606,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__TextureProvider(name, texture, uavMipLevel = 0)
   {
     this._SetTextureParameter(String(name ?? ""), texture, uavMipLevel);
@@ -1653,7 +1624,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__TextureAL(name, texture, uavMipLevel = 0)
   {
     this._SetTextureALParameter(String(name ?? ""), texture, uavMipLevel);
@@ -1670,7 +1640,6 @@ export class Tr2Effect extends Tr2Material
    * @returns {void}
    * @carbon
    */
-
   SetParameter__BufferAL(name, buffer)
   {
     this._SetBufferParameter(String(name ?? ""), buffer);
@@ -1985,7 +1954,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   ClearAllParameters()
   {
     this.StartUpdate();
@@ -2000,7 +1968,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   ClearAllResources()
   {
     for (const resource of this.resources)
@@ -2019,7 +1986,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   SetOption(name, value)
   {
     const existing = findByName(this.options, name);
@@ -2045,7 +2011,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   ResetOption(name)
   {
     // Tr2Effect.cpp:570-581: the first option of the name goes, and only then is cached data rebuilt.
@@ -2065,7 +2030,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   GetOption(name)
   {
     return findByName(this.options, name)?.value ?? "";
@@ -2077,7 +2041,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   GetParameterByName(name)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::GetParameterByName");
@@ -2097,7 +2060,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   FindParameterByName(name)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::FindParameterByName");
@@ -2116,7 +2078,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   GetResourceByName(name)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::GetResourceByName");
@@ -2135,7 +2096,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   HasSamplerOverride(name)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::HasSamplerOverride");
@@ -2155,7 +2115,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @carbon
    */
-
   HasParameter(name)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::HasParameter");
