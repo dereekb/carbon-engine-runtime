@@ -813,8 +813,8 @@ export class Tr2SkinnedObject extends IRoot
   /**
    * Carbon native method GetSkinningMatrices.
    *
-   * @adapted Returns a detached immediate CPU palette rather than a pointer into the native
-   *   delayed skinning queue.
+   * @adapted Returns the rig binding's held CPU palette, rewritten by each update, rather than a pointer into the
+   *   native delayed skinning queue.
    * @carbon
    */
   GetSkinningMatrices()

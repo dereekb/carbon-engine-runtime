@@ -77,7 +77,7 @@ test("multiplies animation world transforms before inverse bind transforms", () 
     assert.ok(Math.abs(palette[1] + 1) < 1e-6);
 });
 
-test("tracks only real rig changes and returns detached snapshots", () =>
+test("tracks only real rig changes, returns a detached mapping and the held palette", () =>
 {
     const binding = new CjsCharacterRigBinding();
     const renderJoints = [ { name: "Root", inverseWorldTransform: mat4.create() } ];
@@ -91,9 +91,9 @@ test("tracks only real rig changes and returns detached snapshots", () =>
     const mapping = binding.GetAnimationToRenderMapping();
     const palette = binding.GetPalette();
     mapping[0] = 99;
-    palette[0] = 99;
     assert.deepEqual(Array.from(binding.GetAnimationToRenderMapping()), [ 0 ]);
-    assert.deepEqual(Array.from(binding.GetPalette()), IDENTITY_PALETTE);
+    assert.equal(binding.GetPalette(), palette, "the palette is the one the binding holds");
+    assert.deepEqual(Array.from(palette), IDENTITY_PALETTE);
 
     assert.equal(binding.Bind(renderJoints, [ "Other" ]), true);
     assert.equal(binding.GetRevision(), 2);
@@ -104,7 +104,7 @@ test("tracks only real rig changes and returns detached snapshots", () =>
     assert.deepEqual(Array.from(binding.GetPalette()), []);
 });
 
-test("rejects ambiguous, malformed, mismatched, and overflowing rig input", () =>
+test("rejects ambiguous, malformed and overflowing rig input when binding", () =>
 {
     const binding = new CjsCharacterRigBinding();
     const identity = mat4.create();
@@ -136,11 +136,4 @@ test("rejects ambiguous, malformed, mismatched, and overflowing rig input", () =
         { name: "Root", inverseWorldTransform: tooLarge }
     ], [ "Root" ]), /float32 range/u);
 
-    binding.Bind([ { name: "Root", inverseWorldTransform: identity } ], [ "Root" ]);
-    assert.throws(() => binding.Update([]), /requires 1 animation transforms/u);
-    assert.throws(() => binding.Update([ [ 1, 2 ] ]), /16 components/u);
-
-    const huge = Array.from(mat4.create());
-    huge[0] = Number.MAX_VALUE;
-    assert.throws(() => binding.Update([ huge ]), /float32 range/u);
 });

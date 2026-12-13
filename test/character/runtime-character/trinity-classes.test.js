@@ -444,8 +444,7 @@ test("Tr2SkinnedObject rebuilds immediate CPU rig mappings and skinning palettes
     0, 1, 0, 6,
     0, 0, 1, 7
   ]);
-  palette.fill(99);
-  assert.notEqual(object.GetSkinningMatrices()[0], 99);
+  assert.equal(object.GetSkinningMatrices(), palette, "the binding's held palette");
 
   object.UpdateBones(2, null);
   assert.equal(object.GetSkeletonTag(), 1, "an unchanged mapping keeps the native tag stable");
