@@ -10,10 +10,13 @@ import { DxbcReadError } from "../../../../npm/dist/resource/formats/dxbc/core/D
 import { YamlReader } from "../../../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IRootReaderBase } from "../../../../npm/dist/blue/format/IRootReaderBase.js";
 import { CjsYamlReader } from "../../../../npm/dist/resource/formats/yaml/core/CjsYamlReader.js";
+import { BeClasses } from "../../../../npm/dist/global/blueexposure/registry.js";
 
 test("YamlReader stands on Carbon's stream base", () =>
 {
-    assert.equal(YamlReader.prototype instanceof IRootReaderBase, true);
+    // IRootReaderBase is YamlReader's fourth C++ base (YamlReader.h:31-35), which `extends` does not carry.
+    const reader = new YamlReader();
+    assert.equal(BeClasses.DynamicCast(reader, IRootReaderBase), reader);
 });
 
 test("byte-cursor readers share one little-endian implementation", () =>
