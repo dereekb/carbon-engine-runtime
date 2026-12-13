@@ -28,6 +28,7 @@ import { AudActionRecordSetRTPC } from "./AudActionRecordSetRTPC.js";
 export class AudActionLogCB extends IAudActionLog
 {
 
+  /** m_newRecordCallback (BlueScriptCallback), or null. @carbon */
   _callback = null;
 
   /** @carbon */

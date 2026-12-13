@@ -26,14 +26,19 @@ const FLOAT_MAX = 3.4028234663852886e38;
 export class AudListener extends AudGameObjResource
 {
 
+  /** Scratch for the listener's effective front. */
   #effectiveFront = vec3.fromValues(0, 0, 1);
 
+  /** Scratch for the listener's effective top. */
   #effectiveTop = vec3.fromValues(0, 1, 0);
 
+  /** Scratch for the orthonormalized top. */
   #normalizedTop = vec3.fromValues(0, 1, 0);
 
+  /** Scratch for the orthonormalizing cross product. */
   #cross = vec3.fromValues(-1, 0, 0);
 
+  /** The backend the listener was last realized on, or null. */
   #realizedBackend = null;
 
   /** Creates Carbon's fixed-id listener with non-cullable priority weight. */

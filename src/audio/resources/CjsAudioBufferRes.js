@@ -12,6 +12,7 @@ import { meta } from "#schema";
 export class CjsAudioBufferRes extends BlueAsyncRes
 {
 
+    /** The media metadata given at construction or set later, read through its getter. */
     _audioInfo = {};
 
     /** Creates an unregistered physical audio resource with optional metadata. */

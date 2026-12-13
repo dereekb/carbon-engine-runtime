@@ -48,6 +48,7 @@ export class SoundPrioritization
   /** @carbon */
   _listener = null;
 
+  /** m_audioCullingEnabled (bool) @carbon */
   _audioCullingEnabled = true;
 
   /**

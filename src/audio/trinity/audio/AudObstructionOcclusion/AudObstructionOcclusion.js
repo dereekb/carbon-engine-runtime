@@ -55,6 +55,7 @@ export class AudObstructionOcclusion
   /** @carbon */
   _enabled = true;
 
+  /** Ours: the clock in seconds, given at construction, in place of std::chrono::steady_clock. */
   _now = null;
 
   /** Creates Carbon's obstruction/occlusion collaborator for one manager. */

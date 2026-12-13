@@ -39,8 +39,10 @@ export class Tr2AudioStretchBase extends IInitialize
   @type.object.ref("ITr2AudEmitter")
   sourceEmitter = null;
 
+  /** Scratch for the emitter's front. */
   _front = new Float32Array([ 0, 1, 0 ]);
 
+  /** Scratch for the emitter's top. */
   _top = new Float32Array([ 0, 0, 1 ]);
 
   /** Creates and initializes Carbon's three-emitter stretch-audio bridge. */

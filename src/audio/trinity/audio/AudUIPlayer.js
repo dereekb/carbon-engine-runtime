@@ -35,6 +35,7 @@ export class AudUIPlayer extends AudEmitter
   /** Carbon's m_callback storage: a BlueScriptCallback, or null. */
   _eventSenderCallback = null;
 
+  /** The callback and event name of each event posted with a callback, by playing id; Carbon keeps one, m_callback and m_callbackEventName (AudUIPlayer.h:28-31). */
   _callbackEvents = new Map();
 
   /** m_callback (BlueScriptCallback) [READWRITE]: the stored script callback, or null. */

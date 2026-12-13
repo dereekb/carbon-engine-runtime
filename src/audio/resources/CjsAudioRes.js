@@ -17,14 +17,19 @@ import { meta } from "#schema";
 export class CjsAudioRes extends BlueAsyncRes
 {
 
+    /** The media metadata given at construction or set later, read through its getter. */
     _audioInfo = {};
 
+    /** The physical source this file's bytes come from (a whole file or a bank), or null. */
     _backing = null;
 
+    /** The locks this resource holds on its backing, one for each of its own, released with them. */
     _backingLocks = 0;
 
+    /** The file's length within the backing, or null for the rest of it from the offset. */
     _byteLength = null;
 
+    /** Where the file starts within the backing, in bytes. */
     _offset = 0;
 
     /** Creates an unregistered semantic audio resource with optional metadata. */

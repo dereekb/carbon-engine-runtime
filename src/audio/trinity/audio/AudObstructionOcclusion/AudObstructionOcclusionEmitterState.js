@@ -10,10 +10,13 @@ import { FadingValue } from "./FadingValue.js";
 @meta.define({"name":"AudObstructionOcclusion::EmitterState","carbon":"AudObstructionOcclusion::EmitterState"})
 export class AudObstructionOcclusionEmitterState
 {
+  /** obstruction (FadingValue) */
   obstruction = new FadingValue();
 
+  /** occlusion (FadingValue) */
   occlusion = new FadingValue();
 
+  /** needsSend (bool) */
   needsSend = true;
 
   /**

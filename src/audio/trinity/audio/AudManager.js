@@ -139,18 +139,22 @@ export class AudManager extends IRoot
   /** @carbon */
   _soundBankInfoMap = new Map();
 
+  /** Ours: numbers each sound-bank load or unload, so a superseded completion is ignored. */
   _nextSoundBankOperation = 1;
 
+  /** m_monitoredParametersMap (std::map<std::wstring, MonitoredParameterInfo>) @carbon */
   _monitoredParameters = new Map();
 
   /** @carbon */
   _callbackGameObjects = new Map();
 
+  /** Carbon's file global g_debugDisplayAllEmitters (AudManager.cpp:1421-1431), held on the manager. */
   _debugDisplayAllEmitters = false;
 
   /** @carbon */
   _spatialAudioSettings = new SpatialAudioSettings();
 
+  /** Ours: the backends spatial geometry was initialized on (_InitSpatialAudioGeometry), so each is set up once. */
   _spatialAudioGeometryBackends = new WeakSet();
 
   /** @carbon */

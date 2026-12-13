@@ -66,8 +66,10 @@ export class StretchAudio extends IStretchAudio
   /** @carbon */
   _listener = null;
 
+  /** Scratch for the emitter's front. */
   _front = vec3.fromValues(0, 1, 0);
 
+  /** Scratch for the emitter's top. */
   _top = vec3.fromValues(0, 0, 1);
 
   /**

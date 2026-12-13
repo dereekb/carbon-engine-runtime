@@ -13,8 +13,10 @@ function ClampUnit(value)
 @meta.define({"name":"AudObstructionOcclusion::FadingValue","carbon":"AudObstructionOcclusion::FadingValue"})
 export class FadingValue
 {
+  /** currentValue (float) */
   currentValue = 0;
 
+  /** targetValue (float) */
   targetValue = 0;
 
   /**

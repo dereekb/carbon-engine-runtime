@@ -242,31 +242,43 @@ export class AudGameObjResource extends IInitialize
   /** @carbon */
   _switchValues = new Map();
 
+  /** m_waitingOneShotInRange.first: when the waiting one-shot was posted. @carbon */
   _waitingOneShotTime = 0;
 
+  /** m_waitingOneShotInRange.second: the one-shot event waiting for the listener to come in range, or empty. @carbon */
   _waitingOneShotName = "";
 
+  /** m_parentOrientation.front (Vector3) @carbon */
   _parentFront = vec3.fromValues(0, 0, 1);
 
+  /** m_parentOrientation.top (Vector3) @carbon */
   _parentTop = vec3.fromValues(0, 1, 0);
 
+  /** m_effectiveOrientation.front (Vector3) @carbon */
   _effectiveFront = vec3.fromValues(0, 0, 1);
 
+  /** m_effectiveOrientation.top (Vector3) @carbon */
   _effectiveTop = vec3.fromValues(0, 1, 0);
 
+  /** Scratch for the orientation's front before it is accepted. */
   _candidateFront = vec3.fromValues(0, 0, 1);
 
+  /** Scratch for the orientation's top before it is accepted. */
   _candidateTop = vec3.fromValues(0, 1, 0);
 
+  /** The candidate front and top as one Orientation record. */
   _candidateOrientation = {
     front: this._candidateFront,
     top: this._candidateTop
   };
 
+  /** Scratch for Orthonormalize's normalized top. */
   _normalizedTop = vec3.fromValues(0, 1, 0);
 
+  /** Scratch for Orthonormalize's cross product. */
   _cross = vec3.fromValues(-1, 0, 0);
 
+  /** Scratch for the normalized authored rotation. */
   _normalizedRotation = quat.create();
 
 
