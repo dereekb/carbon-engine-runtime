@@ -64,8 +64,8 @@ test("native ancestry alone remains inadmissible even when the declared record h
   assert.equal(BeClasses.DynamicCast(root.child, Base), root.child);
   assert.throws(() => blue.traversal.Traverse(root, () => {}), /not assignable/);
   const match = info => info.ctor === Native;
-  // The plan walk prunes no branch, so it meets the member that refuses its object as the full walk does.
-  assert.throws(() => Select(root, match), /not assignable/);
+  // The plan prunes the row, whose declared type no matching class can sit in, so only the full walk meets the refusal.
+  assert.deepEqual(Select(root, match), []);
   assert.throws(() => Full(root, match), /not assignable/);
 });
 
