@@ -109,6 +109,23 @@ const ACCEPTED = new Map([
         "Carbon initializes a default-constructed allocator with its device; ours takes the device in the constructor, which is the same moment. Recorded in core/constantArena.js." ],
     [ "CjsWebgpuRenderContextAL.UseConstantBuffer",
         "Metal-only compute-encoder residency for the ray-tracing shader table; this backend dispatches no compute and has no ray tracing. Recorded in CjsWebgpuRenderContextAL.js." ],
+    // The resource bindings, 2026-12-13: ported under other names, with the reason at each site.
+    [ "Tr2ResourceBindingsWebgl2.GetSrvSlot",
+        "One _SlotIndex(kind, ...) serves Carbon's three Get*Slot lookups; @adapted at _SlotIndex in Tr2ResourceBindingsWebgl2.js." ],
+    [ "Tr2ResourceBindingsWebgl2.GetUavSlot",
+        "One _SlotIndex(kind, ...) serves Carbon's three Get*Slot lookups; @adapted at _SlotIndex in Tr2ResourceBindingsWebgl2.js." ],
+    [ "Tr2ResourceBindingsWebgl2.GetSamplerSlot",
+        "One _SlotIndex(kind, ...) serves Carbon's three Get*Slot lookups; @adapted at _SlotIndex in Tr2ResourceBindingsWebgl2.js." ],
+    [ "CjsWebgpuResourceBindings.GetSrvSlot",
+        "One _SlotIndex(kind, ...) serves Carbon's three Get*Slot lookups; @adapted at _SlotIndex in CjsWebgpuResourceBindings.js." ],
+    [ "CjsWebgpuResourceBindings.GetUavSlot",
+        "One _SlotIndex(kind, ...) serves Carbon's three Get*Slot lookups; @adapted at _SlotIndex in CjsWebgpuResourceBindings.js." ],
+    [ "CjsWebgpuResourceBindings.GetSamplerSlot",
+        "One _SlotIndex(kind, ...) serves Carbon's three Get*Slot lookups; @adapted at _SlotIndex in CjsWebgpuResourceBindings.js." ],
+    [ "CjsWebgpuResourceBindings.SetSrv",
+        "Ported as the named overloads SetSrv__BufferAL and SetSrv__TextureAL; @adapted at each in CjsWebgpuResourceBindings.js." ],
+    [ "CjsWebgpuResourceBindings.SetUav",
+        "Ported as the named overloads SetUav__BufferAL and SetUav__TextureAL; @adapted at each in CjsWebgpuResourceBindings.js." ],
 ]);
 
 /** C++ names that are never ported as methods. */
