@@ -89,12 +89,10 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   indexInRegistry = -1;
 
   /** m_volumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   volumes = new BlueList();
 
   /** m_exclusionVolumes (PIEveVolumeVector) [READ, PERSIST] */
-
   @type.list("IEveVolume")
   exclusionVolumes = new BlueList();
 
@@ -107,7 +105,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   boundingSphereRadius = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -136,7 +133,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   minimumTransitionTime = 0;
 
   /** m_postProcessAttributes (Tr2PostProcessAttributesPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2PostProcessAttributes")
   postProcessAttributes = null;
 
@@ -158,7 +154,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    *   missing centres and negative or invalid radii are skipped.
    * @carbon
    */
-
   RebuildBoundingSphere()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildPostProcessVolume::RebuildBoundingSphere");
@@ -228,7 +223,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(out, _query = 0)
   {
     vec4.copy(out, this._boundingSphere);
@@ -247,7 +241,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
-
   UpdateAsyncronous(updateContext, params)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildPostProcessVolume::UpdateAsyncronous");
@@ -341,7 +334,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @adapted
    * @carbon
    */
-
   GetLocalToWorldTransform(_out = null)
   {
   }
@@ -369,7 +361,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   IsAlwaysOn()
   {
     return true;
@@ -382,7 +373,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    *   first use because the generated field default stays null.
    * @carbon
    */
-
   Initialize()
   {
     this._EnsureAttributes();
@@ -397,7 +387,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Volumes");
@@ -418,7 +407,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     if (renderer.HasOption(this, "Volumes"))
@@ -458,7 +446,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -477,7 +464,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     this.GetComponentRegistry().UnRegisterComponent(EveComponentType.PostProcessOwner, this);
@@ -489,7 +475,6 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
    * @implemented
    * @carbon
    */
-
   GetPostProcessAttributes()
   {
     return this._EnsureAttributes();

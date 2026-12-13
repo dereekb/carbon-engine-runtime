@@ -809,7 +809,6 @@ export class Tr2GrannyAnimationLayer
    * @notImplemented
    * @carbon
    */
-
   _GetLayerAnimationTime()
   {
     throw new Error("Tr2GrannyAnimationLayer.GetLayerAnimationTime is not implemented in CarbonEngineJS.");
@@ -873,7 +872,6 @@ export class Tr2GrannyAnimationLayer
    * @notImplemented
    * @carbon
    */
-
   _IsUsingCMF()
   {
     throw new Error("Tr2GrannyAnimationLayer.IsUsingCMF is not implemented in CarbonEngineJS.");
@@ -885,7 +883,6 @@ export class Tr2GrannyAnimationLayer
    * @notImplemented
    * @carbon
    */
-
   _UpdateControlParam()
   {
     throw new Error("Tr2GrannyAnimationLayer.UpdateControlParam is not implemented in CarbonEngineJS.");
@@ -897,7 +894,6 @@ export class Tr2GrannyAnimationLayer
    * @notImplemented
    * @carbon
    */
-
   _RegisterTextTracks()
   {
     throw new Error("Tr2GrannyAnimationLayer.RegisterTextTracks is not implemented in CarbonEngineJS.");
@@ -961,7 +957,6 @@ export class Tr2GrannyAnimationLayer
    * @notImplemented
    * @carbon
    */
-
   _ClearTextTracks()
   {
     throw new Error("Tr2GrannyAnimationLayer.ClearTextTracks is not implemented in CarbonEngineJS.");
@@ -987,7 +982,6 @@ export class Tr2GrannyAnimationLayer
    * @notImplemented
    * @carbon
    */
-
   _SampleTextTracks()
   {
     throw new Error("Tr2GrannyAnimationLayer.SampleTextTracks is not implemented in CarbonEngineJS.");

@@ -425,7 +425,6 @@ export class Tr2GrannyAnimation extends IInitialize
    *   without borrowed geometry; with it, grannyRes goes, as Carbon's always does (cpp:325-329).
    * @carbon
    */
-
   Initialize()
   {
     // cpp:323.
@@ -477,7 +476,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   SetSharedGeometryRes(resource)
   {
     // cpp:283-286: rebinding the same geometry (or null to null) is a no-op - no Cleanup, and m_resPath is kept.
@@ -503,7 +501,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @param {object} resource Resource that released its payload.
    * @carbon
    */
-
   ReleaseCachedData(_resource)
   {
     this.Cleanup();
@@ -652,7 +649,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   HasMeshBinding()
   {
     return this._useMeshBinding;
@@ -664,7 +660,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetUseMeshBinding(enable)
   {
     this._useMeshBinding = !!enable;
@@ -688,7 +683,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {object|null} The TriGeometryRes.
    * @carbon
    */
-
   GetSharedGeometryRes()
   {
     return this._geometryRes;
@@ -706,7 +700,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {object|null} The gr2 read.
    * @carbon
    */
-
   GetFileInfo()
   {
     if (this.grannyRes) return this._getSource(this.grannyRes);
@@ -726,7 +719,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {boolean} True when animating a CMF file.
    * @carbon
    */
-
   IsUsingCMF()
   {
     return !this.grannyRes && this._geometryRes ? this._geometryRes.IsUsingCMF() : false;
@@ -740,7 +732,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {object|null} The CMF payload.
    * @carbon
    */
-
   GetCMFData()
   {
     return !this.grannyRes && this._geometryRes ? this._geometryRes.GetCMFData() : null;
@@ -760,7 +751,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @adapted
    * @carbon
    */
-
   RebuildCachedData(resource)
   {
     // Notify-target path (Tr2GrannyAnimation.cpp:513-545): the borrowed geometry rebuilds nothing once the rig is
@@ -920,7 +910,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {boolean} Whether binding information is available.
    * @carbon
    */
-
   InitializeBoundingInfo()
   {
     const cmf = this.IsUsingCMF();
@@ -987,7 +976,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {boolean} False without changing outputs when no binding exists.
    * @carbon
    */
-
   GetDynamicBounds(boundingSphere, aabbMin, aabbMax)
   {
     if (!this._boneBounds.length && !this.InitializeBoundingInfo()) return false;
@@ -1299,7 +1287,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetPoseModifier()
   {
     return this._poseModifier;
@@ -1312,7 +1299,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetPoseModifier(poseModifier)
   {
     this._poseModifier = poseModifier ?? null;
@@ -1460,7 +1446,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {number} The bone index, or -1.
    * @carbon
    */
-
   FindBoneByName(name)
   {
     const bones = this._runtimeModel ? this._runtimeModel.bones : [];
@@ -1486,7 +1471,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   AddAnimationLayerWithTrackMask(layerName, trackMask)
   {
     const name = String(layerName ?? "");
@@ -1637,7 +1621,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   _UpdateAimingBone(skeleton)
   {
     if (!this._aimingBone || !this._runtimeModel)
@@ -1727,7 +1710,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {?Tr2GrannyAnimationLayer}
    * @carbon
    */
-
   GetAnimationLayer(name = null)
   {
     if (name === null || name === undefined)
@@ -1998,7 +1980,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   IsInitialized()
   {
     return this._initialized;
@@ -2021,7 +2002,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetMeshBoneMatrixList()
   {
     const bones = this._runtimeModel?.bones ?? [];
@@ -2079,7 +2059,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {number[]} The bound bone indices.
    * @carbon
    */
-
   GetSkeletonBoneIndices()
   {
     return this._meshBoneIndices;
@@ -2091,7 +2070,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetMeshBoneCount()
   {
     return this._meshBoneIndices.length;
@@ -2103,7 +2081,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @adapted
    * @carbon
    */
-
   GetBoneWorldTransform(boneName, out)
   {
     const index = this._runtimeModel?.boneByName.get(String(boneName ?? ""));
@@ -2151,7 +2128,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetAnimationTransforms()
   {
     return this._runtimeModel?.bones.map(bone => bone.worldTransform) ?? [];
@@ -2181,7 +2157,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetAnimationBoneList()
   {
     return this._runtimeModel?.bones.map(bone => bone.name) ?? [];
@@ -2193,7 +2168,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetMorphAnimations()
   {
     return new Map(this._morphAnimations);
@@ -2307,7 +2281,6 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @carbon
    */
-
   _ApplyBoneOffsets()
   {
     // Carbon cpp:1727-1742: rebind when the rig changed, then apply per bone.
@@ -2406,7 +2379,6 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {number} Its duration in seconds, or 0.
    * @carbon
    */
-
   FindAnimationDurationByName(name)
   {
     const animation = this._findAnimation(name);
