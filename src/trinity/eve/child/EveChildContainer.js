@@ -184,9 +184,11 @@ export class EveChildContainer extends EveSpaceObjectChild
   @type.boolean
   display = true;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_isAlwaysOn (bool) [READWRITE, PERSIST] */
   @type.boolean
   alwaysOn = false;
 
@@ -1825,6 +1827,7 @@ export class EveChildContainer extends EveSpaceObjectChild
     SHADER_LOW: 0
   };
 
+  /** EveSpaceObjectChild::Origin (EveSpaceObjectChild.h:66-70). */
   static Origin = Origin;
 
 

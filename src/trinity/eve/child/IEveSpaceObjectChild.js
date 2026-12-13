@@ -19,6 +19,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 })
 export class IEveSpaceObjectChild extends IRoot
 {
+  /** EveSpaceObjectChild::Origin (EveSpaceObjectChild.h:66-70). */
   static Origin = Origin;
 
 }

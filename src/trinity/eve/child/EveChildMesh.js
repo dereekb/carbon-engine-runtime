@@ -217,12 +217,13 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** Carbon's local `lastWorldTransform` (cpp:983), kept across frames here. */
   _lastWorldTransform = mat4.create();
 
-  // Carbon m_worldBoundingBox/m_worldBoundingSphere: world-space bounds
-  // refreshed by UpdateAsyncronous; the sphere is invalid while radius <= 0.
+  /** m_worldBoundingBox (AxisAlignedBox, h:275) minimum, refreshed by UpdateAsyncronous. @carbon */
   _worldBoundsMin = vec3.create();
 
+  /** m_worldBoundingBox maximum. @carbon */
   _worldBoundsMax = vec3.create();
 
+  /** Whether m_worldBoundingBox holds bounds yet. */
   _worldBoundsValid = false;
 
   /** @carbon */
@@ -251,6 +252,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * object parent in UpdateSyncronous and handed to the decals (cpp:999, 442). */
   _parentData = new IEveSpaceObject2ParentData();
 
+  /** m_overlayMeshAreaBlocks (h:248), one list per EveMeshOverlayEffect type. @carbon */
   _overlayAreaBlocks = [ [], [] ];
 
   /** @carbon */
@@ -364,6 +366,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   @type.object.ref("Tr2MeshBase")
   mesh = null;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
@@ -429,15 +432,19 @@ export class EveChildMesh extends EveSpaceObjectChild
   @type.mat4.array()
   instanceTransforms = [];
 
+  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
   @type.string
   sofDna = "";
 
+  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
   @type.string
   sofParentHullName = "";
 
+  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
   @type.string
   sofLocatorSetName = "";
 
+  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
   @type.string
   sofLocatorIndex = "";
 
@@ -2344,10 +2351,13 @@ export class EveChildMesh extends EveSpaceObjectChild
   // Carbon s_instanceScreenSizeThreshold (EveChildMesh.cpp:24).
   static _instanceScreenSizeThreshold = 1;
 
+  /** EveSpaceObjectChild::Origin (EveSpaceObjectChild.h:66-70). */
   static Origin = Origin;
 
+  /** EntityComponents::ReflectionMode (EveEntity.h:9-15). */
   static ReflectionMode = ReflectionMode;
 
+  /** Tr2Lod (Tr2LodResource.h:7). */
   static Tr2Lod = Tr2Lod;
 
 

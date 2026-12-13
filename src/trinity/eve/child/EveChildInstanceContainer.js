@@ -927,6 +927,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
 
   static _unitScale = vec3.fromValues(1, 1, 1);
 
+  /** EveSpaceObjectChild::Origin (EveSpaceObjectChild.h:66-70). */
   static Origin = Origin;
 
 

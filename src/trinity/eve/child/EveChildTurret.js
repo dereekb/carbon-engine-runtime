@@ -114,40 +114,48 @@ export class EveChildTurret extends EveChildMesh
   @type.int32
   state = EveTurretSet.State.STATE_IDLE;
 
-  // The eleven flat sysbone tunables Carbon re-exposes from the embedded
-  // EveTurretAiming (EveChildTurret_Blue.cpp:25-35); same names and defaults
-  // as EveTurretSet. Offsets are authored in degrees.
 
+  /** m_aiming.m_sysBoneHeight (float) [READWRITE, PERSIST] */
   @type.float32
   sysBoneHeight = 1;
 
+  /** m_aiming.m_sysBonePitchFactor (float) [READWRITE, PERSIST] */
   @type.float32
   sysBonePitchFactor = 1;
 
+  /** m_aiming.m_sysBonePitchOffset (float) [READWRITE, PERSIST], in degrees */
   @type.float32
   sysBonePitchOffset = 0;
 
+  /** m_aiming.m_sysBonePitchMin (float) [READWRITE, PERSIST], in degrees */
   @type.float32
   sysBonePitchMin = 0;
 
+  /** m_aiming.m_sysBonePitchMax (float) [READWRITE, PERSIST], in degrees */
   @type.float32
   sysBonePitchMax = 90;
 
+  /** m_aiming.m_sysBonePitch01Factor (float) [READWRITE, PERSIST] */
   @type.float32
   sysBonePitch01Factor = 1;
 
+  /** m_aiming.m_sysBonePitch01Offset (float) [READWRITE, PERSIST], in degrees */
   @type.float32
   sysBonePitch01Offset = 0;
 
+  /** m_aiming.m_sysBonePitch02Factor (float) [READWRITE, PERSIST] */
   @type.float32
   sysBonePitch02Factor = 1;
 
+  /** m_aiming.m_sysBonePitch02Offset (float) [READWRITE, PERSIST], in degrees */
   @type.float32
   sysBonePitch02Offset = 0;
 
+  /** m_aiming.m_sysBonePitch03Factor (float) [READWRITE, PERSIST] */
   @type.float32
   sysBonePitch03Factor = 1;
 
+  /** m_aiming.m_sysBonePitch03Offset (float) [READWRITE, PERSIST], in degrees */
   @type.float32
   sysBonePitch03Offset = 0;
 
@@ -291,9 +299,10 @@ export class EveChildTurret extends EveChildMesh
   /** @carbon */
   _cachedGeometryRes = null;
 
-  // JS LoadObject completion ownership; not persisted Carbon fields.
+  /** Counts firing-effect loads, so a superseded completion is ignored (_LoadFiringEffectFromPath). */
   _firingEffectRequest = 0;
 
+  /** State calls made while a firing-effect load is in flight, replayed once it installs; null when none is loading. */
   _pendingFiringEffectCalls = null;
 
   /** Enables target fading when the turret's locator changes. */
@@ -1418,6 +1427,7 @@ export class EveChildTurret extends EveChildMesh
   /** @carbon */
   static State = EveTurretSet.State;
 
+  /** ImpactBehaviour::Type (EveTurretTarget.h:13-22), shared with EveTurretTarget. */
   static ImpactBehaviour = EveTurretTarget.ImpactBehaviour;
 
   static INVALID_BONE_INDEX = INVALID_BONE_INDEX;

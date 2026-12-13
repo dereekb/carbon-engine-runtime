@@ -66,7 +66,7 @@ export class EveChildAudio extends EveSpaceObjectChild
   /** @carbon */
   useStaticScale = false;
 
-
+  /** m_name (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */
   @type.string
   name = "EveChildAudio";
 

@@ -150,8 +150,10 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_settings.intensity (float): the blended intensity UpdateAsyncronous computes. @carbon */
   _fogIntensity = 0;
 
+  /** m_settings (FroxelFogSettings), the record GetFroxelFogSettings refreshes from the members below. @carbon */
   _froxelFogSettings = createFroxelFogSettings();
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/EveChildFogVolume_Blue.cpp:19); chooser Tr2PostProcessPriorityChooser (trinity/trinity/PostProcess/Tr2PostProcessAttributes_Blue.cpp:9). */
@@ -163,12 +165,15 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   @type.list("IEveVolume")
   volumes = new BlueList();
 
+  /** m_boundingSphere.center (Vector3) [READ] */
   @type.vec3
   boundingSphereCenter = vec3.create();
 
+  /** m_boundingSphere.radius (float) [READ] */
   @type.float32
   boundingSphereRadius = 0;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
@@ -176,69 +181,91 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   @type.float32
   intensity = 1;
 
+  /** m_settings.thickness.value [READWRITE, PERSIST] */
   @type.float32
   thickness = 1;
 
+  /** m_settings.thickness.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   thicknessEnabled = false;
 
+  /** m_settings.lightDirectionality.value [READWRITE, PERSIST] */
   @type.float32
   lightDirectionality = 0.5;
 
+  /** m_settings.lightDirectionality.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   lightDirectionalityEnabled = false;
 
+  /** m_settings.environmentIntensity.value [READWRITE, PERSIST] */
   @type.float32
   environmentIntensity = 1;
 
+  /** m_settings.environmentIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   environmentIntensityEnabled = false;
 
+  /** m_settings.environmentDirectionality.value [READWRITE, PERSIST] */
   @type.float32
   environmentDirectionality = 0.75;
 
+  /** m_settings.environmentDirectionality.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   environmentDirectionalityEnabled = false;
 
+  /** m_settings.fogColor.value [READWRITE, PERSIST] */
   @type.color
   fogColor = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_settings.fogColor.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   fogColorEnabled = false;
 
+  /** m_settings.backgroundVisibility.value [READWRITE, PERSIST] */
   @type.float32
   backgroundVisibility = 0;
 
+  /** m_settings.backgroundVisibility.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   backgroundVisibilityEnabled = false;
 
+  /** m_settings.godRayNoiseIntensity.value [READWRITE, PERSIST] */
   @type.float32
   godRayNoiseIntensity = 0;
 
+  /** m_settings.godRayNoiseIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   godRayNoiseIntensityEnabled = false;
 
+  /** m_settings.godRayNoiseFrequency.value [READWRITE, PERSIST] */
   @type.float32
   godRayNoiseFrequency = 15;
 
+  /** m_settings.godRayNoiseFrequency.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   godRayNoiseFrequencyEnabled = false;
 
+  /** m_settings.godRayNoiseAnimationSpeed.value [READWRITE, PERSIST] */
   @type.float32
   godRayNoiseAnimationSpeed = 0;
 
+  /** m_settings.godRayNoiseAnimationSpeed.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   godRayNoiseAnimationSpeedEnabled = false;
 
+  /** m_settings.fogNoiseIntensity.value [READWRITE, PERSIST] */
   @type.float32
   fogNoiseIntensity = 0;
 
+  /** m_settings.fogNoiseIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   fogNoiseIntensityEnabled = false;
 
+  /** m_settings.fogNoiseFrequency.value [READWRITE, PERSIST] */
   @type.float32
   fogNoiseFrequency = 15;
 
+  /** m_settings.fogNoiseFrequency.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   fogNoiseFrequencyEnabled = false;
 
@@ -246,6 +273,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   @type.float32
   reflectionIntensity = 1;
 
+  /** m_settings.reflectionIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
   reflectionIntensityEnabled = false;
 
@@ -646,6 +674,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   {
   }
 
+  /** PostProcessEnums::Priority (Tr2PostProcessEnums.h:58), the type of priority. */
   static Priority = Priority;
 
   /**

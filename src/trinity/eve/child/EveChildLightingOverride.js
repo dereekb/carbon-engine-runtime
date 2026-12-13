@@ -92,6 +92,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   /** m_indexInRegistry (size_t) - runtime-only. */
   indexInRegistry = -1;
 
+  /** m_overrides.intensity (float): the blended intensity UpdateAsyncronous computes. @carbon */
   _overrideIntensity = 0;
   /** @carbon */
   _boundingSphere = { center: vec3.create(), radius: 0, initialized: false };
@@ -101,9 +102,11 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   @type.enum("trinity.PostProcessEnums.Priority")
   priority = 2;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_overrides.value.backgroundIntensity [READWRITE, PERSIST] */
   @type.float32
   backgroundIntensity = 1;
 
@@ -111,12 +114,15 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   @type.float32
   intensity = 1;
 
+  /** m_overrides.value.reflectionIntensity [READWRITE, PERSIST] */
   @type.float32
   reflectionIntensity = 1;
 
+  /** m_overrides.value.sunIntensity [READWRITE, PERSIST] */
   @type.float32
   sunIntensity = 1;
 
+  /** m_overrides.value.sunColor [READWRITE, PERSIST] */
   @type.color
   sunColor = vec4.fromValues(1, 1, 1, 1);
 
@@ -351,6 +357,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
     }
   }
 
+  /** PostProcessEnums::Priority (Tr2PostProcessEnums.h:58), the type of priority. */
   static Priority = Priority;
 
   /**
