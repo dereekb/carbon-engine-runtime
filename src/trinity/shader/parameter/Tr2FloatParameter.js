@@ -48,6 +48,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
   }
 
 
+  /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 

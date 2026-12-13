@@ -36,6 +36,7 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
 {
 
 
+  /** m_value (Vector3) [PERSISTONLY] */
   @type.vec3
   value = vec3.fromValues(1, 1, 1);
 
@@ -45,6 +46,7 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
 
 
 
+  /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 

@@ -33,12 +33,15 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
 {
 
+  /** m_texture (ITr2TextureProviderPtr) [READWRITE, PERSIST, NOTIFY] */
   @type.object.ref("ITr2TextureProvider")
   texture = null;
 
+  /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_uavMipLevel (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   uavMipLevel = 0;
 

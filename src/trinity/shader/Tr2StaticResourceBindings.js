@@ -13,6 +13,7 @@ import { MAX_RESOURCES_IN_STAGE } from "../../trinityal/Tr2RegisterMapAL/Tr2Regi
 @meta.define({ name: "Tr2StaticResourceBindings" })
 export class Tr2StaticResourceBindings
 {
+  /** m_entries (std::vector<Entry>) @carbon */
   _entries = [];
 
   /**

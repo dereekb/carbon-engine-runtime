@@ -33,6 +33,7 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
 export class Tr2Vector2Parameter extends ITriEffectParameter
 {
 
+  /** m_value (Vector2) [PERSISTONLY] */
   @type.vec2
   value = vec2.fromValues(1, 1);
 
@@ -42,6 +43,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
 
 
 
+  /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 

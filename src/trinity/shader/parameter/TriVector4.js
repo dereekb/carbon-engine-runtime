@@ -19,6 +19,7 @@ import { type } from "#schema";
 
 export class TriVector4 extends IRoot
 {
+  /** m_data (Vector4) [READWRITE, PERSIST] */
   @type.vec4
   data = vec4.create();
 }

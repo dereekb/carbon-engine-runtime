@@ -48,10 +48,12 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 export class TriTextureParameter extends ITriEffectTextureParameter
 {
 
+  /** m_resourcePath (std::string) @carbon */
   @type.path("TriTextureRes")
   resourcePath = "";
 
 
+  /** m_uavMipLevel (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   uavMipLevel = 0;
 
@@ -60,6 +62,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
 
   // A plain ref keeps the texture visible to resource walks while the parameter uses it.
   // The resource manager owns its lifetime.
+  /** m_resource (ITr2TextureProviderPtr) [READ] */
   @type.object.ref("ITr2TextureProvider")
   resource = null;
 
@@ -69,6 +72,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
 
 
 
+  /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 

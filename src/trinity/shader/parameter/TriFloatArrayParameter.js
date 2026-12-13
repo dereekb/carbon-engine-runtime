@@ -29,6 +29,7 @@ import { TriVector4 } from "./TriVector4.js";
 export class TriFloatArrayParameter extends ITriEffectParameter
 {
 
+  /** m_value (PTriVector4Vector) [READ, NOTIFY, PERSIST] */
   @type.list("TriVector4")
   value = new BlueList();
 
@@ -37,6 +38,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   usedByCurrentEffect = false;
 
 
+  /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 

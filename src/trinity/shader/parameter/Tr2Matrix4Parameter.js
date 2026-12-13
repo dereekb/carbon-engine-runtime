@@ -27,6 +27,7 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
 export class Tr2Matrix4Parameter extends ITriEffectParameter
 {
 
+  /** m_value (Matrix) [PERSISTONLY] */
   @type.mat4
   value = mat4.create();
 
@@ -36,6 +37,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
 
 
 
+  /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
   name = "";
 
