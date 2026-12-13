@@ -154,12 +154,16 @@ export class RemoteFileCache extends IRoot
    */
   _folderIndex = new Map();
 
+  /** Ours: the host's callback told of a failed download, when registerDownloadErrors is set. */
   _onServerFailedCallback = null;
 
+  /** Ours: the host's file system the cache keeps downloaded files in, or null. */
   _localFileSystem = null;
 
+  /** Ours: the host's fetch the cache downloads with, or null. */
   _fetch = null;
 
+  /** Ours: the host's md5 function the cache verifies contents with, or null. */
   _md5 = null;
 
   /**
