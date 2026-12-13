@@ -21,13 +21,16 @@ import { createCharacterYamlTagHandlers, normalizeCharacterYamlValues } from "./
  */
 export class CjsCharacterObjectBuilder
 {
+    /** @type {CjsYamlReader|null} The source's YAML reader, made from its bytes when it is parsed; null before. */
     _reader = null;
 
     /** The character format this source is read through; it decodes the strings the file writes values into. */
     _format = null;
 
+    /** The source's configured family, a key of the configuration's kinds. */
     _kind = "";
 
+    /** The source's logical path, as resMan gave it. */
     _path = "";
 
     /** The caller's configuration: its kinds and their list forms. @type {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>> }} */
