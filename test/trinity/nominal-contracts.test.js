@@ -144,14 +144,6 @@ test("the direct Trinity executor delegates steps and balances batch stacks", ()
 test("Tr2RenderContext installs one nominal executor and restores direct execution", () =>
 {
   const context = new Tr2RenderContext();
-  assert.throws(
-    () => context.SetStepExecutor({
-      BeginStep() {}, ExecuteStep() {}, EndStep() {},
-      BeginBatch() {}, EndBatch() {}
-    }),
-    /CjsTrinityStepExecutor/u
-  );
-
   const events = [];
   const executor = new RecordingExecutor(events);
   const step = new TestStep();

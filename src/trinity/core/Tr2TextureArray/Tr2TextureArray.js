@@ -90,7 +90,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     gpuUsage = 16;
 
     /** Ours: counts element changes; read through GetRevision. */
-    #revision = 0;
+    _revision = 0;
 
     // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2TextureArray.h:36-38).
     // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
@@ -181,7 +181,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
         this._state = Tr2DeviceResourceState.NONE;
         this.KeepAlive();
 
-        this.#revision += 1;
+        this._revision += 1;
         this.onTextureChange.Broadcast();
         return new Tr2TextureArrayElement(this, index);
     }
@@ -305,7 +305,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
         if (index >= 0 && index < this.elements.length)
         {
             this.elements[index] = new HostBitmap();
-            this.#revision += 1;
+            this._revision += 1;
             this.onTextureChange.Broadcast();
         }
     }
@@ -405,7 +405,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     /** Monotonic change counter for AL-side re-upload decisions. */
     GetRevision()
     {
-        return this.#revision;
+        return this._revision;
     }
 
     static Tr2CpuUsage = Tr2CpuUsage;

@@ -144,7 +144,7 @@ test("an empty handle holds nothing", () =>
   const handle = new GpuResourceHandle();
 
   assert.equal(handle.IsValid(), false);
-  assert.equal(handle.GetName(), "");
+  assert.throws(() => handle.GetName(), TypeError);
 });
 
 // The buffer accessors had no coverage at all, which is how a two-argument call

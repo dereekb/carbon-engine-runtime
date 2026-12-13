@@ -72,7 +72,7 @@ export class GpuResourceHandle
   /** @returns {string} The resource's debug name. */
   GetName()
   {
-    return this._record?.name ?? "";
+    return this._record.name;
   }
 
   /**

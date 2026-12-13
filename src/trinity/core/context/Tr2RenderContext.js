@@ -23,7 +23,6 @@ import { TextureAddressMode, TextureFilter, Topology, Tr2ColorSpace } from "#con
 import { TriStorageFlags } from "#consts/graphics";
 import { TriPoolAllocator } from "../rawData/TriPoolAllocator.js";
 import { CjsDirectTrinityStepExecutor } from "./CjsDirectTrinityStepExecutor.js";
-import { CjsTrinityStepExecutor } from "./CjsTrinityStepExecutor.js";
 import { Tr2RenderContextBase } from "./Tr2RenderContextBase.js";
 import { Tr2RenderContextALStub } from "../../../trinityal/stub/Tr2RenderContextALStub/index.js";
 import { RealizeBatchGeometry, ReleaseSharedGeometryBuffer, ResolveWireframeDraw } from "../mesh/TriGeometryResAllocations.js";
@@ -128,8 +127,7 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   // `m_events = this`, which no backend of ours calls back through.
 
   /**
-   * Installs a nominal step executor; null restores the shared
-   * `CjsDirectTrinityStepExecutor`. Anything else throws a TypeError.
+   * Installs a step executor; null restores the shared `CjsDirectTrinityStepExecutor`.
    *
    * The context calls the executor's methods directly and passes itself as the
    * fifth argument of each step call. A concrete executor that omits a method
@@ -138,10 +136,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    */
   SetStepExecutor(executor)
   {
-    if (executor !== null && !(executor instanceof CjsTrinityStepExecutor))
-    {
-      throw new TypeError("Tr2RenderContext.SetStepExecutor expects a CjsTrinityStepExecutor or null.");
-    }
     this._stepExecutor = executor ?? DIRECT_STEP_EXECUTOR;
     return this;
   }
