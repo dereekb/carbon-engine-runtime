@@ -53,15 +53,16 @@ for (const scope of ["mesh and animation", "animation only"])
     await Promise.resolve();
     assert.equal(mesh._loadFenceResource, null);
 
-    // Advance the unchanged 30-second lease. Keep the cached resource so
+    // Advance past the manager's link lease. Keep the cached resource so
     // reacquisition must restore ownership of the same handle, not a new one.
-    manager.activityTime = 32001;
+    manager.activityTime = 1000 + manager.GetLinkExpirySeconds() * 1000 + 1;
     if (scope === "animation only") geometry.IsGood(mesh);
     manager.notify.Update(manager.activityTime);
     assert.equal(updater.GetSharedGeometryRes(), null);
     assert.equal(updater.IsInitialized(), false);
     assert.equal(updater._meshBonePalette, null);
-    assert.equal(ship._geometryResFromMesh, geometry);
+    // The ship's own geometry link expires with the others; PrepareForAnimation binds it again on the next update.
+    assert.equal(ship._geometryResFromMesh, null);
     assert.equal(mesh.geometry, scope === "animation only" ? geometry : null);
     assert.equal(geometry.IsPrepared(), true);
     assert.equal(geometry._isPurged, false);
