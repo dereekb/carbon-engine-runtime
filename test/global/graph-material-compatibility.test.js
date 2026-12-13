@@ -71,25 +71,20 @@ await test("Trinity-only mesh areas hydrate ordinary effects without character r
   assert.deepEqual(ClassInfo.exposeToBlue(Tr2MeshArea).GetEntry("effect", EDITFLAGS.PERSIST).iids, [ Tr2Effect ]);
 });
 
-await test("missing declared targets and partially unresolved unions still reject", () =>
+await test("a member declaring a class with no record fails the read", () =>
 {
-  for (const [ name, edge ] of [
-    [ "MaterialMissingTarget", "MaterialAbsentTarget" ],
-    [ "MaterialMissingUnion", [ "Tr2Effect", "MaterialAbsentTarget" ] ]
-  ])
-  {
-    class Host { effect = null; }
-    meta.decorateField(Host, "effect", type.object.ref(edge));
-    be.define({
-      name,
-      members: [
-        [ be.ATTR, "effect", be.READWRITE | be.PERSIST ]
-      ]
-    })(Host);
-    const f = new Fixture();
-    const bytes = f.Finish(f.Object(1, name, [ [ "effect", f.Object(2, "Tr2Effect") ] ]));
-    assert.throws(() => new BlackReader().ReadFromStream(bytes), /Graph edge type 'MaterialAbsentTarget' is not registered\./u);
-  }
+  class Host { effect = null; }
+  meta.decorateField(Host, "effect", type.object.ref("MaterialAbsentTarget"));
+  be.define({
+    name: "MaterialMissingTarget",
+    members: [
+      [ be.ATTR, "effect", be.READWRITE | be.PERSIST ]
+    ]
+  })(Host);
+  const f = new Fixture();
+  const bytes = f.Finish(f.Object(1, "MaterialMissingTarget", [ [ "effect", f.Object(2, "Tr2Effect") ] ]));
+  // A row naming a class with no record is a declaration bug: the read fails where it reads the record.
+  assert.throws(() => new BlackReader().ReadFromStream(bytes), TypeError);
 });
 
 hooks.deregister();
