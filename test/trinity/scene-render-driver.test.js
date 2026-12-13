@@ -1,4 +1,4 @@
-import { Tr2RenderNodeEffect, Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
+import { EveSpaceScene, Tr2RenderNodeEffect, Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
 // Texture parameters ask blue.resMan for their texture as Carbon asks BeResMan,
@@ -80,18 +80,21 @@ function volumetricsRecording(calls)
 }
 
 /**
- * Records the order the driver calls the scene's CPU steps in.
- *
- * A duck fixture of EveSpaceScene, kept knowingly: every sequence test here
- * asserts the driver's call order across about thirty scene steps, which a
- * real scene cannot record without wrapping each method. Each stub added for
- * a newly ported driver call can hide a scene method that is really missing,
- * so this is on the test follow-up list for replacement with a wrapped real
- * EveSpaceScene.
+ * Records the order the driver calls the scene's CPU steps in: a real EveSpaceScene whose steps the driver calls
+ * are replaced by recorders on the instance, as are its own instanced mesh manager's (h:708; GatherBatches
+ * cpp:1525-1529). Every replaced method is one EveSpaceScene has.
  */
 function sceneRecording(calls)
 {
-  return {
+  const scene = new EveSpaceScene();
+  Object.assign(scene.instancedMeshManager, {
+    CollectMeshes() { calls.push([ "CollectMeshes" ]); },
+    GetBatches(frustum, invLodFactor, batches) { calls.push([ "GetBatches", frustum, invLodFactor, batches ]); return 0; },
+    ReportUsedScreenSizes() { calls.push([ "ReportUsedScreenSizes" ]); }
+  });
+  // EveSpaceScene's m_updateContext; the frame's lod factor.
+  scene.updateContext.invLodFactor = 0.5;
+  return Object.assign(scene, {
     volumetricsRenderer: volumetricsRecording(calls),
     calls,
     // m_display defaults true in Carbon (EveSpaceScene.cpp:177).
@@ -101,13 +104,6 @@ function sceneRecording(calls)
     UpdateFogSettings() { calls.push([ "UpdateFogSettings" ]); },
     UpdateVisibility() { calls.push([ "UpdateVisibility" ]); },
     GetRenderables(out) { calls.push([ "GetRenderables" ]); return out; },
-    // EveSpaceScene owns its instanced mesh manager and component registry (h:708; GatherBatches cpp:1525-1529).
-    componentRegistry: {},
-    instancedMeshManager: {
-      CollectMeshes() { calls.push([ "CollectMeshes" ]); },
-      GetBatches(frustum, invLodFactor, batches) { calls.push([ "GetBatches", frustum, invLodFactor, batches ]); return 0; },
-      ReportUsedScreenSizes() { calls.push([ "ReportUsedScreenSizes" ]); }
-    },
     PopulateAndApplyPerFrameData() {},
     RenderVolumetrics(_depth, pool) { return [new GpuResourceHandle(), new GpuResourceHandle()]; },
     GetPerFramePSData() { return null; },
@@ -137,11 +133,9 @@ function sceneRecording(calls)
     projectionLast: new Float32Array(16),
     jitteredProjection: Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1),
     postprocess: null,
-    // EveSpaceScene's m_updateContext; the driver stamps its render context.
-    updateContext: { renderContext: null, frustum: { id: "frustum" }, GetFrustum() { return this.frustum; }, GetInvLodFactor() { return 0.5; } },
     // No post-process effects: the chain runs copy, sharpening and tonemapping.
     GetPostProcess() { return null; }
-  };
+  });
 }
 
 /** A batch manager whose map hands back a distinct accumulator per type. */
