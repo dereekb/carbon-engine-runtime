@@ -1293,7 +1293,7 @@ export class ClassInfo
   static exposeToBlue(Constructor)
   {
     const info = ClassInfo.findNearest(Constructor);
-    if (info === null) throw new TypeError("Missing class definition.");
+    if (info === null) throw new TypeError(`Missing class definition: ${Constructor?.name}.`);
     return info;
   }
 

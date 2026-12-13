@@ -49,6 +49,14 @@ test("a live object of no defined class is refused, not referenced", () =>
     assert.equal(observer.observer, null);
 });
 
+test("a raw number held in an object member is refused under its type's name", () =>
+{
+    const observer = new Observer();
+    observer.observer = 5;
+    assert.throws(() => blue.classes.graph.GetValues(observer), /Missing class definition: Number\./u);
+    assert.throws(() => blue.classes.CopyTo(observer, new Observer()), /Missing class definition: Number\./u);
+});
+
 
 test("a rootRef to an interface throws on a plain bag with no class", () =>
 {

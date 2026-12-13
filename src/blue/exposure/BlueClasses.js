@@ -881,7 +881,7 @@ export class BlueClasses extends IBlueClasses
    * @param {function(object): boolean} filter Row test, given each member's row that holds objects.
    * @returns {void}
    * @throws {TypeError} For a null obj, which Carbon dereferences unchecked (`obj->ClassType()`, Find.h:72).
-   * @throws {TypeError} For an object whose class has no record ("Missing class definition.").
+   * @throws {TypeError} For an object whose class has no record ("Missing class definition: Name.").
    */
   static EnumerateChildren(obj, onAttribute, onListItem, onDictItem, filter)
   {
