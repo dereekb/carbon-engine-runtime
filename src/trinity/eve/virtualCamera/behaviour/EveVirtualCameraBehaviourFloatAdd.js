@@ -53,7 +53,6 @@ export class EveVirtualCameraBehaviourFloatAdd extends EveVirtualCameraBehaviour
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     super.SetName(name);
@@ -68,7 +67,6 @@ export class EveVirtualCameraBehaviourFloatAdd extends EveVirtualCameraBehaviour
    * @implemented
    * @carbon
    */
-
   Update(camera, _current, _deltaTime, localElapsedTime)
   {
     if (!this.scaleCurve)

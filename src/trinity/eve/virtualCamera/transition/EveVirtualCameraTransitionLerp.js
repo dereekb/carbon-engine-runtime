@@ -50,7 +50,6 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * @implemented
    * @carbon
    */
-
   IsComplete()
   {
     return this._localTime > this.tansitionTime;
@@ -64,7 +63,6 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * @implemented
    * @carbon
    */
-
   Play()
   {
     this._localTime = 0;
@@ -84,7 +82,6 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * @adapted
    * @carbon
    */
-
   Update(deltaTime)
   {
     this._localTime += deltaTime;
@@ -112,7 +109,6 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * @implemented
    * @carbon
    */
-
   GetTransitionTime()
   {
     return this.tansitionTime;
@@ -125,7 +121,6 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * @implemented
    * @carbon
    */
-
   SetTransitionTime(value)
   {
     this.tansitionTime = value;

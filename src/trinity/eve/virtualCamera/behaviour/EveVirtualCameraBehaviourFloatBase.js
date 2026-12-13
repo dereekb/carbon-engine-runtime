@@ -40,7 +40,6 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -53,7 +52,6 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name);
@@ -66,7 +64,6 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "name")) this.SetName(this.name);
@@ -79,7 +76,6 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    * @implemented
    * @carbon
    */
-
   IsActive()
   {
     return this.active;

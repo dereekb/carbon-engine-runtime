@@ -37,7 +37,6 @@ export class EveVirtualCameraBehaviourVector3MoveUp extends EveVirtualCameraBeha
    * @adapted
    * @carbon
    */
-
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, _anchorForwardDirection, out)
   {
     return vec3.scale(out, camera.GetUpDirection(out), this.GetCurrentValue(camera, localElapsedTime, anchorRadius));

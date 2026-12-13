@@ -53,7 +53,6 @@ export class EveVirtualCameraBehaviourVector3Offset extends EveVirtualCameraBeha
    * @adapted
    * @carbon
    */
-
   Update(_camera, _current, _deltaTime, _localElapsedTime, _anchorPosition, anchorRadius, anchorForwardDirection, out)
   {
     if (this.world)

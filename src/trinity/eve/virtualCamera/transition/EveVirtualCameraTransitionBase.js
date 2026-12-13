@@ -45,7 +45,6 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * @implemented
    * @carbon
    */
-
   GetCamera()
   {
     return this.IsComplete() ? this.targetCamera : this.transitionCamera;
@@ -58,7 +57,6 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * @implemented
    * @carbon
    */
-
   SetSource(camera)
   {
     this.sourceCamera = camera;
@@ -71,7 +69,6 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * @implemented
    * @carbon
    */
-
   SetTarget(camera)
   {
     this.targetCamera = camera;
@@ -85,7 +82,6 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * @implemented
    * @carbon
    */
-
   Play()
   {
     this.transitionCamera = new EveVirtualCamera();
@@ -105,7 +101,6 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * @implemented
    * @carbon
    */
-
   Stop()
   {
     this.targetCamera?.Play();
@@ -120,7 +115,6 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * @implemented
    * @carbon
    */
-
   Update(deltaTime)
   {
     this.transitionCamera?.Update(deltaTime);

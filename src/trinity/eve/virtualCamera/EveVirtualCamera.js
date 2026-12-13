@@ -200,7 +200,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   GetViewDirection(out)
   {
     return vec3.normalize(out, vec3.subtract(out, this.pointOfInterest, this.position));
@@ -213,7 +212,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   GetForwardDirection(out)
   {
     return this.GetViewDirection(out);
@@ -227,7 +225,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   GetUpDirection(out)
   {
     const view = this.GetForwardDirection(vec3.create());
@@ -243,7 +240,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   GetRightDirection(out)
   {
     return vec3.normalize(out, vec3.cross(out, this.GetForwardDirection(vec3.create()), this.GetUpDirection(vec3.create())));
@@ -259,7 +255,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   Update(deltaTime)
   {
     const dt = this.running ? deltaTime : 0;
@@ -331,7 +326,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   Reset()
   {
     this.localElapsedTime = 0;
@@ -374,7 +368,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   CopyTransform(source)
   {
     this.fov = source.fov;
@@ -403,7 +396,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -415,7 +407,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name);
@@ -428,7 +419,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   GetAnimationTimelineLength()
   {
     return this.animationTimelineLength;
@@ -441,7 +431,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   SetAnimationTimelineLength(value)
   {
     this.animationTimelineLength = value;
@@ -453,7 +442,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   GetFov()
   {
     return this.fov;
@@ -466,7 +454,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   SetFov(value)
   {
     this.fov = value;
@@ -478,7 +465,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   GetRoll()
   {
     return this.roll;
@@ -491,7 +477,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   SetRoll(value)
   {
     this.roll = value;
@@ -503,7 +488,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   GetPosition(out)
   {
     return vec3.copy(out, this.position);
@@ -516,7 +500,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   SetPosition(value)
   {
     vec3.copy(this.position, value);
@@ -528,7 +511,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   GetPointOfInterest(out)
   {
     return vec3.copy(out, this.pointOfInterest);
@@ -541,7 +523,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @adapted
    * @carbon
    */
-
   SetPointOfInterest(value)
   {
     vec3.copy(this.pointOfInterest, value);
@@ -554,7 +535,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   AddPositionBehaviour(behaviour)
   {
     this.positionBehaviours.push(behaviour);
@@ -567,7 +547,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   AddPointOfInterestBehaviour(behaviour)
   {
     this.pointOfInterestBehaviours.push(behaviour);
@@ -580,7 +559,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   AddFOVBehaviour(behaviour)
   {
     this.fovBehaviours.push(behaviour);
@@ -593,7 +571,6 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * @implemented
    * @carbon
    */
-
   AddRollBehaviour(behaviour)
   {
     this.rollBehaviours.push(behaviour);

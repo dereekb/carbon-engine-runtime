@@ -48,7 +48,6 @@ export class EveVirtualCameraBehaviourFloatDamping extends EveVirtualCameraBehav
    * @implemented
    * @carbon
    */
-
   Update(_camera, current, _deltaTime, localElapsedTime)
   {
     if (localElapsedTime <= 0)

@@ -43,7 +43,6 @@ export class EveVirtualCameraBehaviourFloatSet extends EveVirtualCameraBehaviour
    * @implemented
    * @carbon
    */
-
   Update(_camera, current)
   {
     return this.value - current;

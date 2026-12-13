@@ -24,7 +24,6 @@ export class EveVirtualCameraTransitionCut extends EveVirtualCameraTransitionBas
    * @implemented
    * @carbon
    */
-
   IsComplete()
   {
     return true;
@@ -37,7 +36,6 @@ export class EveVirtualCameraTransitionCut extends EveVirtualCameraTransitionBas
    * @implemented
    * @carbon
    */
-
   Update(deltaTime)
   {
     super.Update(deltaTime);

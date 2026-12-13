@@ -53,7 +53,6 @@ export class EveVirtualCameraBehaviourVector3Inertia extends EveVirtualCameraBeh
    * @adapted
    * @carbon
    */
-
   Update(_camera, current, deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)
   {
     if (localElapsedTime <= 0)

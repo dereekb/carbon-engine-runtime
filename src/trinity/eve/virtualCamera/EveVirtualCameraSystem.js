@@ -70,7 +70,6 @@ export class EveVirtualCameraSystem extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -94,7 +93,6 @@ export class EveVirtualCameraSystem extends IInitialize
    * @implemented
    * @carbon
    */
-
   AddCamera(camera)
   {
     if (camera === this.externalCamera || this.cameras.includes(camera))
@@ -183,7 +181,6 @@ export class EveVirtualCameraSystem extends IInitialize
    * @throws {TypeError} If simTime is not a finite number.
    * @carbon
    */
-
   Update(simTime)
   {
     const time = assertFiniteNumber(simTime, "EveVirtualCameraSystem.Update simTime");
@@ -216,7 +213,6 @@ export class EveVirtualCameraSystem extends IInitialize
    * @param {EveVirtualCamera} camera
    * @carbon
    */
-
   SetMainCamera(camera)
   {
     this.transition = null;
@@ -234,7 +230,6 @@ export class EveVirtualCameraSystem extends IInitialize
    * @param {EveVirtualCameraTransitionBase} transition
    * @carbon
    */
-
   SetMainCamera__Transition(camera, transition)
   {
     const current = this.GetMainCamera();

@@ -65,7 +65,6 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     super.SetName(name);
@@ -81,7 +80,6 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
    * @adapted the existing Perlin implementation and allocated instance phase replace native noise and pointer-derived phase.
    * @carbon
    */
-
   Update(camera, _current, _deltaTime, localElapsedTime)
   {
     let offset = this.magnitude * TriPerlinCurve.PerlinNoise1D(

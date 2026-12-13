@@ -52,7 +52,6 @@ export class EveVirtualCameraBehaviourVector3Damping extends EveVirtualCameraBeh
    * @adapted
    * @carbon
    */
-
   Update(_camera, current, _deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)
   {
     if (localElapsedTime <= 0)

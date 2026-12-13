@@ -68,7 +68,6 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     super.SetName(name);
@@ -86,7 +85,6 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
    * @adapted gl-matrix writes the output vector; existing noise and allocated phase replace native noise and pointer-derived phase.
    * @carbon
    */
-
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)
   {
     const offset = vec3.clone(this.magnitude);

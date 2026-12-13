@@ -72,7 +72,6 @@ export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehav
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     super.SetName(name);
@@ -91,7 +90,6 @@ export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehav
    * @adapted gl-matrix writes the output vector. Carbon retains the normalized zero direction; glMatrix arithmetic parity remains pending.
    * @carbon
    */
-
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, anchorForwardDirection, out)
   {
     const duration = camera.GetAnimationTimelineLength();

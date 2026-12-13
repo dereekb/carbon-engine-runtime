@@ -53,7 +53,6 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     super.SetName(name);
@@ -66,7 +65,6 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    * @adapted
    * @carbon
    */
-
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, _anchorForwardDirection, out)
   {
     return vec3.scale(out, camera.GetForwardDirection(out), this.GetCurrentValue(camera, localElapsedTime, anchorRadius));
@@ -81,7 +79,6 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    * @implemented
    * @carbon
    */
-
   GetCurrentValue(camera, localElapsedTime, anchorRadius)
   {
     let value = this.value;
