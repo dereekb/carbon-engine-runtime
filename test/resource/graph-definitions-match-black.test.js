@@ -31,10 +31,14 @@ test("a persisted member the graph compiled is the readers' own row, not a copy"
   {
     const members = persisted(type);
 
-    for (const [ member, entry ] of ClassInfo.exposeToBlue(type).entries)
+    // The persisted Blue rows by name, the nearest class's first (GetEntries walk order).
+    const seen = new Set();
+    for (const entry of ClassInfo.exposeToBlue(type).GetEntries(EDITFLAGS.PERSIST, ClassInfo.RowMask.BLUE))
     {
-      if (members[member] === entry) shared++;
-      else copies.push(`${name}.${member}`);
+      if (seen.has(entry.name)) continue;
+      seen.add(entry.name);
+      if (members[entry.name] === entry) shared++;
+      else copies.push(`${name}.${entry.name}`);
     }
   }
 
