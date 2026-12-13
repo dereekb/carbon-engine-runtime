@@ -23,7 +23,6 @@ export class EveSocketParameterInt extends EveSocketParameterBindingBase
 {
 
   /** m_value (int32_t) */
-
   @type.int32
   value = 0;
 
@@ -36,7 +35,6 @@ export class EveSocketParameterInt extends EveSocketParameterBindingBase
    *
    * @implemented
    */
-
   ClearBindings()
   {
     this._defaults.length = 0;
@@ -48,7 +46,6 @@ export class EveSocketParameterInt extends EveSocketParameterBindingBase
    *
    * @implemented
    */
-
   Reset()
   {
     for (let index = 0; index < this.bindings.length; index++)
@@ -64,7 +61,6 @@ export class EveSocketParameterInt extends EveSocketParameterBindingBase
    * truncating to 32 bits and substituting 0 when the read throws; always
    * succeeds, so a bind is never refused on its account.
    */
-
   ExtractDefault(externalParameter)
   {
     let value = 0;

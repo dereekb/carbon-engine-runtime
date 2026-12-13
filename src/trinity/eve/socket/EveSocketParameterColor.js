@@ -28,7 +28,6 @@ export class EveSocketParameterColor extends EveSocketParameterBindingBase
 {
 
   /** m_value (Color) */
-
   @type.vec4
   value = vec4.create();
 
@@ -41,7 +40,6 @@ export class EveSocketParameterColor extends EveSocketParameterBindingBase
    *
    * @implemented
    */
-
   ClearBindings()
   {
     this._defaults.length = 0;
@@ -53,7 +51,6 @@ export class EveSocketParameterColor extends EveSocketParameterBindingBase
    *
    * @implemented
    */
-
   Reset()
   {
     for (let index = 0; index < this.bindings.length; index++)
@@ -69,7 +66,6 @@ export class EveSocketParameterColor extends EveSocketParameterBindingBase
    * keeping it at zero unless the source is a four-component value; always
    * succeeds, so a bind is never refused on its account.
    */
-
   ExtractDefault(externalParameter)
   {
     const value = vec4.create();

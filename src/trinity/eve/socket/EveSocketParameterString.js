@@ -24,12 +24,10 @@ export class EveSocketParameterString extends IEveSocketParameter
 {
 
   /** m_name (std::string) */
-
   @type.string
   name = "";
 
   /** m_value (std::string) */
-
   @type.string
   value = "";
 
@@ -62,7 +60,6 @@ export class EveSocketParameterString extends IEveSocketParameter
    *
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -74,7 +71,6 @@ export class EveSocketParameterString extends IEveSocketParameter
    *
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name ?? "");
@@ -87,7 +83,6 @@ export class EveSocketParameterString extends IEveSocketParameter
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     if (!this.valueExposure)
@@ -108,7 +103,6 @@ export class EveSocketParameterString extends IEveSocketParameter
    * @implemented
    * @carbon
    */
-
   ClearBindings()
   {
     this.externalParameters.Clear();
@@ -121,7 +115,6 @@ export class EveSocketParameterString extends IEveSocketParameter
    * @returns {boolean} True when the external parameter was valid, name-matched and stored.
    * @carbon
    */
-
   BindToExternalParameter(externalParameter)
   {
     this.Initialize();
@@ -137,7 +130,6 @@ export class EveSocketParameterString extends IEveSocketParameter
    *
    * @carbon
    */
-
   ExtractDefault(externalParameter)
   {
     let value = "";
@@ -181,7 +173,6 @@ export class EveSocketParameterString extends IEveSocketParameter
    * @adapted
    * @carbon
    */
-
   Propagate()
   {
     this.Initialize();

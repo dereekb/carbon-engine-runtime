@@ -24,7 +24,6 @@ export class EveSocketParameterVector3 extends EveSocketParameterBindingBase
 {
 
   /** m_value (Vector3) */
-
   @type.vec3
   value = vec3.create();
 
@@ -37,7 +36,6 @@ export class EveSocketParameterVector3 extends EveSocketParameterBindingBase
    *
    * @implemented
    */
-
   ClearBindings()
   {
     this._defaults.length = 0;
@@ -49,7 +47,6 @@ export class EveSocketParameterVector3 extends EveSocketParameterBindingBase
    *
    * @implemented
    */
-
   Reset()
   {
     for (let index = 0; index < this.bindings.length; index++)
@@ -65,7 +62,6 @@ export class EveSocketParameterVector3 extends EveSocketParameterBindingBase
    * keeping it at zero unless the source has at least three components; always
    * succeeds, so a bind is never refused on its account.
    */
-
   ExtractDefault(externalParameter)
   {
     const value = vec3.create();

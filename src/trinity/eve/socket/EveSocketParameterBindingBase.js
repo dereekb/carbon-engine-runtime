@@ -41,7 +41,6 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    *
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -53,7 +52,6 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    *
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name ?? "");
@@ -65,7 +63,6 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * @implemented
    * @carbon
    */
-
   ClearBindings()
   {
     this.bindings.Clear();
@@ -81,7 +78,6 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * @returns {boolean} True when the binding was created and stored.
    * @carbon
    */
-
   BindToExternalParameter(externalParameter)
   {
     if (!externalParameter.IsValid() || externalParameter.GetName() !== this.name) return false;
@@ -110,7 +106,6 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * @implemented
    * @carbon
    */
-
   Used()
   {
     return this.bindings.length !== 0;
@@ -122,7 +117,6 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * @implemented
    * @carbon
    */
-
   Propagate()
   {
     for (const binding of this.bindings) binding.CopyValue();
