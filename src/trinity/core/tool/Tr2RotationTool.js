@@ -65,7 +65,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
       if (!dx && !dy) return;
       const position = vec3.set(vec3_0, this.localTransform[12], this.localTransform[13], this.localTransform[14]);
       const current = this.ScreenCoordinatesToRay(x, y, viewport, view, projection);
-      const normal = this.GetDesiredPlaneNormal(current.ray, view, vec3.create());
+      const normal = this.GetDesiredPlaneNormal(current.ray, view, Tr2RotationTool._normal);
       const previous = this.ScreenCoordinatesToRay(x - dx, y - dy, viewport, view, projection);
       const start = this.RayToPlaneIntersection(previous.start, previous.ray, position, normal);
       const end = this.RayToPlaneIntersection(current.start, current.ray, position, normal);
@@ -99,8 +99,8 @@ export class Tr2RotationTool extends Tr2ManipulationTool
       }
       else if (this.selectedAxis === "ww")
       {
-        const currentPoint = this.Hemisphere(x, y, viewport, view, projection, vec3.create());
-        const previousPoint = this.Hemisphere(x - dx, y - dy, viewport, view, projection, vec3.create());
+        const currentPoint = this.Hemisphere(x, y, viewport, view, projection, Tr2RotationTool._currentPoint);
+        const previousPoint = this.Hemisphere(x - dx, y - dy, viewport, view, projection, Tr2RotationTool._previousPoint);
         const axis = vec3.cross(vec3.zero(vec3_2), previousPoint, currentPoint);
         const inverseView = mat4.invert(mat4.identity(mat4_1), view);
         if (!inverseView) return;
@@ -112,8 +112,8 @@ export class Tr2RotationTool extends Tr2ManipulationTool
       {
         const index = ["x", "y", "z"].indexOf(this.selectedAxis);
         if (index < 0) return;
-        const axis = this.GetBaseVectors(vec3.create(), vec3.create(), vec3.create())[index];
-        vec3.copy(this._movement, this.GetUnTransformedBaseVectors(vec3.create(), vec3.create(), vec3.create())[index]);
+        const axis = this.GetBaseVectors(Tr2RotationTool._xAxis, Tr2RotationTool._yAxis, Tr2RotationTool._zAxis)[index];
+        vec3.copy(this._movement, this.GetUnTransformedBaseVectors(Tr2RotationTool._localX, Tr2RotationTool._localY, Tr2RotationTool._localZ)[index]);
         if (vec3.dot(cross, axis) < 0) sign = -1;
       }
       this._angle = Math.acos(Math.max(-1, Math.min(1, dot))) * sign * this.precision;
@@ -398,5 +398,12 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   static _side = vec3.create();
   static _screenCenter = vec2.create();
   static _screenSide = vec2.create();
+  /** Move's plane normal, hemisphere points and untransformed base vectors. */
+  static _normal = vec3.create();
+  static _currentPoint = vec3.create();
+  static _previousPoint = vec3.create();
+  static _localX = vec3.create();
+  static _localY = vec3.create();
+  static _localZ = vec3.create();
 
 }

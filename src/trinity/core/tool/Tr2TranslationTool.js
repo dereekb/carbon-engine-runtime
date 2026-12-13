@@ -62,7 +62,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
       {
         const index = ["x", "y", "z"].indexOf(this.selectedAxis);
         if (index < 0) return;
-        const axis = this.GetBaseVectors(vec3.create(), vec3.create(), vec3.create())[index];
+        const axis = this.GetBaseVectors(Tr2TranslationTool._xAxis, Tr2TranslationTool._yAxis, Tr2TranslationTool._zAxis)[index];
         vec3.scale(delta, axis, vec3.dot(delta, axis));
       }
       vec3.add(this._movement, this._movement, delta);
@@ -224,4 +224,8 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
     }
   }
 
+  /** Move's world base vectors. */
+  static _xAxis = vec3.create();
+  static _yAxis = vec3.create();
+  static _zAxis = vec3.create();
 }
