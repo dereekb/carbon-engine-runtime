@@ -337,8 +337,8 @@ export class Tr2ShLightingManager extends IRoot
   _CalculateSecondaryLighting(position, intensity, cutoffRadius, out, order)
   {
     const count = order * order;
-    const sh = new Float64Array(count * 3);
-    const basis = new Float64Array(count);
+    const sh = Tr2ShLightingManager._shScratch.fill(0);
+    const basis = Tr2ShLightingManager._basisScratch;
     const direction = Tr2ShLightingManager._directionScratch;
 
     for (const source of this._sourceData)
@@ -533,6 +533,9 @@ export class Tr2ShLightingManager extends IRoot
 
   static _directionScratch = vec3.create();
 
+  /** _CalculateSecondaryLighting's coefficients and basis, sized for L2 (Carbon's stack arrays, cpp:305-352). */
+  static _shScratch = new Float64Array(27); // alloc: made once for the class
+  static _basisScratch = new Float64Array(9); // alloc: made once for the class
 }
 
 // Registered as Carbon registers it (trinity/trinity/Tr2ShLightingManager_Blue.cpp:16).
