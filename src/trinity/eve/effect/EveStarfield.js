@@ -77,12 +77,10 @@ export class EveStarfield extends INotify
   maxFlashRate = 1;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
@@ -151,7 +149,6 @@ export class EveStarfield extends INotify
    * @adapted Initializes device storage when creation is allowed (cpp:98-102). Carbon prepares here (cpp:98-102); here nothing prepares during a build: the first use (IsGood) does, so
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -163,7 +160,6 @@ export class EveStarfield extends INotify
    * @adapted Explicit AL destruction replaces native assignment to an empty buffer
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -178,7 +174,6 @@ export class EveStarfield extends INotify
    * @adapted Generates the native packed sprite stream and uploads it (cpp:110-174). The AL description replaces the C++ stride/count overload. The local TriRand sequence preserves se
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this.numStars <= 0) return true;
@@ -209,7 +204,6 @@ export class EveStarfield extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_name)
   {
     this._dirty = true;
@@ -222,7 +216,6 @@ export class EveStarfield extends INotify
    * @implemented
    * @carbon
    */
-
   Update(_time)
   {
     if (!this._dirty) return;
@@ -236,7 +229,6 @@ export class EveStarfield extends INotify
    * @implemented
    * @carbon
    */
-
   GetEffect()
   {
     return this.effect;
@@ -248,7 +240,6 @@ export class EveStarfield extends INotify
    * @implemented
    * @carbon
    */
-
   SetEffect(effect)
   {
     this.effect = effect;
@@ -260,7 +251,6 @@ export class EveStarfield extends INotify
    * @adapted Submits the sprite quads through the existing shared index allocation (cpp:62-95)
    * @carbon
    */
-
   GetBatches(accumulator, perObjectData)
   {
     if (!this.effect || !this.display || this.numStars <= 0) return;

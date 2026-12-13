@@ -50,12 +50,10 @@ export class EveMultiEffect extends IListNotify
 {
 
   /** m_bindings (PTr2DynamicBindingVector) [READ, PERSIST] */
-
   @type.list("Tr2DynamicBinding")
   bindings = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
-
   @type.list("ITr2Controller")
   controllers = new BlueList();
 
@@ -78,22 +76,18 @@ export class EveMultiEffect extends IListNotify
   }
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
-
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList();
 
   /** m_parameters (PEveMultiEffectParameterVector) [READ, PERSIST] */
-
   @type.list("EveMultiEffectParameter")
   parameters = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -118,7 +112,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted Carbon's unordered_map is a prototype-free object, and a curve set is its own raw root.
    * @carbon
    */
-
   GetParameterMap()
   {
     const out = Object.create(null);
@@ -160,7 +153,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     for (const parameter of this.parameters) parameter.SetOwner(this);
@@ -177,7 +169,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     const maskedEvent = event & BLUELISTEVENT.BELIST_EVENTMASK;
@@ -261,7 +252,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetParameterByName(parameterName)
   {
     return this.parameters.find(parameter => parameter.GetName() === parameterName) ?? null;
@@ -275,7 +265,6 @@ export class EveMultiEffect extends IListNotify
    * @returns {Object|Map} out
    * @carbon
    */
-
   GetBindingRoots(out)
   {
     EveMultiEffect._SetMapValue(out, "Owner", this);
@@ -293,7 +282,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     for (const curveSet of this.curveSets)
@@ -314,7 +302,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     for (const curveSet of this.curveSets)
@@ -331,7 +318,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     for (const curveSet of this.curveSets)
@@ -347,7 +333,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     let duration = 0;
@@ -368,7 +353,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     let duration = 0;
@@ -389,7 +373,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   UpdateSyncronous(updateContext)
   {
     const time = updateContext.GetTime();
@@ -405,7 +388,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   UpdateAsyncronous(_updateContext)
   {
   }
@@ -416,7 +398,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   UpdateVisibility(_updateContext, _parentTransform)
   {
   }
@@ -428,7 +409,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   GetRenderables__Impostors(_renderables, _impostors)
   {
   }
@@ -439,7 +419,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetBoundingSphere(_sphere, _query = 0)
   {
     return false;
@@ -452,7 +431,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   GetPerObjectStructs(_vsData, _psData)
   {
   }
@@ -464,7 +442,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(_position, _time)
   {
   }
@@ -476,7 +453,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   GetModelCenterWorldPosition(_position)
   {
   }
@@ -487,7 +463,6 @@ export class EveMultiEffect extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(_min, _max)
   {
     return false;
@@ -500,7 +475,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   GetLocalToWorldTransform(_transform)
   {
   }
@@ -512,7 +486,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   RegisterWithQuadRenderer(_quadRenderer)
   {
   }
@@ -524,7 +497,6 @@ export class EveMultiEffect extends IListNotify
    * @adapted
    * @carbon
    */
-
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
   }

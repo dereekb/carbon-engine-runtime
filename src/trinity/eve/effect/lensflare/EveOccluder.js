@@ -37,17 +37,14 @@ export class EveOccluder extends IRoot
 {
 
   /** m_sprites (PEveTransformVector) [READ, PERSIST] */
-
   @type.list("EveTransform")
   sprites = new BlueList();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
@@ -75,7 +72,6 @@ export class EveOccluder extends IRoot
    * @returns {void}
    * @carbon
    */
-
   RunQuery(renderContext, updateContext, transform, bufferOffset, fogWeight)
   {
     if (!this.display) return;

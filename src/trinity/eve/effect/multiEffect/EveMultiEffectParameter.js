@@ -66,7 +66,6 @@ export class EveMultiEffectParameter extends INotify
    * @implemented
    * @carbon
    */
-
   SetParameterObject(object)
   {
     this.object = object ?? null;
@@ -80,7 +79,6 @@ export class EveMultiEffectParameter extends INotify
    * @implemented
    * @carbon
    */
-
   IsValid()
   {
     if (!this.object) return false;
@@ -104,7 +102,6 @@ export class EveMultiEffectParameter extends INotify
    * @implemented
    * @carbon
    */
-
   SetOwner(owner)
   {
     this._owner = owner ?? null;
@@ -116,7 +113,6 @@ export class EveMultiEffectParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetParameterObject()
   {
     return this.object;
@@ -128,7 +124,6 @@ export class EveMultiEffectParameter extends INotify
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -141,7 +136,6 @@ export class EveMultiEffectParameter extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "object") && this._owner) this._owner.Rebind();

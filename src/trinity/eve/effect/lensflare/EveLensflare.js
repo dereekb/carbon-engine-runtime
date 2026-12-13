@@ -85,7 +85,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     for (const controller of this.controllers)
@@ -101,7 +100,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     if (list !== this.controllers || (event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
@@ -137,7 +135,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     for (const curveSet of this.curveSets)
@@ -158,7 +155,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Stop();
@@ -170,7 +166,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Update__RealTimeSimTime(time, time);
@@ -182,7 +177,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     let duration = 0;
@@ -199,7 +193,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     let duration = 0;
@@ -215,87 +208,70 @@ export class EveLensflare extends ITr2Renderable
   translationCurve = null;
 
   /** m_mesh (Tr2MeshPtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2Mesh")
   mesh = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_backgroundOccluders (PEveOccluderVector) [READ, PERSIST] */
-
   @type.list("EveOccluder")
   backgroundOccluders = new BlueList();
 
   /** m_occluders (PEveOccluderVector) [READ, PERSIST] */
-
   @type.list("EveOccluder")
   occluders = new BlueList();
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** m_distanceToEdgeCurves (PITriFunctionVector) [READ, PERSIST] */
-
   @type.list("ITriFunction")
   distanceToEdgeCurves = new BlueList();
 
   /** m_distanceToCenterCurves (PITriFunctionVector) [READ, PERSIST] */
-
   @type.list("ITriFunction")
   distanceToCenterCurves = new BlueList();
 
   /** m_radialAngleCurves (PITriFunctionVector) [READ, PERSIST] */
-
   @type.list("ITriFunction")
   radialAngleCurves = new BlueList();
 
   /** m_xDistanceToCenter (PITriFunctionVector) [READ, PERSIST] */
-
   @type.list("ITriFunction")
   xDistanceToCenter = new BlueList();
 
   /** m_yDistanceToCenter (PITriFunctionVector) [READ, PERSIST] */
-
   @type.list("ITriFunction")
   yDistanceToCenter = new BlueList();
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
-
   @type.list("ITr2Controller")
   controllers = new BlueList();
 
   /** m_bindings (PITr2ValueBindingVector) [READ, PERSIST] */
-
   @type.list("ITr2ValueBinding")
   bindings = new BlueList();
 
   /** m_cameraFactor (float) [READWRITE, PERSIST] */
-
   @type.float32
   cameraFactor = 20;
 
   /** m_position (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   position = vec3.create();
 
   /** m_flares (PEveTransformVector) [READ, PERSIST] */
-
   @type.list("EveTransform")
   flares = new BlueList();
 
   /** m_update (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   update = true;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
@@ -367,7 +343,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   Update(realTime, simTime)
   {
     if (!this.update) return;
@@ -414,7 +389,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(updateContext)
   {
     this.isVisible = false;
@@ -439,7 +413,6 @@ export class EveLensflare extends ITr2Renderable
    * @returns {void}
    * @carbon
    */
-
   RunOcclusionQueries(renderContext, updateContext)
   {
     if (!this.display) return;
@@ -466,7 +439,6 @@ export class EveLensflare extends ITr2Renderable
    * @returns {void}
    * @carbon
    */
-
   RunBackgroundOcclusionQueries(renderContext, updateContext)
   {
     if (!this.display) return;
@@ -507,7 +479,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   HandleControllerEvent(name)
   {
     const key = String(name);
@@ -541,7 +512,6 @@ export class EveLensflare extends ITr2Renderable
    * @returns {void}
    * @carbon
    */
-
   PrepareRender(frustum)
   {
     if (!this.display) return;
@@ -587,7 +557,6 @@ export class EveLensflare extends ITr2Renderable
    * @returns {Array} `renderables`.
    * @carbon
    */
-
   GetRenderables(_frustum, renderables)
   {
     if (!this.display || !this.isVisible) return renderables;
@@ -603,7 +572,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (this.mesh)
@@ -618,7 +586,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -630,7 +597,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 1;
@@ -647,7 +613,6 @@ export class EveLensflare extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     const data = accumulator.Alloc("EveLensflarePerObjectData");
