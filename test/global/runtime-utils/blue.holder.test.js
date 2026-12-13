@@ -21,7 +21,7 @@ test("an unconfigured manager has no factory for an unknown extension", () =>
   assert.equal(blue.resMan.GetResource("res:/model/holder-unconfigured.gr2"), null);
 });
 
-test("GetResource and LoadObject count their calls in Carbon's resMan statistics", async () =>
+test("GetResource and LoadObject count their calls in Carbon's resMan statistics", () =>
 {
   // A value is what the last frame's capture took.
   const resourceCalls = g_statistics.Find("Blue/resMan/GetResourceCalls");
@@ -34,7 +34,8 @@ test("GetResource and LoadObject count their calls in Carbon's resMan statistics
   g_statistics.Update();
   assert.equal(resourceCalls.value, resources + 2);
 
-  await blue.resMan.LoadObject("res:/model/holder-counted.red").catch(() => null);
+  // The call is counted as it starts; the load itself settles only on resMan's ticks, which this file never runs.
+  blue.resMan.LoadObject("res:/model/holder-counted.red").catch(() => null);
   g_statistics.Update();
   assert.equal(objectCalls.value, objects + 1);
 });
