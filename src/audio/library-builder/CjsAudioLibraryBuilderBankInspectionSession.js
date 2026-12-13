@@ -7,18 +7,25 @@ import { CjsAudioLibraryBuilderUtils } from "./CjsAudioLibraryBuilderUtils.js";
 /** Owns ordered bank inspection and its coupled projections. */
 export class CjsAudioLibraryBuilderBankInspectionSession
 {
+    /** The library builder, for its media-type helpers. */
     _builder = null;
 
+    /** Loads one bank's bytes, given at construction. */
     _loadBank = null;
 
+    /** Inspects one loaded bank, given at construction. */
     _inspectBank = null;
 
+    /** The abort signal checked between banks. */
     _signal = null;
 
+    /** Each bank's compact inspection, in index order. */
     _inspections = [];
 
+    /** Each bank's identity by lower-cased resource path. */
     _bankIdentities = {};
 
+    /** The media embedded in the banks, by media id. */
     _embeddedMedia = {};
 
     /** Creates one ordered bank-inspection accumulator. */

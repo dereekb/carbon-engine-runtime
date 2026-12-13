@@ -7,32 +7,46 @@ import { CjsAudioLibraryBuilderWwiseNodeBaseAncestry } from "./CjsAudioLibraryBu
 /** Owns recursive SFX event lowering, publication, and diagnostics. */
 export class CjsAudioLibraryBuilderSfxEventLoweringSession
 {
+    /** The events being lowered, to catch a cycle. */
     _activeEvents = new Set();
 
+    /** The events lowered with an approximation, and why. */
     _approximatedEvents = [];
 
+    /** The bus catalog given at construction. */
     _buses = null;
 
+    /** Each event's name by id, given at construction. */
     _eventNames = null;
 
+    /** The lowered events' root nodes, by name. */
     _events = {};
 
+    /** Each lowered event's leaf nodes, by name. */
     _leavesByEvent = new Map();
 
+    /** Each event's lowering result by id, reused when it is reached again. */
     _loweredEvents = new Map();
 
+    /** The ids of music nodes, which sound events do not lower. */
     _musicNodeIds = null;
 
+    /** The name catalog given at construction. */
     _names = null;
 
+    /** The node lowering session the event actions lower through. */
     _nodeSession = null;
 
+    /** The events left out, and why. */
     _omittedEvents = [];
 
+    /** The parsed sound-bank objects given at construction. */
     _parsed = null;
 
+    /** Each lowered event's program, by name. */
     _programs = {};
 
+    /** Each lowered event's stop targets, by name. */
     _stopTargetsByEvent = new Map();
 
     /** Creates one lowering session for a parsed Wwise SFX event graph. */

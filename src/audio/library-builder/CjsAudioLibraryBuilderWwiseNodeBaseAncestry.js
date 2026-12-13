@@ -6,8 +6,10 @@ import { meta } from "#schema";
 /** Traces and caches mechanical Wwise NodeBase parent ancestry. */
 export class CjsAudioLibraryBuilderWwiseNodeBaseAncestry
 {
+    /** Each traced node's leaf-to-root trace, by id. */
     _cache = new Map();
 
+    /** Looks up a parsed NodeBase by id, given at construction. */
     _getNodeBase = null;
 
     /** Creates a tracer over one immutable parsed NodeBase catalog. */

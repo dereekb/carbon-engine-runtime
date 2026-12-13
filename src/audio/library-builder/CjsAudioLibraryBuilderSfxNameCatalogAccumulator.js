@@ -7,18 +7,25 @@ import { CjsAudioLibraryBuilderUtils, WWISE_FILTERING_OVER_TIME_RAMP } from "./C
 /** Owns ordered Wwise name and default-value catalog accumulation. */
 export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
 {
+    /** The switch and state groups, by scope and id. */
     _groups = new Map();
 
+    /** The game parameters' names by id; a later bank wins. */
     _parameters = new Map();
 
+    /** The game parameters' default values by id. */
     _parameterDefaults = new Map();
 
+    /** The game parameters' built-in bindings by id. */
     _parameterBuiltIns = new Map();
 
+    /** The game parameters' transitions by id. */
     _parameterTransitions = new Map();
 
+    /** The state filter behaviour the banks agree on, or null before any is read. */
     _stateFilterBehavior = null;
 
+    /** The state groups' transition settings by id. */
     _stateTransitionSettings = new Map();
 
     /** Adds authored names from parsed SoundbanksInfo metadata. */

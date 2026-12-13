@@ -8,34 +8,49 @@ import { CjsAudioLibraryBuilderUtils, BUS_RTPC_PROPERTIES, BUS_MAX_NUM_INSTANCES
 /** Owns Wwise Bus graph qualification, route interning, and projection. */
 export class CjsAudioLibraryBuilderBusGraphConstructionSession
 {
+    /** The bus catalog given at construction. */
     _buses = null;
 
+    /** The routing candidates collected from the sound and music nodes. */
     _candidates = [];
 
+    /** The parsed effects of the inspected banks, with diagnostics. */
     _effectsResult = null;
 
+    /** The projected buses, by bus id. */
     _graphBuses = {};
 
+    /** The projected effects, by effect id. */
     _graphEffects = {};
 
+    /** The bank inspections given at construction. */
     _inspections = null;
 
+    /** The music nodes' ancestry tracer. */
     _musicAncestry = null;
 
+    /** The music bank inspections given at construction. */
     _musicInspections = null;
 
+    /** The parsed music nodes, with diagnostics. */
     _musicResult = null;
 
+    /** The interned routes of the music nodes. */
     _musicRoutes = {};
 
+    /** The ids of the buses some route reaches. */
     _reachable = new Set();
 
+    /** The interned routes, one per distinct signature. */
     _routes = [];
 
+    /** The sound nodes' ancestry tracer. */
     _sfxAncestry = null;
 
+    /** The parsed sound nodes, with diagnostics. */
     _sfxResult = null;
 
+    /** The interned routes of the sound nodes. */
     _sfxRoutes = {};
 
     /** Creates one construction session for already parsed Audio Buses. */

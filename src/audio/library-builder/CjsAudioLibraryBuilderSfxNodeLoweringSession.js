@@ -7,30 +7,43 @@ import { CjsAudioLibraryBuilderUtils, WWISE_SILENCE_SOURCE_PLUGIN_ID, SFX_INITIA
 /** Owns recursive SFX node lowering, memoized summaries, and synthetic IDs. */
 export class CjsAudioLibraryBuilderSfxNodeLoweringSession
 {
+    /** The nodes being lowered, to catch a cycle. */
     _active = new Set();
 
+    /** The ancestry tracer given at construction. */
     _ancestry = null;
 
+    /** The bus catalog given at construction. */
     _buses = null;
 
+    /** The sounds a crossfade container plays through to their end. */
     _crossfadeFiniteSounds = new Set();
 
+    /** The effect catalog given at construction. */
     _effects = null;
 
+    /** The media embedded in the banks, given at construction. */
     _embeddedMedia = null;
 
+    /** The loose media catalog given at construction. */
     _media = null;
 
+    /** The name catalog given at construction. */
     _names = null;
 
+    /** The lowered nodes, by id. */
     _nodes = {};
 
+    /** The parsed sound-bank objects given at construction. */
     _parsed = null;
 
+    /** Each node's lowering result by id, reused when it is reached again. */
     _projections = new Map();
 
+    /** The next id handed to a node the lowering makes, counting down past ids in use. */
     _syntheticID = 0xffffffff;
 
+    /** The node ids in use, so a made node's id is new. */
     _usedIDs = new Set();
 
     /** Creates one lowering session for a parsed Wwise SFX node graph. */
