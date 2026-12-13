@@ -1263,7 +1263,7 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * Carbon DrawAudioSpeaker (cpp:967-1027): a narrow-to-wide cone and three
    * arcs of sound waves in front of it, at least 3 segments.
    *
-   * @implemented
+   * @adapted JavaScript cannot read the memory past the cone's normals, so zeros stand in for the two Carbon reads (CE-326).
    * @param {Tr2DebugObjectReference} owner
    * @param {mat4} transform
    * @param {number} size
@@ -1292,7 +1292,10 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
       [ halfConeHeight, coneWidth ], // Front wide end
       [ halfConeHeight, coneWidth ]
     ];
-    const coneNormals = [ [ -1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, 1 ] ];
+    // Bug (Tr2DebugRenderer.cpp:987-989, 708-709; Carbon known defect CE-326): four profile points make three
+    // edges, and the Lit extrusion reads two normals per edge, six in all, from an array of four; Carbon reads past
+    // its end and draws on. The last two entries are the zeros that stand in for that memory.
+    const coneNormals = [ [ -1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, 1 ], [ 0, 0 ], [ 0, 0 ] ];
 
     this.DrawExtrusionShape(owner, transform, coneVertices, coneNormals, coneVertices.length, segments, effect, color);
 
