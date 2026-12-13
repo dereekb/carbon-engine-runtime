@@ -93,9 +93,10 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
       {
         amount = Math.max(0, Math.min(1, this._transitionCurve.GetValue(this._localTime / this.tansitionTime)));
       }
+      const { vec3_0, vec3_1, vec3_2, vec3_3 } = EveVirtualCameraTransitionLerp.scratch;
       this.transitionCamera.UpdateExternal(
-        vec3.lerp(vec3.create(), this.sourceCamera.GetPosition(vec3.create()), this.targetCamera.GetPosition(vec3.create()), amount),
-        vec3.lerp(vec3.create(), this.sourceCamera.GetPointOfInterest(vec3.create()), this.targetCamera.GetPointOfInterest(vec3.create()), amount),
+        vec3.lerp(vec3_0, this.sourceCamera.GetPosition(vec3_0), this.targetCamera.GetPosition(vec3_1), amount),
+        vec3.lerp(vec3_2, this.sourceCamera.GetPointOfInterest(vec3_2), this.targetCamera.GetPointOfInterest(vec3_3), amount),
         this.sourceCamera.GetFov() + (this.targetCamera.GetFov() - this.sourceCamera.GetFov()) * amount,
         this.sourceCamera.GetRoll() + (this.targetCamera.GetRoll() - this.sourceCamera.GetRoll()) * amount
       );
@@ -126,4 +127,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
   {
     this.tansitionTime = value;
   }
+
+  /** Update's source and target positions and points of interest; UpdateExternal copies the blended two. */
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create() };
 }
