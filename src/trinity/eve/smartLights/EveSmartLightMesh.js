@@ -72,7 +72,10 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
   @type.boolean
   useFactionColor = false;
 
-  /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST, NOTIFY]: the group's attribute modifiers. */
+  /**
+   * m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST, NOTIFY]: the group's attribute
+   * modifiers.
+   */
   @type.list("IEveSmartLightGroupAttributeModifier")
   attributeModifiers = new BlueList();
 
