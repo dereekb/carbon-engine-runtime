@@ -319,21 +319,28 @@ export class Tr2RenderContextALWebgl2
 
   // State the verbs of later work bind. Stored now, as the stub stores it.
 
+  /** The primitive topology set by SetTopology. */
   _topology = Topology.TOP_INVALID;
 
+  /** The bound vertex layout's backend implementation, or null. */
   _vertexLayout = null;
 
+  /** The bound vertex streams by slot: the WebGL buffer, its offset and stride. */
   _streams = [];
 
+  /** The bound index buffer's WebGL buffer, or null. */
   _indexBuffer = null;
 
+  /** The bound index buffer's stride in bytes: 2 or 4. */
   _indexStride = 0;
 
+  /** The bound shader program's backend object, or null. */
   _shaderProgram = null;
 
   /** Direct bindings for the currently selected shader program. */
   _resourceBindings = new Tr2ResourceBindingsWebgl2();
 
+  /** The render-state setup set last, read back by GetRenderState. */
   _renderStateSetup = null;
 
   /** Per (stage, register): `{ buffer, shared }`, what `SetConstants` bound. */
@@ -357,6 +364,7 @@ export class Tr2RenderContextALWebgl2
   /** Draws that reached the device. */
   _drawCount = 0;
 
+  /** The render-state overrides set with the setup, read back by GetRenderState. */
   _renderStateOverrides = null;
 
   /**
