@@ -1745,20 +1745,39 @@ function projectDepletionCounters(values)
     }));
 }
 
+/**
+ * The manager's generic projection of a generic record. With no record it is Carbon's default-constructed
+ * GenericData (EveSOFDataMgr.h:802-831): every member empty, strings "". Carbon leaves turretAreaType uninitialized;
+ * it takes EveSOFDataGeneric's default, 0.
+ *
+ * @param {?object} value The generic record, or null.
+ * @returns {object} The projection.
+ */
 function createGenericData(value)
 {
   if (!value)
   {
     return {
+      resPathDefaultAlliance: "",
+      resPathDefaultCorp: "",
+      resPathDefaultCeo: "",
+      shaderPrefix: "",
+      shaderPrefixAnimated: "",
+      areaShaderLocation: "",
+      decalShaderLocation: "",
       materialPrefixes: [],
       patternMaterialPrefixes: [],
       variants: new Map(),
       areaShaderData: new Map(),
       decalShaderData: new Map(),
       decalMinScreenSize: [0, 0, 0, 0, 0, 0, 0],
+      categoryData: new Map(),
+      genericWreckMaterialData: createAreaMaterialData(),
       damage: projectGenericDamage(null),
       hullDamage: projectGenericHullDamage(null),
-      swarmBehavior: projectSwarmBehavior(null)
+      swarmBehavior: projectSwarmBehavior(null),
+      bannerShader: null,
+      turretAreaType: 0
     };
   }
 

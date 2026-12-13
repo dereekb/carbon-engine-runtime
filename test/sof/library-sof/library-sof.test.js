@@ -159,6 +159,19 @@ test("lazy LoadData prewarms generic.black and its generic wreck materials, noth
   assert.deepEqual(reads, [], "the manager holds the generic record now");
 });
 
+test("lazy LoadData with an unreadable generic.black installs nothing and reads it again on the next call", async () =>
+{
+  const reads = installSofResMan(() => null).requests;
+  const sof = lazyDoor();
+  await sof.LoadData();
+  assert.deepEqual(reads, [`${BASE}/generic.black`]);
+  assert.equal(sof.factory.dataMgr.HasGenericData(), false);
+  assert.equal(sof.factory.dataMgr.GetGenericData().genericWreckMaterialData.materialNames.size, 0);
+
+  await sof.LoadData();
+  assert.deepEqual(reads, [`${BASE}/generic.black`, `${BASE}/generic.black`]);
+});
+
 test("a lazy door with no prior LoadData loads generic.black and its wreck materials with what the DNA names", async () =>
 {
   const reads = serveFiles();
