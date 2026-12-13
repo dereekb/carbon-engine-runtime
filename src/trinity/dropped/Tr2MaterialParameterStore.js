@@ -27,7 +27,6 @@ export class Tr2MaterialParameterStore extends IInitialize
    * Native m_name: authored material name.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -52,7 +51,6 @@ export class Tr2MaterialParameterStore extends IInitialize
    * Native m_parameters: named local effect parameters, including null shadows.
    * @type {Map<string, import("../shader/parameter/ITriEffectParameter.js").ITriEffectParameter|null>}
    */
-
   parameters = new Map();
 
   /**
@@ -68,7 +66,6 @@ export class Tr2MaterialParameterStore extends IInitialize
    * @returns {boolean} True after starting or clearing the parent request.
    * @carbon
    */
-
   Initialize()
   {
     this._LoadParentResource();
@@ -83,7 +80,6 @@ export class Tr2MaterialParameterStore extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "parentPath")) this._LoadParentResource();
@@ -99,7 +95,6 @@ export class Tr2MaterialParameterStore extends IInitialize
    * @returns {Promise<Tr2MaterialParameterStore|null>} Accepted current parent.
    * @carbon
    */
-
   async _LoadParentResource()
   {
     const path = this.parentPath;

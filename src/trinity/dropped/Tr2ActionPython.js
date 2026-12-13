@@ -186,7 +186,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @returns {boolean} True after successful initialization.
    * @carbon
    */
-
   Initialize()
   {
     this._ensureInstance();
@@ -203,7 +202,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (!IsMatch(propertyName, "module") && !IsMatch(propertyName, "className")) return true;
@@ -239,7 +237,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {ITr2ActionController} controller The linked controller.
    * @carbon
    */
-
   Link(controller)
   {
     this._controller = controller;
@@ -255,7 +252,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *   propagate instead of native BlueScriptCallback exception handling.
    * @carbon
    */
-
   Unlink()
   {
     this._controller = null;
@@ -274,7 +270,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {ITr2ActionController} [controller] Invoking or linked controller.
    * @carbon
    */
-
   Start(controller = this._controller)
   {
     if (!controller)
@@ -310,7 +305,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {ITr2ActionController} [controller] Invoking or linked controller.
    * @carbon
    */
-
   Stop(controller = this._controller)
   {
     if (!controller)
@@ -342,7 +336,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {number} simTime Simulation time in Blue ticks.
    * @carbon
    */
-
   Update(realTime, simTime)
   {
     const controller = this._controller;
@@ -383,7 +376,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @returns {Uint8Array} Copied host bytes, empty for none (Tr2ActionPython.cpp:185-196).
    * @carbon
    */
-
   GetWriteBufferAndSize(_memberName = "state")
   {
     const bytes = this._vtable.onSave ? Tr2ActionPython.stateToBytes(this._vtable.onSave()) : null;
@@ -400,7 +392,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {Uint8Array} _buffer Caller-owned buffer.
    * @carbon
    */
-
   ReleaseWriteBuffer(_buffer)
   {
   }
@@ -414,7 +405,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @returns {Uint8Array} New zero-filled read buffer.
    * @carbon
    */
-
   AllocateReadBuffer(_memberName, bufferSize)
   {
     return new Uint8Array(bufferSize);
@@ -430,7 +420,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {number} [bufferSize=buffer.byteLength] Number of bytes to copy.
    * @carbon
    */
-
   SetBufferAndSize(_memberName, buffer, bufferSize = buffer.byteLength)
   {
     this.state = buffer.slice(0, bufferSize);
