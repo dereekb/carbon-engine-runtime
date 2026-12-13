@@ -25,6 +25,7 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 export class Tr2LineGraph extends ICcpStatisticsAccumulator
 {
 
+  /** m_currentIx (unsigned int) @carbon */
   _currentIndex = 0;
 
   /** @carbon */

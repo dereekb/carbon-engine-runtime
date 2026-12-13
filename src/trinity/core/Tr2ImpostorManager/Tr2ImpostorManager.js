@@ -117,7 +117,9 @@ export class Tr2ImpostorManager extends IInitialize
   _atlasDirty = true;
   /** @carbon */
   _effectKey = null;
+  /** Tr2QuadRenderer::Instance(), cached at preparation. */
   _quadRenderer = null;
+  /** The ImposterItemSize variable's value, from m_itemWidth and m_itemHeight. */
   _itemSize = vec4.create();
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2ImpostorManager.h:60-61).

@@ -8,8 +8,10 @@
 export class Tr2QuadRendererEffectRecord
 {
 
+  /** effect (Tr2MaterialPtr) */
   effect = null;
 
+  /** batchType (TriBatchType) */
   batchType = 0;
 
   /** Size of one instance vertex in BYTES. */

@@ -38,8 +38,10 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
   /** @carbon */
   _gpuUsage = 0;
 
+  /** The size each new backing buffer is created with. */
   _blockSize = SHARED_BUFFER_BLOCK_SIZE;
 
+  /** The largest single allocation accepted. */
   _maxSize = SHARED_BUFFER_MAX_SIZE;
 
   /** Physical blocks, each a whole multiple of the growth block size. */

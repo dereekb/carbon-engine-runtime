@@ -79,6 +79,7 @@ export class Tr2Mesh extends Tr2MeshBase
 
   /** Selected request tracked in place of the native queue-wide prepare fence. */
   _loadFenceResource = null;
+  /** Whether _loadFenceResource has finished: the state of the native queue-wide prepare fence. */
   _loadFenceReached = true;
 
 

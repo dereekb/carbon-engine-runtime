@@ -301,6 +301,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
     return this.GetValueDotAt(CcpTime.timeAsDouble(time - this.start), out);
   }
 
+  /** The index of the state key in use. */
   _currentKey = 0;
 
 }

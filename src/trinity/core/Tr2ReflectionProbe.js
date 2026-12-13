@@ -165,6 +165,7 @@ export class Tr2ReflectionProbe extends INotify
 
   /** StartRenderFace's view and look-at target. */
   _faceView = mat4.create();
+  /** Scratch for the look-at target of the face being rendered. */
   _faceTarget = vec3.create();
 
   /** m_stencilMaps: their depth buffers, Tr2TextureAL each. */

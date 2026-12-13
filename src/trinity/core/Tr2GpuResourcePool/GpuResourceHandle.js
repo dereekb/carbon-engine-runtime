@@ -33,6 +33,7 @@ import { fail } from "./Tr2GpuResourcePool.js";
  */
 export class GpuResourceHandle
 {
+  /** The pool record this handle locks, or null once freed. */
   _record = null;
 
   /** Explicit copy of the native template value; Get borrows this handle’s value. */

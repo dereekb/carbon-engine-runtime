@@ -82,6 +82,7 @@ export class TriProjection extends IRoot
   @type.mat4
   customTransform = mat4.create();
 
+  /** Carbon's read-only "transform" property (GetTransform, TriProjection_Blue.cpp:48), held here and rebuilt when the settings change. */
   @type.mat4
   transform = mat4.create();
 

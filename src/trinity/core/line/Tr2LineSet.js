@@ -94,6 +94,7 @@ export class Tr2LineSet extends IInitialize
    */
   _vertexBuffer = new Tr2BufferAL();
 
+  /** Set by _Destructor; a later resource preparation returns false. */
   _destroyed = false;
 
   /**

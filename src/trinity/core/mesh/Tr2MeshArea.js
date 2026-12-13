@@ -69,6 +69,7 @@ export class Tr2MeshArea extends IRoot
 
 
   // Carbon declares Tr2EffectPtr (Tr2MeshArea.h:77); legacy materials map that interface until converted.
+  /** m_material (Tr2EffectPtr) [READWRITE, NOTIFY, PERSIST] */
   @type.object.ref("Tr2Effect")
   effect = null;
 

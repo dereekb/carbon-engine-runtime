@@ -195,17 +195,22 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /** True while the layout is `TransformLayout`, set by SetTransformInstances; any other layout clears it. */
   _transformLayout = false;
 
+  /** The bytes behind _data. */
   _bytes = null;
 
   /** @carbon */
   _stride = 0;
 
+  /** Whether the data changed since the last upload; read through dirty. */
   _dirty = false;
 
+  /** Counts data changes; read through dataRevision. */
   _dataRevision = 0;
 
+  /** The instance-data record GetInstanceData refreshes and returns. */
   _instanceData = new ITr2InstanceDataInstanceData();
 
+  /** m_vb (Tr2SuballocatedBuffer::Allocation), or null until allocated. @carbon */
   _allocation = null;
 
   /** @carbon */

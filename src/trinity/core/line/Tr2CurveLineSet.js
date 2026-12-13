@@ -227,6 +227,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /** Reused byte staging replaces Carbon's untyped pool allocation. */
   _vertexBytes = null;
 
+  /** A DataView over _vertexBytes. */
   _vertexView = null;
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2CurveLineSet.h:19-22).

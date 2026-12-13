@@ -133,6 +133,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
   _triangleIndexBuffer = new Tr2BufferAL();
   /** @carbon */
   _lineIndexBuffer = new Tr2BufferAL();
+  /** Set by _Destructor; later rebuilds and notifications return early. */
   _destroyed = false;
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2GrannyPrimitiveSet.h:19-23).

@@ -24,6 +24,7 @@ export class Tr2VertexDefinitionItem
     /** m_usageIndex (unsigned) @carbon */
     usageIndex = 0;
 
+    /** m_dataType (DataType, h:130), held as the data type name ("FLOAT32_4"); the byte sizes derive from it. @carbon */
     type = "FLOAT32_1";
 
     /** m_offset (unsigned) @carbon */

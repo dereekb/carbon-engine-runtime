@@ -89,6 +89,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     @type.enum("trinity.Tr2GpuUsage")
     gpuUsage = 16;
 
+    /** Ours: counts element changes; read through GetRevision. */
     #revision = 0;
 
     // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2TextureArray.h:36-38).

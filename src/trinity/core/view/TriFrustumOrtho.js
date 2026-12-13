@@ -43,6 +43,7 @@ export class TriFrustumOrtho
    */
   boundsMax = vec3.create();
 
+  /** Scratch for the eye position, taken from the view's translation. */
   _eyePos = vec3.create();
 
   /**

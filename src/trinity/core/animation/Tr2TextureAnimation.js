@@ -37,6 +37,7 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 })
 export class Tr2TextureAnimation extends IInitialize
 {
+  /** The decoded channels by name. */
   _channels = new Map();
 
   /** @carbon */
@@ -69,6 +70,7 @@ export class Tr2TextureAnimation extends IInitialize
   updateOnlyWhenRendered = true;
 
 
+  /** m_filename (std::wstring) [READWRITE, PERSIST, NOTIFY] */
   @type.wpath(".vta")
   resPath = "";
 

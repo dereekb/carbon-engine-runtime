@@ -88,6 +88,7 @@ export class Tr2SolidSet extends IInitialize
    */
   _vertexBuffer = new Tr2BufferAL();
 
+  /** Ours: never written or read. */
   _destroyed = false;
 
   /**

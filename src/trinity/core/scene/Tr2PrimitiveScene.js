@@ -72,6 +72,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   _pickingBatches = new TriRenderBatchAccumulator().SetTriPoolAllocator(this._allocator);
   /** @carbon */
   _vertexConstants = new Tr2ConstantBufferAL();
+  /** The Tr2PerFrameVSData record _vertexConstants is filled from. */
   _frameData = RawData.create("Tr2PerFrameVSData");
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2PrimitiveScene.h:29-32).

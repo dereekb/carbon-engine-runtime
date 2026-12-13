@@ -162,12 +162,15 @@ export class Tr2MeshBase extends IListNotify
   @type.list("Tr2MeshArea")
   flareAreas = new BlueList();
 
+  /** m_boundsAdjustment.maxLocalScale (float) [READ, PERSIST] */
   @type.float32
   maxVertexScale = 1;
 
+  /** m_boundsAdjustment.maxLocalDisplacement (float) [READ, PERSIST] */
   @type.float32
   maxVertexDisplacement = 0;
 
+  /** m_boundsAdjustment.rotatesVertices (bool) [READ, PERSIST] */
   @type.boolean
   rotatesVertices = false;
 
