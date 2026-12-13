@@ -6,6 +6,7 @@ import { meta, type } from "#schema";
 import { Tr2ManipulationTool } from "./Tr2ManipulationTool.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
+import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { Tr2LineSet } from "../line/Tr2LineSet.js";
@@ -260,19 +261,19 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    */
   GetDesiredPlaneNormal(_ray, viewMatrix, out)
   {
-    vec3.set(Tr2RotationTool.#view, viewMatrix[2], viewMatrix[6], viewMatrix[10]);
+    vec3.set(Tr2RotationTool._view, viewMatrix[2], viewMatrix[6], viewMatrix[10]);
 
     if (this.selectedAxis === "w" || this.selectedAxis === "ww")
     {
-      return vec3.normalize(out, vec3.copy(out, Tr2RotationTool.#view));
+      return vec3.normalize(out, vec3.copy(out, Tr2RotationTool._view));
     }
 
     const [ xAxis, yAxis, zAxis ] = this.GetBaseVectors(
-      Tr2RotationTool.#xAxis, Tr2RotationTool.#yAxis, Tr2RotationTool.#zAxis);
+      Tr2RotationTool._xAxis, Tr2RotationTool._yAxis, Tr2RotationTool._zAxis);
     const axis = this.selectedAxis === "x" ? xAxis : this.selectedAxis === "y" ? yAxis : zAxis;
 
     vec3.copy(out, axis);
-    if (vec3.dot(Tr2RotationTool.#view, out) > 0)
+    if (vec3.dot(Tr2RotationTool._view, out) > 0)
     {
       vec3.negate(out, out);
     }
@@ -319,13 +320,13 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    */
   Hemisphere(mouseX, mouseY, viewport, viewMatrix, projectionMatrix, out)
   {
-    const viewProj = mat4.multiply(Tr2RotationTool.#viewProj, projectionMatrix, viewMatrix);
+    const viewProj = mat4.multiply(Tr2RotationTool._viewProj, projectionMatrix, viewMatrix);
 
     const project = (point, screen) =>
     {
       const projected = vec4.transformMat4(
-        Tr2RotationTool.#projected,
-        vec4.set(Tr2RotationTool.#projected, point[0], point[1], point[2], 1),
+        Tr2RotationTool._projected,
+        vec4.set(Tr2RotationTool._projected, point[0], point[1], point[2], 1),
         viewProj);
       screen[0] = viewport.x + viewport.width * (0.5 + 0.5 * projected[0] / projected[3]);
       screen[1] = viewport.y + viewport.height * (0.5 - 0.5 * projected[1] / projected[3]);
@@ -335,15 +336,15 @@ export class Tr2RotationTool extends Tr2ManipulationTool
     // The ring radius comes from the ww line primitive's scale (cpp:412).
     const radius = this.wwLine.scale;
     const world = this.worldTransform;
-    const center = vec3.set(Tr2RotationTool.#center, world[12], world[13], world[14]);
+    const center = vec3.set(Tr2RotationTool._center, world[12], world[13], world[14]);
     // viewMatrix._11/_21/_31 is the view matrix's first column: camera right.
-    const side = vec3.set(Tr2RotationTool.#side,
+    const side = vec3.set(Tr2RotationTool._side,
       center[0] - viewMatrix[0] * radius,
       center[1] - viewMatrix[4] * radius,
       center[2] - viewMatrix[8] * radius);
 
-    const screenCenter = project(center, Tr2RotationTool.#screenCenter);
-    const screenSide = project(side, Tr2RotationTool.#screenSide);
+    const screenCenter = project(center, Tr2RotationTool._screenCenter);
+    const screenSide = project(side, Tr2RotationTool._screenSide);
     const dx = screenCenter[0] - screenSide[0];
     const dy = screenCenter[1] - screenSide[1];
     // "add the width of the cursor" (cpp:424).
@@ -387,15 +388,15 @@ export class Tr2RotationTool extends Tr2ManipulationTool
     }
   }
 
-  static #view = vec3.create();
-  static #xAxis = vec3.create();
-  static #yAxis = vec3.create();
-  static #zAxis = vec3.create();
-  static #viewProj = mat4.create();
-  static #projected = vec4.create();
-  static #center = vec3.create();
-  static #side = vec3.create();
-  static #screenCenter = new Float32Array(2);
-  static #screenSide = new Float32Array(2);
+  static _view = vec3.create();
+  static _xAxis = vec3.create();
+  static _yAxis = vec3.create();
+  static _zAxis = vec3.create();
+  static _viewProj = mat4.create();
+  static _projected = vec4.create();
+  static _center = vec3.create();
+  static _side = vec3.create();
+  static _screenCenter = vec2.create();
+  static _screenSide = vec2.create();
 
 }

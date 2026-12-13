@@ -339,7 +339,7 @@ export class Tr2ShLightingManager extends IRoot
     const count = order * order;
     const sh = new Float64Array(count * 3);
     const basis = new Float64Array(count);
-    const direction = Tr2ShLightingManager.#directionScratch;
+    const direction = Tr2ShLightingManager._directionScratch;
 
     for (const source of this._sourceData)
     {
@@ -370,11 +370,11 @@ export class Tr2ShLightingManager extends IRoot
 
       if (order === 3)
       {
-        Tr2ShLightingManager.#EvalSphericalLightL2(direction, distance, source.radius, basis);
+        Tr2ShLightingManager._EvalSphericalLightL2(direction, distance, source.radius, basis);
       }
       else
       {
-        Tr2ShLightingManager.#EvalSphericalLightL1(direction, distance, source.radius, basis);
+        Tr2ShLightingManager._EvalSphericalLightL1(direction, distance, source.radius, basis);
       }
 
       // The albedo term is lit by the primary light through a wrapped dot
@@ -405,8 +405,8 @@ export class Tr2ShLightingManager extends IRoot
     }
 
     return order === 3
-      ? Tr2ShLightingManager.#PackL2(sh, out)
-      : Tr2ShLightingManager.#PackL1(sh, out);
+      ? Tr2ShLightingManager._PackL2(sh, out)
+      : Tr2ShLightingManager._PackL1(sh, out);
   }
 
   /**
@@ -418,7 +418,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Number} radius - source radius
    * @param {Float64Array} out - four basis values
    */
-  static #EvalSphericalLightL1(direction, distance, radius, out)
+  static _EvalSphericalLightL1(direction, distance, radius, out)
   {
     let o0 = 1;
     let o1 = 1;
@@ -443,7 +443,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Number} radius - source radius
    * @param {Float64Array} out - nine basis values
    */
-  static #EvalSphericalLightL2(direction, distance, radius, out)
+  static _EvalSphericalLightL2(direction, distance, radius, out)
   {
     let sinAngle = 1;
     let cosAngle = 0;
@@ -483,7 +483,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Float32Array} out - 28 floats
    * @returns {Float32Array} out
    */
-  static #PackL1(sh, out)
+  static _PackL1(sh, out)
   {
     for (let channel = 0; channel < 3; channel++)
     {
@@ -503,7 +503,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Float32Array} out - 28 floats
    * @returns {Float32Array} out
    */
-  static #PackL2(sh, out)
+  static _PackL2(sh, out)
   {
     for (let channel = 0; channel < 3; channel++)
     {
@@ -531,7 +531,7 @@ export class Tr2ShLightingManager extends IRoot
     return out;
   }
 
-  static #directionScratch = vec3.create();
+  static _directionScratch = vec3.create();
 
 }
 
