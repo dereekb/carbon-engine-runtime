@@ -49,7 +49,7 @@ function jsVocabularies(source)
     const found = new Map();
     const clean = stripComments(source);
 
-    for (const match of clean.matchAll(/(?:export\s+const|static)\s+(\w+)\s*=\s*(?:Object\.freeze\()?\{([^}]*)\}/g))
+    for (const match of clean.matchAll(/(?:(?:export\s+)?const|static)\s+(\w+)\s*=\s*(?:Object\.freeze\()?\{([^}]*)\}/g))
     {
         const members = new Map();
         let numeric = true;
