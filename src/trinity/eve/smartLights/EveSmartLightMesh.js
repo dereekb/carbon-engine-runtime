@@ -58,6 +58,7 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
 })
 export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 {
+  /** m_shaderParamColorName (BlueSharedString) [READWRITE, PERSIST] */
   @type.string
   shaderParamColorName = "";
 
