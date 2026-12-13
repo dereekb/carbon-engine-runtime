@@ -57,7 +57,7 @@ export class Tr2StaticResourceBindings
    */
   SetSampler(stage, registerIndex, sampler)
   {
-    return this._Set(Tr2StaticResourceBindings._Kind.KIND_SAMPLER, stage, registerIndex, sampler);
+    return this._Set(Tr2StaticResourceBindings.Kind.KIND_SAMPLER, stage, registerIndex, sampler);
   }
 
   /**
@@ -70,7 +70,7 @@ export class Tr2StaticResourceBindings
    */
   SetSrvHeapView(stage, registerIndex)
   {
-    return this._Set(Tr2StaticResourceBindings._Kind.KIND_SRV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
+    return this._Set(Tr2StaticResourceBindings.Kind.KIND_SRV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
   }
 
   /**
@@ -83,7 +83,7 @@ export class Tr2StaticResourceBindings
    */
   SetUavHeapView(stage, registerIndex)
   {
-    return this._Set(Tr2StaticResourceBindings._Kind.KIND_UAV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
+    return this._Set(Tr2StaticResourceBindings.Kind.KIND_UAV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
   }
 
   /**
@@ -96,7 +96,7 @@ export class Tr2StaticResourceBindings
    */
   SetSamplerHeapView(stage, registerIndex)
   {
-    return this._Set(Tr2StaticResourceBindings._Kind.KIND_SAMPLER_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
+    return this._Set(Tr2StaticResourceBindings.Kind.KIND_SAMPLER_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
   }
 
   /**
@@ -151,7 +151,7 @@ export class Tr2StaticResourceBindings
    */
   Apply(renderContext)
   {
-    const Kind = Tr2StaticResourceBindings._Kind;
+    const Kind = Tr2StaticResourceBindings.Kind;
     for (let i = 0; i < this._entries.length; i++)
     {
       const entry = this._entries[i];
@@ -186,7 +186,7 @@ export class Tr2StaticResourceBindings
    */
   static _sharesRegisterSpace(a, b)
   {
-    const Kind = Tr2StaticResourceBindings._Kind;
+    const Kind = Tr2StaticResourceBindings.Kind;
     const aIsSampler = a === Kind.KIND_SAMPLER || a === Kind.KIND_SAMPLER_HEAP_VIEW;
     const bIsSampler = b === Kind.KIND_SAMPLER || b === Kind.KIND_SAMPLER_HEAP_VIEW;
     return a === b || (aIsSampler && bIsSampler);
@@ -224,7 +224,7 @@ export class Tr2StaticResourceBindings
    *
    * @carbon
    */
-  static _Kind = {
+  static Kind = {
     KIND_SAMPLER: 0,
     KIND_SRV_HEAP_VIEW: 1,
     KIND_UAV_HEAP_VIEW: 2,
