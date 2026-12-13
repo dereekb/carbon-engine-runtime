@@ -49,8 +49,8 @@ const FRUSTUM_PLANES = [ "FrustumPlane0", "FrustumPlane1", "FrustumPlane2", "Fru
 
 // Scratch for ProjectWorldToScreen and SetProjectionDerivedValues, and for the
 // frustum planes; the variable store copies what it is given.
-const PROJECT_SCRATCH = new Float32Array(4);
-const PLANE_SCRATCH = new Float32Array(4);
+const PROJECT_SCRATCH = vec4.create();
+const PLANE_SCRATCH = vec4.create();
 
 // THERE WAS A REVERSE MAP HERE AND IT IS GONE. A register-number-to-name table
 // looked necessary because a caller reading a pipeline's DECLARED bindings has a
