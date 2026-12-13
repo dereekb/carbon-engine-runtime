@@ -34,21 +34,30 @@ import { CjsCharacterModifier } from "./CjsCharacterModifier.js";
 export class CjsAvatarPartMetaData extends CjsCharacterRecord
 {
 
+    /** The file's `sourcePath`; empty when it states none. No rule reads it. */
     @type.path
     sourcePath = "";
 
+    /**
+     * A folder below the sex's root whose maps and palettes an accessory also searches
+     * (`CjsAvatarDataMgr._GetAccessoryFolders`); empty for none.
+     */
     @type.string
     alternativeTextureSourcePath = "";
 
+    /** The file's `forcesLooseTop` flag; false when it states none. No rule reads it. */
     @type.boolean
     forcesLooseTop = false;
 
+    /** The file's `hidesBootShin` flag; false when it states none. No rule reads it. */
     @type.boolean
     hidesBootShin = false;
 
+    /** The file's `lod1Replacement`; empty when it states none. No rule reads it. */
     @type.string
     lod1Replacement = "";
 
+    /** The file's `lod2Replacement`; empty when it states none. No rule reads it. */
     @type.string
     lod2Replacement = "";
 
@@ -59,9 +68,11 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
     @type.int32
     numColorAreas = -1;
 
+    /** The parts this part brings with it, or the utility shapes it requests (`CjsAvatarRules`). */
     @type.list("CjsCharacterModifier")
     dependantModifiers = new BlueList();
 
+    /** What this part occludes, or the utility shapes it subtracts from (`CjsAvatarRules`). */
     @type.list("CjsCharacterModifier")
     occludesModifiers = new BlueList();
 
@@ -69,12 +80,15 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
     @type.int32
     soundTag = 0;
 
+    /** The file's `swapTops` flag; false when it states none. No rule reads it. */
     @type.boolean
     swapTops = false;
 
+    /** The file's `swapBottom` flag; false when it states none. No rule reads it. */
     @type.boolean
     swapBottom = false;
 
+    /** The file's `swapSocks` flag; false when it states none. No rule reads it. */
     @type.boolean
     swapSocks = false;
 
