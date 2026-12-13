@@ -83,6 +83,9 @@ import { ITr2Scene } from "../../core/ITr2Scene.js";
  */
 const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
 
+/** GetEmptySSAO's white RGBA8 texel (EveSpaceSceneRenderDriver.cpp:46-47); the pool reads it only when it creates the texture. */
+const WHITE_RGBA8 = [ new Tr2SubresourceData(new Uint8Array([ 255, 255, 255, 255 ]), 4, 4) ]; // alloc: made once for the module
+
 /** Collects camera, quality, pass-toggle, overlay, background, and post-process state for driving an EVE space-scene frame. */
 @be.define({
   notOwned: [
@@ -1168,7 +1171,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Carbon's anonymous-namespace GetEmptySSAO (cpp:40-46): a persistent white
+   * Carbon's anonymous-namespace GetEmptySSAO (cpp:44-50): a persistent white
    * 1x1 RGBA8, "no occlusion", for frames without an SSAO pass.
    *
    * @implemented
@@ -1178,7 +1181,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   static getEmptySSAO(gpuResourcePool)
   {
     return gpuResourcePool.GetPersistentTexture__WidthHeight("EmptySSAO", 1, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM,
-      Tr2GpuUsage.SHADER_RESOURCE, [ new Tr2SubresourceData(new Uint8Array([ 255, 255, 255, 255 ]), 4, 4) ]);
+      Tr2GpuUsage.SHADER_RESOURCE, WHITE_RGBA8);
   }
 
   /** EveSpaceScene::ShadowResources with every texture empty: no shadow pass is ported. */

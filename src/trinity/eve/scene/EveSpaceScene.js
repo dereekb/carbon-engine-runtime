@@ -159,6 +159,9 @@ const LIGHT_UP_X = vec3.fromValues(1, 0, 0);
 // GetLightMatrices' look-at target, live only inside the call.
 const lightMatricesAtScratch = vec3.create();
 
+/** RegisterWithVariableStore's white R8 texel (EveSpaceScene.cpp:4266-4267); the pool reads it only when it creates the texture. */
+const WHITE_R8 = [ new Tr2SubresourceData(new Uint8Array([ 255 ]), 1, 1) ]; // alloc: made once for the module
+
 // Module scratch for the cloud and light shadow passes. RenderShadowMapForLight's
 // light camera stays live across its RenderShadowMapForSpotLight calls, so
 // each pass has fields of its own.
@@ -2322,28 +2325,37 @@ export class EveSpaceScene extends ITr2Scene
   static registerWithVariableStore(shadowResources, gpuResourcePool)
   {
     const store = Tr2VariableStore.globalStore();
-    const publish = (name, texture) => store.RegisterVariable__TextureAL(name, texture);
 
-    const emptyShadow = (name, format, publication) =>
+    if (shadowResources.shadowMap.IsValid()) store.RegisterVariable__TextureAL("EveSpaceSceneShadowMap", shadowResources.shadowMap.Get());
+    else EveSpaceScene._registerEmptyShadow(store, gpuResourcePool, "EmptyShadow", PixelFormat.PIXEL_FORMAT_R8_UNORM, "EveSpaceSceneShadowMap");
+    store.RegisterVariable__TextureAL("EveSpaceSceneCascadedShadowMap", shadowResources.cascadedShadowDepth.Get());
+    if (shadowResources.pointLightShadowMap.IsValid()) store.RegisterVariable__TextureAL("EveSpaceSceneDynamicShadowMap", shadowResources.pointLightShadowMap.Get());
+    else EveSpaceScene._registerEmptyShadow(store, gpuResourcePool, "EmptyShadowUint", PixelFormat.PIXEL_FORMAT_R8_UINT, "EveSpaceSceneDynamicShadowMap");
+    store.RegisterVariable__TextureAL("ShadowMapAtlas", shadowResources.pointLightShadowDepth.Get());
+  }
+
+  /**
+   * One white 1x1 stand-in of registerWithVariableStore (EveSpaceScene.cpp:4271, 4275): borrows the persistent
+   * texture, publishes it, and frees the handle.
+   *
+   * @param {Tr2VariableStore} store The global store.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The driver's pool.
+   * @param {string} name The persistent texture's name.
+   * @param {number} format Its `PixelFormat`.
+   * @param {string} publication The variable it is published as.
+   * @returns {void}
+   */
+  static _registerEmptyShadow(store, gpuResourcePool, name, format, publication)
+  {
+    const handle = gpuResourcePool.GetPersistentTexture__WidthHeight(name, 1, 1, format, Tr2GpuUsage.SHADER_RESOURCE, WHITE_R8);
+    try
     {
-      const handle = gpuResourcePool.GetPersistentTexture__WidthHeight(name, 1, 1, format, Tr2GpuUsage.SHADER_RESOURCE,
-        [ new Tr2SubresourceData(new Uint8Array([ 255 ]), 1, 1) ]);
-      try
-      {
-        publish(publication, handle.Get());
-      }
-      finally
-      {
-        gpuResourcePool.Free(handle);
-      }
-    };
-
-    if (shadowResources.shadowMap.IsValid()) publish("EveSpaceSceneShadowMap", shadowResources.shadowMap.Get());
-    else emptyShadow("EmptyShadow", PixelFormat.PIXEL_FORMAT_R8_UNORM, "EveSpaceSceneShadowMap");
-    publish("EveSpaceSceneCascadedShadowMap", shadowResources.cascadedShadowDepth.Get());
-    if (shadowResources.pointLightShadowMap.IsValid()) publish("EveSpaceSceneDynamicShadowMap", shadowResources.pointLightShadowMap.Get());
-    else emptyShadow("EmptyShadowUint", PixelFormat.PIXEL_FORMAT_R8_UINT, "EveSpaceSceneDynamicShadowMap");
-    publish("ShadowMapAtlas", shadowResources.pointLightShadowDepth.Get());
+      store.RegisterVariable__TextureAL(publication, handle.Get());
+    }
+    finally
+    {
+      gpuResourcePool.Free(handle);
+    }
   }
 
   /**

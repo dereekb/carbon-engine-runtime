@@ -1,6 +1,6 @@
 // Carbon's white stand-ins for frames without SSAO or shadows: the driver's
-// GetEmptySSAO (EveSpaceSceneRenderDriver.cpp:40-46) and EveSpaceScene's
-// RegisterWithVariableStore (EveSpaceScene.cpp:4253-4266). Without them the
+// GetEmptySSAO (EveSpaceSceneRenderDriver.cpp:44-50) and EveSpaceScene's
+// RegisterWithVariableStore (EveSpaceScene.cpp:4264-4277). Without them the
 // pixel stage samples the backend's zero dummy, which reads as fully occluded
 // and fully shadowed: an unlit ship.
 import test from "node:test";
@@ -30,7 +30,7 @@ const noShadows = () => ({
   pointLightShadowDepth: new GpuResourceHandle()
 });
 
-test("getEmptySSAO is one persistent white 1x1 texture (cpp:40-46)", () =>
+test("getEmptySSAO is one persistent white 1x1 texture (cpp:44-50)", () =>
 {
   const pool = Pool();
   const first = EveSpaceSceneRenderDriver.getEmptySSAO(pool);
@@ -43,7 +43,7 @@ test("getEmptySSAO is one persistent white 1x1 texture (cpp:40-46)", () =>
   assert.equal(first.Get().GetHeight(), 1);
 });
 
-test("registerWithVariableStore publishes the white fallbacks when no shadow pass ran (cpp:4253-4266)", () =>
+test("registerWithVariableStore publishes the white fallbacks when no shadow pass ran (cpp:4264-4277)", () =>
 {
   EveSpaceScene.registerWithVariableStore(noShadows(), Pool());
 
@@ -52,6 +52,33 @@ test("registerWithVariableStore publishes the white fallbacks when no shadow pas
   // The depth atlases go in as they are: empty stays an invalid native texture value.
   assert.equal(Global("EveSpaceSceneCascadedShadowMap").IsValid(), false);
   assert.equal(Global("ShadowMapAtlas").IsValid(), false);
+});
+
+test("the white texels are made once: every call hands the pool the same initializer", () =>
+{
+  const pool = Pool();
+  const initializers = [];
+  const borrow = pool.GetPersistentTexture__WidthHeight;
+  pool.GetPersistentTexture__WidthHeight = function(name, width, height, format, usage, initializer)
+  {
+    initializers.push([ name, initializer ]);
+    return borrow.call(this, name, width, height, format, usage, initializer);
+  };
+
+  for (let i = 0; i < 2; i++)
+  {
+    pool.Free(EveSpaceSceneRenderDriver.getEmptySSAO(pool));
+    EveSpaceScene.registerWithVariableStore(noShadows(), pool);
+  }
+
+  const byName = name => initializers.filter(([ entry ]) => entry === name).map(([ , initializer ]) => initializer);
+  for (const name of [ "EmptySSAO", "EmptyShadow", "EmptyShadowUint" ])
+  {
+    const [ first, second ] = byName(name);
+    assert.ok(Array.isArray(first), `${name} is borrowed with initial data`);
+    assert.equal(second, first, `${name}'s initial data is not rebuilt per call`);
+  }
+  assert.equal(byName("EmptyShadow")[0], byName("EmptyShadowUint")[0], "both shadow stand-ins share Carbon's one whiteR8 initData");
 });
 
 test("registerWithVariableStore publishes a real shadow map in place of the fallback", () =>
