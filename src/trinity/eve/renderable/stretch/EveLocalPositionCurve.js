@@ -122,7 +122,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   Update(_time, out)
   {
     return out;
@@ -138,7 +137,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   Update__Ticks(time, out)
   {
     switch (this.behavior)
@@ -174,7 +172,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetValueAt(_time, out)
   {
     return vec3.copy(out, this.value);
@@ -190,7 +187,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetValueAt__Ticks(time, out)
   {
     vec3.copy(out, this.value);
@@ -210,7 +206,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *   Update would be more active than the donor.
    * @carbon
    */
-
   UpdateValue(_time)
   {
   }
@@ -222,7 +217,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @implemented
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -235,7 +229,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @implemented
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -249,7 +242,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @returns {Float64Array} out
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     out[0] = this.value[0];
@@ -265,7 +257,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   CalculateOffsetPosition(time, out)
   {
     vec3.copy(out, this.positionOffset);
@@ -290,7 +281,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   CalculateOffsetPlaneRotation(time, out)
   {
     if (this.parentPositionCurve) this.parentPositionCurve.GetValueAt__Ticks(time, EveLocalPositionCurve._parentPosition);
@@ -318,7 +308,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   CalculateNearestBoundingPoint(time, out)
   {
     if (!(this.parentPositionCurve && this.alignPositionCurve && this.parentRotationCurve))
@@ -355,7 +344,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   GetCenterBoundingSphere(time, out)
   {
     if (this.parent)
@@ -372,7 +360,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   GetDamageLocator(time, out)
   {
     if (!(this.alignPositionCurve && this.parent)) return out;
@@ -394,7 +381,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   GetDamageLocatorImpact(time, out)
   {
     if (!(this.alignPositionCurve && this.parent)) return out;
@@ -424,7 +410,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   GetNearestFiringLocator(_time, out)
   {
     if (this.parent && this.locatorIndex !== -1 && this.locatorSetName)
@@ -444,7 +429,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @carbon
    */
-
   GetFiringTurretPosition(_time, out)
   {
     if (this.turretSetObject)

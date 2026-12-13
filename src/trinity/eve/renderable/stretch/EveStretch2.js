@@ -214,7 +214,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @adapted Carbon Initialize (cpp:96-100): prepares the device half. Carbon prepares here (cpp:96-100); here nothing prepares during a build: the first use (IsGood) does, so a build
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -235,7 +234,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "quadCount"))
@@ -253,7 +251,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   ReleaseResources(_storage = null)
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -266,7 +263,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.getVertexDeclarationHandle(STRETCH_VERTEX_DECL);
@@ -281,7 +277,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDestObjectScale(scale)
   {
     this._destinationScale = this._currentDestinationScale = Number(scale);
@@ -293,7 +288,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @adapted IEveFiringEffectElement move hook; EveStretch2 has no travelling child
    * @carbon
    */
-
   StartMoving()
   {
   }
@@ -304,7 +298,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetCurveDuration()
   {
     let duration = 0;
@@ -322,7 +315,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @param {Number} [delay] - seconds the curve sets wait before reaching time zero
    * @carbon
    */
-
   StartFiring(delay = 0)
   {
     this._effectData[0][3] = carbonRandom.triFloatRandom01();
@@ -337,7 +329,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   StopFiring()
   {
     this.start?.Stop();
@@ -353,7 +344,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetFiringTransform(source, destination)
   {
     if (source?.length === 16) mat4.getTranslation(this._source, source);
@@ -368,7 +358,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   DisplayEndPoints(_displaySource, displayDestination)
   {
     this._currentDestinationScale = displayDestination ? this._destinationScale : 0;
@@ -381,7 +370,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDisplay(display)
   {
     const previous = this._visible;
@@ -397,7 +385,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetIntensity(intensity)
   {
     const previous = this._intensity;
@@ -412,7 +399,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @adapted IEveFiringEffectElement synchronous hook; EveStretch2 does all of its work in the asynchronous phase
    * @carbon
    */
-
   UpdateEffectSync(_context)
   {
     return true;
@@ -424,7 +410,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   UpdateEffectAsync(context)
   {
     return this.Update(context);
@@ -440,7 +425,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    *   object per end, rather than a stack-constructed structure.
    * @carbon
    */
-
   Update(context)
   {
     const time = context.GetTime();
@@ -502,7 +486,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @returns {boolean} Whether the stretch is in the frustum.
    * @carbon
    */
-
   UpdateVisibility(context)
   {
     if (!(this._visible && this._intensity > 0))
@@ -532,7 +515,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @param {mat4} destination Receives the destination basis, translated to the destination.
    * @carbon
    */
-
   GetEndPointTransforms(source, destination)
   {
     // vec3_0 is the direction (Z), vec3_1 the up reference, vec3_2 the X axis and vec3_3 the Y axis.
@@ -574,7 +556,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @returns {Array} out
    * @carbon
    */
-
   GetRenderables(out)
   {
     if (this._visible && this._intensity > 0 && this._inFrustum) out.push(this);
@@ -590,7 +571,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     this._effectData[1][0] = this._intensity;
@@ -618,7 +598,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @returns {Boolean} whether the batch was committed
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE) return false;
@@ -649,7 +628,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return false;
@@ -661,7 +639,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     return 0;
@@ -675,7 +652,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this._visible || this._intensity === 0) return;
@@ -691,7 +667,6 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -739,14 +714,12 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @returns {Array} out
    * @carbon
    */
-
   GetDestinationTransform(out)
   {
     return mat4.copy(out, this._destinationTransform);
   }
 
   /** Deferred descriptor for Carbon's MAX_QUAD_COUNT float2 vertex buffer. */
-
   static _sourceEmitterArguments = new ITr2GenericEmitterUpdateArguments();
 
   static _destinationEmitterArguments = new ITr2GenericEmitterUpdateArguments();

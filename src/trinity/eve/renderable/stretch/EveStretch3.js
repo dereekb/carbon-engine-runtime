@@ -403,7 +403,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     if (this.stretchObject) this._stretchModifier = new EveChildModifierStretch();
@@ -423,7 +422,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetSourceSpaceObject()
   {
     return this._sourceSpaceObject.Get();
@@ -436,7 +434,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetSourceSpaceObject(value)
   {
     this._sourceSpaceObject.Assign(value);
@@ -449,7 +446,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetDestSpaceObject()
   {
     return this._destSpaceObject.Get();
@@ -462,7 +458,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDestSpaceObject(value)
   {
     this._destSpaceObject.Assign(value);
@@ -477,7 +472,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @param {Boolean} [onlyUpdateBindings] - leave the controllers linked as they are
    * @carbon
    */
-
   Rebind(onlyUpdateBindings = false)
   {
     for (const binding of this.dynamicBindings)
@@ -500,7 +494,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   GetParameterMap()
   {
     const out = Object.create(null);
@@ -526,7 +519,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @returns {Object} out
    * @carbon
    */
-
   GetBindingRoots(out)
   {
     out.Owner = this;
@@ -547,7 +539,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     if ((event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
@@ -584,7 +575,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "dest"))
@@ -606,7 +596,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetSourceObject()
   {
     return this._sourceObject;
@@ -618,7 +607,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetSourceObject(value)
   {
     const registry = this.GetComponentRegistry();
@@ -636,7 +624,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetDestObject()
   {
     return this._destObject;
@@ -648,7 +635,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDestObject(value)
   {
     const registry = this.GetComponentRegistry();
@@ -666,7 +652,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetStretchObject()
   {
     return this._stretchObject;
@@ -678,7 +663,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetStretchObject(value)
   {
     const registry = this.GetComponentRegistry();
@@ -702,7 +686,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetMoveObject()
   {
     return this._moveObject;
@@ -714,7 +697,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetMoveObject(value)
   {
     const registry = this.GetComponentRegistry();
@@ -790,7 +772,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted Carbon's body lives in UpdateSynchronous, the JS spelling; this keeps Carbon's name and forwards.
    * @carbon
    */
-
   UpdateSyncronous(context)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveStretch3::UpdateSyncronous");
@@ -878,7 +859,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted Carbon's body lives in UpdateAsynchronous, the JS spelling; this keeps Carbon's name and forwards.
    * @carbon
    */
-
   UpdateAsyncronous(context)
   {
     return this.UpdateAsynchronous(context);
@@ -891,7 +871,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   UpdateEffectSync(context)
   {
     return this.UpdateSynchronous(context);
@@ -904,7 +883,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   UpdateEffectAsync(context)
   {
     return this.UpdateAsynchronous(context);
@@ -917,7 +895,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   StartMoving()
   {
   }
@@ -932,7 +909,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   UpdateVisibility(context, parentTransform = EveStretch3._identity)
   {
     if (!this.display) return;
@@ -956,7 +932,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   RegisterWithQuadRenderer(quadRenderer)
   {
     if (!this.display) return;
@@ -969,7 +944,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display) return;
@@ -982,7 +956,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     return this.GetRenderables__Impostors(out, null);
@@ -996,7 +969,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @returns {Array} out
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     if (this.display) this._RunOnComponents((component) => component.GetRenderables(out));
@@ -1010,7 +982,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDisplay(display)
   {
     this.display = !!display;
@@ -1027,7 +998,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @returns {Boolean} whether any child contributed a sphere
    * @carbon
    */
-
   GetBoundingSphere(out, query = 0)
   {
     let valid = false;
@@ -1051,7 +1021,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetCurveDuration()
   {
     let duration = 0;
@@ -1102,7 +1071,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetFiringTransform(source, destination)
   {
     this.source = null;
@@ -1128,7 +1096,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   UpdateModelCenterWorldPosition(_position, _time)
   {
   }
@@ -1139,7 +1106,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   GetModelCenterWorldPosition(_position)
   {
   }
@@ -1150,7 +1116,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetLocalBoundingBox(_min, _max)
   {
     return false;
@@ -1162,7 +1127,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   GetLocalToWorldTransform(_transform)
   {
   }
@@ -1173,7 +1137,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   DisplayEndPoints(_displaySource, _displayDestination)
   {
   }
@@ -1184,7 +1147,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDestObjectScale(scale)
   {
     this._destinationScale = Number(scale);
@@ -1219,7 +1181,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   HandleControllerEvent(name)
   {
     this._RunOnComponents((component) => component.HandleControllerEvent(name));
@@ -1232,7 +1193,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   StartControllers()
   {
     this._RunOnComponents((component) => component.StartControllers());
@@ -1247,7 +1207,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   PlayCurveSet(name, rangeName = "")
   {
     if (!this.display) return;
@@ -1271,7 +1230,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   StopCurveSet(name)
   {
     if (!this.display) return;
@@ -1291,7 +1249,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   UpdateCurveSet(name, time)
   {
     for (const curveSet of this.curveSets)
@@ -1315,7 +1272,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetCurveSetDuration(name)
   {
     if (!this.display) return 0;
@@ -1336,7 +1292,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetRangeDuration(name, rangeName)
   {
     if (!this.display) return 0;
@@ -1358,7 +1313,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @carbon
    */
-
   FindSoundEmitter(name)
   {
     const audioType = getRegisteredConstructor("Tr2AudioStretchBase");
@@ -1377,7 +1331,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1397,7 +1350,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const registry = this.GetComponentRegistry();
@@ -1420,7 +1372,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @returns {void}
    * @carbon
    */
-
   _RunOnComponents(func)
   {
     if (this._sourceObject) func(this._sourceObject);
@@ -1439,7 +1390,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @returns {number}
    * @carbon
    */
-
   _RunOnComponentsGetMax(func)
   {
     let result = -1;
@@ -1456,7 +1406,6 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @carbon
    */
-
   _InitializeBindings()
   {
     for (const binding of this.dynamicBindings)

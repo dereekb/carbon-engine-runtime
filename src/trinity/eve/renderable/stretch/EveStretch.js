@@ -95,7 +95,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(names)
   {
     if (IsMatch(names, "display")) this.ReRegister();
@@ -205,7 +204,6 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @carbon
    */
-
   UpdateSyncronous(context)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveStretch::UpdateSyncronous");
@@ -253,7 +251,6 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @carbon
    */
-
   UpdateAsyncronous(context)
   {
     return this.UpdateAsynchronous(context);
@@ -265,7 +262,6 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @carbon
    */
-
   UpdateEffectSync(context)
   {
     void context;
@@ -278,7 +274,6 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @carbon
    */
-
   UpdateEffectAsync(context)
   {
     return this.Update(context);
@@ -290,7 +285,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   Update__UpdateContext(updateContext)
   {
     this.UpdateSynchronous(updateContext);
@@ -304,7 +298,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   Update(updateContext)
   {
     return this.Update__UpdateContext(updateContext);
@@ -322,7 +315,6 @@ export class EveStretch extends IEveFiringEffectElement
    *   read the default level and update the curves once a second.
    * @carbon
    */
-
   UpdateCurves(context)
   {
     const time = context.GetTime();
@@ -346,7 +338,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @adapted the child LOD merge is not ported; parentTransform is unused, as in Carbon.
    * @carbon
    */
-
   UpdateVisibility(context, _parentTransform = EveStretch._identity)
   {
     if (!this.display) return;
@@ -416,7 +407,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetRenderables(out)
   {
     return this.GetRenderables__Impostors(out, null);
@@ -430,7 +420,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @returns {Array} out
    * @carbon
    */
-
   GetRenderables__Impostors(out, impostors)
   {
     if (!this.display) return out;
@@ -449,7 +438,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   StartMoving()
   {
     this.startTime = -1;
@@ -479,7 +467,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDisplay(display)
   {
     this.display = !!display;
@@ -493,7 +480,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetSourcePosition(value)
   {
     this._useTransforms = false;
@@ -507,7 +493,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDestinationPosition(value)
   {
     vec3.copy(this._destinationPosition, value);
@@ -522,7 +507,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetSourceTransform(value)
   {
     this._useTransforms = true;
@@ -537,7 +521,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDestinationTransform(value)
   {
     mat4.copy(this._destinationTransform, value);
@@ -551,7 +534,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetIsNegZForward(value)
   {
     this._negativeZ = !!value;
@@ -564,7 +546,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   GetCurveDuration()
   {
     let duration = 0;
@@ -582,7 +563,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @param {Number} [delay] - seconds the curve sets wait before reaching time zero
    * @carbon
    */
-
   StartFiring(delay = 0)
   {
     for (const curveSet of this.curveSets)
@@ -618,7 +598,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   StopFiring()
   {
     for (const curveSet of this.curveSets)
@@ -646,7 +625,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetFiringTransform(source, destination)
   {
     if (source?.length === 16) this.SetSourceTransform(source);
@@ -662,7 +640,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   DisplayEndPoints(displaySource, displayDestination)
   {
     this._displaySource = !!displaySource;
@@ -676,7 +653,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetSourceObjectScale(scale)
   {
     this._sourceScale = Number(scale);
@@ -689,7 +665,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   SetDestObjectScale(scale)
   {
     this._destinationScale = Number(scale);
@@ -716,7 +691,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @returns {Boolean} whether any child contributed a sphere
    * @carbon
    */
-
   GetBoundingSphere(out, query = 0)
   {
     let valid = false;
@@ -742,7 +716,6 @@ export class EveStretch extends IEveFiringEffectElement
    *   light manager.
    * @carbon
    */
-
   GetLights(lightManager)
   {
     if (!this.display) return;
@@ -759,7 +732,6 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();

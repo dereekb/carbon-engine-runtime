@@ -159,7 +159,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @carbon
    */
-
   UpdateSyncronous(context)
   {
     return this.UpdateSynchronous(context);
@@ -184,7 +183,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @carbon
    */
-
   UpdateAsyncronous(context)
   {
     return this.UpdateAsynchronous(context);
@@ -197,7 +195,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @adapted Visibility is graph-owned; the renderer consumes the collected element later.
    * @carbon
    */
-
   UpdateVisibility(context, transform)
   {
     if (this.display && this._element) this._element.UpdateVisibility(context, transform);
@@ -210,7 +207,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @returns {Array} out
    * @carbon
    */
-
   GetRenderables__Impostors(out, _impostors)
   {
     if (this.display && this._element) this._element.GetRenderables(out);
@@ -225,7 +221,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   StartFiring()
   {
     if (this._element)
@@ -243,7 +238,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   StopFiring()
   {
     if (this._element)
@@ -260,7 +254,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   SetActive(active)
   {
     if (!!active === this._active) return;
@@ -274,7 +267,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetActive()
   {
     return this._active;
@@ -288,7 +280,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   SetElement(element)
   {
     const registry = this.GetComponentRegistry();
@@ -305,7 +296,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   GetElement()
   {
     return this._element;
@@ -388,7 +378,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   RegisterComponents()
   {
     const entity = this._element ? BeClasses.QueryThisInterface(this._element, EveEntity, this._element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
@@ -402,7 +391,6 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * @implemented
    * @carbon
    */
-
   UnRegisterComponents()
   {
     const entity = this._element ? BeClasses.QueryThisInterface(this._element, EveEntity, this._element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;

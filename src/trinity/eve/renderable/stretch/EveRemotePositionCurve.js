@@ -65,7 +65,6 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @param {number} time Seconds.
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.Update(time, this._startPosition);
@@ -81,7 +80,6 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   Update(_time, out)
   {
     return out;
@@ -99,7 +97,6 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   Update__Ticks(time, out)
   {
     if (!this.startPositionCurve)
@@ -136,7 +133,6 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @implemented
    * @carbon
    */
-
   GetValueAt(_time, out)
   {
     return vec3.copy(out, this.value);
@@ -149,7 +145,6 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @adapted
    * @carbon
    */
-
   GetValueDotAt(_time, out)
   {
     return out;
@@ -162,7 +157,6 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @adapted
    * @carbon
    */
-
   GetValueDoubleDotAt(_time, out)
   {
     return out;
@@ -175,7 +169,6 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @implemented
    * @carbon
    */
-
   InterpolatedPosition(_time, out)
   {
     return vec3.copy(out, this.value);
