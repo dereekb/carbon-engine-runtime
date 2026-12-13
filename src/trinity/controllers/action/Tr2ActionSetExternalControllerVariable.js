@@ -50,7 +50,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Name of the destination controller variable written on Start.
    * @type {string}
    */
-
   @type.string
   variable = "";
 
@@ -58,7 +57,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Constant float value, also used when the selected source variable is unavailable.
    * @type {number}
    */
-
   @type.float32
   value = 0;
 
@@ -66,7 +64,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Optional linked-controller float-variable name sampled instead of the authored constant.
    * @type {string}
    */
-
   @type.string
   sourceVariable = "";
 
@@ -74,7 +71,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Whether Start first starts the resolved destination controllers before writing the variable.
    * @type {boolean}
    */
-
   @type.boolean
   startControllers = false;
 
@@ -102,7 +98,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    *   those nominal owner declarations are incomplete in the current domain.
    * @carbon
    */
-
   Link(controller)
   {
     this._controller = controller;
@@ -115,7 +110,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Unlink()
   {
     this.destination = null;
@@ -132,7 +126,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    *   no-argument/refresh convenience remains outside this model-base removal.
    * @carbon
    */
-
   Start(controller = this._controller)
   {
     if (!controller)
@@ -162,7 +155,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "destinationOwner")) this._LinkToDestinationOwner();
@@ -176,7 +168,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * @adapted our weak rows do not clear when their object ends, so an ended destination reads as none; goes when they do
    * @carbon
    */
-
   IsDestinationValid()
   {
     return this.destination !== null && !this.destination.IsDestructed();
@@ -189,7 +180,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * @adapted
    * @carbon
    */
-
   IsVariableValid()
   {
     return !!this.variable;
@@ -202,7 +192,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * @adapted
    * @carbon
    */
-
   _LinkToDestinationOwner()
   {
     this.destination = null;

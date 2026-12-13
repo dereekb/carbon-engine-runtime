@@ -52,7 +52,6 @@ export class Tr2StateMachine extends IListNotify
    * notify this machine so it can maintain state linkage.
    * @type {BlueList}
    */
-
   @type.list("Tr2StateMachineState")
   states = new BlueList();
 
@@ -78,7 +77,6 @@ export class Tr2StateMachine extends IListNotify
    * Authored identifier for this state machine within a controller.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -116,7 +114,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = this.states)
   {
     if (list !== this.states)
@@ -156,7 +153,6 @@ export class Tr2StateMachine extends IListNotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "startState") && this.startState && this._controller) this.startState.Link(this);
@@ -172,7 +168,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   OnSimClockRebase(oldTime, newTime)
   {
     const diff = newTime - oldTime;
@@ -192,7 +187,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Link(controller)
   {
     this.Unlink();
@@ -211,7 +205,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Unlink(reason = UnlinkReason.UNLINKING)
   {
     if (!this._controller)
@@ -236,7 +229,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Start()
   {
     if (this.currentState || !this._controller)
@@ -262,7 +254,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Stop()
   {
     if (this.currentState)
@@ -282,7 +273,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Update(dirtyVariables = 0n)
   {
     if (this.currentState)
@@ -298,7 +288,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {Tr2Controller|null} Linked controller, or null while unlinked.
    * @carbon
    */
-
   GetController()
   {
     return this._controller;
@@ -331,7 +320,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {Tr2StateMachineState|null} Matching state, or null when absent.
    * @carbon
    */
-
   GetStateByName(name)
   {
     return this.states.find(state => state.GetName() === name) ?? null;
@@ -345,7 +333,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {number} Elapsed seconds, or zero when the timestamp is zero.
    * @carbon
    */
-
   GetMachineRunTime()
   {
     return this._machineStartTime ? CcpTime.timeAsFloat(blue.os.GetCurrentFrameTime() - this._machineStartTime) : 0;
@@ -358,7 +345,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {number} Elapsed seconds, or zero when the timestamp is zero.
    * @carbon
    */
-
   GetStateRunTime()
   {
     return this._stateStartTime ? CcpTime.timeAsFloat(blue.os.GetCurrentFrameTime() - this._stateStartTime) : 0;
@@ -384,7 +370,6 @@ export class Tr2StateMachine extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   _FollowTransitions(dirtyVariables)
   {
     let next = this.currentState?.Update(dirtyVariables) ?? null;

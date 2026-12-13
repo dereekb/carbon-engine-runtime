@@ -166,7 +166,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @adapted
    * @carbon
    */
-
   Link(owner)
   {
     const linkZone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2TimelineController::Link");
@@ -210,7 +209,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   Unlink(reason = UnlinkReason.UNLINKING)
   {
     if (!this._owner)
@@ -246,7 +244,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   IsLinked()
   {
     return this._owner !== null;
@@ -307,7 +304,6 @@ export class Tr2TimelineController extends ITr2ActionController
    *   controller mutex and stats scopes are omitted (one JavaScript thread).
    * @carbon
    */
-
   Update(normalizedUpdateFrequency = 0.5)
   {
     if (!this.isPlaying)
@@ -372,7 +368,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   SetVariable(name, value)
   {
     this.variables.find(variable => variable.GetName() === name)?.SetValue(value);
@@ -416,7 +411,6 @@ export class Tr2TimelineController extends ITr2ActionController
    *   Returns whether a matching callback was invoked; native returns void.
    * @carbon
    */
-
   Callback(callbackName)
   {
     if (!this.isPlaying)
@@ -449,7 +443,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   RegisterUpdateable(updateable)
   {
     this._updateables.add(updateable);
@@ -461,7 +454,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   UnRegisterUpdateable(updateable)
   {
     this._updateables.delete(updateable);
@@ -473,7 +465,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @adapted
    * @carbon
    */
-
   GetBindingPathRoots()
   {
     if (!this._bindingPathRoots.length)
@@ -496,7 +487,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   GetFloatVariableByName(name)
   {
     return this.variables.find(variable => variable.GetName() === name)?.GetValue();
@@ -508,7 +498,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   GetExpressionTermInfo(out)
   {
     for (const variable of this.variables)
@@ -528,7 +517,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   GetVariableView()
   {
     return this._variableView;
@@ -540,7 +528,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   GetVariableBuffer()
   {
     return this._variableData;
@@ -552,7 +539,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   EnsureTempArenaSize(size)
   {
     if (this._tempArena.byteLength < size)
@@ -567,7 +553,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   GetTempArena()
   {
     return this._tempArena;
@@ -580,7 +565,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @adapted JavaScript numeric timestamps represent native Be::Time values.
    * @carbon
    */
-
   OnSimClockRebase(oldTime, newTime)
   {
     const diff = newTime - oldTime;
@@ -846,7 +830,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @throws {RangeError} When no entry exists at index.
    * @carbon
    */
-
   IsActionEnabled(index)
   {
     return !this._disabledTracks.has(this._entryAt(index).trackID);
@@ -927,7 +910,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @carbon
    */
-
   GetTime()
   {
     return this._time;
@@ -939,7 +921,6 @@ export class Tr2TimelineController extends ITr2ActionController
    * @adapted
    * @carbon
    */
-
   SetTime(time)
   {
     if (!this.isPlaying || time === this._time)

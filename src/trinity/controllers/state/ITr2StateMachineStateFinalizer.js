@@ -23,7 +23,6 @@ export class ITr2StateMachineStateFinalizer extends IRoot
    * @param {object} _controller The owning controller.
    * @carbon
    */
-
   Link(_controller)
   {
   }
@@ -34,7 +33,6 @@ export class ITr2StateMachineStateFinalizer extends IRoot
    * @adapted
    * @carbon
    */
-
   Unlink()
   {
   }

@@ -48,7 +48,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Name of the sound emitter receiving the RTPC updates.
    * @type {string}
    */
-
   @type.string
   emitter = "";
 
@@ -56,7 +55,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Wwise real-time parameter name; native storage is std::wstring.
    * @type {string}
    */
-
   @type.wstring
   rtpcName = "";
 
@@ -64,7 +62,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Optional scalar curve sampled by the expression Curve(time) helper.
    * @type {ITriScalarFunction|null}
    */
-
   @type.object.ref("ITriScalarFunction")
   curve = null;
 
@@ -96,7 +93,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @adapted a CSP-safe AST program replaces native parser bytecode.
    * @carbon
    */
-
   Link(controller)
   {
     this._runtime.controller = controller;
@@ -110,7 +106,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    *   only its controller and evaluator. The emitter remains retained in both.
    * @carbon
    */
-
   Unlink()
   {
     this._runtime = CjsControllerExpressionProgram.createRuntimeState();
@@ -124,7 +119,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    *   Native registers first and retains an old target if lookup finds none.
    * @carbon
    */
-
   Start(controller = this._runtime.controller)
   {
     if (!controller)
@@ -154,7 +148,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @adapted the omitted-controller JS convenience uses the current link, if any.
    * @carbon
    */
-
   Stop(controller = this._runtime.controller)
   {
     if (controller) controller.UnRegisterUpdateable(this);
@@ -178,7 +171,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    *   Required target errors remain visible outside the evaluator failure boundary.
    * @carbon
    */
-
   Update(_realTime, simTime)
   {
     this._runtime.lastTime = simTime;
@@ -206,7 +198,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (this._runtime.controller && IsMatch(propertyName, "value"))
@@ -249,7 +240,6 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   GetCurveValue(time)
   {
     return this.curve ? this.curve.GetValueAt(time) : 0;

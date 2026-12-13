@@ -37,7 +37,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   value = "StateTime()";
 
   /** m_curveSet: the curve set whose playhead this action drives. */
-
   @type.object.ref("TriCurveSet")
   curveSet = null;
 
@@ -61,7 +60,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * @adapted a CSP-safe AST program replaces native parser bytecode.
    * @carbon
    */
-
   Link(controller)
   {
     this._runtime.controller = controller;
@@ -75,7 +73,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *   Unlink which clears only the controller and evaluator.
    * @carbon
    */
-
   Unlink()
   {
     this._runtime = CjsControllerExpressionProgram.createRuntimeState();
@@ -88,7 +85,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *   supplied controller and last time; native Start only sets the start time.
    * @carbon
    */
-
   Start(controller = this._runtime.controller)
   {
     if (!controller || !this.curveSet)
@@ -107,7 +103,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * @adapted an omitted controller uses the stored JS link; no link is a no-op.
    * @carbon
    */
-
   Stop(controller = this._runtime.controller)
   {
     if (controller) controller.UnRegisterUpdateable(this);
@@ -119,7 +114,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   RebaseSimTime(diff)
   {
     this._runtime.startTime += diff;
@@ -135,7 +129,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *   compile during Update; Link or OnModified owns recompilation.
    * @carbon
    */
-
   Update(_realTime, simTime)
   {
     this._runtime.lastTime = simTime;
@@ -164,7 +157,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (this._runtime.controller && IsMatch(propertyName, "value"))

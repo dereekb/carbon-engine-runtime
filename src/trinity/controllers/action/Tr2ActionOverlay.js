@@ -46,7 +46,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Resource path for loading the overlay when no matching overlay exists.
    * @type {string}
    */
-
   @type.path("object")
   path = "";
 
@@ -54,7 +53,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Name used to find an existing overlay and assign to a newly loaded one.
    * @type {string}
    */
-
   @type.string
   overlayName = "";
 
@@ -62,7 +60,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Named parameter or stretch endpoint used to redirect overlay ownership when the controller owner cannot hold overlays.
    * @type {string}
    */
-
   @type.string
   targetAnotherOwner = "";
 
@@ -70,7 +67,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Whether Start may load and attach an overlay when none is already found.
    * @type {boolean}
    */
-
   @type.boolean
   addOnStart = true;
 
@@ -78,7 +74,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Whether Stop removes the retained overlay from the resolved owner.
    * @type {boolean}
    */
-
   @type.boolean
   removeOnStop = true;
 
@@ -102,7 +97,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    *   owner is rebound once it settles.
    * @carbon
    */
-
   Start(controller)
   {
     const controllerOwner = controller.GetOwner();
@@ -127,7 +121,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * @adapted also discards a load still in flight.
    * @carbon
    */
-
   Stop(controller)
   {
     this._loadRequest++;
@@ -152,7 +145,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * @returns {Promise<void>|null} The pending load, or null when none started.
    * @carbon
    */
-
   LoadOverlay(owner)
   {
     this._overlay = null;

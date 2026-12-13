@@ -33,7 +33,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * Name of the owner curve set played on Start and stopped on Stop.
    * @type {string}
    */
-
   @type.string
   curveSetName = "";
 
@@ -41,7 +40,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * Named time range to play; an empty string selects the full curve set.
    * @type {string}
    */
-
   @type.string
   rangeName = "";
 
@@ -49,7 +47,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * Whether transitions wait for a named range iteration boundary when its duration is positive.
    * @type {boolean}
    */
-
   @type.boolean
   syncToRange = false;
 
@@ -69,7 +66,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Start(controller)
   {
     this._duration = 0;
@@ -94,7 +90,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Stop(controller)
   {
     controller.UnRegisterUpdateable(this);
@@ -111,7 +106,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   RebaseSimTime(diff)
   {
     this._startTime += diff;
@@ -127,7 +121,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   CanTransition()
   {
     if (!this.syncToRange || this._duration <= 0)
@@ -151,7 +144,6 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Update(_realTime, _simTime)
   {
     this._prevTime = blue.os.GetCurrentFrameTime();

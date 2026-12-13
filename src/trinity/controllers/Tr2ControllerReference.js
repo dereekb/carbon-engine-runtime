@@ -67,7 +67,6 @@ export class Tr2ControllerReference extends ITr2Controller
    * @returns {boolean} True after requesting any authored load.
    * @carbon
    */
-
   Initialize()
   {
     if (this.path)
@@ -89,7 +88,6 @@ export class Tr2ControllerReference extends ITr2Controller
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "path"))
@@ -110,7 +108,6 @@ export class Tr2ControllerReference extends ITr2Controller
    * @returns {void}
    * @carbon
    */
-
   Link(owner)
   {
     if (this._owner !== owner)
@@ -131,7 +128,6 @@ export class Tr2ControllerReference extends ITr2Controller
    * @returns {void}
    * @carbon
    */
-
   Unlink(reason = UnlinkReason.UNLINKING)
   {
     this._owner = null;
@@ -147,7 +143,6 @@ export class Tr2ControllerReference extends ITr2Controller
    * @returns {boolean} Whether an owner is retained.
    * @carbon
    */
-
   IsLinked()
   {
     return this._owner !== null;
@@ -185,7 +180,6 @@ export class Tr2ControllerReference extends ITr2Controller
    * @returns {void}
    * @carbon
    */
-
   Update(normalizedUpdateFrequency = 0)
   {
     this.controller?.Update(normalizedUpdateFrequency);
@@ -201,7 +195,6 @@ export class Tr2ControllerReference extends ITr2Controller
    * @returns {void}
    * @carbon
    */
-
   SetVariable(name, value)
   {
     if (this.controller) this.controller.SetVariable(name, value);

@@ -37,7 +37,6 @@ export class Tr2StateMachineState extends IListNotify
    * and stopped on exit. The same actions can veto an outgoing transition.
    * @type {BlueList}
    */
-
   @type.list("ITr2ControllerAction")
   actions = new BlueList();
 
@@ -46,7 +45,6 @@ export class Tr2StateMachineState extends IListNotify
    * to select the next state. This state receives the list's notifications.
    * @type {BlueList}
    */
-
   @type.list("Tr2StateMachineTransition")
   transitions = new BlueList();
 
@@ -64,7 +62,6 @@ export class Tr2StateMachineState extends IListNotify
    * State name matched by machine lookups and transition destinations.
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -103,7 +100,6 @@ export class Tr2StateMachineState extends IListNotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "finalizer") && this.finalizer && this._stateMachine)
@@ -126,7 +122,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     if (list === this.actions)
@@ -151,7 +146,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Link(stateMachine)
   {
     this.Unlink();
@@ -179,7 +173,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   UpdateVariableMask()
   {
     this._transitionVariableMask = 0n;
@@ -210,7 +203,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Unlink(reason = UnlinkReason.UNLINKING)
   {
     if (!this._stateMachine)
@@ -247,7 +239,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Start()
   {
     if (this._isActive)
@@ -279,7 +270,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Stop()
   {
     if (!this._isActive || this._isFinalizing)
@@ -313,7 +303,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {Tr2StateMachineState|null} Next state, or null while remaining here.
    * @carbon
    */
-
   Update(dirtyVariables = 0n)
   {
     if (!this._isActive)
@@ -375,7 +364,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   RebaseSimTime(diff)
   {
     for (const action of this.actions)
@@ -420,7 +408,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {string} Authored state name.
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -454,7 +441,6 @@ export class Tr2StateMachineState extends IListNotify
    * @returns {Tr2StateMachineState|null} First active destination, or null.
    * @carbon
    */
-
   _GetNextState()
   {
     for (const transition of this.transitions)

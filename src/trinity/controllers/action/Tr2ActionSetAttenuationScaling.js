@@ -28,17 +28,14 @@ import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
 export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
 {
   /** m_emitterName: narrow emitter lookup name. */
-
   @type.string
   emitter = "";
 
   /** m_controllerVariableName: optional variable sampled from the linked controller. */
-
   @type.string
   controllerVariable = "";
 
   /** m_scalingFactor: authored attenuation multiplier. */
-
   @type.float32
   scalingFactor = 1;
 
@@ -65,7 +62,6 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    * @param {ITr2ActionController} controller Controller supplying the multiplier.
    * @carbon
    */
-
   Link(controller)
   {
     this._controller = controller;
@@ -77,7 +73,6 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Unlink()
   {
     this._controller = null;
@@ -92,7 +87,6 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    * @param {ITr2ActionController} controller The invoking controller.
    * @carbon
    */
-
   Start(controller)
   {
     const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2SoundEmitterOwner);
@@ -120,7 +114,6 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    * @returns {number} The attenuation scaling factor.
    * @carbon
    */
-
   GetScalingFactor()
   {
     let value = 0;

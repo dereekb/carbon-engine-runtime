@@ -40,7 +40,6 @@ import { Type } from "../enums.js";
 export class Tr2ControllerFloatVariable extends IInitialize
 {
   /** Authored variable name. */
-
   @type.string
   name = "";
 
@@ -53,17 +52,14 @@ export class Tr2ControllerFloatVariable extends IInitialize
   variableType = Type.FLOAT;
 
   /** Current runtime value; changes notify but do not persist. */
-
   @type.float32
   value = 0;
 
   /** Authored value assigned by Initialize without publishing. */
-
   @type.float32
   defaultValue = 0;
 
   /** Comma-separated editor value/name choices. */
-
   @type.string
   enumValues = "";
 
@@ -101,7 +97,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @returns {boolean} Always true.
    * @carbon
    */
-
   Initialize()
   {
     this.value = this.defaultValue;
@@ -119,7 +114,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_propertyName)
   {
     this._writeDestination();
@@ -134,7 +128,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @returns {string} Name used by the controller to expose this expression slot.
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -147,7 +140,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @returns {number} Current value, without reading the destination back.
    * @carbon
    */
-
   GetValue()
   {
     return this.value;
@@ -164,7 +156,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   SetValue(value)
   {
     this.value = value;
@@ -184,7 +175,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   SetDestinationBuffer(buffer, index = 0)
   {
     this._destination = buffer;
@@ -205,7 +195,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @throws {RangeError|TypeError} If mask cannot be converted to BigInt.
    * @carbon
    */
-
   SetDirtyMask(maskDestination, mask)
   {
     for (const value of [mask, maskDestination?.value ?? 0n])

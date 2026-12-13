@@ -197,7 +197,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
     if (list === this.stateMachines)
@@ -223,7 +222,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   Link(owner)
   {
     const linkZone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Controller::Link");
@@ -276,7 +274,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   Unlink(reason = UnlinkReason.UNLINKING)
   {
     if (!this._owner)
@@ -328,7 +325,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {boolean} Whether Link has run without a following Unlink.
    * @carbon
    */
-
   IsLinked()
   {
     return this._owner !== null;
@@ -383,7 +379,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   Update(normalizedUpdateFrequency = 0.5)
   {
     if (!this.isPlaying)
@@ -455,7 +450,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   SetVariable(name, value)
   {
     this.SetVariableValue(name, value);
@@ -502,7 +496,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {Tr2ControllerFloatVariable|null} Matching variable or null.
    * @carbon
    */
-
   GetVariableByName(name)
   {
     return this.variables.find(variable => variable.GetName() === name) ?? null;
@@ -516,7 +509,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {number|undefined} Value, or undefined when absent.
    * @carbon
    */
-
   GetFloatVariableByName(name)
   {
     const variable = this.GetVariableByName(name);
@@ -565,7 +557,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   GetExpressionTermInfo(out)
   {
     for (const variable of this.variables)
@@ -586,7 +577,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {BlueList} Configured variable list.
    * @carbon
    */
-
   GetVariables()
   {
     return this.variables;
@@ -599,7 +589,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {Array<object>} Borrowed variable layout records.
    * @carbon
    */
-
   GetVariableView()
   {
     return this._variableView;
@@ -612,7 +601,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {Float32Array} Borrowed variable storage.
    * @carbon
    */
-
   GetVariableBuffer()
   {
     return this._variableData;
@@ -626,7 +614,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   EnsureTempArenaSize(size)
   {
     if (this._tempArena.byteLength < size)
@@ -642,7 +629,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {ArrayBuffer} Borrowed scratch storage.
    * @carbon
    */
-
   GetTempArena()
   {
     return this._tempArena;
@@ -655,7 +641,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {Array<Array>} Borrowed name/object pairs.
    * @carbon
    */
-
   GetBindingPathRoots()
   {
     if (!this._bindingPathRoots.length)
@@ -680,7 +665,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   RegisterUpdateable(updateable)
   {
     this._updateables.add(updateable);
@@ -694,7 +678,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {void}
    * @carbon
    */
-
   UnRegisterUpdateable(updateable)
   {
     this._updateables.delete(updateable);
@@ -709,7 +692,6 @@ export class Tr2Controller extends ITr2ActionController
    * @returns {boolean} Whether a matching callback was invoked.
    * @carbon
    */
-
   Callback(callbackName)
   {
     if (!this.isPlaying || !this._callbacks.length)

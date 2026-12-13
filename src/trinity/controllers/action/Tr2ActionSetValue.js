@@ -112,7 +112,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    *   relink or unlink.
    * @carbon
    */
-
   Link(controller)
   {
     this._controller = controller;
@@ -129,7 +128,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Unlink()
   {
     this._bindingPoint?.Unlink();
@@ -150,7 +148,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    *   requires an invocation controller reference.
    * @carbon
    */
-
   Start(controller = this._controller)
   {
     if (!controller)
@@ -179,7 +176,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (!this._controller) return true;
@@ -201,7 +197,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   IsBindingValid()
   {
     return !!this._bindingPoint?.IsValid();
@@ -370,7 +365,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   LinkDestination(controller = this._controller)
   {
     this.GetBindingPoint().Link(controller.GetBindingPathRoots());
@@ -383,7 +377,6 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   HasDelayedBinding()
   {
     return this.delayBinding && !!this.path;

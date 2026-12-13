@@ -68,7 +68,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
   value = "Curve(StateTime())";
 
   /** m_curve: native scalar curve, without member notification. */
-
   @type.object.ref("ITriScalarFunction")
   curve = null;
 
@@ -111,7 +110,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   instead of native bytecode and embedded binding-point storage.
    * @carbon
    */
-
   Link(controller)
   {
     this._runtime.controller = controller;
@@ -129,7 +127,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   clears the evaluator/controller while retaining the two time fields.
    * @carbon
    */
-
   Unlink()
   {
     this._bindingPoint?.Unlink();
@@ -145,7 +142,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   registering; those existing non-update adapter differences remain deferred.
    * @carbon
    */
-
   Start(controller = this._runtime.controller)
   {
     if (!controller)
@@ -174,7 +170,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   native requires a controller reference and directly unregisters the action.
    * @carbon
    */
-
   Stop(controller = this._runtime.controller)
   {
     controller?.UnRegisterUpdateable(this);
@@ -186,7 +181,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   RebaseSimTime(diff)
   {
     this._runtime.startTime += diff;
@@ -201,7 +195,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   never recompile unnotified source edits (native cpp:90-104).
    * @carbon
    */
-
   Update(_realTime, simTime)
   {
     this._runtime.lastTime = simTime;
@@ -238,7 +231,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (!this._runtime.controller) return true;
@@ -260,7 +252,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   IsBindingValid()
   {
     return !!this._bindingPoint?.IsValid();
@@ -299,7 +290,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   native calls ITriScalarFunction.GetValueAt directly, returning zero if null.
    * @carbon
    */
-
   GetCurveValue(time)
   {
     return CjsControllerExpressionProgram.getCurveValue(this.curve, time);
@@ -393,7 +383,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   LinkDestination(controller = this._runtime.controller)
   {
     this.GetBindingPoint().Link(controller.GetBindingPathRoots());
@@ -406,7 +395,6 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   HasDelayedBinding()
   {
     return this.delayBinding && !!this.path;

@@ -30,7 +30,6 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Name of the sound emitter resolved on the controller owner.
    * @type {string}
    */
-
   @type.string
   emitter = "";
 
@@ -38,7 +37,6 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Wwise switch group receiving the selected state; native std::wstring.
    * @type {string}
    */
-
   @type.wstring
   switchGroup = "";
 
@@ -46,7 +44,6 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Wwise state applied to switchGroup on the emitter; native std::wstring.
    * @type {string}
    */
-
   @type.wstring
   switchState = "";
 
@@ -56,7 +53,6 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Start(controller)
   {
     const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2SoundEmitterOwner);

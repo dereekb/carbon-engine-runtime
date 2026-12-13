@@ -70,27 +70,22 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   }
 
   /** Native m_path: std::string with file-path editor/transport semantics. */
-
   @type.path("object")
   path = "";
 
   /** Native m_childName. */
-
   @type.string
   childName = "";
 
   /** Native m_targetAnotherOwner: BlueSharedString. */
-
   @type.string
   targetAnotherOwner = "";
 
   /** Native m_addOnStart. */
-
   @type.boolean
   addOnStart = true;
 
   /** Native m_removeOnStop. */
-
   @type.boolean
   removeOnStop = true;
 
@@ -115,7 +110,6 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    *   through its callback; this action neither duplicates them nor claims parity.
    * @carbon
    */
-
   Link(controller)
   {
     const owner = controller.GetOwner();
@@ -129,7 +123,6 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * @adapted the load is asynchronous (see _loadChild).
    * @carbon
    */
-
   Start(controller)
   {
     const resolved = this._ResolveOwner(controller);
@@ -248,7 +241,6 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    *   resources of a child this action loaded.
    * @carbon
    */
-
   Stop(controller)
   {
     // A load still in flight belongs to this run; drop it.

@@ -27,7 +27,6 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
    * Dynamic emitter receiving the one-shot SpawnParticles request.
    * @type {Tr2DynamicEmitter|null}
    */
-
   @type.object.ref("Tr2DynamicEmitter")
   emitter = null;
 
@@ -35,7 +34,6 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
    * Float multiplier applied to the emitter's rate for this Start, with emitCountFactor set to one.
    * @type {number}
    */
-
   @type.float32
   rate = 1;
 
@@ -46,7 +44,6 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
    *   temporary value; the emitter owns all particle allocation and algorithms.
    * @carbon
    */
-
   Start(_controller)
   {
     if (!this.emitter)

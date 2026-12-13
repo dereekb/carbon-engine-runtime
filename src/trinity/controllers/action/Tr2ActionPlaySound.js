@@ -26,22 +26,18 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 export class Tr2ActionPlaySound extends ITr2ControllerAction
 {
   /** m_emitterName: narrow BlueSharedString emitter lookup name. */
-
   @type.string
   emitter = "";
 
   /** m_soundEvent: narrow BlueSharedString, converted to wide text by native SendEvent. */
-
   @type.string
   event = "";
 
   /** m_target: optional parameter or effect-child name. */
-
   @type.string
   target = "";
 
   /** m_bypassPrefix: whether SendEvent bypasses the emitter prefix. */
-
   @type.boolean
   bypassPrefix = false;
 
@@ -56,7 +52,6 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
    *   remain silent rather than emitting the native diagnostic.
    * @carbon
    */
-
   Start(controller)
   {
     const owner = Tr2ActionPlaySound._resolveOwner(ITr2ControllerAction.getOwner(controller), this.target);

@@ -25,7 +25,6 @@ export class Tr2ActionCallback extends ITr2ControllerAction
    * Name of the controller callback invoked when this action starts.
    * @type {string}
    */
-
   @type.string
   callbackName = "";
 
@@ -35,7 +34,6 @@ export class Tr2ActionCallback extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Start(controller)
   {
     if (this.callbackName)

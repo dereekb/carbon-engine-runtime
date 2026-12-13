@@ -88,7 +88,6 @@ export class Tr2StateMachineTransition extends INotify
    * @returns {void}
    * @carbon
    */
-
   Link(state)
   {
     this.Unlink();
@@ -106,7 +105,6 @@ export class Tr2StateMachineTransition extends INotify
    * @returns {void}
    * @carbon
    */
-
   Unlink()
   {
     this._source = null;
@@ -129,7 +127,6 @@ export class Tr2StateMachineTransition extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (!this._source) return true;
@@ -175,7 +172,6 @@ export class Tr2StateMachineTransition extends INotify
    * @returns {boolean} Whether the current linked condition activates.
    * @carbon
    */
-
   CanActivate(variableDirtyMask = 0)
   {
     if (!this._source)
@@ -207,7 +203,6 @@ export class Tr2StateMachineTransition extends INotify
    * @returns {Tr2StateMachineState|null} Cached destination, or null when unresolved.
    * @carbon
    */
-
   GetDestination()
   {
     return this._destination;
@@ -245,7 +240,6 @@ export class Tr2StateMachineTransition extends INotify
    * @returns {bigint} Relevant variable bits, or zero when evaluation cannot be skipped.
    * @carbon
    */
-
   GetVariableMask()
   {
     const program = this.Compile();
@@ -282,7 +276,6 @@ export class Tr2StateMachineTransition extends INotify
    * @returns {boolean} Whether the authored condition compiles successfully.
    * @carbon
    */
-
   IsConditionValid()
   {
     return this.Compile().IsValid();
@@ -402,7 +395,6 @@ export class Tr2StateMachineTransition extends INotify
    * @returns {void}
    * @carbon
    */
-
   _UpdateDestination()
   {
     this._destination = this._source.GetStateMachine().GetStateByName(this.name);

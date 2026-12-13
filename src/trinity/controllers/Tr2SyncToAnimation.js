@@ -30,7 +30,6 @@ export class Tr2SyncToAnimation extends ITr2StateMachineStateFinalizer
    * An empty string selects the animation controller's base layer.
    * @type {string}
    */
-
   @type.string
   mask = "";
 
@@ -43,7 +42,6 @@ export class Tr2SyncToAnimation extends ITr2StateMachineStateFinalizer
    * @returns {boolean} Whether the layer is absent or complete.
    * @carbon
    */
-
   CanTransition(controller)
   {
     const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2GrannyAnimationOwner);

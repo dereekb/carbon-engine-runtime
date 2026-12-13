@@ -26,7 +26,6 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
    * Shader-option name forwarded to the controller owner.
    * @type {string}
    */
-
   @type.string
   key = "";
 
@@ -34,7 +33,6 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
    * Shader-option value selecting the requested permutation on the owner.
    * @type {string}
    */
-
   @type.string
   value = "";
 
@@ -45,7 +43,6 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
    *   IShaderConfigurer contract is ported; this is not a native BlueCast check.
    * @carbon
    */
-
   Start(controller)
   {
     const owner = ITr2ControllerAction.getOwner(controller);

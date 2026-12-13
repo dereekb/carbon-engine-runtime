@@ -47,7 +47,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Name of the geometry animation to play or enqueue.
    * @type {string}
    */
-
   @type.string
   animation = "";
 
@@ -55,7 +54,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Animation track-mask and layer name; empty selects the default layer.
    * @type {string}
    */
-
   @type.string
   mask = "";
 
@@ -81,7 +79,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Signed loop count; native values at or below zero request infinite playback.
    * @type {number}
    */
-
   @type.int32
   loops = -1;
 
@@ -89,7 +86,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Delay before animation playback, in seconds (native float).
    * @type {number}
    */
-
   @type.float32
   delay = 0;
 
@@ -97,7 +93,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Animation playback speed multiplier (native float).
    * @type {number}
    */
-
   @type.float32
   speed = 1;
 
@@ -161,7 +156,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   instead of Carbon's embedded Tr2BindingPoint.
    * @carbon
    */
-
   Link(controller)
   {
     this._controller = controller;
@@ -177,7 +171,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   Unlink()
   {
     this._resolvedDestination = null;
@@ -194,7 +187,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   resolution and optional linked-controller invocation.
    * @carbon
    */
-
   Start(controller = this._controller)
   {
     const destination = this.GetDestination(controller);
@@ -234,7 +226,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   returned animation layer supplies its required ClearAnimations/EndAnimation.
    * @carbon
    */
-
   Stop(controller = this._controller)
   {
     if (this.stopAction === StopAction.NONE)
@@ -285,7 +276,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (this._controller && !this.HasDelayedBinding()
@@ -304,7 +294,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   binding. OWNER also retains this adapter's resolution rather than unlinking.
    * @carbon
    */
-
   LinkDestination(controller = this._controller)
   {
     this._resolvedDestination = this.ResolveDestination(controller);
@@ -338,7 +327,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * @implemented
    * @carbon
    */
-
   HasDelayedBinding()
   {
     return this.delayBinding && this.path.length !== 0;
@@ -352,7 +340,6 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   above observes only the cached destination and never triggers binding.
    * @carbon
    */
-
   IsBindingValid()
   {
     if (this.destinationType === DestinationType.OWNER)

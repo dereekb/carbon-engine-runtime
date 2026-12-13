@@ -47,12 +47,10 @@ export class Tr2ControllerEventHandler extends IListNotify
   }
 
   /** Authored event name compared by the owning controller. */
-
   @type.string
   name = "";
 
   /** Ordered native interface vector, observed by this handler. */
-
   @type.list("ITr2ControllerAction")
   actions = new BlueList();
 
@@ -86,7 +84,6 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = this.actions)
   {
     if (list !== this.actions)
@@ -119,7 +116,6 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Link(controller)
   {
     this.Unlink();
@@ -141,7 +137,6 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Unlink()
   {
     if (!this._controller)
@@ -161,7 +156,6 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @returns {string} Name compared with incoming controller event names.
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -179,7 +173,6 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @returns {void}
    * @carbon
    */
-
   Execute(controller)
   {
     for (const action of this.actions)

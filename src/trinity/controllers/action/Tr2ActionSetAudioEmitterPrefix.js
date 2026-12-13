@@ -26,12 +26,10 @@ import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
 export class Tr2ActionSetAudioEmitterPrefix extends ITr2ControllerAction
 {
   /** m_emitterName: narrow emitter lookup name. */
-
   @type.string
   emitter = "";
 
   /** m_prefix: wide event prefix. */
-
   @type.wstring
   prefix = "";
 
@@ -42,7 +40,6 @@ export class Tr2ActionSetAudioEmitterPrefix extends ITr2ControllerAction
    * @param {ITr2ActionController} controller The invoking controller.
    * @carbon
    */
-
   Start(controller)
   {
     const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2SoundEmitterOwner);

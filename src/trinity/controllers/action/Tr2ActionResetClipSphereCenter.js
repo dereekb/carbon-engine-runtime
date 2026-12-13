@@ -31,14 +31,12 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
   /** Named locator set the CUSTOM mode reads.
    * @type {string}
    */
-
   @type.string
   locatorSetName = "";
 
   /** Locator index the CUSTOM mode reads; negative picks one at random.
    * @type {number}
    */
-
   @type.int32
   locatorIndex = -1;
 
@@ -61,7 +59,6 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
    * @returns {void}
    * @carbon
    */
-
   Start(controller)
   {
     const owner = BeClasses.DynamicCast(controller.GetOwner(), EveSpaceObject2);
@@ -97,7 +94,6 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
    * @returns {void}
    * @carbon
    */
-
   _ResetClipSphereToLocator(owner, locatorSetName, locatorIndex)
   {
     const locators = owner.GetLocatorsForSet(locatorSetName);
