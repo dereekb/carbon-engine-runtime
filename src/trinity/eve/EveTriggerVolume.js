@@ -21,6 +21,7 @@ import { IEveVolume } from "./volume/IEveVolume.js";
 import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
+import * as CcpLog from "../../global/logging/ccpLog.js";
 
 const WORLD_CENTER_SCRATCH = vec3.create();
 const TRACKED_POSITION_SCRATCH = vec3.create();
@@ -141,20 +142,10 @@ export class EveTriggerVolume extends IWorldPosition
   }
 
   /**
-   * The error thrown by the most recent callback invocation, or null; Carbon
-   * reports script exceptions to the log and continues (ReportException,
-   * EveTriggerVolume.cpp:60-69) - the runtime has no log seam, so the error
-   * is kept readable here instead of vanishing or breaking the update loop.
-   */
-  GetLastCallbackError()
-  {
-    return this._lastCallbackError;
-  }
-
-  /**
-   * Invokes the stored callback, isolating the update loop from callback errors.
+   * Invokes the stored callback; a callback error is logged and the update
+   * carries on, as Carbon's CallVoid().ReportException() (EveTriggerVolume.cpp:60-69).
    *
-   * @adapted
+   * @adapted a JS function and CcpLog replace BlueScriptCallback and its status.
    * @carbon
    */
   _InvokeCallback(entered)
@@ -163,17 +154,13 @@ export class EveTriggerVolume extends IWorldPosition
     if (!callback) return;
     try
     {
-      this._lastCallbackError = null;
       callback(this.name, entered);
     }
     catch (error)
     {
-      this._lastCallbackError = error;
+      CcpLog.CCP_LOGERR("%s %s %s", "Trigger volume callback failed", this.name, error);
     }
   }
-
-  /** Ours: the error the last callback threw, or null (`GetLastCallbackError`); Carbon logs it (cpp:60-69). */
-  _lastCallbackError = null;
 
   /**
    * Rebuilds the world transform from the position and rotation curves

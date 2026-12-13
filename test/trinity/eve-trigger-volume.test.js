@@ -6,6 +6,7 @@ import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { EveTriggerVolume } from "../../npm/dist/trinity/eve/EveTriggerVolume.js";
 import { EveSphereVolume } from "../../npm/dist/trinity/eve/volume/EveSphereVolume.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 
 
 const assertVecNear = (actual, expected, epsilon = 1e-5) =>
@@ -79,7 +80,7 @@ test("EveTriggerVolume fires edge-triggered callbacks with exclusion subtraction
   });
   vec3.set(tracked, 0, 0, 0);
   assert.doesNotThrow(() => trigger.UpdateSyncronous({ GetTime: () => 5 }));
-  assert.equal(trigger.GetLastCallbackError()?.message, "script error");
+  assert.match(CcpLog.GetLastErrorMessage(), /Trigger volume callback failed .*script error/);
 });
 
 
