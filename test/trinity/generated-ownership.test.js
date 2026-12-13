@@ -131,7 +131,7 @@ test("public parity keeps previously clean subjects and adds newly promoted obli
     "trinity/generated/core/B.js": 'export class B {}'
   }, Object.fromEntries(["A", "B"].map(blueClass => [`core/${blueClass}`, {blueClass,family:"core",nativeMethods:[{cppName:"Tick"}]}])));
   const root = path.dirname(options.sourceRoot);
-  for (const directory of ["scripts/trinity", "src/trinity/dropped", "src/blue/blue", "src/blue/interfaces", "src/trinityal", "src/character"])
+  for (const directory of ["scripts/trinity", "src/trinity/dropped", "src/global/graph", "src/blue/blue", "src/blue/interfaces", "src/trinityal", "src/character"])
     await fs.mkdir(path.join(root,directory),{recursive:true});
   await fs.writeFile(path.join(root,"package.json"),'{"type":"module"}');
   await fs.writeFile(path.join(root,"scripts/trinity-parity-baseline.json"),'{"findings":[]}');
@@ -146,7 +146,11 @@ test("public parity keeps previously clean subjects and adds newly promoted obli
   const summary = updateOwnershipSummary(initial,await readGeneratedOwnership(options));
   const summaryFile = path.join(root,"src/trinity/generated/summary.json");
   await fs.writeFile(summaryFile,JSON.stringify(summary));
-  const run = () => spawnSync(process.execPath,[audit,"--schema-root",options.schemaRoot],{encoding:"utf8",windowsHide:true});
+  // The audit reads Carbon from CARBON_ROOT: a fixture checkout that defines both methods out of line.
+  const carbonRoot = path.join(root,"carbon");
+  await fs.mkdir(carbonRoot,{recursive:true});
+  await fs.writeFile(path.join(carbonRoot,"Fixture.cpp"),"void A::Tick() {}\nvoid B::Tick() {}\n");
+  const run = () => spawnSync(process.execPath,[audit,"--schema-root",options.schemaRoot],{encoding:"utf8",windowsHide:true,env:{...process.env,CARBON_ROOT:carbonRoot}});
   assert.equal(run().status,0,"a previously clean class remains a subject without needing a baseline finding");
   await fs.writeFile(path.join(options.sourceRoot,"trinity/core/A.js"),'export class A {}');
   const broken = run();
