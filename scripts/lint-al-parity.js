@@ -126,6 +126,8 @@ const ACCEPTED = new Map([
         "Ported as the named overloads SetSrv__BufferAL and SetSrv__TextureAL; @adapted at each in CjsWebgpuResourceBindings.js." ],
     [ "CjsWebgpuResourceBindings.SetUav",
         "Ported as the named overloads SetUav__BufferAL and SetUav__TextureAL; @adapted at each in CjsWebgpuResourceBindings.js." ],
+    [ "Tr2ResourceBindingsWebgl2.UnbindUnorderedAccessViews",
+        "Dx11 unbinds its UAVs from UnbindShaderResources and Commit (Tr2ResourceBindingsDx11.cpp:64, 164, 390); WebGL2 has no unordered access views to unbind." ],
 ]);
 
 /** C++ names that are never ported as methods. */
