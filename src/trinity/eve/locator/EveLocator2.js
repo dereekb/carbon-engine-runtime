@@ -34,7 +34,6 @@ export class EveLocator2 extends IRoot
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -47,7 +46,6 @@ export class EveLocator2 extends IRoot
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name);
@@ -60,7 +58,6 @@ export class EveLocator2 extends IRoot
    * @implemented
    * @carbon
    */
-
   GetTransform()
   {
     return this.transform;
@@ -72,7 +69,6 @@ export class EveLocator2 extends IRoot
    * @implemented
    * @carbon
    */
-
   SetTransform(value)
   {
     mat4.copy(this.transform, value);

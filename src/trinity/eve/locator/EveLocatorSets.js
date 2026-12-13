@@ -87,7 +87,6 @@ export class EveLocatorSets extends IRoot
    * @implemented
    * @carbon
    */
-
   Translate(offset)
   {
     if (EveLocatorSets._lengthSq(offset) === 0)
@@ -107,7 +106,6 @@ export class EveLocatorSets extends IRoot
    * @adapted
    * @carbon
    */
-
   Append(locators)
   {
     for (const locator of locators)
@@ -123,7 +121,6 @@ export class EveLocatorSets extends IRoot
    * @implemented
    * @carbon
    */
-
   HasName(name)
   {
     return this.name === String(name);
@@ -135,7 +132,6 @@ export class EveLocatorSets extends IRoot
    * @implemented
    * @carbon
    */
-
   GetLocators()
   {
     return this.locators;
@@ -147,7 +143,6 @@ export class EveLocatorSets extends IRoot
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -159,7 +154,6 @@ export class EveLocatorSets extends IRoot
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this.name = String(name);
@@ -172,7 +166,6 @@ export class EveLocatorSets extends IRoot
    * @adapted
    * @carbon
    */
-
   Set(name, locators)
   {
     this.SetName(name);
