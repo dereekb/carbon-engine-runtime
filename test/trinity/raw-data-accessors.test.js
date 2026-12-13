@@ -10,7 +10,7 @@ import test from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 
 import { RawData, RawDataType } from "../../npm/dist/trinity/index.js";
-import { CjsPerObjectLayouts } from "../../src/trinity/core/rawData/CjsPerObjectLayouts.js";
+import { CjsPerObjectLayouts } from "../../npm/dist/trinity/core/rawData/CjsPerObjectLayouts.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 
 

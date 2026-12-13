@@ -1,7 +1,7 @@
 import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Tr2VirtualAllocator } from "../../src/trinity/core/device/Tr2VirtualAllocator.js";
+import { Tr2VirtualAllocator } from "../../npm/dist/trinity/core/device/Tr2VirtualAllocator.js";
 import { Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { TriGeometryRes, MotherLode } from "../../npm/dist/resource/index.js";

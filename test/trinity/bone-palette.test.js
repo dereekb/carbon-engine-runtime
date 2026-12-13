@@ -18,7 +18,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 
 import { EveChildMesh, Tr2GrannyAnimation, Tr2Light, getBoneList } from "../../npm/dist/trinity/index.js";
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
-import { MatrixCopyFrom3x4 } from "../../src/trinity/eve/lights/lightConversion.js";
+import { MatrixCopyFrom3x4 } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 
 
 const EPSILON = 1e-6;

@@ -6,7 +6,7 @@
 // means a failure points at the source line.
 import test from "node:test";
 
-import { CjsPerObjectLayouts } from "../../src/trinity/core/rawData/CjsPerObjectLayouts.js";
+import { CjsPerObjectLayouts } from "../../npm/dist/trinity/core/rawData/CjsPerObjectLayouts.js";
 import { TEST_PER_OBJECT_STRUCTS } from "./helpers/perObjectStore.js";
 
 

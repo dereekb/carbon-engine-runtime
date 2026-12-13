@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 
-import { CjsPerFrameLayouts } from "../../src/trinity/core/rawData/CjsPerFrameLayouts.js";
+import { CjsPerFrameLayouts } from "../../npm/dist/trinity/core/rawData/CjsPerFrameLayouts.js";
 import { EveSpaceScene, Tr2RenderContext, Tr2Renderer, Tr2ShadowMap } from "../../npm/dist/trinity/index.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
 

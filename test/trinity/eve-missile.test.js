@@ -1,6 +1,6 @@
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import test from "node:test";
-import { CjsPerObjectLayouts } from "../../src/trinity/core/rawData/CjsPerObjectLayouts.js";
+import { CjsPerObjectLayouts } from "../../npm/dist/trinity/core/rawData/CjsPerObjectLayouts.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";

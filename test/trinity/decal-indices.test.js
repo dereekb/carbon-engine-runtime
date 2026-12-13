@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { mat4 } from "../../npm/dist/global/math/index.js";
-import { MeshDecalLodData } from "../../src/trinity/resources/geometry/MeshDecalLodData.js";
+import { MeshDecalLodData } from "../../npm/dist/trinity/resources/geometry/MeshDecalLodData.js";
 import {
   BuildDecalGeometry,
   DecalWorldBounds,
   BuildStaticDecalGeometry,
   FindCachedDecalGeometry,
   SelectDecalTriangles
-} from "../../src/trinity/eve/attachment/decal/decalIndices.js";
+} from "../../npm/dist/trinity/eve/attachment/decal/decalIndices.js";
 
 const DECL = Object.freeze([ Object.freeze({ usage: "Position", usageIndex: 0, elementCount: 3 }) ]);
 
