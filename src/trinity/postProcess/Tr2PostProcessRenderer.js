@@ -206,9 +206,11 @@ export class Tr2PostProcessRenderer extends IRoot
   /** @carbon */
   _grainShader = Tr2PostProcessRenderer._createGrainShader();
 
+  /** m_taaEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   taaEffect = effectAt(PostProcessEffectPaths.TAA);
 
+  /** m_taaCopyEffect (Tr2EffectPtr) @carbon */
   _taaCopyEffect = effectAt(PostProcessEffectPaths.TAACopy);
 
   /** Created on first use by RenderBloomDebug (cpp:1115-1144). */

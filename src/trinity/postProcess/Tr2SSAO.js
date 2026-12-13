@@ -105,18 +105,22 @@ export class Tr2SSAO extends IRoot
   cortaoBentNormal = true;
 
 
+  /** m_detail.zoomLevel (float) [READWRITE, PERSIST] */
   @type.float32
   zoomLevel = 5;
 
 
+  /** m_detail.settings.shadowClamp (float) [READWRITE, PERSIST] */
   @type.float32
   shadowClamp = 0.98;
 
 
+  /** m_detail.settings.shadowPower (float) [READWRITE, PERSIST] */
   @type.float32
   shadowPower = 2.6;
 
 
+  /** m_detail.settings.shadowMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
   shadowMultiplier = 1;
 
@@ -132,9 +136,11 @@ export class Tr2SSAO extends IRoot
   cortaoEnabled = true;
 
 
+  /** m_detail.settings.sharpness (float) [READWRITE, PERSIST] */
   @type.float32
   sharpness = 0.5;
 
+  /** m_detail.enabled (bool) [READWRITE] */
   @type.boolean
   enabled = true;
 
@@ -159,10 +165,12 @@ export class Tr2SSAO extends IRoot
   cortaoStrength = 1;
 
 
+  /** m_detail.downsampled (bool) [READWRITE, NOTIFY] */
   @type.boolean
   downsampled = false;
 
 
+  /** m_detail.settings.radius (float) [READWRITE, PERSIST] */
   @type.float32
   radius = 6;
 

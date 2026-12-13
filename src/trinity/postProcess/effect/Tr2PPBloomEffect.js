@@ -58,54 +58,67 @@ export class Tr2PPBloomEffect extends Tr2PPEffect
   sizeScale = 4;
 
 
+  /** m_stepSizes[0] (float) [READWRITE, PERSIST] */
   @type.float32
   step1Size = 0.3;
 
 
+  /** m_stepTints[0] (Color) [READWRITE, PERSIST] */
   @type.color
   step1Tint = vec4.fromValues(0.3465, 0.3465, 0.3465, 0.3465);
 
 
+  /** m_stepSizes[1] (float) [READWRITE, PERSIST] */
   @type.float32
   step2Size = 1;
 
 
+  /** m_stepTints[1] (Color) [READWRITE, PERSIST] */
   @type.color
   step2Tint = vec4.fromValues(0.138, 0.138, 0.138, 0.138);
 
 
+  /** m_stepSizes[2] (float) [READWRITE, PERSIST] */
   @type.float32
   step3Size = 2;
 
 
+  /** m_stepTints[2] (Color) [READWRITE, PERSIST] */
   @type.color
   step3Tint = vec4.fromValues(0.1176, 0.1176, 0.1176, 0.1176);
 
 
+  /** m_stepSizes[3] (float) [READWRITE, PERSIST] */
   @type.float32
   step4Size = 10;
 
 
+  /** m_stepTints[3] (Color) [READWRITE, PERSIST] */
   @type.color
   step4Tint = vec4.fromValues(0.066, 0.066, 0.066, 0.066);
 
 
+  /** m_stepSizes[4] (float) [READWRITE, PERSIST] */
   @type.float32
   step5Size = 30;
 
 
+  /** m_stepTints[4] (Color) [READWRITE, PERSIST] */
   @type.color
   step5Tint = vec4.fromValues(0.066, 0.066, 0.066, 0.066);
 
 
+  /** m_stepSizes[5] (float) [READWRITE, PERSIST] */
   @type.float32
   step6Size = 64;
 
 
+  /** m_stepTints[5] (Color) [READWRITE, PERSIST] */
   @type.color
   step6Tint = vec4.fromValues(0.061, 0.061, 0.061, 0.061);
 
 
+  /** m_bloomBrightness (float) [READWRITE, PERSIST] */
   @type.float32
   brightness = 0.2;
 

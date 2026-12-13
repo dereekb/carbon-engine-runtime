@@ -106,6 +106,7 @@ export class Tr2PostProcess2 extends IRoot
   @type.object.ref("Tr2PPColorCorrectionEffect")
   colorCorrection = null;
 
+  /** m_generic (Tr2PPGenericEffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2PPGenericEffect")
   genericEffect = null;
 
