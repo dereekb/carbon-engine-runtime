@@ -11,6 +11,7 @@ import { classRows } from "../support/classRows.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 
@@ -31,17 +32,17 @@ const { propertyRows } = classRows(ClassInfo);
 /** BlueTypes.h EDITFLAGS: READ 0x1, WRITE 0x2, PERSIST 0x10. */
 const READ = 0x1, WRITE = 0x2, PERSIST = 0x10;
 
-class PropertyLeaf
+class PropertyLeaf extends IRoot
 {
   value = 0;
 }
 meta.decorateField(PropertyLeaf, "value", type.int32);
-meta.define(PropertyLeaf, { name: "SchemaPropertyLeaf", interfaces: [ PropertyLeaf ], members: [
+meta.define(PropertyLeaf, { name: "SchemaPropertyLeaf", inherit: [ IRoot ], interfaces: [ PropertyLeaf ], members: [
     [ be.ATTR, "value", 19 ]
   ] });
 
 /** The property shape: Carbon's Get/Set methods, and accessors that only call them. */
-class PropertyProbe
+class PropertyProbe extends IRoot
 {
   _target = null;
   _scale = 1;
@@ -63,7 +64,7 @@ class PropertyProbe
 meta.decorateField(PropertyProbe, "target", type.rootRef("SchemaPropertyLeaf"));
 meta.decorateField(PropertyProbe, "scale", type.float32);
 meta.decorateField(PropertyProbe, "count", type.uint32);
-meta.define(PropertyProbe, { name: "SchemaPropertyProbe", members: [
+meta.define(PropertyProbe, { name: "SchemaPropertyProbe", inherit: [ IRoot ], members: [
     [ be.PROP_PERSISTED, "target" ],
     [ be.PROP, "scale" ],
     [ meta.PROP_RO, "itemCount", "count" ]
