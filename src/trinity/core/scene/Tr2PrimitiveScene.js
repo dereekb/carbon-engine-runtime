@@ -258,7 +258,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
    */
   SetupTransformsForPicking(fx, fy, projection, view, viewport)
   {
-    Tr2Renderer.SetViewTransform(view.GetTransform(mat4.create()));
+    const { mat4_0 } = Tr2PrimitiveScene.scratch;
+    Tr2Renderer.SetViewTransform(view.GetTransform(mat4_0));
     projection.SetProjection();
 
     if (Tr2Renderer.GetCurrentProjectionType() === PROJECTION_TYPE.PT_ORTHOGONAL)
@@ -291,24 +292,17 @@ export class Tr2PrimitiveScene extends ITr2Scene
    */
   SetupPerFrameData(context)
   {
-    const mat4_0 = mat4.alloc();
-    try
-    {
-      const data = this._frameData;
-      data.GetData().fill(0);
-      const view = Tr2Renderer.GetViewTransform();
-      const projection = Tr2Renderer.GetReversedDepthProjectionTransform(mat4.create());
-      const combined = mat4.multiply(mat4.identity(mat4_0), projection, view);
-      data.SetAndTranspose("ViewMat", view);
-      data.SetAndTranspose("ProjectionMat", projection);
-      data.SetAndTranspose("ViewProjectionMat", combined);
-      const bytes = data.GetData();
-      Tr2RenderUtils.fillAndSetConstants(this._vertexConstants, bytes, bytes.byteLength, 1 << ShaderType.VERTEX_SHADER, PER_FRAME_VS, context);
-    }
-    finally
-    {
-      mat4.unalloc(mat4_0);
-    }
+    const { mat4_0, mat4_1 } = Tr2PrimitiveScene.scratch;
+    const data = this._frameData;
+    data.GetData().fill(0);
+    const view = Tr2Renderer.GetViewTransform();
+    const projection = Tr2Renderer.GetReversedDepthProjectionTransform(mat4_1);
+    const combined = mat4.multiply(mat4_0, projection, view);
+    data.SetAndTranspose("ViewMat", view);
+    data.SetAndTranspose("ProjectionMat", projection);
+    data.SetAndTranspose("ViewProjectionMat", combined);
+    const bytes = data.GetData();
+    Tr2RenderUtils.fillAndSetConstants(this._vertexConstants, bytes, bytes.byteLength, 1 << ShaderType.VERTEX_SHADER, PER_FRAME_VS, context);
   }
 
   /**
@@ -503,5 +497,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
   {
     return Tr2DeviceResource.prototype.KeepAlive.call(this);
   }
+
+  /** SetupPerFrameData's view-projection and projection, and SetupTransformsForPicking's view; each is copied out before the call returns. */
+  static scratch = { mat4_0: mat4.create(), mat4_1: mat4.create() };
 }
 

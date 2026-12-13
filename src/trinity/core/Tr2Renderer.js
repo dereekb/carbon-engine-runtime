@@ -1386,8 +1386,8 @@ export class Tr2Renderer
   static PushProjection()
   {
     Tr2Renderer._projectionStack.push([
-      mat4.clone(Tr2Renderer._projectionRawTransform),
-      mat4.clone(Tr2Renderer._viewport2projectionAdjustment)
+      mat4.clone(Tr2Renderer._projectionRawTransform), // alloc: Carbon pushes onto a std::list, a node per push (Tr2Renderer.cpp:109, 978)
+      mat4.clone(Tr2Renderer._viewport2projectionAdjustment) // alloc: the pair's second matrix
     ]);
   }
 
@@ -1427,7 +1427,7 @@ export class Tr2Renderer
    */
   static PushViewTransform()
   {
-    Tr2Renderer._viewTransformStack.push(mat4.clone(Tr2Renderer._viewTransform));
+    Tr2Renderer._viewTransformStack.push(mat4.clone(Tr2Renderer._viewTransform)); // alloc: Carbon pushes onto a std::list, a node per push (Tr2Renderer.cpp:110, 995)
   }
 
   /**

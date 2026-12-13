@@ -23,6 +23,9 @@ export class ITr2PickableScene
   /** @carbon */
   static PickComponent = Object.freeze({ PICK_OBJECT: 1, PICK_AREA: 2, PICK_POSITION: 4, PICK_UV: 8 });
 
+  /** PickObject's projection and view for the pick ray, and SetupTransformsForPicking's view; each is used before the call returns. */
+  static scratch = { mat4_0: mat4.create(), mat4_1: mat4.create() };
+
   /**
    * Native immediate pick, adapted to await WebGPU. Each pass captures its own
    * mapping after submission. Camera state is restored before yielding, and
@@ -38,7 +41,8 @@ export class ITr2PickableScene
     results.components = 0;
     if (!context.IsValid()) return;
     const pixel = screenToProjection(x, y, viewport);
-    const ray = convertProjectionCoordToWorldPickRay(pixel.x, pixel.y, projection.GetMatrixWithoutViewAdjustment(mat4.create()), view.GetTransform(mat4.create()));
+    const { mat4_0, mat4_1 } = ITr2PickableScene.scratch;
+    const ray = convertProjectionCoordToWorldPickRay(pixel.x, pixel.y, projection.GetMatrixWithoutViewAdjustment(mat4_0), view.GetTransform(mat4_1));
     if (!ray) return;
     const start = vec3.clone(ray.start), direction = vec3.clone(ray.direction); // alloc: request-owned ray retained across asynchronous readbacks.
     const esm = context.GetEffectStateManager();
@@ -138,7 +142,8 @@ export class ITr2PickableScene
    */
   SetupTransformsForPicking(fx, fy, projection, view, viewport)
   {
-    Tr2Renderer.SetViewTransform(view.GetTransform(mat4.create()));
+    const { mat4_0 } = ITr2PickableScene.scratch;
+    Tr2Renderer.SetViewTransform(view.GetTransform(mat4_0));
     projection.SetProjection();
 
     // Projection is set up to scale the image such that the viewport is

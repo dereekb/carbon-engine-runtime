@@ -70,7 +70,8 @@ export class TriStepSetView extends TriRenderStep
   {
     if (this.view)
     {
-      Tr2Renderer.SetViewTransform(this.view.GetTransform(mat4.create()));
+      const { mat4_0 } = TriStepSetView.scratch;
+      Tr2Renderer.SetViewTransform(this.view.GetTransform(mat4_0));
     }
     else if (this.camera)
     {
@@ -81,4 +82,7 @@ export class TriStepSetView extends TriRenderStep
     }
     return TriRenderJob.StepResult.RS_OK;
   }
+
+  /** Execute's view matrix, which SetViewTransform copies. */
+  static scratch = { mat4_0: mat4.create() };
 }
