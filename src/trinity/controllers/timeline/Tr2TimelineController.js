@@ -93,27 +93,34 @@ export class Tr2TimelineController extends ITr2ActionController
    */
   _nextUpdateTS = 0;
 
+  /** m_actions (PITr2ControllerActionVector) [PERSISTONLY] */
   @type.list("ITr2ControllerAction")
   actions = new BlueList();
 
+  /** m_entries (PTr2TimelineEntryStructureList) [PERSISTONLY] */
   @type.structList("Tr2TimelineEntry")
   entries = new BlueStructureList(Tr2TimelineEntry);
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_variables (PTr2ControllerFloatVariableVector) [READ, PERSIST] */
   @type.list("Tr2ControllerFloatVariable")
   variables = new BlueList();
 
+  /** m_eventHandlers (PTr2ControllerEventHandlerVector) [READ, PERSIST] */
   @type.list("Tr2ControllerEventHandler")
   eventHandlers = new BlueList();
 
+  /** m_timeScale (float) [READWRITE, PERSIST] */
   @type.float32
   timeScale = 1;
 
   @type.boolean
   isPlaying = false;
 
+  /** m_isPaused (bool) [READ] */
   @type.boolean
   isPaused = false;
 

@@ -102,21 +102,26 @@ export class Tr2Controller extends ITr2ActionController
     this.eventHandlers.SetNotify(null);
   }
 
+  /** m_stateMachines (PTr2StateMachineVector) [READ, PERSIST] */
   @type.list("Tr2StateMachine")
   stateMachines = new BlueList();
 
+  /** m_variables (PTr2ControllerFloatVariableVector) [READ, PERSIST] */
   @type.list("Tr2ControllerFloatVariable")
   variables = new BlueList();
 
+  /** m_eventHandlers (PTr2ControllerEventHandlerVector) [READ, PERSIST] */
   @type.list("Tr2ControllerEventHandler")
   eventHandlers = new BlueList();
 
   @type.boolean
   isPlaying = false;
 
+  /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
 
+  /** m_isShared (bool) [READWRITE, PERSIST] */
   @type.boolean
   isShared = false;
 
