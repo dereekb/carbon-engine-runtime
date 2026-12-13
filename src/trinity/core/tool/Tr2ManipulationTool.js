@@ -60,7 +60,6 @@ export class Tr2ManipulationTool extends IRoot
   _userData = null;
 
   /** m_localTransform (Matrix) [READWRITE, PERSIST] */
-
   @type.mat4
   localTransform = mat4.create();
 
@@ -134,7 +133,6 @@ export class Tr2ManipulationTool extends IRoot
    * @returns {[Float32Array, Float32Array, Float32Array]} The three axes.
    * @carbon
    */
-
   GetBaseVectors(outX, outY, outZ)
   {
     const local = this.localTransform;

@@ -94,7 +94,6 @@ export class Tr2ReflectionProbe extends INotify
   currentFrame = 0;
 
   /** m_customSourceTexture (ITriTextureResPtr) [READWRITE, NOTIFY] */
-
   @type.object.ref("ITriTextureRes")
   customSourceTexture = null;
 
@@ -107,7 +106,6 @@ export class Tr2ReflectionProbe extends INotify
   backlightContrast = 16;
 
   /** m_hollywoodMode (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   hollywoodMode = true;
 
@@ -116,7 +114,6 @@ export class Tr2ReflectionProbe extends INotify
   reflectionTexture = null;
 
   /** m_hdrOutput (bool) [READWRITE, NOTIFY] */
-
   @type.boolean
   hdrOutput = true;
 
@@ -129,7 +126,6 @@ export class Tr2ReflectionProbe extends INotify
   position = vec3.create();
 
   /** m_intermediateSize (int) [READWRITE, NOTIFY]; Carbon's default is FILTER_SIZE * 4 (`cpp:32`). */
-
   @type.int32
   reflectionSize = FILTER_SIZE * 4;
 
@@ -243,7 +239,6 @@ export class Tr2ReflectionProbe extends INotify
    * @returns {boolean} True when prepared.
    * @carbon
    */
-
   IsValid()
   {
     return this.PrepareResources();
@@ -270,7 +265,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   HasData()
   {
     return this._hasData && this.reflectionTexture.IsValid();
@@ -282,7 +276,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   GetReflection()
   {
     return this.reflectionTexture;
@@ -294,7 +287,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   SetBackLightColor(color)
   {
     vec4.copy(this.backlightColor, color);
@@ -306,7 +298,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   SetBackLightContrast(contrast)
   {
     this.backlightContrast = contrast;
@@ -318,7 +309,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._initialized = false;
@@ -345,7 +335,6 @@ export class Tr2ReflectionProbe extends INotify
    * @returns {boolean} Whether the resources are ready.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -366,7 +355,6 @@ export class Tr2ReflectionProbe extends INotify
    * @returns {boolean} Whether every target was created.
    * @carbon
    */
-
   DoPrepareResources(rtFormat, renderContext)
   {
     const size = this.reflectionSize;
@@ -450,7 +438,6 @@ export class Tr2ReflectionProbe extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value)
   {
     this.DestroyRenderTargets();
@@ -464,7 +451,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   DestroyRenderTargets()
   {
     for (let face = 0; face < 6; face += 1)
@@ -491,7 +477,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   Filter(renderContext)
   {
     if (!this.IsValid()) return;
@@ -538,7 +523,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   IsHollyWoodModeOn()
   {
     return this.hollywoodMode;
@@ -550,7 +534,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   ReadyForDynamicObjectReflections()
   {
     return this._onePassDone;
@@ -562,7 +545,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   GetStartFace()
   {
     return this.renderFrequency === Tr2ReflectionProbe.ReflectionProbeRenderFrequency.ALL_SIDES_PER_FRAME || !this._onePassDone
@@ -576,7 +558,6 @@ export class Tr2ReflectionProbe extends INotify
    * @implemented
    * @carbon
    */
-
   GetEndFace()
   {
     return this.renderFrequency === Tr2ReflectionProbe.ReflectionProbeRenderFrequency.ALL_SIDES_PER_FRAME || !this._onePassDone
@@ -593,7 +574,6 @@ export class Tr2ReflectionProbe extends INotify
    *
    * @implemented
    */
-
   InitRenderPass(renderContext)
   {
     if (!this.lockPosition) vec3.copy(this.position, Tr2Renderer.GetViewPosition());
@@ -640,7 +620,6 @@ export class Tr2ReflectionProbe extends INotify
    *
    * @implemented
    */
-
   StartRenderFace(face, renderContext)
   {
     renderContext.RenderPassHint(
@@ -665,7 +644,6 @@ export class Tr2ReflectionProbe extends INotify
    *
    * @implemented
    */
-
   EndRenderPass(renderContext)
   {
     const cube = this.unfilteredTexture.GetRenderTarget();
@@ -700,7 +678,6 @@ export class Tr2ReflectionProbe extends INotify
    *
    * @implemented
    */
-
   GetFrustum(_face, renderContext)
   {
     const frustum = new TriFrustum();
@@ -714,7 +691,6 @@ export class Tr2ReflectionProbe extends INotify
    *
    * @implemented
    */
-
   GetDepthBuffer(face)
   {
     return this._stencilMaps[face];

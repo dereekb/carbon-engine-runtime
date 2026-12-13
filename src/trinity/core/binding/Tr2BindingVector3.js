@@ -20,7 +20,6 @@ export class Tr2BindingVector3 extends IRoot
 {
 
   /** m_value (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   value = vec3.create();
 

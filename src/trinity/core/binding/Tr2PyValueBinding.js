@@ -64,7 +64,6 @@ export class Tr2PyValueBinding extends INotify
    * @returns {void}
    * @carbon
    */
-
   Initialize()
   {
     this.isValid = (
@@ -83,7 +82,6 @@ export class Tr2PyValueBinding extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.Initialize();
@@ -98,7 +96,6 @@ export class Tr2PyValueBinding extends INotify
    * @returns {void}
    * @carbon
    */
-
   CopyValue()
   {
     if (

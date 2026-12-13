@@ -161,7 +161,6 @@ export class TriProjection extends IRoot
    * @returns {void}
    * @carbon
    */
-
   SetProjection__RenderContext(renderContext)
   {
     const adjustment = mat4.identity(VIEWPORT_ADJUSTMENT);
@@ -213,7 +212,6 @@ export class TriProjection extends IRoot
    * @returns {void}
    * @carbon
    */
-
   SetProjection()
   {
     switch (this.projectionType)
@@ -251,7 +249,6 @@ export class TriProjection extends IRoot
    * @returns {mat4} The destination matrix.
    * @carbon
    */
-
   GetMatrixWithoutViewAdjustment(out)
   {
     switch (this.projectionType)
@@ -276,7 +273,6 @@ export class TriProjection extends IRoot
    * @adapted
    * @carbon
    */
-
   GetTransform(out)
   {
     this.GetMatrixWithoutViewAdjustment(this.transform);

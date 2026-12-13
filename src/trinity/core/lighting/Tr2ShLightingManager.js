@@ -114,17 +114,14 @@ export class Tr2ShLightingManager extends IRoot
   quality = 1;
 
   /** m_lights (PTr2PointLightVector) [READ, PERSIST] */
-
   @type.list("Tr2PointLight")
   lights = new BlueList();
 
   /** m_primaryIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   primaryIntensity = 1;
 
   /** m_secondaryIntensity (float) [READWRITE, PERSIST] */
-
   @type.float32
   secondaryIntensity = 1;
 
@@ -211,7 +208,6 @@ export class Tr2ShLightingManager extends IRoot
    * @returns {Boolean} false when no source holds that vector
    * @carbon
    */
-
   UnregisterSecondaryLightSource(position)
   {
     const index = this._sources.findIndex((source) => source.position === position);
@@ -234,7 +230,6 @@ export class Tr2ShLightingManager extends IRoot
    * @returns {Boolean} true
    * @carbon
    */
-
   UpdateWithDirectionalLight(direction, color)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShLightingManager::UpdateWithDirectionalLight");
@@ -256,7 +251,6 @@ export class Tr2ShLightingManager extends IRoot
    * @returns {Number} the processed source count
    * @carbon
    */
-
   UpdateSourceData()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShLightingManager::UpdateSourceData");
@@ -319,7 +313,6 @@ export class Tr2ShLightingManager extends IRoot
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetLighting(position, intensity, cutoffRadius, out)
   {
     const order = this.quality === Tr2ShLightingManager.Quality.L2 ? 3 : 2;
@@ -341,7 +334,6 @@ export class Tr2ShLightingManager extends IRoot
    * @returns {Float32Array} out
    * @carbon
    */
-
   _CalculateSecondaryLighting(position, intensity, cutoffRadius, out, order)
   {
     const count = order * order;

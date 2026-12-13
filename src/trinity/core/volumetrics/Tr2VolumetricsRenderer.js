@@ -328,7 +328,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    *   the environment map and the fog constants all read the fog as off.
    * @carbon
    */
-
   UpdateFogSettings(registry, updateContext)
   {
     const settings = Array.from(registry.GetComponents(FROXEL_FOG_COMPONENT), component =>
@@ -379,7 +378,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   HasFog()
   {
     return this.thickness > 0;
@@ -394,7 +392,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @returns {RawData} out
    * @carbon
    */
-
   PopulatePerFrameData(out)
   {
     FOG_COLOR_SCRATCH[0] = this.fogColor[0];
@@ -421,7 +418,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @param {boolean} isReflectionProbe Whether a reflection probe is rendering.
    * @carbon
    */
-
   SetIsReflectionProbe(isReflectionProbe)
   {
     this._isReflectionProbe = isReflectionProbe;
@@ -433,7 +429,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetQuality(quality)
   {
     this.quality = quality;
@@ -469,7 +464,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    *   copies the two vec4 records.
    * @carbon
    */
-
   SetPlanets(planets)
   {
     if (!planets || planets.length !== 2)
@@ -486,7 +480,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   SetSunAngle(angle)
   {
     this._sunAngle = angle;
@@ -902,7 +895,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @param {object} renderContext The frame's Tr2RenderContext.
    * @carbon
    */
-
   UpdateFogEnvironmentMap(renderContext)
   {
     const froxelsEnabled = this.thickness > 0;
@@ -995,7 +987,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * Carbon declaration: Tr2VolumetricsRenderer::UpdatePerObjectData (trinity/trinity/Tr2VolumetricsRenderer.h:287).
    * @carbon
    */
-
   _UpdatePerObjectData(data, view, projection, viewLast, projectionLast, origin, originShift, sunDirection, sunColor,
     width, height, depth, jitter, cascadedShadowMap)
   {
@@ -1204,7 +1195,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   UpdateVariableStore()
   {
     Tr2VariableStore.globalStore().RegisterVariableInternal("EveSceneMieEnvironmentMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this.mieEnvironmentMap);

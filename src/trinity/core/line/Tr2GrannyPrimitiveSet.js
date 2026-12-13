@@ -100,7 +100,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
   grannyResPath = "";
 
   /** Native solid-versus-wire draw switch. */
-
   @type.boolean
   renderSolid = false;
 
@@ -168,7 +167,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Acquires the authored resource after reader population (cpp:38-44). Carbon prepares here (Tr2GrannyPrimitiveSet::Initialize); here nothing prepares during a build: the fi
    * @carbon
    */
-
   Initialize()
   {
     this.SetGrannyResource();
@@ -181,7 +179,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(names)
   {
     if (IsMatch(names, "grannyResPath")) this.SetGrannyResource();
@@ -197,7 +194,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    *   succeeds, as native does.
    * @carbon
    */
-
   SetGrannyResource()
   {
     if (this.grannyRes)
@@ -220,7 +216,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   ReleaseCachedData(resource)
   {
     if (resource === this.grannyRes) this.CleanUp();
@@ -272,7 +267,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Rebuilds only a successfully prepared current resource (cpp:194-202). Prepares now, as Carbon does, rather than on first use: CreatePrimitive replaced the points and inde
    * @carbon
    */
-
   RebuildCachedData(resource)
   {
     if (this._destroyed || resource !== this.grannyRes || !resource || !resource.IsGood()) return;
@@ -288,7 +282,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Clears cached geometry and GPU storage, retaining the native last bound (cpp:205-212)
    * @carbon
    */
-
   CleanUp()
   {
     this._points = new Float32Array(0); // alloc: discard the prior retained vertex payload.
@@ -304,7 +297,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   CreatePrimitive()
   {
     if (!this.grannyRes) return;
@@ -318,7 +310,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Decoded CPU channels replace native CMF streams; exact picking name is preserved
    * @carbon
    */
-
   CreatePrimitiveFromCMF()
   {
     this._CreateDecodedPrimitive(false);
@@ -332,7 +323,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Decoded CPU channels replace the Granny SDK; native picking-prefix matching is preserved. The shared projection retains the complete topology stream, including triangles
    * @carbon
    */
-
   CreatePrimitiveFromGranny()
   {
     this._CreateDecodedPrimitive(true);
@@ -410,7 +400,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Updates cached vertex colors, without reassigning the authored color field (cpp:519-526). Prepares now, as Carbon does, rather than on first use: preparing is the only pa
    * @carbon
    */
-
   SetCurrentColor(color)
   {
     for (let offset = 6; offset < this._points.length; offset += 10) this._points.set(color, offset);
@@ -424,7 +413,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Explicit destruction replaces native empty-handle assignment (cpp:47-53)
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -439,7 +427,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Creates and uploads native buffers through existing AL descriptions (cpp:54-133)
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const declaration = Tr2GrannyPrimitiveSet._declaration;
@@ -488,7 +475,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @param {number} reason Render pass reason.
    * @carbon
    */
-
   GetBatchesImpl(accumulator, perObjectData, effect, reason)
   {
     if (this._destroyed) return;
@@ -518,7 +504,6 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * @adapted Native development resource description, returned instead of an output string
    * @carbon
    */
-
   GetDescription()
   {
     return "<Tr2GrannyPrimitiveSet>";

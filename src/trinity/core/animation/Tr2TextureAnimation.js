@@ -77,7 +77,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @returns {boolean} True; asynchronous failures are reported by the load task.
    * @carbon
    */
-
   Initialize()
   {
     this.ReadData();
@@ -91,7 +90,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember()
   {
     this.ReadData();
@@ -109,7 +107,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @returns {Promise<boolean>} Whether the initial frame decoded successfully.
    * @carbon
    */
-
   ReadData()
   {
     this._clear();
@@ -131,7 +128,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @returns {object} Request record.
    * @carbon
    */
-
   MakeRequest()
   {
     this._asyncState.bitmapsReady = false;
@@ -148,7 +144,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   AdvanceTime(dt)
   {
     const state = this._asyncState;
@@ -244,7 +239,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   UpdateGrids()
   {
     const context = Tr2RenderContext_GetMainThreadRenderContext();
@@ -316,7 +310,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @returns {object|null} Texture handle.
    * @carbon
    */
-
   GetTexture(channel)
   {
     if (this._asyncState)
@@ -332,7 +325,6 @@ export class Tr2TextureAnimation extends IInitialize
    * @returns {boolean} Whether the owner should advance only when rendered.
    * @carbon
    */
-
   UpdateOnlyWhenRendered()
   {
     return this.updateOnlyWhenRendered;

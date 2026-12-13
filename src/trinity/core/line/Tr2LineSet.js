@@ -265,7 +265,6 @@ export class Tr2LineSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   SetCurrentColor(color)
   {
     for (const line of this.lines)
@@ -286,7 +285,6 @@ export class Tr2LineSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     this.maxCurrentLineCount = this.maxCurrentTriangleCount = 100;
@@ -299,7 +297,6 @@ export class Tr2LineSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -314,7 +311,6 @@ export class Tr2LineSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._destroyed) return false;
@@ -395,7 +391,6 @@ export class Tr2LineSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBatchesImpl(accumulator, perObjectData, effect, reason)
   {
     // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood). Before the buffer checks: preparing builds them.

@@ -87,7 +87,6 @@ export class Tr2Mesh extends Tr2MeshBase
    *   Low-detail fallback precedes the native fence; the primary request follows.
    * @carbon
    */
-
   IsLoading()
   {
     return !this._loadFenceReached;
@@ -99,7 +98,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.deferGeometryLoad)
@@ -117,7 +115,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @adapted
    * @carbon
    */
-
   InitializeGeometryResource()
   {
     this._loadFenceGeneration += 1;
@@ -191,7 +188,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "geometryResPath"))
@@ -216,7 +212,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @carbon
    */
-
   SetMeshResPath(path)
   {
     this.geometryResPath = String(path ?? "");
@@ -250,7 +245,6 @@ export class Tr2Mesh extends Tr2MeshBase
    *   Carbon's CacheBounds call has nothing to refresh.
    * @carbon
    */
-
   RebuildCachedData(resource)
   {
     // Two ifs, not an else: a low-detail resource finishing rebuilds the
@@ -272,7 +266,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @adapted As SetGeometryRes, notification links belong to the manager.
    * @carbon
    */
-
   SetLowResGeometryRes(resource)
   {
     const previous = this.lowResGeometry;
@@ -289,7 +282,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @carbon
    */
-
   ReleaseCachedData(_resource)
   {
   }
@@ -350,7 +342,6 @@ export class Tr2Mesh extends Tr2MeshBase
    *   path-owned geometry is reacquired on use unless loading is deferred.
    * @carbon
    */
-
   GetGeometryResource()
   {
     if (this._destroyed) return null;
@@ -369,7 +360,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @carbon
    */
-
   GetMeshResPath()
   {
     return this.geometryResPath;
@@ -455,7 +445,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @returns {string[]} the live list
    * @carbon
    */
-
   GetMorphTargetNames()
   {
     const lod = this._GetMorphLod();
@@ -482,7 +471,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @carbon
    */
-
   SetMorphTargetWeight(name, value)
   {
     const key = String(name ?? "");
@@ -510,7 +498,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @carbon
    */
-
   GetMorphTargetWeight(name)
   {
     return this._morphAnimations.get(String(name ?? ""))?.weight ?? 0;
@@ -525,7 +512,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @param {boolean} isBaked
    * @carbon
    */
-
   SetBakedMorphTarget(name, isBaked)
   {
     const lod = this._GetMorphLod();
@@ -549,7 +535,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * @returns {boolean}
    * @carbon
    */
-
   GetBakedMorphTarget(name)
   {
     const lod = this._GetMorphLod();

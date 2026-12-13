@@ -258,7 +258,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @returns {Float32Array} The plane normal.
    * @carbon
    */
-
   GetDesiredPlaneNormal(_ray, viewMatrix, out)
   {
     vec3.set(Tr2RotationTool.#view, viewMatrix[2], viewMatrix[6], viewMatrix[10]);
@@ -287,7 +286,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @implemented
    * @carbon
    */
-
   GetUnTransformedBaseVectors(outX, outY, outZ)
   {
     vec3.set(outX, 1, 0, 0);
@@ -319,7 +317,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @returns {Float32Array} The arcball vector.
    * @carbon
    */
-
   Hemisphere(mouseX, mouseY, viewport, viewMatrix, projectionMatrix, out)
   {
     const viewProj = mat4.multiply(Tr2RotationTool.#viewProj, projectionMatrix, viewMatrix);
@@ -367,7 +364,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    *   visible-object vector.
    * @carbon
    */
-
   GetPrimitivesToRender()
   {
     return Array.from(this.primitives);
@@ -379,7 +375,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @implemented
    * @carbon
    */
-
   ResetPrimitiveColors()
   {
     for (const primitive of this.primitives)

@@ -68,7 +68,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {string} Variable result.
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -102,7 +101,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {boolean} Variable result.
    * @carbon
    */
-
   SetValue(value)
   {
     this._ReleaseOwnedTexture(value);
@@ -135,7 +133,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {*} Variable result.
    * @carbon
    */
-
   GetValue(out = undefined)
   {
     const value = this.value;
@@ -159,7 +156,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {void} No return value.
    * @carbon
    */
-
   Invalidate()
   {
     this._ReleaseOwnedTexture(null);
@@ -176,7 +172,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {void} No return value.
    * @carbon
    */
-
   Clear()
   {
     this._ReleaseOwnedTexture(null);
@@ -304,7 +299,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {string}
    * @carbon
    */
-
   GetTypeName()
   {
     return TriVariable.getTypeName(this.contentType);
@@ -318,7 +312,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {number}
    * @carbon
    */
-
   GetTypeSize()
   {
     return TriVariable.getTypeSize(this.contentType);
@@ -331,7 +324,6 @@ export class TriVariable extends ITr2EffectValue
    * @returns {number} Byte size for this variable's registered type.
    * @carbon
    */
-
   GetValueSize()
   {
     return this.GetTypeSize();

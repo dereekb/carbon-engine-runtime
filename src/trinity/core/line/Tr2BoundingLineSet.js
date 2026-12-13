@@ -38,12 +38,10 @@ export class Tr2BoundingLineSet extends Tr2LineSet
   }
 
   /** m_maxBounds (Vector3) [READWRITE, NOTIFY, PERSIST] */
-
   @type.vec3
   maxBounds = vec3.create();
 
   /** m_minBounds (Vector3) [READWRITE, NOTIFY, PERSIST] */
-
   @type.vec3
   minBounds = vec3.create();
 
@@ -69,7 +67,6 @@ export class Tr2BoundingLineSet extends Tr2LineSet
    * @implemented
    * @carbon
    */
-
   _AddBox(min, max, color)
   {
     const minA = vec3.fromValues(max[0], min[1], min[2]);
@@ -90,7 +87,6 @@ export class Tr2BoundingLineSet extends Tr2LineSet
    * @implemented
    * @carbon
    */
-
   _AddPickingBox(min, max)
   {
     const minA = vec3.fromValues(max[0], min[1], min[2]);

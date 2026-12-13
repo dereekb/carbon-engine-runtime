@@ -103,7 +103,6 @@ export class Tr2StreamingBitmapSaver extends IRoot
    * @returns {number} An ALResult value.
    * @carbon
    */
-
   StartSaving(output, width, height, pixelFormat)
   {
     if (this.IsSaving())
@@ -153,7 +152,6 @@ export class Tr2StreamingBitmapSaver extends IRoot
    * @implemented
    * @carbon
    */
-
   IsSaving()
   {
     return this._output !== null;
@@ -179,7 +177,6 @@ export class Tr2StreamingBitmapSaver extends IRoot
    * @implemented
    * @carbon
    */
-
   HasStartedBatch()
   {
     return this._rowsPerBatch !== 0;

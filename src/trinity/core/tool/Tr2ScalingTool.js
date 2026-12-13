@@ -339,7 +339,6 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    *   visible-object vector.
    * @carbon
    */
-
   GetPrimitivesToRender()
   {
     if (!this.captured || this.selectedAxis === "w")
@@ -358,7 +357,6 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * @implemented
    * @carbon
    */
-
   ResetPrimitiveColors()
   {
     for (const primitive of this.primitives)

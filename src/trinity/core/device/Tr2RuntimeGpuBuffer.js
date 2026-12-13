@@ -35,7 +35,6 @@ export class Tr2RuntimeGpuBuffer extends ITr2GpuBuffer
    * @returns {object|null} The AL buffer.
    * @carbon
    */
-
   GetGpuBuffer(_index = 0)
   {
     return this._buffer;
@@ -49,7 +48,6 @@ export class Tr2RuntimeGpuBuffer extends ITr2GpuBuffer
    * @returns {void}
    * @carbon
    */
-
   SetGpuBuffer(buffer)
   {
     const next = buffer ? new Tr2BufferAL({ copy: buffer }) : null;

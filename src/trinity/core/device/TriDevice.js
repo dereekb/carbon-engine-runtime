@@ -258,7 +258,6 @@ export class TriDevice extends ITriDevice
   onDeviceRemoved = null;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
@@ -311,12 +310,10 @@ export class TriDevice extends ITriDevice
   multiSampleQuality = 0;
 
   /** m_scene (ITr2ScenePtr) [READWRITE, NOTIFY] */
-
   @type.object.ref("ITr2Scene")
   scene = null;
 
   /** mBackBufferCount (int) [READWRITE, NOTIFY] */
-
   @type.int32
   backBufferCount = 1;
 

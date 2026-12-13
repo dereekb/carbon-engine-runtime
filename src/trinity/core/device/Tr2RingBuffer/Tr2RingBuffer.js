@@ -214,7 +214,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {Tr2RingBuffer} The arena.
    * @carbon
    */
-
   static GetInstance(key, stride, renderContext)
   {
     if (typeof key !== "string" || !key) failRing("an instance needs a data-type key");
@@ -297,7 +296,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {void}
    * @carbon
    */
-
   SetName(name)
   {
     this.name = name;
@@ -312,7 +310,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {object|null} The buffer, or null until backend creation succeeds.
    * @carbon
    */
-
   GetGpuBuffer()
   {
     return this._buffer;
@@ -332,7 +329,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {number} The element offset the rows landed at.
    * @carbon
    */
-
   UploadTransforms(data, count)
   {
     if (!ArrayBuffer.isView(data)) failRing("UploadTransforms needs a typed array of rows");
@@ -378,7 +374,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {void}
    * @carbon
    */
-
   PrepareBuffer(renderContext)
   {
     for (const region of this._dirtyRegions)
@@ -413,7 +408,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {void}
    * @carbon
    */
-
   SetFrameNumbers(recordingFrame, completedFrame)
   {
     this._frame = recordingFrame;
@@ -449,7 +443,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {void}
    * @carbon
    */
-
   Resize(size)
   {
     if (!Number.isInteger(size) || size <= 0) failRing("a ring needs a positive size");
@@ -479,7 +472,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {void}
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
   }
@@ -497,7 +489,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * @returns {boolean} True, matching Carbon even if allocation fails.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const renderContext = this._renderContext ?? Tr2RenderContext_GetMainThreadRenderContext();

@@ -281,7 +281,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @adapted Sampling renews device residency (through GetRenderTarget); Carbon keeps the texture until destruction.
    * @carbon
    */
-
   GetTexture()
   {
     const texture = this.GetRenderTarget();
@@ -297,7 +296,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @returns {Tr2Event} m_onTextureChange.
    * @carbon
    */
-
   OnTextureChange()
   {
     return this._onTextureChange;
@@ -310,7 +308,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   Attach(renderTarget, owner)
   {
     const next = renderTarget ? new Tr2TextureAL({ copy: renderTarget }) : null;
@@ -327,7 +324,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   Detach()
   {
     if (this._attachedOwner)
@@ -344,7 +340,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   IsAttached()
   {
     return this._attachedOwner !== null;
@@ -360,7 +355,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @returns {object|null} The `Tr2TextureAL`, or null before Create and between an idle release and the next prepare.
    * @carbon
    */
-
   GetRenderTarget()
   {
     this.KeepAlive();
@@ -373,7 +367,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   IsValid()
   {
     return Boolean(this.GetRenderTarget()?.IsValid());
@@ -385,7 +378,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   Destroy()
   {
     const wasValid = Boolean(this._renderTarget?.IsValid());
@@ -426,7 +418,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   IsReadable()
   {
     const texture = this.GetRenderTarget();
@@ -498,7 +489,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetWidth()
   {
     return this.GetRenderTarget()?.GetWidth() ?? 0;
@@ -510,7 +500,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetHeight()
   {
     return this.GetRenderTarget()?.GetHeight() ?? 0;
@@ -522,7 +511,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetMipCount()
   {
     return this.GetRenderTarget()?.GetMipCount() ?? 0;
@@ -534,7 +522,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetArraySize()
   {
     return this.GetRenderTarget()?.GetArraySize() ?? 0;
@@ -546,7 +533,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetMsaaType()
   {
     return this.GetRenderTarget()?.GetMsaaDesc().samples ?? 0;
@@ -558,7 +544,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetMsaaQuality()
   {
     return this.GetRenderTarget()?.GetMsaaDesc().quality ?? 0;
@@ -570,7 +555,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetFormat()
   {
     return this.GetRenderTarget()?.GetFormat() ?? PixelFormat.PIXEL_FORMAT_UNKNOWN;
@@ -582,7 +566,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetType()
   {
     return this.GetRenderTarget()?.GetType() ?? TextureType.TEX_TYPE_INVALID;
@@ -594,7 +577,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this._name = name ?? "";
@@ -607,7 +589,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this._name;
@@ -761,7 +742,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @param {number} storage TriStorageFlags being released.
    * @carbon
    */
-
   ReleaseResources(storage)
   {
     if (this._renderTarget?.IsValid() && (this._renderTarget.GetMemoryClass() & storage))
@@ -781,7 +761,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @returns {boolean} Always true, as Carbon's.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (!this._renderTarget && this._created)

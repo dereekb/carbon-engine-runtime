@@ -71,7 +71,6 @@ export class TriValueBinding extends INotify
   }
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -179,12 +178,10 @@ export class TriValueBinding extends INotify
   destinationAttribute = "";
 
   /** m_scale (float) [READWRITE, PERSIST] */
-
   @type.float32
   scale = 1;
 
   /** m_offset (Vector4) [READWRITE, PERSIST] */
-
   @type.vec4
   offset = vec4.create();
 
@@ -282,7 +279,6 @@ export class TriValueBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   Initialize()
   {
     this._GetReroutableDestination()?.UnregisterBinding(this);
@@ -501,7 +497,6 @@ export class TriValueBinding extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.Initialize();
@@ -515,7 +510,6 @@ export class TriValueBinding extends INotify
    * @returns {string} Binding result.
    * @carbon
    */
-
   GetDestinationAttributeName()
   {
     return this.destinationAttribute;
@@ -532,7 +526,6 @@ export class TriValueBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   SetSource(sourceAttribute, sourceObject)
   {
     this.sourceAttribute = sourceAttribute;
@@ -552,7 +545,6 @@ export class TriValueBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   SetDestination(destinationAttribute, destinationObject)
   {
     this.destinationAttribute = destinationAttribute;
@@ -569,7 +561,6 @@ export class TriValueBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   SetScale(scale)
   {
     this.scale = Number(scale);
@@ -590,7 +581,6 @@ export class TriValueBinding extends INotify
    * @returns {boolean} Binding result.
    * @carbon
    */
-
   CreateWeakBinding(source, sourceAttribute, destination, destinationAttribute, scale = 1, offset = [0, 0, 0, 0])
   {
     this._GetReroutableDestination()?.UnregisterBinding(this);
@@ -623,7 +613,6 @@ export class TriValueBinding extends INotify
    * @returns {boolean} Binding result.
    * @carbon
    */
-
   IsValid()
   {
     return this._copyPlan !== null;
@@ -637,7 +626,6 @@ export class TriValueBinding extends INotify
    * @returns {object|null} Binding result.
    * @carbon
    */
-
   GetCurrentSourceObject()
   {
     return this.isWeak ? this._sourceObjectWeak?.deref?.() ?? null : this._sourceObject;
@@ -651,7 +639,6 @@ export class TriValueBinding extends INotify
    * @returns {object|null} Binding result.
    * @carbon
    */
-
   GetCurrentDestinationObject()
   {
     return this.isWeak ? this._destinationObjectWeak?.deref?.() ?? null : this._destinationObject;
@@ -664,7 +651,6 @@ export class TriValueBinding extends INotify
    * @returns {object|null} Binding result.
    * @carbon
    */
-
   GetSourceObject()
   {
     return this.GetCurrentSourceObject();
@@ -679,7 +665,6 @@ export class TriValueBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   SetSourceObject(sourceObject)
   {
     if (this.isWeak)
@@ -702,7 +687,6 @@ export class TriValueBinding extends INotify
    * @returns {object|null} Binding result.
    * @carbon
    */
-
   GetDestinationObject()
   {
     return this.GetCurrentDestinationObject();
@@ -717,7 +701,6 @@ export class TriValueBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   SetDestinationObject(destinationObject)
   {
     this._GetReroutableDestination()?.UnregisterBinding(this);
@@ -744,7 +727,6 @@ export class TriValueBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   RerouteDestination(destination)
   {
     this._reroutedDestination = destination ?? null;

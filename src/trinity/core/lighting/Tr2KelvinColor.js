@@ -31,12 +31,10 @@ export class Tr2KelvinColor extends IInitialize
 {
 
   /** m_temperature (float) [READWRITE, PERSIST] */
-
   @type.float32
   temperature = 5500;
 
   /** m_tint (float) [READWRITE, PERSIST] */
-
   @type.float32
   tint = 0.5;
 
@@ -74,7 +72,6 @@ export class Tr2KelvinColor extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     return true;

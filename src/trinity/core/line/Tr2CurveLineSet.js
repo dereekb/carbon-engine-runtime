@@ -286,7 +286,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -299,7 +298,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._vertexDeclHandle === Tr2EffectStateManager.Unknown)
@@ -332,7 +330,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(name)
   {
     if (IsMatch(name, "lineWidthFactor"))
@@ -349,7 +346,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetNumOfLines()
   {
     let count = 0;
@@ -361,32 +357,26 @@ export class Tr2CurveLineSet extends ITr2Renderable
   }
 
   /** m_additive (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   additive = false;
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -397,7 +387,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
   lineWidthFactor = 1;
 
   /** m_depthOffset (float) [READWRITE, PERSIST] */
-
   @type.float32
   depthOffset = 0;
 
@@ -672,7 +661,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   FillVertexBuffer()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2CurveLineSet::FillVertexBuffer");
@@ -848,7 +836,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset = 0)
   {
     const line = this.lines[lineID], width = this.lineWidthFactor * line.width;
@@ -882,7 +869,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;
@@ -894,7 +880,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetBatches(accumulator, batchType, perObjectData, _reason)
   {
     if (!this.display) return;
@@ -917,7 +902,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   GetBatchImpl(accumulator, perObjectData, effect)
   {
     if (!effect) return;
@@ -946,7 +930,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   SetLineEffect(effect)
   {
     this.lineEffect = effect;
@@ -958,7 +941,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   SetPickEffect(effect)
   {
     this.pickEffect = effect;
@@ -970,7 +952,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const { vec3_11 } = Tr2CurveLineSet.scratch;
@@ -991,7 +972,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetPerObjectData(_accumulator)
   {
     return null;
@@ -1003,7 +983,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetID(_areaId)
   {
     return this;
@@ -1015,7 +994,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetPickingBatches(batches, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
   {
     if (pickTypes & Tr2PickType.PICK_TYPE_PICKING)
@@ -1039,7 +1017,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   SetAdditiveFlag(value)
   {
     this.additive = !!value;
@@ -1051,7 +1028,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   SetDynamicFlag(value)
   {
     this.dynamic = !!value;
@@ -1062,7 +1038,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *
    * @carbon
    */
-
   _addLineData(line)
   {
     if (this.emptyLineID.length === 0)
@@ -1100,7 +1075,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *
    * @carbon
    */
-
   _isValidLineID(id)
   {
     return Number.isInteger(id) && id >= 0 && id < this.lines.length && this.lines[id].type !== Tr2CurveLineSet.LineType.LINETYPE_INVALID;

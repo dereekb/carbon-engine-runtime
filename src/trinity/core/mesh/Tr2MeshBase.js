@@ -188,7 +188,6 @@ export class Tr2MeshBase extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetDisplay()
   {
     return this.display;
@@ -200,7 +199,6 @@ export class Tr2MeshBase extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetMeshIndex()
   {
     return this.meshIndex;
@@ -343,7 +341,6 @@ export class Tr2MeshBase extends IListNotify
    * @returns {{ min: vec3, max: vec3 }|null}
    * @carbon
    */
-
   GetBounds(boneTransforms = null, meshBindingIndices = null, boneCount = 0, morphTargets = null, morphTargetsCount = 0)
   {
     const geometry = this.GetGeometryResource();
@@ -466,7 +463,6 @@ export class Tr2MeshBase extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetBoundingBox(min, max)
   {
     const bounds = this.GetBounds();
@@ -501,7 +497,6 @@ export class Tr2MeshBase extends IListNotify
    * @implemented
    * @carbon
    */
-
   GetAreas(areaType)
   {
     if (!Number.isInteger(areaType)) return null;
@@ -589,7 +584,6 @@ export class Tr2MeshBase extends IListNotify
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Mesh Bounds");
@@ -613,7 +607,6 @@ export class Tr2MeshBase extends IListNotify
    * @param {number} [morphTargetsCount]
    * @carbon
    */
-
   RenderDebugInfo(worldTransform, renderer, boneTransforms = null, meshBindingIndices = null, boneCount = 0, morphTargets = null, morphTargetsCount = 0)
   {
     if (renderer.HasOption(this, "Mesh Bounds"))
@@ -658,7 +651,6 @@ export class Tr2MeshBase extends IListNotify
    * @implemented
    * @carbon
    */
-
   UseWithScreenSize(screenSize, worldRadius)
   {
     const geometry = this.GetGeometryResource();
@@ -693,7 +685,6 @@ export class Tr2MeshBase extends IListNotify
    * @adapted returns whether any material was updated; Carbon returns void.
    * @carbon
    */
-
   SetShaderOption(name, value)
   {
     let updated = false;
@@ -883,7 +874,6 @@ export class Tr2MeshBase extends IListNotify
    * @implemented
    * @carbon
    */
-
   CollectAreaBlocks(collector, areaType)
   {
     const areas = this.GetAreas(areaType);
@@ -910,7 +900,6 @@ export class Tr2MeshBase extends IListNotify
    * @adapted Material grouping uses reference identity in place of Carbon's effect hash values.
    * @carbon
    */
-
   CollectAreaBlocksWithSharedMaterials(collectors, areaType)
   {
     const areas = this.GetAreas(areaType);

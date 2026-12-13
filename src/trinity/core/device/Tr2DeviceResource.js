@@ -51,7 +51,6 @@ export class Tr2DeviceResource
    *   resource descriptions are (TriDebugResourceHelper.GetDescription).
    * @returns {string} "<Unknown>" unless a resource says otherwise.
    */
-
   GetDescription()
   {
     return "<Unknown>";
@@ -65,7 +64,6 @@ export class Tr2DeviceResource
    * @abstract
    * @param {number} _s TriStorageFlags.
    */
-
   ReleaseResources(_s)
   {
   }
@@ -79,7 +77,6 @@ export class Tr2DeviceResource
    * @implemented
    * @returns {boolean} False when OnPrepareResources fails.
    */
-
   PrepareResources()
   {
     if (TriDevice.Tr2Renderer.IsResourceCreationAllowed())
@@ -161,7 +158,6 @@ export class Tr2DeviceResource
    * @abstract
    * @returns {boolean} Whether preparation succeeded.
    */
-
   _OnPrepareResources()
   {
   }

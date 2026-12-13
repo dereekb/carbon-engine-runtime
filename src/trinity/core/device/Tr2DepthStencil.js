@@ -208,7 +208,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @returns {object|null} The `Tr2TextureAL`, or null when it is not readable.
    * @carbon
    */
-
   GetTexture()
   {
     const depthStencil = this.GetDepthStencil();
@@ -248,7 +247,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @returns {Tr2Event} m_onTextureChange.
    * @carbon
    */
-
   OnTextureChange()
   {
     return this._onTextureChange;
@@ -260,7 +258,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   IsValid()
   {
     return Boolean(this._depthStencil?.IsValid());
@@ -272,7 +269,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   IsReadable()
   {
     if (!this._depthStencil) return false;
@@ -289,7 +285,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @returns {void}
    * @carbon
    */
-
   Destroy()
   {
     if (this._depthStencil) this._depthStencil.Destroy();
@@ -362,7 +357,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetWidth()
   {
     return this._depthStencil?.GetWidth() ?? 0;
@@ -374,7 +368,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetHeight()
   {
     return this._depthStencil?.GetHeight() ?? 0;
@@ -386,7 +379,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetMsaaSamples()
   {
     return this._msaa?.samples ?? 0;
@@ -398,7 +390,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetMsaaQuality()
   {
     return this._msaa?.quality ?? 0;
@@ -410,7 +401,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetMipCount()
   {
     return 1;
@@ -422,7 +412,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetFormat()
   {
     return this.format;
@@ -434,7 +423,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   SetName(name)
   {
     this._name = name ?? "";
@@ -447,7 +435,6 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this._name;

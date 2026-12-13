@@ -34,12 +34,10 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   _markers = [];
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_color (Color) [READWRITE, PERSIST] */
-
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 

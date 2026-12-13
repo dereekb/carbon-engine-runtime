@@ -43,7 +43,6 @@ import { TriValueBinding } from "./TriValueBinding.js";
 export class Tr2DynamicBinding extends INotify
 {
   /** Native name member. */
-
   @type.string
   name = "";
 
@@ -118,7 +117,6 @@ export class Tr2DynamicBinding extends INotify
   scale = 1;
 
   /** Native binding delay member. */
-
   @type.int32
   bindingDelay = 0;
 
@@ -209,7 +207,6 @@ export class Tr2DynamicBinding extends INotify
    * @returns {boolean} Binding result.
    * @carbon
    */
-
   Link()
   {
     this.Unlink();
@@ -253,7 +250,6 @@ export class Tr2DynamicBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   Unlink()
   {
     this.binding?.SetDestinationObject(null);
@@ -274,7 +270,6 @@ export class Tr2DynamicBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   SetOwner(owner)
   {
     this._owner = owner ?? null;
@@ -289,7 +284,6 @@ export class Tr2DynamicBinding extends INotify
    * @returns {boolean} Binding result.
    * @carbon
    */
-
   Update(time)
   {
     if (this.binding && this._bindingTime <= time)
@@ -309,7 +303,6 @@ export class Tr2DynamicBinding extends INotify
    * @returns {void} No return value.
    * @carbon
    */
-
   OnSimClockRebase(oldTime, newTime)
   {
     this._bindingTime += newTime - oldTime;
@@ -323,7 +316,6 @@ export class Tr2DynamicBinding extends INotify
    * @returns {boolean} Binding result.
    * @carbon
    */
-
   IsDestinationValid()
   {
     this._isDestinationValid = !!this.destination;
@@ -338,7 +330,6 @@ export class Tr2DynamicBinding extends INotify
    * @returns {boolean} Binding result.
    * @carbon
    */
-
   IsSourceValid()
   {
     this._isSourceValid = !!this.source;
@@ -353,7 +344,6 @@ export class Tr2DynamicBinding extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (this._owner) this.Link();

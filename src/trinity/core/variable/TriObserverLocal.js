@@ -36,7 +36,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * Label identifying this local observer binding (native std::string m_name).
    * @type {string}
    */
-
   @type.string
   name = "";
 
@@ -44,7 +43,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * Observer position in object-local coordinates (native Vector3 m_position).
    * @type {Float32Array}
    */
-
   @type.vec3
   position = vec3.create();
 
@@ -52,7 +50,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * Object-local facing direction, initially +Z (native Vector3 m_front).
    * @type {Float32Array}
    */
-
   @type.vec3
   front = vec3.fromValues(0, 0, 1);
 
@@ -89,7 +86,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * Readers write it directly (PERSISTONLY); the observer property goes through SetObserver.
    * @type {IBluePlacementObserver|null}
    */
-
   @type.object.ref("IBluePlacementObserver")
   _observer = null;
 
@@ -133,7 +129,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @returns {boolean} Whether an observer was updated.
    * @carbon
    */
-
   Update(worldTransform)
   {
     if (!this._observer) return false;
@@ -175,7 +170,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @returns {void}
    * @carbon
    */
-
   SetParentBall(ball)
   {
     if (this._parentBall)
@@ -192,7 +186,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     const renderable = BeClasses.DynamicCast(this._observer, ITr2DebugRenderable);
@@ -210,7 +203,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @param {ITr2DebugRenderer2} renderer
    * @carbon
    */
-
   RenderDebugInfo(renderer)
   {
     const renderable = BeClasses.DynamicCast(this._observer, ITr2DebugRenderable);
@@ -226,7 +218,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @implemented
    * @carbon
    */
-
   GetObserver()
   {
     return this._observer;
@@ -241,7 +232,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @returns {void}
    * @carbon
    */
-
   SetObserver(observer)
   {
     this._observer = observer;
@@ -258,7 +248,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @returns {void}
    * @carbon
    */
-
   SetPosition(position)
   {
     vec3.copy(this.position, position);
@@ -273,7 +262,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @returns {void}
    * @carbon
    */
-
   SetFront(front)
   {
     vec3.copy(this.front, front);
@@ -285,7 +273,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @implemented
    * @carbon
    */
-
   GetMute()
   {
     return this._mute;
@@ -302,7 +289,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @returns {boolean} Whether the stored state changed.
    * @carbon
    */
-
   SetMute(mute)
   {
     const next = !!mute;
@@ -330,7 +316,6 @@ export class TriObserverLocal extends ITriObserverLocal
    * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
     // @notImplemented m_parentBall = dynamic_cast<ITr2AudParentBall*>( m_observer.p ) (cpp:104): ITr2AudParentBall is not ported.

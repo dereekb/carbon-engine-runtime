@@ -22,7 +22,6 @@ export class TriView extends IRoot
 {
 
   /** m_transform (Matrix) [READWRITE, PERSIST] */
-
   @type.mat4
   transform = mat4.create();
 
@@ -32,7 +31,6 @@ export class TriView extends IRoot
    * @implemented
    * @carbon
    */
-
   SetTransform(value)
   {
     mat4.copy(this.transform, value);
@@ -46,7 +44,6 @@ export class TriView extends IRoot
    *   Carbon's const Matrix reference.
    * @carbon
    */
-
   GetTransform(out)
   {
     return mat4.copy(out, this.transform);

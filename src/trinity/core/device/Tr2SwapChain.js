@@ -116,7 +116,6 @@ export class Tr2SwapChain extends IRoot
    * @returns {boolean} Whether the AL chain came up.
    * @carbon
    */
-
   _OnPrepareResources()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -138,7 +137,6 @@ export class Tr2SwapChain extends IRoot
    * @returns {boolean} Carbon's `SUCCEEDED( m_swapChain.Present(...) )`.
    * @carbon
    */
-
   Present(renderContext)
   {
     return Succeeded(this._swapChain.Present(renderContext.GetRenderContextAL()));
@@ -151,7 +149,6 @@ export class Tr2SwapChain extends IRoot
    * @returns {number} Width in pixels.
    * @carbon
    */
-
   GetWidth()
   {
     return this._swapChain.GetWidth();
@@ -164,7 +161,6 @@ export class Tr2SwapChain extends IRoot
    * @returns {number} Height in pixels.
    * @carbon
    */
-
   GetHeight()
   {
     return this._swapChain.GetHeight();
@@ -204,7 +200,6 @@ export class Tr2SwapChain extends IRoot
    *   belongs to video memory, so there is nothing to select between.
    * @carbon
    */
-
   ReleaseResources(_storage)
   {
     this._swapChain.Destroy();

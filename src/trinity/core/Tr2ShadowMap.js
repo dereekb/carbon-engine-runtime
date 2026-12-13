@@ -267,7 +267,6 @@ export class Tr2ShadowMap extends INotify
    *   fail immediately instead of corrupting adjacent native memory.
    * @carbon
    */
-
   Setup(elementSize, elementCount, useDenoiser)
   {
     const nextSize = elementSize >>> 0;
@@ -297,7 +296,6 @@ export class Tr2ShadowMap extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "debugColorSplit"))
@@ -326,7 +324,6 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @carbon
    */
-
   ShouldUseDenoiser(value)
   {
     this._useDenoiser = Boolean(value);
@@ -349,7 +346,6 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @carbon
    */
-
   UpdateSplitValues(nearClip, farClip)
   {
     if (this.shadowSplitMode !== Tr2ShadowMap.ShadowSplitMode.DYNAMIC) return;
@@ -373,7 +369,6 @@ export class Tr2ShadowMap extends INotify
    *   gl-matrix form and are never pre-transposed.
    * @carbon
    */
-
   static CalculateAABB(
     projection,
     invViewTransform,
@@ -425,7 +420,6 @@ export class Tr2ShadowMap extends INotify
    *   allocation-free result per split.
    * @carbon
    */
-
   SetupShadowSplit(splitIndex, invViewTransform, lightDirection, zNear, leftDivNear, rightDivNear, topDivNear, bottomDivNear)
   {
     if (!Number.isInteger(splitIndex) || splitIndex < 0 || splitIndex >= this.splitCount)
@@ -517,7 +511,6 @@ export class Tr2ShadowMap extends INotify
    *   could not supply one - which Carbon notes happens on a lost device.
    * @carbon
    */
-
   PrepareShadowRendering(gpuResourcePool, renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::PrepareShadowRendering");
@@ -567,7 +560,6 @@ export class Tr2ShadowMap extends INotify
    * @param {number} splitIndex Which cascade split.
    * @carbon
    */
-
   BeginShadowRendering(renderContext, splitIndex)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::BeginShadowRendering");
@@ -592,7 +584,6 @@ export class Tr2ShadowMap extends INotify
    * @param {object} renderContext The context to restore.
    * @carbon
    */
-
   EndShadowRendering(renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::EndShadowRendering");
@@ -636,7 +627,6 @@ export class Tr2ShadowMap extends INotify
    * @returns {object|null} The shadow-factor target, or null without a pool.
    * @carbon
    */
-
   DrawToShadowMapResult(renderContext, gpuResourcePool, depthMap, cascadedShadowDepth, upscaling, renderer)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShadowMap::DrawToShadowMapResult");
@@ -691,7 +681,6 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @carbon
    */
-
   GetShadowSplitCount()
   {
     return this.splitCount;
@@ -703,7 +692,6 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @carbon
    */
-
   GetShadowMapSize()
   {
     return this.size;
@@ -748,7 +736,6 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @carbon
    */
-
   GetShadowEffect()
   {
     return this.cascadeEffect;
@@ -760,7 +747,6 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @carbon
    */
-
   GetDebugSplitValue()
   {
     return this.debugColorSplit;
@@ -772,7 +758,6 @@ export class Tr2ShadowMap extends INotify
    * @implemented
    * @carbon
    */
-
   GetDebugColors(switchCase)
   {
     switch (switchCase)

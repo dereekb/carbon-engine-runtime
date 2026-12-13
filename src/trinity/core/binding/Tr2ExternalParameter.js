@@ -71,7 +71,6 @@ export class Tr2ExternalParameter extends IInitialize
   _destinationType = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -164,7 +163,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {boolean} True, including when the destination is invalid.
    * @carbon
    */
-
   Initialize()
   {
     this._destination = null;
@@ -207,7 +205,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(_value = null)
   {
     this.Initialize();
@@ -221,7 +218,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {string} Exposed name.
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -235,7 +231,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   SetName(name)
   {
     this.name = name;
@@ -250,7 +245,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   SetDestinationObject(destinationObject)
   {
     this.destinationObject = destinationObject;
@@ -265,7 +259,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {void}
    * @carbon
    */
-
   SetDestinationAttribute(attributeName)
   {
     this.destinationAttribute = attributeName;
@@ -278,7 +271,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {boolean} Whether the destination resolved.
    * @carbon
    */
-
   IsValid()
   {
     return this.valid;
@@ -293,7 +285,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {*} Live destination value, or null.
    * @carbon
    */
-
   GetDestination()
   {
     return this.valid ? this._destination[this._destinationEntry.key] : null;
@@ -307,7 +298,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {VarEntry|null} The row.
    * @carbon
    */
-
   GetDestinationEntry()
   {
     return this._destinationEntry;
@@ -321,7 +311,6 @@ export class Tr2ExternalParameter extends IInitialize
    * @returns {TriValueBinding} Binding with its destination assigned.
    * @carbon
    */
-
   CreateBinding()
   {
     const binding = new TriValueBinding();

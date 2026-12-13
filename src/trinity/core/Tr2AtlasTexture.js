@@ -58,7 +58,6 @@ export class Tr2AtlasTexture extends BlueAsyncRes
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 

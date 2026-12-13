@@ -109,7 +109,6 @@ export class Tr2Transform extends ITr2Renderable
    * @param {number} time Blue 100ns ticks.
    * @carbon
    */
-
   Update__Time(time)
   {
     if (!this.update)
@@ -131,7 +130,6 @@ export class Tr2Transform extends ITr2Renderable
    * @param {number} time Blue 100ns ticks.
    * @carbon
    */
-
   Update(time)
   {
     return this.Update__Time(time);
@@ -149,7 +147,6 @@ export class Tr2Transform extends ITr2Renderable
    * @returns {mat4} The world transform.
    * @carbon
    */
-
   UpdateViewDependentData(_frustum, parentTransform = Tr2Transform._identity)
   {
     const scratch = Tr2Transform._scratch;
@@ -220,7 +217,6 @@ export class Tr2Transform extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   SetScaling(value)
   {
     vec3.copy(this.scaling, value);
@@ -232,7 +228,6 @@ export class Tr2Transform extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   SetRotation(value)
   {
     quat.copy(this.rotation, value);
@@ -244,7 +239,6 @@ export class Tr2Transform extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   SetTranslation(value)
   {
     vec3.copy(this.translation, value);
@@ -281,7 +275,6 @@ export class Tr2Transform extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return !!(
@@ -298,7 +291,6 @@ export class Tr2Transform extends ITr2Renderable
    *   method exposes no result.
    * @carbon
    */
-
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (this.display && this.mesh)
@@ -318,7 +310,6 @@ export class Tr2Transform extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
@@ -334,7 +325,6 @@ export class Tr2Transform extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetMesh()
   {
     return this.mesh;
@@ -505,62 +495,50 @@ export class Tr2Transform extends ITr2Renderable
   lastWorldTransform = mat4.create();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-
   @type.quat
   rotation = quat.create();
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-
   @type.vec3
   translation = vec3.create();
 
   /** m_distanceBasedScaleArg1 (float) [READWRITE, PERSIST] */
-
   @type.float32
   distanceBasedScaleArg1 = 0.2;
 
   /** m_distanceBasedScaleArg2 (float) [READWRITE, PERSIST] */
-
   @type.float32
   distanceBasedScaleArg2 = 0.63;
 
   /** m_mesh (Tr2MeshBasePtr) [READWRITE, PERSIST] */
-
   @type.object.ref("Tr2MeshBase")
   mesh = null;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-
   @type.list("TriCurveSet")
   curveSets = new BlueList();
 
   /** m_useDistanceBasedScale (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   useDistanceBasedScale = false;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   display = true;
 
   /** m_update (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   update = true;
 
   /** m_sortValueMultiplier (float) [READWRITE, PERSIST] */
-
   @type.float32
   sortValueMultiplier = 1;
 

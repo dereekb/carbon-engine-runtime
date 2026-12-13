@@ -41,7 +41,6 @@ export class Tr2VisibilityResults extends IRoot
    * @adapted
    * @carbon
    */
-
   AddVisibilityEvent(event)
   {
     this._events.push(event);
@@ -53,7 +52,6 @@ export class Tr2VisibilityResults extends IRoot
    * @adapted
    * @carbon
    */
-
   GetEvents()
   {
     return this._events.slice();

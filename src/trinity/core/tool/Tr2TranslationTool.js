@@ -196,7 +196,6 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    *   visible-object vector.
    * @carbon
    */
-
   GetPrimitivesToRender()
   {
     if (!this.captured)
@@ -213,7 +212,6 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    * @implemented
    * @carbon
    */
-
   ResetPrimitiveColors()
   {
     for (const primitive of this.primitives)

@@ -44,7 +44,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * not alter key selection or the torque integration.
    * @type {string}
    */
-
   @type.wstring
   name = "";
 
@@ -53,7 +52,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * drag it controls exponential decay of the integration rate through drag / I.
    * @type {number}
    */
-
   @type.float32
   I = 1;
 
@@ -62,7 +60,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * rate approaches torque / drag with exponential decay set by drag / I.
    * @type {number}
    */
-
   @type.float32
   drag = 1;
 
@@ -71,7 +68,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * and seeded from the first key by Sort. Returned before the first key or with no keys.
    * @type {Float32Array|Float64Array|number[]}
    */
-
   @type.quat
   value = quat.create();
 
@@ -80,7 +76,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * seconds methods take time already relative to it.
    * @type {number}
    */
-
   @type.float64
   start = 0;
 
@@ -89,7 +84,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * after edits to order the keys and propagate later keys' initial states.
    * @type {TriTorque[]}
    */
-
   @type.list("TriTorque")
   states = new BlueList();
 
@@ -243,7 +237,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @implemented
    * @carbon
    */
-
   Update(time, out)
   {
     this.GetValueAt(time, this.value);
@@ -259,7 +252,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @returns {void}
    * @carbon
    */
-
   UpdateValue(time)
   {
     this.Update(time, this.value);
@@ -274,7 +266,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetValueAt__Ticks(time, out)
   {
     return this.GetValueAt(CcpTime.timeAsDouble(time - this.start), out);
@@ -289,7 +280,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   Update__Ticks(time, out)
   {
     this.GetValueAt__Ticks(time, this.value);
@@ -306,7 +296,6 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @returns {Float32Array} out
    * @carbon
    */
-
   GetValueDotAt__Ticks(time, out)
   {
     return this.GetValueDotAt(CcpTime.timeAsDouble(time - this.start), out);

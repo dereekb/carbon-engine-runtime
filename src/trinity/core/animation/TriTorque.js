@@ -27,7 +27,6 @@ export class TriTorque extends IRoot
    * Sort orders the keys by this value before propagating their initial states.
    * @type {number}
    */
-
   @type.float32
   time = 0;
 
@@ -36,7 +35,6 @@ export class TriTorque extends IRoot
    * Sort propagates this buffer from the previous key for every key after the first.
    * @type {Float32Array|Float64Array|number[]}
    */
-
   @type.quat
   rot0 = quat.create();
 
@@ -45,7 +43,6 @@ export class TriTorque extends IRoot
    * the torque-and-drag integrator. Sort propagates it for keys after the first.
    * @type {Float32Array|Float64Array|number[]}
    */
-
   @type.vec3
   omega0 = vec3.create();
 
@@ -54,7 +51,6 @@ export class TriTorque extends IRoot
    * key's interval, integrated using the curve's inertia and drag coefficients.
    * @type {Float32Array|Float64Array|number[]}
    */
-
   @type.vec3
   torque = vec3.create();
 

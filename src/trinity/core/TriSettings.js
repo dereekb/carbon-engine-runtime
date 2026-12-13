@@ -45,7 +45,6 @@ export class TriSettings extends IRoot
    * @throws {TypeError} For a name that is not a string, or a value that is not a boolean, number or string.
    * @carbon
    */
-
   RegisterSetting(name, ownerOrValue, key)
   {
     const owner = key === undefined ? { value: ownerOrValue } : ownerOrValue;
@@ -87,7 +86,6 @@ export class TriSettings extends IRoot
    * @returns {{ valueType: string, owner: object, key: string }|null} The entry.
    * @carbon
    */
-
   FindSetting(name)
   {
     return this._settings.get(TriSettings._GetKey(name)) ?? null;
@@ -130,7 +128,6 @@ export class TriSettings extends IRoot
    * @implemented
    * @carbon
    */
-
   GetReprString()
   {
     let result = "{";
@@ -149,7 +146,6 @@ export class TriSettings extends IRoot
    *   JavaScript has one number type, so numbers format as JavaScript does.
    * @carbon
    */
-
   GetSettingReprString(setting)
   {
     return TriSettings._ReprValue(setting.owner[setting.key]);

@@ -218,7 +218,6 @@ export class Tr2SolidSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   Initialize()
   {
     return true;
@@ -250,7 +249,6 @@ export class Tr2SolidSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclHandle = Tr2EffectStateManager.Unknown;
@@ -263,7 +261,6 @@ export class Tr2SolidSet extends IInitialize
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._destroyed) return false;
@@ -319,7 +316,6 @@ export class Tr2SolidSet extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBatchesImpl(accumulator, perObjectData, effect, _reason)
   {
     // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood). Before the buffer checks: preparing builds them.

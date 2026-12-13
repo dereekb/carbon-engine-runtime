@@ -58,7 +58,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   }
 
   /** m_localTransform (Matrix) [READWRITE, PERSIST] */
-
   @type.mat4
   localTransform = mat4.create();
 
@@ -71,17 +70,14 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   _userData = null;
 
   /** m_viewOriented (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   viewOriented = false;
 
   /** m_scaleByDistanceToView (bool) [READWRITE, PERSIST] */
-
   @type.boolean
   scaleByDistanceToView = false;
 
   /** m_color (Color) [READWRITE, NOTIFY, PERSIST] */
-
   @type.color
   color = vec4.fromValues(0.5, 0.5, 0.5, 1);
 
@@ -90,17 +86,14 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   scale = 1;
 
   /** m_effect (Tr2EffectPtr) [READWRITE, NOTIFY, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
   /** m_pickEffect (Tr2EffectPtr) [READWRITE, NOTIFY, PERSIST] */
-
   @type.object.ref("Tr2Effect")
   pickEffect = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-
   @type.string
   name = "";
 
@@ -128,7 +121,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    *   holds and skips it while its resource is not good (Tr2Effect.IsGood).
    * @carbon
    */
-
   GetBatches(accumulator, batchType, perObjectData, _reason)
   {
     if (batchType === TriBatchType.TRIBATCHTYPE_OPAQUE && this.effect && this.effect.IsGood())
@@ -154,7 +146,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   HasTransparentBatches()
   {
     return true;
@@ -166,7 +157,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetSortValue()
   {
     const bound = this.GetBoundingSphere(Tr2PrimitiveSet.scratch.vec4_0);
@@ -180,7 +170,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   GetBoundingSphere(out) // alloc: value-returned sphere belongs to the caller.
   {
     vec3.transformMat4(out, this.boundingSphere, this.worldTransform);
@@ -194,7 +183,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetWorldTransform()
   {
     return this.worldTransform;
@@ -207,7 +195,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   GetID(_areaId)
   {
     return this;
@@ -219,7 +206,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @adapted
    * @carbon
    */
-
   GetPerObjectData(accumulator)
   {
     // These existing layouts have the identical native single-matrix shape.
@@ -242,7 +228,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   UpdateTransform()
   {
     const view = Tr2Renderer.GetViewTransform(), local = this.localTransform;
@@ -277,7 +262,6 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * @implemented
    * @carbon
    */
-
   GetPickingBatches(accumulator, pickTypes, perObjectData)
   {
     if (pickTypes & Tr2PickType.PICK_TYPE_PICKING) this.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_PICKING, perObjectData);

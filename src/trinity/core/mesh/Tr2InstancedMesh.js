@@ -141,7 +141,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (!this.deferGeometryLoad && this.instanceGeometryResPath)
@@ -157,7 +156,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   GetInstanceMeshResPath()
   {
     return this.instanceGeometryResPath;
@@ -169,7 +167,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   SetInstanceMeshResPath(path)
   {
     this.instanceGeometryResPath = String(path ?? "");
@@ -182,7 +179,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   GetInstanceMeshIndex()
   {
     return this.instanceMeshIndex;
@@ -195,7 +191,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   GetInstanceGeometryResource()
   {
     return this._loadedGeometryResource ?? this._instanceGeometryResource;
@@ -207,7 +202,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   SetInstanceGeometryRes(resource)
   {
     if (this._instanceGeometryResource === resource) return;
@@ -240,7 +234,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclaration = Tr2EffectStateManager.Unknown;
@@ -257,7 +250,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     this.CreateVertexDeclaration();
@@ -270,7 +262,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   RebuildCachedData(resource)
   {
     this.CreateVertexDeclaration();
@@ -284,7 +275,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "instanceGeometryResPath"))
@@ -392,7 +382,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   CreateVertexDeclaration()
   {
     this._vertexDeclaration = Tr2EffectStateManager.Unknown;
@@ -428,7 +417,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   GetVertexDeclaration()
   {
     return this._vertexDeclaration;
@@ -441,7 +429,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   SetBoundingBox(minBounds, maxBounds)
   {
     vec3.copy(this.minBounds, minBounds ?? Tr2InstancedMesh._zero);
@@ -455,7 +442,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   SetDynamicBounds(maxInstanceSize)
   {
     this.boundsMethod = Tr2InstancedMesh.BoundsMethod.DYNAMIC;
@@ -469,7 +455,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   SetDynamicScaledBounds(maxScale)
   {
     this.boundsMethod = Tr2InstancedMesh.BoundsMethod.DYNAMIC_SCALED;
@@ -485,7 +470,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   GetBounds()
   {
     if (this.boundsMethod === Tr2InstancedMesh.BoundsMethod.STATIC)
@@ -538,7 +522,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @implemented
    * @carbon
    */
-
   GetAreaBounds(_areaIndex, _boneTransforms)
   {
     return this.GetBounds();
@@ -550,7 +533,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   GetInstanceBounds()
   {
     // Carbon: geometryResource && geometryResource->GetBoundingBox( m_meshIndex, ... ) (Tr2InstancedMesh.cpp:350).
@@ -575,7 +557,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @adapted
    * @carbon
    */
-
   GetInstanceBoundsClosestToPoint(point)
   {
     let instanceSize = this.maxInstanceSize;
@@ -612,7 +593,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @param {Set<string>} options The caller-owned option set.
    * @carbon
    */
-
   GetDebugOptions(options)
   {
     options.add("Instance Mesh Bounds");
@@ -645,7 +625,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @param {number} [_morphTargetsCount]
    * @carbon
    */
-
   RenderDebugInfo(worldTransform, renderer, _boneTransforms = null, _meshBindingIndices = null, _boneCount = 0, _morphTargets = null, _morphTargetsCount = 0)
   {
     if (renderer.HasOption(this, "Instance Mesh Bounds"))

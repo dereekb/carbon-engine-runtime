@@ -93,7 +93,6 @@ export class Tr2ImpostorManager extends IInitialize
   effect = null;
 
   /** m_maxUpdates (uint32_t) [READWRITE, PERSIST] */
-
   @type.uint32
   maxUpdates = 16;
 
@@ -183,7 +182,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this.Reset();
@@ -197,7 +195,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember()
   {
     this.Initialize();
@@ -210,7 +207,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   ReleaseResources()
   {
   }
@@ -231,7 +227,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     const width = (this.itemWidth * this.maxUpdates) >>> 0;
@@ -274,7 +269,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetItemSize(width, height)
   {
     width >>>= 0;
@@ -291,7 +285,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   Reset()
   {
     this._objects.clear();
@@ -304,7 +297,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   Add(object, hash)
   {
     if (!this.atlas.IsValid()) return false;
@@ -334,7 +326,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   BeginUpdate()
   {
     this._renderQueue.length = 0;
@@ -353,7 +344,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @adapted
    * @carbon
    */
-
   EndUpdate()
   {
     for (const [object, impostor] of this._objects)
@@ -397,7 +387,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetRenderQueueLength()
   {
     return this._renderQueue.length;
@@ -409,7 +398,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   static compareImpostors(first, second)
   {
     return first[1].renderPriority > second[1].renderPriority;
@@ -422,7 +410,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @adapted
    * @carbon
    */
-
   BeginUpdateAtlas(renderContext)
   {
     if (!this.atlas.IsValid() || !this._renderQueue.length) return;
@@ -450,7 +437,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @adapted
    * @carbon
    */
-
   EndUpdateAtlas(renderContext)
   {
     if (!this.atlas.IsValid() || !this._renderQueue.length) return;
@@ -476,7 +462,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @adapted
    * @carbon
    */
-
   BeginImpostorUpdate(index, renderContext)
   {
     if (!this.atlas.IsValid() || index < 0 || index >= this._renderQueue.length || !Number.isInteger(index)) return null;
@@ -490,7 +475,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   EndImpostorUpdate()
   {
   }
@@ -501,7 +485,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetImpostorCount()
   {
     return this._objects.size;
@@ -513,7 +496,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetItemDepthStencil()
   {
     return this._ds;
@@ -525,7 +507,6 @@ export class Tr2ImpostorManager extends IInitialize
    * @notImplemented
    * @carbon
    */
-
   Render()
   {
     throw new Error("Tr2ImpostorManager.Render has no native implementation; use Tr2QuadRenderer batches.");

@@ -24,7 +24,6 @@ export class TriFloat extends IRoot
 {
 
   /** m_value (float) [READWRITE, PERSIST] */
-
   @type.float32
   value = 0;
 

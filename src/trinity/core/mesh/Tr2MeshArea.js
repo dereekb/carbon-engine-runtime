@@ -73,7 +73,6 @@ export class Tr2MeshArea extends IRoot
   // values exchange. Without them every area defaults to shadow-casting.
 
   /** m_castsShadows - per-batch-type shadow participation (SOF-stamped). */
-
   @type.boolean
   castsShadows = true;
 
@@ -83,7 +82,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon declares m_generateDepthArea (trinity/trinity/Tr2MeshArea.h:95) but does not expose it; exposed here for the values interface.
    * @carbon
    */
-
   @type.boolean
   generateDepthArea = false;
 
@@ -93,7 +91,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon declares m_alphaCutout (trinity/trinity/Tr2MeshArea.h:99) but does not expose it; exposed here for the values interface.
    * @carbon
    */
-
   @type.boolean
   alphaCutout = false;
 
@@ -103,7 +100,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon declares m_minLod (trinity/trinity/Tr2MeshArea.h:82) but does not expose it; exposed here for the values interface.
    * @carbon
    */
-
   @type.int32
   minLod = -1;
 
@@ -127,7 +123,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   GetIndex()
   {
     return this.index;
@@ -140,7 +135,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetIndex(value)
   {
     this.index = Number(value) | 0;
@@ -152,7 +146,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   GetCount()
   {
     return this.count;
@@ -165,7 +158,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetCount(value)
   {
     this.count = Number(value) | 0;
@@ -177,7 +169,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   GetDisplay()
   {
     return this.display;
@@ -189,7 +180,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetDisplay(value)
   {
     this.display = !!value;
@@ -201,7 +191,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   GetReversed()
   {
     return this.reversed;
@@ -213,7 +202,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   IsReversed()
   {
     return this.reversed;
@@ -225,7 +213,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetReversed(value)
   {
     this.reversed = !!value;
@@ -237,7 +224,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   GetUseSHLighting()
   {
     return this.useSHLighting;
@@ -260,7 +246,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   GetMaterialInterface()
   {
     return this.effect;
@@ -272,7 +257,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetMaterial(value)
   {
     this.effect = value ?? null;
@@ -285,7 +269,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.name;
@@ -297,7 +280,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetName(value)
   {
     this.name = String(value ?? "");
@@ -310,7 +292,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   IsCastingShadows()
   {
     return this.castsShadows;
@@ -322,7 +303,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetCastsShadows(value)
   {
     this.castsShadows = !!value;
@@ -334,7 +314,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   IsAlphaCutout()
   {
     return this.alphaCutout;
@@ -346,7 +325,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   SetAlphaCutout(value)
   {
     this.alphaCutout = !!value;
@@ -358,7 +336,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   GetGenerateDepthArea()
   {
     return this.generateDepthArea;
@@ -370,7 +347,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted
    * @carbon
    */
-
   SetGenerateDepthArea(value)
   {
     this.generateDepthArea = !!value;
@@ -383,7 +359,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   GetMinLod()
   {
     return this.minLod;
@@ -395,7 +370,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   SetMinLod(lod)
   {
     this.minLod = Number(lod) | 0;
@@ -407,7 +381,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   GetJointCount()
   {
     return this._jointCount;
@@ -420,7 +393,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   SetJointCount(value)
   {
     this._jointCount = Number(value) >>> 0;
@@ -433,7 +405,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   GetJointMappingAnimRig()
   {
     return this._jointMappingAnimRig;
@@ -446,7 +417,6 @@ export class Tr2MeshArea extends IRoot
    * @implemented
    * @carbon
    */
-
   SetJointMappingAnimRig(value)
   {
     this._jointMappingAnimRig = value ?? null;
@@ -485,7 +455,6 @@ export class Tr2MeshArea extends IRoot
    *   observable difference, and it is recorded rather than worked around.
    * @carbon
    */
-
   AddOwnerMesh(mesh)
   {
     if (mesh) this._ownerMeshes.push(mesh);
@@ -499,7 +468,6 @@ export class Tr2MeshArea extends IRoot
    *   way.
    * @carbon
    */
-
   RemoveOwnerMesh(mesh)
   {
     const index = this._ownerMeshes.indexOf(mesh);

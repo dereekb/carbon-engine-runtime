@@ -350,7 +350,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @returns {boolean}
    * @carbon
    */
-
   HasOption(owner, option)
   {
     const found = this._options.get(owner);
@@ -370,7 +369,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @returns {boolean}
    * @carbon
    */
-
   IsSelected__Root(owner)
   {
     return this._IsSelected(owner, 0);
@@ -384,7 +382,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @returns {boolean}
    * @carbon
    */
-
   IsSelected__Reference(owner)
   {
     return this._IsSelected(owner.object, owner.area);
@@ -414,7 +411,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawLine(owner, from, to, color)
   {
     const offsets = this._objectLineOffsets;
@@ -484,7 +480,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawBox__MinMax(owner, min, max, effect, color)
   {
     this.DrawBox__Transform(owner, IDENTITY, min, max, effect, color);
@@ -504,7 +499,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawBox__Transform(owner, transform, min, max, effect, color)
   {
     const corner = (x, y, z) => vec3.transformMat4(vec3.create(), vec3.set(BOX_CORNER, x, y, z), transform);
@@ -581,7 +575,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawSphere__Sphere(owner, sphere, segments, effect, color)
   {
     this.DrawSphere__TransformCenterRadius(owner, IDENTITY, vec3.fromValues(sphere[0], sphere[1], sphere[2]), sphere[3], segments, effect, color);
@@ -599,7 +592,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawSphere__CenterRadius(owner, center, radius, segments, effect, color)
   {
     this.DrawSphere__TransformCenterRadius(owner, IDENTITY, center, radius, segments, effect, color);
@@ -616,7 +608,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawSphere__Transform(owner, transform, segments, effect, color)
   {
     this.DrawSphere__TransformCenterRadius(owner, transform, ZERO, 1, segments, effect, color);
@@ -634,7 +625,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawSphere__TransformRadius(owner, transform, radius, segments, effect, color)
   {
     this.DrawSphere__TransformCenterRadius(owner, transform, ZERO, radius, segments, effect, color);
@@ -656,7 +646,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawSphere__TransformCenterRadius(owner, transform, center, radius, segments, effect, color)
   {
     if (segments < 4)
@@ -720,7 +709,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCylinder__TransformHeight(owner, transform, radius, height, segments, effect, color)
   {
     const vertices = [ [ -height / 2, 0 ], [ -height / 2, radius ], [ height / 2, radius ], [ height / 2, 0 ] ];
@@ -741,7 +729,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCylinder__Caps(owner, cap0, cap1, radius, segments, effect, color)
   {
     this.DrawCylinder__TransformCaps(owner, IDENTITY, cap0, cap1, radius, segments, effect, color);
@@ -761,7 +748,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCylinder__TransformCaps(owner, transform, cap0, cap1, radius, segments, effect, color)
   {
     // Carbon (row-vector): LineTransform( cap0, cap1 ) * transform.
@@ -782,7 +768,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCone__TransformRadius(owner, transform, radius, height, segments, effect, color)
   {
     const vertices = [ [ -height / 2, 0 ], [ -height / 2, radius ], [ height / 2, 0 ] ];
@@ -804,7 +789,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCone__BaseFocal(owner, base, focal, radius, segments, effect, color)
   {
     const transform = LineTransform(mat4.create(), base, focal);
@@ -827,7 +811,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCone__TransformAngle(owner, transform, height, angle, segments, coneSegments, effect, color)
   {
     coneSegments = Math.max(coneSegments, 3);
@@ -868,7 +851,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCapsule__TransformHeight(owner, transform, radius, height, segments, effect, color)
   {
     if (segments < 3)
@@ -916,7 +898,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawCapsule__Caps(owner, cap0, cap1, radius, segments, effect, color)
   {
     const transform = LineTransform(mat4.create(), cap0, cap1);
@@ -939,7 +920,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawArrow(owner, start, end, radius, pointerLength, segments, effect, color)
   {
     const transform = LineTransform(mat4.create(), start, end);
@@ -997,7 +977,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawDoubleArrow(owner, start, end, radius, pointerLength, segments, effect, color)
   {
     const transform = LineTransform(mat4.create(), start, end);
@@ -1067,7 +1046,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawSphereArrow(owner, center, direction, radius, segments, effect, color)
   {
     if (segments < 3)
@@ -1132,7 +1110,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {number} effect An Effect value.
    * @carbon
    */
-
   DrawAxis(owner, transform, effect)
   {
     const origin = vec3.fromValues(transform[12], transform[13], transform[14]);
@@ -1160,7 +1137,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawExtrusionShape(owner, transform, vertices, normals, vertexCount, segments, effect, color)
   {
     if (segments < 3)
@@ -1228,7 +1204,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2DebugColor} color
    * @carbon
    */
-
   DrawAudioSpeaker(owner, transform, size, segments, effect, color)
   {
     if (segments < 3)
@@ -1290,7 +1265,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @implemented
    * @carbon
    */
-
   BeginRender()
   {
     this._lines.length = 0;
@@ -1308,7 +1282,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {Tr2RenderContext} renderContext
    * @carbon
    */
-
   EndRender(renderContext)
   {
     GetDebugTextRenderer().Render(renderContext);
@@ -1383,7 +1356,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @param {...*} args Format arguments.
    * @carbon
    */
-
   DrawText(font, pos, color, msg, ...args)
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -1412,7 +1384,6 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * @notImplemented
    * @carbon
    */
-
   Pick(_readback, _renderContext)
   {
     throw new Error("Tr2DebugRenderer.Pick is not implemented: Carbon encodes object pointers, which JavaScript does not have.");

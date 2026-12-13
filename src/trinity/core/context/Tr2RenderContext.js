@@ -1299,7 +1299,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * @returns {void}
    * @carbon
    */
-
   static DestroyMainThreadRenderContext()
   {
     if (s_mainThreadRenderContext) s_mainThreadRenderContext.Destruct();

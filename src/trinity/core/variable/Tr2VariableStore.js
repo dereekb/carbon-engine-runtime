@@ -99,7 +99,6 @@ export class Tr2VariableStore extends IRoot
    * @returns {Tr2VariableStore|null} Current parent.
    * @carbon
    */
-
   GetParentVariableStore()
   {
     return this.parentVariableStore;
@@ -115,7 +114,6 @@ export class Tr2VariableStore extends IRoot
    * @returns {void}
    * @carbon
    */
-
   SetParentVariableStore(variableStore)
   {
     if (this === Tr2VariableStore.globalStore())
@@ -145,7 +143,6 @@ export class Tr2VariableStore extends IRoot
    * @returns {TriVariable|null} Registered variable, or null on a type conflict.
    * @carbon
    */
-
   RegisterVariableInternal(name, contentType, value)
   {
     const variable = this.RegisterVariableType(name, contentType);
@@ -172,7 +169,6 @@ export class Tr2VariableStore extends IRoot
    * @returns {TriVariable|null} Registered variable, or null on a type conflict.
    * @carbon
    */
-
   RegisterVariable__TextureAL(name, texture)
   {
     const variable = Tr2VariableStore.globalStore().GetVariable(name);
@@ -349,7 +345,6 @@ export class Tr2VariableStore extends IRoot
    * @returns {TriVariable|null} Reused or created variable, or type conflict.
    * @carbon
    */
-
   RegisterVariableType(name, contentType)
   {
     const existing = this.FindLocalVariable(name);

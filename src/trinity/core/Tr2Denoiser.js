@@ -183,7 +183,6 @@ export class Tr2Denoiser extends INotify
    * @returns {object|null} The result handle, or null.
    * @carbon
    */
-
   Apply(source, depth, normals, projection, upscaling, gpuResourcePool, renderContext, renderer)
   {
     return this.Apply__Index(source, depth, normals, projection, 0, upscaling, gpuResourcePool, renderContext, renderer);
@@ -320,7 +319,6 @@ export class Tr2Denoiser extends INotify
    * @returns {void}
    * @carbon
    */
-
   SetRadius(value)
   {
     this.radius = value >>> 0;
@@ -335,7 +333,6 @@ export class Tr2Denoiser extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember()
   {
     this._parametersDirty = true;

@@ -155,7 +155,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetTexture()
   {
     return this.texture;
@@ -167,7 +166,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   OnTextureChange()
   {
     return this.onTextureChange;
@@ -192,7 +190,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetWidth()
   {
     return this.texture ? this.texture.GetDesc().GetWidth() : 0;
@@ -204,7 +201,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetHeight()
   {
     return this.texture ? this.texture.GetDesc().GetHeight() : 0;
@@ -216,7 +212,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetDepth()
   {
     return this.texture ? this.texture.GetDesc().GetDepth() : 0;
@@ -228,7 +223,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetType()
   {
     return this.texture ? this.texture.GetDesc().GetType() : 0;
@@ -240,7 +234,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetMipCount()
   {
     return this.texture ? this.texture.GetDesc().GetMipCount() : 0;
@@ -252,7 +245,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetArraySize()
   {
     return this.texture ? this.texture.GetDesc().GetArraySize() : 0;
@@ -264,7 +256,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetFormat()
   {
     return this.texture ? this.texture.GetDesc().GetFormat() : 0;
@@ -276,7 +267,6 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * @implemented
    * @carbon
    */
-
   GetName()
   {
     return this.texture ? this.texture.GetName() ?? "" : "";

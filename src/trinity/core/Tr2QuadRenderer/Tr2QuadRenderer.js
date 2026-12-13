@@ -160,7 +160,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   RegisterEffect(key, batchType, instanceSize, quadCount, definition, effect)
   {
     if (this._effects.has(key))
@@ -185,7 +184,6 @@ export class Tr2QuadRenderer extends IRoot
    * @adapted CE-241: Carbon declares UnregisterEffect (Tr2QuadRenderer.h:33) and never defines or calls it; ours is defined, and Tr2ImpostorManager calls it.
    * @carbon
    */
-
   UnregisterEffect(key)
   {
     this._effects.delete(key);
@@ -200,7 +198,6 @@ export class Tr2QuadRenderer extends IRoot
    *   tails) is packed by its producer first.
    * @carbon
    */
-
   AddQuads(effectKey, sprites, count = 1)
   {
     const record = this._effects.get(effectKey);
@@ -228,7 +225,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   MergeBuffers()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2QuadRenderer::MergeBuffers");
@@ -272,7 +268,6 @@ export class Tr2QuadRenderer extends IRoot
    *   nothing else reports it.
    * @carbon
    */
-
   UpdateInstanceBuffer(renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2QuadRenderer::UpdateInstanceBuffer");
@@ -311,7 +306,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   RecreateQuadBuffers(quadCount)
   {
     if (!quadCount) return;
@@ -347,7 +341,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   BeginRendering(renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2QuadRenderer::BeginRendering");
@@ -364,7 +357,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   DoneRendering(renderContext)
   {
     this._vertexBuffer.DoneUsingData(renderContext);
@@ -377,7 +369,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   ReleaseResources(storage)
   {
     if (storage & TriStorageFlags.TRISTORAGE_MANAGEDMEMORY)
@@ -406,7 +397,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   _OnPrepareResources()
   {
     for (const record of this._effects.values())
@@ -427,7 +417,6 @@ export class Tr2QuadRenderer extends IRoot
    *   accumulator allocates it here.
    * @carbon
    */
-
   GetBatches(batchType, accumulator)
   {
     if (this.vertexBufferOffset === -1 || !this._quadIB?.IsValid())
@@ -457,7 +446,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetInstanceBufferSize()
   {
     return this._vertexBuffer.GetBufferSize();
@@ -481,7 +469,6 @@ export class Tr2QuadRenderer extends IRoot
    * @implemented
    * @carbon
    */
-
   GetInstanceDataSize()
   {
     return this.lastInstanceDataSize;

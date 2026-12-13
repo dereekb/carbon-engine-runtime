@@ -110,7 +110,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @adapted
    * @carbon
    */
-
   ReleaseResources()
   {
     this._vertexDeclaration = Tr2EffectStateManager.Unknown;
@@ -128,7 +127,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @adapted
    * @carbon
    */
-
   _OnPrepareResources()
   {
     if (this._stride && this.count &&
@@ -154,7 +152,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   IsInstanceDataReady()
   {
     return this._vertexDeclaration !== Tr2EffectStateManager.Unknown && this._vertexBuffer.IsValid();
@@ -166,7 +163,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   GetInstanceData(_bufferIndex = 0, _screenSize = 0)
   {
     return { buffer: this._vertexBuffer, offset: 0, stride: this._stride, count: this.count };
@@ -178,7 +174,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   GetInstanceBufferVertexDeclaration(_bufferIndex = 0)
   {
     return this._vertexDeclaration;
@@ -191,7 +186,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @adapted
    * @carbon
    */
-
   GetData(count)
   {
     this.count = count;
@@ -214,7 +208,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   UpdateData()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DirectInstanceData::UpdateData");
@@ -235,7 +228,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @adapted
    * @carbon
    */
-
   DestroyData()
   {
     this._vertexBuffer.Destroy();
@@ -267,7 +259,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   GetCount()
   {
     return this.count;
@@ -280,7 +271,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   GetStride()
   {
     return this._stride;
@@ -294,7 +284,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @adapted
    * @carbon
    */
-
   SetLayout(layout)
   {
     const items = layout.items ?? layout;
@@ -328,7 +317,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   GetLayout()
   {
     return this._layout;
@@ -341,7 +329,6 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * @implemented
    * @carbon
    */
-
   GetInstanceBufferBoundingBox(_bufferIndex = 0)
   {
     return {
