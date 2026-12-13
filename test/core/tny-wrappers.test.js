@@ -322,7 +322,7 @@ test("speed is supported only with a Destiny ball, and drives the ball through i
     assert.deepEqual(commands[0].slice(1), [ 7n, 0, 0, 1 ], "along the ship's heading");
     assert.equal(commands[1][2], 0.5);
     ship.SetBall(null);
-    assert.equal(ship.GetValues().speed, null);
+    assert.equal(ship.GetValues().speed, 0, "detaching the ball sets speed back to zero");
     assert.equal(ship.wrapped.translationCurve, null);
 });
 

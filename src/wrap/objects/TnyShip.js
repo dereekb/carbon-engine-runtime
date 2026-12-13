@@ -37,8 +37,8 @@ export class TnyShip extends TnyMobile
     /**
      * Metres per second along the ship's heading, driving its Destiny ball
      * (SetBall), so its world velocity, EveShip2.speed and ShipSpeed() follow.
-     * Starts at zero; detaching an attached ball clears it to null.
-     * @type {number|null}
+     * Starts at zero; detaching an attached ball sets it back to zero.
+     * @type {number}
      */
     @type.float32
     @meta.ui({
@@ -270,7 +270,7 @@ export class TnyShip extends TnyMobile
         else
         {
             this._supported.delete("speed");
-            this.speed = null;
+            this.speed = 0;
         }
         if (this._onTypeInfoModified) this._onTypeInfoModified();
     }

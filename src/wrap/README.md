@@ -67,8 +67,8 @@ camera follows a focused object. Wheel and keys need the canvas focusable
 Carbon's shape, made for this instance (class `TnyShip_<id>`, its Tny layers and
 capabilities as interfaces, supported members with flags, ranges and
 choices). `GetValues()` returns every saved member. Identity uses -1 IDs and
-empty strings; object references can be null. Existing unsupported writes and
-ball detach can still set scalar nulls. `SetValues(values)` pushes changes to
+empty strings; object references can be null. Existing unsupported writes can
+still set scalar nulls; ball detach sets speed back to 0. `SetValues(values)` pushes changes to
 the native owners and calls `_onModified(name)`. `externalParameters` lists
 the object's path external parameters, one item per name with its
 `resFilePath`; an item's change sets every native parameter of that name,
