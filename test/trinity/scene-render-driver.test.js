@@ -1,4 +1,4 @@
-import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
+import { Tr2RenderNodeEffect, Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
 // Texture parameters ask blue.resMan for their texture as Carbon asks BeResMan,
@@ -30,6 +30,7 @@ import { RenderingMode, TriBatchType, TriStorageFlags } from "../../npm/dist/glo
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { StubContext, StubTarget } from "../support/stubContext.js";
 import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
+import { withMethods } from "../support/withMethods.js";
 
 // The root timer a render-job step hands the driver (Tr2StepExecuteRenderNode.cpp:49); it captures nothing.
 const rootTimer = new Tr2ProfileTimer();
@@ -954,7 +955,7 @@ for (const skipped of [false, "disabled", "hidden"])
       return draw(...args);
     });
     const normal = () => driver._normalMapReference.GetTexture();
-    const node = name => ({
+    const node = name => withMethods(t, new Tr2RenderNodeEffect(), {
       Validate(...args) { validations.push({ name, args }); return true; },
       Execute(...args)
       {
@@ -1021,10 +1022,10 @@ test("render job without background clears target and depth; overlay keeps its e
   const clear = al.Clear.bind(al);
   t.mock.method(al, "Clear", options => { clears.push(options); return clear(options); });
   let executed = false;
-  driver.sceneOverlay = {
+  driver.sceneOverlay = withMethods(t, new Tr2RenderNodeEffect(), {
     Validate() { return true; },
     Execute(destinations) { executed = true; assert.equal(destinations.length, 2); assert.equal(destinations[1], null); }
-  };
+  });
   assert.equal(job.Run(1, 2, context), TriRenderJob.Status.RJ_DONE);
   assert.ok(executed);
   assert.equal(clears[0].clearColor, true);
@@ -1042,10 +1043,10 @@ for (const failing of ["background", "sceneOverlay"])
     const seen = [];
     for (const name of ["background", "sceneOverlay"])
     {
-      driver[name] = {
+      driver[name] = withMethods(t, new Tr2RenderNodeEffect(), {
         Validate() { seen.push(name); return name !== failing; },
         Execute() { assert.fail("failed validation must prevent all child execution"); }
-      };
+      });
     }
     t.mock.method(driver, "Execute", () => assert.fail("render step must not enter driver Execute"));
     assert.equal(job.Run(3, 5, context), TriRenderJob.Status.RJ_FAILED);
@@ -1060,10 +1061,10 @@ test("render job bypasses child validation when rendering is disabled but still 
   const driver = driverOver(calls, { enableRendering: false });
   const context = StubContext();
   const { job } = nodeJob(t, driver, context);
-  driver.background = driver.sceneOverlay = {
+  driver.background = driver.sceneOverlay = withMethods(t, new Tr2RenderNodeEffect(), {
     Validate() { assert.fail("cpp:306-309: disabled rendering bypasses children"); },
     Execute() { assert.fail("disabled rendering does not draw children"); }
-  };
+  });
   assert.equal(job.Run(13, 19, context), TriRenderJob.Status.RJ_DONE);
   assert.deepEqual(calls.map(x => x[0]), ["StampFrameContext", "Update"]);
 });

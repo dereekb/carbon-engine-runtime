@@ -10,7 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 // A focused subpath's consumer loads /trinity first: it hands TriDevice its classes.
-import "../../npm/dist/trinity/index.js";
+import { Tr2Effect } from "../../npm/dist/trinity/index.js";
 import { Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import {
   BlurContext,
@@ -28,12 +28,13 @@ import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { float32ToBits } from "../../npm/dist/global/utils/bytes.js";
 import { Tr2GeometryBufferParameter } from "../../npm/dist/trinity/shader/index.js";
+import { withMethods } from "../support/withMethods.js";
 
-test("public postprocess teardown deduplicates owned effects across direct and blur references", () =>
+test("public postprocess teardown deduplicates owned effects across direct and blur references", t =>
 {
   const renderer = new Tr2PostProcessRenderer();
   let releases = 0;
-  const effect = { Destruct() { releases++; } };
+  const effect = withMethods(t, new Tr2Effect(), { Destruct() { releases++; } });
   renderer.tonemappingEffect = effect;
   renderer.bloomHighPassFilter = effect;
   renderer._blurEffects.set(1, [effect, effect]);

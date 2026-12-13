@@ -18,7 +18,7 @@ import { classRows } from "../support/classRows.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
-import {
+import { Tr2Mesh,
   EveComponentRegistry,
   EveEffectRoot2,
   EveEntity,
@@ -41,6 +41,7 @@ import { IEveInheritPropertiesOwner } from "../../npm/dist/trinity/eve/IEveInher
 import { EveChildMesh } from "../../npm/dist/trinity/eve/child/EveChildMesh.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
+import { withMethods } from "../support/withMethods.js";
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 // Records nominal secondary-base identities; implementations come from Base or the fixture itself. A C++ subclass
@@ -501,10 +502,10 @@ test("EveSpaceObject2 propagates Carbon inherit properties to existing and futur
   assert.deepEqual(nullCalls, [zeroStorage]);
 });
 
-test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", () =>
+test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", t =>
 {
   const object = new EveSpaceObject2();
-  const mesh = { GetGeometryResource: () => null };
+  const mesh = withMethods(t, new Tr2Mesh(), { GetGeometryResource: () => null });
   const calls = [];
   const controller = Object.assign(new Tr2Controller(), {
     linked: false,
