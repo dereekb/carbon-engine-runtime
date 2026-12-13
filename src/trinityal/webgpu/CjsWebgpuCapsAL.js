@@ -103,6 +103,7 @@ export class CjsWebgpuCapsAL
     return CjsWebgpuPlatformCaps.BONE_BLOCK_CAPACITY;
   }
 
+  /** The WebGPU device holder the capabilities are read from, or null before one is given. */
   _webgpu = null;
 
   /**

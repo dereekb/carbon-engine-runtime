@@ -53,13 +53,16 @@ export class CjsWebgpuConstantArena
   /** The current page index and the offset the next allocation takes. */
   _page = 0;
 
+  /** The next free byte in the current constant page. */
   _offset = 0;
 
   /** m_totalUploadedSize, for a stats line. */
   _totalUploadedSize = 0;
 
+  /** The WebGPU device holder the pages are written through. */
   _webgpu = null;
 
+  /** The offset alignment of each block: the device's minimum uniform-buffer offset alignment, or the default. */
   _alignment = CONST_ALIGNMENT;
 
   /**

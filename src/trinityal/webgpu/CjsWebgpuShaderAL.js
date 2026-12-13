@@ -205,6 +205,7 @@ export class CjsWebgpuShaderAL
   /** Whether a pixel stage declares the coverage-discard override; set by Create. */
   _coverageDiscard = false;
 
+  /** The WebGPU device holder the shader was created on, null once destroyed. */
   _webgpu = null;
 
   /**

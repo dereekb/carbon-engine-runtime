@@ -36,10 +36,13 @@ fn fs(in: Varyings) -> @location(0) vec4<f32>
 /** Renders a texture's mip chain on a command encoder, one level from the one above. */
 export class CjsWebgpuMipGenerator
 {
+  /** The WebGPU device the mips are rendered with. */
   _device = null;
 
+  /** The blit shader module, made on first use. */
   _module = null;
 
+  /** The linear sampler the blit reads the larger mip with, made on first use. */
   _sampler = null;
 
   /** Pipelines by render format. */

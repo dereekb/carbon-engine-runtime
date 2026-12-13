@@ -260,6 +260,7 @@ export class CjsWebgpuRenderContextAL
   /** m_metalIndexBuffer */
   _indexBuffer = null;
 
+  /** The bound index buffer's stride in bytes, which picks the index format. */
   _indexStride = 0;
 
   /** Vertex streams by slot, as SetStreamSource fills them. */
@@ -280,8 +281,10 @@ export class CjsWebgpuRenderContextAL
   // is already held by the fields above and around; assembling and caching it
   // is the next piece of the immediate-draw route.
 
+  /** The render-state setup set last; setting the same setup and overrides again changes nothing. */
   _renderStateSetup = null;
 
+  /** The render-state overrides set with the setup. */
   _renderStateOverrides = null;
 
   /** m_dirtyPso */
@@ -320,10 +323,13 @@ export class CjsWebgpuRenderContextAL
   /** m_stackRT[MAX_RENDER_TARGET] - one stack per slot, as Carbon has. */
   _renderTargetStacks = Array.from({ length: MAX_RENDER_TARGET }, () => []);
 
+  /** The bound depth-stencil target, a copy the context owns; null for none. */
   _depthStencil = null;
 
+  /** The depth-stencil targets saved by PushDepthStencil, a copy or null each, popped in reverse. */
   _depthStencilStack = [];
 
+  /** A copy of the viewport set last, or null for the whole target. */
   _viewport = null;
 
   /** Everything the work queue reported, for a caller that encodes it. */
@@ -342,8 +348,10 @@ export class CjsWebgpuRenderContextAL
   // was opened to undo. Trinity's own walk (`Tr2RenderContext.RenderBatchesInOrder`)
   // now calls the same verbs Carbon's does.
 
+  /** The WebGPU device holder the context draws with, or null before it is created. */
   _webgpu = null;
 
+  /** The canvas render target the context presents to, from which each frame is acquired. */
   _renderTarget = null;
 
   /**
@@ -768,6 +776,7 @@ export class CjsWebgpuRenderContextAL
     return this._drawnBatchCount;
   }
 
+  /** Ours: the draws issued, counted for statistics. */
   _drawnBatchCount = 0;
 
   /**

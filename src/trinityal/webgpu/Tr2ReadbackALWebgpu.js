@@ -11,10 +11,15 @@ import { ALResult } from "../ALResult.js";
  */
 export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
 {
+  /** Ours: the mapped GPU buffer the texture was copied into. */
   _buffer = null;
+  /** Ours: a view of the mapped buffer, null until it maps. */
   _data = null;
+  /** Ours: the bytes per row of _data. */
   _rowPitch = 0;
+  /** Ours: settles when the buffer has mapped, for a Map that waits. */
   _completion = null;
+  /** Ours: the render context that releases the buffer after use. */
   _context = null;
 
   /**

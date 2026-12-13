@@ -82,6 +82,7 @@ export class CjsWebgpuShaderProgramAL
   /** m_shaders, in the order given. */
   _shaders = [];
 
+  /** The program's register map, built from its shaders; empty until created and after destruction. */
   _registerMap = new Tr2RegisterMapAL();
 
   /**

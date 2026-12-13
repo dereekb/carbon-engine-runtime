@@ -32,8 +32,10 @@ const finishShader = `
 /** Bounded asynchronous encoded-channel averaging of one persistent video texture. */
 export class CjsWebgpuVideoColorSampler
 {
+  /** Whether a readback is in flight; Request returns null until it settles and never queues one. */
   _pending = false;
 
+  /** Whether the sampler is destroyed; it then reads nothing. */
   _destroyed = false;
 
   /** The `GPUDevice` the reductions run on; set by the constructor. */

@@ -80,16 +80,22 @@ function positiveSize(value, name)
 /** Owns a WebGPU presentation surface and its per-frame attachments. */
 export class CjsWebgpuRenderTarget
 {
+  /** The WebGPU device holder the target presents with. */
   _webgpu = null;
 
+  /** The canvas the context comes from, when no context was given. */
   _canvas = null;
 
+  /** The canvas's WebGPU context, given or taken from the canvas on configure. */
   _context = null;
 
+  /** The canvas texture format. */
   _format = null;
 
+  /** The canvas alpha mode: opaque or premultiplied. */
   _alphaMode = "opaque";
 
+  /** Texture usage flags added to RENDER_ATTACHMENT when the canvas is configured. */
   _extraUsage = 0;
 
   /** The `GPUTextureUsage` constants; set by the constructor. */
@@ -98,22 +104,31 @@ export class CjsWebgpuRenderTarget
   /** The `navigator.gpu`-like object, for the preferred canvas format; set by the constructor. */
   _gpu = null;
 
+  /** The multisample count; above 1, a multisampled texture resolves into the canvas. */
   _sampleCount = 1;
 
+  /** The depth texture format, or null for no depth. */
   _depthFormat = null;
 
+  /** The canvas width in pixels at the last configure. */
   _width = 0;
 
+  /** The canvas height in pixels at the last configure. */
   _height = 0;
 
+  /** The device generation the target was configured for; a newer one configures it again. */
   _generation = 0;
 
+  /** The depth texture and its view, or null. */
   _depth = null;
 
+  /** The multisampled colour texture and its view, or null. */
   _multisample = null;
 
+  /** The canvas frame acquired for this presentation, or null. */
   _frame = null;
 
+  /** Whether the target is destroyed. */
   _destroyed = false;
 
   /**

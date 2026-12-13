@@ -161,10 +161,13 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /** m_desc, a `Tr2BitmapDimensions`. */
   _desc = null;
 
+  /** The texture's multisample description. */
   _msaa = new Tr2MsaaDesc();
 
+  /** The texture's Tr2GpuUsage flags. */
   _gpuUsage = Tr2GpuUsage.NONE;
 
+  /** The texture's Tr2CpuUsage flags; READ allows a readback. */
   _cpuUsage = Tr2CpuUsage.NONE;
 
   /** The `GPUTexture`, or null before Create. */
@@ -192,11 +195,13 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /** Views by `dimension:colorSpace`, made on first request. */
   _views = new Map();
 
+  /** The WebGPU device holder the texture was created on. */
   _webgpu = null;
 
   /** Context owning command submission for this platform storage. */
   _al = null;
 
+  /** The texture's name, used as the WebGPU label. */
   _name = "";
 
   /**
