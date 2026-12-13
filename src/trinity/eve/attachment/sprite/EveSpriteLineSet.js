@@ -103,8 +103,6 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   @type.object.embed.array("EveSpriteLight")
   lights = [];
 
-  _rebuildRevision = 0;
-
   /**
    * m_buffer - one EveSpriteSet PoolVertex per sprite, packed bytes.
    *
@@ -141,7 +139,6 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    */
   Rebuild()
   {
-    this._rebuildRevision++;
     this.ReallocateResources();
     CreateItemSetBoundingBoxes(this._staticBounds, this._boneBounds, this.skinned, this.spriteLines);
   }

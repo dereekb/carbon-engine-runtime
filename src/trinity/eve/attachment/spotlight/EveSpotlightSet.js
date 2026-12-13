@@ -141,8 +141,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   @type.object.embed.array("EveSpotlightLight")
   lights = [];
 
-  _rebuildRevision = 0;
-
   /** m_aabb - the union of every unskinned spotlight (cpp:311). */
   _staticBounds = box3.create();
 
@@ -199,8 +197,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    */
   Rebuild()
   {
-    this._rebuildRevision++;
-
     const n = this.spotlightItems.length;
     this._coneBuffer = new Uint8Array(n * CONE_POOL_VERTEX_SIZE);
     this._glowBuffer = new Uint8Array(n * GLOW_POOL_VERTEX_SIZE);

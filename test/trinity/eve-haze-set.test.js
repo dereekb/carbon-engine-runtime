@@ -56,7 +56,6 @@ test("EveHazeSet exposes authored haze and light state as persisted graph fields
   }
   assert.equal(VarEntry.typeNameOf(fieldRow(EveHazeSet, "lights").item), "root");
   assert.deepEqual(fieldRow(EveHazeSet, "lights").item.edgeType, [ "EveHazeSetLight" ]);
-  assert.equal(fieldRow(EveHazeSet, "rebuildRevision"), null);
   assert.equal(VarEntry.typeNameOf(fieldRow(EveHazeSetLight, "lightProfilePath")), "wpath");
   assert.equal(set.Initialize(), true);
 });

@@ -114,8 +114,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   @type.object.embed.array("EveSpriteLight")
   lights = [];
 
-  _rebuildRevision = 0;
-
   /** m_aabb (h:140) - the union of every unskinned sprite's bounds. */
   _staticBounds = box3.create();
 
@@ -331,9 +329,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    */
   Rebuild()
   {
-    this._rebuildRevision++;
-
-
     // Carbon Rebuild (cpp:300-343): refresh the effect key, pack every
     // authored sprite into the persistent PoolVertex buffer, mirror the
     // positions and bone indices, then the bounds. Carbon's colour packing

@@ -134,8 +134,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   @type.object.ref("TriTextureParameter")
   primaryTextureParameter = null;
 
-  _rebuildRevision = 0;
-
   /** m_aabb (h) - the union of every banner that rides the parent transform. */
   _staticBounds = box3.create();
 
@@ -239,8 +237,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    */
   Rebuild()
   {
-    this._rebuildRevision++;
-
     box3.empty(this._staticBounds);
     this._boneBounds.length = 0;
     this._maxBannerRadius = 0;
@@ -909,7 +905,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
       box3.empty(this._staticBounds);
       this._boneBounds.length = 0;
       this._maxBannerRadius = 0;
-      this._rebuildRevision++;
     }
     else this.OnStructureListModified();
   }

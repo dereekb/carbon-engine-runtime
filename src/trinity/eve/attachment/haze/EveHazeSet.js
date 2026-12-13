@@ -130,8 +130,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
   @type.object.embed.array("EveHazeSetLight")
   lights = [];
 
-  _rebuildRevision = 0;
-
   /** m_aabb - the union of every haze that rides the parent transform. */
   _staticBounds = box3.create();
 
@@ -269,7 +267,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    */
   Rebuild()
   {
-    this._rebuildRevision++;
     this.ReleaseResources(0);
     if (this._state === Tr2DeviceResourceState.PREPARED) this.PrepareResources();
     this.CreateBoundingBox();

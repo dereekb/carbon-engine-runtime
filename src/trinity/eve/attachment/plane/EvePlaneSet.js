@@ -197,7 +197,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   /** @carbon */
   @type.object.ref("TriTextureParameter")
   maskMapParameter = null;
-  _rebuildRevision = 0;
 
   /**
    * m_effectHash: the quad renderer's key.
@@ -241,8 +240,6 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    */
   Rebuild()
   {
-    this._rebuildRevision++;
-
     // Carbon Rebuild (cpp:292-318): each plane that is not fully transparent
     // keeps its local transform and colour for the frame, and packs its layer
     // vectors and blink data as halves with its bone and mask-atlas bytes. The
