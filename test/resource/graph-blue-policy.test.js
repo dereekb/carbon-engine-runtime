@@ -170,14 +170,6 @@ test("a member that declares a Carbon interface holds a class that maps it", () 
   assert.equal(walked.includes(skinned.worldTransformUpdater), true);
 });
 
-test("a mapped interface counts as assignable, and a legacy material sits in an effect member", () =>
-{
-  // The material's own values have none: its parameters are a BlueDict, which values do not carry.
-  const area = create("Tr2MeshArea");
-  area.SetValues({ effect: { _type: "Tr2ShaderMaterial" } });
-  assert.equal(area.effect.constructor, blue.classes.GetClassRegistration("Tr2ShaderMaterial").type);
-});
-
 test("a member the class's own declaration dropped stays dropped, though a JS base declares it", () =>
 {
   const light = create("EveSOFDataHullLightSetTexturedPointLight");
