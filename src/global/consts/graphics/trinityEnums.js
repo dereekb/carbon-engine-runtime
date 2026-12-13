@@ -223,6 +223,7 @@ export const ColorType = {
 };
 
 // Native chooser labels and descriptions are distinct from C++ member names.
+// Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 blueEnums.Create("trinity.SOFDataFactionColorChooser.ColorType", ColorType, {
   exposedName: "EveSOFDataFactionColorSetType", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
   chooser: [
