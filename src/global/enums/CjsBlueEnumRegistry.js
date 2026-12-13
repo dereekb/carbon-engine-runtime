@@ -38,7 +38,9 @@ export const EnumRegistrationType = Object.freeze({
  */
 export class CjsBlueEnumRegistry
 {
+    /** The registered enums by name. */
     _byName = new Map();
+    /** Each registered enum's name, by its values object. */
     _byObject = new WeakMap();
 
     /**
