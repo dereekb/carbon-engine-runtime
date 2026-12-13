@@ -180,7 +180,7 @@ test("L1 fills only the first three vec4s, leaving the tail to the caller", () =
 });
 
 
-test("a registered source is read live, so a moved sphere relights", () =>
+test("a registered source is read through its pointer at UpdateSourceData, so a moved sphere relights", () =>
 {
   const manager = makeManager();
   const position = Float32Array.from([ 0, 0, 10 ]);
@@ -193,9 +193,14 @@ test("a registered source is read live, so a moved sphere relights", () =>
   manager.UpdateSourceData();
   manager.GetLighting(vec3.create(), 1, 0, near);
 
-  // Carbon holds a POINTER to the caller's position, so moving it and
-  // re-evaluating must change the answer with no re-registration.
+  // Carbon's Source holds a POINTER to the caller's position (Tr2ShLightingManager.h:54-60), and UpdateSourceData
+  // copies it into SourceData (h:61-69), which the lighting reads (cpp:319-321). So moving it changes the answer
+  // at the next UpdateSourceData, with no re-registration, and not before.
   position[2] = 40;
+  manager.GetLighting(vec3.create(), 1, 0, far);
+  assert.deepEqual([ ...far ], [ ...near ], "the copied run still holds the old position");
+
+  manager.UpdateSourceData();
   manager.GetLighting(vec3.create(), 1, 0, far);
 
   assert.ok(far[3] < near[3], "a sphere that moved away contributes less");

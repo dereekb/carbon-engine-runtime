@@ -254,7 +254,10 @@ export class Tr2ShLightingManager extends IRoot
   UpdateSourceData()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2ShLightingManager::UpdateSourceData");
-    this._sourceData.length = 0;
+    // Carbon clears m_sourceData and pushes back into the capacity it kept; the records here are refilled in
+    // place, and only a longer run than any before makes new ones.
+    const sourceData = this._sourceData;
+    let count = 0;
 
     const maxLight = vec3.maxComponentCarbon(this._sunColor);
 
@@ -267,39 +270,46 @@ export class Tr2ShLightingManager extends IRoot
         continue;
       }
 
-      const albedo = vec3.scale(vec3.create(), source.albedo, this.secondaryIntensity);
-      const emissive = vec3.scale(vec3.create(), source.emissive, this.secondaryIntensity);
-
-      this._sourceData.push({
-        position: source.position,
-        radius,
-        albedo,
-        cutoffMultiplier: 1,
-        emissive,
-        maxColorComponent: Math.max(vec3.maxComponentCarbon(albedo) * maxLight, vec3.maxComponentCarbon(emissive))
-      });
+      const data = Tr2ShLightingManager._sourceRecord(sourceData, count++);
+      vec3.copy(data.position, source.position);
+      data.radius = radius;
+      vec3.scale(data.albedo, source.albedo, this.secondaryIntensity);
+      data.cutoffMultiplier = 1;
+      vec3.scale(data.emissive, source.emissive, this.secondaryIntensity);
+      data.maxColorComponent = Math.max(vec3.maxComponentCarbon(data.albedo) * maxLight, vec3.maxComponentCarbon(data.emissive));
     }
 
     // Carbon calls GetLight on every m_lights entry (cpp:424-431); ours
     // returns Carbon's three out-params as one record (Tr2Light.GetLight).
+    const lightScratch = Tr2ShLightingManager._lightScratch;
     for (const light of this.lights)
     {
-      const { position, radius, color } = light.GetLight({ position: vec3.create(), radius: 0, color: vec3.create() });
+      const { position, radius, color } = light.GetLight(lightScratch);
 
-      const emissive = vec3.scale(vec3.create(), color, this.primaryIntensity);
-
-      this._sourceData.push({
-        position,
-        radius,
-        albedo: vec3.create(),
-        cutoffMultiplier: 0,
-        emissive,
-        maxColorComponent: vec3.maxComponentCarbon(emissive)
-      });
+      const data = Tr2ShLightingManager._sourceRecord(sourceData, count++);
+      vec3.copy(data.position, position);
+      data.radius = radius;
+      vec3.zero(data.albedo);
+      data.cutoffMultiplier = 0;
+      vec3.scale(data.emissive, color, this.primaryIntensity);
+      data.maxColorComponent = vec3.maxComponentCarbon(data.emissive);
     }
 
+    sourceData.length = count;
     TelemetryZone.end(zone);
-    return this._sourceData.length;
+    return count;
+  }
+
+  /**
+   * The record at `index` of the source run, made the first time the run is that long.
+   *
+   * @param {Array<object>} sourceData The run.
+   * @param {number} index The record's place.
+   * @returns {object} A SourceData record: position, radius, albedo, cutoffMultiplier, emissive, maxColorComponent.
+   */
+  static _sourceRecord(sourceData, index)
+  {
+    return sourceData[index] ?? (sourceData[index] = { position: vec3.create(), radius: 0, albedo: vec3.create(), cutoffMultiplier: 0, emissive: vec3.create(), maxColorComponent: 0 }); // alloc: a run longer than any before
   }
 
   /**
@@ -536,6 +546,9 @@ export class Tr2ShLightingManager extends IRoot
   /** _CalculateSecondaryLighting's coefficients and basis, sized for L2 (Carbon's stack arrays, cpp:305-352). */
   static _shScratch = new Float64Array(27); // alloc: made once for the class
   static _basisScratch = new Float64Array(9); // alloc: made once for the class
+
+  /** UpdateSourceData's GetLight out-record, copied into the run. */
+  static _lightScratch = { position: vec3.create(), radius: 0, color: vec3.create() };
 }
 
 // Registered as Carbon registers it (trinity/trinity/Tr2ShLightingManager_Blue.cpp:16).
