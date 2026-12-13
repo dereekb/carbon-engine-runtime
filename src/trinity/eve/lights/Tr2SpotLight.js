@@ -98,7 +98,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.position (Vector3) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:19). */
-
   @type.vec3
   get position()
   {
@@ -112,7 +111,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.rotation (Quaternion) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:20). */
-
   @type.quat
   get rotation()
   {
@@ -141,7 +139,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.radius (float) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:23). */
-
   @type.float32
   get radius()
   {
@@ -155,7 +152,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.innerRadius (float) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:24). */
-
   @type.float32
   get innerRadius()
   {
@@ -169,7 +165,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.innerAngle (float) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:26). */
-
   @type.float32
   get innerAngle()
   {
@@ -183,7 +178,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.outerAngle (float) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:27). */
-
   @type.float32
   get outerAngle()
   {
@@ -227,7 +221,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.noiseAmplitude (float) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:32). */
-
   @type.float32
   get noiseAmplitude()
   {
@@ -241,7 +234,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.noiseFrequency (float) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:33). */
-
   @type.float32
   get noiseFrequency()
   {
@@ -255,7 +247,6 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /** m_lightData.noiseOctaves (uint32_t) [READWRITE, PERSIST] (Tr2SpotLight_Blue.cpp:34). */
-
   @type.uint32
   get noiseOctaves()
   {
@@ -359,7 +350,6 @@ export class Tr2SpotLight extends Tr2Light
    * @param {number} [boneCount] Number of bones in `bones`.
    * @carbon
    */
-
   RenderDebugInfo(renderer, worldMatrix, bones = null, boneCount = 0)
   {
     const baseColor = color.scale(DEBUG_BASE_COLOR, this._lightData.color, this._lightData.brightness);

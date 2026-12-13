@@ -104,7 +104,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.position (Vector3) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:19). */
-
   @type.vec3
   get position()
   {
@@ -118,7 +117,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.rotation (Quaternion) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:20, again at :32). */
-
   @type.quat
   get rotation()
   {
@@ -147,7 +145,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.radius (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:23). */
-
   @type.float32
   get radius()
   {
@@ -161,7 +158,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.innerRadius (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:24). */
-
   @type.float32
   get innerRadius()
   {
@@ -175,7 +171,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.brightness (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:26). */
-
   @type.float32
   get brightness()
   {
@@ -189,7 +184,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.innerAngle (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:33). */
-
   @type.float32
   get innerAngle()
   {
@@ -203,7 +197,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.outerAngle (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:34). */
-
   @type.float32
   get outerAngle()
   {
@@ -217,7 +210,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.noiseAmplitude (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:36). */
-
   @type.float32
   get noiseAmplitude()
   {
@@ -231,7 +223,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.noiseFrequency (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:37). */
-
   @type.float32
   get noiseFrequency()
   {
@@ -245,7 +236,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.noiseOctaves (uint32_t) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:38). */
-
   @type.uint32
   get noiseOctaves()
   {
@@ -333,7 +323,6 @@ export class Tr2FactionLight extends Tr2Light
    * "color" row (the faction colour drives it, cpp:46), so this carries meta
    * flags, not Carbon's.
    */
-
   @type.color
   get color()
   {
@@ -376,7 +365,6 @@ export class Tr2FactionLight extends Tr2Light
    * @implemented
    * @carbon
    */
-
   SetInheritProperties(colorSet)
   {
     if (colorSet)
@@ -392,7 +380,6 @@ export class Tr2FactionLight extends Tr2Light
    * @implemented
    * @carbon
    */
-
   SetLightColorFromFactionColor()
   {
     if (!hasFactionColor(this._parentColorSet, this.factionColor))
@@ -431,7 +418,6 @@ export class Tr2FactionLight extends Tr2Light
    * @implemented
    * @carbon
    */
-
   GetSelectedColor()
   {
     return this._lightData.color;
@@ -443,7 +429,6 @@ export class Tr2FactionLight extends Tr2Light
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "isSpotlight"))
@@ -473,7 +458,6 @@ export class Tr2FactionLight extends Tr2Light
    * @param {number} [boneCount] Number of bones in `bones`.
    * @carbon
    */
-
   RenderDebugInfo(renderer, worldMatrix, bones = null, boneCount = 0)
   {
     if (this.isSpotlight)

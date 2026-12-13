@@ -82,7 +82,6 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @implemented
    * @carbon
    */
-
   SetSaturation(saturation)
   {
     this._saturation = Number(saturation);
@@ -96,7 +95,6 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     if (this._lightData.texturePath)
@@ -114,7 +112,6 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @param {LightData} lightData
    * @carbon
    */
-
   SetLightData(lightData)
   {
     super.SetLightData(lightData);
@@ -127,7 +124,6 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "texturePath")) this.SetTexturePath(this._lightData.texturePath);
@@ -141,7 +137,6 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @param {string} path Texture resource path.
    * @carbon
    */
-
   SetTexturePath(path)
   {
     this.texture = null;
@@ -157,7 +152,6 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @returns {void}
    * @carbon
    */
-
   Update()
   {
     if (!this.texture) return;

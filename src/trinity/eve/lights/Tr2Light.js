@@ -119,7 +119,6 @@ export class Tr2Light extends IInitialize
    * @param {LightData} lightData The light data to copy.
    * @carbon
    */
-
   SetLightData(lightData)
   {
     this._lightData.Copy(lightData);
@@ -132,7 +131,6 @@ export class Tr2Light extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetBrightnessMultiplier(multiplier)
   {
     this.brightnessMultiplier = Number(multiplier);
@@ -145,7 +143,6 @@ export class Tr2Light extends IInitialize
    * @param {Float32Array|number[]} value The new colour.
    * @carbon
    */
-
   ChangeLightColor(value)
   {
     color.copy(this._lightData.color, value);
@@ -159,7 +156,6 @@ export class Tr2Light extends IInitialize
    * @returns {LightData}
    * @carbon
    */
-
   GetLightData()
   {
     return this._lightData;
@@ -172,7 +168,6 @@ export class Tr2Light extends IInitialize
    * @implemented
    * @carbon
    */
-
   GetBrightnessMultiplier()
   {
     return this.brightnessMultiplier;
@@ -189,7 +184,6 @@ export class Tr2Light extends IInitialize
    * @implemented
    * @carbon
    */
-
   SetBoneMatrix(bones, boneCount)
   {
     const boneIndex = this._lightData.boneIndex;
@@ -220,7 +214,6 @@ export class Tr2Light extends IInitialize
    * @adapted
    * @carbon
    */
-
   Update()
   {
   }
@@ -249,7 +242,6 @@ export class Tr2Light extends IInitialize
    * @notImplemented The tags argument (cpp:150,155) needs the per-view reflection of trinity 8122108a.
    * @carbon
    */
-
   AddLight(lightManager, transform, scale, bones = null, boneCount = 0)
   {
     if (!EnumFilter.hasBit(this._lightData.lightingQuality, lightManager.GetLightingQuality()))
@@ -309,7 +301,6 @@ export class Tr2Light extends IInitialize
    *   GetCurrentFrameTime) - an engine seam; the base brightness is used until it lands.
    * @carbon
    */
-
   GetLight(out)
   {
     const lightData = this._lightData;
@@ -328,7 +319,6 @@ export class Tr2Light extends IInitialize
    * @implemented
    * @carbon
    */
-
   Initialize()
   {
     this._ResolveLightProfile();
@@ -342,7 +332,6 @@ export class Tr2Light extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "lightProfilePath")) this._ResolveLightProfile();
@@ -380,7 +369,6 @@ export class Tr2Light extends IInitialize
    * @param {number} [_boneCount] Number of bones in `_bones`.
    * @carbon
    */
-
   RenderDebugInfo(_renderer, _worldMatrix, _bones = null, _boneCount = 0)
   {
   }
