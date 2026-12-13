@@ -26,15 +26,19 @@ import { type } from "#schema";
 
 export class EveSprite2dBracket extends IRoot
 {
+  /** m_color (Color) [READWRITE] */
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
+  /** m_icon (Tr2AtlasTexturePtr) [READWRITE] */
   @type.object.ref("Tr2AtlasTexture")
   icon = null;
 
+  /** m_display (bool) [READWRITE] */
   @type.boolean
   display = true;
 
+  /** m_translation (Vector2) [READWRITE] */
   @type.vec2
   translation = vec2.create();
 

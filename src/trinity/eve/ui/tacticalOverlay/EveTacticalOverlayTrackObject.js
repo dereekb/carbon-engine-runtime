@@ -35,15 +35,18 @@ export class EveTacticalOverlayTrackObject extends IRoot
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
+  /** m_position (Vector3) [READWRITE, PERSIST] */
   @type.vec3
   position = vec3.create();
 
+  /** m_radius (float) [READWRITE, PERSIST] */
   @type.float32
   radius = 0;
 
   @type.boolean
   isAggressive = false;
 
+  /** m_showVelocity (bool) [READWRITE, PERSIST] */
   @type.boolean
   showVelocity = true;
 

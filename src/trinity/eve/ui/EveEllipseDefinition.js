@@ -40,14 +40,17 @@ export class EveEllipseDefinition extends INotify
   planeNormal = vec3.fromValues(0, 1, 0);
 
 
+  /** m_rotationDegrees (float) [READWRITE, NOTIFY, PERSIST] */
   @type.float32
   rotationDegrees = 0;
 
 
+  /** m_semiMajor (float) [READWRITE, NOTIFY, PERSIST] */
   @type.float32
   semiMajor = 1;
 
 
+  /** m_semiMinor (float) [READWRITE, NOTIFY, PERSIST] */
   @type.float32
   semiMinor = 1;
 
