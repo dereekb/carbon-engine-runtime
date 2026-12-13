@@ -13,23 +13,24 @@ import { exposure as be } from "#be";
 /** `IBlueThreadMonitor` - per-thread status, per blue/include/IBlueThreadMonitor.h. */
 export class IBlueThreadMonitor extends IRoot
 {
-  /** `BTS_IDLE` (IBlueThreadMonitor.h:11). */
-  static BTS_IDLE = 0;
-
-  /** `BTS_WORKING` (IBlueThreadMonitor.h:12). */
-  static BTS_WORKING = 1;
-
-  /** `BTS_LOADING` - loading from disk (IBlueThreadMonitor.h:13). */
-  static BTS_LOADING = 2;
-
-  /** `BTS_DOWNLOADING` - downloading from the CDN (IBlueThreadMonitor.h:14). */
-  static BTS_DOWNLOADING = 3;
+  /**
+   * Carbon's `IBlueThreadMonitor::Status` (IBlueThreadMonitor.h:9-15): what a thread is doing. BTS_LOADING is
+   * loading from disk, BTS_DOWNLOADING downloading from the CDN.
+   *
+   * @carbon
+   */
+  static Status = {
+    BTS_IDLE: 0,
+    BTS_WORKING: 1,
+    BTS_LOADING: 2,
+    BTS_DOWNLOADING: 3
+  };
 
   /**
    * `SetThreadStatus` - sets the calling thread's status.
    *
    * @abstract
-   * @param {number} _status `BTS_*` status.
+   * @param {number} _status A `Status` value.
    * @returns {number} The previous status.
    * @carbon
    */

@@ -16,6 +16,7 @@ import { IInitialize } from "#exposure/IInitialize";
 import { IListNotify } from "#exposure/IListNotify";
 import { INotify } from "#exposure/INotify";
 import { type } from "#schema";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { BlueList } from "#exposure/BlueList";
 import { AudParameter } from "./AudParameter.js";
 import { quat } from "#math/quat";
@@ -380,37 +381,26 @@ export class AudGameObjResource extends IInitialize
     }
     else if (this._gameObjRegistered)
     {
-      const banks = repository.SoundBanksRequiredForEvent(fullEventName);
-      if (!banks.length)
+      // Carbon: the switch on CheckSoundBanksForEvent (AudGameObjResource.cpp:254-264).
+      const loading = AudGameObjResource._loadingSoundBank;
+      switch (this._CheckSoundBanksForEvent(fullEventName, loading))
       {
-        return INVALID_PLAYING_ID;
-      }
-      let soundbanksLoaded = true;
-      for (const bank of banks)
-      {
-        const status = manager.GetSoundBankStatus(bank);
-        if (status !== "loaded")
-        {
-          soundbanksLoaded = false;
-          if (status === "loading")
-          {
-            manager.RegisterEventAfterSoundBankLoad(bank, fullEventName, this);
-            break;
-          }
+        case AudGameObjResource.SoundBankReadiness.Loading:
+          manager.RegisterEventAfterSoundBankLoad(loading.soundBank, fullEventName, this);
           return INVALID_PLAYING_ID;
-        }
+        case AudGameObjResource.SoundBankReadiness.Unavailable:
+          return INVALID_PLAYING_ID;
+        case AudGameObjResource.SoundBankReadiness.Loaded:
+          break;
       }
-      if (soundbanksLoaded)
+      const eventID = repository.GetEventID(fullEventName);
+      playingID = AudGameObjResource.backend.PostEvent(eventID, this.ID, additionalFlags, this, fullEventName);
+      manager.LogPostEvent(this.ID, playingID, eventID, fullEventName);
+      if (playingID !== INVALID_PLAYING_ID)
       {
-        const eventID = repository.GetEventID(fullEventName);
-        playingID = AudGameObjResource.backend.PostEvent(eventID, this.ID, additionalFlags, this, fullEventName);
-        manager.LogPostEvent(this.ID, playingID, eventID, fullEventName);
-        if (playingID !== INVALID_PLAYING_ID)
-        {
-          this.ApplyEventStopRelationships(fullEventName);
-          this._playingEvents.set(playingID, fullEventName);
-          eventUsed = true;
-        }
+        this.ApplyEventStopRelationships(fullEventName);
+        this._playingEvents.set(playingID, fullEventName);
+        eventUsed = true;
       }
     }
 
@@ -1383,6 +1373,59 @@ export class AudGameObjResource extends IInitialize
   {
     return PrepareEvent(this.eventPrefix, event, bypassPrefix);
   }
+
+  /**
+   * Whether every SoundBank an event needs is loaded; when one is still loading, it is named in `loading`. Logs why
+   * when the event cannot be played at all.
+   *
+   * Carbon: AudGameObjResource::CheckSoundBanksForEvent (AudGameObjResource.cpp:328-352)
+   *
+   * @adapted Carbon writes the loading bank to a std::wstring& out-parameter; here it is `loading.soundBank`.
+   * @param {string} fullEventName The event, prefixed.
+   * @param {{ soundBank: string }} loading Receives the bank still loading.
+   * @returns {number} A `SoundBankReadiness` value.
+   * @carbon
+   */
+  _CheckSoundBanksForEvent(fullEventName, loading)
+  {
+    const eventSoundBanks = AudGameObjResource.staticDataRepository.SoundBanksRequiredForEvent(fullEventName);
+    if (!eventSoundBanks.length)
+    {
+      CcpLog.CCP_LOGERR("Wwise event %s failed to send because it does not exist in any SoundBanks.", fullEventName);
+      return AudGameObjResource.SoundBankReadiness.Unavailable;
+    }
+
+    for (const soundBank of eventSoundBanks)
+    {
+      const status = AudGameObjResource.manager.GetSoundBankStatus(soundBank);
+      if (status === "loading")
+      {
+        loading.soundBank = soundBank;
+        return AudGameObjResource.SoundBankReadiness.Loading;
+      }
+      if (status !== "loaded")
+      {
+        CcpLog.CCP_LOGERR("Wwise event %s will not be sent to Wwise because SoundBank %s is currently not loaded.", fullEventName, soundBank);
+        return AudGameObjResource.SoundBankReadiness.Unavailable;
+      }
+    }
+    return AudGameObjResource.SoundBankReadiness.Loaded;
+  }
+
+  /**
+   * Carbon's private `SoundBankReadiness` (AudGameObjResource.h:271): whether the SoundBanks an event needs are
+   * loaded, one is still loading, or the event cannot be played.
+   *
+   * @carbon
+   */
+  static SoundBankReadiness = {
+    Loaded: 0,
+    Loading: 1,
+    Unavailable: 2
+  };
+
+  /** PostEvent's out-record for _CheckSoundBanksForEvent's loading bank. */
+  static _loadingSoundBank = { soundBank: "" };
 
   /** Carbon's global g_audioManager (AudManager.h:494), held as a class static; null until the audio system installs one. */
   static manager = null;

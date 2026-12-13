@@ -1,9 +1,7 @@
 {
   "audio/src/AudGameObjResource.h#AudGameObjResource::ActionTypes": "no JavaScript vocabulary for enum AudGameObjResource::ActionTypes (audio/src/AudGameObjResource.h:122); port it to its owning class, its family module, or global/consts.",
-  "audio/src/AudGameObjResource.h#AudGameObjResource::SoundBankReadiness": "Not ported; owed, since AudGameObjResource is ported (src/audio/trinity/audio/AudGameObjResource.js).",
   "audio/src/AudManager.h#AudioState": "no JavaScript vocabulary for enum AudioState (audio/src/AudManager.h:34); port it to its owning class, its family module, or global/consts.",
   "audio/src/AudManager.h#SoundBankStatus": "no JavaScript vocabulary for enum SoundBankStatus (audio/src/AudManager.h:25); port it to its owning class, its family module, or global/consts.",
-  "blue/include/IBlueThreadMonitor.h#IBlueThreadMonitor::Status": "Not ported; owed, since IBlueThreadMonitor is ported and SetThreadStatus takes it (src/blue/interfaces/IBlueThreadMonitor.js).",
   "blueexposure/include/BlueScriptCallback.h#BlueScriptCallbackStatus::Status": "enum BlueScriptCallbackStatus::Status (blueexposure/include/BlueScriptCallback.h:29) has no attributable vocabulary: 1 share its name but none cites this header. Cite the donor in the file that ports it.",
   "blueexposure/include/BlueTypes.h#BLUERTFLAGS": "no JavaScript vocabulary for enum BLUERTFLAGS (blueexposure/include/BlueTypes.h:475); port it to its owning class, its family module, or global/consts.",
   "blueexposure/include/BlueTypes.h#EDITFLAGS": "no JavaScript vocabulary for enum EDITFLAGS (blueexposure/include/BlueTypes.h:283); port it to its owning class, its family module, or global/consts.",

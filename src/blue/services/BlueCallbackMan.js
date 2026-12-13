@@ -852,10 +852,10 @@ export class BlueCallbackMan extends IBlueCallbackMan
       // this thread for the synchronous part, as Carbon's scope does.
       if (this._isRunningOwnThreads)
       {
-        const previousStatus = BeThreadMonitor.SetThreadStatus__Thread(td.name, IBlueThreadMonitor.BTS_WORKING);
+        const previousStatus = BeThreadMonitor.SetThreadStatus__Thread(td.name, IBlueThreadMonitor.Status.BTS_WORKING);
         return this._ProcessEntry(td, entry, processedFenceEntry, td.name, previousStatus, started, threadName);
       }
-      const threadStatus = new ScopedThreadStatus(IBlueThreadMonitor.BTS_WORKING);
+      const threadStatus = new ScopedThreadStatus(IBlueThreadMonitor.Status.BTS_WORKING);
       try
       {
         return this._ProcessEntry(td, entry, processedFenceEntry, null, 0, started, threadName);

@@ -656,19 +656,19 @@ test("BeThreadMonitor shows a worker working while its entry runs, and the main 
   man.Run();
   const held = man.Add__Name("hold");
   await tick();
-  assert.equal(statusOf("MonitorTest"), IBlueThreadMonitor.BTS_WORKING);
+  assert.equal(statusOf("MonitorTest"), IBlueThreadMonitor.Status.BTS_WORKING);
   release();
   await held;
   await tick();
-  assert.equal(statusOf("MonitorTest"), IBlueThreadMonitor.BTS_IDLE);
+  assert.equal(statusOf("MonitorTest"), IBlueThreadMonitor.Status.BTS_IDLE);
   await man.Stop();
 
   const local = new BlueCallbackMan();
   let during = null;
   local.Add(() => { during = statusOf("main"); });
   local.Update();
-  assert.equal(during, IBlueThreadMonitor.BTS_WORKING);
-  assert.equal(statusOf("main"), IBlueThreadMonitor.BTS_IDLE);
+  assert.equal(during, IBlueThreadMonitor.Status.BTS_WORKING);
+  assert.equal(statusOf("main"), IBlueThreadMonitor.Status.BTS_IDLE);
 });
 
 test("CALLBACKMAN_DEBUGGING logs Carbon's CallbackMan lines on blue/CallbackMan, and nothing when off", async () =>

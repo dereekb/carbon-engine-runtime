@@ -8,19 +8,19 @@ import "../../npm/dist/blue/index.js";
 
 test("nested status scopes restore their predecessor through graph teardown", () =>
 {
-  const prior = BeThreadMonitor.SetThreadStatus(IBlueThreadMonitor.BTS_IDLE);
+  const prior = BeThreadMonitor.SetThreadStatus(IBlueThreadMonitor.Status.BTS_IDLE);
   try
   {
-    const outer = new ScopedThreadStatus(IBlueThreadMonitor.BTS_WORKING), inner = new ScopedThreadStatus(IBlueThreadMonitor.BTS_LOADING);
+    const outer = new ScopedThreadStatus(IBlueThreadMonitor.Status.BTS_WORKING), inner = new ScopedThreadStatus(IBlueThreadMonitor.Status.BTS_LOADING);
     const current = () => BeThreadMonitor.GetStatus().find(([name]) => name === BlueThreadMonitor.MAIN_THREAD)[1];
-    assert.equal(current(), IBlueThreadMonitor.BTS_LOADING);
+    assert.equal(current(), IBlueThreadMonitor.Status.BTS_LOADING);
     inner.Destruct();
-    assert.equal(current(), IBlueThreadMonitor.BTS_WORKING);
+    assert.equal(current(), IBlueThreadMonitor.Status.BTS_WORKING);
     outer.Destruct();
-    assert.equal(current(), IBlueThreadMonitor.BTS_IDLE);
-    BeThreadMonitor.SetThreadStatus(IBlueThreadMonitor.BTS_LOADING);
+    assert.equal(current(), IBlueThreadMonitor.Status.BTS_IDLE);
+    BeThreadMonitor.SetThreadStatus(IBlueThreadMonitor.Status.BTS_LOADING);
     assert.equal(outer.Destruct(), false);
-    assert.equal(current(), IBlueThreadMonitor.BTS_LOADING, "a second Destruct restores nothing: the graph holds the state");
+    assert.equal(current(), IBlueThreadMonitor.Status.BTS_LOADING, "a second Destruct restores nothing: the graph holds the state");
   }
   finally { BeThreadMonitor.SetThreadStatus(prior); }
 });

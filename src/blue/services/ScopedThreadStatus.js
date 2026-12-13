@@ -17,7 +17,7 @@ export class ScopedThreadStatus
    * `ScopedThreadStatus( status )` (IBlueThreadMonitor.h:26-29) - sets this
    * thread's status and remembers the previous one.
    *
-   * @param {number} status `IBlueThreadMonitor` `BTS_*` status.
+   * @param {number} status An `IBlueThreadMonitor.Status` value.
    */
   constructor(status)
   {
