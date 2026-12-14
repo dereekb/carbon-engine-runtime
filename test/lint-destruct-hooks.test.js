@@ -25,17 +25,18 @@ test("the lint permits ordinary super methods and owned-member cleanup", () =>
   assert.deepEqual(checkSource("class Owner { OnDestruct() { class Nested extends Base { Update() { super.Update(); } } return true; } }"), []);
 });
 
-test("an OnDestruct ends by accepting, or its whole body refuses", () =>
+test("an OnDestruct accepts at every return and at its end", () =>
 {
   const hook = body => `class Owner extends Base { OnDestruct(options) { ${body} } }`;
   for (const body of [
-    "return true;", "return super.OnDestruct(options);", "// Destroyed only by resMan.\nreturn false;",
+    "return true;", "return super.OnDestruct(options);",
     "if (this._done) return true; this._done = true; return super.OnDestruct(options);",
     "this.list.forEach(item => { return item; }); return true;"
   ]) assert.deepEqual(checkSource(hook(body)), [], body);
 
   for (const [ body, count ] of [
     [ "this.held = null;", 1 ],
+    [ "return false;", 2 ],
     [ "this.held = null; return;", 2 ],
     [ "this.held = null; return this;", 2 ],
     [ "this.held = null; return false;", 2 ],

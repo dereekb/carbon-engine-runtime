@@ -10,8 +10,8 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 
 // Every registered class with its own hook (OnDestruct, or _Destructor on a Carbon class): Destruct runs once
-// and a second call answers false; a resource refuses; and a second FinalDelete runs nothing, each built bare on
-// the stub backend.
+// and a second call answers false; a resource's Destruct answers false; and a second FinalDelete runs nothing,
+// each built bare on the stub backend.
 await ImportAllDistModules();
 
 /** Classes that cannot be built with no arguments, with the reason. */
@@ -34,18 +34,19 @@ test("discovery finds teardown hooks, and every skip names one", () =>
   for (const name of SKIP.keys()) assert.ok(owners.some(owner => owner.name === name), `${name} has no own hook`);
 });
 
-test("every OnDestruct is resolved from the class record, and no resource subclass overrides its refusal", () =>
+test("every OnDestruct is resolved from the class record, and every resource's Destruct is BlueAsyncRes's", () =>
 {
-  const lacking = [], overriding = [];
+  const lacking = [], resources = [];
   for (const { name, type } of getClassRegistrations())
   {
+    if (type.prototype instanceof BlueAsyncRes && type.prototype.Destruct !== BlueAsyncRes.prototype.Destruct) resources.push(name);
     if (!("OnDestruct" in type.prototype)) continue;
     const record = ClassInfo.getData(type);
     if (!record?.lifetime || !ClassInfoCompile.compileTeardown(record).onDestruct) lacking.push(name);
-    if (type.prototype instanceof BlueAsyncRes && Object.hasOwn(type.prototype, "OnDestruct")) overriding.push(name);
   }
   assert.deepEqual(lacking, [], "ordinary OnDestruct dispatch needs no capability declaration");
-  assert.deepEqual(overriding, [], "BlueAsyncRes.OnDestruct refuses, and a class below it must not undo that");
+  assert.deepEqual(resources, [], "resMan ends resources, so a resource's Destruct answers false");
+  assert.equal(BlueAsyncRes.prototype.Destruct(), false);
 });
 
 for (const { name, type: Owner } of owners)

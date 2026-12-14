@@ -11,7 +11,6 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 // OnDestruct is what graph Destruct must do for a class. It is one method, found by ordinary dispatch:
 //   - it ends with `return super.OnDestruct(options)`, or `return true` where no parent has one;
 //   - any earlier return answers the same way;
-//   - a refusal is the whole body: `return false`;
 //   - on super it calls OnDestruct and nothing else.
 // _Destructor is a class's C++ destruction. The graph's runner calls each level's:
 //   - it takes no arguments, returns nothing, and never calls super or another level's teardown;
@@ -117,13 +116,11 @@ export function checkSource(code, file = "source.js", { carbonRoot = null } = {}
     if (fault) errors.push(`${at(method.node)}: _Destructor's donor line is wrong against Carbon: ${fault}.`);
   };
 
-  /** An OnDestruct refuses with its whole body, or accepts at every return and at its end. */
+  /** An OnDestruct accepts at every return and at its end. */
   const checkOnDestruct = method =>
   {
     const body = method.node.body.body;
     const last = body[body.length - 1];
-    if (body.length === 1 && last.type === "ReturnStatement" && last.argument?.type === "BooleanLiteral" && last.argument.value === false) return;
-
     if (!isAccepting(last))
       errors.push(`${at(method.node)}: OnDestruct must end with "return super.OnDestruct(options)", or "return true" where no parent has one.`);
     method.traverse({
@@ -132,7 +129,7 @@ export function checkSource(code, file = "source.js", { carbonRoot = null } = {}
       ReturnStatement(location)
       {
         if (!isAccepting(location.node))
-          errors.push(`${at(location.node)}: a return in OnDestruct answers true or super.OnDestruct(options); a refusal is the whole body, "return false".`);
+          errors.push(`${at(location.node)}: a return in OnDestruct answers true or super.OnDestruct(options).`);
       }
     });
   };

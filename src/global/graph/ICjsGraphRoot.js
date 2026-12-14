@@ -87,13 +87,12 @@ export class ICjsGraphRoot
 
   /**
    * What graph Destruct must do for this class, before any C++ destruction. A class overrides it
-   * for state JavaScript added and ends with `return super.OnDestruct(options)`; one that must
-   * not be destructed returns false and does nothing else.
+   * for state JavaScript added and ends with `return super.OnDestruct(options)`.
    *
    * Only two things keep an object from ending, as in Carbon, which has no veto hook:
    * - a resource: Carbon's cache takes a strong reference while being told the resource is going
-   *   (RootRefLockWR::Unlock, blueexposure/include/BlueWeakRef.h:117-134; MotherLode). Here BlueAsyncRes returns
-   *   false, because resMan ends resources;
+   *   (RootRefLockWR::Unlock, blueexposure/include/BlueWeakRef.h:117-134; MotherLode). Here BlueAsyncRes.Destruct
+   *   returns false, because resMan ends resources, and the desMan skips a resource before this is called;
    * - a manager, service or system that holds a count it never releases. Here the desMan skips it as INDESTRUCTIBLE
    *   before this is called.
    * Nothing else should refuse. Carbon's delayed delete (RootRefLock::destroy, blueexposure/include/BlueClass.h:147-155)

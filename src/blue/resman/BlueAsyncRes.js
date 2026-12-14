@@ -517,15 +517,12 @@ export class BlueAsyncRes extends IBlueResource
   _OnShutdown() {}
 
   /**
-   * Refuses graph Destruct: a resource is shared, and its manager ends it.
-   *
-   * No class below this one overrides it.
+   * resMan ends resources; the graph never does.
    *
    * @returns {boolean} False, always.
    */
-  OnDestruct()
+  Destruct()
   {
-    // Destroyed only by resMan.
     return false;
   }
 
