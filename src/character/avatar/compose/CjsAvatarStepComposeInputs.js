@@ -155,6 +155,13 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         const input = over.inputs.find(value => value.role === this.output.alphaFrom);
         if (input === undefined) throw new Error("The " + over.layer.operation + " layer over the " + this.output.name + " output takes no " + this.output.alphaFrom + " texture");
         const texture = CjsAvatarStepComposeInputs.getTexture(over, input);
+        // The median reads the texture's pixels, so it keeps its CPU bitmap after upload. One another doll's draw
+        // already let go is reloading in place: this pass skips the median, and the reload re-dirties the layer.
+        if (!texture.KeepBitmap())
+        {
+            CcpLog.CCP_LOGWARN("Avatar compositor: the %s output's alpha texture is reloading its bitmap; its median waits for a later pass", this.output.name);
+            return;
+        }
         base.effect.SetParameter(base.operation.alpha, CjsAvatarStepComposeInputs.medianAlpha(texture, this.generic.medianAlphaStride));
     }
 

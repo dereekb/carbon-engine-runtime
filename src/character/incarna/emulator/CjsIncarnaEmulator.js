@@ -252,6 +252,9 @@ export class CjsIncarnaEmulator
   static async glowMask(resourceManager, source)
   {
     const texture = resourceManager.GetResource(CjsIncarnaTextureConstructor.texturePath("glow", source));
+    // The mask's pixels are read here, so it keeps its CPU bitmap after upload (hull areas bind it too). Asked
+    // before Ready, which then awaits the reload if the bitmap had already gone.
+    if (texture) texture.KeepBitmap();
     try
     {
       await blueService.resMan.Ready(texture);

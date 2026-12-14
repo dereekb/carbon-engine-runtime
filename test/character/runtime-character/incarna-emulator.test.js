@@ -245,7 +245,9 @@ function glowResources()
     GetResource(path)
     {
       requests.push(path);
-      return { GetBitmap: () => ({ GetMipRawData: () => data, GetWidth: () => 8, GetHeight: () => 4 }) };
+      // A glow mask asks to keep its bitmap after upload (TriTextureRes.KeepBitmap) before it reads it.
+      const bitmap = { GetMipRawData: () => data, GetWidth: () => 8, GetHeight: () => 4 };
+      return { KeepBitmap: () => bitmap, GetBitmap: () => bitmap };
     }
   });
   return blue.resMan;

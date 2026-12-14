@@ -13,7 +13,9 @@
 // context - `layers.json` forbids it - so the texture is made the first time a
 // PREPARED resource is bound, through the context that binds it, and stored on
 // the resource exactly where Carbon stores it. A resource not yet prepared
-// yields null, and the parameter binds Carbon's fallback instead.
+// yields null, and the parameter binds Carbon's fallback instead. With
+// `TriTextureRes.releaseBitmapAfterUpload` on, the resource lets its CPU bitmap
+// go once that texture is made, and reloads in place if the texture is lost.
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2SubresourceData, Tr2TextureSubresource } from "#trinityal";
 import { PixelFormat, PixelFormatFromCanonical, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
@@ -220,6 +222,12 @@ export function CreateTexture(resource, renderContext)
  * This is `TriTextureRes::DoPrepare`'s creation step (`TriTextureRes.cpp:690-704`)
  * moved to the first bind, for the reason in the head note.
  *
+ * Ours: right after the upload the resource may let its CPU bitmap go
+ * (`TriTextureRes.releaseBitmapAfterUpload`). Its GPU texture is then the only
+ * copy, so when that texture is gone (device loss destroys the backend texture
+ * and leaves the resource prepared) the resource reloads in place from its
+ * source, and the slot binds the fallback until it settles.
+ *
  * @param {object} resource A `TriTextureRes`.
  * @param {object} renderContext The `Tr2RenderContext` to create through.
  * @returns {object|null} The texture, or null while the resource is not ready.
@@ -236,12 +244,20 @@ export function RealizeTexture(resource, renderContext)
   }
   if (!texture)
   {
-    if (!renderContext || !resource.IsPrepared()) return null;
+    if (!renderContext) return null;
+    if (resource._bitmapReleased === true)
+    {
+      resource._ReloadReleasedBitmap();
+      return null;
+    }
+    if (!resource.IsPrepared()) return null;
     texture = CreateTexture(resource, renderContext);
     if (!texture) return null;
     if (resource._ownTexture) resource._ownTexture.Destroy();
     resource._ownTexture = texture;
     resource.SetTexture(texture);
+    // Duck-typed: this layer may not import the texture resource (layers.json).
+    if (typeof resource._ReleaseBitmapAfterUpload === "function") resource._ReleaseBitmapAfterUpload();
   }
   return texture;
 }
