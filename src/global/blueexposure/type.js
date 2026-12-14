@@ -66,12 +66,6 @@ export const type = {
     int32: valueTypeDecorator("int32"),
     int64: valueTypeDecorator("int64"),
     /**
-     * A JavaScript value, as given: how Carbon's `PyObject*` members (PYOBJECTPTR, `BlueTypeTraits.h:76`) port, the
-     * port having no Python. It holds any value, functions included; it equals only itself, a copy shares it by
-     * reference, values hand it out as it is, and a writer refuses it, as Carbon's refuses PYOBJECTPTR.
-     */
-    jsObject: fieldDecorator("type", { kind: "jsObject" }),
-    /**
      * Declares a list member: its item type, whose class owns any struct layout, and `listOps`, Carbon's `ops`
      * template argument, the `LISTOPS` flags (IList.h:16-25), 0 when not given as `BlueList<T, long ops = 0>`
      * (BlueListUtil.h:455-458). Each new BlueList the field makes is told its owner's class and key: see `listDecorator`.
@@ -111,12 +105,6 @@ export const type = {
      * string table.
      */
     wpath: pathDecorator("wpath"),
-    /**
-     * Carbon's PYOBJECTPTR (`BlueTypeTraits.h:76`): a script object (`PyObject*`), such as BlueOS's
-     * frame clock (`BlueOS.h:56`). It describes the member only; no reader,
-     * writer or values handler reads one.
-     */
-    pyObject: fieldDecorator("type", { kind: "pyObject" }),
     quat: wrappableTypeDecorator("quat"),
     rawStruct: className => fieldDecorator("type", { kind: "rawStruct", className }),
     /**

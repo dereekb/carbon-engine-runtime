@@ -76,10 +76,10 @@ test("CE-260 unsupported member writes Error and skips default release and later
     Lock() {calls.push("lock");}
     Unlock() {calls.push("unlock");}
   }
-  meta.decorateField(Root,"unsupported",type.jsObject);
+  meta.decorateField(Root,"unsupported",type.unknown);
   meta.decorateField(Root,"later",type.int32);
   be.define({name:"NativeWriterUnsupported",inherit:[IRoot],members:[[be.ATTR,"unsupported",be.PERSIST],[be.ATTR,"later",be.PERSIST]]})(Root);
-  assert.equal(ClassInfo.exposeToBlue(Root).memberTable[0].type, VARTYPE.PYOBJECTPTR);
+  assert.equal(ClassInfo.exposeToBlue(Root).memberTable[0].type, VARTYPE.INVALID);
   const root=new Root(),defaults=new Root();
   class Writer extends YamlWriter
   {

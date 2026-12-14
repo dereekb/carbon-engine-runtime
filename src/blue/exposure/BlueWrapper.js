@@ -236,9 +236,9 @@ export class BlueWrapper
       case VARTYPE.SCRIPTCALLBACK:
         return value;
 
-      // ConvertToPython<PYOBJECTPTR> (BlueVariable.cpp:615-619): None for nothing.
+      // ConvertToPython<PYOBJECTPTR> (BlueVariable.cpp:615-619): no member of ours holds one, so its variable throws.
       case VARTYPE.PYOBJECTPTR:
-        return value ?? null;
+        return entry.variable.ConvertToValues(entry, value);
 
       // ConvertToPython<FLOATARRAY> (BlueVariable.cpp:766-769): a new sequence of the row's floats.
       case VARTYPE.FLOATARRAY:
@@ -299,13 +299,16 @@ export class BlueWrapper
         return true;
       }
 
-      // ConvertFromPython<PYOBJECT> (BlueVariable.cpp:586-592), <PYOBJECTPTR> (:606-613),
-      // <SCRIPTCALLBACK> (:998-1002): the value is held as given.
+      // ConvertFromPython<PYOBJECT> (BlueVariable.cpp:586-592), <SCRIPTCALLBACK> (:998-1002): the value is held as
+      // given.
       case VARTYPE.PYOBJECT:
-      case VARTYPE.PYOBJECTPTR:
       case VARTYPE.SCRIPTCALLBACK:
         object[var_.key] = v;
         return true;
+
+      // ConvertFromPython<PYOBJECTPTR> (BlueVariable.cpp:606-613): no member of ours holds one, so its variable throws.
+      case VARTYPE.PYOBJECTPTR:
+        return var_.variable.ConvertFromValues(var_, object, var_.key, v);
 
       // ConvertFromPython<IROOT> (BlueVariable.cpp:318-330): the wrapped object is copied into the member.
       case VARTYPE.IROOT:

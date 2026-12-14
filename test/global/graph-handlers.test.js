@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GRAPH_TRAITS, VARTYPE } from "../../npm/dist/global/graph/index.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
 import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -50,14 +51,12 @@ test("a compiled member is one flat shape, whatever its type", () =>
   assert.deepEqual(Object.keys(VarEntry.create__TypedMember(Object, "value", { role: "member" })), keys, "no type is the same shape");
 });
 
-test("a script object and a callback are held by reference and equal only to themselves (AreEqual<PYOBJECT>, BlueVariable.cpp:601)", () =>
+test("a callback is held by reference and equal only to itself (ConvertFromPython<SCRIPTCALLBACK>, BlueVariable.cpp:998-1002)", () =>
 {
-  // Be::PYOBJECTPTR is 11 and Be::SCRIPTCALLBACK 33 (blueexposure/include/BlueTypes.h:230,247).
-  assert.equal(member("jsObject").type, VARTYPE.PYOBJECTPTR);
-  assert.equal(member("pyObject").type, VARTYPE.PYOBJECTPTR);
+  // Be::SCRIPTCALLBACK is 33 (blueexposure/include/BlueTypes.h:247).
   assert.equal(member("scriptCallback").type, VARTYPE.SCRIPTCALLBACK);
 
-  for (const kind of [ "jsObject", "pyObject", "scriptCallback" ])
+  for (const kind of [ "scriptCallback" ])
   {
     const row = member(kind), holder = { value: null }, callback = () => 1;
 
@@ -71,6 +70,17 @@ test("a script object and a callback are held by reference and equal only to the
     row.variable.ConvertFromValues(row, holder, "value", null);
     assert.equal(holder.value, null);
   }
+});
+
+test("every operation on a PYOBJECTPTR member throws: no member may hold a Python object pointer", () =>
+{
+  // Be::PYOBJECTPTR is 11 (blueexposure/include/BlueTypes.h:230); no type kind declares one.
+  assert.equal(Object.hasOwn(GRAPH_TRAITS, "jsObject"), false);
+  assert.equal(Object.hasOwn(GRAPH_TRAITS, "pyObject"), false);
+  const variable = BlueVariable.getBlueVariableFromVarType(VARTYPE.PYOBJECTPTR), row = { type: VARTYPE.PYOBJECTPTR };
+  for (const method of [ "AreEqual", "ConvertFromValues", "ConvertToValues", "Copy", "ConvertFromCarbon", "ConvertToCarbon",
+    "ConvertFromJSON", "ConvertToJSON" ])
+    assert.throws(() => variable[method](row, {}, "value", {}), /PYOBJECTPTR/, method);
 });
 
 test("a compiled member is Carbon's row: its VARTYPE is type, with no type-name field, and no index is -1", () =>

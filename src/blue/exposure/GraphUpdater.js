@@ -359,6 +359,8 @@ export class GraphUpdater
    * embedded object or container, a pointer or weak reference; CHARARRAY, PYOBJECTPTR and an unknown type cannot be
    * written.
    *
+   * @adapted a PYOBJECTPTR member, which no member of ours may be, throws through its variable where Carbon's writer
+   *   refuses it.
    * @adapted each value is its row's `ConvertToValues`, where Carbon's writer hands the member to a format primitive.
    *   DOUBLEARRAY and INTARRAY, missing from Carbon's switch, convert as FLOATARRAY does, and so do our typed arrays.
    *   Our containers of values (STD_VECTOR, VALUES) hold their items' values, each by the item row; our raw
@@ -394,7 +396,9 @@ export class GraphUpdater
       }
       case VARTYPE.RAWSTRUCT:
         return this._WriteIRoot__Reference(value, defaults);
-      case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
+      case VARTYPE.PYOBJECTPTR:
+        return this._ConvertTo(entry, value);
+      case VARTYPE.CHARARRAY:
         return ERROR;
       default:
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Unknown blue type in member %s", entry.name);
@@ -791,7 +795,8 @@ export class GraphUpdater
   /**
    * Ours: one member from its values, by its type as `_WriteMember` writes it: a value converted and stored when it
    * differs, an embedded object updated in place, a pointer matched or made, a list or structure list updated
-   * through its own doors. CHARARRAY and PYOBJECTPTR, which the writer cannot write, are not read.
+   * through its own doors. CHARARRAY, which the writer cannot write, is not read; a PYOBJECTPTR member throws through
+   * its variable.
    *
    * Carbon's Copier compares the member's bytes and copies them (Copier.cpp:165-188); a value here is converted by
    * its row's `ConvertFromValues` and compared with what is held exactly, as memcmp compares the stored bytes, never
@@ -821,7 +826,7 @@ export class GraphUpdater
         // Departure (Copier.cpp:164-175; Carbon known defect CE-298): Carbon's Copier skips a BINARYBLOCK row (mSize 0);
         // ours copies it through ICustomPersist.
         return this._UpdateBinaryBlock(object, entry, value);
-      case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
+      case VARTYPE.CHARARRAY:
         return false;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
         return this._Store(object, entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));

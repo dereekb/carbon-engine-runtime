@@ -11,7 +11,6 @@ const { meta, type } = await ImportDist("global/blueexposure/index.js");
 const { getRegisteredConstructor } = await ImportDist("global/blueexposure/registry.js");
 const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
-const { memberFacts } = await ImportDist("global/blueexposure/type.js");
 
 const classes = new BlueClasses();
 const registrations = getClassRegistrations();
@@ -55,13 +54,18 @@ test("the record's factory follows the class's first live registration as names 
   assert.equal(ci.flags, 0);
 });
 
-test("a PyObject* member is Be::PYOBJECTPTR, as Carbon's type trait says", () =>
+test("no member is Be::PYOBJECTPTR: Carbon's PyObject* members are plain fields with no row", () =>
 {
   // BLUE_DEFINE_TYPE_TRAIT( PyObject*, Be::PYOBJECTPTR ) (BlueTypeTraits.h:76); PYOBJECTPTR is 11 (BlueTypes.h:230).
-  assert.equal(memberFacts({ kind: "jsObject" }, "value").type, 11);
-  assert.equal(memberFacts({ kind: "pyObject" }, "value").type, 11);
+  assert.equal(type.jsObject, undefined);
+  assert.equal(type.pyObject, undefined);
+  const problems = [];
+  for (const { name, type: Class } of registrations)
+    for (let level = ClassInfo.exposeToBlue(Class); level; level = level.parentClassInfo)
+      for (const row of level.memberTable) if (row.type === 11) problems.push(name + "." + row.name);
+  assert.deepEqual(problems, []);
   const frameClock = ClassInfo.exposeToBlue(getRegisteredConstructor("BlueOS")).memberTable.find(row => row.name === "frameClock");
-  assert.equal(frameClock.type, 11);
+  assert.equal(frameClock, undefined);
 });
 
 test("the store is built once per class and its RTTI once per class info", () =>

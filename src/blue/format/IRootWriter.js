@@ -288,6 +288,8 @@ export class IRootWriter extends IRoot
    *   object member is the object itself, the same in every form; a wrapped math member, which holds our
    *   storage in place of Carbon's embedded wrapper object, is written as its wrapper's record.
    *   The error log names the class without a module, which a JavaScript class does not have.
+   * @adapted a PYOBJECTPTR member, which no member of ours may be, throws through its variable where Carbon's writer
+   *   refuses it (IRootWriter.cpp:188-190).
    * @param {object} instance The object.
    * @param {object|null} defaultInstance The object it is compared with, or null for a new instance of its class.
    * @returns {void}
@@ -457,7 +459,7 @@ export class IRootWriter extends IRoot
           break;
 
         case VARTYPE.PYOBJECTPTR:
-          ok = false; // WritePythonObject(var->mPyObject);
+          this._ConvertToFormat(entry, holder[key]);
           break;
 
         case VARTYPE.SHAREDSTRING:

@@ -1199,9 +1199,9 @@ export class BlueVariable
   }
 
   /**
-   * Equality of a weak reference, a Python object pointer or a script callback: the same object.
+   * Equality of a weak reference or a script callback: the same object.
    *
-   * @adapted Carbon has no AreEqual for IROOTWEAKREF, PYOBJECTPTR or SCRIPTCALLBACK (default false,
+   * @adapted Carbon has no AreEqual for IROOTWEAKREF or SCRIPTCALLBACK (default false,
    *   BlueVariable.cpp:111-114); ours compares identity, as the values path needs one answer per type.
    * @param {object} entry The row.
    * @param {*} a A value.
@@ -1262,33 +1262,32 @@ export class BlueVariable
   }
 
   /**
-   * Carbon: ConvertFromPython<PYOBJECTPTR> (blueexposure/BlueVariable.cpp:606-613) and the script callback's
-   * extraction (:998-1002): any object is held.
+   * Carbon: ConvertFromPython<SCRIPTCALLBACK> (blueexposure/BlueVariable.cpp:998-1002): the callable is held.
    *
-   * @adapted The member holds a JavaScript value as given (`type.jsObject`); there is no Python object.
+   * @adapted The member holds the JavaScript value as given; there is no Python object to extract.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value The value.
    * @returns {boolean} True.
    */
-  static convertFromValues__PYOBJECTPTR(entry, holder, key, value)
+  static convertFromValues__SCRIPTCALLBACK(entry, holder, key, value)
   {
     holder[key] = value;
     return true;
   }
 
   /**
-   * Carbon: ConvertToPython<PYOBJECTPTR> (blueexposure/BlueVariable.cpp:615-619): the object, or None.
+   * Every operation on a PYOBJECTPTR member: a Python object pointer, which no member of ours may hold. A host
+   * value Carbon keeps in a `PyObject*` is a plain field with no row.
    *
-   * @implemented
-   * @param {object} entry The row.
-   * @param {*} value The stored value.
-   * @returns {*} The value, or null.
+   * @adapted Carbon converts, compares and copies the Python object (BlueVariable.cpp:605-619); the port has no Python.
+   * @returns {never} Throws.
+   * @throws {TypeError} Always.
    */
-  static convertToValues__PYOBJECTPTR(entry, value)
+  static unsupported__PYOBJECTPTR()
   {
-    return value ?? null;
+    throw new TypeError("PYOBJECTPTR: no member may hold a Python object pointer.");
   }
 
   // ---- Ours: containers of values.
@@ -1537,7 +1536,8 @@ export class BlueVariable
     table.set(VARTYPE.INT64, int64());
     table.set(VARTYPE.UINT64, int64());
     table.set(VARTYPE.PYOBJECT, B._define(B.areEqual__IROOTPTR, B.convertFromValues__PYOBJECT, B.convertToValues__value, B.copy));
-    table.set(VARTYPE.PYOBJECTPTR, B._define(B.areEqual__identity, B.convertFromValues__PYOBJECTPTR, B.convertToValues__PYOBJECTPTR, B.copy__value));
+    const python = B.unsupported__PYOBJECTPTR;
+    table.set(VARTYPE.PYOBJECTPTR, B._define(python, python, python, python, python, python, python, python));
     table.set(VARTYPE.REFERENCE, cstring);
     table.set(VARTYPE.WCSTRING, cstring);
     table.set(VARTYPE.WREFERENCE, cstring);
@@ -1553,7 +1553,7 @@ export class BlueVariable
     table.set(VARTYPE.BINARYBLOCK, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     table.set(VARTYPE.BYTE, value(B.convertFromValues__truncated));
     table.set(VARTYPE.SHORT, value(B.convertFromValues__truncated));
-    table.set(VARTYPE.SCRIPTCALLBACK, B._define(B.areEqual__identity, B.convertFromValues__PYOBJECTPTR, B.convertToValues__value, B.copy));
+    table.set(VARTYPE.SCRIPTCALLBACK, B._define(B.areEqual__identity, B.convertFromValues__SCRIPTCALLBACK, B.convertToValues__value, B.copy));
     table.set(VARTYPE.SHAREDSTRING, stdstring);
     table.set(VARTYPE.SHAREDSTRINGW, stdstring);
 

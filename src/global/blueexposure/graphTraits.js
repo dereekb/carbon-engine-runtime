@@ -63,8 +63,6 @@ export const GRAPH_TRAITS = {
   wreference: scalar(VARTYPE.WREFERENCE),
   sharedString: scalar(VARTYPE.SHAREDSTRING),
   sharedStringW: scalar(VARTYPE.SHAREDSTRINGW),
-  jsObject: scalar(VARTYPE.PYOBJECTPTR),
-  pyObject: scalar(VARTYPE.PYOBJECTPTR),
   scriptCallback: scalar(VARTYPE.SCRIPTCALLBACK),
   vec2: floats(2),
   vec3: floats(3),
