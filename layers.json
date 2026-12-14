@@ -71,34 +71,10 @@
     "resource/index.js": {
       "mayImport": [
         "resource",
-        "global/graph",
-        "global/blueexposure",
-        "blue",
-        "trinity",
-        "trinityal",
-        "character",
-        "core"
+        "blue"
       ],
       "why": [
-        "Legacy public aggregate preserves resource exports during the ownership migration; standalone formats do not import this barrel."
-      ]
-    },
-    "resource/geometry/index.js": {
-      "mayImport": [
-        "trinity",
-        "trinityal",
-        "character"
-      ],
-      "why": [
-        "Legacy public geometry entry preserves existing exports; runtime consumers use their owning layer."
-      ]
-    },
-    "resource/texture/index.js": {
-      "mayImport": [
-        "trinity"
-      ],
-      "why": [
-        "Legacy public texture entry re-exports the same Trinity classes."
+        "Re-exports Blue's resource manager classes (#blue) for consumers of @carbonenginejs/runtime/resource."
       ]
     }
   },

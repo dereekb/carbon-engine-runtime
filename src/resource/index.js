@@ -1,16 +1,9 @@
 /**
- * Compatibility aggregate for the resource API. Geometry, textures and light
- * profiles now live in Trinity; their exports retain the same class identities.
- * Shader formats and plain reflection live here; runtime shader and material
- * classes are exported only by Trinity. Import individual formats through their subpaths.
- * Resource management and lifecycle are owned by Blue.
+ * The resource API: shader formats, plain reflection, the format probe and base. Geometry, texture and
+ * light-profile resources are Trinity's (`@carbonenginejs/runtime/trinity/resources`). Import individual
+ * formats through their subpaths. Resource management and lifecycle are owned by Blue.
  */
-export * from "../trinity/resources/resourceBoundary.js";
-export * from "../trinity/resources/Tr2LightProfileRes.js";
-export * from "./geometry/index.js";
 export * from "./shader/index.js";
-export * from "../trinity/resources/texture/index.js";
-export * from "../core/platform/video/index.js";
 export * from "./format/CjsResourceProbe.js";
 export * from "./format/CjsFormat.js";
 // The manager core moved to Blue (blue/blue); re-exported for consumers of
