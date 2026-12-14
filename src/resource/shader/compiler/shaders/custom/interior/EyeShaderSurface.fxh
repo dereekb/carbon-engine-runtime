@@ -1,7 +1,13 @@
 // Not in Carbon: the material, surface and per-light response of the eye
 // shader, shipped as res:/graphics/effect.dx11/managed/interior/avatar/eyeshader
-// (technique Main; all three tiers share its bytecode) for its V5 space entry, eyeshader.fx, which owns
-// the lights, the ambient, the reflection's weight and the output.
+// (technique Main; all three tiers share its bytecode), for its V5 space entry,
+// eyeshader.fx, which owns the lights, the ambient, the reflection's weight and
+// the output.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The response: a diffuse along a normal whose bump is scaled by
 // EyeOptions2.z, a "caustic" lobe along the bumped normal tinted by the

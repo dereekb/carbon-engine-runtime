@@ -7,8 +7,9 @@
 // portraitbasic has none of the others and declares MaterialSpecularColor itself.
 //
 // Every input here is declared as the shipped containers list it: names, types,
-// defaults, annotations (their per-parameter tables) and sampler names. The
-// exception is skinnedavatarbrdf, whose container flags MaterialSpecularColor
+// defaults, annotations (their per-parameter tables) and sampler names.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
+// The exception is skinnedavatarbrdf, whose container flags MaterialSpecularColor
 // not sRGB; it takes it decoded as sRGB (AvatarBrdfSurface.fxh).
 
 #ifndef AVATAR_CUTOUT_GLOW_FXH

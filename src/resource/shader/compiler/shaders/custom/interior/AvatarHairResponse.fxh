@@ -1,9 +1,13 @@
 // Not in Carbon: the per-light response of the shipped avatar hair under
 // res:/graphics/effect.dx11/managed/interior/avatar/ (skinnedavatarhair and
-// skinnedavatarhair_detailed, with their dxt5n variants), for their V5 space entries. Both
-// stages give the sun (plain hair) and every interior light the same sequence
-// of instructions, so it is one function here, over a surface an entry fills
+// skinnedavatarhair_detailed, with their dxt5n variants), for their V5 space
+// entries. Both effects respond alike to the sun (plain hair) and every
+// interior light, so it is one function here, over a surface an entry fills
 // from its own inputs; it reads no material input of its own.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
 //
 // The response: a wrapped diffuse, part of it from the sine of the angle
 // between the strand and the light, the rest from N.L with the light behind

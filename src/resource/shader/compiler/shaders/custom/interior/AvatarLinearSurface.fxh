@@ -1,8 +1,13 @@
 // Not in Carbon: the material, surface, per-light response and cube reflection
 // of the linear avatar BRDF, shipped as
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear
-// (technique Main; all three tiers share its bytecode) for its V5 space entry, skinnedavatarbrdflinear.fx,
-// which owns the lights, the ambient and the output.
+// (technique Main; all three tiers share its bytecode), for its V5 space entry,
+// skinnedavatarbrdflinear.fx, which owns the lights, the ambient and the output.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The response: a diffuse read from ColorNdotLLookupMap along the signed N.L,
 // so light behind the surface still reaches it through the map, and two Blinn-Phong

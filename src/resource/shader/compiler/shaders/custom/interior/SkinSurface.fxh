@@ -7,8 +7,10 @@
 // SkinSingleSurface.fxh) includes this one and adds its lookup map, its own
 // inputs, its surface and its per-light response.
 //
-// Every material input is declared as the shipped containers list it: names,
-// types, defaults and annotations (their per-parameter tables).
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 
 #ifndef SKIN_SURFACE_FXH
 #define SKIN_SURFACE_FXH

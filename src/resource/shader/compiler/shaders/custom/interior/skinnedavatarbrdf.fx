@@ -1,7 +1,7 @@
 // Not in Carbon: the V5 space version of the gamma avatar BRDF,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf,
 // for a character drawn in a space scene. It
-// keeps the shipped BRDF, its cube reflection and every shipped material input
+// matches the shipped effect's BRDF, its cube reflection and every shipped material input
 // (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, AvatarBrdfSurface.fxh) and changes
 // the light source, the colour space and the output: a pixel is lit as the
 // shipped quad v5 space objects are

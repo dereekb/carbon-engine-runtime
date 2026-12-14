@@ -2,9 +2,13 @@
 // of the gamma avatar BRDF, shipped as
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf
 // (technique Main; sm_hi and sm_depth share its bytecode, and sm_lo differs only
-// by the interior cube shadows)
-// for its V5 space entry, skinnedavatarbrdf.fx, which owns the lights, the
-// ambient and the output.
+// by the interior cube shadows), for its V5 space entry, skinnedavatarbrdf.fx,
+// which owns the lights, the ambient and the output.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The maths is the linear BRDF's (AvatarLinearSurface.fxh): the shipped stage
 // computes the same surface and the same per-light response, and lights them

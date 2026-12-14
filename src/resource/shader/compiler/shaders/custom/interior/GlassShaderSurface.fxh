@@ -2,9 +2,14 @@
 // of the full glass body, shipped as the lit pass (Main pass 1) of
 // res:/graphics/effect.dx11/managed/interior/avatar/glassshader (all three
 // tiers share its bytecode), and alike in glassshader_dxt5n but for the normal
-// fetch and in glassshadercellcube but for the reflection fetch for their V5 space entries. An entry
-// fetches the normal map and the reflection, and owns the lights, the ambient
-// and the output (GlassShaderSpace.fxh).
+// fetch and in glassshadercellcube but for the reflection fetch, for their V5
+// space entries. An entry fetches the normal map and the reflection, and owns
+// the lights, the ambient and the output (GlassShaderSpace.fxh).
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The response: a Lambert diffuse and one white Blinn-Phong lobe, the lobe not
 // gated by N.L, N.H floored at 0.00001. Beside the lights the surface always

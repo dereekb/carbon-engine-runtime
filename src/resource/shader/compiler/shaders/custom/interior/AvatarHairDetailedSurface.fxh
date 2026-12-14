@@ -1,10 +1,15 @@
 // Not in Carbon: the material and surface of the detailed avatar hair, shipped
 // as res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed
 // and skinnedavatarhair_detailed_dxt5n (all three tiers of each share their
-// bytecode; the two differ only in the normal map's channels) for their V5 space entries. An
-// entry fetches the normal map, and owns the lights, the ambient and the
-// output (AvatarHairDetailedSpace.fxh); the response to one light is
-// AvatarHairResponse.fxh.
+// bytecode; the two differ only in the normal map's channels), for their V5
+// space entries. An entry fetches the normal map, and owns the lights, the
+// ambient and the output (AvatarHairDetailedSpace.fxh); the response to one
+// light is AvatarHairResponse.fxh.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The strand runs along the interpolated binormal, made perpendicular to the
 // bumped normal and then turned about that normal by TangentMap, read where

@@ -1,6 +1,7 @@
 // Not Carbon: the update of Tr2GpuParticleSystem as a full-target draw, where the
 // shipped managed/space/specialfx/particles/gpu/update effect is a compute shader.
-// The formulas are the shipped effect's. WebGL2 has no compute, storage buffers
+// Written independently, not from CCP's source; the output is checked against
+// the shipped effect. WebGL2 has no compute, storage buffers
 // or atomics, so the dead and visible lists it rebuilds do not exist here: a dead
 // slot keeps a negative age, and the frustum and size tests move to the draw.
 

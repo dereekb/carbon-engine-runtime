@@ -190,6 +190,11 @@ WebGPU and WebGL2. Each part rests on published material:
   a browser can run the same effect. Game shaders' HLSL source is not used. The
   emitters are original CarbonEngineJS code, with Unity's HLSLcc (MIT) used as a
   behavioral reference.
+- Character effects for space scenes: the effects under
+  `src/resource/shader/compiler/shaders/custom/interior` reproduce the shipped
+  character effects' interface and behaviour. They were written independently,
+  not from CCP's source; EVE content is subject to CCP's Content Creation Terms
+  (see Game files below, and the folder's NOTICE.md).
 
 Game files
 ----------

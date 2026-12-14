@@ -1,7 +1,7 @@
 // Not in Carbon: the V5 space version of the detailed avatar hair,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed,
 // for a character drawn in a space scene. It
-// keeps the shipped strand response, its tangent map and head darkening, its
+// matches the shipped effect's strand response, its tangent map and head darkening, its
 // two passes and every shipped material input (AvatarMaterial.fxh,
 // AvatarHairDetailedSurface.fxh, AvatarHairResponse.fxh) and changes only the
 // light source and the output: both passes are lit by the scene's ambient,

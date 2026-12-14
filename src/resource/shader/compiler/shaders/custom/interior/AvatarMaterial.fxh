@@ -9,8 +9,9 @@
 // inputs, its surface and its per-light response.
 //
 // Every input here is declared as the shipped containers list it: names, types,
-// defaults, annotations (their per-parameter tables) and sampler names. The
-// exceptions are skinnedavatarbrdf and skinnedavatarhair, whose containers flag
+// defaults, annotations (their per-parameter tables) and sampler names.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
+// The exceptions are skinnedavatarbrdf and skinnedavatarhair, whose containers flag
 // DiffuseMap and SpecularMap not sRGB; both take them decoded as sRGB
 // (AvatarBrdfSurface.fxh, AvatarHairPlainSurface.fxh).
 

@@ -1,9 +1,14 @@
 // Not in Carbon: the material, surface and per-light response of the
 // two-material single-pass skin, shipped as
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
-// (technique Main; all three tiers share its bytecode) for its V5 space entry,
+// (technique Main; all three tiers share its bytecode), for its V5 space entry,
 // skinnedavatarbrdfsinglepassskin_double.fx, which owns the lights, the
 // ambient and the output.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The normal map's alpha weighs the second material in. At 0.5 or below a
 // pixel takes the skin response: a Beckmann distribution with a Schlick

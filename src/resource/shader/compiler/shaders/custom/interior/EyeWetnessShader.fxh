@@ -2,10 +2,15 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader and
 // res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader_dxt5n,
 // whose containers are byte-identical but for their source hash (all three
-// tiers of each share one body): the material, the surface, the per-light response, and what the lit
-// pass takes from the space scene and writes. eyewetnessshader.fx and
-// eyewetnessshader_dxt5n.fx each include it and write out their own
-// techniques.
+// tiers of each share one body): the material, the surface, the per-light
+// response, and what the lit pass takes from the space scene and writes.
+// eyewetnessshader.fx and eyewetnessshader_dxt5n.fx each include it and write
+// out their own techniques.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The response: one white Blinn-Phong lobe from the interpolated geometric
 // normal, scaled by EyeWetnessOptions.x, its exponent EyeWetnessOptions.y,

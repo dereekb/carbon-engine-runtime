@@ -1,9 +1,13 @@
 // Not in Carbon: the surface and per-light response of the single-material
 // single-pass skin, shipped as
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single
-// (technique Main; all three tiers share its bytecode) for its V5 space entry,
+// (technique Main; all three tiers share its bytecode), for its V5 space entry,
 // skinnedavatarbrdfsinglepassskin_single.fx, which owns the lights, the
 // ambient and the output.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
 //
 // The skin response: a Beckmann distribution read from BeckmannLookup, with a
 // Schlick Fresnel at 0.028, over a diffuse that wraps light past the

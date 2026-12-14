@@ -1,7 +1,8 @@
 // Not Carbon: Tr2GpuParticleSystem's draw with no visible list. The shipped
 // managed/space/specialfx/particles/gpu/quads effect reads a list that compute
 // builds; here six vertices go to every slot, and a dead or culled slot collapses.
-// The formulas are the shipped effect's, with three differences. The frustum test
+// Written independently, not from CCP's source; the output is checked against
+// the shipped effect, which it follows but for three differences. The frustum test
 // goes to the rasterizer, because the update's planes are not per-frame data. The
 // size cull moves here from the update. The froxel fog the shipped pixel stage reads
 // is left out, because WebGL2 has no compute to fill EveSceneFogVolumeMap.

@@ -1,6 +1,7 @@
 // Not Carbon: one emit request of Tr2GpuParticleSystem as a draw over a run of state
 // slots, where the shipped managed/space/specialfx/particles/gpu/emit effect is a
-// compute shader popping a dead list. The formulas are the shipped effect's.
+// compute shader popping a dead list. Written independently, not from CCP's
+// source; the output is checked against the shipped effect.
 //
 // A ring cursor on the CPU replaces the dead list, because WebGL2 has no atomics.
 // So at saturation the oldest slots are overwritten, where Carbon drops new

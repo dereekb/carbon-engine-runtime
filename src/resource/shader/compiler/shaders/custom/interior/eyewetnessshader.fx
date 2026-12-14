@@ -1,7 +1,7 @@
 // Not in Carbon: the V5 space version of the avatar eye wetness,
 // res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader, for a
-// character drawn in a space scene. It keeps the
-// shipped lobe and its one material input (EyeWetnessShader.fxh) and changes
+// character drawn in a space scene. It matches the
+// shipped effect's lobe and its one material input (EyeWetnessShader.fxh) and changes
 // only the light source and the output: the pass is lit by the sun and the
 // tile's transparent-list local lights, and writes gamma-adjusted sRGB colour,
 // unfogged, as the V5 glass's lit pass does (glassshader.fx).

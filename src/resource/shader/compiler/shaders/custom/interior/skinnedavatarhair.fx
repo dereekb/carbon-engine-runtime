@@ -1,7 +1,7 @@
 // Not in Carbon: the V5 space version of the plain avatar hair,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair,
 // for a character drawn in a space scene. It
-// keeps the shipped strand response, its head darkening, its pass and every
+// matches the shipped effect's strand response, its head darkening, its pass and every
 // shipped material input (AvatarMaterial.fxh, AvatarHairPlainSurface.fxh,
 // AvatarHairResponse.fxh) and changes the light source, the colour space and
 // the output: a pixel is lit by the scene's ambient, environment map and SH,

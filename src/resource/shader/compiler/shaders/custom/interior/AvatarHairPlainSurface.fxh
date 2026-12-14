@@ -1,9 +1,14 @@
 // Not in Carbon: the material and surface of the plain avatar hair, shipped as
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair (its
 // sm_hi and sm_depth tiers share their bytecode, and sm_lo differs only by the
-// interior cube shadows) for its V5 space entry, skinnedavatarhair.fx, which fetches the normal
-// map and owns the lights, the ambient and the output; the response to one
-// light is AvatarHairResponse.fxh, which the detailed hair shares.
+// interior cube shadows), for its V5 space entry, skinnedavatarhair.fx, which
+// fetches the normal map and owns the lights, the ambient and the output; the
+// response to one light is AvatarHairResponse.fxh, which the detailed hair shares.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The strand runs along the interpolated binormal, made perpendicular to the
 // bumped normal. MaterialCutoutColor paints over the albedo and takes the

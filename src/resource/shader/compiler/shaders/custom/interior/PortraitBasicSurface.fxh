@@ -1,7 +1,12 @@
 // Not in Carbon: the material, surface and per-light response of the portrait
 // BRDF, shipped as res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic
-// (technique Main; all three tiers share its bytecode) for its V5 space entry, portraitbasic.fx, which
-// owns the lights, the ambient and the output.
+// (technique Main; all three tiers share its bytecode), for its V5 space entry,
+// portraitbasic.fx, which owns the lights, the ambient and the output.
+//
+// Written independently, not from CCP's source. Parameter names, types, defaults
+// and annotations follow the shipped effect's interface, as it requires; the
+// output is checked against the shipped effect.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The response: a Lambert diffuse and one Blinn-Phong lobe, the lobe not
 // gated by N.L, so a light behind the surface still gives specular wherever

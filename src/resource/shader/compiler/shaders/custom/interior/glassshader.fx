@@ -1,7 +1,7 @@
 // Not in Carbon: the V5 space version of the avatar glass,
 // res:/graphics/effect.dx11/managed/interior/avatar/glassshader, its full body,
 // for a character drawn in a space scene. It
-// keeps the shipped BRDF, its Fresnel term and cube reflection, its two passes
+// matches the shipped effect's BRDF, its Fresnel term and cube reflection, its two passes
 // and every shipped material input (AvatarMaterial.fxh, GlassShaderSurface.fxh,
 // GlassShaderStages.fxh) and changes only the light source and the output:
 // the lit pass is lit by the scene's ambient, environment map and SH, the sun

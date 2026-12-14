@@ -6,6 +6,7 @@
 // stage, for their V5 space entries. Their Picking stages are the skins'
 // (SkinVertex.fxh, SkinPicking.fxh), and their Shadow vertex stage is
 // SkinVertex.fxh's SkinShadowVS.
+// The annotations' UI strings come from the shipped container's interface, as the parameter names do.
 //
 // The including effect declares, before it includes this file, what
 // SkinVertex.fxh asks, and MaterialCutoutColor, GlassTransparencyColor and

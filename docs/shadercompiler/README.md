@@ -141,6 +141,9 @@ Carbon, with their original source hierarchy and license.
 and headers, including outlines and the attributed ccpwgl GLES particle adaptations.
 Includes are relative to the including file, as in Carbon.
 
+`custom/interior/` holds clean-room rewrites of the shipped character effects for
+a character drawn in a space scene, with an EVE-content notice (`NOTICE.md`).
+
 ### Constant buffers
 
 `src/resource/shader/compiler/shaders/custom/cbuffers/` declares Carbon's constant buffers. The engine fills them

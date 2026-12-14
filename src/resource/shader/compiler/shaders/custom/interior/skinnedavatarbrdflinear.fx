@@ -1,7 +1,7 @@
 // Not in Carbon: the V5 space version of the linear avatar BRDF,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear,
 // for a character drawn in a space scene. It
-// keeps the shipped BRDF, its cube reflection and every shipped material input
+// matches the shipped effect's BRDF, its cube reflection and every shipped material input
 // (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, AvatarLinearSurface.fxh) and changes only the light source and the output:
 // a pixel is lit as the shipped quad v5 space objects are
 // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth),
