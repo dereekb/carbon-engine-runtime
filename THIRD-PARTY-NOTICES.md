@@ -146,6 +146,41 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
+## bc7enc
+
+Our JavaScript port of `bc7enc.c` lives in
+`src/resource/codecs/bcn/core/bc7enc.js`. It encodes the BC7 load-compression
+mode, which Carbon does not have. `bc7enc.c` is offered under MIT or as public
+domain; this port takes the MIT option.
+
+The port differs from upstream in one place. When it estimates the error of a
+mode 7 single-colour block, it expands each 6-bit endpoint (five colour bits and
+a p-bit) to 8 bits by replicating its top two bits (`>> 4`); upstream shifts by
+6, which is always 0. This changes only which mode the encoder picks; every block
+remains legal BC7.
+
+Source: https://github.com/richgel999/bc7enc, commit
+f66c2e489b07138f2673a2fb3d27c1aa1d565c48 (`bc7enc.c` SHA-256
+817bfa5d30a2c4702e8c387ebb5a69398034c95905f580a6b8cd4261da901058)
+
+Copyright(c) 2020 Richard Geldreich, Jr.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files(the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and / or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions :
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## CarbonEngine Trinity shader compiler
 
 `src/resource/shader/compiler` is a JavaScript port of Carbon's HLSL effect compiler,
