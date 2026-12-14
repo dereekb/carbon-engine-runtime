@@ -233,6 +233,16 @@ export class ClassInfo
   blue = false;
 
   /**
+   * Ours: the Carbon class this one stands for (`define({ replaces })`), or null. The class is registered under that
+   * name too, so readers build it from files that name Carbon's class, and the Black and Red writers write that name.
+   *
+   * Carbon registers each class once, under its own name (BlueTypes.h:409-419).
+   *
+   * @type {?string}
+   */
+  replaces = null;
+
+  /**
    * Ours: the Carbon methods the class declares it does not use (`define({ unused })`), which throw when called.
    *
    * Carbon has every method it declares.
@@ -989,6 +999,7 @@ export class ClassInfo
     ci.interface = bag.interface === true;
     ci.blue = bag.blue === true;
     ci.unused = bag.unused ? [ ...bag.unused ] : [];
+    ci.replaces = bag.replaces ?? null;
     // A setting registers when its static initialises, which may follow the define; meta's setting adds a later one.
     ci.settings = getSettings().filter(entry => entry.owner === Constructor);
 

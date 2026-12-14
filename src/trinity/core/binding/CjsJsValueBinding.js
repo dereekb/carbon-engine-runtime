@@ -4,7 +4,6 @@
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { INotify } from "#exposure/INotify";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
 /** @import { TriCurveSetTime } from "../../curves/TriCurveSetTime.js" */
 
@@ -27,6 +26,8 @@ import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
     "destinationObject"
   ],
   name: "CjsJsValueBinding",
+  // Shipped files name Carbon's class; they build this one, and the Black and Red writers write Carbon's name.
+  replaces: "Tr2PyValueBinding",
   // Tr2PyValueBinding.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ INotify, ITr2ValueBinding ],
   // Tr2PyValueBinding_Blue.cpp:14-16, in Carbon's order.
@@ -137,6 +138,3 @@ export class CjsJsValueBinding extends INotify
 }
 
 // Carbon's own query table has no exposure chain.
-
-// Ours: shipped files name Carbon's class; they build this one.
-ClassInfo.registerClassInfo({ name: "Tr2PyValueBinding", type: CjsJsValueBinding });

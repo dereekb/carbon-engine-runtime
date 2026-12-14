@@ -88,7 +88,7 @@ async function main()
         for (const bag of readBags(source, file))
         {
             bagCount++;
-            for (const finding of compareBag(bag, carbon.get(bag.name)))
+            for (const finding of compareBag(bag, carbon.get(bag.replaces ?? bag.name)))
                 findings.set(`${bag.name}#${finding.key}`, finding.detail);
         }
     }
@@ -203,6 +203,9 @@ function readBag(node, file)
     if (name === null) problems.push("name: not a string literal");
     const interfaces = (property(node, "interfaces")?.elements ?? []).map(element => referenceName(element));
     const chainToNode = property(node, "chainTo");
+    // A class that stands for a Carbon class (`replaces`) is compared with that class's block.
+    const replacesNode = property(node, "replaces");
+    const replaces = replacesNode?.type === "StringLiteral" ? replacesNode.value : null;
     const members = [];
     for (const [ index, rowNode ] of (property(node, "members")?.elements ?? []).entries())
     {
@@ -210,7 +213,7 @@ function readBag(node, file)
         if (typeof row === "string") problems.push(`row ${index}: ${row}`);
         else members.push(row);
     }
-    return { name, file, line: node.loc.start.line, interfaces, chainTo: chainToNode ? referenceName(chainToNode) : null, members, problems };
+    return { name, replaces, file, line: node.loc.start.line, interfaces, chainTo: chainToNode ? referenceName(chainToNode) : null, members, problems };
 }
 
 /** One member row as `{ kind, name, flags?, mode?, key }`, or a string saying why it cannot be read. */
@@ -277,13 +280,13 @@ export function compareBag(bag, rows)
     const findings = bag.problems.map(problem => ({ key: `unreadable ${problem}`, detail: `the bag cannot be read: ${problem}` }));
     if (!rows)
     {
-        findings.push({ key: "no Carbon exposure", detail: `Carbon has no EXPOSURE_BEGIN( ${bag.name} ) in the scanned _Blue.cpp files.` });
+        findings.push({ key: "no Carbon exposure", detail: `Carbon has no EXPOSURE_BEGIN( ${bag.replaces ?? bag.name} ) in the scanned _Blue.cpp files.` });
         return findings;
     }
     const at = row => `${row.source}:${row.line}${row.condition ? ` (under #if ${row.condition})` : ""}`;
 
     // Interfaces and chainTo, as sets.
-    const carbonInterfaces = rows.filter(row => row.kind === "INTERFACE" && row.name !== bag.name);
+    const carbonInterfaces = rows.filter(row => row.kind === "INTERFACE" && row.name !== (bag.replaces ?? bag.name));
     for (const row of carbonInterfaces)
         if (!bag.interfaces.includes(row.name)) findings.push({ key: `interface ${row.name} missing`, detail: `Carbon maps ${row.name} (${at(row)}); the bag does not.` });
     for (const name of bag.interfaces)

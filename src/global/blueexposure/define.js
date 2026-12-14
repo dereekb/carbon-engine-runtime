@@ -106,12 +106,16 @@ function defineClass(Constructor, definition, relations, members, context)
     // `skipRegistration` is an exposure no BLUE_REGISTER_* names, as BlueList_Impl's (BlueListUtil.h:236-242): the
     // record is built and nothing is registered.
     const refuses = definition.abstract === true || definition.interface === true;
+    // Ours: a class that stands for a Carbon class (`replaces`) is registered under that name too.
     if (definition.skipRegistration !== true)
     {
-        ClassInfo.registerClassInfo({
-            name: definition.name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
-            flags: refuses ? 1 : 0, classInfo: ClassInfo.getData(Constructor)
-        });
+        for (const name of definition.replaces ? [ definition.name, definition.replaces ] : [ definition.name ])
+        {
+            ClassInfo.registerClassInfo({
+                name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
+                flags: refuses ? 1 : 0, classInfo: ClassInfo.getData(Constructor)
+            });
+        }
     }
 
     ClassInfoCompile.registerLifetime(Constructor);
@@ -121,7 +125,7 @@ function defineClass(Constructor, definition, relations, members, context)
  * The keys of a define besides its lines and relations (inherit, interfaces, chainTo, members): `blue` and
  * `interface` are set by be.define and the interface defines.
  */
-const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "carbon", "iid", "blue", "interface", "notOwned", "boundaries" ];
+const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "carbon", "iid", "blue", "interface", "notOwned", "boundaries", "replaces" ];
 
 /**
  * Checks a define's keys and normalizes them: its name trimmed, its Carbon identities named, its unused list checked.
@@ -163,8 +167,13 @@ function normalizeClassDefinition(definition)
         else result.carbon = exposureName(result.carbon);
     }
 
-    // A class has one name, as a Blue class registers once (BlueClasses.cpp:266-280).
-    if (result.aliases !== undefined || result.alias !== undefined) throw new TypeError(`${result.name}: a class has one name; aliases are not a definition key.`);
+    // A class has its own name, and `replaces` names the one Carbon class it stands for.
+    if (result.aliases !== undefined || result.alias !== undefined) throw new TypeError(`${result.name}: aliases are not a definition key; name the Carbon class the class stands for with replaces.`);
+    if (Object.hasOwn(result, "replaces"))
+    {
+        if (typeof result.replaces !== "string" || !result.replaces.trim()) throw new TypeError(`${result.name}: replaces names one Carbon class.`);
+        result.replaces = result.replaces.trim();
+    }
     // A key the define does not have is refused where it is written, not ignored: a misspelt `chainto` would drop the
     // chain without a word.
     for (const key of Object.keys(result))

@@ -8,7 +8,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../npm/dist/global/consts/blue.js";
+import { parse } from "yaml";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
+import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
+import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { CjsJsValueBinding } from "../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../support/configuredResMan.js";
 import "../support/frameLoop.js";
@@ -25,6 +33,38 @@ const PATHS = [
 test("Tr2PyValueBinding names CjsJsValueBinding", () =>
 {
   assert.equal(getRegisteredConstructor("Tr2PyValueBinding"), CjsJsValueBinding);
+  assert.equal(ClassInfo.exposeToBlue(CjsJsValueBinding).replaces, "Tr2PyValueBinding");
+  assert.equal(ClassInfo.exposeToBlue(CjsJsValueBinding).classId, "CjsJsValueBinding");
+});
+
+test("the Black and Red writers write Carbon's name; values write ours", () =>
+{
+  const binding = new CjsJsValueBinding();
+  binding.name = "_fov";
+  binding.sourceAttribute = "currentValue";
+  binding.destinationAttribute = "fov";
+
+  const out = new MemStream();
+  new BlackWriter().WriteObjectToStream(binding, out);
+  const bytes = out.LockData().slice(0, out.GetSize());
+  out.UnlockData();
+  const text = new TextDecoder("latin1").decode(bytes);
+  assert.ok(text.includes("Tr2PyValueBinding") && !text.includes("CjsJsValueBinding"));
+  const reader = new BlackReader();
+  reader.SetDoInitialize(false);
+  const read = reader.ReadFromStream(bytes);
+  assert.equal(read.constructor, CjsJsValueBinding);
+  assert.equal(read.destinationAttribute, "fov");
+
+  assert.equal(parse(new YamlWriter().WriteObjectToString(binding)).type, "Tr2PyValueBinding");
+  assert.equal(binding.GetValues()._type, "CjsJsValueBinding");
+});
+
+test("a define's replaces names one Carbon class", () =>
+{
+  class Probe extends IRoot {}
+  assert.throws(() => be.define({ name: "ReplacesProbe", inherit: [ IRoot ], replaces: "" })(Probe), /replaces names one Carbon class/);
+  assert.throws(() => be.define({ name: "AliasProbe", inherit: [ IRoot ], aliases: [ "X" ] })(Probe), /replaces/);
 });
 
 test("the jump-tunnel multi-effects build their camera bindings as CjsJsValueBinding", { skip: resources.skip ?? false, timeout: 120000 }, async t =>

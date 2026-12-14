@@ -524,7 +524,8 @@ export class BlackWriter extends IRootWriter
     const prevStream = this._outputStream;
     this._outputStream = dataStream;
 
-    const typeName = ClassInfo.exposeToBlue(instance.constructor).classId;
+    const info = ClassInfo.exposeToBlue(instance.constructor);
+    const typeName = info.replaces ?? info.classId;
     const typeNameIx = this._GetStringIndex(typeName);
     this._WriteInt16(typeNameIx);
 

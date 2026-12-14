@@ -216,10 +216,10 @@ test("explicit deletion and schema re-registration discard former factory extras
   assert.equal(classRegistry.unregisterClass("ReplaceAfterDelete"), false);
 });
 
-test("a class definition takes one name; naming aliases fails", () =>
+test("a class definition names one Carbon class it stands for with replaces; naming aliases fails", () =>
 {
   class Aliased {}
-  assert.throws(() => meta.define(Aliased, { name: "OneNameOnly", aliases: [ "SecondName" ] }), /one name/);
+  assert.throws(() => meta.define(Aliased, { name: "OneNameOnly", aliases: [ "SecondName" ] }), /replaces/);
   assert.equal(getRegisteredConstructor("SecondName"), null);
 });
 

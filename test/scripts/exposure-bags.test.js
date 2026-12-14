@@ -192,6 +192,14 @@ test("a bag naming no Carbon exposure is one finding", () =>
     assert.deepEqual(compareBag(readBags(bagSource())[0], undefined).map(finding => finding.key), [ "no Carbon exposure" ]);
 });
 
+test("a bag that replaces a Carbon class is compared with that class's block, its own MAP_INTERFACE implied", () =>
+{
+    const source = bagSource({ name: "CjsFixture" }).replace("name: \"CjsFixture\",", "name: \"CjsFixture\",\n  replaces: \"Fixture\",");
+    const [ bag ] = readBags(source);
+    assert.equal(bag.replaces, "Fixture");
+    assert.deepEqual(compareBag(bag, fixtureRows()).map(finding => finding.key), []);
+});
+
 test("Carbon's rows come from the record holding EXPOSURE_BEGIN, the first report winning", () =>
 {
     const exposed = (rows, files) => ({ name: "Fixture", blue: { exposures: [ { name: "Fixture" } ], rows, files } });

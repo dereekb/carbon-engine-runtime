@@ -606,7 +606,8 @@ export class YamlWriter extends IRootWriter
     this._classEventMap.set(instance, this._AddMappingStartEvent());
 
     this._AddScalarEvent("type");
-    this._AddScalarEvent(ClassInfo.exposeToBlue(instance.constructor).classId);
+    const info = ClassInfo.exposeToBlue(instance.constructor);
+    this._AddScalarEvent(info.replaces ?? info.classId);
 
     const metadata = BeObjectMetadata.GetMetadata(instance);
     if (metadata !== null)
