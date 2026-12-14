@@ -1,0 +1,130 @@
+// Synthetic Wwise data for tests: banks, .wem files and a SoundbanksInfo document, built byte by byte so no shipped
+// content is needed. Layouts follow what CjsBnkFormat and CjsWemFormat read.
+
+const encoder = new TextEncoder();
+
+/**
+ * A minimal RIFF/WAVE `.wem`: a `fmt ` chunk with the given format tag, then a `data` chunk of `dataLength` bytes
+ * filled from `seed`.
+ *
+ * @param {number} formatTag The fmt format tag (0xFFFF Wwise Vorbis, 0x8311 PTADPCM, 0x0001 PCM).
+ * @param {number} [dataLength=32] Bytes in the data chunk.
+ * @param {number} [seed=1] First byte value of the data.
+ * @returns {Uint8Array} The file.
+ */
+export function makeWem(formatTag, dataLength = 32, seed = 1)
+{
+    const fmt = new Uint8Array(16);
+    const view = new DataView(fmt.buffer);
+    view.setUint16(0, formatTag, true);
+    view.setUint16(2, 1, true);
+    view.setUint32(4, 48000, true);
+    view.setUint32(8, 96000, true);
+    view.setUint16(12, 2, true);
+    view.setUint16(14, 16, true);
+
+    const data = new Uint8Array(dataLength);
+    for (let i = 0; i < dataLength; i++) data[i] = (seed + i) & 0xff;
+
+    const body = concat([ encoder.encode("WAVE"), chunk("fmt ", fmt), chunk("data", data) ]);
+    return chunk("RIFF", body);
+}
+
+/**
+ * A soundbank: BKHD, then DIDX and DATA when there are members (each member 16-byte aligned, padding between),
+ * then HIRC holding one sound object per id in `hircIds` (type 2, id only).
+ *
+ * @param {object} options Bank contents.
+ * @param {number} options.bankId The bank id.
+ * @param {number} [options.languageId=0] The language id.
+ * @param {Array<{id: number, bytes: Uint8Array}>} [options.members=[]] Embedded media, in DATA order.
+ * @param {number[]} [options.hircIds=[]] HIRC sound object ids.
+ * @returns {{bytes: Uint8Array, dataOffset: number, members: Array<{id: number, offset: number, length: number}>}}
+ *   The bank, DATA's body offset, and each member's offset within DATA.
+ */
+export function makeBank({ bankId, languageId = 0, members = [], hircIds = [] })
+{
+    const bkhd = new Uint8Array(16);
+    const header = new DataView(bkhd.buffer);
+    header.setUint32(0, 150, true);
+    header.setUint32(4, bankId, true);
+    header.setUint32(8, languageId, true);
+
+    const parts = [ chunk("BKHD", bkhd) ];
+    const layout = [];
+    let dataOffset = 0;
+
+    if (members.length)
+    {
+        const dataParts = [];
+        let at = 0;
+        for (const member of members)
+        {
+            const padded = Math.ceil(at / 16) * 16;
+            if (padded > at) dataParts.push(new Uint8Array(padded - at).fill(0xee));
+            layout.push({ id: member.id, offset: padded, length: member.bytes.byteLength });
+            dataParts.push(member.bytes);
+            at = padded + member.bytes.byteLength;
+        }
+
+        const didx = new Uint8Array(layout.length * 12);
+        const index = new DataView(didx.buffer);
+        layout.forEach((entry, i) =>
+        {
+            index.setUint32(i * 12, entry.id, true);
+            index.setUint32(i * 12 + 4, entry.offset, true);
+            index.setUint32(i * 12 + 8, entry.length, true);
+        });
+
+        parts.push(chunk("DIDX", didx));
+        dataOffset = parts.reduce((sum, part) => sum + part.byteLength, 0) + 8;
+        parts.push(chunk("DATA", concat(dataParts)));
+    }
+
+    const hirc = new Uint8Array(4 + hircIds.length * 9);
+    const objects = new DataView(hirc.buffer);
+    objects.setUint32(0, hircIds.length, true);
+    hircIds.forEach((id, i) =>
+    {
+        hirc[4 + i * 9] = 2;
+        objects.setUint32(4 + i * 9 + 1, 4, true);
+        objects.setUint32(4 + i * 9 + 5, id, true);
+    });
+    parts.push(chunk("HIRC", hirc));
+
+    return { bytes: concat(parts), dataOffset, members: layout };
+}
+
+/**
+ * A SoundbanksInfo document in Wwise's JSON shape.
+ *
+ * @param {Array<object>} banks Entries of `SoundBanks`: `{ Id, Language, ShortName, Path, Hash, Media, Events }`.
+ * @returns {Uint8Array} The JSON bytes.
+ */
+export function makeSoundbanksInfo(banks)
+{
+    return encoder.encode(JSON.stringify({ SoundBanksInfo: { SchemaVersion: "16", SoundBankVersion: "150", SoundBanks: banks } }));
+}
+
+/** One chunk: four-character id, little-endian u32 size, body. */
+function chunk(id, body)
+{
+    const out = new Uint8Array(8 + body.byteLength);
+    out.set(encoder.encode(id), 0);
+    new DataView(out.buffer).setUint32(4, body.byteLength, true);
+    out.set(body, 8);
+    return out;
+}
+
+/** The arrays joined end to end. */
+export function concat(arrays)
+{
+    const out = new Uint8Array(arrays.reduce((sum, array) => sum + array.byteLength, 0));
+    let at = 0;
+    for (const array of arrays)
+    {
+        out.set(array, at);
+        at += array.byteLength;
+    }
+    return out;
+}
