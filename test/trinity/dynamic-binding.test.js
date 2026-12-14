@@ -31,7 +31,7 @@ import {
   Tr2ExternalParameter,
   Tr2FloatParameter,
   Tr2Matrix4Parameter,
-  Tr2PyValueBinding,
+  CjsJsValueBinding,
   Tr2Vector2Parameter,
   Tr2Vector3Parameter,
   TriCurveSet,
@@ -268,11 +268,11 @@ test("TriValueBinding callable copies remain publicly invalid like Carbon", () =
 });
 
 
-test("Tr2PyValueBinding copies named portable object attributes", () =>
+test("CjsJsValueBinding copies named object attributes", () =>
 {
   const source = { sourceValue: 9 };
   const destination = { destinationValue: 0 };
-  const binding = new Tr2PyValueBinding();
+  const binding = new CjsJsValueBinding();
   binding.sourceObject = source;
   binding.destinationObject = destination;
   binding.sourceAttribute = "sourceValue";

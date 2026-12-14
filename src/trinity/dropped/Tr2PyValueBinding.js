@@ -4,8 +4,8 @@
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { INotify } from "#exposure/INotify";
-import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
-/** @import { TriCurveSetTime } from "../../curves/TriCurveSetTime.js" */
+import { ITr2ValueBinding } from "../curves/ITr2ValueBinding.js";
+/** @import { TriCurveSetTime } from "../curves/TriCurveSetTime.js" */
 
 /**
  * Copies named JavaScript attributes through the portable Python-value adapter.

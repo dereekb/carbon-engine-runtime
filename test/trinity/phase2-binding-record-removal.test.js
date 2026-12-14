@@ -8,7 +8,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
-import { Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
+import { Tr2BindingVector3, CjsJsValueBinding, Tr2ExternalParameter, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
 import { TriCurveSet, ITr2ValueBinding } from "../../npm/dist/trinity/curves/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 const { memberRows } = classRows(ClassInfo);
@@ -16,20 +16,20 @@ const { memberRows } = classRows(ClassInfo);
 test("binding records expose exact native nominal bases and query order", () =>
 {
   assert.equal(Object.getPrototypeOf(Tr2BindingVector3.prototype), ExposureRoot.prototype);
-  assert.equal(Object.getPrototypeOf(Tr2PyValueBinding.prototype), INotify.prototype);
+  assert.equal(Object.getPrototypeOf(CjsJsValueBinding.prototype), INotify.prototype);
   assert.equal(Object.getPrototypeOf(Tr2ExternalParameter.prototype), IInitialize.prototype);
   assert.deepEqual([...exposedInterfaces(Tr2BindingVector3)], [ExposureRoot, Tr2BindingVector3]);
-  assert.deepEqual([...exposedInterfaces(Tr2PyValueBinding)], [ExposureRoot, Tr2PyValueBinding, ITr2ValueBinding, INotify]);
+  assert.deepEqual([...exposedInterfaces(CjsJsValueBinding)], [ExposureRoot, CjsJsValueBinding, ITr2ValueBinding, INotify]);
   assert.deepEqual([...exposedInterfaces(Tr2ExternalParameter)], [ExposureRoot, Tr2ExternalParameter, IInitialize, INotify]);
-  assert.equal(BeClasses.DynamicCast(new Tr2PyValueBinding(), IInitialize), null);
-  for (const Type of [Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter])
+  assert.equal(BeClasses.DynamicCast(new CjsJsValueBinding(), IInitialize), null);
+  for (const Type of [Tr2BindingVector3, CjsJsValueBinding, Tr2ExternalParameter])
     for (const method of ["UpdateValues", "OnEvent", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
 });
 
-test("binding declarations preserve native order and Python endpoints do not persist", () =>
+test("binding declarations preserve native order, and the value binding's object ends are unowned and not persisted", () =>
 {
-  const members = memberRows(Tr2PyValueBinding);
+  const members = memberRows(CjsJsValueBinding);
   assert.deepEqual(members.map(field => field.name), ["name", "isValid", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"]);
   for (const field of members)
   {
@@ -37,6 +37,12 @@ test("binding declarations preserve native order and Python endpoints do not per
     assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0) === true, field.name !== "isValid", field.name);
     assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0) === true, ["name", "sourceAttribute", "destinationAttribute"].includes(field.name), field.name);
     assert.equal(((field.editFlags & EDITFLAGS.NOTIFY) !== 0) === true, ["sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"].includes(field.name), field.name);
+  }
+  // m_sourceObject and m_destinationObject (CjsJsValueBinding.h:32-33): any object the host sets, not owned.
+  for (const field of [ members[2], members[4] ])
+  {
+    assert.equal(VarEntry.typeNameOf(field), "rootRef", field.name);
+    assert.equal(field.notOwned, true, field.name);
   }
   const external = memberRows(Tr2ExternalParameter);
   assert.deepEqual(external.map(field => field.name), ["name", "destinationObject", "destinationAttribute", "valid"]);
@@ -60,9 +66,9 @@ test("declared reader and Copier preserve independent vector storage", () =>
   assert.deepEqual(blue.traversal.GetResources(copy, []), []);
 });
 
-test("Python binding notification and real curve-set admission preserve attribute copying", () =>
+test("value binding notification and real curve-set admission preserve attribute copying", () =>
 {
-  const binding = new Tr2PyValueBinding(), source = { value: 7 }, destination = { value: 0 };
+  const binding = new CjsJsValueBinding(), source = { value: 7 }, destination = { value: 0 };
   binding.sourceObject = source;
   binding.destinationObject = destination;
   binding.sourceAttribute = binding.destinationAttribute = "value";
@@ -84,9 +90,9 @@ test("Python binding notification and real curve-set admission preserve attribut
   assert.equal(destination.value, 11);
 });
 
-test("Python binding copy retains authored names while omitting live object endpoints", () =>
+test("value binding copy retains authored names while omitting live object endpoints", () =>
 {
-  const binding = new Tr2PyValueBinding();
+  const binding = new CjsJsValueBinding();
   binding.name = "live";
   binding.sourceAttribute = "a";
   binding.destinationAttribute = "b";
