@@ -3,7 +3,6 @@ import test from "node:test";
 import { CjsAvatarDoll } from "../../../npm/dist/character/avatar/CjsAvatarDoll.js";
 import { IRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
-import { ICjsGraphRoot } from "../../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 
 test("a doll has the selected IRoot identity and allocation-free initial graph state", () =>
@@ -26,7 +25,7 @@ test("doll ending uses the inherited door once and exposes ended state to resour
     assert.equal(doll.Destruct(), false);
 });
 
-test("pending doll state remains alive and OnDestruct delegates after existing cleanup", t =>
+test("a pending doll is alive while its OnDestruct runs, and ends after it", t =>
 {
     const doll = new CjsAvatarDoll(), options = { reason: "fixture" };
     // Pending as a released pointer's target is: marked, and on the desMan's list.
@@ -34,16 +33,18 @@ test("pending doll state remains alive and OnDestruct delegates after existing c
     assert.equal(doll.IsPendingDestruct(), true);
     assert.equal(doll.IsDestructed(), false);
     let called = 0;
-    t.mock.method(ICjsGraphRoot.prototype, "OnDestruct", function(received)
+    const onDestruct = doll.OnDestruct;
+    t.mock.method(doll, "OnDestruct", function(received)
     {
         assert.equal(this, doll);
         assert.equal(received, options);
-        assert.equal(doll.model, null);
-        assert.equal(doll._pending.length, 0);
+        assert.equal(doll.IsDestructed(), false);
         called++;
-        return true;
+        onDestruct.call(this, received);
     });
     assert.equal(doll.Destruct(options), true);
     assert.equal(called, 1);
+    assert.equal(doll.model, null);
+    assert.equal(doll._pending.length, 0);
     assert.equal(doll.IsDestructed(), true);
 });

@@ -333,7 +333,7 @@ test("Graph writer owns JS cleanup in OnDestruct and ends once", () =>
     writer._anchorNumber = 7;
     events.push({ held: true });
     classes.set({}, {});
-    assert.equal(writer.OnDestruct({ reason: "cleanup control" }), true);
+    writer.OnDestruct({ reason: "cleanup control" });
     assert.equal(writer._dataStream, null);
     assert.equal(writer._anchorNumber, 0);
     assert.equal(events.length, 0);

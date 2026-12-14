@@ -322,12 +322,10 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * Detaches the UI.
      * @param {object} [options] What Destruct was given.
-     * @returns {boolean} What the parent's OnDestruct answers.
      */
     OnDestruct(options)
     {
         this._onModified = null;
-        return super.OnDestruct(options);
     }
 
     /**

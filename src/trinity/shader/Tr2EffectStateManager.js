@@ -1475,12 +1475,10 @@ export class Tr2EffectStateManager
    * statics that outlive every context; ours are per context, so they go when its manager ends.
    *
    * @param {object} [options] What Destruct was given.
-   * @returns {boolean} True.
    */
   OnDestruct(options)
   {
     this.ReleaseRealizedObjects();
-    return true;
   }
 
   /**

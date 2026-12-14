@@ -250,13 +250,11 @@ export class GraphReader extends IBlueObjectBuilder
    * Drops the cached events held by our Graph reader before graph ending.
    *
    * @adapted GraphReader is ours; cached JSON events are released by OnDestruct, not a Carbon destructor.
-   * @param {object} [options] Passed unchanged to the root ending hook.
-   * @returns {boolean} The root ending result.
+   * @param {object} [options] What Destruct was given; unused.
    */
   OnDestruct(options)
   {
     this._ClearCachedEvents();
-    return super.OnDestruct(options);
   }
 
   /**

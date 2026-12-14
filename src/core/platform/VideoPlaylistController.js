@@ -214,13 +214,10 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
    * Graph destruction ends playback; called by resource purge, never by an individual billboard.
    *
    * Carbon's controller is ended by _destroy alone; ours is also a graph object.
-   *
-   * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
   {
     this._Destroy();
-    return true;
   }
 }
 

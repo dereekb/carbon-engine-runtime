@@ -142,7 +142,7 @@ test("slots round-trip, link what they hold, and a slot set over a filled one dr
     assert.equal(doll.IsGood(), true);
 
     // Teardown drops every link the doll holds and empties its slots.
-    assert.equal(doll.OnDestruct(), true);
+    doll.OnDestruct();
     assert.deepEqual(manager.notify.GetByOwner(doll), []);
     assert.equal(doll.GetSlot("body"), null);
 });

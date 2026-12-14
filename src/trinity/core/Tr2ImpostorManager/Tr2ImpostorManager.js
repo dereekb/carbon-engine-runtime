@@ -519,13 +519,10 @@ export class Tr2ImpostorManager extends IInitialize
    * another manager.
    *
    * CE-241: Carbon never unregisters the record (its UnregisterEffect is declared and never defined), so its quad renderer keeps this manager's effect; ours unregisters it.
-   *
-   * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
   {
     this._quadRenderer.UnregisterEffect(this._effectKey);
-    return true;
   }
 
   /**

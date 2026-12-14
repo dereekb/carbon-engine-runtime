@@ -135,7 +135,6 @@ export class CjsAvatarPoseModifier
      * as the turret's destructor does (`EveChildTurret.cpp:32-37`), since the updater does not own it
      * (`Tr2GrannyAnimation.h:100-101`). The producers are the caller's and are left alone.
      * @param {object} [options] The graph's destruct options; unused.
-     * @returns {boolean} True: nothing here refuses.
      */
     OnDestruct(options)
     {
@@ -146,7 +145,6 @@ export class CjsAvatarPoseModifier
         this._hookedUpdater = null;
         this.producers = [];
         this._orders.clear();
-        return true;
     }
 
 }

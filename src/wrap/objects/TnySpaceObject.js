@@ -634,13 +634,11 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Detaches the UI and this wrapper; the native object is the library's.
      * @param {object} [options] What Destruct was given.
-     * @returns {boolean} What the parent's OnDestruct answers.
      */
     OnDestruct(options)
     {
         this._onModified = null;
         this._onTypeInfoModified = null;
-        return super.OnDestruct(options);
     }
 
     /**

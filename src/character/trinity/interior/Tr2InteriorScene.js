@@ -317,12 +317,10 @@ export class Tr2InteriorScene extends IInitialize
   /**
    * Leaves Blue's scene list, which Carbon lacks.
    * @param {object} [options] What Destruct was given.
-   * @returns {boolean} The parent's answer.
    */
   OnDestruct(options)
   {
     blue.scenes.Remove(this);
-    return super.OnDestruct(options);
   }
 
 

@@ -241,7 +241,6 @@ export class CjsAvatarSculptOverlay
     /**
      * Hides the overlay and ends the effects it owns when the graph tears it down.
      * @param {object} [options] The graph's destruct options; unused.
-     * @returns {boolean} True: nothing here refuses.
      */
     OnDestruct(options)
     {
@@ -250,7 +249,6 @@ export class CjsAvatarSculptOverlay
         this.transparentEffects.Remove(-1);
         this._regions.clear();
         this._gathered.length = 0;
-        return true;
     }
 
 }

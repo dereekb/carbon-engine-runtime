@@ -160,12 +160,10 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Lets go of this stretch as its dynamic bindings' owner: the binding's owner pointer is ours.
    *
    * @param {object} [options] What Destruct was given.
-   * @returns {boolean} The parent's answer.
    */
   OnDestruct(options)
   {
     for (const binding of this.dynamicBindings) binding.SetOwner(null);
-    return super.OnDestruct(options);
   }
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */

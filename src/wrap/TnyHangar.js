@@ -362,7 +362,6 @@ export class TnyHangar extends TnyScene
      * added. Every ship it seated gets its own curves back. The scene itself,
      * and whatever was in it before, stays.
      * @param {object} [options] What Destruct was given.
-     * @returns {boolean} What the parent's OnDestruct answers.
      */
     OnDestruct(options)
     {
@@ -374,7 +373,6 @@ export class TnyHangar extends TnyScene
         this._timers.clear();
         for (const bay of this._bays) if (bay.ship) this._Release(bay, false);
         for (const object of this.GetObjects()) this.RemoveObject(object);
-        return super.OnDestruct(options);
     }
 
     /**

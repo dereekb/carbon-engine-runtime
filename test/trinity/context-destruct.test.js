@@ -25,7 +25,6 @@ test("context teardown ends the backend before the base's state, preserving a bo
   {
     backendEnded = blue.desMan.FinalDelete(al) === false;
     assert.notEqual(states.GetCurrentValues().streams[0].vertexBuffer, null, "the state manager has not ended yet");
-    return true;
   });
   assert.equal(context.Destruct(), true);
   assert.equal(backendEnded, true, "the backend ended before the base's state manager");

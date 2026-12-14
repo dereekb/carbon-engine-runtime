@@ -726,14 +726,11 @@ export class TnyCameraControls
    * Releases routing and observers; the borrowed camera remains host-owned.
    *
    * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
-   *
-   * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
   {
     this.Uninstall();
     this._listeners.clear();
-    return true;
   }
 
   /**

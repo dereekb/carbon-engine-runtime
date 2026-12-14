@@ -1773,7 +1773,6 @@ export class CjsAvatarDoll extends IRoot
      * itself as a notify target when it ends, lets go of what its slots built (`_EndSlot`), then empties the slots.
      * Its model is the avatar's (`visualModel`), which ends it: the doll only drops its reference.
      * @param {object} [options] The graph's destruct options; unused.
-     * @returns {boolean} True: nothing here refuses.
      */
     OnDestruct(options)
     {
@@ -1804,7 +1803,6 @@ export class CjsAvatarDoll extends IRoot
         this._commitData = null;
         this._morphBakes.clear();
         this._gathered.length = 0;
-        return super.OnDestruct(options);
     }
 
     /**

@@ -141,13 +141,11 @@ export class Tr2GrannyTrack extends ITriFunction
    * Stops JavaScript reloads and releases decoded cache references before native unlinking.
    * @adapted JavaScript reload fencing and decoded cache release have no native destructor counterpart.
    * @param {object} [options] Ending options passed by the destruction manager.
-   * @returns {boolean} The inherited ending result.
    */
   OnDestruct(options)
   {
     this._destroyed = true;
     this.ReleaseCachedData(this.grannyRes);
-    return super.OnDestruct(options);
   }
 
   /**

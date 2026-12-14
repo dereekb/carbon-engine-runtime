@@ -464,8 +464,6 @@ export class TnyTransformGizmo
    * Releases owned tools/scenes and borrowed target references.
    *
    * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
-   *
-   * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
   {
@@ -474,7 +472,6 @@ export class TnyTransformGizmo
     this.tool = null;
     this.scene.Destruct();
     this.target = null;
-    return true;
   }
 
   /**

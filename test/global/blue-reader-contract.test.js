@@ -79,7 +79,7 @@ test("our Graph reader clears cached events in OnDestruct and actual ending runs
 {
     const reader = new GraphReader();
     reader._eventList = [{ held: true }];
-    assert.equal(reader.OnDestruct({ reason: "cleanup control" }), true);
+    reader.OnDestruct({ reason: "cleanup control" });
     assert.equal(reader._eventList, null);
     assert.equal(Object.hasOwn(GraphReader.prototype, "_Destructor"), false);
     reader._eventList = [{ held: true }];

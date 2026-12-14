@@ -255,13 +255,10 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * Drops the JavaScript view over the mapped instance storage, which Carbon does not have.
    *
    * The DataView cursor replaces Carbon's uint8_t* walk (UpdateBuffer); C++ state ends in _Destructor.
-   *
-   * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
   {
     this._instanceCursor.view = null;
-    return true;
   }
 
   /**

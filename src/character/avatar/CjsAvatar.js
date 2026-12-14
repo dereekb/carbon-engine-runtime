@@ -785,8 +785,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * (`Tr2SkinnedObject.h:153,172`). The desMan's passes end them in that order: the highlight takes its copies off the
      * doll, the doll's meshes leave the model, and the pose modifier unhooks itself from the updater
      * (`CjsAvatarPoseModifier.OnDestruct`), each before what it leaves ends.
-     * @param {object} [options] The graph's destruct options, handed on.
-     * @returns {boolean} The base's answer.
+     * @param {object} [options] The graph's destruct options; unused.
      */
     OnDestruct(options)
     {
@@ -797,7 +796,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this._animationLayers = [];
         this._animationNames = [];
         this._layerParameters = [];
-        return super.OnDestruct(options);
     }
 
     /**

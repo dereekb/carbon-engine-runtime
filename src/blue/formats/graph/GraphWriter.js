@@ -85,13 +85,11 @@ export class GraphWriter extends IRootWriter
    * Releases the state held by our Graph writer before graph ending.
    *
    * @adapted GraphWriter is ours; its JSON event cleanup belongs in OnDestruct, not a Carbon destructor.
-   * @param {object} [options] Passed unchanged to the root ending hook.
-   * @returns {boolean} The root ending result.
+   * @param {object} [options] What Destruct was given; unused.
    */
   OnDestruct(options)
   {
     this._Cleanup();
-    return super.OnDestruct(options);
   }
 
   /**

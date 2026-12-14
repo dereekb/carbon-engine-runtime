@@ -186,12 +186,10 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * the base's state manager and constant buffers are embedded members, which member release ends in C++'s order.
    *
    * @param {object} [options] What Destruct was given.
-   * @returns {boolean} The parent's answer.
    */
   OnDestruct(options)
   {
     ReleaseSharedGeometryBuffer(this);
-    return super.OnDestruct(options);
   }
 
   /** The installed backend; never null. */

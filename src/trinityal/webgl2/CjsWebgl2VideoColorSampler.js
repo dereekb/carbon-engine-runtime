@@ -320,15 +320,12 @@ export class CjsWebgl2VideoColorSampler
    * Stops answering; a copy in flight resolves null.
    *
    * Preserves browser-owned sampling cancellation through graph lifetime dispatch.
-   *
-   * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
   {
     this._destroyed = true;
     this._bytes = new Uint8Array(0); // alloc: lets the plane bytes go
     this._ReleaseMip();
-    return true;
   }
 }
 

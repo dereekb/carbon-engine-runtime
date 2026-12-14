@@ -228,14 +228,11 @@ export class TnyInputMan
    * Releases host listeners and all registered consumers.
    *
    * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
-   *
-   * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
   {
     this.Detach();
     this._consumers.length = 0;
-    return true;
   }
 
   /**
