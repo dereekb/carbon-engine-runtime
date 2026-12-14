@@ -1,93 +1,97 @@
 # Shared storage
 
-`CjsStorage` is an optional host-neutral service for plain records and bytes.
-It has no engine, demo, DOM, network, or filesystem dependencies. A host injects
-a backend: a subclass of `CjsStorageBackend`. A browser or worker can use
-`CjsIndexedDBStorage`; Node, Electron or a bridge extends the base class. Runtime
-holds no Node or database code. Without persistence, the bounded memory store
-continues working. Importing the module opens nothing.
+`CjsStorage` is an optional host-neutral service for plain records and bytes. It
+has no engine, demo, DOM, network or filesystem dependencies, and importing the
+module opens nothing. It is a deliberate application and derived-data extension,
+separate from the engine's remote resource cache and live settings registry.
 
-The service is a deliberate application/derived-artifact extension, separate
-from the engine's remote resource cache and live settings registry.
+The host makes one service and gives it a backend, a subclass of
+`CjsStorageBackend` that decides where records are kept: `CjsIndexedDBStorage` in
+a browser or worker, `CjsLocalStorage` for small data, `CjsMemoryStorage`, or a
+host's own (a Node or Electron file store). Without a backend, owners keep
+records in memory only. Each user of storage registers an owner on the service:
 
 ```js
-const storage = new CjsStorage({
-    namespace: "editor",
-    backend: new CjsIndexedDBStorage(),
-    memory: { maxBytes: 64 * 1024 * 1024, maxEntries: 2048 }
-});
-const result = await storage.Write("preferences", "theme", { name: "dark" });
-// result.persisted is the durability acknowledgement; result.stored alone is not.
-const record = await storage.Read("preferences", "theme");
-if (record.found) applyTheme(record.value);
+const storage = new CjsStorage({ backend: new CjsIndexedDBStorage() });
+const aud = storage.RegisterOwner("aud", { maxPersistentBytes: 512 * 1024 * 1024 });
+const key = await CjsStorage.contentKey(bytes);   // SHA-256 hex
+await aud.Write("blocks", key, bytes, { kind: "cache" });
+aud.Pin("blocks", key);                          // used by a live resource
+const record = await aud.Read("blocks", key);
+if (record.found) play(record.value);
 ```
 
+## Owners
+
+An owner holds one namespace, which no other owner may register, with its own
+memory layer, operation queue and budgets: `maxMemoryBytes` (64 MiB),
+`maxMemoryEntries` (2048) and `maxPersistentBytes` (256 MiB; `Infinity` is an
+explicit unbounded policy). One owner never evicts, purges or waits on another.
+
+Persistent cache records are evicted least recently read first, expired records
+before any other. A read records its time in the owner's index at once; the times
+reach the backend lazily, on `Flush`, before an eviction and on `Close`. `Pin` and
+`Unpin` count a live resource's uses of a record; pins are session state and are
+not stored. Pinned and saved records are never evicted, and a batch that cannot fit
+without evicting one is refused with `QuotaExceededError` before anything is
+deleted. The owner loads its index once from the backend's `ListEntries`, without
+reading a value; `Trim` reloads it, so writes from another tab or process count,
+and evicts down to the budget. `GetUsage` reports usage against the budgets.
+
+## Records
+
 Addresses are `{ namespace, collection, key }`. Keys are strings or safe integers;
-numeric and string keys remain distinct. Schema/source changes belong in the
-entry's `version` (a string or integer), and reads require that same version.
-Cache entries use `kind: "cache"`, optionally `ttlMs`; saved entries never expire.
-Engine settings retain their existing names, defaulting and application rules.
+numeric and string keys remain distinct. Where the same bytes must share one
+record, the key is `CjsStorage.contentKey(bytes)`. A format change belongs in the
+entry's `version` (a string or integer). A read of another version is a miss that
+leaves the record in place: the owner lists it to see the stored version, reads
+that version and writes its conversion, or deletes it. Cache entries use
+`kind: "cache"`, optionally `ttlMs`; saved entries (the default) never expire and
+do not count against the persistent budget, which suits settings.
 
 Writes return `{ stored, persisted, cached, error }`. Persistence failure can still
-leave a usable memory copy, but never returns `persisted: true`. Unsaved user
-records in memory are protected from eviction; cache entries and memory copies of
-durable records are evictable. Memory budgets estimate record data size, not
-actual VM heap or database overhead. The memory counter is `estimatedSize`;
-`maxBytes` is a budget against that estimate. Oversized entries may persist without being
-cached. Reads return `{ found, value, version, persisted, updatedAt }`, or an
-explicit missing/version/expired/unavailable result. Decode errors throw.
+leave a usable memory copy, but never returns `persisted: true`. Unsaved records in
+memory are protected from eviction; cache entries and memory copies of durable
+records are evictable. Budgets sum `estimatedSize`, a data-only estimate
+(`estimateStorageSize`): buffers and views count their `byteLength`, blobs their
+`size`. It does not measure database quota, heap or GPU memory. Reads return
+`{ found, value, version, persisted, updatedAt }`, or an explicit
+missing/version/expired/unavailable result. Decode errors throw.
 
-Backends extend `CjsStorageBackend` and implement `Read`, `WriteBatch`, `Delete`
-and `List`; `Close` defaults to a no-op. Each subclass declares `persistent`. The
-class JSDoc holds the rules of engagement: opaque envelopes, atomic batches,
-durability when persistent, owned copies, and failure by rejection.
-Stored envelopes are re-estimated when pruning cache data, so older estimates
-that included guessed overheads do not carry forward. The service queues each
-complete Read, Write/WriteBatch, Delete, List and Purge operation, including codec
-work and memory updates. All return promises; validation errors reject them.
-Failed operations do not poison the queue. Write inputs are cloned at invocation.
+Values are stored by structured clone, so bytes (ArrayBuffer, typed arrays, Blob)
+are kept unencoded; export live engine objects first. Write inputs are cloned at
+invocation. Each owner queues every complete operation, including codec work and
+memory updates; failed operations do not poison the queue. `List` returns a
+promise for an array of identities, captured before later queued operations run.
+Ordering adds no rollback: backend batches are atomic, memory and persistence
+commit separately, and eviction and `Purge` can partially delete before a failure.
 
-Service List now returns a promise for an array of identity records: use
-`for (const row of await storage.List(collection))`. The array is captured before
-later queued operations run, so consumer iteration holds no lock. It costs memory
-proportional to the number of identities. Backend List remains a paginated async
-iterable. Other owners can change later backend pages; there is no cross-owner
-snapshot, cache invalidation or global transaction.
+`CjsStorage.Close` closes every owner, then the backend once; repeated calls
+return the same promise, including any shutdown error.
 
-Close stops accepting work immediately, drains accepted operations, then attempts
-both adapter closes once. Repeated Close returns the same promise, including any
-shutdown error. A read cannot repopulate memory after closure.
+## Backends
 
-Ordering does not add rollback: backend batches are atomic,
-memory and persistence commit separately, and cache pruning and Purge can partially
-delete before a failure. Separate Read then Write calls are not an atomic update.
-Native records must be structured-cloneable; export live engine objects first.
+Backends extend `CjsStorageBackend`, declare `persistent`, and implement `Read`,
+`WriteBatch`, `Delete` and `List`; the class JSDoc holds the rules: opaque
+records, atomic batches, durability when persistent, owned copies, and failure by
+rejection. `ListEntries` and `Touch` default to work through those four, so a
+minimal backend works; a backend with many records implements them directly, as
+the IndexedDB backend does with a second store of value-free entries.
 
-Codecs are injected `{ id, version, Encode, Decode }` objects. The format adapter
-uses existing format readers/writers; graph codecs unwrap `{ root, reports }`
-and reject reported errors. Register exact previous codec identities to read old
-entries. Compression is distinct from graph grammar. Raw shader bytes need no
-graph wrapper. Derived shader identities must include source hash, compiler
-revision, backend, tier and compilation options. Never store GPU objects.
+Runtime holds no Node or database code. A Node or Electron host supplies its own
+backend, for example one file per record named by its key, which keeps two
+processes from sharing one index file. Workers can own a service directly; a
+bridge to a host-owned backend sends plain addresses, records and results, never
+class instances, codecs, functions or iterators.
 
-Workers can own a service directly. To use a host-owned backend through a bridge,
-send plain addresses/envelopes/results, never class instances, codecs, functions,
-or iterators. Electron disk/database access belongs in the privileged host;
-its bridge is a `CjsStorageBackend` subclass forwarding the same four methods. There is no implicit
-global service, browser quota, localStorage fallback, or automatic scene restore.
+## Codecs
 
-Persistent cache data has its own configurable `maxPersistentCacheBytes` budget
-(default 256 MiB per service namespace, Infinity for an explicitly unbounded
-host policy). Oldest-written cache records are removed before a cache import;
-expired records are removed too. Saved records and other namespaces are excluded.
-The budget sums `estimatedSize` for encoded values; it does not measure
-SQLite/IndexedDB quota usage, actual heap use, or GPU allocations. The helper
-`estimateStorageSize` counts data only, with no guessed allocation, pointer or
-container overhead. Buffers and views use their own `byteLength`; blobs use `size`.
-Structured data uses the scalar conventions documented on the helper, so the
-result remains an estimate. It never reads resfileindex sizes. Cache
-pruning is best-effort across separate service instances; hosts should designate
-one owner for a namespace when an exact shared budget is required.
+Codecs are injected `{ id, version, Encode, Decode }` objects on the service. The
+format adapter uses existing format readers and writers; graph codecs unwrap
+`{ root, reports }` and reject reported errors. Register exact previous codec
+identities to read old entries. Derived shader identities must include source
+hash, compiler revision, backend, tier and compilation options. Never store GPU
+objects.
 
 ## Browser localStorage
 
@@ -95,7 +99,7 @@ one owner for a namespace when an exact shared budget is required.
 
 ```js
 const backend = new CjsLocalStorage({ storage: window.localStorage, name: "my-app.storage" });
-const tny = new Tny({ storage: { namespace: "my-app", backend } });
+const storage = new CjsStorage({ backend });
 ```
 
 The adapter owns one browser key. Inside it, identities remain namespace,
@@ -103,22 +107,21 @@ collection and scalar key; punctuation has no special meaning. Unrelated browser
 keys are never cleared. Each backend batch prepares a complete replacement and
 uses one setItem, so quota/encoding failures retain the previous item. This reads
 and rewrites the entire owned document, making it a small-data option, not the
-preferred backend for SDE/FSD datasets. No fixed quota is assumed.
+preferred backend for SDE/FSD datasets.
 
 Plain JSON values are accepted only when JSON preserves them. Top-level Uint8Array
 and ArrayBuffer payloads use base64 framing, preserving view spans and buffer
 kind. Other values (including nested binary values, BigInt, Maps, Dates, cycles,
 nonfinite numbers and undefined) require an appropriate existing format codec;
 they are never silently coerced. Graph markers in plain JSON remain literal.
-The framing is an internal versioned backend document, not a new graph format.
 
 No automatic IndexedDB-to-localStorage fallback is enabled: switching stores
 without migration would hide existing data. Backend failures flow through the
 usual stored/persisted/cached result. Corrupt or unsupported documents fail and
-are never replaced as if empty. This backend has no connection to close.
+are never replaced as if empty.
 
 Use one writer owner per browser key. Separate tabs can overwrite concurrent
-read-modify-write operations, and managers do not invalidate each other's caches.
+read-modify-write operations, and services do not invalidate each other's caches.
 Workers use a host bridge; the browser localStorage API itself is not worker
 storage. Injected Storage-like implementations must honor getItem/setItem behavior,
 including leaving the prior value intact when setItem fails.
