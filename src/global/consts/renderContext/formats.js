@@ -1,5 +1,6 @@
 import { blueEnums, EnumRegistrationType } from "../../enums/CjsBlueEnumRegistry.js";
-// Source: trinity/trinityal/Tr2RenderContextEnum.h (PixelFormat, DepthStencilFormat)
+// Source: imageio/include/PixelFormat.h:11 (PixelFormat)
+// Source: trinity/trinityal/Tr2RenderContextEnum.h:77 (DepthStencilFormat)
 // Source: trinity/shadercompiler/EffectData.h (TextureType)
 
 /** Carbon numeric GPU pixel formats (distinct from the abstract graphics/pixelFormats string vocabulary). */
@@ -124,7 +125,7 @@ export const DepthStencilFormat = {
     DSFMT_D32F_LOCKABLE: 12
 };
 
-/** Carbon texture/buffer view type (Tr2RenderContextEnum::TextureType). */
+/** Carbon texture/buffer view type (TextureType, trinity/shadercompiler/EffectData.h:43). */
 export const TextureType = {
     TEX_TYPE_1D: 1,
     TEX_TYPE_2D: 2,
