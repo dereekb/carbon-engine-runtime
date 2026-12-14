@@ -65,7 +65,8 @@ const INVALID_OFFSET = 0xffffffff;
 
 
 /**
- * One upload arena per data type, fenced by frame.
+ * One upload arena per data type, fenced by frame. It only grows: when full it
+ * doubles, with its CPU mirror, and never shrinks.
  */
 @be.define({
   name: "Tr2RingBuffer",

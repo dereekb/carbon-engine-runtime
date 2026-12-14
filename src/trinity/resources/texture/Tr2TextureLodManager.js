@@ -30,7 +30,8 @@ function GetTextureSize(desc)
  *
  * Carbon also accounts for device memory in this class. CarbonEngineJS keeps
  * device allocation and budget policy in engine packages, so this runtime
- * class owns only deterministic resource membership.
+ * class owns only deterministic resource membership. No texture registers with it
+ * (`TriTextureRes`'s `RegisterTexture` is unported), so its budgets are not enforced.
  *
  * @abstract
  */

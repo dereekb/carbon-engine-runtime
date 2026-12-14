@@ -3544,7 +3544,8 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Renew the timestamp; only policy purge triggers the native same-handle Reload.
+   * Renew the timestamp; only policy purge triggers the native same-handle Reload. A purged handle whose key another
+   * handle now holds is never revived.
    *
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.

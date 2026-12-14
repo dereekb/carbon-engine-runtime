@@ -26,7 +26,8 @@ export const SHARED_BUFFER_MAX_SIZE = 2048 * 1024 * 1024;
 
 /**
  * Carbon's `Tr2SuballocatedBuffer`: one growable pool of device buffer blocks
- * that hands out `Tr2SuballocatedBufferAllocation` slices.
+ * that hands out `Tr2SuballocatedBufferAllocation` slices. It only grows: blocks
+ * are freed only by a managed-memory `ReleaseResources`.
  *
  * @carbon
  */

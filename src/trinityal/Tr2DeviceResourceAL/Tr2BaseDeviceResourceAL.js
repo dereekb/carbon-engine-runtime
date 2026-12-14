@@ -44,6 +44,8 @@ let resourcesMutated = false;
  *
  * The abstract registry interface is implemented by Tr2DeviceResourceAL's
  * forwarding methods and the concrete backend's Destroy and Describe methods.
+ * The registry holds every instance strongly until `Destroy`, so an owner dropped
+ * without calling it keeps the GPU object.
  *
  * @carbon
  */
