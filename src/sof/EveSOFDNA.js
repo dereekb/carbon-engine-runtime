@@ -1156,12 +1156,15 @@ export class EveSOFDNA extends IRoot
    * Returns the active pattern's layer count, selecting explicit, SOF6
    * faction-default, or legacy hull-default data as appropriate.
    *
+   * Quirk (EveSOFDNA.cpp:1482-1511; Carbon known defect CE-348): a pattern command whose pattern does not exist
+   * counts the faction's or hull's default layers, while GetPatternApplicationData answers null, so the PPT
+   * stays enabled with no layers or masks.
+   *
    * @implemented
    * @carbon
    */
   GetPatternLayerCount()
   {
-    if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.patternData) return 0;
     if (this.patternData)
     {
       return this.GetHullPatternApplicationData()?.layerAndProjection.length ?? 0;
@@ -1727,10 +1730,11 @@ export class EveSOFDNA extends IRoot
     if (descriptor.layout) this._commands.set("layout", [descriptor.layout]);
     if (descriptor.pattern)
     {
-      const inherited = parent.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN) ?? [descriptor.pattern, "none", "none"];
-      inherited[0] = descriptor.pattern;
-      while (inherited.length < 3) inherited.push("none");
-      this._commands.set("pattern", inherited.slice(0, 3));
+      // Bug (EveSOFDNA.cpp:437-442; Carbon known defect CE-350): the pattern command is an empty argument list and
+      // its first entry is read past the end, so a descriptor's pattern selects no pattern data.
+      const patterns = [];
+      this._commands.set("pattern", patterns);
+      this.patternData = dataMgr.GetPatternData(patterns[0]);
     }
 
     const pattern = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
@@ -1743,7 +1747,9 @@ export class EveSOFDNA extends IRoot
     this.dna = `${descriptor.hull}:${this.factionName}:${this.raceName}`;
     for (const name of [...this._commands.keys()].sort())
     {
-      this.dna += `:${name}?${this._commands.get(name).join(";")}`;
+      // EveSOFDNA.cpp:450-465 pops the last separator, so a command with no arguments (CE-350) loses its `?`.
+      const args = this._commands.get(name);
+      this.dna += args.length ? `:${name}?${args.join(";")}` : `:${name}`;
     }
     this.parentBoundingSphere = parent.GetParentBoundingSphere();
     this.parentHullShapeEllipsoid = EveSOFDNA._CopyEllipsoid(parent.GetParentHullShapeEllipsoid());

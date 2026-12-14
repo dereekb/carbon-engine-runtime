@@ -4039,8 +4039,10 @@ test("EveSOFDNA descriptor setup inherits parent selections deterministically", 
   }, parent, manager);
 
   assert.equal(child.IsValid(), true);
-  assert.equal(child.GetDnaString(), "rifter2:minmatar:minmatar:layout?antennae:material?paint;none:pattern?stripes;none;none");
-  assert.equal(child.ValidateContent(), true);
+  // CE-350: the descriptor's pattern becomes an empty pattern command that selects no pattern data.
+  assert.equal(child.GetDnaString(), "rifter2:minmatar:minmatar:layout?antennae:material?paint;none:pattern");
+  assert.equal(child.GetPatternApplicationData(), null);
+  assert.equal(child.ValidateContent(), false);
 });
 
 test("EveSOF emits the minimal GPU-free Trinity graph slice", async () => {
@@ -4387,7 +4389,8 @@ test("EveSOFDataMgr and EveSOFDNA resolve legacy and SOF6 pattern applications",
   assert.equal(fallback.GetPatternApplicationData().layerAndProjection.length, 1);
   const invalid = new EveSOFDNA();
   invalid.Setup("rifter:minmatar:minmatar:pattern?missing;none;none", manager);
-  assert.equal(invalid.GetPatternLayerCount(), 0);
+  // CE-348: a missing pattern keeps the hull default's layer count with no application data.
+  assert.equal(invalid.GetPatternLayerCount(), 1);
   assert.equal(invalid.GetPatternApplicationData(), null);
 
   const sof = new EveSOF();
