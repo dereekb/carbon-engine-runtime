@@ -68,3 +68,29 @@ test("Carbon's half has no infinity (CE-266)", () =>
   assert.equal(num.toHalfFloat(-Infinity), 0xffff);
   assert.equal(num.toHalfFloat(1e10), 0x7fff);
 });
+
+test("the IEEE 754 half pair decodes every word by the binary16 layout and rounds to nearest, ties to even", () =>
+{
+  for (let word = 0; word < 0x10000; word++)
+  {
+    const sign = word & 0x8000 ? -1 : 1, exponent = (word >> 10) & 0x1f, fraction = word & 0x3ff;
+    const expected = exponent === 0x1f ? (fraction ? NaN : sign * Infinity)
+      : exponent === 0 ? sign * fraction / 2 ** 24 : sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
+    const value = num.fromHalfFloatIEEE(word);
+    assert.ok(Object.is(value, expected) || (Number.isNaN(value) && Number.isNaN(expected)), word.toString(16));
+    if (!Number.isNaN(value)) assert.equal(num.toHalfFloatIEEE(value), word, word.toString(16));
+  }
+  for (let word = 0; word < 0x7bff; word++)
+  {
+    const middle = Math.fround((num.fromHalfFloatIEEE(word) + num.fromHalfFloatIEEE(word + 1)) / 2);
+    assert.equal(num.toHalfFloatIEEE(step(middle, -1)), word, word.toString(16));
+    assert.equal(num.toHalfFloatIEEE(step(middle, 1)), word + 1, word.toString(16));
+    assert.equal(num.toHalfFloatIEEE(middle), word & 1 ? word + 1 : word, word.toString(16));
+    assert.equal(num.toHalfFloatIEEE(-middle), (word & 1 ? word + 1 : word) | 0x8000, word.toString(16));
+  }
+  assert.equal(num.toHalfFloatIEEE(65519), 0x7bff);
+  assert.equal(num.toHalfFloatIEEE(65520), 0x7c00);
+  assert.equal(num.toHalfFloatIEEE(-Infinity), 0xfc00);
+  assert.equal(num.toHalfFloatIEEE(NaN), 0x7e00);
+  assert.equal(num.toHalfFloatIEEE(2 ** -26), 0);
+});

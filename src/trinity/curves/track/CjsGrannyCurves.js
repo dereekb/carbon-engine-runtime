@@ -542,7 +542,8 @@ function readElement(view, offset, type)
     case "Float32":
       return view.getFloat32(offset, true);
     case "Float16":
-      return num.fromHalfFloat(view.getUint16(offset, true));
+      // Granny's real16 is an IEEE 754 half.
+      return num.fromHalfFloatIEEE(view.getUint16(offset, true));
     case "UInt16Norm":
       return view.getUint16(offset, true) / 65535;
     case "UInt16":

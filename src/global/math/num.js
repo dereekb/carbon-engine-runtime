@@ -608,8 +608,10 @@ num.smootherStep = function (a, min, max)
  *
  * Quirk (Float16.cpp:92-99, 144-148; Carbon known defect CE-266): infinity, NaN and anything from 131008 up give 0x7fff
  * (0xffff when negative), which decodes as NaN; values from 65520 to 131008 take the all-ones exponent as numbers.
- * IEEE 754 gives infinity from 65520. A denormal half (below 2^-14) is rounded from truncated bits (:157-167), so a
- * value just above a tie rounds down: 2^-25 plus one float step gives 0, where IEEE gives 1.
+ * IEEE 754 gives infinity from 65520.
+ *
+ * Quirk (Float16.cpp:157-167; Carbon known defect CE-347): a denormal half (below 2^-14) is rounded from truncated bits,
+ * so a value just above a tie rounds down: 2^-25 plus one float step gives 0, where IEEE gives 1.
  *
  * @param {number} a The float; it is rounded to a float32 first.
  * @returns {number} The half's 16 bits.
@@ -644,6 +646,58 @@ num.toHalfFloat = (function ()
             return sign | ((mantissa >>> 1) + (mantissa & 1));
         }
         return sign | (exponent << 10) | (mantissa & 0x3ff);
+    };
+}());
+
+/**
+ * Decodes an IEEE 754 binary16 half: an all-ones exponent is infinity, or NaN with a fraction. Ours, for callers whose
+ * donor converts as IEEE (D3DX, Granny); Carbon's own half is `num.fromHalfFloat`.
+ *
+ * @param {number} word The half's 16 bits.
+ * @returns {number} The float.
+ */
+num.fromHalfFloatIEEE = function (word)
+{
+    const sign = word & 0x8000 ? -1 : 1, exponent = (word >> 10) & 0x1f, fraction = word & 0x3ff;
+
+    if (exponent === 0x1f) return fraction === 0 ? sign * Infinity : NaN;
+    if (exponent === 0) return sign * fraction * 2 ** -24;
+    return sign * (0x400 + fraction) * 2 ** (exponent - 25);
+};
+
+/**
+ * Encodes a float as an IEEE 754 binary16 half, rounding to nearest with ties to even: infinity from 65520, NaN as
+ * 0x7e00. Ours, for callers whose donor converts as IEEE (D3DX, Granny); Carbon's own half is `num.toHalfFloat`.
+ *
+ * @param {number} value The float; it is rounded to a float32 first.
+ * @returns {number} The half's 16 bits.
+ */
+num.toHalfFloatIEEE = (function ()
+{
+    const floats = new Float32Array(1); // alloc: retained float32 scalar for its bit-alias view
+    const words = new Uint32Array(floats.buffer); // alloc: retained bit-alias view of one float
+    const nearestEven = value =>
+    {
+        const whole = Math.floor(value), rest = value - whole;
+        return rest > 0.5 || (rest === 0.5 && (whole & 1)) ? whole + 1 : whole;
+    };
+    return function (value)
+    {
+        floats[0] = value;
+        const sign = (words[0] >>> 16) & 0x8000, magnitude = Math.abs(floats[0]);
+
+        if (Number.isNaN(magnitude)) return sign | 0x7e00;
+        if (magnitude < 2 ** -14) return sign | nearestEven(magnitude * 2 ** 24);
+
+        let exponent = ((words[0] >>> 23) & 0xff) - 127;
+        let significand = nearestEven(magnitude * 2 ** (10 - exponent));
+        if (significand === 0x800)
+        {
+            significand = 0x400;
+            exponent++;
+        }
+        if (exponent > 15) return sign | 0x7c00;
+        return sign | ((exponent + 15) << 10) | (significand - 0x400);
     };
 }());
 
@@ -813,6 +867,7 @@ export const {
     exponentialDecay,
     fract,
     fromHalfFloat,
+    fromHalfFloatIEEE,
     floor,
     getLongWordOrder,
     greaterThan,
@@ -848,6 +903,7 @@ export const {
     smoothStep,
     smootherStep,
     toHalfFloat,
+    toHalfFloatIEEE,
     colorFromLinear,
     linearFromColor,
     hexFromLinear,
