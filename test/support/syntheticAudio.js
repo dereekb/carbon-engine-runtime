@@ -32,17 +32,19 @@ export function makeWem(formatTag, dataLength = 32, seed = 1)
 
 /**
  * A soundbank: BKHD, then DIDX and DATA when there are members (each member 16-byte aligned, padding between),
- * then HIRC holding one sound object per id in `hircIds` (type 2, id only).
+ * then HIRC holding one sound object per id in `hircIds` (type 2, id only) and then each of `hircObjects`.
  *
  * @param {object} options Bank contents.
  * @param {number} options.bankId The bank id.
  * @param {number} [options.languageId=0] The language id.
  * @param {Array<{id: number, bytes: Uint8Array}>} [options.members=[]] Embedded media, in DATA order.
  * @param {number[]} [options.hircIds=[]] HIRC sound object ids.
+ * @param {Array<{type: number, id: number, body: Uint8Array}>} [options.hircObjects=[]] HIRC objects: type, id and
+ *   the body after the id.
  * @returns {{bytes: Uint8Array, dataOffset: number, members: Array<{id: number, offset: number, length: number}>}}
  *   The bank, DATA's body offset, and each member's offset within DATA.
  */
-export function makeBank({ bankId, languageId = 0, members = [], hircIds = [] })
+export function makeBank({ bankId, languageId = 0, members = [], hircIds = [], hircObjects = [] })
 {
     const bkhd = new Uint8Array(16);
     const header = new DataView(bkhd.buffer);
@@ -81,18 +83,36 @@ export function makeBank({ bankId, languageId = 0, members = [], hircIds = [] })
         parts.push(chunk("DATA", concat(dataParts)));
     }
 
-    const hirc = new Uint8Array(4 + hircIds.length * 9);
-    const objects = new DataView(hirc.buffer);
-    objects.setUint32(0, hircIds.length, true);
-    hircIds.forEach((id, i) =>
+    const all = [ ...hircIds.map(id => ({ type: 2, id, body: new Uint8Array(0) })), ...hircObjects ];
+    const count = new Uint8Array(4);
+    new DataView(count.buffer).setUint32(0, all.length, true);
+    const objects = all.map(object =>
     {
-        hirc[4 + i * 9] = 2;
-        objects.setUint32(4 + i * 9 + 1, 4, true);
-        objects.setUint32(4 + i * 9 + 5, id, true);
+        const out = new Uint8Array(9 + object.body.byteLength);
+        const view = new DataView(out.buffer);
+        out[0] = object.type;
+        view.setUint32(1, 4 + object.body.byteLength, true);
+        view.setUint32(5, object.id, true);
+        out.set(object.body, 9);
+        return out;
     });
-    parts.push(chunk("HIRC", hirc));
+    parts.push(chunk("HIRC", concat([ count, ...objects ])));
 
     return { bytes: concat(parts), dataOffset, members: layout };
+}
+
+/**
+ * An event object's body: the action count (one byte, as Wwise writes counts below 128) and the action ids.
+ *
+ * @param {number[]} actionIds The actions.
+ * @returns {Uint8Array} The body.
+ */
+export function makeEventBody(actionIds)
+{
+    const body = new Uint8Array(1 + actionIds.length * 4);
+    body[0] = actionIds.length;
+    actionIds.forEach((id, i) => new DataView(body.buffer).setUint32(1 + i * 4, id, true));
+    return body;
 }
 
 /**
