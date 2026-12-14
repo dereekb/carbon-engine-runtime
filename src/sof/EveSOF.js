@@ -1997,6 +1997,8 @@ export class EveSOF extends IRoot
     const raceDamage = dna.GetRaceDamageData();
     if (!damage || !raceDamage) return;
 
+    // Quirk (EveSOF.cpp:2673-2712; Carbon known defect CE-351): Carbon tests IMPACTEFFECT_HULL inside the ELLIPSOID
+    // branch, so it cannot be reached and a HULL-type hull gets no shield mesh.
     let shieldMesh = null;
     if (impactType === EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_ELLIPSOID)
     {
