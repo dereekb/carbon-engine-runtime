@@ -3,7 +3,8 @@ import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { BCN_CALLBACK_MODULES, compressBitmapAsync } from "../../npm/dist/resource/codecs/bcn/index.js";
+import { BCN_CALLBACK_MODULES } from "../../npm/dist/resource/codecs/bcn/index.js";
+import { compressBitmapAsync } from "../../npm/dist/trinity/core/Tr2DxtCompressor.js";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
 import workerBundles from "../../rollup.workers.config.mjs";
 

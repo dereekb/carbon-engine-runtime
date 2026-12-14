@@ -2,7 +2,8 @@
 import { meta } from "#schema";
 import { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUISH_QUALITY_DEFAULT } from "#consts/trinity";
 import { GetBlockByteSize } from "#consts/render-context";
-import { compressSurface, compressSurfaceAsync, compressionPixelFormat } from "#resource/codecs/bcn";
+import { BCN_COMPRESS_CALLBACK, compressSurface, compressionPixelFormat } from "#resource/codecs/bcn";
+import { BeCallbackMan, BlueCallbackMan } from "#blue/services/BlueCallbackMan";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
@@ -70,8 +71,9 @@ export class Tr2DxtCompressor
             if (control.IsCanceling()) return false;
             control._isDone = false;
             control._abortController = new AbortController();
-            const result = await compressSurfaceAsync(input, width, height, format,
-                { ...options, outputPitch, quality, signal: control._abortController.signal });
+            const result = await queueCompression({ kind: "surface", input, width, height, format,
+                options: { quality, sourceFormat: options.sourceFormat, inputPitch: options.inputPitch, outputPitch } },
+                control._abortController.signal);
             if (control.IsCanceling()) return false;
             copySurface(result.data, output, width, height, format, outputPitch);
             succeeded = true;
@@ -97,6 +99,73 @@ function copySurface(source, destination, width, height, format, pitch)
     if (!Number.isSafeInteger(pitch) || pitch < rowBytes || end > source.length || end > destination.length)
         throw new RangeError("Compressed output exceeds its destination");
     for (let row = 0; row < rows; row++) destination.set(source.subarray(row * pitch, row * pitch + rowBytes), row * pitch);
+}
+
+/**
+ * Queues one encode on BeCallbackMan by name, as Carbon queues `Tr2DxtCompressSurfaceAsyncHelper`
+ * (cpp:1027-1030, :1063). BeCallbackMan runs it on a worker, or through Update on the main thread when the
+ * host has no workers. A queued job is removed on cancel; a running one finishes and its result is dropped
+ * (CallbackMan.cpp:405). Carbon's encoder also polls its cancel flag at every block row (cpp:653-660); a
+ * worker cannot see a main-thread flag without shared memory, so a running encode always completes.
+ * Input is cloned on a worker and never detached; output stays private until the caller publishes it.
+ *
+ * @param {object} payload Clone-safe bitmap or surface request.
+ * @param {AbortSignal} [signal] Cancels the job.
+ * @returns {Promise<object>} Complete output.
+ * @throws {DOMException} An AbortError when the signal is aborted.
+ * @throws {Error} When BeCallbackMan cannot run the job: not started with `BCN_CALLBACK_MODULES` registered.
+ * @throws {TypeError} When the job's result has no `Uint8Array` data.
+ */
+async function queueCompression(payload, signal)
+{
+    if (signal?.aborted) throw new DOMException("Compression canceled", "AbortError");
+
+    const id = { value: 0 };
+    const cancel = () => BeCallbackMan.Cancel(id.value);
+    if (signal) signal.addEventListener("abort", cancel, { once: true });
+    try
+    {
+        let result;
+        try
+        {
+            result = await BeCallbackMan.Add__Name(BCN_COMPRESS_CALLBACK, payload, BlueCallbackMan.BCBF_NONE, id);
+        }
+        catch (error)
+        {
+            if (error.name === "AbortError") throw new DOMException("Compression canceled", "AbortError");
+            if (error.code === "CJS_CALLBACKMAN_NO_RUNNER")
+            {
+                throw new Error("Tr2DxtCompressor: BeCallbackMan is not started with BCN_CALLBACK_MODULES registered; "
+                    + "register them and Start it, or compress synchronously with compressBitmap or compressSurface.", { cause: error });
+            }
+            throw error;
+        }
+        if (signal?.aborted) throw new DOMException("Compression canceled", "AbortError");
+        if (!(result.data instanceof Uint8Array)) throw new TypeError("Invalid DDS compression worker output");
+        return result;
+    }
+    finally
+    {
+        if (signal) signal.removeEventListener("abort", cancel);
+    }
+}
+
+/**
+ * Compresses a whole bitmap packet on BeCallbackMan. Ours: Carbon has only the surface entry
+ * (`Tr2DxtCompressSurfaceAsync`); host bitmaps, texture loads and the texture pipeline compress whole packets.
+ *
+ * @param {import("../../resource/formats/dds/core/helpers.js").DdsBitmapPacket} packet Uncompressed bitmap packet.
+ * @param {number} format Carbon compression mode.
+ * @param {object} [options={}] Encoder options and cancellation.
+ * @param {number} [options.quality] Squish quality 0-2.
+ * @param {boolean} [options.srgb] Output sRGB storage.
+ * @param {AbortSignal} [options.signal] Cancels the job.
+ * @returns {Promise<object>} The compressed packet.
+ */
+export function compressBitmapAsync(packet, format, options = {})
+{
+    return queueCompression({ kind: "bitmap", packet, format,
+        options: { quality: options.quality, srgb: options.srgb } }, options.signal);
 }
 
 meta.define("Tr2DxtCompressor")(Tr2DxtCompressor);

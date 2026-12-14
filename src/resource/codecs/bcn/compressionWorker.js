@@ -10,7 +10,7 @@ import { PixelFormat as P } from "#consts/render-context";
 /**
  * Execute one clone-safe compression request without touching a live resource.
  *
- * @param {object} payload Request posted by `compressAsync`.
+ * @param {object} payload Request queued by `Tr2DxtCompressor`.
  * @param {"bitmap"|"surface"} payload.kind Operation kind.
  * @param {import("../../formats/dds/core/helpers.js").DdsBitmapPacket} [payload.packet] Bitmap packet, for "bitmap".
  * @param {number} payload.format Carbon compression mode.

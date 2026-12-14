@@ -13,7 +13,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { Tr2AsyncSave } from "../resources/Tr2AsyncSave.js";
 import { ALResult } from "../../trinityal/ALResult.js";
 import { ImageIO } from "../../resource/imageio/ImageIO.js";
-import { compressBitmapAsync } from "#resource/codecs/bcn";
+import { compressBitmapAsync } from "./Tr2DxtCompressor.js";
 import { Tr2TextureSubresource, Failed } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 import { createDdsBitmap } from "../../resource/formats/dds/ddsBitmap.js";

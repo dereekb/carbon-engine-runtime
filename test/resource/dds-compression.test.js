@@ -9,7 +9,7 @@ import * as BCN from "../../npm/dist/resource/codecs/bcn/index.js";
 import { BitmapDimensions, HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { TextureType as T } from "../../npm/dist/global/consts/renderContext/index.js";
 import { getRawDataSize } from "../../npm/dist/resource/codecs/bcn/index.js";
-import { Tr2DxtCompressControl, Tr2DxtCompressor, Tr2HostBitmap } from "../../npm/dist/trinity/core/index.js";
+import { Tr2DxtCompressControl, Tr2DxtCompressor, Tr2HostBitmap, compressBitmapAsync } from "../../npm/dist/trinity/core/index.js";
 import { Tr2TexturePipeline, Tr2TexturePipelineStepLoad, Tr2TexturePipelineStepCompress } from "../../npm/dist/trinity/resources/texture/index.js";
 import { TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/index.js";
 import { BeCallbackMan, BlueCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
@@ -105,7 +105,7 @@ after(() => BeCallbackMan.Stop());
 test("BeCallbackMan's worker completes the whole bitmap, retains caller input, and stays for the next job", async () =>
 {
     const source = packet({ type: T.TEX_TYPE_3D, depth: 3 });
-    const encoded = await BCN.compressBitmapAsync(source, 8);
+    const encoded = await compressBitmapAsync(source, 8);
     assert.deepEqual(encoded.data, BCN.compressBitmap(source, 8).data);
     assert.ok(source.data.length > 0);
     assert.equal(BeCallbackMan.IsRunningOwnThreads(), true);
