@@ -4,14 +4,21 @@ import { TnyStore } from "./TnyStore.js";
 /**
  * Our host-owned storage facade. Carbon's RemoteFileCache caches resource files;
  * db/StringStore interns database values. Neither owns these application stores.
- * CjsStorage supplies the existing injected backend and memory implementation.
+ * It makes a CjsStorage service and registers one owner on it, whose namespace
+ * holds every store.
  */
 export class TnyStorage
 {
 
     /**
-     * Owned shared storage backend facade.
+     * Owned storage service.
      * @type {CjsStorage|null}
+     */
+    _service = null;
+
+    /**
+     * This host's owner on the service.
+     * @type {import("../../resource/storage/CjsStorageOwner.js").CjsStorageOwner|null}
      */
     _storage = null;
 
@@ -34,13 +41,20 @@ export class TnyStorage
     _closing = null;
 
     /**
-     * Construct the shared storage service with host namespace and backend
-     * options.
-     * @param {object} [options] Options for this operation.
+     * Construct the storage service and register this host's owner on it.
+     * @param {object} [options] Service options (`backend`, `persistence`, `codecs`, `now`), and the owner's.
+     * @param {string} [options.namespace] The owner's namespace.
+     * @param {{maxBytes?: number, maxEntries?: number}} [options.memory] The owner's memory budget.
+     * @param {number} [options.maxPersistentCacheBytes] The owner's persistent cache budget.
      */
-    constructor(options = {})
+    constructor({ namespace = "tny", memory = {}, maxPersistentCacheBytes, ...service } = {})
     {
-        this._storage = new CjsStorage({ namespace: "tny", ...options });
+        this._service = new CjsStorage(service);
+        this._storage = this._service.RegisterOwner(namespace, {
+            maxMemoryBytes: memory.maxBytes,
+            maxMemoryEntries: memory.maxEntries,
+            maxPersistentBytes: maxPersistentCacheBytes
+        });
     }
 
     /**
@@ -77,8 +91,8 @@ export class TnyStorage
     }
 
     /**
-     * Return the underlying storage service or reject use after closure.
-     * @returns {CjsStorage}
+     * Return this host's storage owner or reject use after closure.
+     * @returns {import("../../resource/storage/CjsStorageOwner.js").CjsStorageOwner}
      */
     _GetStorage()
     {
@@ -95,7 +109,7 @@ export class TnyStorage
         if (!this._closing)
         {
             this._closed = true;
-            this._closing = this._storage.Close();
+            this._closing = this._service.Close();
         }
         return this._closing;
     }

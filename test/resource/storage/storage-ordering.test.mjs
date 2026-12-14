@@ -15,7 +15,7 @@ test("a delayed backend read cannot refill memory after a newer write or delete"
     {
         const backend = new CjsMemoryStorage();
         backend.persistent = true;
-        const storage = new CjsStorage({ namespace: "race", backend });
+        const storage = new CjsStorage({ backend }).RegisterOwner("race");
         await storage.Write("records", "key", "old");
         await storage.memory.Close();
         const started = gate(), release = gate();
@@ -45,12 +45,12 @@ test("listing snapshots in queue order, independent of when its result is consum
 {
     const backend = new CjsMemoryStorage();
     backend.persistent = true;
-    const storage = new CjsStorage({ namespace: "list", backend });
+    const storage = new CjsStorage({ backend }).RegisterOwner("list");
     await storage.Write("records", "a", 1);
     await storage.memory.Close();
     const started = gate(), release = gate();
-    const list = backend.List.bind(backend);
-    backend.List = async function* (query) {
+    const list = backend.ListEntries.bind(backend);
+    backend.ListEntries = async function* (query) {
         started.resolve();
         await release.promise;
         yield* list(query);
@@ -68,10 +68,10 @@ test("listing snapshots in queue order, independent of when its result is consum
 
 test("codec failures reject without poisoning the queue; inputs are captured on invocation", async () =>
 {
-    const storage = new CjsStorage({ namespace: "failure", codecs: [{
+    const storage = new CjsStorage({ codecs: [{
         id: "broken", version: 1, Encode: async value => value,
         Decode: async () => { throw Error("decode failed"); }
-    }] });
+    }] }).RegisterOwner("failure");
     await storage.Write("records", "key", 1, { codec: "broken" });
     const failure = assert.rejects(storage.Read("records", "key"), /decode failed/);
     const value = { count: 1 };
@@ -91,7 +91,8 @@ test("close drains an accepted read and its cache fill, rejects later work and c
 {
     const backend = new CjsMemoryStorage();
     backend.persistent = true;
-    const storage = new CjsStorage({ namespace: "close", backend });
+    const service = new CjsStorage({ backend });
+    const storage = service.RegisterOwner("close");
     await storage.Write("records", "key", 1);
     await storage.memory.Close();
     const started = gate(), release = gate();
@@ -101,8 +102,8 @@ test("close drains an accepted read and its cache fill, rejects later work and c
     backend.Read = async address => { started.resolve(); await release.promise; return read(address); };
     const reading = storage.Read("records", "key");
     await started.promise;
-    const closing = storage.Close();
-    assert.equal(storage.Close(), closing);
+    const closing = service.Close();
+    assert.equal(service.Close(), closing);
     await assert.rejects(storage.Read("records", "key"), /closed/);
     await assert.rejects(storage.Write("records", "key", 2), /closed/);
     await assert.rejects(storage.Delete("records", "key"), /closed/);
@@ -116,15 +117,16 @@ test("close drains an accepted read and its cache fill, rejects later work and c
     assert.equal(storage.memory.records.size, 0);
 });
 
-test("shutdown attempts both adapters and preserves failure for every caller", async () =>
+test("shutdown closes every owner, then the backend, and preserves failure for every caller", async () =>
 {
     const backend = new CjsMemoryStorage();
-    const storage = new CjsStorage({ namespace: "close-errors", backend });
+    const service = new CjsStorage({ backend });
+    const storage = service.RegisterOwner("close-errors");
     const calls = [];
     storage.memory.Close = async () => { calls.push("memory"); throw Error("memory failed"); };
     backend.Close = async () => { calls.push("backend"); throw Error("backend failed"); };
-    const closing = storage.Close();
+    const closing = service.Close();
     await assert.rejects(closing, error => error.errors.length === 2);
-    assert.equal(storage.Close(), closing);
+    assert.equal(service.Close(), closing);
     assert.deepEqual(calls, ["memory", "backend"]);
 });
