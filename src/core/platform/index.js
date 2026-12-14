@@ -9,3 +9,4 @@ export * from "./Tr2VideoAdapters.js";
 export * from "./Tr2VideoDriver.js";
 export * from "./VideoPlayer.js";
 export * from "./VideoPlaylistController.js";
+export * from "./video/index.js";
