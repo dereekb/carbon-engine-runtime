@@ -51,9 +51,9 @@ needs its CjsGraphState (`state`, `prepared`, `guid`). The state is never a memb
 copies it. `IsDestructed()` reads DESTRUCTED; `IsPendingDestruct()` reads PENDING. Neither allocates state. Its
 Destruct forwards to the destruction manager (`BeClasses.graph.desMan`), which runs once and returns whether it ran.
 An object already being destructed, or destructed, answers false. Otherwise its `OnDestruct(options)`
-runs, one method found by ordinary dispatch, while the object still reads as alive; an answer of
-false refuses, and nothing else happens. Then the manager's FinalDelete runs. An `OnDestruct` ends
-with `return super.OnDestruct(options)`, or `return true` in a class with no parent that has one.
+runs, one method found by ordinary dispatch, while the object still reads as alive. Then the manager's
+FinalDelete runs. Only a class with JavaScript destruction requirements defines `OnDestruct`; the root does
+not. It returns nothing, and calls `super.OnDestruct(options)` last, only when a base defines one.
 
 `CjsBlueDesMan.FinalDelete` runs an object's C++ destruction: each level's body (the class's `_Destructor`,
 the body of its Carbon destructor), then its typed storage members in reverse declaration order, then its

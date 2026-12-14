@@ -27,8 +27,7 @@ const { ReleaseLeaf, ReleaseOwner } = await load(`
   export class ReleaseLeaf extends IRoot
   {
     ends = 0;
-    refuse = false;
-    OnDestruct(options) { this.ends++; this.options = options; return this.refuse ? false : super.OnDestruct(options); }
+    OnDestruct(options) { this.ends++; this.options = options; }
   }
 
   @meta.define({ name: "ListReleaseOwner", boundaries: [ "roots" ] })
@@ -104,21 +103,15 @@ test("DestructChild re-releases a waiting item with its own options", t =>
   assert.equal(manager._pending.filter(entry => entry?.object === item).length, 1);
 });
 
-test("DestructChild on a boundary member ends the item once, and a refusing item is asked once", () =>
+test("DestructChild on a boundary member ends the item once", () =>
 {
-  const owner = new ReleaseOwner(), root = new ReleaseLeaf(), refusing = new ReleaseLeaf();
-  refusing.refuse = true;
+  const owner = new ReleaseOwner(), root = new ReleaseLeaf();
   owner.roots.Append(root);
-  owner.roots.Append(refusing);
 
   assert.equal(manager.DestructChild({ parent: owner, member: "roots", child: root }), true);
-  assert.equal(manager.DestructChild({ parent: owner, member: "roots", child: refusing }), true);
 
   assert.equal(root.IsDestructed(), true);
   assert.equal(root.ends, 1);
-  assert.equal(refusing.ends, 1);
-  assert.equal(refusing.IsDestructed(), false);
-  assert.equal(refusing.IsPendingDestruct(), false);
   assert.equal(owner.roots.length, 0);
 });
 

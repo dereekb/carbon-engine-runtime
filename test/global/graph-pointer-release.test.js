@@ -12,6 +12,8 @@ class ChildBase extends INotify
   value = 0;
   notices = [];
   _Destructor() {}
+  // Replaced on an instance by tests that watch the ending: the desMan calls OnDestruct only for a class that defines it.
+  OnDestruct() {}
   _OnNotifyMember(key)
   {
     this.notices.push(key);
@@ -169,7 +171,6 @@ for (const target of ["values", "json"])
     old.OnDestruct = () =>
     {
       events.push(owner.child);
-      return true;
     };
     owner.SetValues({ child: null }, options);
     assert.equal(owner.child, null);

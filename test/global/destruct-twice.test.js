@@ -34,17 +34,20 @@ test("discovery finds teardown hooks, and every skip names one", () =>
   for (const name of SKIP.keys()) assert.ok(owners.some(owner => owner.name === name), `${name} has no own hook`);
 });
 
-test("every OnDestruct is resolved from the class record, and every resource's Destruct is BlueAsyncRes's", () =>
+test("every OnDestruct is resolved from the class record and calls super only where a base defines one, and every resource's Destruct is BlueAsyncRes's", () =>
 {
-  const lacking = [], resources = [];
+  const lacking = [], superless = [], resources = [];
   for (const { name, type } of getClassRegistrations())
   {
     if (type.prototype instanceof BlueAsyncRes && type.prototype.Destruct !== BlueAsyncRes.prototype.Destruct) resources.push(name);
     if (!("OnDestruct" in type.prototype)) continue;
     const record = ClassInfo.getData(type);
     if (!record?.lifetime || !ClassInfoCompile.compileTeardown(record).onDestruct) lacking.push(name);
+    if (Object.hasOwn(type.prototype, "OnDestruct") && /\bsuper\.OnDestruct\(/.test(type.prototype.OnDestruct.toString())
+      && !("OnDestruct" in Object.getPrototypeOf(type.prototype))) superless.push(name);
   }
   assert.deepEqual(lacking, [], "ordinary OnDestruct dispatch needs no capability declaration");
+  assert.deepEqual(superless, [], "super.OnDestruct is called only where a base defines one");
   assert.deepEqual(resources, [], "resMan ends resources, so a resource's Destruct answers false");
   assert.equal(BlueAsyncRes.prototype.Destruct(), false);
 });

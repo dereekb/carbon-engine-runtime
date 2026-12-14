@@ -13,40 +13,50 @@ const destructor = (body, doc = DOC) => `class Owner extends Base { ${doc}_Destr
 test("an OnDestruct rejects super and prototype teardown calls other than super.OnDestruct", () =>
 {
   for (const body of [ "super.Update();", "super['Destruct']();", "Base.prototype.OnDestruct.call(this);", "Base.prototype['Destruct'].apply(this, []);" ])
-    assert.notEqual(checkSource(`class Owner extends Base { OnDestruct() { ${body} return true; } }`).length, 0, body);
+    assert.notEqual(checkSource(`class Owner extends Base { OnDestruct() { ${body} } }`).length, 0, body);
   assert.notEqual(checkSource("class Owner extends Base { OnDestruct = () => super.Destruct(); }").length, 0);
-  assert.deepEqual(checkSource("class Owner extends Base { OnDestruct(options) { this.held = null; return super.OnDestruct(options); } }"), [],
+  assert.deepEqual(checkSource("class Owner extends Base { OnDestruct(options) { this.held = null; super.OnDestruct(options); } }"), [],
     "an OnDestruct reaches its parent's through super");
 });
 
 test("the lint permits ordinary super methods and owned-member cleanup", () =>
 {
-  assert.deepEqual(checkSource("class Owner extends Base { Update() { super.Update(); } OnDestruct() { this.buffer.Destroy(); this.child.Destruct(); return true; } }"), []);
-  assert.deepEqual(checkSource("class Owner { OnDestruct() { class Nested extends Base { Update() { super.Update(); } } return true; } }"), []);
+  assert.deepEqual(checkSource("class Owner extends Base { Update() { super.Update(); } OnDestruct() { this.buffer.Destroy(); this.child.Destruct(); } }"), []);
+  assert.deepEqual(checkSource("class Owner { OnDestruct() { class Nested extends Base { Update() { super.Update(); } } } }"), []);
 });
 
-test("an OnDestruct accepts at every return and at its end", () =>
+test("an OnDestruct returns nothing and calls super.OnDestruct last", () =>
 {
   const hook = body => `class Owner extends Base { OnDestruct(options) { ${body} } }`;
   for (const body of [
-    "return true;", "return super.OnDestruct(options);",
-    "if (this._done) return true; this._done = true; return super.OnDestruct(options);",
-    "this.list.forEach(item => { return item; }); return true;"
+    "", "this.held = null;", "super.OnDestruct(options);",
+    "if (this._done) return; this._done = true; super.OnDestruct(options);",
+    "this.list.forEach(item => { return item; });"
   ]) assert.deepEqual(checkSource(hook(body)), [], body);
 
   for (const [ body, count ] of [
-    [ "this.held = null;", 1 ],
-    [ "return false;", 2 ],
-    [ "this.held = null; return;", 2 ],
-    [ "this.held = null; return this;", 2 ],
-    [ "this.held = null; return false;", 2 ],
-    [ "if (this.shared) return false; return true;", 1 ],
-    [ "if (this._done) return; this._done = true; return true;", 1 ]
+    [ "return true;", 1 ],
+    [ "return false;", 1 ],
+    [ "this.held = null; return this;", 1 ],
+    [ "if (this.shared) return false; this.held = null;", 1 ],
+    [ "this.held = null; return super.OnDestruct(options);", 2 ],
+    [ "super.OnDestruct(options); this.held = null;", 1 ]
   ])
   {
     const errors = checkSource(hook(body));
     assert.equal(errors.length, count, `${body}\n${errors.join("\n")}`);
   }
+});
+
+test("an OnDestruct calls super.OnDestruct only in a class whose base can define one", () =>
+{
+  for (const base of [ "", " extends ICjsGraphRoot", " extends IRoot" ])
+  {
+    const errors = checkSource(`class Owner${base} { OnDestruct(options) { super.OnDestruct(options); } }`);
+    assert.equal(errors.length, 1, base);
+    assert.match(errors[0], /no base of this class defines OnDestruct/);
+  }
+  assert.deepEqual(checkSource("class Owner extends TnySpaceObject { OnDestruct(options) { super.OnDestruct(options); } }"), []);
 });
 
 test("a _Destructor never calls another level, and the finding names it", () =>

@@ -13,6 +13,12 @@ import { ClassInfoCompile } from "../blueexposure/ClassInfoCompile.js";
  *
  * OnModified tells this object about selected keys through Blue's graph service. Native notification bodies
  * are named _OnNotifyMember; classes without IRoot inheritance can use the same public door.
+ *
+ * `OnDestruct(options)` is what graph Destruct does for a class with JavaScript destruction requirements; a class
+ * without them does not define it, and this root does not. It is inherited normally. An override does its own work
+ * first, then calls `super.OnDestruct(options)` only when a base defines one. It returns nothing. Only Destruct
+ * calls it, through the desMan, while the object still reads as alive; it never hands its own object to the desMan
+ * or ends it, since ending runs it again. Carbon's destructor work belongs in `_Destructor`, not here.
  */
 export class ICjsGraphRoot
 {
@@ -77,36 +83,20 @@ export class ICjsGraphRoot
    *
    * Thin forward to the desMan, which holds the steps and the state.
    *
+   * Two things keep an object from ending, as in Carbon, which has no veto hook:
+   * - a resource: Carbon's cache takes a strong reference while being told the resource is going
+   *   (RootRefLockWR::Unlock, blueexposure/include/BlueWeakRef.h:117-134; MotherLode). Here BlueAsyncRes.Destruct
+   *   returns false, because resMan ends resources;
+   * - a manager, service or system that holds a count it never releases. Here the desMan skips it as INDESTRUCTIBLE.
+   * Carbon's delayed delete (RootRefLock::destroy, blueexposure/include/BlueClass.h:147-155) only defers; that is the
+   * desMan's pending queue.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
-   * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
+   * @returns {boolean} True if it ran; false on a second call.
    */
   Destruct(options)
   {
     return BeClasses.graph.desMan._End(this, options);
-  }
-
-  /**
-   * What graph Destruct must do for this class, before any C++ destruction. A class overrides it
-   * for state JavaScript added and ends with `return super.OnDestruct(options)`.
-   *
-   * Only two things keep an object from ending, as in Carbon, which has no veto hook:
-   * - a resource: Carbon's cache takes a strong reference while being told the resource is going
-   *   (RootRefLockWR::Unlock, blueexposure/include/BlueWeakRef.h:117-134; MotherLode). Here BlueAsyncRes.Destruct
-   *   returns false, because resMan ends resources, and the desMan skips a resource before this is called;
-   * - a manager, service or system that holds a count it never releases. Here the desMan skips it as INDESTRUCTIBLE
-   *   before this is called.
-   * Nothing else should refuse. Carbon's delayed delete (RootRefLock::destroy, blueexposure/include/BlueClass.h:147-155)
-   * only defers; that is the desMan's pending queue, not a refusal.
-   *
-   * Only Destruct calls it. It never hands its own object to the desMan or ends it: ending runs it again, without
-   * bound.
-   *
-   * @param {object} [options] What Destruct was given.
-   * @returns {boolean} True: the root has nothing to do and refuses nothing.
-   */
-  OnDestruct(options)
-  {
-    return true;
   }
 
   /**

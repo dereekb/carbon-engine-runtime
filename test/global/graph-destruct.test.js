@@ -5,21 +5,21 @@ import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
-test("Destruct calls the most derived OnDestruct, which reaches its parents through super, arguments intact", () =>
+test("Destruct calls the most derived OnDestruct, which reaches its parents through super last, arguments intact", () =>
 {
   const calls = [], argument = new Set();
   class Base extends ICjsGraphRoot
   {
     values = [ 1, 2 ];
-    OnDestruct(value) { calls.push([ "base", this.values.length, value ]); return super.OnDestruct(value); }
+    OnDestruct(value) { calls.push([ "base", this.values.length, value ]); }
   }
   class Middle extends Base
   {
-    OnDestruct(value) { calls.push([ "middle", this.values.length, value ]); return super.OnDestruct(value); }
+    OnDestruct(value) { calls.push([ "middle", this.values.length, value ]); super.OnDestruct(value); }
   }
   class Derived extends Middle
   {
-    OnDestruct(value) { calls.push([ "derived", this.values.length, value ]); return super.OnDestruct(value); }
+    OnDestruct(value) { calls.push([ "derived", this.values.length, value ]); super.OnDestruct(value); }
   }
   meta.define({ name: "DestructBase" })(Base);
   meta.define({ name: "DestructMiddle", inherit: [ Base ] })(Middle);
@@ -29,7 +29,7 @@ test("Destruct calls the most derived OnDestruct, which reaches its parents thro
   assert.deepEqual(calls, [ [ "derived", 2, argument ], [ "middle", 2, argument ], [ "base", 2, argument ] ]);
   assert.deepEqual(object.values, [ 1, 2 ]);
   assert.equal(object.IsDestructed(), true);
-  assert.equal(new Base().OnDestruct(), true, "the root's own OnDestruct answers true");
+  assert.equal("OnDestruct" in ICjsGraphRoot.prototype, false, "the root defines none");
 });
 
 test("Destruct runs once: it answers true, moves the state, and a second call answers false", () =>
@@ -37,7 +37,7 @@ test("Destruct runs once: it answers true, moves the state, and a second call an
   const calls = [], seen = [];
   class Owner extends ICjsGraphRoot
   {
-    OnDestruct(options) { calls.push([ "OnDestruct", options ]); seen.push(this.IsDestructed()); return super.OnDestruct(options); }
+    OnDestruct(options) { calls.push([ "OnDestruct", options ]); seen.push(this.IsDestructed()); }
   }
   Owner.prototype._Destructor = function () { calls.push("~Owner"); seen.push(this.__cjs.state); };
   meta.define({ name: "OnceOwner" })(Owner);
@@ -53,43 +53,23 @@ test("Destruct runs once: it answers true, moves the state, and a second call an
   assert.equal(calls.length, 2, "nothing runs again");
 });
 
-test("an OnDestruct that answers false refuses: no state changes and no destructor runs", () =>
-{
-  let destructed = 0, refuse = true;
-  class Shared extends ICjsGraphRoot { OnDestruct(options) { return refuse ? false : super.OnDestruct(options); } }
-  Shared.prototype._Destructor = function () { destructed++; };
-  meta.define({ name: "RefusingShared" })(Shared);
-  const object = new Shared();
-  assert.equal(object.Destruct(), false);
-  assert.equal(object.Destruct(), false);
-  assert.equal(object.__cjs, null, "a refusal creates no state");
-  assert.equal(object.IsDestructed(), false);
-  assert.equal(destructed, 0);
-
-  // Its manager still ends it through FinalDelete, which leaves it ended; Destruct ends a fresh one once nothing refuses.
-  blue.desMan.FinalDelete(object);
-  assert.equal(destructed, 1);
-  assert.equal(object.IsDestructed(), true);
-  assert.equal(object.Destruct(), false);
-  refuse = false;
-  assert.equal(new Shared().Destruct(), true);
-  assert.equal(destructed, 2);
-});
-
-test("only an answer of exactly false refuses", () =>
+test("Destruct reads no answer from OnDestruct: one that returns false still ends", () =>
 {
   let destructed = 0;
-  class Quiet extends ICjsGraphRoot { OnDestruct() {} }
-  Quiet.prototype._Destructor = function () { destructed++; };
-  meta.define({ name: "QuietOwner" })(Quiet);
-  assert.equal(new Quiet().Destruct(), true);
+  class Shared extends ICjsGraphRoot { OnDestruct() { return false; } }
+  Shared.prototype._Destructor = function () { destructed++; };
+  meta.define({ name: "AnsweringShared" })(Shared);
+  const object = new Shared();
+  assert.equal(object.Destruct(), true);
+  assert.equal(object.IsDestructed(), true);
   assert.equal(destructed, 1);
+  assert.equal(object.Destruct(), false);
 });
 
 test("an OnDestruct that throws leaves the object alive; a destructor that throws leaves it DESTRUCTED and rethrows", () =>
 {
   let fail = true, destructed = 0;
-  class Fragile extends ICjsGraphRoot { OnDestruct(options) { if (fail) throw new Error("hook failure"); return super.OnDestruct(options); } }
+  class Fragile extends ICjsGraphRoot { OnDestruct() { if (fail) throw new Error("hook failure"); } }
   Fragile.prototype._Destructor = function () { destructed++; };
   meta.define({ name: "FragileOwner" })(Fragile);
   const object = new Fragile();
@@ -156,7 +136,7 @@ test("the runner calls each level's destructor once, derived first, and no OnDes
 {
   const calls = [];
   class A {} class B {} class C {}
-  class D extends ICjsGraphRoot { OnDestruct(options) { calls.push("D.OnDestruct"); return super.OnDestruct(options); } }
+  class D extends ICjsGraphRoot { OnDestruct() { calls.push("D.OnDestruct"); } }
   A.prototype._Destructor = function (...args) { calls.push([ "~A", this.constructor, args.length ]); };
   meta.define({ name: "RunnerA" })(A);
   meta.define({ name: "RunnerB", inherit: [ A ] })(B);
@@ -178,9 +158,9 @@ test("the runner calls each level's destructor once, derived first, and no OnDes
 test("Destruct runs OnDestruct once with the arguments, then every level's destructor with none", () =>
 {
   const calls = [];
-  class Base extends ICjsGraphRoot { OnDestruct(value) { calls.push([ "Base.OnDestruct", value ]); return super.OnDestruct(value); } }
+  class Base extends ICjsGraphRoot { OnDestruct(value) { calls.push([ "Base.OnDestruct", value ]); } }
   class Middle extends Base {}
-  class Derived extends Middle { OnDestruct(value) { calls.push([ "Derived.OnDestruct", value ]); return super.OnDestruct(value); } }
+  class Derived extends Middle { OnDestruct(value) { calls.push([ "Derived.OnDestruct", value ]); super.OnDestruct(value); } }
   Base.prototype._Destructor = function (...args) { calls.push([ "~Base", args.length ]); };
   meta.define({ name: "ChainBase" })(Base);
   meta.define({ name: "ChainMiddle", inherit: [ Base ] })(Middle);
@@ -254,7 +234,7 @@ test("hook errors propagate without releasing an undeclared field", () =>
 test("Destruct leaves an INDESTRUCTIBLE object alone and ends a PENDING one", () =>
 {
   const calls = [];
-  class Held extends ICjsGraphRoot { OnDestruct(options) { calls.push("OnDestruct"); return super.OnDestruct(options); } }
+  class Held extends ICjsGraphRoot { OnDestruct() { calls.push("OnDestruct"); } }
   Held.prototype._Destructor = function () { calls.push("~Held"); };
   meta.define({ name: "DestructStateHeld" })(Held);
   class Holder { held = null; }

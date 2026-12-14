@@ -14,7 +14,6 @@ class QueueLeaf extends IRoot
   OnDestruct(options)
   {
     ended.push(this);
-    return super.OnDestruct(options);
   }
 }
 be.define({ name: "DesManQueueLeaf", inherit: [IRoot], chainTo: IRoot })(QueueLeaf);

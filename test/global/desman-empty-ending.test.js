@@ -31,7 +31,7 @@ class WithOnDestruct extends IRoot
 {
   OnDestruct(options)
   {
-    return super.OnDestruct(options);
+    this.options = options;
   }
 }
 be.define({ name: "DesManEmptyEndingOnDestruct", inherit: [ IRoot ], chainTo: IRoot })(WithOnDestruct);
@@ -92,10 +92,12 @@ test("ClassInfo compiles endsEmpty from the four class conditions", () =>
   assert.equal(teardownOf(BlueList).endsEmpty, false, "BlueList's destructor releases its items");
 });
 
-test("the root's own OnDestruct does not count as an override", () =>
+test("the root defines no OnDestruct, so the desMan calls none for a class without one", () =>
 {
+  assert.equal("OnDestruct" in ICjsGraphRoot.prototype, false);
   assert.equal(ClassInfoCompile.compileTeardown(ClassInfo.getData(ICjsGraphRoot)).endsEmpty, true);
-  assert.equal(teardownOf(Empty).onDestruct, true, "the desMan still calls the root's");
+  assert.equal(teardownOf(Empty).onDestruct, false);
+  assert.equal(teardownOf(WithOnDestruct).onDestruct, true);
 });
 
 test("an object whose ending does nothing ends at once when released", () =>

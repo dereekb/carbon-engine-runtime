@@ -657,8 +657,8 @@ export class CjsBlueDesMan
 
   /**
    * Runs residual JavaScript cleanup before the ordered native/member ending. A pending object is ACTIVE again
-   * while OnDestruct runs; refusal or an exception leaves it ACTIVE. An embedded native value need not have state.
-   * Only two things keep an object from ending (see ICjsGraphRoot#OnDestruct): a resource and a manager's
+   * while OnDestruct runs; an exception leaves it ACTIVE. An embedded native value need not have state.
+   * Only two things keep an object from ending (see ICjsGraphRoot#Destruct): a resource and a manager's
    * INDESTRUCTIBLE object, both skipped below.
    * @param {object} object The object.
    * @param {?CjsDestructChildOptions} options What it was handed over with.
@@ -677,7 +677,7 @@ export class CjsBlueDesMan
     }
     else if (this._endedValues.has(object)) return false;
     const info = ClassInfo.exposeToBlue(object.constructor);
-    if (info.compiled.teardown.onDestruct && object.OnDestruct(options) === false) return false;
+    if (info.compiled.teardown.onDestruct) object.OnDestruct(options);
     return this._FinalDelete(object, immediate, boundary);
   }
 }

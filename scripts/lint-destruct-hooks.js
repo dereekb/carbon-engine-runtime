@@ -8,10 +8,11 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 
 // The rules of the two teardown functions.
 //
-// OnDestruct is what graph Destruct must do for a class. It is one method, found by ordinary dispatch:
-//   - it ends with `return super.OnDestruct(options)`, or `return true` where no parent has one;
-//   - any earlier return answers the same way;
-//   - on super it calls OnDestruct and nothing else.
+// OnDestruct is what graph Destruct does for a class with JavaScript destruction requirements. It is one method,
+// found by ordinary dispatch, and the root defines none:
+//   - it returns nothing;
+//   - on super it calls OnDestruct and nothing else, as its last statement, and only where a base can define one:
+//     not in a class that extends nothing, ICjsGraphRoot or IRoot. A base in another file is the registry's check.
 // _Destructor is a class's C++ destruction. The graph's runner calls each level's:
 //   - it takes no arguments, returns nothing, and never calls super or another level's teardown;
 //   - its JSDoc names the destructor: `Carbon: ~Class (file:lines)`, or
@@ -26,6 +27,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** The two teardown functions: OnDestruct, and _Destructor, the C++ destructor body. */
 const HOOKS = new Set([ "OnDestruct", "_Destructor" ]);
+
+/** Graph roots: neither defines OnDestruct. */
+const ROOTS = new Set([ "ICjsGraphRoot", "IRoot" ]);
 
 /** The manager owns ending. */
 const RUNNERS = new Set([ "src/blue/exposure/CjsBlueDesMan.js" ]);
@@ -47,13 +51,6 @@ function isSuperOnDestruct(node)
 {
   return node?.type === "CallExpression" && node.callee.type === "MemberExpression"
     && node.callee.object.type === "Super" && propertyName(node.callee.property) === "OnDestruct";
-}
-
-/** Whether a return answers as an OnDestruct that does not refuse: true, or its parent's answer. */
-function isAccepting(statement)
-{
-  return statement?.type === "ReturnStatement" && statement.argument != null
-    && ((statement.argument.type === "BooleanLiteral" && statement.argument.value === true) || isSuperOnDestruct(statement.argument));
 }
 
 /**
@@ -116,20 +113,25 @@ export function checkSource(code, file = "source.js", { carbonRoot = null } = {}
     if (fault) errors.push(`${at(method.node)}: _Destructor's donor line is wrong against Carbon: ${fault}.`);
   };
 
-  /** An OnDestruct accepts at every return and at its end. */
+  /** An OnDestruct returns nothing, and calls super.OnDestruct last, only where a base can define one. */
   const checkOnDestruct = method =>
   {
     const body = method.node.body.body;
-    const last = body[body.length - 1];
-    if (!isAccepting(last))
-      errors.push(`${at(method.node)}: OnDestruct must end with "return super.OnDestruct(options)", or "return true" where no parent has one.`);
+    const base = method.parentPath.parentPath.node.superClass;
     method.traverse({
       Function(nested) { nested.skip(); },
       Class(nested) { nested.skip(); },
       ReturnStatement(location)
       {
-        if (!isAccepting(location.node))
-          errors.push(`${at(location.node)}: a return in OnDestruct answers true or super.OnDestruct(options).`);
+        if (location.node.argument) errors.push(`${at(location.node)}: OnDestruct returns nothing; the desMan reads no answer.`);
+      },
+      CallExpression(location)
+      {
+        if (!isSuperOnDestruct(location.node)) return;
+        if (!location.parentPath.isExpressionStatement() || location.parent !== body[body.length - 1])
+          errors.push(`${at(location.node)}: super.OnDestruct(options) is OnDestruct's last statement, after the class's own work.`);
+        if (base == null || (base.type === "Identifier" && ROOTS.has(base.name)))
+          errors.push(`${at(location.node)}: no base of this class defines OnDestruct, so it calls none.`);
       }
     });
   };

@@ -237,7 +237,7 @@ test("method presence alone never opts a plain class into reader initialization"
 test("class registration hands the graph a class's own _Destructor; OnDestruct is found by dispatch", () =>
 {
     const calls = [];
-    class Base extends IRoot { OnDestruct() { calls.push("Base.OnDestruct"); return true; } _Destructor() { calls.push("~Base"); } }
+    class Base extends IRoot { OnDestruct() { calls.push("Base.OnDestruct"); } _Destructor() { calls.push("~Base"); } }
     class Owner extends Base { _Destructor() { calls.push("~Owner"); } }
     meta.define(Base, { name: "LifetimeDestructorBase" });
     meta.define(Owner, { name: "LifetimeDestructorOwner" });
@@ -253,7 +253,7 @@ test("class registration hands the graph a class's own _Destructor; OnDestruct i
 test("an explicit secondary-base method does not copy teardown, so its _Destructor runs once", () =>
 {
     const calls = [];
-    class Second { OnDestruct() { calls.push("Second.OnDestruct"); return true; } _Destructor() { calls.push("~Second"); } Shared() {} }
+    class Second { OnDestruct() { calls.push("Second.OnDestruct"); } _Destructor() { calls.push("~Second"); } Shared() {} }
     class Owner extends IRoot { Shared() { return Second.prototype.Shared.call(this); } }
     meta.define("LifetimeInheritSecond")(Second);
     meta.define({ name: "LifetimeInheritOwner", inherit: [ Second ] })(Owner);
@@ -280,7 +280,7 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
     assert.equal(Object.hasOwn(object, "__cjs"), true);
     assert.equal(object.__cjs, null);
     assert.equal(object.IsDestructed(), false);
-    assert.equal(object.OnDestruct(), true, "IRoot's own OnDestruct refuses nothing");
+    assert.equal("OnDestruct" in object, false, "IRoot defines no OnDestruct");
     assert.equal(object.Destruct(), true);
     assert.equal(object.IsDestructed(), true);
     assert.equal(object.Destruct(), false);

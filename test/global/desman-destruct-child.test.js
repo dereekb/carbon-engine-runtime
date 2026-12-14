@@ -33,8 +33,9 @@ async function makeManager()
   return manager;
 }
 
-// Its _Destructor makes its ending not empty, so a release waits for claims.
-class Child extends IRoot { _Destructor() {} }
+// Its _Destructor makes its ending not empty, so a release waits for claims. Its OnDestruct is there for tests to
+// replace on an instance: the desMan calls one only for a class that defines it.
+class Child extends IRoot { OnDestruct() {} _Destructor() {} }
 be.define({ name: "DestructChildTarget" })(Child);
 class Holder extends ICjsGraphRoot
 {
@@ -153,7 +154,7 @@ class TreeNode extends IRoot
   label = "";
   child = null;
   borrowed = null;
-  OnDestruct(options) { ended.push(this.label); return super.OnDestruct(options); }
+  OnDestruct(options) { ended.push(this.label); }
 }
 meta.decorateField(TreeNode, "child", type.object.ref(TreeNode));
 meta.decorateField(TreeNode, "borrowed", type.object.ref(TreeNode));
@@ -201,7 +202,7 @@ test("a boundary list notifies before ending; a false answer still ends, a throw
   {
     const manager = await makeManager(), parent = new BoundaryOwner(), child = node(mode);
     const order = [];
-    child.OnDestruct = () => { order.push("end"); return true; };
+    child.OnDestruct = () => { order.push("end"); };
     parent.roots.Append(child);
     const observer = new IListNotify();
     observer.OnListModified = (_event, _key, _a, removed) =>
@@ -275,7 +276,7 @@ test("scalar removal calls the holder's setter before marking and passes the rem
   });
   const options = {parent, member: "child", child};
   let received = null;
-  child.OnDestruct = value => { received = value; return true; };
+  child.OnDestruct = value => { received = value; };
   manager.DestructChild(options);
   assert.deepEqual(writes, [[null, false]]);
   manager.ProcessAllPendingDeletes();
@@ -320,22 +321,17 @@ test("scoped entries run even while an earlier scene-wide entry awaits claims", 
   assert.deepEqual(manager._pending.filter(Boolean).map(entry => entry.object), [waiting]);
 });
 
-test("a boundary child that refuses or throws stays active after its link is removed", async () =>
+test("a boundary child whose OnDestruct throws stays active after its link is removed", async () =>
 {
   const manager = await makeManager(), parent = new BoundaryOwner();
-  for (const throws of [false, true])
-  {
-    const child = node("refusal");
-    parent.roots.Append(child);
-    child.OnDestruct = () => { if (throws) throw new Error("refused"); return false; };
-    const remove = () => manager.DestructChild({parent, member: "roots", child});
-    if (throws) assert.throws(remove, /refused/);
-    else assert.equal(remove(), true);
-    assert.equal(child.IsPendingDestruct(), false);
-    assert.equal(child.IsDestructed(), false);
-    assert.equal(parent.roots.length, 0);
-    assert.equal(manager._pendingCount, 0);
-  }
+  const child = node("throws");
+  parent.roots.Append(child);
+  child.OnDestruct = () => { throw new Error("hook failure"); };
+  assert.throws(() => manager.DestructChild({parent, member: "roots", child}), /hook failure/);
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(child.IsDestructed(), false);
+  assert.equal(parent.roots.length, 0);
+  assert.equal(manager._pendingCount, 0);
 });
 
 test("the removed hint-based Destruct door is absent", async () =>
@@ -390,7 +386,7 @@ test("a scalar boundary ends before notification and notification failure restor
 {
   const manager = await makeManager(), parent = new NotifyBoundary(), child = parent.child = new Child();
   const calls = [];
-  child.OnDestruct = () => { calls.push("end"); return true; };
+  child.OnDestruct = () => { calls.push("end"); };
   parent.OnModified = key =>
   {
     calls.push(key);
@@ -547,7 +543,6 @@ test("skipNotify still ends a scalar boundary after clearing without notifying i
   {
     assert.equal(parent.child, null);
     calls.push("end");
-    return true;
   };
   parent.OnModified = key =>
   {

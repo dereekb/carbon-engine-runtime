@@ -239,8 +239,8 @@ export class ClassInfoCompile
    *
    * Carbon: the C++ destructor chain, most derived body first.
    *
-   * `endsEmpty` is the class part of an ending that does nothing: no level has a `_Destructor`, `OnDestruct` is not
-   * overridden, no level owns an object member, and no base is `IBlueAsyncResNotifyTarget`, so it holds no resource
+   * `endsEmpty` is the class part of an ending that does nothing: no level has a `_Destructor`, no class in its chain
+   * defines `OnDestruct`, no level owns an object member, and no base is `IBlueAsyncResNotifyTarget`, so it holds no resource
    * link. The desMan adds the object part (no weak reference or wrapper) and ends such a child at once.
    *
    * @param {ClassInfo} info A record with a lifetime.
@@ -251,8 +251,8 @@ export class ClassInfoCompile
   static compileTeardown(info)
   {
     const seen = new Set(), active = new Set(), destructors = [], levels = [];
-    // Looked up by name: both are defined above this layer, and ICjsGraphRoot imports this module.
-    const root = ClassInfo.getData("ICjsGraphRoot"), notifyTarget = ClassInfo.getData("IBlueAsyncResNotifyTarget");
+    // Looked up by name: it is defined above this layer.
+    const notifyTarget = ClassInfo.getData("IBlueAsyncResNotifyTarget");
     let resourceLink = false;
     const visit = owner =>
     {
@@ -273,14 +273,14 @@ export class ClassInfoCompile
     };
     visit(info);
 
-    // The prototype whose OnDestruct the class runs, or null: the root's does nothing.
+    // The prototype whose OnDestruct the class runs, or null.
     let definer = info.ctor.prototype;
     while (definer !== null && !Object.hasOwn(definer, "OnDestruct")) definer = Object.getPrototypeOf(definer);
-    const overridesOnDestruct = definer !== null && (root === null || definer !== root.ctor.prototype);
+    const onDestruct = definer !== null;
     const ownsObjects = levels.some(level =>
       level.members.some(row => ClassInfo._HoldsObjects(row) && row.edgeKind !== "weak" && !row.notOwned));
-    const endsEmpty = destructors.length === 0 && !overridesOnDestruct && !ownsObjects && !resourceLink;
-    return { onDestruct: definer !== null, endsEmpty, destructors: destructors.reverse(), levels: levels.reverse() };
+    const endsEmpty = destructors.length === 0 && !onDestruct && !ownsObjects && !resourceLink;
+    return { onDestruct, endsEmpty, destructors: destructors.reverse(), levels: levels.reverse() };
   }
 
   /**

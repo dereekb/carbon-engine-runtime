@@ -176,7 +176,7 @@ test("a base's teardown hooks are not copied", () =>
   {
     _Destructor() {}
 
-    OnDestruct() { return true; }
+    OnDestruct() {}
 
     Other() { return "second-other"; }
   }

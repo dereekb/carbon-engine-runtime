@@ -18,7 +18,7 @@ class Thing extends ICjsGraphRoot
 {
   name = "";
   wait = 0;
-  OnDestruct(options) { calls.push([ "OnDestruct", this.name, options ]); return super.OnDestruct(options); }
+  OnDestruct(options) { calls.push([ "OnDestruct", this.name, options ]); }
 }
 Thing.prototype._Destructor = function ()
 {
@@ -112,21 +112,6 @@ test("only an ACTIVE child is taken: INDESTRUCTIBLE never ends, by the desMan or
   desMan.Claim(make("never asked"));
 });
 
-test("bug 6: a pending object that refuses ending returns to ACTIVE", () =>
-{
-  calls.length = 0;
-  const desMan = new CjsBlueDesMan();
-
-  const refusing = make("refusing");
-  refusing.OnDestruct = () => false;
-  desMan._QueueDelete(refusing, null);
-  desMan.BeginClaimsWalk();
-  desMan.EndClaimsWalk();
-  desMan.ProcessPendingDeletes();
-  assert.equal(refusing.__cjs.state, State.ACTIVE, "a pending one that refuses comes back alive");
-  assert.deepEqual(calls, [], "and runs no destructor");
-});
-
 test("the pass stops when its time runs out, ends at least one, and keeps going above maxPendingDeletes", () =>
 {
   const desMan = new CjsBlueDesMan();
@@ -154,7 +139,7 @@ test("ProcessAllPendingDeletes ends every pending object, walked or not, and wha
 {
   const desMan = new CjsBlueDesMan();
   const child = make("child"), claimed = make("claimed"), owner = make("owner");
-  owner.OnDestruct = function (options) { desMan._QueueDelete(child, null); return Thing.prototype.OnDestruct.call(this, options); };
+  owner.OnDestruct = function (options) { desMan._QueueDelete(child, null); Thing.prototype.OnDestruct.call(this, options); };
 
   desMan._QueueDelete(owner, null);
   desMan._QueueDelete(claimed, null);
