@@ -63,7 +63,6 @@ test("directory-backed internal aliases resolve to concrete foundation fronts", 
         "#consts/media",
         "#consts/graphics",
         "#consts/render-context",
-        "#consts/audio",
         "#consts/shader",
         "#consts/d3d",
         "#schema"

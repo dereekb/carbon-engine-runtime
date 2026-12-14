@@ -368,9 +368,8 @@ export function GetBytesPerPixel(format)
 
 
 /**
- * The canonical pixel-format STRING a texture payload carries
- * (`graphics/pixelFormats.js`, what the DDS and image readers emit) to Carbon's
- * numeric enum, which `Tr2BitmapDimensions` and every `Tr2TextureAL` speak.
+ * A canonical pixel-format STRING (WebGPU's format spelling, as the backends'
+ * allowed-format lists name formats) to Carbon's numeric enum, which `Tr2BitmapDimensions` and every `Tr2TextureAL` speak.
  * Typeless, depth and packed formats have no string and are absent.
  */
 export const PixelFormatFromCanonical = Object.freeze({

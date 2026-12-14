@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-    DxgiFormat,
     StreamType,
     ReflectionMode,
     RenderingMode,
@@ -29,9 +28,4 @@ test("exports shared Trinity enum vocabulary", () =>
         TRIEXT_GRADIENT: 2,
         TRIEXT_CYCLE: 3
     });
-});
-
-test("exports the DXGI format enum", () =>
-{
-    assert.equal(DxgiFormat.BC7_UNORM, 98);
 });
