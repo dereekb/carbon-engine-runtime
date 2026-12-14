@@ -297,6 +297,15 @@ export class Tr2GrannyAnimation extends IRoot
   _stillModel = null;
 
   /**
+   * Ours: the local time _stillKey's clip was sampled at when it moves; 0 for a still clip or nothing playing. A moving
+   * clip whose local time does not change (a paused controller, a playhead nobody moves) samples what it last did.
+   */
+  _stillTime = 0;
+
+  /** Ours: the local time this update's _StillPoseKey found, read by _Sample beside the key. */
+  _stillTimeNow = 0;
+
+  /**
    * Carbon m_useMeshBinding (Tr2GrannyAnimation.cpp:81) - defaults false.
    *
    * @carbon
@@ -1191,9 +1200,10 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * Shared by PrePhysicsAnimation and Update.
    *
-   * Ours: a pose that holds still is sampled and composed once. When this update's _StillPoseKey, its clip and the
-   * rig match the last full sample's, sampling would write the values the bones already hold, so the composed pose
-   * (and the palette built from it) is kept. The layers still advance, so a clip's time, loops and retirement run on.
+   * Ours: a pose that holds still is sampled and composed once. When this update's _StillPoseKey, its clip, its local
+   * time (a moving clip's) and the rig match the last full sample's, sampling would write the values the bones already
+   * hold, so the composed pose (and the palette built from it) is kept. The layers still advance, so a clip's time,
+   * loops and retirement run on.
    *
    * @param {number} deltaTime Seconds the layers advance.
    * @returns {boolean} Whether the controller sampled: false until initialized, or while animation is disabled.
@@ -1211,7 +1221,8 @@ export class Tr2GrannyAnimation extends IRoot
       this._advanceLayer(this._orderedLayers[index], deltaTime);
     }
     const stillKey = this._StillPoseKey();
-    if (stillKey !== null && stillKey === this._stillKey && stillKey.animation === this._stillAnimation && this._runtimeModel === this._stillModel)
+    const stillTime = this._stillTimeNow;
+    if (stillKey !== null && stillKey === this._stillKey && stillTime === this._stillTime && stillKey.animation === this._stillAnimation && this._runtimeModel === this._stillModel)
     {
       return true;
     }
@@ -1244,6 +1255,7 @@ export class Tr2GrannyAnimation extends IRoot
     this._ApplyBoneOffsets();
     this._composePose();
     this._stillKey = stillKey;
+    this._stillTime = stillTime;
     this._stillAnimation = stillKey?.animation ?? null;
     this._stillModel = stillKey === null ? null : this._runtimeModel;
     return true;
@@ -1252,17 +1264,20 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Ours: what this update's pose holds still for, or null when sampling may move it.
    *
-   * A pose holds still when nothing reshapes it after the sample (no pose modifier, aimed bone or bone offset
-   * transforms), no named layer blends into it, no morph track is sampled, and the base layer, with no control
-   * parameter, either writes no bones or plays a clip whose curves each give one value (isStillClip: decided per clip
-   * from its curves, cached with its channels). The key is the playing request, or NOTHING_PLAYING: the same key on
-   * the same clip and rig as the last full sample means sampling would write what the bones already hold.
+   * A pose holds still when nothing reshapes it after the sample (no aimed bone or bone offset transforms, and no pose
+   * modifier unless it declares `isConstant`: the same sampled pose in, the same pose out), no named layer blends into
+   * it, no morph track is sampled, and the base layer, with no control parameter, either writes no bones or plays one
+   * clip. The key is the playing request, or NOTHING_PLAYING; `_stillTimeNow` is the clip's local time when its curves
+   * move, else 0 (isStillClip: decided per clip from its curves, cached with its channels). The same key and local time
+   * on the same clip and rig as the last full sample means sampling would write what the bones already hold: a still
+   * clip at any time, a moving one whose playhead has not moved (a paused controller).
    *
    * @returns {?object} The key, or null.
    */
   _StillPoseKey()
   {
-    if (!this._runtimeModel || this._poseModifier || this._aimingBone || this._orderedLayers.length > 0 || this.boneOffset.HaveTransforms())
+    this._stillTimeNow = 0;
+    if (!this._runtimeModel || (this._poseModifier && this._poseModifier.isConstant !== true) || this._aimingBone || this._orderedLayers.length > 0 || this.boneOffset.HaveTransforms())
     {
       return null;
     }
@@ -1282,7 +1297,8 @@ export class Tr2GrannyAnimation extends IRoot
     if (!head || !Tr2GrannyAnimationLayer._IsActive(head, this.IsUsingCMF())) return NOTHING_PLAYING;
 
     const channels = this._runtimeModel.cmf ? this._getCmfChannels(head.animation) : this._getGrannyChannels(head.animation);
-    return channels.still ? head : null;
+    if (!channels.still) this._stillTimeNow = Tr2GrannyAnimationLayer._GetLocalTime(head, this._getAnimationDuration(head.animation));
+    return head;
   }
 
   /**
@@ -1412,6 +1428,9 @@ export class Tr2GrannyAnimation extends IRoot
    * Registers the non-owning modify-the-sampled-pose hook (Carbon
    * Tr2GrannyAnimation.cpp:2175-2178); pass null to clear it.
    *
+   * Ours: a modifier with `isConstant: true` (its ModifyPose gives the same pose from the same sampled pose) lets a
+   * pose that holds still be kept (_StillPoseKey); any change of modifier samples the next update.
+   *
    * @implemented
    * @carbon
    */
@@ -1419,6 +1438,7 @@ export class Tr2GrannyAnimation extends IRoot
   SetPoseModifier(poseModifier)
   {
     this._poseModifier = poseModifier ?? null;
+    this._stillKey = null;
   }
 
   /**
