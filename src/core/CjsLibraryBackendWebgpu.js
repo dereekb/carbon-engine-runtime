@@ -8,6 +8,7 @@ import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
 import { ResolveDeviceRequirements } from "./platform/deviceLimits.js";
 import { snapshotWebIdl } from "./platform/browserHelpers.js";
 import { CjsWebgpuFormat } from "../resource/formats/webgpu/CjsWebgpuFormat.js";
+import { CompressedFormatsFromProofs } from "./platform/formatProofs.js";
 
 /**
  * Probes WebGPU support, resolves unpublished device configuration from its evidence and realizes the selected device.
@@ -151,6 +152,25 @@ export class CjsLibraryBackendWebgpu
      * @param {string} shaderModel The shader model `/effect/` paths resolve to.
      * @returns {object} The configuration's `effects` section.
      */
+    /**
+     * The compressed formats texture loads may produce on this device: none without `texture-compression-bc`;
+     * 3D textures only with `texture-compression-bc-sliced-3d`; sizes that are not multiples of 4 only with
+     * `texture-compression-unaligned` (https://gpuweb.github.io/gpuweb/#dom-gpufeaturename-texture-compression-unaligned).
+     * Ours: Carbon never asks, because dx11 always samples BC.
+     * @param {object} evidence The selected candidate's probe evidence.
+     * @param {Iterable<string>} enabledFeatures The device's enabled features.
+     * @returns {{texture2D: string[], texture3D: string[], unaligned: boolean}} The allowed compressed formats.
+     */
+    static getCompressedFormats(evidence, enabledFeatures)
+    {
+        const features = new Set(enabledFeatures);
+        if (!features.has("texture-compression-bc")) return { texture2D: [], texture3D: [], unaligned: false };
+        return CompressedFormatsFromProofs(evidence.formatProofs, {
+            texture3D: features.has("texture-compression-bc-sliced-3d"),
+            unaligned: features.has("texture-compression-unaligned")
+        });
+    }
+
     static getEffectConfiguration(_entry, shaderModel)
     {
         return { source: "dx11", target: "webgpu", translator: CjsWebgpuFormat, shaderModel };

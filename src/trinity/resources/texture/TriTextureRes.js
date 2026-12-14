@@ -14,7 +14,9 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { ImageIO } from "../../../resource/imageio/ImageIO.js";
 import { createDdsBitmap } from "../../../resource/formats/dds/ddsBitmap.js";
 import { CjsDdsFormat } from "../../../resource/formats/dds/CjsDdsFormat.js";
-import { selectCompression } from "#resource/codecs/bcn";
+import { compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";
+import { PixelFormat as P, TextureType as T, IsCompressedFormat } from "#consts/render-context";
+import { PixelFormatFromCanonical } from "../../../global/consts/renderContext/formats.js";
 import { compressBitmapAsync } from "../../core/Tr2DxtCompressor.js";
 import { DECODE_BITMAP_CALLBACK, IMAGE_DECODE_FORMATS } from "../../../resource/imageio/imageDecodeCallbacks.js";
 import { BeCallbackMan, BlueCallbackMan } from "../../../blue/services/BlueCallbackMan.js";
@@ -57,13 +59,10 @@ const loadCompressionPolicies = new WeakMap();
 /** Encoded candidates retain their decoded source only until texture publication or shutdown. */
 const pendingLoadCompression = new WeakMap();
 
-/** Snapshots the configured LOAD preference, explicit role and this manager's current device evidence. */
+/** Snapshots the configured LOAD preference, explicit role and the formats this manager's device allows. */
 function snapshotLoadCompression(resMan, role)
 {
-  const policy = loadCompressionPolicies.get(resMan);
-  return { enabled: TriTextureRes.compressUncompressedTextures,
-    backend: policy?.backend ?? null, features: Array.from(policy?.features ?? []),
-    formatProofs: policy?.formatProofs ?? {}, role, policy };
+  return { enabled: TriTextureRes.compressUncompressedTextures, role, policy: loadCompressionPolicies.get(resMan) ?? null };
 }
 
 /**
@@ -109,13 +108,14 @@ export class TriTextureRes extends BlueAsyncRes
   };
 
   /**
-   * Installs detached selected-device evidence for this manager's subsequent texture loads.
+   * Installs the compressed formats the selected device allows, for this manager's subsequent texture loads.
    * Preferences remain LOAD settings; changing device evidence does not reboot the cache.
    *
    * @adapted Internal browser startup delivery for optional encoding; no native device query is needed.
    * @internal
-   * @param {object} resMan Resource manager whose texture loads use this evidence.
-   * @param {object} policy Selected backend, actual features and per-format usage proofs.
+   * @param {object} resMan Resource manager whose texture loads use these formats.
+   * @param {{texture2D: string[], texture3D: string[], unaligned: boolean}} policy The allowed compressed formats,
+   *   by canonical name, for 2D and 3D textures, and whether sizes that are not multiples of 4 may be compressed.
    * @returns {Function} Release this installation when its backend is released.
    */
   static configureLoadCompression(resMan, policy)
@@ -223,6 +223,69 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
+   * Chooses the encoder for an uncompressed texture load: the texture's role and storage pick the mode, and its
+   * output format must be one the library allowed (`configureLoadCompression`). Roles come from the caller's
+   * asset semantics, never the channel count. A density role means a verified opacity or extinction mask;
+   * scalars used as lookup coordinates are lookup or data. BC4 eligibility permits lossy mask encoding; it does
+   * not establish visual quality. Ours: on-load compression is our extension; Carbon compresses only on request.
+   * @internal
+   * @param {{description: object, data: Uint8Array}} packet Uncompressed bitmap packet.
+   * @param {{enabled: boolean, role: ?string, policy: ?object}} request The load's request.
+   * @returns {{mode: ?number, reason: string}} The Carbon compression mode, or null with the reason.
+   */
+  static chooseLoadCompression(packet, request)
+  {
+    const { format, type, width, height } = packet.description;
+    const skip = reason => ({ mode: null, reason });
+    if (!request.enabled) return skip("disabled");
+    const allowed = request.policy;
+    if (allowed === null) return skip("no-compressed-formats-configured");
+    if (IsCompressedFormat(format)) return skip("already-compressed");
+    if (!isCompressionSourceSupported(format)) return skip("source-is-not-supported-8-bit-UNORM");
+    const role = request.role;
+    if (["lookup", "ramp", "ui", "flow", "data"].includes(role)) return skip(`excluded-role:${role}`);
+    let mode;
+    if (role === "pack")
+    {
+      if (format === P.PIXEL_FORMAT_R8_UNORM) mode = 8;
+      else if (format === P.PIXEL_FORMAT_R8G8_UNORM) mode = 9;
+      else return skip("pack-output-is-not-R8-or-RG8");
+    }
+    else if (["roughness", "material", "paint", "emissive", "mask", "density"].includes(role))
+    {
+      if (format !== P.PIXEL_FORMAT_R8_UNORM) return skip("mask-is-not-single-channel");
+      mode = 8;
+    }
+    else if (role === "normal")
+    {
+      if (![P.PIXEL_FORMAT_R8G8_UNORM, P.PIXEL_FORMAT_R8G8B8A8_UNORM,
+        P.PIXEL_FORMAT_B8G8R8A8_UNORM, P.PIXEL_FORMAT_B8G8R8X8_UNORM].includes(format))
+        return skip("normal-requires-linear-red-and-green-channels");
+      mode = 9;
+    }
+    else if (role === "colour")
+    {
+      if ([P.PIXEL_FORMAT_B8G8R8X8_UNORM, P.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB].includes(format)) mode = 5;
+      else if ([P.PIXEL_FORMAT_R8G8B8A8_UNORM, P.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB,
+        P.PIXEL_FORMAT_B8G8R8A8_UNORM, P.PIXEL_FORMAT_B8G8R8A8_UNORM_SRGB].includes(format))
+      {
+        mode = 5;
+        for (let i = 3; i < packet.data.length; i += 4) if (packet.data[i] !== 255) { mode = 7; break; }
+      }
+      else return skip("colour-channel-semantics-unsupported");
+    }
+    else return skip("unknown-texture-role");
+    if (type === T.TEX_TYPE_1D) return skip("compressed-1D-textures-unsupported");
+    if ((width % 4 || height % 4) && !allowed.unaligned) return skip("unaligned-sizes-not-allowed");
+    const srgb = [P.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB, P.PIXEL_FORMAT_B8G8R8A8_UNORM_SRGB,
+      P.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB].includes(format);
+    const output = compressionPixelFormat(mode, srgb);
+    const canonical = Object.keys(PixelFormatFromCanonical).find(name => PixelFormatFromCanonical[name] === output);
+    if (!(type === T.TEX_TYPE_3D ? allowed.texture3D : allowed.texture2D).includes(canonical)) return skip(`${canonical}:not-allowed`);
+    return { mode, reason: "allowed" };
+  }
+
+  /**
    * Optional load extension; complete output and diagnostics publish together.
    * A compression, or a failed one, is also logged on trinity's Main channel,
    * where texture loading logs (a skip is only recorded in the diagnostic).
@@ -238,9 +301,10 @@ export class TriTextureRes extends BlueAsyncRes
     }, data: bitmap.GetRawData(), metadata: bitmap.metadata ?? new Metadata() };
     const choice = request.policy && !request.policy.active
       ? { mode: null, reason: "selected-backend-changed-during-load" }
-      : selectCompression(packet, request);
-    const diagnostic = { requested: request.enabled, backend: request.backend ?? null,
-      activeFeatures: request.features, role: request.role, outcome: "skipped", reason: choice.reason,
+      : TriTextureRes.chooseLoadCompression(packet, request);
+    const allowed = request.policy === null ? null : { texture2D: [...request.policy.texture2D],
+      texture3D: [...request.policy.texture3D], unaligned: request.policy.unaligned };
+    const diagnostic = { requested: request.enabled, allowed, role: request.role, outcome: "skipped", reason: choice.reason,
       originalFormat: bitmap.GetFormat(), outputFormat: bitmap.GetFormat(),
       originalBytes: packet.data.length, outputBytes: packet.data.length, encodeTimeMs: 0 };
     if (choice.mode !== null)

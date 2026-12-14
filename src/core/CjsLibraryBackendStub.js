@@ -33,6 +33,17 @@ export class CjsLibraryBackendStub
      * @param {string} shaderModel The shader model `/effect/` paths resolve to.
      * @returns {object} The configuration's `effects` section.
      */
+    /**
+     * The compressed formats texture loads may produce on the stub: none, as it draws nothing.
+     * @param {object} _evidence Unused: the stub has no probe.
+     * @param {Iterable<string>} _enabledFeatures Unused: the stub has no device features.
+     * @returns {{texture2D: string[], texture3D: string[], unaligned: boolean}} No compressed formats.
+     */
+    static getCompressedFormats(_evidence, _enabledFeatures)
+    {
+        return { texture2D: [], texture3D: [], unaligned: false };
+    }
+
     static getEffectConfiguration(_entry, shaderModel)
     {
         return { shaderModel };

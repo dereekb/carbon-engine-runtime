@@ -3,6 +3,7 @@ import { CjsWebglFormat } from "../resource/formats/webgl/CjsWebglFormat.js";
 import { Backend } from "../global/blueexposure/meta.js";
 import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
 import { Failed } from "../trinityal/ALResult.js";
+import { CompressedFormatsFromProofs } from "./platform/formatProofs.js";
 
 /**
  * Dx11 effects lowered to GLSL with packed lights, within the texture units the
@@ -121,6 +122,21 @@ export class CjsLibraryBackendWebgl
      * @param {string} shaderModel The shader model `/effect/` paths resolve to.
      * @returns {object} The configuration's `effects` section.
      */
+    /**
+     * The compressed formats texture loads may produce on this context: those its probe proved with the BC
+     * extensions enabled, 3D included where the texture3D proof passed. Sizes must be multiples of 4:
+     * WEBGL_compressed_texture_s3tc, EXT_texture_compression_rgtc and EXT_texture_compression_bptc reject a base
+     * level whose width or height is not with INVALID_OPERATION (registry.khronos.org/webgl/extensions).
+     * Ours: Carbon never asks, because dx11 always samples BC.
+     * @param {object} evidence The selected candidate's probe evidence.
+     * @param {Iterable<string>} _enabledFeatures Unused: WebGL has no device features.
+     * @returns {{texture2D: string[], texture3D: string[], unaligned: boolean}} The allowed compressed formats.
+     */
+    static getCompressedFormats(evidence, _enabledFeatures)
+    {
+        return CompressedFormatsFromProofs(evidence.formatProofs, { texture3D: true, unaligned: false });
+    }
+
     static getEffectConfiguration(entry, shaderModel)
     {
         return { source: "dx11", target: "webgl", translator: Webgl2Translator(entry.configuration.textureUnitBudget),

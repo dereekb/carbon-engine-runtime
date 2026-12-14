@@ -9,7 +9,6 @@ import { BlueResManQueue } from "../../../npm/dist/blue/interfaces/IBlueResMan.j
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
-import { selectCompression } from "../../../npm/dist/resource/codecs/bcn/core/compressionPolicy.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
 
 const proof = () => ({ sample: { status: "proven" }, filter: { status: "proven" }, texture3D: { status: "unproven" } });
@@ -101,7 +100,7 @@ test("registered texture loading runs the real callback job and publishes compre
     assert.deepEqual(jobs.mock.calls.map(call => call.arguments[0]), ["dds.compress"]);
     assert.equal(jobs.mock.calls[0].arguments[1].format, 5);
     assert.equal(terminated, 0);
-    texture.compression.activeFeatures.length = 0;
+    texture.compression.allowed.texture2D.length = 0;
     const later = await owners.resMan.FetchResource("res:/later.dds", { textureRole: "colour" });
     assert.equal(later.compression.outcome, "compressed", "published diagnostics do not mutate installed evidence");
     const same = await owners.resMan.FetchResource("res:/colour.dds", { textureRole: "data", reload: true });
@@ -116,17 +115,34 @@ test("unknown roles, failed filter proof, unproven 3D and partial edges never en
     const unknown = await owners.resMan.FetchResource("res:/unknown.dds");
     assert.equal(unknown.compression.reason, "unknown-texture-role");
     const failed = await owners.resMan.FetchResource("res:/failed.dds", { textureRole: "colour" });
-    assert.equal(failed.compression.reason, "bc1-rgba-unorm:filter:failed");
+    assert.equal(failed.compression.reason, "bc1-rgba-unorm:not-allowed");
     assert.equal(failed.GetBitmap().GetFormat(), 28);
     assert.equal(jobs.mock.callCount(), 0);
-    const request = { enabled: true, backend: Backend.WEBGPU, role: "colour", features: ["texture-compression-bc", "texture-compression-bc-sliced-3d", "texture-compression-unaligned"], formatProofs: proofs() };
+    const request = { enabled: true, role: "colour", policy: { texture2D: ["bc1-rgba-unorm", "bc3-rgba-unorm"], texture3D: [], unaligned: false } };
+    const choose = TriTextureRes.chooseLoadCompression;
     const volume = packet(); volume.description.type = 3; volume.description.depth = 4;
-    assert.match(selectCompression(volume, request).reason, /texture3D:unproven/);
+    assert.equal(choose(volume, request).reason, "bc1-rgba-unorm:not-allowed");
     const partial = packet(); partial.description.width = 7;
-    assert.equal(selectCompression(partial, request).reason, "unaligned-compression-unproven");
-    assert.equal(selectCompression(packet(), { ...request, features: [] }).reason, "missing-active-texture-compression-bc");
-    assert.equal(selectCompression(packet(), { ...request, backend: Backend.WEBGL2, features: [] }).mode, 5);
-    assert.match(selectCompression(packet(29), { ...request, formatProofs: { "bc1-rgba-unorm": proof() } }).reason, /srgb:sample:unproven/);
+    assert.equal(choose(partial, request).reason, "unaligned-sizes-not-allowed");
+    assert.equal(choose(partial, { ...request, policy: { ...request.policy, unaligned: true } }).mode, 5, "unaligned sizes compress where the device allows them");
+    assert.equal(choose(packet(), { ...request, policy: null }).reason, "no-compressed-formats-configured");
+    assert.equal(choose(packet(29), request).reason, "bc1-rgba-unorm-srgb:not-allowed");
+});
+
+test("each backend derives the compressed formats its device allows", () => {
+    const formatProofs = proofs();
+    formatProofs["bc1-rgba-unorm"].filter.status = "failed";
+    formatProofs["bc4-r-unorm"].texture3D.status = "proven";
+    const proven2D = ["bc1-rgba-unorm-srgb", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"];
+    const all = ["texture-compression-bc", "texture-compression-bc-sliced-3d", "texture-compression-unaligned"];
+    assert.deepEqual(CjsLibraryBackendWebgpu.getCompressedFormats({ formatProofs }, all),
+        { texture2D: proven2D, texture3D: ["bc4-r-unorm"], unaligned: true });
+    assert.deepEqual(CjsLibraryBackendWebgpu.getCompressedFormats({ formatProofs }, ["texture-compression-bc"]),
+        { texture2D: proven2D, texture3D: [], unaligned: false });
+    assert.deepEqual(CjsLibraryBackendWebgpu.getCompressedFormats({ formatProofs }, []),
+        { texture2D: [], texture3D: [], unaligned: false }, "no BC feature, no compressed formats");
+    assert.deepEqual(CjsLibraryBackendWebgl.getCompressedFormats({ formatProofs }, []),
+        { texture2D: proven2D, texture3D: ["bc4-r-unorm"], unaligned: false }, "WebGL's BC extensions take only multiples of 4");
 });
 
 for (const boundary of ["decode", "compression"])
@@ -166,7 +182,7 @@ test("LOAD preferences remain current while new device proof replaces prior proo
     blue.settings.SetValue("compressUncompressedTextures", true);
     const reused = await owners.resMan.FetchResource("res:/reused.dds", { textureRole: "colour" });
     assert.equal(reused.compression.requested, true);
-    assert.equal(reused.compression.reason, "selected-backend-has-no-BC-compression-policy");
+    assert.equal(reused.compression.reason, "bc1-rgba-unorm:not-allowed");
     await library.Shutdown();
     const fresh = { ...owners, resMan: new BlueResMan() };
     blue.resMan = fresh.resMan;
@@ -175,7 +191,7 @@ test("LOAD preferences remain current while new device proof replaces prior proo
     blue.settings.SetValue("compressUncompressedTextures", true);
     const changed = await fresh.resMan.FetchResource("res:/fresh.dds", { textureRole: "colour" });
     assert.equal(changed.compression.requested, true);
-    assert.equal(changed.compression.backend, Backend.GPU_FREE);
+    assert.deepEqual(changed.compression.allowed, { texture2D: [], texture3D: [], unaligned: false });
     assert.equal(changed.GetBitmap().GetFormat(), 28);
 });
 
@@ -293,7 +309,7 @@ test("pack encoding isolates failed format proof and retains original output on 
     const { owners } = await startup(t,{formatProofs});
     const scalar=await owners.resMan.FetchResource("dynamic:/texturepack/res:/pack.dds:r");
     assert.equal(scalar.GetBitmap().GetFormat(),61);
-    assert.equal(scalar.compression.reason,"bc4-r-unorm:sample:failed");
+    assert.equal(scalar.compression.reason,"bc4-r-unorm:not-allowed");
     const pair=await owners.resMan.FetchResource("dynamic:/texturepack/res:/pack.dds:rg");
     assert.equal(pair.GetBitmap().GetFormat(),83,"failed BC4 proof does not remove BC5 support");
     const add=BeCallbackMan.Add__Name;

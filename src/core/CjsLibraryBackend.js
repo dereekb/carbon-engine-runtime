@@ -119,8 +119,8 @@ export class CjsLibraryBackend
     }
 
     /**
-     * Gives the texture loads of a resource manager the selected backend's policy: its backend, enabled
-     * features and per-format usage proofs, before anything loads.
+     * Gives the texture loads of a resource manager the compressed formats the selected backend allows, before
+     * anything loads; each backend class derives them from its device (`getCompressedFormats`).
      * @adapted Browser texture-load evidence is scoped to the acquired device.
      * @param {object} resMan The resource manager whose texture loads follow the policy.
      * @returns {void}
@@ -129,11 +129,8 @@ export class CjsLibraryBackend
     {
         const decision = this._decision;
         const evidence = decision.candidates.find(entry => entry.name === decision.effective).evidence;
-        this._releaseLoadCompression = TriTextureRes.configureLoadCompression(resMan, {
-            backend: decision.effective,
-            features: decision.realized.enabledFeatures ?? [],
-            formatProofs: evidence?.formatProofs ?? {}
-        });
+        this._releaseLoadCompression = TriTextureRes.configureLoadCompression(resMan,
+            OWNERS[decision.effective].getCompressedFormats(evidence, decision.realized.enabledFeatures ?? []));
     }
 
     /**

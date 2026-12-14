@@ -160,30 +160,31 @@ test("pipeline awaits compression before following steps consume BC bytes", asyn
     assert.equal(observed, 71);
 });
 
-test("role policy requires exact usage proof as well as enabled features", () =>
+test("role policy picks the encoder and requires an allowed output format", () =>
 {
-    const request = { enabled: true, backend: "webgpu", role: "colour", features: ["texture-compression-bc", "texture-compression-bc-sliced-3d", "texture-compression-unaligned"],
-        formatProofs: Object.fromEntries(["bc1-rgba-unorm", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"].map(name => [name,
-            { sample: { status: "proven" }, filter: { status: "proven" }, texture3D: { status: "unproven" } }])) };
+    const request = { enabled: true, role: "colour",
+        policy: { texture2D: ["bc1-rgba-unorm", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"], texture3D: [], unaligned: false } };
+    const choose = TriTextureRes.chooseLoadCompression;
     const aligned = overrides => packet({ width:8, height:8, ...overrides });
     for (const role of ["lookup", "ramp", "ui", "flow", "data", null])
-        assert.equal(BCN.selectCompression(aligned(), { ...request, role }).mode, null);
+        assert.equal(choose(aligned(), { ...request, role }).mode, null);
     for (const format of [2, 41, 56, 54, 81, 84])
-        assert.equal(BCN.selectCompression(aligned({format}), request).mode, null);
-    assert.equal(BCN.selectCompression(aligned({format:61}), {...request,role:"roughness"}).mode,8);
+        assert.equal(choose(aligned({format}), request).mode, null);
+    assert.equal(choose(aligned({format:61}), {...request,role:"roughness"}).mode,8);
     // Identical single-channel volume storage: shader role alone separates them.
     const scalarVolume = aligned({format:61,type:T.TEX_TYPE_3D,depth:3});
-    assert.match(BCN.selectCompression(scalarVolume, {...request,role:"density"}).reason,/texture3D:unproven/);
-    assert.equal(BCN.selectCompression(scalarVolume, {...request,role:"lookup"}).reason,"excluded-role:lookup");
-    assert.equal(BCN.selectCompression(scalarVolume, {...request,role:null}).reason,"unknown-texture-role");
-    assert.equal(BCN.selectCompression(aligned({format:49}), {...request,role:"normal"}).mode,9);
-    assert.equal(BCN.selectCompression(aligned(), request).mode,7);
+    assert.equal(choose(scalarVolume, {...request,role:"density"}).reason,"bc4-r-unorm:not-allowed");
+    assert.equal(choose(scalarVolume, {...request,role:"density",policy:{...request.policy,texture3D:["bc4-r-unorm"]}}).mode,8);
+    assert.equal(choose(scalarVolume, {...request,role:"lookup"}).reason,"excluded-role:lookup");
+    assert.equal(choose(scalarVolume, {...request,role:null}).reason,"unknown-texture-role");
+    assert.equal(choose(aligned({format:49}), {...request,role:"normal"}).mode,9);
+    assert.equal(choose(aligned(), request).mode,7);
     const opaque = aligned(); for (let i=3;i<opaque.data.length;i+=4) opaque.data[i]=255;
-    assert.equal(BCN.selectCompression(opaque, request).mode,5);
-    assert.match(BCN.selectCompression(aligned(), {...request,features:[]}).reason,/missing-active/);
-    assert.match(BCN.selectCompression(packet(), request).reason,/unaligned/);
-    assert.match(BCN.selectCompression(packet({type:T.TEX_TYPE_3D,depth:3}), {...request,features:["texture-compression-bc"]}).reason,/sliced/);
-    assert.equal(BCN.selectCompression(aligned(), {...request,backend:"webgl"}).mode,null);
+    assert.equal(choose(opaque, request).mode,5);
+    assert.equal(choose(aligned(), {...request,policy:null}).reason,"no-compressed-formats-configured");
+    assert.equal(choose(packet(), request).reason,"unaligned-sizes-not-allowed");
+    assert.equal(choose(packet(), {...request,policy:{...request.policy,unaligned:true}}).mode,7);
+    assert.equal(choose(aligned(), {...request,policy:{...request.policy,texture2D:[]}}).reason,"bc3-rgba-unorm:not-allowed");
 });
 
 test("native R16 UNORM DDS retains exact bytes and malformed optional metadata is ignored", () =>
@@ -239,10 +240,8 @@ test("load hook snapshots LOAD settings, bypasses raw images, and publishes pair
     const resource = new TriTextureRes(); resourceIdentityFixture(resource, "res:/colour.dds", "dds");
     const context = { resource, path: "res:/colour.dds", resMan: { ReadFormatOnce() { return new Promise(resolve=>{release=resolve;}); } } };
     context.textureRole = "colour";
-    const releasePolicy = TriTextureRes.configureLoadCompression(context.resMan, {
-      backend:"webgpu", features:["texture-compression-bc"],
-      formatProofs: { "bc3-rgba-unorm": { sample: { status:"proven" }, filter: { status:"proven" } } }
-    });
+    const releasePolicy = TriTextureRes.configureLoadCompression(context.resMan,
+      { texture2D: ["bc3-rgba-unorm"], texture3D: [], unaligned: false });
     t.after(releasePolicy);
     TriTextureRes.compressUncompressedTextures = true;
     const pending = loaders.get("dds")(new Uint8Array(),context);

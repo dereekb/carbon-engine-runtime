@@ -203,3 +203,24 @@ export function CompareProofBatch(batch, pixels)
     }
     return batch.results;
 }
+
+/**
+ * The compressed formats texture loads may produce on a device: each BC format in the proofs whose sample and
+ * filter usages are proven, for 2D textures; of those, the ones whose texture3D usage is also proven, for 3D
+ * textures when the device takes compressed 3D textures; and whether sizes that are not multiples of 4 may be
+ * compressed. Ours: Carbon never asks, because dx11 always samples BC.
+ * @param {object} formatProofs Per-format usage proofs, keyed by canonical format name.
+ * @param {{texture3D: boolean, unaligned: boolean}} device Whether the device takes compressed 3D textures, and
+ *   compressed sizes that are not multiples of 4.
+ * @returns {{texture2D: string[], texture3D: string[], unaligned: boolean}} The allowed compressed formats.
+ */
+export function CompressedFormatsFromProofs(formatProofs, device)
+{
+    const proven = (name, usage) => formatProofs[name][usage]?.status === "proven";
+    const texture2D = Object.keys(formatProofs).filter(name => name.startsWith("bc") && proven(name, "sample") && proven(name, "filter"));
+    return {
+        texture2D,
+        texture3D: device.texture3D ? texture2D.filter(name => proven(name, "texture3D")) : [],
+        unaligned: device.unaligned
+    };
+}
