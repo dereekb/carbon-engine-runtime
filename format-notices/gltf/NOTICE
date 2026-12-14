@@ -9,11 +9,11 @@ Contains no CarbonEngine or Fenris Creations (CCP Games) code. glTF itself is
 not a CarbonEngine or CCP format; CarbonEngine and Fenris Creations (CCP Games)
 are named here because this package's JSON output shape is designed for
 CarbonEngineJS interoperability, including the GR2-facing mesh and animation
-conventions that CarbonEngineJS has reverse-engineered from CarbonEngine
-source-code structure and EVE Online assets.
+conventions that are taken from Carbon's published source and from EVE Online
+assets.
 
-No CarbonEngine or Fenris Creations (CCP Games) source files, tooling,
-proprietary documentation, shaders, or assets are included in this repository.
+The glTF reader includes no CarbonEngine or Fenris Creations (CCP Games)
+source files, tooling, proprietary documentation, shaders or assets.
 
 The optional packed tangent conversion targets the CarbonEngineJS/GR2
 tangent-frame convention. It is based on observed shader behavior and generated
@@ -30,10 +30,12 @@ EVE content and CCP's terms
 ---------------------------
 
 The MIT License covers this code only, never EVE content. This reader ships no
-game files. Using EVE files through it means the user has accepted CCP Games'
-EVE Online Content Creation Terms of Use and is bound by them: non-commercial
-use, with CCP's disclaimer.
+game files. Using EVE files through it is subject to CCP Games' terms: the EVE
+Online Content Creation Terms of Use for art, shaders and audio (non-commercial
+use, with CCP's disclaimer), and CCP's Developer License Agreement for static
+data, FSD data and the API.
 https://support.eveonline.com/hc/en-us/articles/8563917741084-EVE-Online-Content-Creation-Terms-of-Use
+https://developers.eveonline.com/license-agreement
 
 CCP Games is now Fenris Creations. Wherever this notice says "CCP Games" or
 "CCP", read it as also meaning Fenris Creations. This project is not affiliated

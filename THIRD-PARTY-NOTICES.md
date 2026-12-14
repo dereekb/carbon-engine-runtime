@@ -97,7 +97,25 @@ behaviour; they decode to the same results as Carbon's.
 - License: MIT; the terms are reproduced under "CarbonEngine Trinity shader
   compiler" below
 
+## Small MIT helpers
+
+- `src/global/math/mat4.js` `projectVec3` adapts
+  [hughsk/from-3d-to-2d](https://github.com/hughsk/from-3d-to-2d) `index.js`. Its
+  `LICENSE.md` names no copyright holder: "This software is released under the
+  MIT license".
+- `src/global/utils/is.js` `isDescriptor` follows
+  [jayphelps/core-decorators](https://github.com/jayphelps/core-decorators).
+  Copyright (c) 2015-2018 Jay Phelps.
+- `src/global/utils/is.js` `isPlain` is credited to
+  [lodash](https://github.com/lodash/lodash). Copyright OpenJS Foundation and
+  other contributors <https://openjsf.org/>. Based on Underscore.js, copyright
+  Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
+  <http://underscorejs.org/>.
+- License: MIT; terms reproduced below
+
 ## MIT terms for ccpwgl, Three.js and DirectXMath material
+
+The same terms cover the small MIT helpers above.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
@@ -188,7 +206,7 @@ SOFTWARE.
 under `src/resource/shader/compiler` are transcribed from its `HLSLParser.y` and
 `Preprocessor.y`. Each ported file names its Carbon source in its header.
 
-`src/resource/shader/compiler/library/include/Carbon` is an unmodified copy of
+`src/resource/shader/compiler/shaders/carbon/include/Carbon` is an unmodified copy of
 Carbon's shared HLSL headers, `trinity/shaders/include/Carbon`, with the Trinity
 repository's `LICENSE.md` beside them.
 

@@ -12,7 +12,8 @@ semantics remain copyright their original CarbonEngine authors.
 Fenris Creations (CCP Games) source material, tools, assets, shader behavior,
 and EVE-related data remain copyright their original holders.
 
-Current repository license: MIT. See LICENSE.
+This reader is MIT, except the Oodle1 section decompressor, which is under the
+Boost Software License 1.0 (THIRD-PARTY-NOTICES.md in this folder).
 
 This reader was migrated from the former `carbonenginejs/format-gr2` package
 into `@carbonenginejs/runtime`; that repository now only forwards here. Paths
@@ -47,6 +48,11 @@ Oodle1 / Oodle0 section decompressor (src/resource/formats/gr2/core/oodle1.js)
   Ported from the open Granny2 decompressor:
     - nwn2mdk  "gr2_decompress"        (Boost Software License 1.0), derived from
       berenm's xoreos-tools granny decoder
+      https://github.com/Arbos/nwn2mdk, nwn2mdk-lib/gr2_decompress.cpp: last
+      changed in commit 2e11e0d2a765d0e60f974f31846efdd220fd48ef (2018-04-06) and
+      unchanged through b6e67050be87b72403916aab891b4d571c2d7032 (2026-01-14); its
+      first version, c1394661, differs only by one #include. The berenm
+      wip/granny-decoder branch it cites no longer exists.
   Cross-checked against, with thanks (verification reference only; no code copied):
     - arves100/opengr2  "oodle1.c"     (MPL-2.0)   https://github.com/arves100/opengr2
   This is Granny's own legacy codec, not RAD's modern Oodle (Kraken/BitKnit families).
@@ -79,10 +85,12 @@ EVE content and CCP's terms
 ---------------------------
 
 The MIT License covers this code only, never EVE content. This reader ships no
-game files. Using EVE files through it means the user has accepted CCP Games'
-EVE Online Content Creation Terms of Use and is bound by them: non-commercial
-use, with CCP's disclaimer.
+game files. Using EVE files through it is subject to CCP Games' terms: the EVE
+Online Content Creation Terms of Use for art, shaders and audio (non-commercial
+use, with CCP's disclaimer), and CCP's Developer License Agreement for static
+data, FSD data and the API.
 https://support.eveonline.com/hc/en-us/articles/8563917741084-EVE-Online-Content-Creation-Terms-of-Use
+https://developers.eveonline.com/license-agreement
 
 CCP Games is now Fenris Creations. Wherever this notice says "CCP Games" or
 "CCP", read it as also meaning Fenris Creations. This project is not affiliated

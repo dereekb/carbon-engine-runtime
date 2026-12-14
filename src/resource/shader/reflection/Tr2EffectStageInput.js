@@ -84,7 +84,7 @@ export class Tr2EffectStageInput
    */
   sourceProgram = null;
 
-  // Ported from CarbonEngine (MIT, (c) 2026 CCP Games) - https://github.com/carbonengine/trinity
+  // Ported from CarbonEngine (MIT, (c) 2026 Fenris Creations) - https://github.com/carbonengine/trinity
   //   trinity/Shader/Tr2Effect.cpp:1799-1821 (the sizing loop and its assertion)
   //
   // Carbon's comment at the site is the whole rule: "Figure out how large the

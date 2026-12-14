@@ -1,6 +1,7 @@
 # Third-party notices
 
-`format-gr2` is licensed under **MIT**. It contains no RAD/Granny proprietary
+The GR2 reader is licensed under **MIT**, except the Oodle1 decompressor below,
+which is under the **Boost Software License 1.0**. It contains no RAD/Granny proprietary
 code and does not link `granny2.dll`. The section decompressors are original
 or ported from permissively licensed open reverse-engineering work and must
 retain the notices and obligations listed below.
