@@ -6,6 +6,9 @@
  * codec uses an adaptive arithmetic coder over a 7-bit-per-byte stream, drives
  * adaptive frequency windows, and emits an LZ token stream. Sections decode in
  * up to three consecutive segments with fresh dictionaries sharing one bitstream.
+ *
+ * Boost Software License 1.0: the licence statement and the nwn2mdk revision are in
+ * `format-notices/gr2/THIRD-PARTY-NOTICES.md` and `format-notices/gr2/NOTICE`.
  */
 
 /** Large back-reference sizes selected by Oodle1 size codes 61..64. */
