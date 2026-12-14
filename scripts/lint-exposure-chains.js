@@ -29,6 +29,8 @@
 //   differs from the EXPOSURE_CHAINTO, or EXPOSURE_END(), that closes its
 //   EXPOSURE_BEGIN in Carbon's sources, or no EXPOSURE_BEGIN for it at all.
 //   IRoot alone is exempt, as above.
+// A class of ours that extends a base Carbon never exposes (UNEXPOSED_BASES) declares
+// no chain: Carbon gives that base no ClassInfo, so there is no exposure parent.
 // An interface has no exposure block of its own and is not checked, and a class
 // with no registered ancestor that is ours is a chain root. A generic
 // EXPOSURE_BEGIN_IMP block (BlueDict.h, BlueListUtil.h, BlueStructureList.h)
@@ -67,6 +69,14 @@ const RETIRED_BLOCKS = new Map([
     [ "Tr2InteriorFlare", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorFlare_Blue.cpp:10" } ],
     [ "Tr2InteriorFlareData", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorFlareData_Blue.cpp:9" } ],
     [ "Tr2InteriorParticleObject", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorParticleObject_Blue.cpp:15" } ],
+]);
+
+/**
+ * Bases of ours modelled on a Carbon class that has no exposure at all, by name, to where that shows. A class
+ * extending one declares no chain.
+ */
+const UNEXPOSED_BASES = new Map([
+    [ "Tr2RenderContextAL", "trinity/trinityal: no _Blue.cpp, BLUE_CLASS or EXPOSURE_BEGIN; Tr2RenderContextAL is a plain C++ class per backend (dx11/Tr2RenderContextDx11.h:59)" ],
 ]);
 
 /** Classes of ours whose exposure follows a Carbon class's block, by name, to that class's name. */
@@ -242,6 +252,12 @@ export async function check(carbon)
             if (!block) findings.push(`${name}: its donor ${donor} has no EXPOSURE_BEGIN in Carbon's sources.`);
             else if (block.chainTo !== ownName)
                 findings.push(`${name}: chains to ${ownName ?? "nothing"}; its donor ${donor}'s ${block.chainTo ? `EXPOSURE_CHAINTO( ${block.chainTo} )` : "EXPOSURE_END()"} at ${block.at}.`);
+            continue;
+        }
+        // Carbon gives the base no ClassInfo, so there is nothing to chain to.
+        if (UNEXPOSED_BASES.has(parentName))
+        {
+            if (own) findings.push(`${name}: chains to ${ownName}; its base ${parentName} has no exposure in Carbon (${UNEXPOSED_BASES.get(parentName)}).`);
             continue;
         }
         if (!own) findings.push(`${name}: extends ${parentName} and declares no exposure chain.`);
