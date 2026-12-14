@@ -106,6 +106,62 @@ const CMF_CHANNEL_SLOTS = Object.freeze({
 const cmfScale = vec3.create();
 
 /**
+ * Ours: the still-pose key of a base layer that writes no bones (no request, or its head not active), see
+ * Tr2GrannyAnimation._StillPoseKey.
+ */
+const NOTHING_PLAYING = Object.freeze({ animation: null });
+
+/**
+ * Ours: whether a decoded curve gives one value at every time. It does with no curve, or when every sample equals
+ * the first: a Granny B-spline or keyframe curve, or a CMF step or linear curve, blends or picks its samples, so
+ * equal samples give that sample whatever the time. Decided from the samples alone, never from the degree: a
+ * degree-0 curve with several knots steps.
+ *
+ * @param {?object} curve A decoded Granny curve (`controls`) or CMF curve (`values`), `dimension` floats a sample.
+ * @returns {boolean} Whether sampling it at any time gives the same value.
+ */
+function isStillCurve(curve)
+{
+  if (!curve) return true;
+  const samples = curve.controls ?? curve.values;
+  const dimension = curve.dimension;
+  if (!samples || !(dimension > 0)) return false;
+  for (let index = dimension; index < samples.length; index++)
+  {
+    if (samples[index] !== samples[index % dimension]) return false;
+  }
+  return true;
+}
+
+/**
+ * Ours: whether a clip holds still: every position, orientation and scale/shear curve of its bone channels gives
+ * one value (isStillCurve).
+ *
+ * @param {Array<object>} channels The clip's channels (Tr2GrannyAnimation._getGrannyChannels or _getCmfChannels).
+ * @returns {boolean} Whether sampling the clip at any time writes the same pose.
+ */
+function isStillClip(channels)
+{
+  for (let index = 0; index < channels.length; index++)
+  {
+    const curves = channels[index];
+    if (!isStillCurve(curves.position) || !isStillCurve(curves.orientation) || !isStillCurve(curves.scaleShear)) return false;
+  }
+  return true;
+}
+
+/**
+ * Ours: whether a play request carries morph tracks, which sampling writes into the morph animations every update.
+ *
+ * @param {object} request A layer's play request.
+ * @returns {boolean} Whether it has any.
+ */
+function hasMorphTracks(request)
+{
+  return !!request.morphTracks && request.morphTracks.length > 0;
+}
+
+/**
  * Carbon IsPrepared on one resource slot (blue/include/BlueAsyncRes.h:87-90). Decoded data given in place of a
  * resource stands prepared; a slot expiry emptied (null) is not, as it waits for its reload.
  *
@@ -212,6 +268,33 @@ export class Tr2GrannyAnimation extends IRoot
    * contiguous palette, stride 12, allocated once and rewritten in place.
    */
   _meshBonePalette = null;
+
+  /**
+   * Ours: counts _composePose runs, so GetMeshBoneMatrixList rebuilds the palette only once the pose was composed
+   * again.
+   */
+  _poseVersion = 0;
+
+  /** Ours: the pose version the palette was last built from; -1 when it must be built. */
+  _paletteVersion = -1;
+
+  /** Ours: the runtime model the palette was last built from. */
+  _paletteModel = null;
+
+  /** Ours: the mesh bone index list the palette was last built from. */
+  _paletteIndices = null;
+
+  /**
+   * Ours: what the last full sample held still for (_StillPoseKey): the key, its clip and the runtime model. While an
+   * update's key, clip and model match, the composed pose is already that update's pose and _Sample keeps it.
+   */
+  _stillKey = null;
+
+  /** Ours: the clip of _stillKey. */
+  _stillAnimation = null;
+
+  /** Ours: the runtime model of _stillKey. */
+  _stillModel = null;
 
   /**
    * Carbon m_useMeshBinding (Tr2GrannyAnimation.cpp:81) - defaults false.
@@ -1108,6 +1191,10 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * Shared by PrePhysicsAnimation and Update.
    *
+   * Ours: a pose that holds still is sampled and composed once. When this update's _StillPoseKey, its clip and the
+   * rig match the last full sample's, sampling would write the values the bones already hold, so the composed pose
+   * (and the palette built from it) is kept. The layers still advance, so a clip's time, loops and retirement run on.
+   *
    * @param {number} deltaTime Seconds the layers advance.
    * @returns {boolean} Whether the controller sampled: false until initialized, or while animation is disabled.
    */
@@ -1122,6 +1209,11 @@ export class Tr2GrannyAnimation extends IRoot
     for (let index = 0; index < this._orderedLayers.length; index++)
     {
       this._advanceLayer(this._orderedLayers[index], deltaTime);
+    }
+    const stillKey = this._StillPoseKey();
+    if (stillKey !== null && stillKey === this._stillKey && stillKey.animation === this._stillAnimation && this._runtimeModel === this._stillModel)
+    {
+      return true;
     }
     this._morphAnimations.clear();
     // Carbon cpp:1704-1709: sampling only writes bones referenced by active
@@ -1151,7 +1243,46 @@ export class Tr2GrannyAnimation extends IRoot
     // restore it they compound every frame on bones no animation rewrites.
     this._ApplyBoneOffsets();
     this._composePose();
+    this._stillKey = stillKey;
+    this._stillAnimation = stillKey?.animation ?? null;
+    this._stillModel = stillKey === null ? null : this._runtimeModel;
     return true;
+  }
+
+  /**
+   * Ours: what this update's pose holds still for, or null when sampling may move it.
+   *
+   * A pose holds still when nothing reshapes it after the sample (no pose modifier, aimed bone or bone offset
+   * transforms), no named layer blends into it, no morph track is sampled, and the base layer, with no control
+   * parameter, either writes no bones or plays a clip whose curves each give one value (isStillClip: decided per clip
+   * from its curves, cached with its channels). The key is the playing request, or NOTHING_PLAYING: the same key on
+   * the same clip and rig as the last full sample means sampling would write what the bones already hold.
+   *
+   * @returns {?object} The key, or null.
+   */
+  _StillPoseKey()
+  {
+    if (!this._runtimeModel || this._poseModifier || this._aimingBone || this._orderedLayers.length > 0 || this.boneOffset.HaveTransforms())
+    {
+      return null;
+    }
+    const layer = this._baseLayer;
+    if (layer.controlParamEnabled || layer._stoppedRequest) return null;
+    const finished = layer._finishedAnimations;
+    for (let index = 0; index < finished.length; index++)
+    {
+      if (hasMorphTracks(finished[index])) return null;
+    }
+    const queue = layer.queue;
+    for (let index = 0; index < queue.length; index++)
+    {
+      if (hasMorphTracks(queue[index])) return null;
+    }
+    const head = queue[0];
+    if (!head || !Tr2GrannyAnimationLayer._IsActive(head, this.IsUsingCMF())) return NOTHING_PLAYING;
+
+    const channels = this._runtimeModel.cmf ? this._getCmfChannels(head.animation) : this._getGrannyChannels(head.animation);
+    return channels.still ? head : null;
   }
 
   /**
@@ -1997,7 +2128,11 @@ export class Tr2GrannyAnimation extends IRoot
    * Float4x3 drops the constant fourth column and stores the first three
    * columns of the 4x4 (Utilities/MatrixUtils.cpp:6-20).
    *
-   * @adapted
+   * @adapted a hull asks for its palette from several passes an update (the
+   *   quads, the async update, visibility, per-object data, shadows), so the
+   *   palette is rebuilt only when the pose was composed since the last build
+   *   (_poseVersion) or the rig or its mesh bone list changed, and is otherwise
+   *   returned as it stands. Carbon composes into the list itself.
    * @carbon
    */
 
@@ -2009,9 +2144,17 @@ export class Tr2GrannyAnimation extends IRoot
     if (!this._meshBonePalette || this._meshBonePalette.length !== count * 12)
     {
       this._meshBonePalette = new Float32Array(count * 12);
+      this._paletteVersion = -1;
     }
 
     const palette = this._meshBonePalette;
+    if (this._paletteVersion === this._poseVersion && this._paletteModel === this._runtimeModel && this._paletteIndices === this._meshBoneIndices)
+    {
+      return palette;
+    }
+    this._paletteVersion = this._poseVersion;
+    this._paletteModel = this._runtimeModel;
+    this._paletteIndices = this._meshBoneIndices;
 
     for (let index = 0; index < count; index++)
     {
@@ -2309,6 +2452,7 @@ export class Tr2GrannyAnimation extends IRoot
   /** Composes local bone state into world and offset transforms. */
   _composePose()
   {
+    this._poseVersion++;
     const rotationMatrix = mat4.create();
     for (const bone of this._runtimeModel.bones)
     {
@@ -2723,6 +2867,8 @@ export class Tr2GrannyAnimation extends IRoot
           channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear });
         }
       }
+      // Ours: whether the clip holds still, read by _StillPoseKey.
+      channels.still = isStillClip(channels);
       this._curveCache.set(animation, channels);
     }
     return channels;
@@ -2750,6 +2896,8 @@ export class Tr2GrannyAnimation extends IRoot
         byBone.get(boneIndex)[slot] = CjsCmfFormat.decodeAnimationCurve(animation.curves[channel.curveIndex]);
       }
       channels = Array.from(byBone.values());
+      // Ours: whether the clip holds still, read by _StillPoseKey.
+      channels.still = isStillClip(channels);
       this._curveCache.set(animation, channels);
     }
     return channels;
