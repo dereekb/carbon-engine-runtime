@@ -357,6 +357,47 @@ export class TriTextureRes extends BlueAsyncRes
   })
   static compressUncompressedTextures = true;
 
+  /**
+   * Whether a texture lets its CPU bitmap go once its GPU texture is made: the "releaseBitmapAfterUpload" setting,
+   * read at each upload.
+   *
+   * Ours, not Carbon's: Carbon keeps `m_loadedBitmap` for a device reset, a LOD change or a save (see `GetBitmap`),
+   * and so does this port while the setting is off, its default. A host that holds every live texture twice, once
+   * on the GPU and once as this bitmap, turns it on to free the CPU copy. Only a texture its own source can make
+   * again lets go: a file the manager loaded, or a recipe. A pathless texture, a bitmap a caller published with
+   * `CreateFromHostBitmap`, a procedural colour or gradient, a video, a wrapped render target, a texture with LOD
+   * enabled and one a pixel reader asked to keep (`KeepBitmap`) keep theirs. A released texture whose GPU copy is
+   * later gone (device loss) reloads in place on its next bind, and a recipe that reads it as an input reads the
+   * file again for that build (`ReadBitmapAsync`). The WebGL2 backend keeps the upload's initial data until the
+   * first sRGB view (`_twinSource`), so there the bytes go only after that view.
+   */
+  @meta.setting({
+    name: "releaseBitmapAfterUpload",
+    category: SettingCategory.TEXTURES,
+    applies: SettingApplies.ALWAYS
+  })
+  static releaseBitmapAfterUpload = false;
+
+  /**
+   * Ours, not Carbon's: running counts of what `releaseBitmapAfterUpload` did, for a host's report. `released` and
+   * `releasedBytes` count each release (a reloaded texture counts again), `rereads` and `rereadFailures` count
+   * `ReadBitmapAsync`'s file reads, and `reloads` counts textures reloaded in place to get their bitmap back.
+   */
+  static bitmapStats = { released: 0, releasedBytes: 0, rereads: 0, rereadFailures: 0, reloads: 0 };
+
+  /** Ours, not Carbon's: set by `KeepBitmap`, so this texture keeps its CPU bitmap after upload. */
+  _keepBitmap = false;
+
+  /**
+   * Ours, not Carbon's: the bitmap came from this texture's own source (its file through `_DoPrepare`, or its recipe
+   * through `LoadPipeline`), so a reload in place makes it again. `CreateFromHostBitmap` clears it, so a bitmap a
+   * caller publishes is kept.
+   */
+  _bitmapFromSource = false;
+
+  /** Ours, not Carbon's: the bitmap went after upload (`releaseBitmapAfterUpload`); its source makes it again. */
+  _bitmapReleased = false;
+
   /** Diagnostic for the currently published bitmap's optional load compression. */
   compression = null;
 
@@ -500,6 +541,9 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * m_loadedBitmap: the decoded image the texture is made from, or null.
    *
+   * Null after upload as well when `releaseBitmapAfterUpload` let it go; a reader of its pixels calls `KeepBitmap`
+   * (or `ReadBitmapAsync` for one read).
+   *
    * @carbon
    */
   loadedBitmap = null;
@@ -587,6 +631,10 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon's pipeline completion, adapted to await browser inputs. Preserve the
    * native quirk: a failed Execute still prepares a good, empty texture.
    *
+   * A texture input (`ex` "") whose bitmap went after upload (`releaseBitmapAfterUpload`) is read again from its
+   * file for this build only (`ReadBitmapAsync`); the input keeps no bitmap. The recipe's own bitmap counts as
+   * made by its source, so it may go after upload too.
+   *
    * @adapted Browser inputs and optional, explicitly tagged pack encoding await before guarded publication.
    * @param {Tr2TexturePipeline} pipeline Recipe supplied by a dynamic constructor.
    * @param {BlueResMan} resourceManager Global manager used by existing callers.
@@ -617,9 +665,18 @@ export class TriTextureRes extends BlueAsyncRes
     // Carbon: it->second && it->second->IsGood() ? &it->second->GetBitmap() : nullptr
     const inputs = new Map();
 
+    const rereads = [];
+
     for (const [ path, image ] of images) {
       inputs.set(path, image && image.IsGood() ? image.GetBitmap() : null);
+      // Ours: a texture input that let its bitmap go after upload is read again for this build. A raw image
+      // (Tr2ImageRes) has no such flag.
+      if (image && image._bitmapReleased === true && image.IsGood() && !image.GetBitmap())
+      {
+        rereads.push(image.ReadBitmapAsync().then(bitmap => inputs.set(path, bitmap)));
+      }
     }
+    await Promise.all(rereads);
 
     let result = new HostBitmap();
     const executed = await pipeline.Execute(result, inputs);
@@ -630,7 +687,7 @@ export class TriTextureRes extends BlueAsyncRes
       result = await TriTextureRes._compressLoadedBitmap(result, compression, this.GetPath());
       blueService.resMan._AssertResourceLoad(this, attempt);
     }
-    if (executed) this.CreateFromHostBitmap(result);
+    if (executed) this._bitmapFromSource = this.CreateFromHostBitmap(result);
 
     this._isLoading = false;
     this._isGood = this._isPrepared = true;
@@ -669,12 +726,101 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * Adapted: Carbon keeps m_loadedBitmap private and uploads it inside CreateFromHostBitmap;
    * the upload happens at bind time here, so the bitmap has to be readable.
+   * With `releaseBitmapAfterUpload` on, it is null once the GPU texture is made: a reader of
+   * the pixels calls `KeepBitmap` first, or `ReadBitmapAsync` for a single read.
    *
    * @returns {import("#imageio").HostBitmap|null} The bitmap.
    */
   GetBitmap()
   {
     return this.loadedBitmap;
+  }
+
+  /**
+   * Ours, not Carbon's: keeps this texture's CPU bitmap after upload, for a reader of its pixels. When the bitmap
+   * already went (`releaseBitmapAfterUpload`), the texture reloads in place to get it back: this answers null until
+   * that load settles, which `BlueResMan.Ready` awaits.
+   *
+   * @returns {import("#imageio").HostBitmap|null} The bitmap, or null while there is none.
+   */
+  KeepBitmap()
+  {
+    this._keepBitmap = true;
+    if (this._bitmapReleased) this._ReloadReleasedBitmap();
+    return this.loadedBitmap;
+  }
+
+  /**
+   * Ours, not Carbon's: the bitmap for a reader that needs it once. A kept bitmap is returned as it is. One that went
+   * after upload (`releaseBitmapAfterUpload`) is read again from this texture's file through its own decode route,
+   * as `_DoOpenStream` and `_DoLoad` read it; the result is not stored, and the texture, its load state and its GPU
+   * texture are untouched. A recipe texture's output is not a file, so it answers null, as does any failure.
+   *
+   * @returns {Promise<import("#imageio").HostBitmap|null>} The bitmap, or null.
+   */
+  async ReadBitmapAsync()
+  {
+    if (this.loadedBitmap) return this.loadedBitmap;
+    if (!this._bitmapReleased || this._pipeline) return null;
+    const resMan = blueService.resMan;
+    try
+    {
+      // Not ReadResourceObjectPayload: its attempt check throws for a settled resource. No `reload`, so the read
+      // shares nothing it would invalidate.
+      const request = { ...resMan._GetResourceRequest(this), reload: false };
+      const read = resMan._BeginReadOperation(this.GetFilePath(), request);
+      const bytes = await resMan.ReadResource(this.GetFilePath(), read.options);
+      const value = await resMan._ReadResolvedResourceObjectPayload(this, bytes, read.options,
+        resMan._ResolveResourceObjectRead(this, bytes, read.options));
+      const bitmap = BeClasses.DynamicCast(value, HostBitmap);
+      if (!bitmap || !bitmap.IsValid()) throw resourcePayloadError("TriTextureRes", "Expected an ImageIO::HostBitmap.", "bitmap");
+      TriTextureRes.bitmapStats.rereads += 1;
+      return bitmap;
+    }
+    catch (error)
+    {
+      TriTextureRes.bitmapStats.rereadFailures += 1;
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "TriTextureRes: could not read '%S' again - %s", this.GetPath(), error.message);
+      return null;
+    }
+  }
+
+  /**
+   * Ours, not Carbon's: lets the CPU bitmap go once the GPU texture is made, when `releaseBitmapAfterUpload` is on
+   * and this texture's own source makes the bitmap again (see the setting). Only the reference goes: a reader
+   * already holding the bitmap keeps valid data, and the GPU texture's count is untouched. `RealizeTexture` calls
+   * it after each upload.
+   *
+   * @returns {boolean} Whether the bitmap went.
+   */
+  _ReleaseBitmapAfterUpload()
+  {
+    const bitmap = this.loadedBitmap, path = this.GetPath();
+    if (!TriTextureRes.releaseBitmapAfterUpload || this._keepBitmap || !bitmap || !this._bitmapFromSource) return false;
+    if (!path || IsSolidColorTexturePath(path) || path.startsWith(GradientPrefix)) return false;
+    if (this.videoController || this.wrappedRenderTarget || this.lodEnabled) return false;
+    if (!this.texture || !this.texture.IsValid()) return false;
+    const raw = bitmap.GetRawData();
+    TriTextureRes.bitmapStats.released += 1;
+    TriTextureRes.bitmapStats.releasedBytes += raw ? raw.byteLength : this._memoryUse;
+    this.loadedBitmap = null;
+    this._bitmapReleased = true;
+    return true;
+  }
+
+  /**
+   * Ours, not Carbon's: gets a released bitmap back by reloading this texture in place, through the manager's
+   * purge-revive path (`_MarkResourcePurged`, then `KeepAlive`), with its reload cap. A recipe texture reruns its
+   * recipe. Asked once: the flag clears here, and the reload's own upload may release the bitmap again.
+   *
+   * @returns {void}
+   */
+  _ReloadReleasedBitmap()
+  {
+    this._bitmapReleased = false;
+    TriTextureRes.bitmapStats.reloads += 1;
+    blueService.resMan._MarkResourcePurged(this);
+    this.KeepAlive();
   }
 
   /**
@@ -755,6 +901,8 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Carbon CreateFromHostBitmap (TriTextureRes.cpp:960-978). Browser GPU creation
    * is deferred until bind; the resource owns the bitmap and native ready flags.
+   * A bitmap adopted here is kept after upload unless the caller is this texture's
+   * own load (`_DoPrepare`, `LoadPipeline`), which marks it as made by its source.
    *
    * @adapted Deferred browser creation adopts CPU storage; optional encoding is rechecked at publication.
    * @param {HostBitmap|null} bitmap Decoded image.
@@ -762,6 +910,8 @@ export class TriTextureRes extends BlueAsyncRes
    */
   CreateFromHostBitmap(bitmap)
   {
+    this._bitmapFromSource = false;
+    this._bitmapReleased = false;
     this.ReleaseResources();
     const pending = pendingLoadCompression.get(bitmap);
     if (pending)
@@ -1240,6 +1390,8 @@ export class TriTextureRes extends BlueAsyncRes
 
   /**
    * Full JS teardown releases the video owner and decoded bitmap as well as device allocations.
+   * A bitmap that already went after upload is forgotten too, so a delete or a clear never
+   * reloads it; a manager purge marks the handle itself.
    *
    * @adapted explicit JS teardown replaces native destruction.
    * @returns {void}
@@ -1250,6 +1402,7 @@ export class TriTextureRes extends BlueAsyncRes
     if (this.videoController) this.videoController.Destruct();
     this.videoController = null;
     pendingLoadCompression.delete(this.loadedBitmap);
+    this._bitmapReleased = false;
     this.ReleaseResources();
     this.loadedBitmap = null;
     textureResBytes.Add(-this._memoryUse);
@@ -1298,7 +1451,8 @@ export class TriTextureRes extends BlueAsyncRes
 
 
   /**
-   * Carbon DoPrepare, adapted to defer device creation until the first bind.
+   * Carbon DoPrepare, adapted to defer device creation until the first bind. The bitmap
+   * came from this texture's file, so `releaseBitmapAfterUpload` may let it go after upload.
    *
    * @adapted
    * @carbon
@@ -1308,7 +1462,9 @@ export class TriTextureRes extends BlueAsyncRes
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriTextureRes::DoPrepare");
     try
     {
-      return this.CreateFromHostBitmap(this.loadedBitmap);
+      const adopted = this.CreateFromHostBitmap(this.loadedBitmap);
+      this._bitmapFromSource = adopted;
+      return adopted;
     }
     finally
     {
