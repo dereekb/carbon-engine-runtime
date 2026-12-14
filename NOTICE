@@ -15,8 +15,7 @@ files identify their relevant CarbonEngine source paths in file-level
 provenance comments.
 
 This project is not affiliated with, endorsed by, or sponsored by CCP Games or
-CCP ehf. "EVE Online" and related marks are the property of their respective
-owners. No game assets are redistributed in this package.
+CCP ehf. No game assets are redistributed in this package.
 
 CCP Games is now Fenris Creations. Wherever this package, its docs or
 its notices say "CCP Games" or "CCP", read it as also meaning Fenris Creations.
@@ -201,13 +200,24 @@ Game files
 
 The runtime operates on game files the user supplies, such as effects and
 shaders, textures, geometry and audio. None are included in this package. The
-MIT License covers this code only, never EVE content. Using EVE files through
-this runtime is subject to CCP Games' terms: the EVE Online Content Creation
-Terms of Use for art, shaders and audio, which allow non-commercial player-made
-work and require CCP's disclaimer, and CCP's Developer License Agreement for
-static data, FSD data and the API.
+MIT License covers this code only, never EVE content. EVE content is CCP's
+intellectual property, used for a non-commercial purpose. Using EVE files
+through this runtime is subject to CCP Games' terms: the EVE Online Content
+Creation Terms of Use for art, shaders and audio, which allow non-commercial
+player-made work and require CCP's disclaimer, and CCP's Developer License
+Agreement and Third Party Policy for static data, FSD data and the API.
 https://support.eveonline.com/hc/en-us/articles/8563917741084-EVE-Online-Content-Creation-Terms-of-Use
 https://developers.eveonline.com/license-agreement
+https://developers.eveonline.com
+
+CCP's disclaimer, as the Content Creation Terms require it:
+
+    This material is used with limited permission of CCP Games. No official affiliation or endorsement by CCP Games is stated or implied.
+
+CCP's notice for the static data, FSD data and API, as the Developer License
+Agreement (section 7.1) requires it:
+
+    © 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered trademarks of CCP hf.
 
 License: MIT AND BSD-3-Clause AND BSL-1.0 AND FTL AND blessing AND
 LicenseRef-Brumme-MD5. See LICENSE, THIRD-PARTY-NOTICES.md and format-notices/.

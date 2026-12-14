@@ -48,13 +48,17 @@ EVE files you point it at: ships, shaders, textures, geometry, audio and static
 data. Using those files is subject to CCP Games' terms: the
 [EVE Online Content Creation Terms of Use](https://support.eveonline.com/hc/en-us/articles/8563917741084-EVE-Online-Content-Creation-Terms-of-Use)
 (revision of 10 June 2026) for art, shaders and audio, and CCP's
-[Developer License Agreement](https://developers.eveonline.com/license-agreement) for static data,
-FSD data and the API. In short, work made from EVE content must be
+[Developer License Agreement](https://developers.eveonline.com/license-agreement) and
+[Third Party Policy](https://developers.eveonline.com) for static data, FSD data and the API. In short, work made from EVE content must be
 non-commercial and carry CCP's disclaimer. The official page
 controls, not this summary, and this is not legal advice.
 
-EVE Online and all related assets are the property of CCP hf. CarbonEngineJS is
-not affiliated with or endorsed by CCP Games or Fenris Creations.
+EVE Online and all related assets are the property of CCP hf. They are CCP's
+intellectual property, used here for a non-commercial purpose. CarbonEngineJS is not
+affiliated with or endorsed by CCP Games or Fenris Creations. CCP's disclaimer, as the Content
+Creation Terms require it:
+
+> This material is used with limited permission of CCP Games. No official affiliation or endorsement by CCP Games is stated or implied.
 
 CCP Games is now Fenris Creations. Wherever this package, its docs or
 its notices say "CCP Games" or "CCP", read it as also meaning Fenris Creations.
