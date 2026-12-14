@@ -168,28 +168,24 @@ num.fract = function (a)
 };
 
 /**
- * Gets a value from a half float
- * @author Babylon
- * @param {number} a
- * @returns {number}
+ * Decodes a half float's bits. Carbon: Float_16::Float16To32 (math/src/Float16.cpp:179-207), which
+ * BlueFloat16To32 (blueexposure/BlueStructureList.cpp:530-557) repeats.
+ *
+ * Quirk (Float16.cpp:186-189; Carbon known defect CE-266): only 0x7fff and 0xffff are NaN. Every other word with an
+ * all-ones exponent decodes as a number (0x7c00 is 65536), so a half has no infinity, unlike IEEE 754.
+ *
+ * @param {number} a The half's 16 bits.
+ * @returns {number} The float.
  */
 num.fromHalfFloat = function (a)
 {
-    const
-        s = (a & 0x8000) >> 15,
-        e = (a & 0x7C00) >> 10,
-        f = a & 0x03FF;
+    const s = a & 0x8000, e = (a & 0x7c00) >> 10, m = a & 0x3ff;
+    const sgn = s ? -1 : 1;
 
-    if (e === 0)
-    {
-        return (s ? -1 : 1) * Math.pow(2, -14) * (f / Math.pow(2, 10));
-    }
-    else if (e === 0x1F)
-    {
-        return f ? NaN : ((s ? -1 : 1) * Infinity);
-    }
+    if ((a & ~0x8000) === 0x7fff) return s ? -NaN : NaN;
 
-    return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + (f / Math.pow(2, 10)));
+    if (e === 0) return m === 0 ? sgn * 0 : sgn * 2 ** -14 * (m / 1024);
+    return sgn * 2 ** (e - 15) * (1 + m / 1024);
 };
 
 /**
@@ -607,71 +603,47 @@ num.smootherStep = function (a, min, max)
 };
 
 /**
- * Converts a number to a half float
- * @author http://stackoverflow.com/questions/32633585/how-do-you-convert-to-half-floats-in-javascript
- * @param {number} a
- * @returns {number}
+ * Encodes a float as a half's bits, rounding half to even. Carbon: Float_16::Float32To16
+ * (math/src/Float16.cpp:83-176), which BlueFloat32To16 (blueexposure/BlueStructureList.cpp:559-652) repeats.
+ *
+ * Quirk (Float16.cpp:92-99, 144-148; Carbon known defect CE-266): infinity, NaN and anything from 131008 up give 0x7fff
+ * (0xffff when negative), which decodes as NaN; values from 65520 to 131008 take the all-ones exponent as numbers.
+ * IEEE 754 gives infinity from 65520. A denormal half (below 2^-14) is rounded from truncated bits (:157-167), so a
+ * value just above a tie rounds down: 2^-25 plus one float step gives 0, where IEEE gives 1.
+ *
+ * @param {number} a The float; it is rounded to a float32 first.
+ * @returns {number} The half's 16 bits.
  */
 num.toHalfFloat = (function ()
 {
-    const
-        floats = new Float32Array(1),
-        words = new Uint32Array(floats.buffer);
-
-    return function (a)
+    const floats = new Float32Array(1); // alloc: retained float32 scalar for its bit-alias view
+    const words = new Uint32Array(floats.buffer); // alloc: retained bit-alias view of one float
+    return function (value)
     {
-        floats[0] = a;
-
-        const
-            word = words[0],
-            sign = (word >>> 16) & 0x8000,
-            exponent = (word >>> 23) & 0xff;
-
-        let mantissa = word & 0x7fffff;
-
-        if (exponent === 0xff)
+        floats[0] = value;
+        value = floats[0];
+        const sign = (words[0] >>> 16) & 0x8000;
+        if (!Number.isFinite(value)) return sign | 0x7fff;
+        if (value === 0) return sign;
+        let scaled = Math.abs(value), exponent = 0;
+        while (scaled < 1024) { scaled *= 2; exponent--; }
+        while (scaled >= 2048) { scaled /= 2; exponent++; }
+        exponent += 25;
+        const originalExponent = exponent;
+        let mantissa = Math.trunc(scaled);
+        const remainder = scaled - mantissa;
+        if (remainder > 0.5 || (remainder === 0.5 && (mantissa & 1))) mantissa++;
+        if (mantissa === 2048) { mantissa = 1024; exponent++; }
+        if (exponent > 31) return sign | 0x7fff;
+        if (exponent <= 0)
         {
-            return sign | 0x7c00 | (mantissa ? 0x0200 : 0);
+            if (exponent < -11) return sign;
+            mantissa = Math.trunc(scaled * 8192) >>> (1 - originalExponent);
+            mantissa = (mantissa - (~(mantissa >>> 13) & 1)) >>> 0;
+            mantissa >>>= 12;
+            return sign | ((mantissa >>> 1) + (mantissa & 1));
         }
-
-        let halfExponent = exponent - 127 + 15;
-        if (halfExponent >= 0x1f)
-        {
-            return sign | 0x7c00;
-        }
-
-        if (halfExponent <= 0)
-        {
-            if (halfExponent < -10) return sign;
-
-            mantissa |= 0x800000;
-            const
-                shift = 14 - halfExponent,
-                halfway = 1 << (shift - 1),
-                remainder = mantissa & ((1 << shift) - 1);
-
-            let halfMantissa = mantissa >>> shift;
-            if (remainder > halfway || (remainder === halfway && (halfMantissa & 1)))
-            {
-                halfMantissa++;
-            }
-            return sign | halfMantissa;
-        }
-
-        let halfMantissa = mantissa >>> 13;
-        const remainder = mantissa & 0x1fff;
-        if (remainder > 0x1000 || (remainder === 0x1000 && (halfMantissa & 1)))
-        {
-            halfMantissa++;
-            if (halfMantissa === 0x400)
-            {
-                halfMantissa = 0;
-                halfExponent++;
-                if (halfExponent >= 0x1f) return sign | 0x7c00;
-            }
-        }
-
-        return sign | (halfExponent << 10) | halfMantissa;
+        return sign | (exponent << 10) | (mantissa & 0x3ff);
     };
 }());
 
@@ -796,58 +768,6 @@ num.srgbFromLinear = function (a)
 };
 
 /**
- * Encodes Carbon Float_16, including its non-IEEE exponent-31 and special values.
- * Source: math/src/Float16.cpp:83-184. General IEEE storage uses toHalfFloat.
- * @param {number} value Float32 input.
- * @returns {number} Unsigned 16-bit storage word.
- */
-num.toHalfFloatCarbon = (function()
-{
-    const floats = new Float32Array(1); // alloc: retained float32 scalar for its bit-alias view
-    const words = new Uint32Array(floats.buffer); // alloc: retained bit-alias view of one float
-    return function(value)
-    {
-        floats[0] = value;
-        value = floats[0];
-        const sign = (words[0] >>> 16) & 0x8000;
-        if (!Number.isFinite(value)) return sign | 0x7fff;
-        if (value === 0) return sign;
-        let scaled = Math.abs(value), exponent = 0;
-        while (scaled < 1024) { scaled *= 2; exponent--; }
-        while (scaled >= 2048) { scaled /= 2; exponent++; }
-        exponent += 25;
-        const originalExponent = exponent;
-        let mantissa = Math.trunc(scaled);
-        const remainder = scaled - mantissa;
-        if (remainder > 0.5 || (remainder === 0.5 && (mantissa & 1))) mantissa++;
-        if (mantissa === 2048) { mantissa = 1024; exponent++; }
-        if (exponent > 31) return sign | 0x7fff;
-        if (exponent <= 0)
-        {
-            if (exponent < -11) return sign;
-            mantissa = Math.trunc(scaled * 8192) >>> (1 - originalExponent);
-            mantissa = (mantissa - (~(mantissa >>> 13) & 1)) >>> 0;
-            mantissa >>>= 12;
-            return sign | ((mantissa >>> 1) + (mantissa & 1));
-        }
-        return sign | (exponent << 10) | (mantissa & 0x3ff);
-    };
-})();
-
-/**
- * Decodes Carbon Float_16; only magnitude 0x7fff is special in the donor.
- * Source: math/src/Float16.cpp:188-220.
- * @param {number} word Unsigned 16-bit storage word.
- * @returns {number} Decoded float32 value.
- */
-num.fromHalfFloatCarbon = function(word)
-{
-    if ((word & 0x7fff) === 0x7fff) return word & 0x8000 ? -NaN : NaN;
-    if ((word & 0x7c00) !== 0x7c00) return num.fromHalfFloat(word);
-    return (word & 0x8000 ? -1 : 1) * 65536 * (1 + (word & 0x3ff) / 1024);
-};
-
-/**
  * Reproduces the captured Windows SSE RSQRTPS reference, without refinement.
  * The checked table defines the CPU profile; JavaScript has no estimate intrinsic.
  * Zero and subnormal inputs become signed infinity, as RSQRTPS specifies.
@@ -893,7 +813,6 @@ export const {
     exponentialDecay,
     fract,
     fromHalfFloat,
-    fromHalfFloatCarbon,
     floor,
     getLongWordOrder,
     greaterThan,
@@ -929,7 +848,6 @@ export const {
     smoothStep,
     smootherStep,
     toHalfFloat,
-    toHalfFloatCarbon,
     colorFromLinear,
     linearFromColor,
     hexFromLinear,

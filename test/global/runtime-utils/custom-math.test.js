@@ -73,12 +73,12 @@ test("scalar comparisons, wrapping, bit reinterpretation, and masks are correct"
     assert.equal(num.colorFromLinear(-0.1), 0);
 });
 
-test("half-float conversion handles finite limits, infinities, and NaN", () =>
+test("half-float conversion is Carbon's Float_16: no infinity, 0x7fff for what it cannot hold (CE-266)", () =>
 {
-    assert.equal(num.toHalfFloat(70000), 0x7c00);
-    assert.equal(num.toHalfFloat(Infinity), 0x7c00);
-    assert.equal(num.toHalfFloat(-Infinity), 0xfc00);
-    assert.ok((num.toHalfFloat(NaN) & 0x03ff) !== 0);
+    assert.equal(num.toHalfFloat(70000), 0x7c46);
+    assert.equal(num.toHalfFloat(Infinity), 0x7fff);
+    assert.equal(num.toHalfFloat(-Infinity), 0xffff);
+    assert.equal(num.toHalfFloat(NaN), 0x7fff);
     almostEqual(num.fromHalfFloat(num.toHalfFloat(1 / 3)), 1 / 3, 0.0002);
     assert.ok(num.toHalfFloat(70000) <= 0xffff);
 });

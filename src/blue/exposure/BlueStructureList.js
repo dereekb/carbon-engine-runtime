@@ -996,7 +996,7 @@ export class BlueStructureList extends Array
 
   /**
    * `BlueFloat32To16` (BlueStructureList.cpp:559-652): Carbon's float to half, which writes infinity and NaN as
-   * 0x7fff (0xffff when negative) and rounds half to even. It is not `num.toHalfFloat`.
+   * 0x7fff (0xffff when negative) and rounds half to even. `num.toHalfFloat` ports math's identical Float_16.
    *
    * @carbon
    * @adapted the sign of a NaN cannot be read from a JavaScript number, so NaN is always 0x7fff.

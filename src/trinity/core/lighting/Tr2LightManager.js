@@ -135,10 +135,8 @@ function calculateShadowMapAtlasSettings(shadowQuality)
   return settings;
 }
 
-// Carbon packs these halves through Float_16(...) (Tr2LightManager.cpp:297,
-// :328-329), which rounds to nearest. num.toHalfFloatCarbon is the runtime's Carbon-specific
-// half codec and rounds to nearest for the representable input range.
-const toHalf = num.toHalfFloatCarbon;
+// Carbon packs these halves through Float_16(...) (Tr2LightManager.cpp:297, :328-329), which num.toHalfFloat ports.
+const toHalf = num.toHalfFloat;
 
 /**
  * Owns the frame's local-light records, their selection, and the packed light-buffer bytes the abstraction layer uploads.

@@ -109,7 +109,7 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
       perLightScaling = Math.fround(perLightScaling * Math.max(Math.max(placement.additionalScale[0], placement.additionalScale[1]), placement.additionalScale[2]));
 
       const radius = Math.fround(this._lightGroupData.radius * perLightScaling);
-      const innerRadius = num.fromHalfFloatCarbon(num.toHalfFloatCarbon(Math.fround(this._lightGroupData.innerRadius * perLightScaling)));
+      const innerRadius = num.fromHalfFloat(num.toHalfFloat(Math.fround(this._lightGroupData.innerRadius * perLightScaling)));
 
       const outerAngle = Math.fround(Math.fround(TRI_2PI * this._lightGroupData.outerAngle) / 360);
       const innerAngle = Math.fround(Math.fround(TRI_2PI * this._lightGroupData.innerAngle) / 360);

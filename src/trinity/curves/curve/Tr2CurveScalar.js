@@ -752,8 +752,8 @@ export class Tr2CurveScalar extends ITriScalarFunction
     for (let i = 0; i < destination.width; i++)
     {
       const t = destination.width === 1 ? 0.5 : Math.fround(Math.fround(i) / Math.fround(destination.width - 1));
-      // Float_16 storage rounded through the existing half-float helpers.
-      destination.data[i * destination.stride] = num.fromHalfFloatCarbon(num.toHalfFloatCarbon(this.GetValue(t)));
+      // Float_16 storage: the value as a half holds it.
+      destination.data[i * destination.stride] = num.fromHalfFloat(num.toHalfFloat(this.GetValue(t)));
     }
   }
 
