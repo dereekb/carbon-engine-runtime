@@ -189,9 +189,39 @@ export class Tr2SuballocatedBuffer
     }
     const blockIndex = this._blocks.indexOf(allocation._buffer);
     this._allocators[blockIndex].Free(allocation._allocation);
+    this._DropEmptyBlock(blockIndex);
     allocation._parent = null;
     allocation._buffer = null;
     this._allocations.splice(index, 1);
+  }
+
+  /**
+   * Destroys the block an allocation just left empty when another empty block
+   * is already kept, so the pool holds at most one empty spare.
+   *
+   * Ours: Carbon's one shared buffer keeps its capacity once grown. Here each
+   * block is its own device buffer, so a pool grown for one large scene kept
+   * every block until `ReleaseResources` (a destroyed Keepstar's wreck left 29
+   * 32 MiB blocks holding 7 MB between them). The spare absorbs a free-then-
+   * allocate churn, and the last block is never destroyed. Survivors are not
+   * moved: an allocation finds its allocator through its own `_buffer`, never
+   * by a block index, and the destroy is deferred past in-flight frames
+   * (`CjsWebgpuBufferAL.Destroy`).
+   *
+   * @param {number} blockIndex The block the allocation was freed from.
+   */
+  _DropEmptyBlock(blockIndex)
+  {
+    if (this._allocators[blockIndex].GetAllocatedMemory() !== 0) return;
+    let spare = false;
+    for (let index = 0; index < this._allocators.length && !spare; index += 1)
+    {
+      spare = index !== blockIndex && this._allocators[index].GetAllocatedMemory() === 0;
+    }
+    if (!spare) return;
+    const [ block ] = this._blocks.splice(blockIndex, 1);
+    this._allocators.splice(blockIndex, 1);
+    block.Destroy();
   }
 
   /**
@@ -246,14 +276,17 @@ export class Tr2SuballocatedBuffer
    * Releases all blocks and allocations only for managed-memory storage.
    * Source: trinity/trinity/Tr2SuballocatedBuffer.cpp:86-102.
    *
-   * @adapted Destroy replaces C++ AL destruction across the physical blocks.
+   * @adapted Destroy replaces C++ AL destruction across the physical blocks,
+   *   after the frees.
    * @carbon
    */
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
     if (!(storage & TriStorageFlags.TRISTORAGE_MANAGEDMEMORY)) return;
-    for (const block of this._blocks) block.Destroy();
+    // Ours: the frees go first, because a Free destroys a block it leaves
+    // empty beside a spare (`_DropEmptyBlock`); the loop destroys the rest.
     while (this._allocations.length) this.Free(this._allocations[this._allocations.length - 1]);
+    for (const block of this._blocks) block.Destroy();
     this._blocks = [];
     this._allocators = [];
   }
