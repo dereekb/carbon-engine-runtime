@@ -125,6 +125,24 @@ function isConstantCurve(curve)
   return curve === null || curve.constant !== null;
 }
 
+/**
+ * Ours: whether a decoded CMF curve gives one value at every time: none, or every sample equal to the first, which a
+ * step picks and a linear curve blends to. Read from the samples alone: two knots of one value hold still.
+ *
+ * @param {?object} curve A decoded curve (CjsCmfFormat.decodeAnimationCurve), or none.
+ * @returns {boolean} Whether it is constant.
+ */
+function isConstantCmfCurve(curve)
+{
+  if (!curve) return true;
+  const values = curve.values;
+  for (let index = curve.dimension; index < values.length; index++)
+  {
+    if (values[index] !== values[index % curve.dimension]) return false;
+  }
+  return true;
+}
+
 /** CMF bone channel target types, by the runtime bone slot each one writes. */
 const CMF_CHANNEL_SLOTS = Object.freeze({
   BonePosition: "position",
@@ -305,7 +323,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /** Ours: the rig of _stillRequest. */
   _stillModel = null;
 
-  /** Ours: per gr2 clip on this rig, whether every compiled curve it writes is constant (_getGrannyChannels). */
+  /** Ours: per clip on this rig, whether every curve it writes is constant (_getGrannyChannels, _getCmfChannels). */
   _stillClips = new WeakMap();
 
   /**
@@ -1425,8 +1443,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * Only the base layer may sample, with no control parameter, and nothing may reshape its output: no named layer,
    * pose modifier, aimed bone or bone offset transforms, and no morph track or stopped request for the sample to
    * write or clear. The base layer then writes its active request's clip, or nothing at all (NO_ACTIVE_REQUEST). A
-   * gr2 clip whose every compiled curve is constant (_stillClips) writes the same values at every time, so its
-   * request is returned. A CMF clip is not compiled, so it never holds still.
+   * clip whose every curve is constant (_stillClips) writes the same values at every time, so its request is returned.
+   * That is read from a gr2 clip's compiled curves, and (ours: upstream samples a CMF clip on every update) from a CMF
+   * clip's decoded ones: scene-director's hull copies are CMF geometry carrying the hull's own clips.
    *
    * @returns {?object} The base layer's active request, NO_ACTIVE_REQUEST, or null.
    */
@@ -1449,9 +1468,8 @@ export class Tr2GrannyAnimation extends IInitialize
 
     const head = layer.queue[0];
     if (head === undefined || !Tr2GrannyAnimationLayer._IsActive(head, this.IsUsingCMF())) return NO_ACTIVE_REQUEST;
-    if (this._runtimeModel.cmf) return null;
-
-    this._getGrannyChannels(head.animation);
+    if (this._runtimeModel.cmf) this._getCmfChannels(head.animation);
+    else this._getGrannyChannels(head.animation);
     return this._stillClips.get(head.animation) ? head : null;
   }
 
@@ -3165,6 +3183,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * Decodes and caches a CMF animation's bone curves: one record per animated bone,
    * `{ boneIndex, position?, orientation?, scaleShear? }`, in first-channel order.
    *
+   * Ours: whether every curve the clip writes is constant is kept in _stillClips, as for a gr2 clip.
+   *
    * @param {object} animation The CMF animation.
    * @returns {Array<object>} The per-bone curve records, cached per animation.
    */
@@ -3187,6 +3207,8 @@ export class Tr2GrannyAnimation extends IInitialize
       }
       channels = Array.from(byBone.values());
       this._curveCache.set(animation, channels);
+      this._stillClips.set(animation, channels.every(curves =>
+        isConstantCmfCurve(curves.position) && isConstantCmfCurve(curves.orientation) && isConstantCmfCurve(curves.scaleShear)));
     }
     return channels;
   }
