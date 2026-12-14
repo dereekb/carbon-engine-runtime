@@ -17,9 +17,7 @@ import { type } from "#schema";
   // TriEventKey_Blue.cpp:10-33, in Carbon's order.
   members: [
     [ be.ATTR, "time", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "callable", be.READWRITE ],
-    [ be.ATTR, "callableArgs", be.READWRITE ]
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
   ]
 })
 export class TriEventKey extends IRoot
@@ -32,12 +30,20 @@ export class TriEventKey extends IRoot
   @type.wstring
   value = "";
 
-  /** The host callable. Carbon: m_callable (trinity/trinity/Curves/TriEventKey.h:22). */
-  @type.jsObject
+  /**
+   * m_callable (PyObject*, TriEventKey.h:22): the function the curve queues when the key is crossed. A plain field
+   * with no row: no member may hold a Python object pointer. TriEventCurve.AddCallableKey sets it.
+   *
+   * @type {?Function}
+   */
   callable = null;
 
-  /** The host callable's arguments. Carbon: m_callableArgs (trinity/trinity/Curves/TriEventKey.h:23). */
-  @type.jsObject
+  /**
+   * m_callableArgs (PyObject*, TriEventKey.h:23): the arguments `callable` is called with. A plain field with no row,
+   * as `callable` is.
+   *
+   * @type {?Array}
+   */
   callableArgs = null;
 
 

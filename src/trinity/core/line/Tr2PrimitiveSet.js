@@ -38,7 +38,6 @@ import { ITr2Pickable } from "../ITr2Pickable.js";
     [ be.ATTR, "color", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "localTransform", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "worldTransform", be.READ ],
-    [ be.ATTR, "_userData", be.READWRITE ],
     [ be.METHOD, "SetCurrentColor", be.WRAP ]
   ]
 })
@@ -65,8 +64,12 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   @type.mat4
   worldTransform = mat4.create();
 
-  /** m_pythonUserData (PyObject*) [READWRITE] */
-  @type.jsObject
+  /**
+   * m_pythonUserData (PyObject*, Tr2PrimitiveSet.h:79): the host's data. A plain field with no row: no member may
+   * hold a Python object pointer.
+   *
+   * @type {*}
+   */
   _userData = null;
 
   /** m_viewOriented (bool) [READWRITE, PERSIST] */

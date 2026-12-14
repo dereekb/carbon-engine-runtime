@@ -83,7 +83,6 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "bakeOrder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "targetOrder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sexes", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "defaults", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaultVariation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverExcept", meta.READWRITE | meta.PERSIST ],
@@ -316,11 +315,10 @@ export class CjsAvatarDataGeneric extends IRoot
 
     /**
      * Each sex's default DNA, keyed by sex: the sexes a recipe may name are its keys. No record class holds a DNA, so
-     * each is the plain object today's files state, held as a script object (Carbon's PYOBJECTPTR, as the client's
-     * Python holds a dict) and copied out whole with the generic. No file reader reads it: `shippedData` supplies it.
+     * each is the plain object today's files state. A plain field with no row, which values and readers leave out:
+     * `shippedData` sets it.
      * @type {Object<string, CjsAvatarDataDNA>}
      */
-    @type.pyObject
     defaults = {};
 
     /**

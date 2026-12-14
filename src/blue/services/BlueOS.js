@@ -2,7 +2,6 @@ import { BeClasses } from "../../global/blueexposure/registry.js";
 // Source: blue/include/IBlueOS.h, blue/src/BlueOS.h and BlueOS.cpp.
 // Host-driven clock and tick pump; scheduler, IO and process services remain on the interface.
 import { exposure as be } from "#be";
-import { type, meta } from "#schema";
 import { BeInfo } from "./BeInfo.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IBlueOS } from "../interfaces/IBlueOS.js";
@@ -103,7 +102,8 @@ export class BlueOS extends IBlueOS
    * ticks on the runtime epoch. Null samples the actual time.
    *
    * Carbon's game client installs a Python clock here; that algorithm is not
-   * in Carbon's source, so none ships with the runtime.
+   * in Carbon's source, so none ships with the runtime. A plain field with no
+   * row: no member may hold a Python object pointer.
    * @type {?{ Sample(): ArrayLike<number> }}
    */
   frameClock = null;
@@ -513,15 +513,13 @@ export class BlueOS extends IBlueOS
   static activeTime = 0;
 }
 
-meta.decorateField(BlueOS, "frameClock", type.jsObject);
-// Carbon's rows: BlueOS_Blue.cpp:280 (frameClock) and :474-479 (Pump).
+// Carbon's row: BlueOS_Blue.cpp:474-479 (Pump). frameClock (:280) holds a Python object pointer and has no row.
 be.define({
   name: "BlueOS",
   // BlueOS.h:41-43: the C++ base list, in Carbon's order.
   inherit: [ IBlueOS, BeInfo ],
   interfaces: [ IBlueOS ],
   members: [
-    [ be.ATTR, "frameClock", be.READWRITE ],
     [ be.METHOD, "Pump", be.WRAP, "PumpOS" ]
   ]
 })(BlueOS);

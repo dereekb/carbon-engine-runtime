@@ -4441,8 +4441,8 @@ export class CjsAvatarDataMgr extends IRoot
         const defaults = {};
         for (const dna of [ defaultFemalePaperDoll, defaultMalePaperDoll ]) defaults[dna.sex] = structuredClone(dna);
 
-        // The DNA is a script object (`CjsAvatarDataGeneric.defaults`), which values do not carry: it is set on the
-        // generic directly, as a script sets a PYOBJECTPTR member.
+        // The DNA is a plain field (`CjsAvatarDataGeneric.defaults`), which values do not carry: it is set on the
+        // generic directly.
         const data = CjsAvatarData.from({
             generic: {
                 ...avatarData.generic, sexes: genericDefaults.sexes,

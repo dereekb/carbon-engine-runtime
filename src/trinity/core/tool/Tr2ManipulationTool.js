@@ -18,7 +18,6 @@ import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
   members: [
     [ be.ATTR, "captured", be.READWRITE ],
     [ be.ATTR, "primitives", be.READ ],
-    [ be.ATTR, "_userData", be.READWRITE ],
     [ be.ATTR, "localTransform", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "pivot", be.READWRITE ],
     [ be.ATTR, "worldTransform", be.READ ],
@@ -55,8 +54,12 @@ export class Tr2ManipulationTool extends IRoot
   @type.list("Tr2PrimitiveSet")
   primitives = new BlueList();
 
-  /** m_pythonUserData (PyObject*) [READWRITE]. Carbon: trinity/trinity/Tr2ManipulationTool.h:59. */
-  @type.jsObject
+  /**
+   * m_pythonUserData (PyObject*, Tr2ManipulationTool.h:59): the host's data. A plain field with no row: no member may
+   * hold a Python object pointer.
+   *
+   * @type {*}
+   */
   _userData = null;
 
   /** m_localTransform (Matrix) [READWRITE, PERSIST] */
