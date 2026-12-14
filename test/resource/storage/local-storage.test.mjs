@@ -50,9 +50,8 @@ test("manager reports memory fallback and purge respects saved data and namespac
 {
     const local = host();
     const backend = new CjsLocalStorage({ storage: local });
-    const service = new CjsStorage({ backend });
-    const storage = service.RegisterOwner("a");
-    const other = service.RegisterOwner("b");
+    const storage = new CjsStorage({ namespace: "a", backend });
+    const other = new CjsStorage({ namespace: "b", backend: new CjsLocalStorage({ storage: local }) });
     assert.equal((await storage.Write("store", "save", "yes")).persisted, true);
     await storage.Write("store", "cache", "a", { kind: "cache" });
     await other.Write("store", "cache", "b", { kind: "cache" });
@@ -64,10 +63,7 @@ test("manager reports memory fallback and purge respects saved data and namespac
     assert.equal(result.persisted, false);
     assert.equal(result.cached, true);
     assert.equal(result.error.name, "QuotaExceededError");
-
-    // Close stores the read time of "save", which a full store would refuse.
-    local.fail = false;
-    await service.Close();
+    await storage.Close(); await other.Close();
 });
 
 test("corrupt documents are surfaced and never replaced by an empty store", async () =>

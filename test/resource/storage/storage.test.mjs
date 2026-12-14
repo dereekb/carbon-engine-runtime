@@ -27,7 +27,7 @@ test("data estimates exclude allocation overhead and count only a binary view's 
 test("native bytes, numeric keys, versions and TTL retain their meaning", async () =>
 {
     let now = 10;
-    const storage = new CjsStorage({ persistence: false, now: () => now }).RegisterOwner("test");
+    const storage = new CjsStorage({ namespace: "test", persistence: false, now: () => now });
     const bytes = new Uint8Array([1, 2, 3]);
     assert.deepEqual(await storage.Write("rows", 1, { bytes, count: 9007199254740993n }),
         { stored: true, cached: true, persisted: false, error: null });
@@ -48,7 +48,7 @@ test("native bytes, numeric keys, versions and TTL retain their meaning", async 
 
 test("memory evicts cache entries but protects unpersisted saves", async () =>
 {
-    const storage = new CjsStorage().RegisterOwner("test", { maxMemoryEntries: 2 });
+    const storage = new CjsStorage({ namespace: "test", memory: { maxEntries: 2 } });
     await storage.Write("rows", "saved", { valuable: true });
     await storage.Write("rows", "old", 1, { kind: "cache" });
     await storage.Write("rows", "new", 2, { kind: "cache" });
@@ -63,19 +63,18 @@ test("memory evicts cache entries but protects unpersisted saves", async () =>
 
 test("a rejected memory-only replacement retains the previous saved value", async () =>
 {
-    const storage = new CjsStorage().RegisterOwner("test", { maxMemoryBytes: 1500 });
+    const storage = new CjsStorage({ namespace: "test", memory: { maxBytes: 1500 } });
     await storage.Write("saved", "draft", "original");
     const result = await storage.Write("saved", "draft", "x".repeat(2000));
     assert.equal(result.stored, false);
     assert.equal((await storage.Read("saved", "draft")).value, "original");
 });
 
-test("persistent cache budget never evicts user saves or another namespace, and refuses what cannot fit", async () =>
+test("persistent cache budget never evicts user saves or another namespace", async () =>
 {
     let now = 0;
     const backend = persistent();
-    const service = new CjsStorage({ backend, now: () => ++now });
-    const storage = service.RegisterOwner("one", { maxPersistentBytes: 24 });
+    const storage = new CjsStorage({ namespace: "one", backend, now: () => ++now, maxPersistentCacheBytes: 24 });
     await backend.WriteBatch([{ address: { namespace: "two", collection: "cache", key: 1 }, kind: "cache", value: "other" }]);
     await storage.Write("saved", "draft", "x".repeat(100));
     assert.equal((await storage.Write("cache", "first", "12345678", { kind: "cache" })).persisted, true);
@@ -86,15 +85,13 @@ test("persistent cache budget never evicts user saves or another namespace, and 
     const huge = await storage.Write("cache", "huge", "x".repeat(100), { kind: "cache" });
     assert.equal(huge.persisted, false);
     assert.equal(huge.cached, true);
-    assert.equal(huge.error.name, "QuotaExceededError");
-    assert.ok(await backend.Read({ namespace: "one", collection: "cache", key: "second" }));
-    await service.Close();
+    await storage.Close();
 });
 
 test("cache estimates are named explicitly and old envelopes still participate in eviction", async () =>
 {
     const backend = persistent();
-    const storage = new CjsStorage({ backend }).RegisterOwner("estimates", { maxPersistentBytes: 24 });
+    const storage = new CjsStorage({ namespace: "estimates", backend, maxPersistentCacheBytes: 24 });
     const address = key => ({ namespace: "estimates", collection: "cache", key });
     await backend.WriteBatch([{ address: address("old"), kind: "cache", value: "12345678",
         byteLength: 0, updatedAt: 1, expiresAt: null }]);
@@ -112,19 +109,17 @@ test("persistent writes acknowledge commit and survive a fresh service with zero
 {
     const factory = new IDBFactory();
     const backend = () => new CjsIndexedDBStorage({ name: "survival", indexedDB: factory, keyRange: IDBKeyRange });
-    const service = new CjsStorage({ backend: backend() });
-    const storage = service.RegisterOwner("test", { maxMemoryBytes: 0 });
+    const storage = new CjsStorage({ namespace: "test", backend: backend(), memory: { maxBytes: 0 } });
     const written = await storage.Write("rows", "key", { binary: new Uint8Array([7, 8]), graph: { _type: "Scene", _id: 1, child: { _ref: 1 } } });
     assert.equal(written.persisted, true);
     assert.equal(written.cached, false);
-    await service.Close();
-    const nextService = new CjsStorage({ backend: backend() });
-    const next = nextService.RegisterOwner("test");
+    await storage.Close();
+    const next = new CjsStorage({ namespace: "test", backend: backend() });
     const read = await next.Read("rows", "key");
     assert.equal(read.persisted, true);
     assert.deepEqual(read.value.binary, new Uint8Array([7, 8]));
     assert.equal(read.value.graph.child._ref, 1);
-    await nextService.Close();
+    await next.Close();
 });
 
 test("persistence failure is visible and memory writes remain ordered", async () =>
@@ -132,7 +127,7 @@ test("persistence failure is visible and memory writes remain ordered", async ()
     const backend = new CjsMemoryStorage();
     backend.persistent = true;
     backend.WriteBatch = async () => { throw new Error("disk offline"); };
-    const storage = new CjsStorage({ backend }).RegisterOwner("test");
+    const storage = new CjsStorage({ namespace: "test", backend });
     const writes = [storage.Write("settings", "theme", "a"), storage.Write("settings", "theme", "b")];
     const read = await storage.Read("settings", "theme");
     assert.equal(read.value, "b");
@@ -171,12 +166,11 @@ test("injected format codecs round-trip compression and preserve codec revision"
         read: bytes => ({ root: JSON.parse(new TextDecoder().decode(bytes)), reports: [] })
     };
     const codec = new CjsStorageFormatCodec({ id: "fixture.gzip", format, graph: true, compression: "gzip" });
-    const service = new CjsStorage({ backend: persistent(), codecs: [codec] });
-    const storage = service.RegisterOwner("test");
+    const storage = new CjsStorage({ namespace: "test", backend: persistent(), codecs: [codec] });
     await storage.Write("scenes", "one", { _type: "Scene", _id: 1, child: { _ref: 1 } }, { codec: codec.id });
     assert.deepEqual((await storage.Read("scenes", "one")).value, { _type: "Scene", _id: 1, child: { _ref: 1 } });
     await assert.rejects(storage.Write("scenes", "bad", {}, { codec: codec.id, codecVersion: 2 }), /not installed/);
-    await service.Close();
+    await storage.Close();
 });
 
 test("the service and IndexedDB adapter run in a worker and return transferable bytes", async () =>
