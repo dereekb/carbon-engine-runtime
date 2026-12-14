@@ -243,4 +243,4 @@ native lifetime concepts that do not apply in JavaScript. Replacement:
 
 ### Historical material tests
 
-`test/material-stores.test.js` retains the former material assertions for explicit historical source replay. It is excluded from normal tests and builds with this directory. Its old Map, root-door and generated-ownership expectations describe the retained checkpoint, not current runtime acceptance. No active code imports these classes.
+`test/trinity/dropped/material-stores.replay.js` retains the former material assertions for explicit historical source replay. Its name keeps it out of the test globs, and it needs a decorator transform for these unbuilt sources. Its old Map, root-door and generated-ownership expectations describe the retained checkpoint, not current runtime acceptance. No active code imports these classes.

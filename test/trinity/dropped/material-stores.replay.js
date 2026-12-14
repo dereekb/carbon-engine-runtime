@@ -3,19 +3,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
-import { IRoot as ExposureRoot } from "../../../blue/exposure/IRoot.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../../global/consts/blue.js";
-import { classRows } from "../../../../test/support/classRows.js";
-import { exposedInterfaces } from "../../../../test/support/exposedInterfaces.js";
-import { blue, BlueResMan, Copier, DictReader, IInitialize, INotify } from "../../../blue/index.js";
-import { Tr2MaterialParameterStore } from "../Tr2MaterialParameterStore.js";
-import { Tr2MaterialArea } from "../Tr2MaterialArea.js";
-import { Tr2MaterialMesh } from "../Tr2MaterialMesh.js";
-import { Tr2MaterialRes } from "../Tr2MaterialRes.js";
-import "../../../../test/support/frameLoop.js";
+import { BeClasses } from "../../../src/global/blueexposure/registry.js";
+import { IRoot as ExposureRoot } from "../../../src/blue/exposure/IRoot.js";
+import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../../src/global/blueexposure/VarEntry.js";
+import { EDITFLAGS } from "../../../src/global/consts/blue.js";
+import { classRows } from "../../support/classRows.js";
+import { exposedInterfaces } from "../../support/exposedInterfaces.js";
+import { blue, BlueResMan, Copier, DictReader, IInitialize, INotify } from "../../../src/blue/index.js";
+import { Tr2MaterialParameterStore } from "../../../src/trinity/dropped/Tr2MaterialParameterStore.js";
+import { Tr2MaterialArea } from "../../../src/trinity/dropped/Tr2MaterialArea.js";
+import { Tr2MaterialMesh } from "../../../src/trinity/dropped/Tr2MaterialMesh.js";
+import { Tr2MaterialRes } from "../../../src/trinity/dropped/Tr2MaterialRes.js";
+import "../../support/frameLoop.js";
 const { memberRows, fieldRow } = classRows(ClassInfo);
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -159,12 +159,12 @@ test("Tr2MaterialParameterStore resolves local overrides before parent values", 
 test("material store replaced its generated staging file", () =>
 {
   const families = new Map([["Tr2MaterialParameterStore", "trinityCore"]]);
-  const summary = JSON.parse(readFileSync(new URL("../../generated/summary.json", import.meta.url), "utf8"));
+  const summary = JSON.parse(readFileSync(new URL("../../../src/trinity/generated/summary.json", import.meta.url), "utf8"));
   const skipped = new Map(summary.skipped.map(entry => [entry.className, entry]));
 
   for (const [className, family] of families)
   {
-    assert.equal(existsSync(new URL(`../../generated/${family}/${className}.js`, import.meta.url)), false, className);
+    assert.equal(existsSync(new URL(`../../../src/trinity/generated/${family}/${className}.js`, import.meta.url)), false, className);
     assert.equal(skipped.get(className)?.reason, "hand-maintained source exists", className);
   }
 });
