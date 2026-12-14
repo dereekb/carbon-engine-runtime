@@ -5,6 +5,8 @@
 // decides per clip from its curves whether it holds still and keeps the composed pose while the same still clip plays.
 // Upstream does this for a gr2 clip (granny-animation-tolerance.test.js). Ours does it for a CMF clip too: a
 // scene-director hull copy (a cratered hull, a break piece) is CMF geometry that carries the hull's own clips.
+// A moving clip whose local time stands still (a paused controller) and a pose modifier that declares itself constant
+// keep the composed pose too, on both.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
@@ -112,6 +114,13 @@ function rootX(animation)
   return animation.GetMeshBoneMatrixList()[3];
 }
 
+/** Child's translation x less Root's in the palette: Child's local x. */
+function childOffset(animation)
+{
+  const palette = animation.GetMeshBoneMatrixList();
+  return palette[15] - palette[3];
+}
+
 testBoth("a still clip is sampled and composed once while it plays", animation =>
 {
   assert.equal(animation.PlayAnimation("Still", true, 0), true);
@@ -204,6 +213,56 @@ testBoth("a pose modifier or a named layer samples every update", animation =>
   animation.Update(0.1);
   animation.Update(0.1);
   assert.equal(animation._poseVersion, composed + 2);
+});
+
+testBoth("a moving clip whose playhead does not move is sampled once", animation =>
+{
+  animation.PlayAnimation("Move", true, 0);
+  animation.Update(0.5);
+  const composed = animation._poseVersion;
+  animation.Update(0);
+  animation.Update(0);
+  assert.equal(animation._poseVersion, composed, "a stopped clock samples nothing new");
+  assert.ok(Math.abs(rootX(animation) - 2.5) < 1e-5);
+
+  animation._baseLayer.queue[0].elapsed += 0.5;
+  animation.Update(0);
+  assert.equal(animation._poseVersion, composed + 1, "a playhead moved by hand samples");
+  assert.ok(Math.abs(rootX(animation) - 5) < 1e-5);
+
+  animation.Update(0.5);
+  assert.equal(animation._poseVersion, composed + 2, "a running clock samples");
+});
+
+testBoth("a constant pose modifier keeps a pose that holds still", animation =>
+{
+  animation.PlayAnimation("Move", true, 0);
+  let modified = 0;
+  animation.SetPoseModifier({ isConstant: true, ModifyPose(_skeleton, pose) { modified++; pose.boneTransforms[1].position[0] = 4; } });
+  animation.Update(0.5);
+  animation.Update(0);
+  animation.Update(0);
+  assert.equal(modified, 1, "held once while the playhead stands");
+  assert.ok(Math.abs(childOffset(animation) - 4) < 1e-5, "the held pose is drawn");
+
+  animation.Update(0.5);
+  assert.equal(modified, 2, "a moving playhead samples and modifies again");
+
+  animation.PlayAnimation("Still", true, 0);
+  animation.Update(0.1);
+  animation.Update(0.1);
+  assert.equal(modified, 3, "a still clip under a constant modifier is held once");
+
+  const composed = animation._poseVersion;
+  animation.SetPoseModifier({ isConstant: true, ModifyPose(_skeleton, pose) { modified++; pose.boneTransforms[1].position[0] = 6; } });
+  animation.Update(0.1);
+  assert.equal(animation._poseVersion, composed + 1, "a new modifier samples");
+  assert.ok(Math.abs(childOffset(animation) - 6) < 1e-5);
+
+  animation.SetPoseModifier(null);
+  animation.Update(0.1);
+  assert.equal(animation._poseVersion, composed + 2, "clearing the modifier samples");
+  assert.ok(Math.abs(rootX(animation) - 3) < 1e-6);
 });
 
 testBoth("the palette is rebuilt only after the pose is composed", animation =>

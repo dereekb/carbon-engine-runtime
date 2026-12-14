@@ -317,6 +317,15 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   _stillRequest = null;
 
+  /**
+   * Ours: the local time _stillRequest's clip was sampled at when its curves move; 0 for a still clip or nothing
+   * playing. A moving clip whose local time does not change (a paused controller) samples what it last did.
+   */
+  _stillTime = 0;
+
+  /** Ours: the local time this update's _StillPoseRequest found, read by _Sample beside the request. */
+  _stillTimeNow = 0;
+
   /** Ours: the clip of _stillRequest. */
   _stillAnimation = null;
 
@@ -1378,8 +1387,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * Shared by PrePhysicsAnimation and Update.
    *
    * Ours: a pose that holds still (_StillPoseRequest) is sampled and composed once. While the request it holds still
-   * for, that request's clip and the rig stay the same, a sample would write the values the bones already hold, so
-   * the composed pose and the palette are kept; the layers still advance, so the clip's time, loops and retirement run on.
+   * for, that request's clip, its local time (a moving clip's) and the rig stay the same, a sample would write the
+   * values the bones already hold, so the composed pose and the palette are kept; the layers still advance, so the
+   * clip's time, loops and retirement run on.
    *
    * @param {number} deltaTime Seconds the layers advance.
    * @returns {boolean} Whether the controller sampled: false until initialized, or while animation is disabled.
@@ -1397,7 +1407,7 @@ export class Tr2GrannyAnimation extends IInitialize
       this._advanceLayer(this._orderedLayers[index], deltaTime);
     }
     const still = this._StillPoseRequest();
-    if (still !== null && still === this._stillRequest && still.animation === this._stillAnimation && this._runtimeModel === this._stillModel)
+    if (still !== null && still === this._stillRequest && this._stillTimeNow === this._stillTime && still.animation === this._stillAnimation && this._runtimeModel === this._stillModel)
     {
       return true;
     }
@@ -1431,6 +1441,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this._composePose();
     this._UpdateMeshBonePalette();
     this._stillRequest = still;
+    this._stillTime = this._stillTimeNow;
     this._stillAnimation = still === null ? null : still.animation;
     this._stillModel = this._runtimeModel;
     return true;
@@ -1447,12 +1458,17 @@ export class Tr2GrannyAnimation extends IInitialize
    * That is read from a gr2 clip's compiled curves, and (ours: upstream samples a CMF clip on every update) from a CMF
    * clip's decoded ones: scene-director's hull copies are CMF geometry carrying the hull's own clips.
    *
+   * Ours, two more poses that hold still, for a held wreck and its pieces: a clip that moves, whose local time goes
+   * into _stillTimeNow for the caller to compare (a paused controller writes the same values), and one under a pose
+   * modifier that declares `isConstant` (the same sampled pose in, the same pose out).
+   *
    * @returns {?object} The base layer's active request, NO_ACTIVE_REQUEST, or null.
    */
   _StillPoseRequest()
   {
+    this._stillTimeNow = 0;
     const layer = this._baseLayer;
-    if (this._orderedLayers.length > 0 || this._poseModifier || this._aimingBone || this.boneOffset.HaveTransforms()
+    if (this._orderedLayers.length > 0 || (this._poseModifier && this._poseModifier.isConstant !== true) || this._aimingBone || this.boneOffset.HaveTransforms()
       || layer.controlParamEnabled || layer._stoppedRequest !== null)
     {
       return null;
@@ -1470,7 +1486,8 @@ export class Tr2GrannyAnimation extends IInitialize
     if (head === undefined || !Tr2GrannyAnimationLayer._IsActive(head, this.IsUsingCMF())) return NO_ACTIVE_REQUEST;
     if (this._runtimeModel.cmf) this._getCmfChannels(head.animation);
     else this._getGrannyChannels(head.animation);
-    return this._stillClips.get(head.animation) ? head : null;
+    if (!this._stillClips.get(head.animation)) this._stillTimeNow = Tr2GrannyAnimationLayer._GetLocalTime(head, this._getAnimationDuration(head.animation));
+    return head;
   }
 
   /**
@@ -1608,6 +1625,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * Registers the non-owning modify-the-sampled-pose hook (Carbon
    * Tr2GrannyAnimation.cpp:2175-2178); pass null to clear it.
    *
+   * Ours: a modifier with `isConstant: true` (its ModifyPose gives the same pose from the same sampled pose) lets a
+   * pose that holds still be kept (_StillPoseRequest); any change of modifier samples the next update.
+   *
    * @param {object|null} poseModifier The pose modifier, or null.
    * @implemented
    * @carbon
@@ -1615,6 +1635,7 @@ export class Tr2GrannyAnimation extends IInitialize
   SetPoseModifier(poseModifier)
   {
     this._poseModifier = poseModifier ?? null;
+    this._stillRequest = null;
   }
 
   /**
