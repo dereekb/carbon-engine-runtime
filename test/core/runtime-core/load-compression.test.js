@@ -133,7 +133,8 @@ test("each backend derives the compressed formats its device allows", () => {
     const formatProofs = proofs();
     formatProofs["bc1-rgba-unorm"].filter.status = "failed";
     formatProofs["bc4-r-unorm"].texture3D.status = "proven";
-    const proven2D = ["bc1-rgba-unorm-srgb", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"];
+    formatProofs["bc7-rgba-unorm"] = proof();
+    const proven2D = ["bc1-rgba-unorm-srgb", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm", "bc7-rgba-unorm"];
     const all = ["texture-compression-bc", "texture-compression-bc-sliced-3d", "texture-compression-unaligned"];
     assert.deepEqual(CjsLibraryBackendWebgpu.getCompressedFormats({ formatProofs }, all),
         { texture2D: proven2D, texture3D: ["bc4-r-unorm"], unaligned: true });
@@ -293,7 +294,7 @@ test("registered texture packs encode R8/RG8 after mip generation and preserve w
         assert.equal(texture.GetBitmap().GetTrueMipCount(),4);
         assert.equal(texture.compression.role,"pack");
         if (channels.length<3) assert.equal(texture.compression.outcome,"compressed");
-        else assert.equal(texture.compression.reason,"pack-output-is-not-R8-or-RG8");
+        else assert.equal(texture.compression.reason,"bc7-rgba-unorm:not-allowed");
         if (channels==="rg") {
             const reloaded=await owners.resMan.FetchResource(path,{reload:true});
             assert.equal(reloaded,texture);
@@ -302,6 +303,20 @@ test("registered texture packs encode R8/RG8 after mip generation and preserve w
     }
     assert.deepEqual(jobs.mock.calls.filter(call=>call.arguments[0]==="dds.compress").map(call=>[call.arguments[0],call.arguments[1].format]),
         [["dds.compress",8],["dds.compress",9],["dds.compress",9]]);
+});
+
+test("where BC7 is proven, opaque colour and three- and four-channel packs encode to BC7", async t => {
+    const formatProofs = proofs(); formatProofs["bc7-rgba-unorm"] = proof();
+    const { owners } = await startup(t, { formatProofs });
+    const jobs = t.mock.method(BeCallbackMan, "Add__Name");
+    const colour = await owners.resMan.FetchResource("res:/colour-bc7.dds", { textureRole: "colour" });
+    assert.equal(colour.GetBitmap().GetFormat(), 98);
+    for (const channels of [ "rgb", "rgba" ])
+    {
+        const pack = await owners.resMan.FetchResource(`dynamic:/texturepack/res:/pack-bc7.dds:${channels}`);
+        assert.equal(pack.GetBitmap().GetFormat(), 98, channels);
+    }
+    assert.deepEqual(jobs.mock.calls.filter(call => call.arguments[0] === "dds.compress").map(call => call.arguments[1].format), [ 100, 100, 100 ]);
 });
 
 test("pack encoding isolates failed format proof and retains original output on worker failure", async t => {

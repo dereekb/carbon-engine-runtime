@@ -14,7 +14,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { ImageIO } from "../../../resource/imageio/ImageIO.js";
 import { createDdsBitmap } from "../../../resource/formats/dds/ddsBitmap.js";
 import { CjsDdsFormat } from "../../../resource/formats/dds/CjsDdsFormat.js";
-import { compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";
+import { CJS_COMPRESS_BC7, compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";
 import { PixelFormat as P, TextureType as T, IsCompressedFormat } from "#consts/render-context";
 import { PixelFormatFromCanonical } from "../../../global/consts/renderContext/formats.js";
 import { compressBitmapAsync } from "../../core/Tr2DxtCompressor.js";
@@ -227,7 +227,9 @@ export class TriTextureRes extends BlueAsyncRes
    * output format must be one the library allowed (`configureLoadCompression`). Roles come from the caller's
    * asset semantics, never the channel count. A density role means a verified opacity or extinction mask;
    * scalars used as lookup coordinates are lookup or data. BC4 eligibility permits lossy mask encoding; it does
-   * not establish visual quality. Ours: on-load compression is our extension; Carbon compresses only on request.
+   * not establish visual quality. Opaque colour and three- and four-channel packs take BC7 where it is allowed;
+   * colour with alpha keeps BC3, as bc7enc's alpha modes score below it (provisional, until an all-modes BC7
+   * encoder). Ours: on-load compression is our extension; Carbon compresses only on request.
    * @internal
    * @param {{description: object, data: Uint8Array}} packet Uncompressed bitmap packet.
    * @param {{enabled: boolean, role: ?string, policy: ?object}} request The load's request.
@@ -244,33 +246,34 @@ export class TriTextureRes extends BlueAsyncRes
     if (!isCompressionSourceSupported(format)) return skip("source-is-not-supported-8-bit-UNORM");
     const role = request.role;
     if (["lookup", "ramp", "ui", "flow", "data"].includes(role)) return skip(`excluded-role:${role}`);
-    let mode;
+    let modes;
     if (role === "pack")
     {
-      if (format === P.PIXEL_FORMAT_R8_UNORM) mode = 8;
-      else if (format === P.PIXEL_FORMAT_R8G8_UNORM) mode = 9;
-      else return skip("pack-output-is-not-R8-or-RG8");
+      if (format === P.PIXEL_FORMAT_R8_UNORM) modes = [ 8 ];
+      else if (format === P.PIXEL_FORMAT_R8G8_UNORM) modes = [ 9 ];
+      else if ([P.PIXEL_FORMAT_R8G8B8A8_UNORM, P.PIXEL_FORMAT_B8G8R8A8_UNORM, P.PIXEL_FORMAT_B8G8R8X8_UNORM].includes(format)) modes = [ CJS_COMPRESS_BC7 ];
+      else return skip("pack-output-is-not-R8-RG8-or-RGBA8");
     }
     else if (["roughness", "material", "paint", "emissive", "mask", "density"].includes(role))
     {
       if (format !== P.PIXEL_FORMAT_R8_UNORM) return skip("mask-is-not-single-channel");
-      mode = 8;
+      modes = [ 8 ];
     }
     else if (role === "normal")
     {
       if (![P.PIXEL_FORMAT_R8G8_UNORM, P.PIXEL_FORMAT_R8G8B8A8_UNORM,
         P.PIXEL_FORMAT_B8G8R8A8_UNORM, P.PIXEL_FORMAT_B8G8R8X8_UNORM].includes(format))
         return skip("normal-requires-linear-red-and-green-channels");
-      mode = 9;
+      modes = [ 9 ];
     }
     else if (role === "colour")
     {
-      if ([P.PIXEL_FORMAT_B8G8R8X8_UNORM, P.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB].includes(format)) mode = 5;
+      if ([P.PIXEL_FORMAT_B8G8R8X8_UNORM, P.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB].includes(format)) modes = [ CJS_COMPRESS_BC7, 5 ];
       else if ([P.PIXEL_FORMAT_R8G8B8A8_UNORM, P.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB,
         P.PIXEL_FORMAT_B8G8R8A8_UNORM, P.PIXEL_FORMAT_B8G8R8A8_UNORM_SRGB].includes(format))
       {
-        mode = 5;
-        for (let i = 3; i < packet.data.length; i += 4) if (packet.data[i] !== 255) { mode = 7; break; }
+        modes = [ CJS_COMPRESS_BC7, 5 ];
+        for (let i = 3; i < packet.data.length; i += 4) if (packet.data[i] !== 255) { modes = [ 7 ]; break; }
       }
       else return skip("colour-channel-semantics-unsupported");
     }
@@ -279,10 +282,15 @@ export class TriTextureRes extends BlueAsyncRes
     if ((width % 4 || height % 4) && !allowed.unaligned) return skip("unaligned-sizes-not-allowed");
     const srgb = [P.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB, P.PIXEL_FORMAT_B8G8R8A8_UNORM_SRGB,
       P.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB].includes(format);
-    const output = compressionPixelFormat(mode, srgb);
-    const canonical = Object.keys(PixelFormatFromCanonical).find(name => PixelFormatFromCanonical[name] === output);
-    if (!(type === T.TEX_TYPE_3D ? allowed.texture3D : allowed.texture2D).includes(canonical)) return skip(`${canonical}:not-allowed`);
-    return { mode, reason: "allowed" };
+    const formats = type === T.TEX_TYPE_3D ? allowed.texture3D : allowed.texture2D;
+    let canonical;
+    for (const mode of modes)
+    {
+      const output = compressionPixelFormat(mode, srgb);
+      canonical = Object.keys(PixelFormatFromCanonical).find(name => PixelFormatFromCanonical[name] === output);
+      if (formats.includes(canonical)) return { mode, reason: "allowed" };
+    }
+    return skip(`${canonical}:not-allowed`);
   }
 
   /**

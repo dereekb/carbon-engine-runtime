@@ -5,6 +5,17 @@ import { BitmapDimensions } from "#imageio";
 import { PixelFormat as P } from "#consts/render-context";
 import { Tr2DxtCompressionFormat as F } from "#consts/trinity";
 import { compressMasked } from "../core/libsquish.js";
+import { bc7encCompressBlock, bc7encCompressBlockParamsInit } from "../core/bc7enc.js";
+
+/**
+ * Our BC7 compression mode, beside Carbon's ten (`Tr2DxtCompressionFormat`, which has no BC7:
+ * Tr2DxtCompressor.h:7-21). It encodes with the bc7enc port (`core/bc7enc.js`) at its defaults: perceptual
+ * weights, effort 0. Ours: on-load and pipeline compression of content we build.
+ */
+export const CJS_COMPRESS_BC7 = 100;
+
+/** bc7enc's default parameters, shared by every BC7 block. */
+const BC7_PARAMS = bc7encCompressBlockParamsInit();
 
 const SOURCE_LAYOUTS = new Map([
     [P.PIXEL_FORMAT_R8_UNORM, { bytes: 1, r: 0, g: -1, b: -1, a: -1 }],
@@ -31,7 +42,7 @@ export function isCompressionSourceSupported(format)
 /**
  * Native compression mode to storage format; no content-role policy here.
  *
- * @param {number} format Carbon compression mode (Tr2DxtCompressionFormat).
+ * @param {number} format Carbon compression mode (Tr2DxtCompressionFormat), or CJS_COMPRESS_BC7.
  * @param {boolean} [srgb=false] Whether to return the sRGB storage format.
  * @returns {number} The BC PixelFormat.
  * @throws {RangeError} For an unknown mode, or sRGB on a mode without sRGB storage.
@@ -56,6 +67,8 @@ export function compressionPixelFormat(format, srgb = false)
         case F.TR2DXT_COMPRESS_SQUISH_KBC4:
             if (srgb) throw new RangeError("BC4 has no sRGB storage format");
             return P.PIXEL_FORMAT_BC4_UNORM;
+        case CJS_COMPRESS_BC7:
+            return srgb ? P.PIXEL_FORMAT_BC7_UNORM_SRGB : P.PIXEL_FORMAT_BC7_UNORM;
         case F.TR2DXT_COMPRESS_RT_3DC:
         case F.TR2DXT_COMPRESS_SQUISH_KBC5:
             // Format correction: 3DC stores two channels in BC5 blocks. Tr2HostBitmap.cpp:519-529 labels it BC3.
@@ -181,7 +194,8 @@ export function compressSurface(input, width, height, format, output, options = 
             }
         }
         const destination = outputOffset + (y / 4) * outputPitch + (x / 4) * blockBytes;
-        compressMasked(block, mask, squishFormat, quality, output, destination);
+        if (format === CJS_COMPRESS_BC7) bc7encCompressBlock(output, destination, block, BC7_PARAMS);
+        else compressMasked(block, mask, squishFormat, quality, output, destination);
     }
 }
 

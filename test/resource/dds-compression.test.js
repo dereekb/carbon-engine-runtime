@@ -185,6 +185,38 @@ test("role policy picks the encoder and requires an allowed output format", () =
     assert.equal(choose(packet(), request).reason,"unaligned-sizes-not-allowed");
     assert.equal(choose(packet(), {...request,policy:{...request.policy,unaligned:true}}).mode,7);
     assert.equal(choose(aligned(), {...request,policy:{...request.policy,texture2D:[]}}).reason,"bc3-rgba-unorm:not-allowed");
+    const bc7 = {...request,policy:{...request.policy,texture2D:[...request.policy.texture2D,"bc7-rgba-unorm","bc7-rgba-unorm-srgb"]}};
+    assert.equal(choose(opaque, bc7).mode, BCN.CJS_COMPRESS_BC7, "opaque colour takes BC7 where it is allowed");
+    assert.equal(choose(aligned(), bc7).mode, 7, "colour with alpha keeps BC3");
+    assert.equal(choose(aligned({format:87}), {...bc7,role:"pack"}).mode, BCN.CJS_COMPRESS_BC7, "a four-channel pack takes BC7");
+    assert.equal(choose(aligned({format:87}), {...request,role:"pack"}).reason, "bc7-rgba-unorm:not-allowed");
+});
+
+test("BC7 encodes legal modes deterministically, decoded by our decoder", () =>
+{
+    for (const [ width, height ] of [ [ 16, 12 ], [ 7, 5 ] ])
+    for (const alpha of [ false, true ])
+    {
+        const data = new Uint8Array(width * height * 4);
+        // Every BC7 mode fits a line per subset, so each block's colours lie on one.
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++)
+            data.set([ 20 + (x + y) * 8, 40 + (x + y) * 6, 230 - (x + y) * 8, alpha ? 40 + (x + y) * 7 : 255 ], (y * width + x) * 4);
+        const source = { description: { type: T.TEX_TYPE_2D, width, height, depth: 1, mipCount: 1, arraySize: 1, format: 28 }, data, metadata: {} };
+        const encoded = BCN.compressBitmap(source, BCN.CJS_COMPRESS_BC7);
+        assert.equal(encoded.description.format, 98);
+        assert.deepEqual(BCN.compressBitmap(source, BCN.CJS_COMPRESS_BC7).data, encoded.data, "deterministic");
+        for (let i = 0; i < encoded.data.length; i += 16)
+        {
+            const first = encoded.data[i], mode = 31 - Math.clz32(first & -first);
+            assert.ok((alpha ? [ 5, 6, 7 ] : [ 1, 6 ]).includes(mode), `block ${i / 16} uses mode ${mode}`);
+        }
+        const decoded = BCN.decodeBlockSlice(encoded.data, { pixelFormat: "bc7-rgba-unorm", width, height });
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += (data[i] - decoded[i]) ** 2;
+        const psnr = 10 * Math.log10(65025 / (sum / data.length));
+        assert.ok(psnr > 40, `${width}x${height} ${alpha ? "alpha" : "opaque"}: ${psnr.toFixed(2)} dB`);
+    }
+    assert.equal(BCN.compressionPixelFormat(BCN.CJS_COMPRESS_BC7, true), 99);
 });
 
 test("native R16 UNORM DDS retains exact bytes and malformed optional metadata is ignored", () =>
@@ -269,4 +301,9 @@ test("with no workers, the same callback module runs the encode through Update o
     while (man.Update());
     const encoded = await job;
     assert.deepEqual(encoded.data, BCN.compressBitmap(source, 7).data);
+    // The slot frees after the job settles; the owner is told, as resMan is.
+    man.SetSlotFreeCallback(() => man.Update());
+    const bc7Job = man.Add__Name("dds.compress", { kind: "bitmap", packet: source, format: BCN.CJS_COMPRESS_BC7, options: {} });
+    while (man.Update());
+    assert.deepEqual((await bc7Job).data, BCN.compressBitmap(source, BCN.CJS_COMPRESS_BC7).data, "BC7 runs on the same callback module");
 });
