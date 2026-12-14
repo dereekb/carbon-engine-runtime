@@ -38,6 +38,34 @@ export function storageKey(address)
 }
 
 /**
+ * The identity range of one namespace, or of one collection in it. Every
+ * `storageKey` of those records starts with the lower bound, and no other does.
+ *
+ * @param {import("./CjsStorageBackend.js").CjsStorageQuery} query The namespace and optional collection.
+ * @returns {[string, string]} The inclusive lower and upper identity bounds.
+ */
+export function storageRange(query)
+{
+    const parts = query.collection === undefined ? [query.namespace] : [query.namespace, query.collection];
+    const prefix = JSON.stringify(parts).slice(0, -1) + ",";
+    return [prefix, prefix + "￿"];
+}
+
+/**
+ * A record without its value. An envelope written before `estimatedSize` existed
+ * is estimated from its value here, while the value is still at hand.
+ *
+ * @param {import("./CjsStorageBackend.js").CjsStorageRecord} record The record.
+ * @returns {import("./CjsStorageBackend.js").CjsStorageEntry} Its entry.
+ */
+export function storageEntry(record)
+{
+    const { value, ...entry } = record;
+    entry.estimatedSize ??= estimateStorageSize(value);
+    return entry;
+}
+
+/**
  * Whether a record belongs to a namespace and, when given, a collection. The
  * user's keys are not interpreted.
  *

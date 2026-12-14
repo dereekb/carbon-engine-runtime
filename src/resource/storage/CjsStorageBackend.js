@@ -1,3 +1,4 @@
+import { storageEntry } from "./storageRecord.js";
 
 /**
  * @typedef {object} CjsStorageAddress
@@ -16,7 +17,20 @@
  * @property {*} value The encoded value: structured-cloneable data or bytes.
  * @property {number} estimatedSize Data-only size estimate in bytes (`estimateStorageSize`).
  * @property {number} updatedAt Write time in milliseconds, from the service clock.
+ * @property {number} [accessedAt] Last read time in milliseconds; a record without one was last used when written.
  * @property {number|null} expiresAt Expiry time in milliseconds, or null for no expiry.
+ */
+
+/**
+ * @typedef {object} CjsStorageEntry
+ * A record without its value: what an owner needs to account for and evict it.
+ * @property {CjsStorageAddress} address Where the record lives.
+ * @property {string|number} version The caller's schema version.
+ * @property {"saved"|"cache"} kind Saved records are never evicted.
+ * @property {number} estimatedSize Data-only size estimate in bytes.
+ * @property {number} updatedAt Write time in milliseconds.
+ * @property {number} [accessedAt] Last read time in milliseconds.
+ * @property {number|null} expiresAt Expiry time in milliseconds, or null.
  */
 
 /**
@@ -50,11 +64,15 @@
  *   `{ stored, persisted, cached, error }` results; a backend never returns
  *   error objects as values.
  *
- * `CjsStorage` does the rest, and a backend must not repeat it: the memory layer,
- * version checks, TTL expiry, the persistent cache budget and its pruning, codec
- * encoding, and the queue that serialises every operation. A backend therefore
- * sees one operation at a time from each service, but several services (tabs,
- * workers) may share its underlying store.
+ * `CjsStorage` and its owners do the rest, and a backend must not repeat it: the
+ * memory layers, version checks, TTL expiry, each owner's budgets, pins and
+ * eviction, codec encoding, and the queue that serialises each owner's operations.
+ * A backend therefore sees one operation at a time from each owner, but several
+ * owners, services, tabs or workers may share its underlying store.
+ *
+ * `ListEntries` and `Touch` have portable defaults built on the four record
+ * methods; a backend that holds large values overrides them so listing never
+ * reads a value.
  */
 export class CjsStorageBackend
 {
@@ -112,6 +130,36 @@ export class CjsStorageBackend
     async *List(query)
     {
         throw new Error("CjsStorageBackend.List must be implemented by a backend subclass");
+    }
+
+    /**
+     * Yield the records of one namespace, optionally of one collection, without
+     * their values. The default lists whole records and drops each value.
+     *
+     * @param {CjsStorageQuery} query The namespace and optional collection.
+     * @returns {AsyncIterable<CjsStorageEntry>} Owned entries, in any order.
+     */
+    async *ListEntries(query)
+    {
+        for await (const record of this.List(query)) yield storageEntry(record);
+    }
+
+    /**
+     * Record when stored records were last read. An absent address is skipped.
+     * The default reads and rewrites each record.
+     *
+     * @param {Array<{address: CjsStorageAddress, accessedAt: number}>} entries The records and their read times.
+     * @returns {Promise<void>} Resolves once the times are stored.
+     */
+    async Touch(entries)
+    {
+        for (const { address, accessedAt } of entries)
+        {
+            const record = await this.Read(address);
+            if (record === null) continue;
+            record.accessedAt = accessedAt;
+            await this.WriteBatch([record]);
+        }
     }
 
     /**

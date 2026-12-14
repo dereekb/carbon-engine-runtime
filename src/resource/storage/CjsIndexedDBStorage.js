@@ -1,11 +1,16 @@
 import { CjsStorageBackend } from "./CjsStorageBackend.js";
-import { matchesStorage, storageKey } from "./storageRecord.js";
+import { storageEntry, storageKey, storageRange } from "./storageRecord.js";
 
 /**
  * Our persistent backend over IndexedDB, for windows and workers. The factory is
  * injected, so a test or host can supply its own. The database opens lazily on
- * the first operation, in our own versioned store, without touching unrelated
+ * the first operation, in our own versioned stores, without touching unrelated
  * databases.
+ *
+ * Two stores share each identity: `records` holds whole records, and `entries`
+ * holds them without their values, so listing and eviction never read a value.
+ * Bytes are stored as IndexedDB keeps them, by structured clone, unencoded.
+ * Version 1 databases gain `entries` from their records on upgrade.
  */
 export class CjsIndexedDBStorage extends CjsStorageBackend
 {
@@ -61,10 +66,25 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
         {
             this.opening = new Promise((resolve, reject) =>
             {
-                const request = this.factory.open(this.name, 1);
+                const request = this.factory.open(this.name, 2);
                 let failed = false;
 
-                request.onupgradeneeded = () => request.result.createObjectStore("records", { keyPath: "storageID" });
+                request.onupgradeneeded = event =>
+                {
+                    const database = request.result;
+                    if (event.oldVersion < 1) database.createObjectStore("records", { keyPath: "storageID" });
+                    const entries = database.createObjectStore("entries", { keyPath: "storageID" });
+                    if (event.oldVersion < 1) return;
+
+                    // A version 1 database lists its records once, to build their entries.
+                    const cursor = request.transaction.objectStore("records").openCursor();
+                    cursor.onsuccess = () =>
+                    {
+                        if (!cursor.result) return;
+                        entries.put({ storageID: cursor.result.primaryKey, entry: storageEntry(cursor.result.value.record) });
+                        cursor.result.continue();
+                    };
+                };
                 request.onerror = () =>
                 {
                     failed = true;
@@ -102,17 +122,18 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
      * Run one transaction. It resolves when the transaction commits, not when a
      * request succeeds, so a resolved write is durable.
      *
+     * @param {string[]} stores The stores the transaction covers.
      * @param {IDBTransactionMode} mode `"readonly"` or `"readwrite"`.
-     * @param {(store: IDBObjectStore, result: (value: *) => void) => void} submit Issues the requests and reports a result.
+     * @param {(transaction: IDBTransaction, result: (value: *) => void) => void} submit Issues the requests and reports a result.
      * @returns {Promise<*>} The reported result, once the transaction completes.
      */
-    async _Run(mode, submit)
+    async _Run(stores, mode, submit)
     {
         const database = await this._Open();
 
         return new Promise((resolve, reject) =>
         {
-            const transaction = database.transaction("records", mode);
+            const transaction = database.transaction(stores, mode);
             let result = null;
             let failure = null;
 
@@ -122,7 +143,7 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
 
             try
             {
-                submit(transaction.objectStore("records"), value => { result = value; });
+                submit(transaction, value => { result = value; });
             }
             catch (error)
             {
@@ -142,27 +163,33 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
     {
         const key = storageKey(address);
 
-        return this._Run("readonly", (store, result) =>
+        return this._Run(["records"], "readonly", (transaction, result) =>
         {
-            const request = store.get(key);
+            const request = transaction.objectStore("records").get(key);
             request.onsuccess = () => result(request.result?.record ?? null);
         });
     }
 
     /**
-     * Commit a batch in one transaction. Values arrive already encoded, so no
-     * asynchronous work happens inside the transaction.
+     * Commit a batch and its entries in one transaction. Values arrive already
+     * encoded, so no asynchronous work happens inside the transaction.
      *
      * @param {import("./CjsStorageBackend.js").CjsStorageRecord[]} records Fully encoded records.
      * @returns {Promise<void>} Resolves once the transaction commits.
      */
     WriteBatch(records)
     {
-        const entries = records.map(record => ({ storageID: storageKey(record.address), record }));
+        const rows = records.map(record => ({ storageID: storageKey(record.address), record }));
 
-        return this._Run("readwrite", store =>
+        return this._Run(["records", "entries"], "readwrite", transaction =>
         {
-            for (const entry of entries) store.put(entry);
+            const recordStore = transaction.objectStore("records");
+            const entryStore = transaction.objectStore("entries");
+            for (const row of rows)
+            {
+                recordStore.put(row);
+                entryStore.put({ storageID: row.storageID, entry: storageEntry(row.record) });
+            }
         });
     }
 
@@ -175,52 +202,108 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
     Delete(address)
     {
         const key = storageKey(address);
-        return this._Run("readwrite", store => { store.delete(key); });
+        return this._Run(["records", "entries"], "readwrite", transaction =>
+        {
+            transaction.objectStore("records").delete(key);
+            transaction.objectStore("entries").delete(key);
+        });
     }
 
     /**
-     * Read bounded cursor pages of 128 records. Every page closes its transaction
-     * before yielding, so a slow consumer never meets an auto-committed cursor.
-     * Concurrent writers can change later pages; this is not a snapshot scan.
+     * Read bounded cursor pages of 128 records from one namespace's identity
+     * range. Every page closes its transaction before yielding, so a slow consumer
+     * never meets an auto-committed cursor. Concurrent writers can change later
+     * pages; this is not a snapshot scan.
      *
      * @param {import("./CjsStorageBackend.js").CjsStorageQuery} query The namespace and optional collection.
      * @returns {AsyncIterable<import("./CjsStorageBackend.js").CjsStorageRecord>} Matching records.
      */
-    async *List(query)
+    List(query)
     {
+        return this._Scan("records", "record", query);
+    }
+
+    /**
+     * The same scan over the entries store, so no value is read.
+     *
+     * @param {import("./CjsStorageBackend.js").CjsStorageQuery} query The namespace and optional collection.
+     * @returns {AsyncIterable<import("./CjsStorageBackend.js").CjsStorageEntry>} Matching entries.
+     */
+    ListEntries(query)
+    {
+        return this._Scan("entries", "entry", query);
+    }
+
+    /**
+     * Record read times in the entries store, in one transaction. An absent
+     * address is skipped.
+     *
+     * @param {Array<{address: import("./CjsStorageBackend.js").CjsStorageAddress, accessedAt: number}>} entries Records and times.
+     * @returns {Promise<void>} Resolves once the transaction commits.
+     */
+    Touch(entries)
+    {
+        const times = entries.map(({ address, accessedAt }) => [storageKey(address), accessedAt]);
+
+        return this._Run(["entries"], "readwrite", transaction =>
+        {
+            const store = transaction.objectStore("entries");
+            for (const [key, accessedAt] of times)
+            {
+                const request = store.get(key);
+                request.onsuccess = () =>
+                {
+                    if (!request.result) return;
+                    request.result.entry.accessedAt = accessedAt;
+                    store.put(request.result);
+                };
+            }
+        });
+    }
+
+    /**
+     * Page through one store's rows inside a namespace's identity range.
+     *
+     * @param {string} storeName `records` or `entries`.
+     * @param {string} field The row field to yield.
+     * @param {import("./CjsStorageBackend.js").CjsStorageQuery} query The namespace and optional collection.
+     * @returns {AsyncIterable<object>} The rows' fields.
+     */
+    async *_Scan(storeName, field, query)
+    {
+        const [lower, upper] = storageRange(query);
         let after = null;
 
         while (true)
         {
-            const page = await this._Run("readonly", (store, result) =>
+            const page = await this._Run([storeName], "readonly", (transaction, result) =>
             {
-                const records = [];
-                let visited = 0;
-                const range = after === null ? null : this.ranges.lowerBound(after, true);
-                const request = store.openCursor(range);
+                const rows = [];
+                const range = after === null
+                    ? this.ranges.bound(lower, upper)
+                    : this.ranges.bound(after, upper, true, false);
+                const request = transaction.objectStore(storeName).openCursor(range);
 
                 request.onsuccess = () =>
                 {
                     const cursor = request.result;
                     if (!cursor)
                     {
-                        result({ records, after: null });
+                        result({ rows, after: null });
                         return;
                     }
 
-                    if (matchesStorage(cursor.value.record, query)) records.push(cursor.value.record);
-                    visited++;
-
-                    if (visited === 128)
+                    rows.push(cursor.value[field]);
+                    if (rows.length === 128)
                     {
-                        result({ records, after: cursor.primaryKey });
+                        result({ rows, after: cursor.primaryKey });
                         return;
                     }
                     cursor.continue();
                 };
             });
 
-            for (const record of page.records) yield record;
+            for (const row of page.rows) yield row;
 
             if (page.after === null) return;
             after = page.after;

@@ -1,5 +1,5 @@
 import { CjsStorageBackend } from "./CjsStorageBackend.js";
-import { matchesStorage, storageKey, storageLimit, estimateStorageSize } from "./storageRecord.js";
+import { matchesStorage, storageEntry, storageKey, storageLimit, estimateStorageSize } from "./storageRecord.js";
 
 /**
  * Our host-neutral bounded store. This is session storage, never durable
@@ -7,8 +7,8 @@ import { matchesStorage, storageKey, storageLimit, estimateStorageSize } from ".
  * serve as a backend where nothing should outlive the session.
  *
  * Records are kept in least-recently-used order. Only cache records are evicted
- * to make room; saved records are protected, and a batch that cannot fit without
- * evicting them is refused.
+ * to make room; saved and pinned records are protected, and a batch that cannot
+ * fit without evicting them is refused.
  */
 export class CjsMemoryStorage extends CjsStorageBackend
 {
@@ -29,6 +29,9 @@ export class CjsMemoryStorage extends CjsStorageBackend
     /** @type {number} Data-only estimate in bytes, excluding allocation and storage overhead. */
     estimatedSize = 0;
 
+    /** @type {(key: string) => boolean} Whether the record with this `storageKey` is pinned, so never evicted. */
+    isPinned = null;
+
     /**
      * Configure host-owned limits. `maxBytes` limits the data-only estimate, not
      * measured heap use.
@@ -36,12 +39,14 @@ export class CjsMemoryStorage extends CjsStorageBackend
      * @param {object} [options] Limits.
      * @param {number} [options.maxBytes] Byte budget; `Infinity` is an explicit unbounded policy.
      * @param {number} [options.maxEntries] Record budget; `Infinity` is an explicit unbounded policy.
+     * @param {(key: string) => boolean} [options.isPinned] Whether a `storageKey` is pinned; an owner passes its pins.
      */
-    constructor({ maxBytes = 64 * 1024 * 1024, maxEntries = 2048 } = {})
+    constructor({ maxBytes = 64 * 1024 * 1024, maxEntries = 2048, isPinned = () => false } = {})
     {
         super();
         this.maxBytes = storageLimit(maxBytes, "memory byte budget");
         this.maxEntries = storageLimit(maxEntries, "memory entry budget");
+        this.isPinned = isPinned;
     }
 
     /**
@@ -65,7 +70,8 @@ export class CjsMemoryStorage extends CjsStorageBackend
 
     /**
      * Accept the whole batch or keep the previous store. Cache records may be
-     * evicted, oldest first, to make room; incoming and saved records never are.
+     * evicted, least recently used first, to make room; incoming, saved and pinned
+     * records never are.
      *
      * @param {import("./CjsStorageBackend.js").CjsStorageRecord[]} records Fully encoded records.
      * @returns {Promise<void>} Resolves once the batch is stored.
@@ -95,7 +101,7 @@ export class CjsMemoryStorage extends CjsStorageBackend
         for (const [key, entry] of next)
         {
             if (estimatedSize <= this.maxBytes && next.size <= this.maxEntries) break;
-            if (incoming.has(key) || entry.record.kind !== "cache") continue;
+            if (incoming.has(key) || entry.record.kind !== "cache" || this.isPinned(key)) continue;
 
             next.delete(key);
             estimatedSize -= entry.estimatedSize;
@@ -137,6 +143,36 @@ export class CjsMemoryStorage extends CjsStorageBackend
         for (const { record } of this.records.values())
         {
             if (matchesStorage(record, query)) yield structuredClone(record);
+        }
+    }
+
+    /**
+     * Yield owned entries from one namespace, optionally one collection, without
+     * copying any value.
+     *
+     * @param {import("./CjsStorageBackend.js").CjsStorageQuery} query The namespace and optional collection.
+     * @returns {AsyncIterable<import("./CjsStorageBackend.js").CjsStorageEntry>} Matching entries.
+     */
+    async *ListEntries(query)
+    {
+        for (const { record } of this.records.values())
+        {
+            if (matchesStorage(record, query)) yield structuredClone(storageEntry(record));
+        }
+    }
+
+    /**
+     * Record read times on the held records.
+     *
+     * @param {Array<{address: import("./CjsStorageBackend.js").CjsStorageAddress, accessedAt: number}>} entries Records and times.
+     * @returns {Promise<void>} Resolves at once.
+     */
+    async Touch(entries)
+    {
+        for (const { address, accessedAt } of entries)
+        {
+            const entry = this.records.get(storageKey(address));
+            if (entry) entry.record.accessedAt = accessedAt;
         }
     }
 
