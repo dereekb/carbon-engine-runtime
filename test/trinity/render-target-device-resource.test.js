@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2DeviceResource, Tr2Renderer, TriDevice, CjsTriDeviceResources } from "../../npm/dist/trinity/index.js";
-import { TriTextureRes } from "../../npm/dist/resource/index.js";
+import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2DepthStencil, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
 import { Tr2RuntimeTextureParameter } from "../../npm/dist/trinity/shader/index.js";

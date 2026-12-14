@@ -5,7 +5,7 @@ import { Tr2RenderBatch, Tr2RenderContext } from "../../npm/dist/trinity/core/in
 import { Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import { CreateLodAllocations, RealizeBatchGeometry, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
-import { TriGrannyRes } from "../../npm/dist/resource/index.js";
+import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { Tr2BufferAL, Tr2BufferALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";

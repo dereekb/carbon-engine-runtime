@@ -2,7 +2,8 @@ import { prepareResourceFixture, resourceIdentityFixture } from "../../support/r
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BlueResMan, MotherLode, TriGeometryRes } from "../../../npm/dist/resource/index.js";
+import { BlueResMan, MotherLode } from "../../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2RenderContext } from "../../../npm/dist/trinity/core/index.js";

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2LightManager, TriFrustum } from "../../npm/dist/trinity/index.js";
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
-import { Tr2LightProfileRes } from "../../npm/dist/resource/index.js";
+import { Tr2LightProfileRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 

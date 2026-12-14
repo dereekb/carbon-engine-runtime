@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { buildVta } from "../support/vtaFixture.js";
 
-import { BlueResMan, TriTextureRes, Tr2ImageRes } from "../../npm/dist/resource/index.js";
+import { BlueResMan } from "../../npm/dist/resource/index.js";
+import { TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/index.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import "../support/frameLoop.js";
@@ -127,7 +128,7 @@ test("a file the image handlers refuse fails the load, as Carbon's DoLoad does",
 
 test("a texture built from a pipeline packs images loaded as raw Tr2ImageRes (Carbon's .ctr route)", async () =>
 {
-  const { Tr2TexturePipeline, Tr2TexturePipelineStepPack, Tr2TexturePackChannel } = await import("../../npm/dist/resource/index.js");
+  const { Tr2TexturePipeline, Tr2TexturePipelineStepPack, Tr2TexturePackChannel } = await import("../../npm/dist/trinity/resources/index.js");
   const files = {
     "res:/x/red.dds": legacyDds(2, 1, [ 0, 0, 200, 255, 0, 0, 100, 255 ]),
     "res:/x/mask.dds": legacyDds(2, 1, [ 0, 0, 7, 255, 0, 0, 9, 255 ])
@@ -159,7 +160,7 @@ test("a texture built from a pipeline packs images loaded as raw Tr2ImageRes (Ca
 
 test("a pipeline whose input fails leaves the texture prepared without a bitmap, as Carbon does", async () =>
 {
-  const { Tr2TexturePipeline, Tr2TexturePipelineStepLoad } = await import("../../npm/dist/resource/index.js");
+  const { Tr2TexturePipeline, Tr2TexturePipelineStepLoad } = await import("../../npm/dist/trinity/resources/index.js");
   const resMan = new BlueResMan();
   blue.resMan = resMan;
   resMan.Register({ source: { Read: () => Promise.resolve(new Uint8Array(128)) } });
@@ -178,7 +179,7 @@ test("a pipeline whose input fails leaves the texture prepared without a bitmap,
 
 test("dynamic:/texturepack builds a recipe and packs channels from separate images", async () =>
 {
-  const { RegisterTexturePack, CjsTexturePackConstructor } = await import("../../npm/dist/resource/index.js");
+  const { RegisterTexturePack, CjsTexturePackConstructor } = await import("../../npm/dist/trinity/resources/index.js");
   const files = {
     "res:/x/rough.dds": legacyDds(1, 1, [ 0, 0, 40, 255 ]),
     "res:/x/metal.dds": legacyDds(2, 2, new Array(4).fill([ 0, 0, 90, 255 ]).flat())
@@ -210,7 +211,7 @@ test("dynamic:/texturepack builds a recipe and packs channels from separate imag
 
 test("dynamic:/texturearray stacks separate images as the layers of one array", async () =>
 {
-  const { RegisterTextureArray } = await import("../../npm/dist/resource/index.js");
+  const { RegisterTextureArray } = await import("../../npm/dist/trinity/resources/index.js");
   const files = {
     "res:/x/detail1.dds": legacyDds(2, 2, new Array(4).fill([ 1, 2, 3, 255 ]).flat()),
     "res:/x/detail2.dds": legacyDds(1, 1, [ 4, 5, 6, 255 ])
@@ -241,7 +242,7 @@ test("a loaded texture resource handed to a runtime texture parameter is made on
   // that parameter must realize it, as TriTextureParameter does; it bound
   // the placeholder instead ("lookupTable ... texture: false").
   const { Tr2RuntimeTextureParameter } = await import("../../npm/dist/trinity/index.js");
-  const { Tr2TexturePipeline, Tr2TexturePipelineStepLoad } = await import("../../npm/dist/resource/index.js");
+  const { Tr2TexturePipeline, Tr2TexturePipelineStepLoad } = await import("../../npm/dist/trinity/resources/index.js");
   const { StubContext } = await import("../support/stubContext.js");
   const resMan = new BlueResMan();
   blue.resMan = resMan;

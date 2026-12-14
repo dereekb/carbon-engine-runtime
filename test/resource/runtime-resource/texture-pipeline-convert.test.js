@@ -6,7 +6,7 @@ import { DefaultConfiguration } from "../../../npm/dist/core/configuration.js";
 import { BitmapDimensions, HostBitmap, Metadata } from "../../../npm/dist/global/imageio/index.js";
 import { PixelFormat as P, TextureType as T } from "../../../npm/dist/global/consts/renderContext/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
-import { CjsTexturePipelineStepConvert, Tr2TexturePipeline, Tr2TexturePipelineStepLoad } from "../../../npm/dist/resource/index.js";
+import { CjsTexturePipelineStepConvert, Tr2TexturePipeline, Tr2TexturePipelineStepLoad } from "../../../npm/dist/trinity/resources/index.js";
 import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "../../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
 
 const jobs = [];

@@ -8,7 +8,7 @@ import { BeClasses } from '../../npm/dist/global/blueexposure/registry.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {quat} from '../../npm/dist/global/math/quat.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
-import {TriGeometryRes} from '../../npm/dist/resource/index.js';
+import { TriGeometryRes } from '../../npm/dist/trinity/resources/index.js';
 import {EveChildLineSet,EveCircle,EveCurveLineSet,EveLineChildContainer,EveChildUpdateParams,
   Tr2Mesh,Tr2MeshArea,Tr2EffectStateManager,Tr2VertexDefinition,TriDevice, CjsTriDeviceResources,trinity,
   Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';

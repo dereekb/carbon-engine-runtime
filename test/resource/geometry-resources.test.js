@@ -15,7 +15,7 @@ import { DefaultConfiguration } from "../../npm/dist/core/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
 

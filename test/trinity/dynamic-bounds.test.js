@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {mat4, vec3, vec4} from "../../npm/dist/global/math/index.js";
 import {Tr2GrannyAnimation} from "../../npm/dist/trinity/index.js";
-import {TriGeometryRes} from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import {CjsGr2Format} from "../../npm/dist/resource/formats/gr2/index.js";
 import {CjsCmfFormat} from "../../npm/dist/resource/formats/cmf/index.js";
 import {CjsBlackFormat} from "../../npm/dist/blue/formats/black/index.js";

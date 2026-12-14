@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
-import { TriGeometryRes, TriGrannyRes } from "../../../npm/dist/resource/index.js";
+import { TriGeometryRes, TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { Tr2GrannyPrimitiveSet } from "../../../npm/dist/trinity/core/line/Tr2GrannyPrimitiveSet.js";

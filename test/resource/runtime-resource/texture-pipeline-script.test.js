@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 // ExecuteFromScript makes its bitmaps through Blue's class registry (Carbon's CreateInstance), so the class must be defined.
 import { Tr2HostBitmap } from "../../../npm/dist/trinity/core/Tr2HostBitmap.js";
-import { Tr2TexturePipeline, Tr2TexturePipelineStepLoad, Tr2TexturePipelineStepLimitSize } from "../../../npm/dist/resource/index.js";
+import { Tr2TexturePipeline, Tr2TexturePipelineStepLoad, Tr2TexturePipelineStepLimitSize } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsBmpFormat } from "../../../npm/dist/resource/formats/bmp/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/index.js";
 import { blue, BlueResFileSystemForm, BluePaths, IBlueResFileSystem } from "../../../npm/dist/blue/index.js";

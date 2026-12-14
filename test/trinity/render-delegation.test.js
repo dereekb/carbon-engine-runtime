@@ -28,7 +28,7 @@ import {
   Tr2Renderer,
   TriRenderBatchAccumulator
 } from "../../npm/dist/trinity/index.js";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { makePerObjectStore, makeRenderContextWithStore } from "./helpers/perObjectStore.js";

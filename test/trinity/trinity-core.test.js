@@ -26,7 +26,7 @@ import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/reg
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { GrannyBoneOffset, Tr2DepthStencil, Tr2DirectInstanceData, Tr2ExpressionTermInfo, Tr2GpuBuffer, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2MeshBase, Tr2PrimaryRenderContext, Tr2RenderContext, Tr2RenderTarget, Tr2RuntimeGpuBuffer, Tr2RuntimeInstanceData, Tr2SwapChain, Tr2VariableStore, Tr2VisibilityResults, TriDevice, TriObserverLocal, TriProjection, TriRect, TriSettings, TriVariable, TriView, TriViewport } from "../../npm/dist/trinity/core/index.js";
 import { trinity } from "../../npm/dist/trinity/index.js";

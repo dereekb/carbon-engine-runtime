@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 
 import { EveChildMesh, Tr2GrannyAnimation, Tr2Light, getBoneList } from "../../npm/dist/trinity/index.js";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { MatrixCopyFrom3x4 } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 
 

@@ -14,7 +14,7 @@ import {
   Tr2TexturePipelineStepLoad,
   Tr2TexturePipelineStepPack,
   TriTextureRes
-} from "../../../npm/dist/resource/index.js";
+} from "../../../npm/dist/trinity/resources/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "../../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
@@ -183,7 +183,7 @@ test("our Convert and Resize steps let Pack join a compressed source and a diffe
   BeCallbackMan.Start(false);
   const pump = setInterval(() => BeCallbackMan.Update(), 1);
   t.after(() => clearInterval(pump));
-  const { CjsTexturePipelineStepConvert, CjsTexturePipelineStepResize } = await import("../../../npm/dist/resource/index.js");
+  const { CjsTexturePipelineStepConvert, CjsTexturePipelineStepResize } = await import("../../../npm/dist/trinity/resources/index.js");
 
   // A 4x4 BC1 block of pure red (color0 = 0xF800, all indices 0) - EVE ships
   // scalar maps compressed, and Carbon's Pack refuses block formats.

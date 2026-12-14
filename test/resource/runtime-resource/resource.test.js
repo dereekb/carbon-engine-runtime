@@ -15,7 +15,8 @@ import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/
 import { ICacheable } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 import * as runtimeResource from "../../../npm/dist/resource/index.js";
-import { Tr2ImageRes, TriGeometryRes, TriTextureRes, MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, CjsResourceProbe, ResourceHandlerMode, Tr2GrannyStateRes, Tr2LightProfileRes, TriGrannyRes, getMotherLodeKey } from "../../../npm/dist/resource/index.js";
+import { Tr2ImageRes, TriGeometryRes, TriTextureRes, Tr2GrannyStateRes, Tr2LightProfileRes, TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
+import { MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, CjsResourceProbe, ResourceHandlerMode, getMotherLodeKey } from "../../../npm/dist/resource/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { LoadData } from "../../support/loadData.js";
 import { RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";

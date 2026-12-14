@@ -10,7 +10,7 @@ import { Tr2TextureArray } from "../../../npm/dist/trinity/index.js";
 import { Tr2VariableStore } from "../../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { TriVariableContentType } from "../../../npm/dist/trinity/generated/trinityCore/enums.js";
-import { Tr2LightProfileRes } from "../../../npm/dist/resource/index.js";
+import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsIESFormat } from "../../../npm/dist/resource/formats/ies/index.js";
 
 // The light-profile array on WebGPU, from Tr2TextureArray to a bind group:

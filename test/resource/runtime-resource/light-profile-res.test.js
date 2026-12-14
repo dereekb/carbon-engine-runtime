@@ -3,7 +3,7 @@
 // Carbon source arithmetic written out in this file, not from our implementation.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Tr2LightProfileRes } from "../../../npm/dist/resource/index.js";
+import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
 import { HostBitmap } from "../../../npm/dist/global/imageio/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, blue } from "../../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";

@@ -6,7 +6,7 @@ import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
-import {TriGeometryRes} from '../../npm/dist/resource/index.js';
+import { TriGeometryRes } from '../../npm/dist/trinity/resources/index.js';
 import {EveSpherePin,EveSpherePinIndexTree,TriDevice, CjsTriDeviceResources,trinity,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {Tr2PickType} from '../../npm/dist/global/consts/graphics/tr2PickType.js';

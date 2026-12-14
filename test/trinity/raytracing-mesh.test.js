@@ -4,7 +4,7 @@ import test from "node:test";
 import { existsSync } from "node:fs";
 import { Tr2RaytracingMesh } from "../../npm/dist/trinity/index.js";
 import { Tr2SuballocatedBufferAllocation } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 
 /** Creates real geometry/resource and allocation objects without a graphics device. */
 function geometry()

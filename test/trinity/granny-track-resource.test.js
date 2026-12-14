@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, BlueResMan, MotherLode } from "../../npm/dist/blue/index.js";
-import { TriGrannyRes } from "../../npm/dist/resource/index.js";
+import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2GrannyVectorTrack } from "../../npm/dist/trinity/curves/track/Tr2GrannyVectorTrack.js";
 import { referencesTo } from "../support/referencesTo.js";
 

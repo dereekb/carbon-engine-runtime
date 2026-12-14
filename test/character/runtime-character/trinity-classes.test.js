@@ -2,7 +2,7 @@ import { prepareResourceFixture } from "../../support/resourceFixtures.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import * as distBlue from "../../../npm/dist/blue/index.js";
-import { TriGeometryRes } from "../../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { ITr2AnimationUpdater, Tr2Mesh } from "../../../npm/dist/trinity/index.js";
 import { RawData } from "../../../npm/dist/trinity/core/index.js";
 import { StubResMan } from "../../support/stubResMan.js";

@@ -2,7 +2,9 @@ import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { BlueResMan, RegisterVideoPlaylists, TriTextureRes, VideoPlaylistController } from "../../../npm/dist/resource/index.js";
+import { BlueResMan } from "../../../npm/dist/resource/index.js";
+import { RegisterVideoPlaylists, VideoPlaylistController } from "../../../npm/dist/core/platform/index.js";
+import { TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 
 function countingManager()
 {

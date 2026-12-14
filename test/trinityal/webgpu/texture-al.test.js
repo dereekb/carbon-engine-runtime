@@ -5,7 +5,8 @@ import { test } from "node:test";
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL, CjsWebgpuTextureAL, CjsWebgpuUtils, DEPTH_SHADOW_VIEWS } from "../../../npm/dist/trinityal/webgpu/internal.js";
-import { BlueResMan, TriTextureRes, MotherLode } from "../../../npm/dist/resource/index.js";
+import { BlueResMan, MotherLode } from "../../../npm/dist/resource/index.js";
+import { TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 import { DescribeBitmap, RealizeTexture } from "../../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2BaseDeviceResourceAL, Tr2TextureAL, ALResult, Tr2BitmapDimensions, Tr2MsaaDesc, Tr2SubresourceData } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";

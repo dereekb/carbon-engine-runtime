@@ -34,7 +34,7 @@ import { Tr2ConstantBufferAL, Tr2RenderContextALStub, Tr2SamplerStateALStub, ALR
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { TriTextureRes } from "../../npm/dist/resource/index.js";
+import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { MarkerTag } from "../support/markerTags.js";
 const { fieldRow, methodRow, propertyRows } = classRows(ClassInfo);

@@ -7,7 +7,7 @@ import { ShaderType, Topology } from "../../../npm/dist/global/consts/renderCont
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { Tr2TextureArray } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";
-import { Tr2LightProfileRes } from "../../../npm/dist/resource/index.js";
+import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsIESFormat } from "../../../npm/dist/resource/formats/ies/index.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 

@@ -1,5 +1,5 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 // ShadowCaster nominal implementations: EveTurretSet (EveTurretSet.cpp:2022-2051,

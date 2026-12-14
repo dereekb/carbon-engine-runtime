@@ -13,7 +13,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Tr2SerializedMorphAnimation } from "../../npm/dist/trinity/core/mesh/Tr2SerializedMorphAnimation.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { ITriObserverLocal } from "../../npm/dist/blue/interfaces/ITriObserverLocal.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { TriObserverLocal, SendEventToAudEmitter } from "../../npm/dist/trinity/core/variable/TriObserverLocal.js";

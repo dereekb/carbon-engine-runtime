@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Tr2TextureLodManager } from "../../../npm/dist/resource/index.js";
+import { Tr2TextureLodManager } from "../../../npm/dist/trinity/resources/index.js";
 import { BitmapDimensions } from "../../../npm/dist/global/imageio/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 

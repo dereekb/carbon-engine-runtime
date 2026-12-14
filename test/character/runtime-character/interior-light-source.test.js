@@ -1,4 +1,4 @@
-import { TriTextureRes } from "../../../npm/dist/resource/index.js";
+import { TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {

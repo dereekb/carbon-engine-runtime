@@ -6,7 +6,7 @@ import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {EveShip2,EveChildContainer,EveUpdateContext,Tr2Mesh} from "../../npm/dist/trinity/index.js";
-import {TriGeometryRes} from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import {blue} from "../../npm/dist/blue/index.js";
 import {quat} from "../../npm/dist/global/math/quat.js";
 import {Tr2Lod} from "../../npm/dist/global/consts/trinity.js";

@@ -6,7 +6,7 @@ import { EveTurretSet } from "../../../npm/dist/trinity/eve/attachment/turrets/E
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BlueAsyncRes, blue, BlueResMan } from "../../../npm/dist/blue/index.js";
-import { TriGeometryRes } from "../../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { Tr2Effect, Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";

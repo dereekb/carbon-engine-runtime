@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2LightManager, Tr2TextureArray, Tr2TextureArrayElement } from "../../npm/dist/trinity/index.js";
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
-import { Tr2LightProfileRes } from "../../npm/dist/resource/index.js";
+import { Tr2LightProfileRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 

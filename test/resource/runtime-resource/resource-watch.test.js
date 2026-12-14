@@ -11,7 +11,7 @@ import { test, beforeEach, afterEach } from "node:test";
 import "../../../npm/dist/index.js";
 import { BlueResMan, BlueAsyncRes, blue, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
 import { Tr2Effect, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
-import { TriTextureRes } from "../../../npm/dist/resource/index.js";
+import { TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
 

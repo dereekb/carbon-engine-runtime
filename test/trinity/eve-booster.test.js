@@ -23,7 +23,7 @@ import {
   Tr2QuadRenderer,
   TriFrustum
 } from "../../npm/dist/trinity/index.js";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo);
 
 

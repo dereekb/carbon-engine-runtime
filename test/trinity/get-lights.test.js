@@ -7,7 +7,7 @@
 // EveBannerSet.cpp:164-183/466-491), EveBoosterSet2::GetLights
 // (cpp:1287-1319), and the owner loops (EveSpaceObject2.cpp:3536-3555,
 // EveChildMesh.cpp:1638-1652).
-import { TriTextureRes } from "../../npm/dist/resource/index.js";
+import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";

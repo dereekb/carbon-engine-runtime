@@ -416,7 +416,7 @@ test("TriDevice.minimumModelLOD is an accessor over Get/SetMinimumModelLOD (TriD
   assert.equal(device.minimumModelLOD, 2);
 
   // A changed value reloads every registered geometry resource; an unchanged one does nothing.
-  const { TriGeometryRes } = await import("../../npm/dist/resource/index.js");
+  const { TriGeometryRes } = await import("../../npm/dist/trinity/resources/index.js");
   const geometry = new TriGeometryRes();
   const reloads = [];
   geometry.Reload = () => { reloads.push("reload"); return true; };

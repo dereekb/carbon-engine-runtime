@@ -5,7 +5,7 @@ import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2Gra
 import { Tr2GrannyAnimationLayer } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimationLayer.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2SyncToAnimation } from "../../npm/dist/trinity/index.js";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 
 
 const identity3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];

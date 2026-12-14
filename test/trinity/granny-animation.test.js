@@ -4,7 +4,7 @@ import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2Gra
 import { GrannyBoneOffset } from "../../npm/dist/trinity/core/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { mat4 } from "../../npm/dist/global/math/index.js";
 import { TriDevice } from "../../npm/dist/trinity/core/device/TriDevice.js";
 import { trinity } from "../../npm/dist/trinity/index.js";

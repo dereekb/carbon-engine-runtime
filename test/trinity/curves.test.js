@@ -22,7 +22,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { blue as blueService } from "../../npm/dist/blue/index.js";
-import { TriGrannyRes } from "../../npm/dist/resource/index.js";
+import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { MarkerTag } from "../support/markerTags.js";

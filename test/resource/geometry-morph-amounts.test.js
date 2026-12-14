@@ -3,7 +3,7 @@ import { prepareResourceFixture } from "../support/resourceFixtures.js";
 // (TriGeometryRes.cpp:2134 for CMF, 2293 for Granny), from a real client head with facial morph targets.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TriGeometryRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { clientResources } from "../support/clientResources.js";

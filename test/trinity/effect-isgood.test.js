@@ -10,7 +10,7 @@ import { test, beforeEach, afterEach } from "node:test";
 
 import { Tr2Effect, Tr2Shader, TriTextureParameter } from "../../npm/dist/trinity/index.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
-import { TriTextureRes } from "../../npm/dist/resource/index.js";
+import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 
 
 import { blue, BlueAsyncRes, BlueResMan } from "../../npm/dist/blue/index.js";
@@ -254,7 +254,7 @@ test("a runtime texture parameter renews a cached texture it binds; a texture re
 test("the light manager asks a profile IsGood where it packs it, and packs none while it loads", async () =>
 {
   const { Tr2LightManager } = await import("../../npm/dist/trinity/index.js");
-  const { Tr2LightProfileRes } = await import("../../npm/dist/resource/index.js");
+  const { Tr2LightProfileRes } = await import("../../npm/dist/trinity/resources/index.js");
   const manager = new Tr2LightManager();
   const profile = new Tr2LightProfileRes();
   profile._isLoading = true;

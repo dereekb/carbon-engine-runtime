@@ -2,7 +2,8 @@ import { blue, BlueResMan } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsFormatStore, Tr2GrannyStateRes, TriGrannyRes } from "../../../npm/dist/resource/index.js";
+import { CjsFormatStore } from "../../../npm/dist/resource/index.js";
+import { Tr2GrannyStateRes, TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";

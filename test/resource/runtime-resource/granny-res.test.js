@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { TriGrannyRes, Tr2GrannyIntersectionResult } from "../../../npm/dist/resource/index.js";
+import { TriGrannyRes, Tr2GrannyIntersectionResult } from "../../../npm/dist/trinity/resources/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, BlueResMan, MotherLode, getMotherLodeKey, blue } from "../../../npm/dist/blue/index.js";
 import { clientResources } from "../../support/clientResources.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";

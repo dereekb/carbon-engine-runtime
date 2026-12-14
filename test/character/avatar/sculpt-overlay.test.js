@@ -14,7 +14,7 @@ import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue }
 import {
     Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriPoolAllocator, trinity
 } from "../../../npm/dist/trinity/index.js";
-import { TriGeometryRes } from "../../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2Effect } from "../../../npm/dist/trinity/shader/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";

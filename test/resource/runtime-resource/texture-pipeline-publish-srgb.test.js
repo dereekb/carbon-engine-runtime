@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsTexturePipelineStepPublishSrgb, Tr2TexturePipeline } from "../../../npm/dist/resource/index.js";
+import { CjsTexturePipelineStepPublishSrgb, Tr2TexturePipeline } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2HostBitmap, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub, Tr2TextureSubresource, Tr2BitmapDimensions, Tr2MsaaDesc } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat as P, TextureType as T, Tr2CpuUsage, Tr2GpuUsage, MakeSrgb } from "../../../npm/dist/global/consts/renderContext/index.js";

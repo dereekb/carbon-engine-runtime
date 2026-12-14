@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
-import { TriGeometryRes } from "../../../npm/dist/resource/index.js";
+import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2Mesh, Tr2MeshArea } from "../../../npm/dist/trinity/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/index.js";
 import { StubResMan } from "../../support/stubResMan.js";

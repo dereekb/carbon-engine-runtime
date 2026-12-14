@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2GrannyAnimation, Tr2TextureAnimationParameter, CjsControllerExpressionProgram } from "../../npm/dist/trinity/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 
 test("blank transition conditions are invalid without changing other expression defaults", () =>

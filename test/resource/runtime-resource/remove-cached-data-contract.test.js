@@ -11,7 +11,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { classRows } from "../../support/classRows.js";
 import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
-import { TriGrannyRes } from "../../../npm/dist/resource/index.js";
+import { TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
 const { rowsOf } = classRows(ClassInfo);
 
 function manager(t)

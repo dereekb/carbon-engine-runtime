@@ -4,7 +4,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { blue, BlueResMan, IBlueResource, ICacheable } from "../../../npm/dist/blue/index.js";
 
 import { TriTextureRes, Tr2ImageRes } from "../../../npm/dist/trinity/resources/texture/index.js";
-import { Tr2LightProfileRes } from "../../../npm/dist/resource/index.js";
+import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
 import { DefaultConfiguration } from "../../../npm/dist/core/configuration.js";
 import "../../support/frameLoop.js";
 

@@ -7,13 +7,15 @@ import { test, beforeEach, afterEach } from "node:test";
 import { normalizeResourcePath } from "../../../npm/dist/global/utils/path.js";
 import { num } from "../../../npm/dist/global/math/num.js";
 import {
-  BlueResMan,
+  BlueResMan
+} from "../../../npm/dist/resource/index.js";
+import {
   ParseColor,
   RasterizeSolidColor,
   RegisterSolidColorTexture,
   SolidColorTextureConstructor,
   TriTextureRes
-} from "../../../npm/dist/resource/index.js";
+} from "../../../npm/dist/trinity/resources/index.js";
 
 function countingManager()
 {
