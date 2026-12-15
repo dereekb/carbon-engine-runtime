@@ -11,7 +11,7 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { type } from "#schema";
 import { quat } from "#math/quat";
 import { EveChildTransform } from "./EveChildTransform.js";
-import { Origin } from "../../generated/eve/child/enums.js";
+import { Origin } from "#consts/trinity";
 import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
 import { Tr2Lod } from "../EveLODHelper.js";
 import { mat4 } from "#math/mat4";

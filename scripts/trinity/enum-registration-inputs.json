@@ -320,11 +320,6 @@
           "source": "trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.h"
         },
         {
-          "name": "Origin",
-          "qualifiedName": "EveSpaceObjectChild::Origin",
-          "source": "trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h"
-        },
-        {
           "name": "PropagationType",
           "qualifiedName": "EveChildEffectPropagator::PropagationType",
           "source": "trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h"
@@ -351,26 +346,6 @@
         }
       ],
       "registrations": [
-        {
-          "exportName": "Origin",
-          "name": "trinity.EveSpaceObjectChild.Origin",
-          "definition": {
-            "exposedName": "EveSpaceObjectChildOrigin",
-            "exposure": 2,
-            "chooser": [
-              {
-                "name": "SPACE",
-                "description": "Origin in Space",
-                "member": "SPACE"
-              },
-              {
-                "name": "SOF",
-                "description": "Origin in SOF",
-                "member": "SOF"
-              }
-            ]
-          }
-        },
         {
           "exportName": "PropagationType",
           "name": "trinity.EveChildEffectPropagator.PropagationType",

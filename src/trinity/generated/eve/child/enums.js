@@ -14,11 +14,6 @@ export const MorphTargetAnimationFilter = Object.freeze({
   ALL: 2,
 });
 
-export const Origin = {
-  SPACE: 0,
-  SOF: 1,
-};
-
 export const PropagationType = {
   LOCAL_LOCATORS: 0,
   LOCATOR_SET_BY_REF: 1,
@@ -51,23 +46,6 @@ export const TriggerType = {
 };
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
-// Source: trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h
-blueEnums.Create("trinity.EveSpaceObjectChild.Origin", Origin, {
-  "exposedName": "EveSpaceObjectChildOrigin",
-  "exposure": 2,
-  "chooser": [
-    {
-      "name": "SPACE",
-      "value": 0,
-      "description": "Origin in Space"
-    },
-    {
-      "name": "SOF",
-      "value": 1,
-      "description": "Origin in SOF"
-    }
-  ]
-});
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h
 blueEnums.Create("trinity.EveChildEffectPropagator.PropagationType", PropagationType, {
   "exposedName": "EffectPropagationType",

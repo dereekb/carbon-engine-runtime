@@ -35,6 +35,16 @@ export const Tr2CurveTangentType = {
     FREE_SPLIT: 3
 };
 
+// Source: trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h:66-70
+
+/**
+ * How a space object child was created: in space or by the SOF (EveSpaceObjectChild::Origin).
+ */
+export const Origin = {
+    SPACE: 0,
+    SOF: 1
+};
+
 
 // Source: every TRI_REGISTER_SETTING in trinity (TriSettingsRegistrar.h:13-14),
 // 70 names; emulateDriverReset is registered by both TriDevice11 and TriDevice12.
@@ -138,5 +148,14 @@ blueEnums.Create("trinity.Tr2CurveTangentType", Tr2CurveTangentType, {
         { name: "AUTO", value: Tr2CurveTangentType.AUTO, description: "Automatically adjust tangents" },
         { name: "FREE_JOINED", value: Tr2CurveTangentType.FREE_JOINED, description: "Manually adjusted unified tangents" },
         { name: "FREE_SPLIT", value: Tr2CurveTangentType.FREE_SPLIT, description: "Manually adjusted broken tangents" }
+    ]
+});
+
+// Registered as Carbon registers it (EveChildContainer_Blue.cpp:7-12).
+blueEnums.Create("trinity.EveSpaceObjectChild.Origin", Origin, {
+    exposedName: "EveSpaceObjectChildOrigin", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
+    chooser: [
+        { name: "SPACE", value: Origin.SPACE, description: "Origin in Space" },
+        { name: "SOF", value: Origin.SOF, description: "Origin in SOF" }
     ]
 });

@@ -35,7 +35,7 @@ import { EveSpaceObjectDecal } from "../attachment/decal/EveSpaceObjectDecal.js"
 import { Tr2Light } from "../lights/Tr2Light.js";
 import { IEveSpaceObjectAttachment } from "../attachment/IEveSpaceObjectAttachment.js";
 import { EveChildTransform, applyTransformModifiers } from "./EveChildTransform.js";
-import { Origin } from "../../generated/eve/child/enums.js";
+import { Origin } from "#consts/trinity";
 import { EveComponentType, EntityComponents } from "../EntityComponents.js";
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { Tr2Lod } from "../EveLODHelper.js";

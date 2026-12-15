@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { Origin } from "../../generated/eve/child/enums.js";
+import { Origin } from "#consts/trinity";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 
 /**

@@ -28,7 +28,7 @@ import { EveChildInheritProperties } from "./EveChildInheritProperties.js";
 import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
 import { EveComponentType } from "../EntityComponents.js";
 import { BoundingSphereQuery } from "../../generated/eve/enums.js";
-import { Origin } from "../../generated/eve/child/enums.js";
+import { Origin } from "#consts/trinity";
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { TR2SHADERMODEL } from "#consts/graphics";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
