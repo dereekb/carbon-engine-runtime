@@ -323,6 +323,9 @@ export { OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPUT_NATIVE, OU
  * @property {number|null} meshIndex Mesh to keep, or null for all.
  * @property {number|null} lodIndex LOD to keep in each mesh, or null for all.
  * @property {string} [source] Source resource path.
+ * @property {string} [boneIndexType] Ours: `loadShared`'s BoneIndices type (UInt8 or UInt16).
+ * @property {string} [boneWeightType] Ours: `loadShared`'s BoneWeights type (Float32 or UInt8Norm).
+ * @property {string} [packedTangentLegacyType] Ours: `loadShared`'s PackedTangentLegacy type (UInt16Norm or UInt8Norm).
  */
 
 export const DEFAULT_VALUES = {
@@ -492,6 +495,24 @@ export async function readWithValuesAsync(owner, input, values)
 }
 
 /**
+ * Ours: picks the vertex element types a caller asked `loadShared` for
+ * (`boneIndexType`, `boneWeightType`, `packedTangentLegacyType`), so a
+ * compact layout reaches buildCmfFromShared; absent keys keep its defaults.
+ *
+ * @param {CmfValues} values Normalized reader values.
+ * @returns {object} The build options.
+ */
+function sharedVertexTypes(values)
+{
+    const options = {};
+    for (const key of [ "boneIndexType", "boneWeightType", "packedTangentLegacyType" ])
+    {
+        if (values[key] !== undefined) options[key] = values[key];
+    }
+    return options;
+}
+
+/**
  * Loads shared with values through the current CMF format reader.
  *
  * @param {object} input Shared geometry root or mesh.
@@ -500,7 +521,7 @@ export async function readWithValuesAsync(owner, input, values)
  */
 export function loadSharedWithValues(input, values)
 {
-    const native = selectCmfMeshes(buildCmfFromShared(input), values.meshIndex, values.lodIndex);
+    const native = selectCmfMeshes(buildCmfFromShared(input, sharedVertexTypes(values)), values.meshIndex, values.lodIndex);
     return values.emit === OUTPUT_SHARED
         ? buildSharedFromCmf(native)
         : values.emit === OUTPUT_GR2
