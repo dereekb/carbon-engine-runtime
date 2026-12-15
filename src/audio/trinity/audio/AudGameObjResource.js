@@ -307,6 +307,30 @@ export class AudGameObjResource extends IInitialize
   }
 
   /**
+   * Leaves the audio manager, then stops this object's sounds and unregisters it from the engine.
+   *
+   * Carbon: ~AudGameObjResource (audio/src/AudGameObjResource.cpp:106-121).
+   * @adapted Carbon cancels the callbacks posted with this object as their cookie (cpp:117); the engine interface cancels
+   *   by game object, and every event on this ID is posted with this object as its receiver (PostEvent).
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    const manager = AudGameObjResource.manager;
+    if (manager === null) return;
+
+    manager.RemoveCallbackGameObject(this.ID);
+    manager.UnregisterGameObject(this.ID);
+
+    if (manager.GetStateValue() !== 0)
+    {
+      AudGameObjResource.backend.CancelEventCallbackGameObject(this.ID);
+      this.StopAll();
+      this.UnregisterWwiseObject();
+    }
+  }
+
+  /**
    * `IInitialize::Initialize` (cpp:442-453): registers the Wwise object,
    * applies the default parent placement at the current position, and posts
    * `eventName` when one is set. Readers call this after building the object.

@@ -2869,3 +2869,60 @@ test("CjsAudioSystem without a context is a true null manager; a later backend a
     system.Dispose();
   }
 });
+
+test("an emitter that ends stops its looping sound and is unregistered; another emitter's loop plays on", async t =>
+{
+  const log = [];
+  const system = new CjsAudioSystem({
+    createContext: () => FakeContext(log),
+    loadBuffer: async () => ({ fake: "buffer" }),
+    audioMetadata: {
+      Events: {
+        engine_loop: { eventID: 11, maxRadiusAttenuation: 500, isLoop: 1, is2D: 0, isVital: 0, eventsStoppedBy: [], soundbanks: ["ships.bnk"] }
+      },
+      SoundBanks: { "ships.bnk": { EssentialSoundBank: 0 } },
+      WemFileIDs: {}
+    }
+  });
+  system.Attach();
+  try
+  {
+    assert.equal(system.Enable(["ships.bnk"]), true);
+    const ended = new AudEmitter(), kept = new AudEmitter();
+    for (const emitter of [ ended, kept ])
+    {
+      emitter.SetPosition([1, 0, 0], [0, 1, 0], [10, 0, 0]);
+      emitter.Wake();
+      assert.notEqual(emitter.SendEvent("engine_loop"), 0);
+    }
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(log.filter(entry => entry === "start").length, 2);
+    assert.equal(system.backend.GetPlayingCount(), 2);
+
+    const finished = t.mock.method(ended, "EventFinishedCallback");
+    ended.Destruct();
+
+    assert.equal(log.filter(entry => entry === "stop").length, 1, "its source stopped");
+    assert.equal(system.backend.GetPlayingCount(), 1);
+    assert.equal(finished.mock.callCount(), 0, "its callbacks are cancelled (AudGameObjResource.cpp:116-117)");
+    assert.equal(system.manager.GetAudioEmitter(ended.ID), null);
+    assert.equal(system.manager.soundPrioritization.GetPrioritizedAudioObjects().includes(ended), false);
+    assert.equal(system.backend._emitterNodes.has(ended.ID), false, "the engine no longer has the game object");
+
+    assert.equal(system.manager.GetAudioEmitter(kept.ID), kept);
+    assert.equal(kept.GetPlayingEvents().size, 1);
+    assert.equal(system.backend._emitterNodes.has(kept.ID), true);
+  }
+  finally
+  {
+    system.Dispose();
+  }
+});
+
+test("an emitter ends without an audio manager", () =>
+{
+  assert.equal(AudGameObjResource.manager, null);
+  const emitter = new AudEmitter();
+  emitter.Destruct();
+  assert.equal(emitter.IsDestructed(), true);
+});
