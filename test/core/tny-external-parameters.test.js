@@ -79,15 +79,22 @@ test("an invalid parameter, a number or a string that is not a path makes no ite
     assert.deepEqual(maps.map(map => map.resourcePath), [ "res:/alliance.dds", "res:/c.dds", "res:/alliance.dds" ]);
 });
 
-test("saved values reach every native parameter of a name when loaded", () =>
+// EveChildSocket's saved parameters are in its list before Initialize binds and propagates them (EveChildSocket.cpp:185-190).
+test("saved items, set before the object is bound, reach every native parameter of their name", () =>
 {
     const saved = TnyShip.fromWrapped(bannerShip().native);
     saved.externalParameters[0].resFilePath = "res:/alliance.dds";
-    const values = saved.GetValues({ skipGUIDs: true });
+    const { externalParameters } = saved.GetValues({ skipGUIDs: true });
 
     const { native, maps } = bannerShip();
-    const ship = TnyShip.fromWrapped(native);
-    ship.SetValues(values);
+    const ship = new TnyShip();
+    ship.SetValues({ externalParameters });
+    ship.BindParameters(native);
+    ship.Propogate();
+    assert.deepEqual(ship.externalParameters.map(item => [ item.name, item._externalParameters.length ]), [
+        [ "AllianceLogoResPath", 2 ],
+        [ "CorpLogoResPath", 1 ]
+    ], "the saved items take the native parameters, so binding adds none");
     assert.deepEqual(maps.map(map => map.resourcePath), [ "res:/alliance.dds", "res:/c.dds", "res:/alliance.dds" ]);
 });
 
