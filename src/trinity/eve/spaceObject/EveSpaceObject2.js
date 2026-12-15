@@ -1320,6 +1320,30 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
+   * Appends a custom mask (Carbon EveSpaceObject2.cpp:2912-2915).
+   *
+   * @implemented
+   * @param {EveCustomMask} newCustomMask Custom mask.
+   * @carbon
+   */
+  AddCustomMask(newCustomMask)
+  {
+    this.customMasks.Append(newCustomMask);
+  }
+
+  /**
+   * Appends an external parameter (Carbon EveSpaceObject2.cpp:4046-4049).
+   *
+   * @implemented
+   * @param {Tr2ExternalParameter} externalParameter External parameter.
+   * @carbon
+   */
+  AddExternalParameter(externalParameter)
+  {
+    this.externalParameters.Append(externalParameter);
+  }
+
+  /**
    * Appends a locator (Carbon EveSpaceObject2.cpp:3292-3295).
    *
    * @implemented
