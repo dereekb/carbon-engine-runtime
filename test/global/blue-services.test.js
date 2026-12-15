@@ -12,7 +12,7 @@ import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/reg
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 
-/** The src/blue folder each named module lives in. */
+/** The folder each named module lives in, under src/blue and npm/dist/blue. */
 const SOURCE_FOLDER = { BlueResMan: "resman", CjsLoadingObject: "resman", BlueAsyncRes: "resman", MotherLode: "resman", BlueClasses: "exposure", blue: "." };
 
 test("Blue composition owns the resource manager and the one holder keeps inert shared registries", () =>
@@ -89,10 +89,10 @@ test("the retired service installer is absent", () =>
 
 for (const entry of ["BlueResMan", "CjsLoadingObject", "BlueAsyncRes", "MotherLode", "BlueClasses", "blue"])
 {
-  test(`native ESM accepts resource entry order: ${entry}`, () =>
+  test(`the built modules load with this one first: ${entry}`, () =>
   {
-    const first = new URL(`../../src/blue/${SOURCE_FOLDER[entry]}/${entry}.js`, import.meta.url).href;
-    const holder = new URL("../../src/blue/index.js", import.meta.url).href;
+    const first = new URL(`../../npm/dist/blue/${SOURCE_FOLDER[entry]}/${entry}.js`, import.meta.url).href;
+    const holder = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
     const program = `import ${JSON.stringify(first)};
 import { blue } from ${JSON.stringify(holder)};
 if (!blue.resMan || blue.resMan.GetPendingLoads() !== 0) throw new Error("inert manager missing");`;
