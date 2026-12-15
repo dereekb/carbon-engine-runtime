@@ -1,7 +1,7 @@
 // The setters Carbon's space object factory calls on what it builds (EveSOF.cpp), each a port of its Carbon body.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveShip2, EveTransform, TriCurveSet, EveLocator2, EveCustomMask, Tr2ExternalParameter } from "../../npm/dist/trinity/index.js";
+import { EveShip2, EveTransform, TriCurveSet, EveLocator2, EveCustomMask, Tr2ExternalParameter, EveChildMesh, Tr2GrannyAnimation } from "../../npm/dist/trinity/index.js";
 
 test("EveSpaceObject2 takes the SOF's DNA, shadow, bounds, ellipsoid and reflection settings", () =>
 {
@@ -52,3 +52,9 @@ test("EveSpaceObject2 hands out its effect children list itself", () =>
   assert.equal(ship.GetEffectChildren(), ship.effectChildren);
 });
 
+test("EveChildMesh takes the SOF's animation updater", () =>
+{
+  const child = new EveChildMesh(), animation = new Tr2GrannyAnimation();
+  child.SetAnimationController(animation);
+  assert.equal(child.GetAnimationController(), animation);
+});

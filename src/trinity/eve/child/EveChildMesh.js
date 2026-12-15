@@ -1256,6 +1256,19 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
+   * Takes the updater this mesh animates with and initializes the animation (Carbon EveChildMesh.cpp:1417-1421).
+   *
+   * @implemented
+   * @param {Tr2GrannyAnimation} animation The updater.
+   * @carbon
+   */
+  SetAnimationController(animation)
+  {
+    this.animationUpdater = animation;
+    this.InitializeAnimation();
+  }
+
+  /**
    * The mesh's bone palette, as a borrowed Float4x3 buffer and its bone count.
    *
    * Carbon `EveChildMesh::GetBoneTransforms` (cpp:1447-1469). Carbon branches:
