@@ -3,17 +3,9 @@
 // Source: trinity/trinity/Curves/Tr2FollowCurveKey.h
 import { blue, EnumRegistrationType } from "#blue";
 
-export const Tr2CurveInterpolation = {
-  CONSTANT: 0,
-  LINEAR: 1,
-  HERMITE: 2
-};
-export const Tr2CurveTangentType = {
-  AUTO_CLAMP: 0,
-  AUTO: 1,
-  FREE_JOINED: 2,
-  FREE_SPLIT: 3
-};
+// Shared with the SOF layer: declared and registered in global.
+export { Tr2CurveInterpolation, Tr2CurveTangentType } from "#consts/trinity";
+
 export const Tr2CurveExtrapolation = {
   CLAMP: 0,
   CYCLE: 1,
@@ -36,7 +28,7 @@ export const RotationSetting = {
 };
 export const Tr2ObjectFollowCurveKeyRotationSetting = RotationSetting;
 
-// Registered as Carbon registers them (Tr2CurveScalar_Blue.cpp:55-57,
+// Registered as Carbon registers them (Tr2CurveScalar_Blue.cpp:55,
 // Tr2CurveVector3Lerp_Blue.cpp:17, Tr2FollowCurveKey_Blue.cpp:38-39).
 blue.enums.Create("trinity.Tr2CurveExtrapolation", Tr2CurveExtrapolation, {
   exposedName: "Tr2CurveExtrapolation", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
@@ -45,25 +37,6 @@ blue.enums.Create("trinity.Tr2CurveExtrapolation", Tr2CurveExtrapolation, {
     { name: "CYCLE", value: Tr2CurveExtrapolation.CYCLE, description: "Cycle the curve" },
     { name: "MIRROR", value: Tr2CurveExtrapolation.MIRROR, description: "Mirror the curve" },
     { name: "LINEAR", value: Tr2CurveExtrapolation.LINEAR, description: "Linear exprapolation based on first/last key tangent" }
-  ]
-});
-
-blue.enums.Create("trinity.Tr2CurveInterpolation", Tr2CurveInterpolation, {
-  exposedName: "Tr2CurveInterpolation", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
-  chooser: [
-    { name: "CONSTANT", value: Tr2CurveInterpolation.CONSTANT, description: "Performs a constant interpolation" },
-    { name: "LINEAR", value: Tr2CurveInterpolation.LINEAR, description: "Performs a linear interpolation" },
-    { name: "HERMITE", value: Tr2CurveInterpolation.HERMITE, description: "Performs a hermite interpolation" }
-  ]
-});
-
-blue.enums.Create("trinity.Tr2CurveTangentType", Tr2CurveTangentType, {
-  exposedName: "Tr2CurveTangentType", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
-  chooser: [
-    { name: "AUTO_CLAMP", value: Tr2CurveTangentType.AUTO_CLAMP, description: "Automatically adjust tangents clamping overshoots" },
-    { name: "AUTO", value: Tr2CurveTangentType.AUTO, description: "Automatically adjust tangents" },
-    { name: "FREE_JOINED", value: Tr2CurveTangentType.FREE_JOINED, description: "Manually adjusted unified tangents" },
-    { name: "FREE_SPLIT", value: Tr2CurveTangentType.FREE_SPLIT, description: "Manually adjusted broken tangents" }
   ]
 });
 

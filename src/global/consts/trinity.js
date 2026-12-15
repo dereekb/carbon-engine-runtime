@@ -1,4 +1,4 @@
-import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
+import { blueEnums, EnumRegistrationType } from "../enums/CjsBlueEnumRegistry.js";
 export { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUISH_QUALITY_DEFAULT } from "./dxtCompression.js";
 // Source: trinity/trinity/Resources/Tr2LodResource.h
 
@@ -12,6 +12,27 @@ export const Tr2Lod = {
     TR2_LOD_HIGH: 2,
     TR2_LOD_ULTRA: 3,
     TR2_LOD_COUNT: 4
+};
+
+// Source: trinity/trinity/Curves/Tr2CurveScalar.h:9-35
+
+/**
+ * Shared Trinity curve key interpolation values.
+ */
+export const Tr2CurveInterpolation = {
+    CONSTANT: 0,
+    LINEAR: 1,
+    HERMITE: 2
+};
+
+/**
+ * Shared Trinity curve key tangent types.
+ */
+export const Tr2CurveTangentType = {
+    AUTO_CLAMP: 0,
+    AUTO: 1,
+    FREE_JOINED: 2,
+    FREE_SPLIT: 3
 };
 
 
@@ -99,3 +120,23 @@ export const TriSettingNames = Object.freeze([
 // Register its declared identifiers without inventing Python exposure metadata.
 // Source: trinity/trinity/Resources/Tr2LodResource.h
 blueEnums.Create("trinity.Tr2Lod", Tr2Lod);
+
+// Registered as Carbon registers them (Tr2CurveScalar_Blue.cpp:9-35, :56-57).
+blueEnums.Create("trinity.Tr2CurveInterpolation", Tr2CurveInterpolation, {
+    exposedName: "Tr2CurveInterpolation", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
+    chooser: [
+        { name: "CONSTANT", value: Tr2CurveInterpolation.CONSTANT, description: "Performs a constant interpolation" },
+        { name: "LINEAR", value: Tr2CurveInterpolation.LINEAR, description: "Performs a linear interpolation" },
+        { name: "HERMITE", value: Tr2CurveInterpolation.HERMITE, description: "Performs a hermite interpolation" }
+    ]
+});
+
+blueEnums.Create("trinity.Tr2CurveTangentType", Tr2CurveTangentType, {
+    exposedName: "Tr2CurveTangentType", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
+    chooser: [
+        { name: "AUTO_CLAMP", value: Tr2CurveTangentType.AUTO_CLAMP, description: "Automatically adjust tangents clamping overshoots" },
+        { name: "AUTO", value: Tr2CurveTangentType.AUTO, description: "Automatically adjust tangents" },
+        { name: "FREE_JOINED", value: Tr2CurveTangentType.FREE_JOINED, description: "Manually adjusted unified tangents" },
+        { name: "FREE_SPLIT", value: Tr2CurveTangentType.FREE_SPLIT, description: "Manually adjusted broken tangents" }
+    ]
+});
