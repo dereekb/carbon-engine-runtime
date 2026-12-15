@@ -27,6 +27,10 @@ const VERTEX_CHANNELS = [
  * @param {object} input Shared geometry root, or a single shared mesh.
  * @param {object} [options={}] Build options, also passed to the GR2 skeleton and animation conversion.
  * @param {string} [options.boneIndexType] ElementType for BoneIndices; defaults to UInt16.
+ * @param {string} [options.boneWeightType] Ours: ElementType for BoneWeights; defaults to Float32 (UInt8Norm packs a
+ * 4 B row, Carbon's own skinned layout).
+ * @param {string} [options.packedTangentLegacyType] Ours: ElementType for PackedTangentLegacy; defaults to UInt16Norm
+ * (UInt8Norm, Carbon's other legal width, packs a 4 B row).
  * @param {number} [options.sampleRate] GR2 degree-2 curve resample rate in Hz.
  * @returns {import("./helpers.js").CmfGraph} The CMF graph, carrying channel data instead of GPU buffers.
  */
@@ -732,6 +736,8 @@ function buildBoneBinding(binding)
  * @param {import("./helpers.js").CmfVertexChannels} vertex Vertex channels.
  * @param {object} [options={}] Build options.
  * @param {string} [options.boneIndexType] ElementType for BoneIndices; defaults to UInt16.
+ * @param {string} [options.boneWeightType] Ours: ElementType for BoneWeights; defaults to Float32.
+ * @param {string} [options.packedTangentLegacyType] Ours: ElementType for PackedTangentLegacy; defaults to UInt16Norm.
  * @param {number} [explicitVertexCount] Vertex count that fixes each channel's width.
  * @returns {Array<import("./helpers.js").CmfVertexElement>} The declaration.
  * @throws {Error} When a channel does not match the explicit vertex count.
@@ -769,9 +775,9 @@ function buildDecl(vertex, options = {}, explicitVertexCount)
         [ "binormal", "Binormal", 3 ],
         ...dynamicChannels,
         [ "blendIndice", "BoneIndices", 4, 0, options.boneIndexType ?? "UInt16" ],
-        [ "blendWeight", "BoneWeights", 4, 0 ],
+        [ "blendWeight", "BoneWeights", 4, 0, options.boneWeightType ?? "Float32" ],
         [ "packedTangent", "PackedTangent", 4, 0, "Int16Norm" ],
-        [ "packedTangentLegacy", "PackedTangentLegacy", 4, 0, "UInt16Norm" ]
+        [ "packedTangentLegacy", "PackedTangentLegacy", 4, 0, options.packedTangentLegacyType ?? "UInt16Norm" ]
     ])
     {
         const [ name, usage, defaultCount, usageIndex = 0, type = "Float32" ] = channel;
