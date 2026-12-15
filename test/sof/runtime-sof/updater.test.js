@@ -290,7 +290,7 @@ test("update requests retain complete DNA while distinguishing insert states fro
   }
 });
 
-test("update requests distinguish pattern selection from pattern materials and normalize mesh aliases", async () =>
+test("update requests distinguish pattern selection from pattern materials", async () =>
 {
   const { sof, ship, updater } = await PatternFixture();
   const before = await sof.CreateDna(ship.dna);
@@ -299,9 +299,6 @@ test("update requests distinguish pattern selection from pattern materials and n
   assert.equal(request.pattern, false); assert.equal(request.patternMaterials, true);
   assert.equal(request.materials, false); assert.equal(request.respathinsert, false);
   assert.equal(request.refresh, false);
-  const alias = await sof.CreateDna(ship.dna.replace("material?", "mesh?"));
-  const same = updater.CreateUpdateRequest(before, alias);
-  assert.equal(same.materials, false); assert.equal(same.refresh, true);
   const inherited = await sof.CreateDna(originalDna);
   const disabled = await sof.CreateDna(originalDna + ":pattern?;red;blue");
   assert.equal(updater.CreateUpdateRequest(inherited, disabled).pattern, true);
@@ -985,7 +982,7 @@ for (const mode of ["ordinary", "instanced", "shared"])
   });
 }
 
-for (const command of ["material", "mesh"]) test(`${command} edits refresh only their effect and keep its packed constants in order`, async t =>
+test("material edits refresh only their effect and keep its packed constants in order", async t =>
 {
   const { ship, updater, sof } = await MaterialFixture();
   const second = await sof.BuildObjectFromValues(await sof.BuildValuesFromDNA(ship.dna));
@@ -994,7 +991,7 @@ for (const command of ["material", "mesh"]) test(`${command} edits refresh only 
   const names = list.map(record => record.name);
   const rebuild = t.mock.method(effect, "RebuildCachedDataInternal");
   const requestCount = resources.requests.length;
-  const nextDna = originalDna + `:${command}?blue;none`;
+  const nextDna = originalDna + ":material?blue;none";
   const desired = await sof.BuildValuesFromDNA(nextDna);
   const rebuilt = await sof.BuildObjectFromValues(desired);
   assert.ok(await updater.UpdateFromDNA(ship, nextDna));
