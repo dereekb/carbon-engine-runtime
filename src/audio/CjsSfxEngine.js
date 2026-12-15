@@ -90,8 +90,11 @@ export class CjsSfxEngine
     /** The CjsSfxEngineSelectionTransactionLedger that leases and settles selections. */
     _selectionLedger = null;
 
-    /** Each game object's release count, so a continuation of a released object is dropped. */
-    _releasedGameObjGenerations = new Map();
+    /**
+     * Each live game object's generation, made when its first continuation starts and deleted when it is released, so a
+     * continuation started before the release no longer matches it.
+     */
+    _gameObjGenerations = new Map();
 
     /** The generations each playing token started under. */
     _tokenGenerations = new WeakMap();
@@ -519,14 +522,10 @@ export class CjsSfxEngine
             );
         }
         const generation = this._tokenGenerations.get(token);
-        const currentGameObjGeneration =
-            this._releasedGameObjGenerations.get(
-                String(token.gameObjID),
-            ) ?? 0;
 
         if (!generation
             || generation.selection !== this._selectionGeneration
-            || generation.gameObj !== currentGameObjGeneration)
+            || generation.gameObj !== this._gameObjGenerations.get(String(token.gameObjID)))
         {
             throw new TypeError(
                 "CjsSfxEngine continuation token has been invalidated",
@@ -683,20 +682,14 @@ export class CjsSfxEngine
             );
         }
         const selectionGeneration = this._selectionGeneration;
-        const gameObjGeneration = this._releasedGameObjGenerations.get(
-            String(token.gameObjID),
-        ) ?? 0;
+        const gameObjGeneration = this._gameObjGenerations.get(String(token.gameObjID));
 
         return this._selectionLedger.Prepare({
             token,
             resolve: () => this.ContinueProgram(token, controls),
             isCurrent: () =>
                 selectionGeneration === this._selectionGeneration
-                && gameObjGeneration === (
-                    this._releasedGameObjGenerations.get(
-                        String(token.gameObjID),
-                    ) ?? 0
-                ),
+                && gameObjGeneration === this._gameObjGenerations.get(String(token.gameObjID)),
         });
     }
 
@@ -907,8 +900,22 @@ export class CjsSfxEngine
     Reset()
     {
         this._selectionGeneration++;
-        this._releasedGameObjGenerations.clear();
+        this._gameObjGenerations.clear();
         this._selectionLedger.Reset();
+    }
+
+    /**
+     * A live game object's generation, made on first use.
+     *
+     * @param {number} gameObjID The game object.
+     * @returns {object} The generation its continuations hold.
+     */
+    _GetGameObjGeneration(gameObjID)
+    {
+        const id = String(gameObjID);
+        let generation = this._gameObjGenerations.get(id);
+        if (generation === undefined) this._gameObjGenerations.set(id, generation = {});
+        return generation;
     }
 
     /** Releases object-scoped container state for one unregistered game object. */
@@ -916,10 +923,7 @@ export class CjsSfxEngine
     {
         const id = String(gameObjID);
 
-        this._releasedGameObjGenerations.set(
-            id,
-            (this._releasedGameObjGenerations.get(id) ?? 0) + 1,
-        );
+        this._gameObjGenerations.delete(id);
         this._selectionLedger.ReleaseGameObj(id);
     }
 
@@ -1291,9 +1295,7 @@ export class CjsSfxEngine
         this._continuousSessions.add(token);
         this._tokenGenerations.set(token, {
             selection: this._selectionGeneration,
-            gameObj: this._releasedGameObjGenerations.get(
-                String(token.gameObjID),
-            ) ?? 0,
+            gameObj: this._GetGameObjGeneration(token.gameObjID),
         });
         continuousBranches.push({
             token,
@@ -1569,9 +1571,7 @@ export class CjsSfxEngine
         this._continuousSessions.add(token);
         this._tokenGenerations.set(token, {
             selection: this._selectionGeneration,
-            gameObj: this._releasedGameObjGenerations.get(
-                String(token.gameObjID),
-            ) ?? 0,
+            gameObj: this._GetGameObjGeneration(token.gameObjID),
         });
         continuousBranches.push({
             token,

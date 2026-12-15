@@ -131,7 +131,7 @@ export class CjsAudioSystem
     /** Called when an RTPC is applied, or null. */
     _applyRTPC = null;
 
-    /** Called when an emitter's game object is released, or null. */
+    /** Called when an emitter's game object leaves the manager, or null. */
     _releaseGameObj = null;
 
     /** The buses' RTPC catalog, or null. */
@@ -181,8 +181,8 @@ export class CjsAudioSystem
     /** How Wwise voice limits are treated (a normalized mode). */
     _wwiseVoiceLimits = "strict";
 
-    /** The emitters adopted into the system. */
-    _adoptedEmitters = new Set();
+    /** The emitters adopted into the system, by game object ID. */
+    _adoptedEmitters = new Map();
 
     /** The curve set drivers adopted into the system. */
     _adoptedCurveSetDrivers = new Set();
@@ -249,6 +249,11 @@ export class CjsAudioSystem
         this._releaseGameObj = typeof releaseGameObj === "function"
             ? releaseGameObj
             : null;
+        this.manager.onGameObjectUnregistered = gameObjID =>
+        {
+            this._adoptedEmitters.delete(gameObjID);
+            this._releaseGameObj?.(gameObjID);
+        };
         this._busRtpcs = busRtpcs ?? null;
         this._busStates = busStates ?? null;
         this._busDucking = busDucking ?? null;
@@ -377,14 +382,14 @@ export class CjsAudioSystem
             this.musicEngine = this._CreateMusicEngine(this.backend._context);
         }
         this.backend.SetMusicEngine(this.musicEngine);
-        for (const emitter of this._adoptedEmitters)
+        for (const emitter of this._adoptedEmitters.values())
         {
             this._RecoverInitialEvent(emitter);
         }
         this.manager.Enable(soundBanksToLoad);
         if (this.manager.enabled)
         {
-            for (const emitter of this._adoptedEmitters)
+            for (const emitter of this._adoptedEmitters.values())
             {
                 emitter.RealizePlacement();
             }
@@ -551,7 +556,7 @@ export class CjsAudioSystem
         {
             this.manager.RegisterGameObject(emitter.ID, emitter);
         }
-        this._adoptedEmitters.add(emitter);
+        this._adoptedEmitters.set(emitter.ID, emitter);
         if (this.manager.enabled)
         {
             this._RecoverInitialEvent(emitter);
@@ -619,7 +624,7 @@ export class CjsAudioSystem
     ReleaseEmitter(emitter)
     {
         if (!(emitter instanceof AudGameObjResource)
-            || !this._adoptedEmitters.has(emitter)
+            || this._adoptedEmitters.get(emitter.ID) !== emitter
             || this.manager.GetAudioEmitter(emitter.ID) !== emitter)
         {
             return false;
@@ -629,8 +634,6 @@ export class CjsAudioSystem
         this.backend?.ReleaseGameObj(emitter.ID);
         this.manager.RemoveCallbackGameObject(emitter.ID);
         this.manager.UnregisterGameObject(emitter.ID);
-        this._adoptedEmitters.delete(emitter);
-        this._releaseGameObj?.(emitter.ID);
         return true;
     }
 
@@ -678,7 +681,7 @@ export class CjsAudioSystem
     Dispose()
     {
         this.manager.Disable();
-        for (const emitter of [ ...this._adoptedEmitters ])
+        for (const emitter of [ ...this._adoptedEmitters.values() ])
         {
             this.ReleaseEmitter(emitter);
         }

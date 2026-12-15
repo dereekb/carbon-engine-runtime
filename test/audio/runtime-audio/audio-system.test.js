@@ -2919,6 +2919,63 @@ test("an emitter that ends stops its looping sound and is unregistered; another 
   }
 });
 
+for (const way of [ "Destruct", "ReleaseEmitter" ])
+{
+  test(`adopted emitters that leave through ${way} are kept by neither the system nor the SFX engine`, () =>
+  {
+    const container = (type, continuous) => ({ type, scope: "object", avoidRepeat: 1, children: [ { nodeId: "8" }, { nodeId: "9" } ], continuous });
+    const loop = { loopCount: 0, transition: "disabled", resetPlaylistEachPlay: false };
+    const sfx = new CjsSfxEngine({
+      graph: {
+        schemaVersion: 2,
+        events: { random: [ { nodeId: "1" } ], step: [ { nodeId: "2" } ], ambience: [ { nodeId: "3" } ] },
+        nodes: {
+          "1": { ...container("random"), mode: "shuffle" },
+          "2": container("sequence"),
+          "3": container("sequence", loop),
+          "8": { type: "sound", mediaId: "10" },
+          "9": { type: "sound", mediaId: "11" }
+        }
+      }
+    });
+    const kept = () => [ sfx._randomHistory, sfx._shufflePools, sfx._sequencePositions, sfx._continuousSequencePositions, sfx._gameObjGenerations ]
+      .reduce((count, map) => count + map.size, 0);
+    const system = new CjsAudioSystem({ releaseGameObj: gameObjID => sfx.ReleaseGameObj(gameObjID) });
+    system.Attach();
+    try
+    {
+      const emitters = Array.from({ length: 200 }, () => system.AdoptEmitter(new AudEmitter()));
+      const tokens = [];
+      for (const { ID: gameObjID } of emitters)
+      {
+        for (const event of [ "random", "step", "ambience" ])
+        {
+          const program = sfx.ResolveProgram(event, SfxControlsWith({ gameObjID }));
+          for (const play of program) tokens.push(...(play.continuations ?? []));
+        }
+      }
+      assert.equal(system._adoptedEmitters.size, 200);
+      assert.equal(tokens.length, 200);
+      assert.ok(kept() >= 600, `${kept()} entries before`);
+
+      const [ last ] = emitters.splice(-1);
+      for (const emitter of emitters) way === "Destruct" ? emitter.Destruct() : assert.equal(system.ReleaseEmitter(emitter), true);
+
+      assert.deepEqual([ ...system._adoptedEmitters.values() ], [ last ]);
+      assert.throws(() => sfx.ContinueProgram(tokens[0].token, SfxControlsWith({ gameObjID: emitters[0].ID })), /invalidated/u);
+      assert.ok(sfx.ContinueProgram(tokens.at(-1).token, SfxControlsWith({ gameObjID: last.ID })).length > 0, "the one left plays on");
+
+      way === "Destruct" ? last.Destruct() : system.ReleaseEmitter(last);
+      assert.equal(system._adoptedEmitters.size, 0);
+      assert.equal(kept(), 0);
+    }
+    finally
+    {
+      system.Dispose();
+    }
+  });
+}
+
 test("an emitter ends without an audio manager", () =>
 {
   assert.equal(AudGameObjResource.manager, null);

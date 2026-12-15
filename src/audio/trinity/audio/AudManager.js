@@ -148,6 +148,13 @@ export class AudManager extends IRoot
   /** @carbon */
   _callbackGameObjects = new Map();
 
+  /**
+   * Ours: called with the ID of a game object that leaves for good (UnregisterGameObject), or null, so what we keep by
+   * game object outside the manager goes with it.
+   * @type {?function(number): void}
+   */
+  onGameObjectUnregistered = null;
+
   /** @carbon */
   _spatialAudioSettings = new SpatialAudioSettings();
 
@@ -1938,6 +1945,7 @@ export class AudManager extends IRoot
         ([ emitter ]) => emitter?.ID !== gameObjID
       );
     }
+    if (this.onGameObjectUnregistered !== null) this.onGameObjectUnregistered(gameObjID);
   }
 
   /**
