@@ -434,45 +434,104 @@ color.gammaToLinear = function(out, gamma)
 };
 
 /**
- * Converts linear rgb channels to HSV - out is 3-component: hue in degrees
- * (rounded), saturation and value as rounded percentages. UI helper, not a
- * Carbon function.
- * @param {vec3} out
- * @param {color|vec3} linear
+ * Converts rgb channels in [0, 1] to HSV: out is hue in degrees [0, 360], saturation and value in [0, 1]. A black
+ * colour has no hue, which Carbon reports as -1 only when the maximum is 0 with a non-zero spread (unreachable for
+ * non-negative channels); a grey answers hue 0 and saturation 0.
+ *
+ * Source: trinity/trinity/TriColor.cpp:76-119
+ * Carbon: RGBtoHSV(float r, float g, float b, float* h, float* s, float* v), the static helper behind TriColor::GetHSV
+ * Adapted: Writes h, s and v to out in place of three output pointers, with float32 rounding at each step.
+ *
+ * @param {vec3} out Receives [ h, s, v ].
+ * @param {color|vec3} rgb The colour.
  * @returns {vec3} out
  */
-color.toHSV = function(out, linear)
+color.rgbToHsv = function(out, rgb)
 {
-    const rabs = linear[0], gabs = linear[1], babs = linear[2];
+    const r = f32(rgb[0]), g = f32(rgb[1]), b = f32(rgb[2]);
+    const min = r < g ? (r < b ? r : b) : g < b ? g : b;
+    const max = r > g ? (r > b ? r : b) : g > b ? g : b;
+    const delta = f32(max - min);
+    out[2] = max;
 
-    const v = Math.max(rabs, gabs, babs);
-    const diff = v - Math.min(rabs, gabs, babs);
-    const diffc = c => (v - c) / 6 / diff + 1 / 2;
-    const percentRound = value => Math.round(value * 100) / 100;
-
-    let h, s;
-    if (diff === 0)
+    if (delta === 0)
     {
-        h = s = 0;
+        out[0] = 0;
+        out[1] = 0;
+        return out;
+    }
+    else if (max !== 0)
+    {
+        out[1] = f32(delta / max);
     }
     else
     {
-        s = diff / v;
-        const rr = diffc(rabs);
-        const gg = diffc(gabs);
-        const bb = diffc(babs);
-
-        if (rabs === v) h = bb - gg;
-        else if (gabs === v) h = (1 / 3) + rr - bb;
-        else h = (2 / 3) + gg - rr;
-
-        if (h < 0) h += 1;
-        else if (h > 1) h -= 1;
+        out[0] = -1;
+        out[1] = 0;
+        return out;
     }
 
-    out[0] = Math.round(h * 360);
-    out[1] = percentRound(s * 100);
-    out[2] = percentRound(v * 100);
+    let h;
+    if (r === max) h = f32(f32(g - b) / delta);
+    else if (g === max) h = f32(2 + f32(f32(b - r) / delta));
+    else h = f32(4 + f32(f32(r - g) / delta));
+    h = f32(h * 60);
+    if (h < 0) h = f32(h + 360);
+    out[0] = h;
+    return out;
+};
+
+/**
+ * Converts HSV (hue in degrees [0, 360], saturation and value in [0, 1]) to rgb channels in [0, 1], writing only
+ * out's first three components. A saturation of exactly 0 is nudged to 1e-9 rather than taking a grey path, as Carbon's
+ * commented-out early return leaves it.
+ *
+ * Source: trinity/trinity/TriColor.cpp:11-66
+ * Carbon: HSVtoRGB(float* r, float* g, float* b, float h, float s, float v), the static helper behind TriColor::SetHSV
+ * Adapted: Writes r, g and b to out in place of three output pointers, with float32 rounding at each step.
+ *
+ * @param {color|vec3} out Receives r, g and b.
+ * @param {vec3} hsv [ h, s, v ].
+ * @returns {color|vec3} out
+ */
+color.hsvToRgb = function(out, hsv)
+{
+    let h = f32(hsv[0]), s = f32(hsv[1]);
+    const v = f32(hsv[2]);
+    if (s === 0) s = f32(0.000000001);
+
+    h = f32(h / 60);
+    const i = Math.floor(h);
+    const f = f32(h - i);
+    const p = f32(v * f32(1 - s));
+    const q = f32(v * f32(1 - f32(s * f)));
+    const t = f32(v * f32(1 - f32(s * f32(1 - f))));
+
+    switch (i)
+    {
+        case 0: out[0] = v; out[1] = t; out[2] = p; break;
+        case 1: out[0] = q; out[1] = v; out[2] = p; break;
+        case 2: out[0] = p; out[1] = v; out[2] = t; break;
+        case 3: out[0] = p; out[1] = q; out[2] = v; break;
+        case 4: out[0] = t; out[1] = p; out[2] = v; break;
+        default: out[0] = v; out[1] = p; out[2] = q; break;
+    }
+    return out;
+};
+
+/**
+ * Converts rgb channels to HSV for display: hue in whole degrees, saturation and value as percentages rounded to two
+ * places. Ours, for the UI; the conversion itself is Carbon's (`color.rgbToHsv`).
+ * @param {vec3} out
+ * @param {color|vec3} rgb
+ * @returns {vec3} out
+ */
+color.toHSV = function(out, rgb)
+{
+    color.rgbToHsv(out, rgb);
+    out[0] = Math.round(out[0]);
+    out[1] = Math.round(out[1] * 10000) / 100;
+    out[2] = Math.round(out[2] * 10000) / 100;
     return out;
 };
 
@@ -501,5 +560,7 @@ export const {
     srgbFromLinear,
     linearToGamma,
     gammaToLinear,
+    rgbToHsv,
+    hsvToRgb,
     toHSV
 } = color;

@@ -80,3 +80,33 @@ test("arithmetic and equality are componentwise and exact (Color_inline.h:110-13
   const negated = color.negate(color.create(), a);
   assert.equal(negated[0], -0.5);
 });
+
+test("rgbToHsv is Carbon's RGBtoHSV (TriColor.cpp:76-119): hue in degrees, saturation and value in [0, 1]", () =>
+{
+  const near = (actual, expected) => expected.forEach((value, index) => assert.ok(Math.abs(actual[index] - value) < 1e-5, `${actual} vs ${expected}`));
+
+  near(color.rgbToHsv([], [ 1, 0, 0 ]), [ 0, 1, 1 ]);
+  near(color.rgbToHsv([], [ 0, 1, 0 ]), [ 120, 1, 1 ]);
+  near(color.rgbToHsv([], [ 0.2, 0.4, 0.8 ]), [ 220, 0.75, Math.fround(0.8) ]);
+  near(color.rgbToHsv([], [ 0.5, 0.5, 0.5 ]), [ 0, 0, 0.5 ]);
+  near(color.rgbToHsv([], [ 0, 0, 0 ]), [ 0, 0, 0 ]);
+});
+
+test("hsvToRgb is Carbon's HSVtoRGB (TriColor.cpp:11-66) and inverts rgbToHsv; saturation 0 is nudged, not a grey path", () =>
+{
+  const near = (actual, expected) => expected.forEach((value, index) => assert.ok(Math.abs(actual[index] - value) < 1e-5, `${actual} vs ${expected}`));
+
+  near(color.hsvToRgb([], [ 220, 0.75, 0.8 ]), [ 0.2, 0.4, 0.8 ]);
+  near(color.hsvToRgb([], [ 120, 1, 1 ]), [ 0, 1, 0 ]);
+  near(color.hsvToRgb([], [ 0, 0, 0.5 ]), [ 0.5, 0.5, 0.5 ]);
+
+  const out = color.fromValues(9, 9, 9, 0.25);
+  color.hsvToRgb(out, [ 0, 1, 1 ]);
+  near(out, [ 1, 0, 0, 0.25 ]);
+});
+
+test("toHSV rounds Carbon's conversion for display", () =>
+{
+  assert.deepEqual(color.toHSV([], [ 0.2, 0.4, 0.8 ]), [ 220, 75, 80 ]);
+  assert.deepEqual(color.toHSV([], [ 0.5, 0.5, 0.5 ]), [ 0, 0, 50 ]);
+});
