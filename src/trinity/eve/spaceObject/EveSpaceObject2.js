@@ -1308,6 +1308,42 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
+   * Appends a curve set (Carbon EveSpaceObject2.cpp:3283-3286).
+   *
+   * @implemented
+   * @param {TriCurveSet} newCurveSet Curve set.
+   * @carbon
+   */
+  AddCurveSet(newCurveSet)
+  {
+    this.curveSets.Append(newCurveSet);
+  }
+
+  /**
+   * Appends a locator (Carbon EveSpaceObject2.cpp:3292-3295).
+   *
+   * @implemented
+   * @param {EveLocator2} newLocator Locator.
+   * @carbon
+   */
+  AddLocator(newLocator)
+  {
+    this.locators.Append(newLocator);
+  }
+
+  /**
+   * Appends a transform child (Carbon EveSpaceObject2.cpp:3368-3371).
+   *
+   * @implemented
+   * @param {EveTransform} transform Child.
+   * @carbon
+   */
+  AddToChildrenList(transform)
+  {
+    this.children.Append(transform);
+  }
+
+  /**
    * Appends a controller, links it to this object when it is not already linked,
    * and replays the current controller variables onto it.
    *

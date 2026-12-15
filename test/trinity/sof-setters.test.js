@@ -1,7 +1,7 @@
 // The setters Carbon's space object factory calls on what it builds (EveSOF.cpp), each a port of its Carbon body.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveShip2 } from "../../npm/dist/trinity/index.js";
+import { EveShip2, EveTransform, TriCurveSet, EveLocator2 } from "../../npm/dist/trinity/index.js";
 
 test("EveSpaceObject2 takes the SOF's DNA, shadow, bounds, ellipsoid and reflection settings", () =>
 {
@@ -20,4 +20,17 @@ test("EveSpaceObject2 takes the SOF's DNA, shadow, bounds, ellipsoid and reflect
   assert.equal(ship.reflectionMode, 1);
   assert.deepEqual(Array.from(ship.shapeEllipsoidCenter), [ 1, 2, 3 ], "the ellipsoid is copied, as Carbon assigns by value");
   assert.deepEqual(Array.from(ship.shapeEllipsoidRadius), [ 4, 5, 6 ]);
+});
+
+test("EveSpaceObject2 appends the SOF's curve sets, locators and transform children", () =>
+{
+  const ship = new EveShip2();
+  const curveSet = new TriCurveSet(), locator = new EveLocator2(), child = new EveTransform();
+  ship.AddCurveSet(curveSet);
+  ship.AddLocator(locator);
+  ship.AddToChildrenList(child);
+
+  assert.equal([ ...ship.curveSets ].at(-1), curveSet);
+  assert.equal([ ...ship.locators ].at(-1), locator);
+  assert.equal([ ...ship.children ].at(-1), child);
 });
