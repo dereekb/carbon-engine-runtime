@@ -41,7 +41,7 @@ const PARSE_ERROR_MESSAGES = {
  * @property {string[]} hullNames The hull names, as given.
  * @property {string} factionName The faction's name, or "" when the parse stopped before it.
  * @property {string} raceName The race's name, or "" when the parse stopped before it.
- * @property {Map<string, string[]>} commands Each command's arguments, `mesh` also under `material`.
+ * @property {Map<string, string[]>} commands Each command's arguments.
  * @property {?string} parseError "not-enough-parts", "malformed-command" or "missing-hull"; null when it parsed.
  */
 
@@ -219,17 +219,9 @@ export class EveSOFDNA extends IRoot
           if (args.length !== this.genericData.materialPrefixes.length) return false;
           if (args.some(value => value !== "none" && !this.dataMgr.HasMaterialData(value))) return false;
           break;
-        // `mesh` carries one material per material prefix, exactly like
-        // `material`, and it is the spelling live EVE skins are authored with.
-        // The Carbon snapshot at
-        // trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.cpp validates
-        // CMD_MESH as a single argument alongside CMD_RESPATHINSERT; that is a
-        // deliberate deviation, because real authored DNA fails it. See
-        // ccpwgl's legacy reader indexing `commands.mesh[materialIndex]`
-        // against `generic.materialPrefixes` for independent confirmation.
+        // CMD_MESH has one argument (EveSOFDNA.cpp:136-142); nothing else reads it.
         case "mesh":
-          if (args.length !== this.genericData.materialPrefixes.length) return false;
-          if (args.some(value => value !== "none" && !this.dataMgr.HasMaterialData(value))) return false;
+          if (args.length !== 1) return false;
           break;
         case "respathinsert":
           if (args.length !== 1) return false;
@@ -1571,23 +1563,6 @@ export class EveSOFDNA extends IRoot
         return result;
       }
       result.commands.set(command[0], splitCarbon(command[1], ";"));
-    }
-
-    // `mesh` and `material` are the same command: one material per material
-    // prefix. `mesh` is the spelling live EVE skins are authored with, and
-    // ccpwgl's legacy reader indexes `commands.mesh[materialIndex]` against
-    // `generic.materialPrefixes` for the same reason.
-    //
-    // The Carbon snapshot does neither. Its parser splits every payload on
-    // `;`, so it sees four arguments; its ValidateContent then rejects any
-    // CMD_MESH that is not exactly one; and CMD_MESH is read nowhere in the
-    // tree. Faithfully porting that gave us a validator that rejects real
-    // authored DNA and a builder that would have dropped the materials even if
-    // it had passed. Normalizing here means every downstream reader keeps
-    // asking for CMD_MATERIAL and simply works.
-    if (result.commands.has("mesh") && !result.commands.has("material"))
-    {
-      result.commands.set("material", result.commands.get("mesh"));
     }
 
     result.hullNames = splitCarbon(parts[0], ";");

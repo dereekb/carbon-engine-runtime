@@ -31,7 +31,7 @@ SOF's parse of the DNA, and `dna` as built. Without a record, or when the DNA's
 type is not known, the type stays at its unknown defaults. A ship's
 `identity.skin` (`TnySkinIdentity`) is filled when the record names a skin: its
 `skinID`, its `name`, and its `material`, the arguments of the DNA's material
-clause (`material?` or `mesh?`). `fromWrapped(object, { name, dna, record,
+clause (`material?`). `fromWrapped(object, { name, dna, record,
 values })` takes the same facts for an object built elsewhere.
 
 **Saved values.** The `values` option is set through `SetValues` after

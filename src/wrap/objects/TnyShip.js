@@ -191,8 +191,8 @@ export class TnyShip extends TnyMobile
     }
 
     /**
-     * The material a skin applies, as the DNA names it: the arguments of its material clause (`material?`, or the
-     * `mesh?` spelling skins are authored with), joined as the DNA writes them, through the SOF's own parser. Empty
+     * The material a skin applies, as the DNA names it: the arguments of its `material?` clause, joined as the
+     * DNA writes them, through the SOF's own parser. Empty
      * when the DNA has no such clause.
      * @param {string} dna SOF DNA.
      * @returns {string}

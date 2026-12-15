@@ -471,10 +471,6 @@ export class CjsSofLibraryBuilder
       }
       commands.set(command[0], splitCarbon(command[1], ";"));
     }
-    if (commands.has("mesh") && !commands.has("material"))
-    {
-      commands.set("material", commands.get("mesh"));
-    }
 
     const patternArgs = commands.get("pattern") ?? [];
     return {

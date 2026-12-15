@@ -352,7 +352,7 @@ test("the turret doors fetch the faction before the factory applies it", async (
 
 test("EveSOFDNA.parse reads the names without a manager, with the parse error Setup records", () =>
 {
-  const parsed = EveSOFDNA.parse("Test;Other:Neutral:Race:mesh?a;b:pattern?p;m1;m2");
+  const parsed = EveSOFDNA.parse("Test;Other:Neutral:Race:material?a;b:pattern?p;m1;m2");
   assert.equal(parsed.parseError, null);
   assert.deepEqual(parsed.hullNames, [ "test", "other" ]);
   assert.equal(parsed.factionName, "neutral");

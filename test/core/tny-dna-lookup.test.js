@@ -12,7 +12,7 @@ import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js";
 
 const RIFTER = "mf4_t1:minmatarbase:minmatar";
-const SKINNED = "mf4_t1:minmatarbase:minmatar:mesh?mat_a;mat_b;none;none";
+const SKINNED = "mf4_t1:minmatarbase:minmatar:material?mat_a;mat_b;none;none";
 
 /** The bare type's record as tools-core's `dna/resolve` sends it: IDs as strings. */
 const BARE = { target: "eve", build: "1", typeID: "587", graphicID: "46", skinID: null, skinMaterialID: null,

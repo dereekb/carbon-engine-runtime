@@ -10,7 +10,7 @@ import { clientResources } from "../../support/clientResources.js";
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.
 const sofData = await clientResources();
 
-const DNA = "ab1_t1:lavatiger:amarr:mesh?orange_fire_polished;black_gunmetal_metallic;black_deadstar_matt;none:pattern?lavatiger_amarr;orange_burnt_mirror;black_gunmetal_metallic:respathinsert?base";
+const DNA = "ab1_t1:lavatiger:amarr:material?orange_fire_polished;black_gunmetal_metallic;black_deadstar_matt;none:pattern?lavatiger_amarr;orange_burnt_mirror;black_gunmetal_metallic:respathinsert?base";
 const MISSING = "rock_lightgray_sand";
 
 test("real Apocalypse Lavacore DNA builds with an absent authored material", {

@@ -178,38 +178,20 @@ test("EveSOFDataMgr indexes every top-level SOF catalog", () => {
   assert.equal(manager.GetGenericData().variants.has("transparent"), true);
 });
 
-// `mesh` is the spelling live EVE skins are authored with, and it carries one
-// material per material prefix — the same payload as `material`. The Carbon
-// snapshot validates CMD_MESH as exactly one argument and reads it nowhere in
-// the tree, so porting it faithfully rejected real authored DNA and would have
-// dropped the materials even had it passed. This fixture declares two prefixes,
-// so "one per prefix" is two here rather than the four a live hull has.
-test("a mesh command carries one material per prefix, exactly like material", async () => {
+// Carbon validates CMD_MESH as one argument and reads it nowhere (EveSOFDNA.cpp:136-142); materials come only from
+// `material`.
+test("a mesh command takes one argument and sets no materials, as Carbon's", async () => {
   const sof = new EveSOF();
   sof.dataMgr.SetData(createData());
 
-  assert.deepEqual((await sof.InspectDna("rifter:minmatar:minmatar:mesh?rust;paint")), {
-    buildable: true,
-    valid: true,
-    error: null,
-  });
+  assert.equal((await sof.InspectDna("rifter:minmatar:minmatar:mesh?rust")).valid, true);
+  assert.equal((await sof.InspectDna("rifter:minmatar:minmatar:mesh?rust;paint")).valid, false);
 
-  // One argument is what the snapshot demanded. It is wrong for any hull with
-  // more than one material prefix.
-  assert.equal((await sof.InspectDna("rifter:minmatar:minmatar:mesh?rust")).valid, false);
+  const dna = (await sof.CreateDna("rifter:minmatar:minmatar:mesh?rust"));
+  assert.equal(dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL), null);
 
-  // An unknown material is still rejected, and "none" is still a valid slot.
-  assert.equal((await sof.InspectDna("rifter:minmatar:minmatar:mesh?rust;missing")).valid, false);
-  assert.equal((await sof.InspectDna("rifter:minmatar:minmatar:mesh?none;paint")).valid, true);
-
-  // Accepting the command is only half of it: the materials must reach the
-  // reader, which asks for CMD_MATERIAL.
-  const dna = (await sof.CreateDna("rifter:minmatar:minmatar:mesh?rust;paint"));
-  assert.deepEqual(dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL), [ "rust", "paint" ]);
-
-  // An explicit `material` command still wins when both are present.
-  const both = (await sof.CreateDna("rifter:minmatar:minmatar:mesh?rust;rust:material?paint;paint"));
-  assert.deepEqual(both.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL), [ "paint", "paint" ]);
+  const material = (await sof.CreateDna("rifter:minmatar:minmatar:material?rust;paint"));
+  assert.deepEqual(material.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL), [ "rust", "paint" ]);
 });
 
 test("lazy SOF data boots generic and publishes each requested catalog record once", async () => {
@@ -366,10 +348,10 @@ test("lazy SOF answers null for a file holding another record, lists that record
 test("lazy SOF DNA requirements include multi-hull and command catalogs", () => {
   assert.deepEqual(
     CjsSofLibraryBuilder.ParseDnaRequirements(
-      "Rifter;Rifter2:Minmatar:Minmatar:MESH?Rust;Paint:PATTERN?Stripes;Paint;None:LAYOUT?Antennae;Cargo",
+      "Rifter;Rifter2:Minmatar:Minmatar:MATERIAL?Rust;Paint:PATTERN?Stripes;Paint;None:LAYOUT?Antennae;Cargo",
     ),
     {
-      dna: "rifter;rifter2:minmatar:minmatar:mesh?rust;paint:pattern?stripes;paint;none:layout?antennae;cargo",
+      dna: "rifter;rifter2:minmatar:minmatar:material?rust;paint:pattern?stripes;paint;none:layout?antennae;cargo",
       hulls: ["rifter", "rifter2"],
       faction: "minmatar",
       race: "minmatar",
@@ -387,7 +369,7 @@ test("a DNA string is lowercased before parsing, so case never decides validity"
   sof.dataMgr.SetData(createData());
 
   assert.equal((await sof.InspectDna("rifter:minmatar:minmatar:MATERIAL?rust;paint")).valid, true);
-  assert.equal((await sof.InspectDna("RIFTER:MINMATAR:MINMATAR:MESH?RUST;PAINT")).valid, true);
+  assert.equal((await sof.InspectDna("RIFTER:MINMATAR:MINMATAR:MATERIAL?RUST;PAINT")).valid, true);
 
   const dna = (await sof.CreateDna("Rifter:Minmatar:Minmatar:Material?Rust;Paint"));
   assert.deepEqual(dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL), [ "rust", "paint" ]);
