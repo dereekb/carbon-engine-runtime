@@ -184,17 +184,24 @@ test("unload during a byte read ignores its late completion", async () =>
   finish(new Uint8Array([1]));await settle();assert.equal(f.videos.length,0);assert.equal(f.timers.size,0);
 });
 
-test("prepared texture parameters retain one texture-change listener and release it on replacement", () =>
+test("a texture parameter registers no texture-change listener and binds each new video texture", () =>
 {
-  const f=fixture(),parameter=new TriTextureParameter();let dirty=0;
-  parameter.OnTextureChanged=()=>dirty++;
-  parameter.SetResource(f.texture);const initial=dirty;
-  // The event holds the parameter weakly, through an unbound function: no closure keeps it alive.
-  const entry=f.texture.OnTextureChange().listeners.find(item=>item.owner.deref()===parameter);
-  assert.ok(entry.owner instanceof WeakRef);assert.equal(entry.callback,TriTextureParameter._OnProviderTextureChange);
-  f.texture.OnTextureChange().Broadcast();assert.equal(dirty,initial+1);
-  parameter.SetResource(null);const released=dirty;
-  f.texture.OnTextureChange().Broadcast();assert.equal(dirty,released);
+  // Carbon registers here (TriTextureParameter.cpp:258) to refresh m_cachedTexture; ours reads the texture at each bind.
+  const f=fixture(),parameter=new TriTextureParameter();let bound=null;
+  const context=Object.assign(f.render,{SetSrv__TextureAL:(stage,register,texture)=>{bound=texture;return 0;}});
+  const bind=()=>{parameter.SetSrv(1,0,0,context);return bound;};
+  parameter.SetResource(f.texture);
+  assert.equal(f.texture.OnTextureChange().listeners.length,0);
+
+  f.player.Create(new Uint8Array([1]));const video=f.videos[0];
+  video.frame(1,0);const first=bind();
+  assert.ok(first.IsValid());assert.equal(first,f.texture.GetTexture());
+  video.frame(2,40);assert.equal(bind(),first,"a frame updates the same GPU texture");
+
+  video.videoWidth=320;video.videoHeight=180;video.frame(3,80);const resized=bind();
+  assert.notEqual(resized,first,"a new frame size makes a new GPU texture");
+  assert.ok(resized.IsValid());assert.equal(resized,f.texture.GetTexture());
+  f.player.Destruct();
 });
 
 test("WebGPU external frame upload uses straight sRGB copy and leaves byte uploads unchanged", () =>

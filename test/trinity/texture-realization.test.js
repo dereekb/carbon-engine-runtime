@@ -127,10 +127,8 @@ test("a texture parameter replaces its empty SRV with the prepared texture on th
   const parameter = new TriTextureParameter();
   const bindings = [];
   context.SetSrv__TextureAL = (stage, register, texture, colorSpace) => { bindings.push({ stage, register, texture, colorSpace }); return 0; };
-  const dirtied = [];
 
   parameter.SetResource(resource);
-  parameter.OnAddedToMaterial({ ResourceChanged: () => dirtied.push("changed"), MarkConstantBuffersDirty() {} });
 
   // Not ready: an empty AL texture selects the backend fallback.
   parameter.SetSrv(1, 3, 0, context);
@@ -139,7 +137,6 @@ test("a texture parameter replaces its empty SRV with the prepared texture on th
   resource.CreateFromHostBitmap(bc1Bitmap());
   prepareResourceFixture(resource);
 
-  assert.ok(dirtied.length >= 1, "becoming prepared fired m_onTextureChange, which re-dirtied the material");
   parameter.SetSrv(1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
 
   const bound = bindings[1];

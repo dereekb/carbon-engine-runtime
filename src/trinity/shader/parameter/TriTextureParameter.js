@@ -23,6 +23,13 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 /**
  * A named texture slot on an effect, owning the authored res path, the resolved
  * texture provider and the UV-density scales that drive mip selection.
+ *
+ * Departs from Carbon: a slot does not listen to its texture's OnTextureChange event. Carbon registers
+ * OnTextureChanged on its texture and its low-res texture (TriTextureParameter.cpp:225, :235, :258) and
+ * unregisters it (:144, :149, :202, :207, :253, :263, :279), because its slot keeps a copy of the GPU
+ * texture (m_cachedTexture, refreshed by CacheTexture, :367-381) that a swap leaves stale. Ours keeps no
+ * copy: SetSrv and SetUav read the current GPU texture at each bind. Listening would refresh nothing, and
+ * the event needs a WeakRef for every slot, thousands in a busy scene.
  */
 @be.define({
   name: "TriTextureParameter",
@@ -196,17 +203,11 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * re-resolves effect handles against the cached shader and notifies owning
    * materials.
    *
-   * @adapted
+   * @adapted Does not listen to the texture. Carbon unregisters from the old textures and registers on the new one (TriTextureParameter.cpp:253, :258, :263) to refresh m_cachedTexture (:367-381); ours reads the current texture at each bind.
    */
   SetResource(resource)
   {
-    if (this.resource !== resource)
-    {
-      this._StopListening(this.resource);
-      this.resource = resource;
-      this._Listen(resource);
-    }
-    this._StopListening(this._lowResResource);
+    this.resource = resource;
     this._lowResResource = null;
     this.RebuildEffectHandles(this._cachedEffect);
     this.OnTextureChanged();
@@ -233,7 +234,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * creates in DoPrepare. Ours is created at first bind, which never happens
    * while the stand-in is the one bound, so readiness is asked as IsPrepared.
    *
-   * @adapted
+   * @adapted Readiness is IsPrepared, and nothing is unregistered: Carbon stops listening to the stand-in here (TriTextureParameter.cpp:279); ours never listens, because it reads the current texture at each bind.
    * @carbon
    */
   GetResource()
@@ -241,7 +242,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
     if (this._lowResResource)
     {
       if (!this.resource.IsPrepared()) return this._lowResResource;
-      this._StopListening(this._lowResResource);
       this._lowResResource = null;
     }
     return this.resource;
@@ -267,43 +267,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
     const texture = resource ? RealizeTexture(resource, renderContext) : null;
 
     renderContext.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
-  }
-
-  /** Providers whose texture-change event this parameter listens to (Carbon's m_resource and m_lowResResource). */
-  _listening = new WeakSet();
-
-  /**
-   * Carbon's RegisterListener<TriTextureParameter, &OnTextureChanged>
-   * (TriTextureParameter.cpp:225, :235, :258) on a provider's texture-change
-   * event. The event holds this parameter weakly, through an unbound static
-   * function, so a cached resource never keeps it alive.
-   *
-   * @param {ITr2TextureProvider|null} provider The texture provider.
-   */
-  _Listen(provider)
-  {
-    if (!provider || this._listening.has(provider)) return;
-    this._listening.add(provider);
-    provider.OnTextureChange().RegisterListener(this, TriTextureParameter._OnProviderTextureChange);
-  }
-
-  /**
-   * Carbon's UnregisterListener( this ) (TriTextureParameter.cpp:144, :149,
-   * :202, :207, :253, :263, :279) on a provider this parameter listens to.
-   *
-   * @param {ITr2TextureProvider|null} provider The texture provider.
-   */
-  _StopListening(provider)
-  {
-    if (!provider || !this._listening.has(provider)) return;
-    this._listening.delete(provider);
-    provider.OnTextureChange().UnregisterListener(this);
-  }
-
-  /** The registered callback: `this` is the listening parameter. */
-  static _OnProviderTextureChange()
-  {
-    this.OnTextureChanged();
   }
 
   /**
@@ -409,17 +372,14 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   }
 
   /**
-   * Carbon OnModified (TriTextureParameter.cpp:140-159): drops the texture
-   * subscriptions and resources on every notification, then reinitializes
-   * and rebuilds effect handles.
+   * Carbon OnModified (TriTextureParameter.cpp:140-159): drops the resources on
+   * every notification, then reinitializes and rebuilds effect handles.
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @adapted The graph root's OnModified dispatches to this per-member body. Nothing is unregistered: Carbon stops listening to both textures here (TriTextureParameter.cpp:144, :149); ours never listens, because it reads the current texture at each bind.
    */
   _OnNotifyMember(_propertyName)
   {
-    this._StopListening(this.resource);
-    this._StopListening(this._lowResResource);
     this.resource = null;
     this._lowResResource = null;
     this.Initialize();
@@ -433,13 +393,11 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * local but its `<base>_lowdetail<ext>` sibling is, the sibling is fetched
    * too and renders until the authored one is ready (see GetResource).
    *
-   * @implemented
+   * @adapted Does not listen to the textures. Carbon unregisters from the old ones and registers on the new ones (TriTextureParameter.cpp:202, :207, :225, :235) to refresh m_cachedTexture (:367-381); ours reads the current texture at each bind.
    * @carbon
    */
   Initialize()
   {
-    this._StopListening(this.resource);
-    this._StopListening(this._lowResResource);
     this.resource = null;
     this._lowResResource = null;
 
@@ -459,13 +417,11 @@ export class TriTextureParameter extends ITriEffectTextureParameter
           if (blue.paths.FileExistsLocally(lowResPath))
           {
             this._lowResResource = request(lowResPath);
-            this._Listen(this._lowResResource);
           }
         }
       }
 
       this.resource = request(this.resourcePath);
-      this._Listen(this.resource);
     }
     this.OnTextureChanged();
     return true;
@@ -586,7 +542,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   /**
    * Marks used textures and constant buffers dirty on each owning material.
    *
-   * @adapted
+   * @adapted Runs when the slot is given another texture. Carbon also runs it on each texture-change event and first refreshes m_cachedTexture (TriTextureParameter.cpp:384-391); ours keeps no copy and reads the current texture at each bind.
    * @carbon
    */
   OnTextureChanged()
