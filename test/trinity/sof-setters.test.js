@@ -45,3 +45,10 @@ test("EveSpaceObject2 appends the SOF's custom masks and banner external paramet
   assert.equal([ ...ship.customMasks ].at(-1), mask);
   assert.equal([ ...ship.externalParameters ].at(-1), parameter);
 });
+
+test("EveSpaceObject2 hands out its effect children list itself", () =>
+{
+  const ship = new EveShip2();
+  assert.equal(ship.GetEffectChildren(), ship.effectChildren);
+});
+

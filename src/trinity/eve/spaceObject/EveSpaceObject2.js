@@ -1320,6 +1320,18 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
+   * The effect children list itself (Carbon EveSpaceObject2.h:416-419).
+   *
+   * @implemented
+   * @returns {BlueList} effectChildren.
+   * @carbon
+   */
+  GetEffectChildren()
+  {
+    return this.effectChildren;
+  }
+
+  /**
    * Appends a custom mask (Carbon EveSpaceObject2.cpp:2912-2915).
    *
    * @implemented
