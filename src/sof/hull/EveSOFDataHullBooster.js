@@ -14,13 +14,13 @@ import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
   // EveSOFData.h:1077-1078: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
-    [ be.ATTR, "items", be.READ | be.PERSIST ],
     [ be.ATTR, "alwaysOn", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "hasTrails", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "driveName", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "effectPath", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "parameters", be.READ | be.PERSIST ],
-    [ be.ATTR, "textures", be.READ | be.PERSIST ]
+    [ be.ATTR, "textures", be.READ | be.PERSIST ],
+    [ be.ATTR, "items", be.READ | be.PERSIST ]
   ]
 })
 export class EveSOFDataHullBooster extends IRoot

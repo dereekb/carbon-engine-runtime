@@ -19,16 +19,16 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
     [ be.ATTR_CHOOSER, "flags", be.READWRITE | be.PERSIST, "trinity.Tr2LightFlags" ],
     [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "boneIndex", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "lightColor", be.READWRITE | be.PERSIST | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ],
     [ be.ATTR, "radius", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "innerRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "innerAngle", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "outerAngle", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "brightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseAmplitude", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseFrequency", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "innerAngle", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "outerAngle", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ]
   ]
 })
 export class EveSOFDataHullLightSetSpotLight extends EveSOFDataHullLightSetItem
