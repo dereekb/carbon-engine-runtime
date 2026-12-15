@@ -35,7 +35,7 @@ export class CjsBnkChunkWalker
     _chunk = null;
 
     /** The chunk header's bytes while it is incomplete (8 bytes). */
-    _headerBytes = new Uint8Array(8);
+    _headerBytes = new Uint8Array(8); // alloc: kept by the walker
 
     /** How many header bytes are held. */
     _headerFilled = 0;
@@ -133,7 +133,7 @@ export class CjsBnkChunkWalker
         }
         else
         {
-            this._body = new Uint8Array(size);
+            this._body = new Uint8Array(size); // alloc: the returned chunk body
             this._bodyFilled = 0;
         }
 
@@ -154,7 +154,11 @@ export class CjsBnkChunkWalker
             const entry = this._members[this._nextMember];
             if (entry.offset >= end) return;
 
-            if (this._member === null) this._member = { entry, bytes: new Uint8Array(entry.length), filled: 0 };
+            if (this._member === null)
+            {
+                const memberBytes = new Uint8Array(entry.length); // alloc: the returned media file
+                this._member = { entry, bytes: memberBytes, filled: 0 };
+            }
 
             const from = Math.max(entry.offset + this._member.filled, base);
             const to = Math.min(entry.offset + entry.length, end);
