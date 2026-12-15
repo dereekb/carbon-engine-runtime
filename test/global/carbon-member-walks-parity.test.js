@@ -152,15 +152,18 @@ const iterated = info =>
 const PORT_ENUMERATIONS = [
   [ "BlueMemberIterator (W1, W2, W3, W10)", Carbon.WriteMembers, iterated ]
 ];
+// DictReader also finds our rows (BLUE_IMPOSTER), which Carbon does not have: a key only they name is null here. One
+// found where Carbon finds a row of its own is null too, so it fails.
+const carbonRow = row => row !== null && row.origin === "BLUE_IMPOSTER" ? null : row;
 const PORT_SEARCHES = [
   [ "BlueRttiType._FindAttribute (W6)", (info, name) => Carbon.BlueRttiType_FindAttribute(info, name),
     (info, name) => BlueRttiType.prototype._FindAttribute.call({ _classInfo: info }, name) ],
   [ "IRootReaderBase._FindEntry (W4)", (info, name) => Carbon.IRootReaderBase_FindEntry(name, info),
     (info, name) => IRootReaderBase.prototype._FindEntry.call(null, name, info) ],
   [ "DictReader._FindEntry, persisted only (W5)", (info, name) => Carbon.DictReader_FindEntry(name, info, true),
-    (info, name) => DictReader.prototype._FindEntry.call({ allowedOrigins: ClassInfo.blueOrigins, _persistedAttributesOnly: true }, name, info) ],
+    (info, name) => carbonRow(DictReader.prototype._FindEntry.call({ persistedAttributesOnly: true }, name, info)) ],
   [ "DictReader._FindEntry, writable attributes too (W5)", (info, name) => Carbon.DictReader_FindEntry(name, info, false),
-    (info, name) => DictReader.prototype._FindEntry.call({ allowedOrigins: ClassInfo.blueOrigins, _persistedAttributesOnly: false }, name, info) ],
+    (info, name) => carbonRow(DictReader.prototype._FindEntry.call({ persistedAttributesOnly: false }, name, info)) ],
   [ "Tr2BindingPoint._FindEntry (W14)", (info, name) => Carbon.Tr2BindingPoint_FindEntry(info, name),
     (info, name) => Tr2BindingPoint._FindEntry({ constructor: info.ctor }, name) ],
   [ "Tr2ExternalParameter.findEntry (W16)", (info, name) => Carbon.Tr2ExternalParameter_FindEntry(name, info),
