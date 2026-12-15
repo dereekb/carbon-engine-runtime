@@ -100,35 +100,35 @@ export class EveSpriteLineSetItem extends IRoot
   color = vec4.fromValues(1, 1, 1, 1);
 
   /**
-   * Coerces an authored count field to a whole, non-negative sprite count; a
-   * non-finite or non-positive value yields zero.
-   */
-  static GetSpriteCount(value)
-  {
-    const count = Math.trunc(Number(value));
-    return Number.isFinite(count) && count > 0 ? count : 0;
-  }
-
-  /**
-   * Fills the caller-owned out box with the run's bounds: for a circle, a box
-   * around the position at the larger of the two radii; for a line, a box
-   * centred on the run covering its full spaced length.
+   * Fills the caller-owned out box with the run's bounds: for a line, the sphere
+   * centred halfway along its numOfSprites * spacing length; for a circle, the
+   * sphere around the position at the larger of the two radii. Carbon's float
+   * arithmetic is kept.
    *
-   * @adapted
+   * Carbon: EveSpriteLineSetItem::GetBounds (EveSpriteLineSetItem.cpp:28-44).
+   *
+   * @adapted Carbon returns the CcpMath::Sphere; its callers here take the box around it.
+   * @param {Float32Array} out The box3 written into.
+   * @returns {Float32Array} out.
    * @carbon
    */
   GetBounds(out)
   {
-    if (this.isCircle)
+    if (this.isCircle === false)
+    {
+      const m = mat4.fromQuat(EveSpriteLineSetItem._m, this.rotation);
+      const dir = vec3.transformMat3(EveSpriteLineSetItem._dir, EveSpriteLineSetItem._unitX, mat3.fromMat4(EveSpriteLineSetItem._m3, m));
+
+      const numOfSprites = Math.trunc(this.scaling[0]);
+      const endPos = vec3.scale(EveSpriteLineSetItem._pos, dir, this.spacing);
+      vec3.add(endPos, this.position, vec3.scale(endPos, endPos, numOfSprites));
+      const center = vec3.scale(endPos, vec3.add(endPos, this.position, endPos), 0.5);
+      return box3.fromPositionRadius(out, center, Math.fround(Math.fround(numOfSprites * this.spacing) * 0.5));
+    }
+    else
     {
       return box3.fromPositionRadius(out, this.position, Math.max(this.scaling[0], this.scaling[1]));
     }
-
-    const count = EveSpriteLineSetItem.GetSpriteCount(this.scaling[0]);
-    const direction = vec3.transformQuat(vec3.create(), EveSpriteLineSetItem._unitX, this.rotation);
-    const distance = count * this.spacing;
-    const center = vec3.scaleAndAdd(vec3.create(), this.position, direction, distance * 0.5);
-    return box3.fromPositionRadius(out, center, distance * 0.5);
   }
 
   /**
@@ -199,7 +199,7 @@ export class EveSpriteLineSetItem extends IRoot
 
   static _unitX = vec3.fromValues(1, 0, 0);
 
-  /** Scratch for GetPositions: the rotation matrix, its 3x3, the line's direction and its running position. */
+  /** Scratch for GetPositions and GetBounds: the rotation matrix, its 3x3, the line's direction and a position. */
   static _m = mat4.create();
   static _m3 = mat3.create();
   static _dir = vec3.create();

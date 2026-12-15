@@ -84,3 +84,32 @@ test("EveSpriteLineSetItem.GetPositions gives Carbon's float positions: TRI_2PI,
     assert.deepEqual(item.GetPositions().map(position => Array.from(position)), expected, JSON.stringify(fields));
   }
 });
+
+/**
+ * Carbon's line bounds for an unrotated item (EveSpriteLineSetItem.cpp:30-38): the sphere halfway along
+ * numOfSprites * spacing, as the box around it.
+ *
+ * @param {ArrayLike<number>} position The item's position.
+ * @param {ArrayLike<number>} scaling The item's scaling, whose x is its sprite count.
+ * @param {number} spacing The item's spacing.
+ * @returns {number[]} The box: minimum, then maximum.
+ */
+function CarbonLineBounds(position, scaling, spacing)
+{
+  const numOfSprites = Math.trunc(scaling[0]);
+  const dir = [ 1, 0, 0 ];
+  const center = [ 0, 1, 2 ].map(k => f(f(position[k] + f(position[k] + f(f(spacing * dir[k]) * numOfSprites))) * 0.5));
+  const radius = f(f(numOfSprites * spacing) * 0.5);
+  return [ ...center.map(c => f(c - radius)), ...center.map(c => f(c + radius)) ];
+}
+
+test("EveSpriteLineSetItem.GetBounds gives Carbon's float bounds: a truncated count and the sphere halfway along the line", () =>
+{
+  for (const fields of ITEMS.filter(item => !item.isCircle))
+  {
+    const item = Item(fields);
+    assert.deepEqual(Array.from(item.GetBounds(new Float32Array(6))), CarbonLineBounds(item.position, item.scaling, item.spacing), JSON.stringify(fields));
+  }
+  const circle = Item(ITEMS[0]);
+  assert.deepEqual(Array.from(circle.GetBounds(new Float32Array(6))), [ 1 - 20, 2 - 20, 3 - 20, 1 + 20, 2 + 20, 3 + 20 ], "a circle's sphere is at its position, the larger radius");
+});
