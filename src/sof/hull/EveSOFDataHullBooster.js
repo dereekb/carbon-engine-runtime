@@ -5,6 +5,8 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 import { type } from "#schema";
 import { BlueList } from "#blue";
 import { EveSOFDataHullBoosterItem } from "./EveSOFDataHullBoosterItem.js";
+import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
+import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 
 /** Groups booster placements and records whether boosters and their trails remain active. */
 @be.define({
@@ -14,7 +16,11 @@ import { EveSOFDataHullBoosterItem } from "./EveSOFDataHullBoosterItem.js";
   members: [
     [ be.ATTR, "items", be.READ | be.PERSIST ],
     [ be.ATTR, "alwaysOn", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "hasTrails", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "hasTrails", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "driveName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "effectPath", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "parameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "textures", be.READ | be.PERSIST ]
   ]
 })
 export class EveSOFDataHullBooster extends IRoot
@@ -31,5 +37,21 @@ export class EveSOFDataHullBooster extends IRoot
   /** m_hasTrails (bool) [READWRITE, PERSIST] */
   @type.boolean
   hasTrails = true;
+
+  /** m_driveName (BlueSharedString) [READWRITE, PERSIST] */
+  @type.string
+  driveName = "";
+
+  /** m_effectPath (BlueSharedString) [READWRITE, PERSIST] */
+  @type.string
+  effectPath = "";
+
+  /** m_parameters (PEveSOFDataParameterVector) [READ, PERSIST] */
+  @type.list("EveSOFDataParameter")
+  parameters = new BlueList();
+
+  /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
+  @type.list("EveSOFDataTexture")
+  textures = new BlueList();
 
 }
