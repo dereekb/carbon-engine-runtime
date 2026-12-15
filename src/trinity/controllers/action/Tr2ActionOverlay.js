@@ -178,9 +178,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
       if (this.overlayName) overlay.name = this.overlayName;
       owner.AddOverlayEffect(overlay);
       overlay.StartControllers();
-    }, error =>
-    {
-      if (request === this._loadRequest) CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Tr2ActionOverlay: ${path} failed to load. ${error?.message ?? error}`);
     });
   }
 

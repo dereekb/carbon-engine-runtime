@@ -1697,20 +1697,16 @@ export class BlueResMan extends IBlueResMan
     return this.LoadObject(path, init, options);
   }
 
-  /** The error codes of a file that cannot be read, which LoadObject answers with null. */
-  static _fileReadFailures = new Set([
-    "CJS_RESMAN_FILE_NOT_FOUND", "CJS_BEPATHS_NO_FILE_SYSTEM", "CJS_BEPATHS_NO_FORM", "CJS_RESOURCE_FETCH_FAILED"
-  ]);
-
   /**
    * Load shared source data, then build a fresh object for this caller only. A file that cannot be read is
    * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759), and so is a file no reader
-   * can read (GetReaderForStream logs it and leaves the builder null, :762-768).
+   * can read (GetReaderForStream logs it and leaves the builder null, :762-768); a stream that gives no builder
+   * answers null (:766-769).
    *
    * Once a file is read its builder is the cache entry, as Carbon inserts it (BlueResMan.cpp:770-773), so a later
    * call builds from it without reading the file again.
    *
-   * @adapted the reader runs inside the resource load, so a reader that cannot read the file rejects the load with an IRootReaderException, which is logged here.
+   * @adapted the read and the reader run inside the resource load, so a file that cannot be read, or a reader that cannot read it (an IRootReaderException), rejects the load, which is logged here.
    * @param {string} path Carbon-style resource path.
    * @param {object} options Source and reader options.
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] This caller's `Be::LOADOBJECT_INIT_FLAG`.
@@ -1725,6 +1721,9 @@ export class BlueResMan extends IBlueResMan
       return this._QueueObjectBuild(entry, init, flags);
     }
 
+    // Carbon caches a builder only after its file was read and gave one (BlueResMan.cpp:749-776), so a failed call
+    // leaves nothing cached and the next call reads the file again.
+    const cacheKey = getMotherLodeKey(entry.GetPath(), entry.GetExt());
     let builder;
     try
     {
@@ -1732,21 +1731,24 @@ export class BlueResMan extends IBlueResMan
     }
     catch (error)
     {
-      // Carbon's LoadObject logs a file it cannot read and returns null (BlueResMan.cpp:754-759): no file system
-      // serves its protocol, or none has the file. A file no reader reads is logged by GetReaderForStream and
-      // answers null the same way (:762-768, 817-819, 836-838).
-      if (!BlueResMan._fileReadFailures.has(error?.code) && !(error instanceof IRootReaderException)) throw error;
+      // Carbon's LoadObject logs a file it cannot read and returns null (BlueResMan.cpp:754-759), whatever the read's
+      // failure. A file no reader reads is logged by GetReaderForStream and answers null the same way (:762-768,
+      // 817-819, 836-838).
       CcpLog.CCP_LOGERR_CH(s_ch, "%s", error.message);
-      // Carbon caches a builder only after its file was read (BlueResMan.cpp:749-776), so the next call retries.
-      const cacheKey = getMotherLodeKey(normalizeResourcePath(path), this.GetResourceVariant(options));
       if (this.loadObjectCache.Lookup(cacheKey) === entry) this.loadObjectCache.Delete(cacheKey);
       return null;
     }
     if (!this._IsObjectBuilderResource(entry)) return this._ObjectOutcome(entry, path, init);
 
+    // Carbon (BlueResMan.cpp:766-769): a stream that gives no builder answers null.
+    if (builder === null)
+    {
+      if (this.loadObjectCache.Lookup(cacheKey) === entry) this.loadObjectCache.Delete(cacheKey);
+      return null;
+    }
+
     // Carbon inserts the builder once its file is read (BlueResMan.cpp:770-773). The first caller to resume puts it
     // in the loading object's place; when it is idle, the cache keeps it at its size (MotherLode::WeakRefNotify).
-    const cacheKey = getMotherLodeKey(entry.GetPath(), entry.GetExt());
     if (this.loadObjectCache.Lookup(cacheKey) === entry) this.loadObjectCache.Insert(cacheKey, builder);
     return this._QueueObjectBuild(builder, init, BlueResMan._urgentFlags(entry));
   }

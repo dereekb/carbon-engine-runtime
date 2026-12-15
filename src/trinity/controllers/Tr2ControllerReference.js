@@ -246,19 +246,7 @@ export class Tr2ControllerReference extends ITr2Controller
       return null;
     }
 
-    let object;
-    try
-    {
-      object = await blue.resMan.LoadObject(path);
-    }
-    catch (error)
-    {
-      if (request === this._loadRequest)
-      {
-        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Controller ${path} failed to load: ${error?.message ?? error}`);
-      }
-      return null;
-    }
+    const object = await blue.resMan.LoadObject(path);
     if (request !== this._loadRequest || path !== this.path) return null;
     // Native LoadObject<ITr2Controller> requires the exposed interface identity.
     const controller = object ? blue.classes.QueryThisInterface(object, ITr2Controller, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;

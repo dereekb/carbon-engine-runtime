@@ -130,7 +130,8 @@ test("failed or wrongly typed loads leave the reference empty and can be retried
   installLoader(t, () =>
   {
     attempt += 1;
-    if (attempt === 1) throw new Error("synthetic failure");
+    // A file resMan cannot load answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759).
+    if (attempt === 1) return null;
     return attempt === 2 ? {} : controller;
   });
   const reference = new Tr2ControllerReference();

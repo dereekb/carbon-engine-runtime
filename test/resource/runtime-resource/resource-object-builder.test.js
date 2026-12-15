@@ -489,6 +489,38 @@ test("LoadObject does not keep a file it could not read, so a later call reads i
   assert.deepEqual(await resMan.LoadObject("res:/data/later.late"), { read: 7 });
 });
 
+test("LoadObject logs any failed read and answers null, and answers null for a stream that gives no builder, as Carbon's does", async () =>
+{
+  const messages = [];
+  const echo = (channel, type, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  try
+  {
+    const reads = {
+      "res:/data/download.fails": () => { throw new Error("Couldn't download file"); },
+      "res:/data/nothing.fails": () => null,
+      "res:/data/bytes.nobuilder": () => new Uint8Array([ 1 ]),
+      "res:/data/bytes.badbytes": () => new Uint8Array([ 1 ])
+    };
+    const resMan = new BlueResMan({ source: { Read(path) { return reads[path](); } } });
+    blue.resMan = resMan;
+    resMan.RegisterObjectBuilder("fails", () => ({ CreateObject() { return {}; } }));
+    resMan.RegisterObjectBuilder("nobuilder", () => null);
+    resMan.RegisterObjectBuilder("badbytes", () => { throw new Error("the reader's reason"); });
+
+    // BlueResMan.cpp:754-759: whatever the read's failure, it is logged and LoadObject returns nullptr.
+    assert.equal(await resMan.LoadObject("res:/data/download.fails"), null);
+    assert.ok(messages.some(message => message.includes("Couldn't download file")));
+    assert.equal(await resMan.LoadObject("res:/data/nothing.fails"), null);
+    // BlueResMan.cpp:762-768: a reader that cannot read the stream leaves no builder; GetReaderForStream logs it.
+    assert.equal(await resMan.LoadObject("res:/data/bytes.badbytes"), null);
+    assert.ok(messages.some(message => message.includes("the reader's reason")));
+    // BlueResMan.cpp:766-769: no builder, nullptr.
+    assert.equal(await resMan.LoadObject("res:/data/bytes.nobuilder"), null);
+  }
+  finally { CcpLog.UnregisterLogEcho(echo); }
+});
+
 test("LoadObject logs a builder's error message and answers null when it creates no object, as Carbon's does", async () =>
 {
   const messages = [];

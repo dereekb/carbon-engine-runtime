@@ -87,14 +87,11 @@ test("socket initialization remains true on failed or wrong-type loads and prese
   await tick();
   assert.equal(socket.plug,null);
   assert.equal(socket.Initialize(),true);
-  requests[1].reject(new Error("missing resource"));
+  // A file resMan cannot load answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759).
+  requests[1].resolve(null);
   await tick();
   assert.equal(socket.plug,null);
   assert.equal(messages.filter(message => message === "Red file res:/invalid.red is invalid or not an Eve Child type.").length,2);
-  blue.resMan.LoadObject = () => { throw new Error("synchronous source failure"); };
-  assert.equal(socket.Initialize(),true);
-  await tick();
-  assert.equal(socket.plug,null);
 });
 
 test("native path setter reloads changed paths without binding while Initialize binds", async t =>

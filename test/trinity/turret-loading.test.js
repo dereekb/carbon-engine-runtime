@@ -84,16 +84,17 @@ test("same-path reload, explicit setter and cleanup supersede pending child turr
   assert.equal(turret.GetFiringEffect(),explicit);
 });
 
-test("wrong type and rejected loads install null like Carbon's typed LoadObject", async t =>
+test("wrong type and failed loads install null like Carbon's typed LoadObject", async t =>
 {
   const requests=pendingManager(t), turret=new EveChildTurret(), registry=new EveComponentRegistry();
   turret.Register(registry);
-  for (const reject of [false,true])
+  for (const failed of [false,true])
   {
     const old=new EveTurretFiringFX(); turret.SetFiringEffect(old);
     turret.firingEffectResPath="res:/invalid.red"; turret.OnModified("firingEffectResPath");
     const request=requests.at(-1);
-    if(reject)request.reject(new Error("absent")); else request.resolve(new EveChildTurret());
+    // A file resMan cannot load answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759).
+    request.resolve(failed ? null : new EveChildTurret());
     await settle();
     assert.equal(turret.GetFiringEffect(),null);
     assert.equal(old.GetComponentRegistry(),null);

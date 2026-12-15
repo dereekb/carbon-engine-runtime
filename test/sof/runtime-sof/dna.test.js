@@ -2247,24 +2247,14 @@ test("SOF async dependency failures are stable and null remains optional", async
   data.hull[0].children = [{ redFilePath: "res:/optional.red" }];
   data.hull[0].controllers = [{ path: "RES:\\BROKEN.RED" }];
   const cause = new Error("adapter failed");
-  installSofResMan(path => {
-    if (path === "res:/optional.red") return null;
-    throw cause;
-  });
+  // resMan answers a document it cannot load with null, having logged it, as Carbon's LoadObject does
+  // (BlueResMan.cpp:754-759, 788-793); the build goes on without it (EveSOF.cpp:2257-2264).
+  installSofResMan(() => null);
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  // A document the build inlines that fails to load is Carbon's null LoadObject: logged, and the build goes on
-  // without it (BlueResMan.cpp:754-759, 788-793; EveSOF.cpp:2257-2264).
-  const errors = [];
-  const echo = (channel, type, userData, message) => errors.push(message);
-  RegisterLogEcho(echo, LogType.LOGTYPE_ERR);
-  try
-  {
-    const built = rootNode(await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
-    assert.equal(built.controllers.length, 0);
-    assert.equal(errors.filter(message => message.includes("res:/broken.red") && message.includes("adapter failed")).length, 1);
-  }
-  finally { UnregisterLogEcho(echo); }
+  const built = rootNode(await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
+  assert.equal(built.controllers.length, 0);
+  assert.deepEqual(built.children, []);
 
   data.hull[0].controllers = [];
   installSofResMan(() => null);

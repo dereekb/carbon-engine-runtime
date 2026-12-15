@@ -226,9 +226,6 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
         const effect = CastTo(controllerOwner, "EveMultiEffect");
         if (effect) effect.Rebind(true);
       }
-    }, error =>
-    {
-      if (request === this._loadRequest) CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Tr2ActionChildEffect: ${path} failed to load. ${error?.message ?? error}`);
     });
   }
 

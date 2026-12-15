@@ -445,15 +445,7 @@ export class EveChildSocket extends EveSpaceObjectChild
     this._pendingPlugCalls = [];
     const channel = CcpLog.GetModuleChannel("trinity");
     CcpLog.CCP_LOG_CH(channel, "Loading child red file %s", path);
-    let object = null;
-    try
-    {
-      if (path) object = await blue.resMan.LoadObject(path);
-    }
-    catch
-    {
-      // Native typed loading also returns null on resource failure.
-    }
+    const object = path ? await blue.resMan.LoadObject(path) : null;
     if (request !== this._loadRequest) return false;
     const plug = BeClasses.DynamicCast(object, EveChildPlug);
     if (!plug)

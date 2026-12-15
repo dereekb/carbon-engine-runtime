@@ -403,15 +403,7 @@ export class EveChildTurret extends EveChildMesh
     const request = ++this._firingEffectRequest;
     const path = this.firingEffectResPath;
     if (!this._pendingFiringEffectCalls) this._pendingFiringEffectCalls = [];
-    let object = null;
-    try
-    {
-      object = await blue.resMan.LoadObject(path);
-    }
-    catch
-    {
-      // Carbon's typed resource load returns null on failure.
-    }
+    const object = await blue.resMan.LoadObject(path);
     if (request !== this._firingEffectRequest) return;
     this.SetFiringEffect(BeClasses.DynamicCast(object, EveTurretFiringFX));
   }

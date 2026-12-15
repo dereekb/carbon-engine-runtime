@@ -147,19 +147,20 @@ test("empty paths, destruction, and direct path mutation reject pending results"
   assert.equal(pending.length, 3);
 });
 
-test("wrong nominal type and failed current load leave null; stale rejection preserves the replacement", async t =>
+test("wrong nominal type and failed current load leave null; a stale load preserves the replacement", async t =>
 {
   const { owner } = setup(t, () => new Tr2Model()), value = owner();
   value.placeableResPath = "res:/wrong.black";
   assert.equal(await value.LoadPlaceableRes(), null);
-  blue.resMan.resolve = () => { throw new Error("missing placeable fixture"); };
+  // A file resMan cannot load answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759).
+  blue.resMan.resolve = () => null;
   assert.equal(await value.LoadPlaceableRes(), null);
   const older = deferred(), current = new WodPlaceableRes();
   blue.resMan.resolve = () => older.promise;
   const request = value.LoadPlaceableRes();
   blue.resMan.resolve = () => current;
   value.SetPlaceableResPath("res:/current.black"); await tick();
-  older.reject(new Error("superseded"));
+  older.resolve(null);
   assert.equal(await request, null); assert.equal(value.placeableRes, current);
 });
 

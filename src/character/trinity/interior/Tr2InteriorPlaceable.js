@@ -410,19 +410,7 @@ export class Tr2InteriorPlaceable extends IRoot
     const request = ++this._loadRequest;
     this.placeableRes = null;
     if (!path) return null;
-    let object;
-    try
-    {
-      object = await blue.resMan.LoadObject(path);
-    }
-    catch (error)
-    {
-      if (request === this._loadRequest && path === this.placeableResPath)
-      {
-        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Interior placeable ${path} failed to load: ${error?.message ?? error}`);
-      }
-      return null;
-    }
+    const object = await blue.resMan.LoadObject(path);
     if (request !== this._loadRequest || path !== this.placeableResPath) return null;
     if (!object || blue.classes.QueryThisInterface(object, WodPlaceableRes, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null)
     {

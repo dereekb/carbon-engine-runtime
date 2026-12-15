@@ -249,9 +249,6 @@ export class EveChildRef extends EveSpaceObjectChild
       this.child = child;
       this.RegisterChild(child);
       this.RegisterComponents();
-    }, error =>
-    {
-      if (request === this._loadRequest) CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Red file ${path} is invalid or not an Eve Child type. ${error?.message ?? error}`);
     });
     return true;
   }
