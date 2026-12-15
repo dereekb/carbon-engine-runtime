@@ -4,9 +4,14 @@ import { IRoot } from "../../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpriteLineSetItem.cpp
 import { quat } from "#math/quat";
 import { box3 } from "#math/box3";
+import { mat3 } from "#math/mat3";
+import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { type } from "#schema";
+
+/** Carbon's TRI_2PI (TriMath.h:245), the float literal 6.283185307f. */
+const TRI_2PI = Math.fround(6.283185307);
 
 
 /**
@@ -140,37 +145,63 @@ export class EveSpriteLineSetItem extends IRoot
   /**
    * Expands the run into its individual sprite positions in parent space -
    * stepped around the rotated ellipse for a circle, or spaced along the rotated
-   * X axis for a line - as freshly allocated vectors.
+   * X axis for a line - as freshly allocated vectors. Carbon's float arithmetic is
+   * kept: the circle's angle steps by TRI_2PI / spacing and the line's position by
+   * spacing, each accumulated in float.
    *
-   * @adapted
+   * Carbon: EveSpriteLineSetItem::GetPositions (EveSpriteLineSetItem.cpp:52-95).
+   *
+   * @implemented
    * @carbon
    */
   GetPositions()
   {
     const positions = [];
+    const m = mat4.fromQuat(EveSpriteLineSetItem._m, this.rotation);
+
     if (this.isCircle)
     {
-      const count = EveSpriteLineSetItem.GetSpriteCount(this.spacing);
-      const step = Math.PI * 2 / this.spacing;
-      for (let index = 0; index < count; index++)
-      {
-        const alpha = step * index;
-        const position = vec3.fromValues(this.scaling[0] * Math.sin(alpha), 0, this.scaling[1] * Math.cos(alpha));
-        vec3.transformQuat(position, position, this.rotation);
-        vec3.add(position, position, this.position);
-        positions.push(position);
-      }
-      return positions;
-    }
+      // how many sprites on this line?
+      const numOfSprites = Math.trunc(this.spacing);
 
-    const count = EveSpriteLineSetItem.GetSpriteCount(this.scaling[0]);
-    const direction = vec3.transformQuat(vec3.create(), EveSpriteLineSetItem._unitX, this.rotation);
-    for (let index = 0; index < count; index++)
+      let alpha = 0;
+      for (let i = 0; i < numOfSprites; ++i)
+      {
+        // position on an ellipsoid in x,z-plane
+        const pos = vec3.fromValues(this.scaling[0] * Math.fround(Math.sin(alpha)), 0, this.scaling[1] * Math.fround(Math.cos(alpha))); // alloc: the returned position
+        vec3.transformMat4(pos, pos, m);
+        vec3.add(pos, pos, this.position);
+        positions.push(pos);
+
+        // next
+        alpha = Math.fround(alpha + Math.fround(TRI_2PI / this.spacing));
+      }
+    }
+    else
     {
-      positions.push(vec3.scaleAndAdd(vec3.create(), this.position, direction, this.spacing * index));
+      // how many sprites on this line?
+      const numOfSprites = Math.trunc(this.scaling[0]);
+
+      // start populating the sprites from this line
+      const pos = vec3.copy(EveSpriteLineSetItem._pos, this.position);
+      const dir = vec3.transformMat3(EveSpriteLineSetItem._dir, EveSpriteLineSetItem._unitX, mat3.fromMat4(EveSpriteLineSetItem._m3, m));
+
+      for (let i = 0; i < numOfSprites; ++i)
+      {
+        positions.push(vec3.clone(pos)); // alloc: the returned position
+
+        // next
+        vec3.scaleAndAdd(pos, pos, dir, this.spacing);
+      }
     }
     return positions;
   }
 
   static _unitX = vec3.fromValues(1, 0, 0);
+
+  /** Scratch for GetPositions: the rotation matrix, its 3x3, the line's direction and its running position. */
+  static _m = mat4.create();
+  static _m3 = mat3.create();
+  static _dir = vec3.create();
+  static _pos = vec3.create();
 }
