@@ -19,7 +19,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/
 import { Tr2VariableStore } from "../../core/variable/Tr2VariableStore.js";
 import { CjsPerObjectLayouts } from "../../core/rawData/CjsPerObjectLayouts.js";
 import { Tr2RenderBatch } from "../../core/batch/TriRenderBatch/Tr2RenderBatch.js";
-import { CreateLodAllocations } from "../../core/mesh/TriGeometryResAllocations.js";
+import { CreateLodAllocations, EnsureReversedRange } from "../../core/mesh/TriGeometryResAllocations.js";
 import { Float4x3 } from "../../utilities/Float4x3.js";
 import { TriVariableContentType, TriFrustumTestResult, Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { EveChildInstancedMeshInstance } from "../child/EveChildInstancedMeshes/EveChildInstancedMeshInstance.js";
@@ -182,10 +182,11 @@ function GetLodSlotDraw(geometry, meshIndex, areaIndex, areaCount, areaReversed,
 
   draw.primCount = TriGeometryRes.getPrimitiveCount(draw.lodData, areaIndex, areaCount);
   const reversed = areaReversed !== ((slot % SLOTS_PER_LOD) !== 0);
-  const resolved = Tr2RenderBatch.resolveDrawArguments(draw.lodData, areaIndex, areaCount, reversed);
+  const ranged = !reversed || EnsureReversedRange(geometry, meshIndex, draw.lodData, areaIndex, areaCount, renderContext);
+  const resolved = ranged ? Tr2RenderBatch.resolveDrawArguments(draw.lodData, areaIndex, areaCount, reversed) : null;
   if (resolved !== null)
   {
-    draw.indexRange.indices = reversed ? draw.lodData.reversedIndexAllocation : draw.lodData.indexAllocation;
+    draw.indexRange.indices = resolved.indices;
     draw.indexRange.startIndex = resolved.startIndexLocation;
     draw.indexRange.valid = true;
   }

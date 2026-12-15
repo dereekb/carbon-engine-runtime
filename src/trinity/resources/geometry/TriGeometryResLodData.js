@@ -157,6 +157,16 @@ export class TriGeometryResLodData
    */
   wireframeIndexAllocation = null;
 
+  /**
+   * Ours: a by-range LOD's reversed index lists (TriGeometryRes.reversedIndicesByRange),
+   * keyed "<firstIndex>:<indexCount>", each built at its range's first reversed
+   * draw (TriGeometryResAllocations.EnsureReversedRange); null for a LOD with the
+   * whole reversed list or no allocations.
+   *
+   * @type {Map<string, object>|null}
+   */
+  reversedRangeAllocations = null;
+
 }
 
 meta.decorateField(TriGeometryResLodData, "mesh", type.object.ref.weak("TriGeometryResMeshData"));

@@ -288,6 +288,23 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   _memoryUse = 0;
 
+  /**
+   * Ours: the shared geometry pool this resource's LOD allocations come from
+   * (TriGeometryResAllocations.SharedGeometryBuffer's key). A host that makes
+   * many short-lived geometries keys them apart from the long-lived ones, so
+   * their churn cannot pin pool blocks. Set it before the first draw.
+   */
+  sharedBufferKey = "default";
+
+  /**
+   * Ours: when true, a LOD keeps no whole reversed copy of its indices; each
+   * range drawn reversed gets its own reversed list at its first reversed draw
+   * (TriGeometryResAllocations.EnsureReversedRange). For a host whose
+   * geometry draws only a few areas reversed. CMF-read geometry only (a
+   * Granny-read LOD keeps the whole list). Set it before the first draw.
+   */
+  reversedIndicesByRange = false;
+
 
   /**
    * m_meshes: the mesh records SetupMeshes builds, one per mesh (TriGeometryRes.h).
@@ -927,6 +944,9 @@ export class TriGeometryRes extends BlueAsyncRes
           if (allocation?._parent) allocation._parent.Free(allocation);
           lod[field] = null;
         }
+        // reversedRangeAllocations: a by-range LOD's reversed lists (TriGeometryResAllocations.EnsureReversedRange).
+        for (const allocation of lod.reversedRangeAllocations?.values() ?? []) if (allocation?._parent) allocation._parent.Free(allocation);
+        lod.reversedRangeAllocations = null;
         lod.allocationsValid = false;
         lod.reversedIndicesValid = false;
       }

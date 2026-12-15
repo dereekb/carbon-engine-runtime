@@ -541,6 +541,12 @@ export class Tr2RenderBatch
    *
    * `reversed` is the already-resolved winding for this draw, which Carbon
    * computes as `area->GetReversed() != reverseWinding` at the call site.
+   *
+   * Ours: the result carries `indices`, the allocation the start index belongs
+   * to (bind it). A by-range LOD (`reversedRangeAllocations`, see
+   * TriGeometryResAllocations.EnsureReversedRange) draws a reversed range from
+   * that range's own list at its own start; before the range is built
+   * `indices` is null and the arguments only answer whether there is a draw.
    */
   static resolveDrawArguments(lod, areaIndex, areaCount, reversed = false)
   {
@@ -564,19 +570,44 @@ export class Tr2RenderBatch
     // the reversed allocation for the start index (Tr2MeshBase.cpp:371/375).
     // That works because both live in one pool at one stride; an engine that
     // separates them must bind the one this start index belongs to.
-    const indices = reversed ? lod.reversedIndexAllocation : lod.indexAllocation;
+    const ranges = reversed ? lod.reversedRangeAllocations : null;
+    const indices = ranges
+      ? ranges.get(`${firstIndex}:${primitiveCount * 3}`) ?? null
+      : reversed ? lod.reversedIndexAllocation : lod.indexAllocation;
 
-    const startIndexLocation = reversed
-      ? Tr2RenderBatch.startIndexOf(indices) + TriGeometryRes.getLodPrimitiveCount(lod) * 3 - firstIndex - primitiveCount * 3
-      : Tr2RenderBatch.startIndexOf(indices) + firstIndex;
+    const startIndexLocation = ranges
+      ? Tr2RenderBatch.startIndexOf(indices)
+      : reversed
+        ? Tr2RenderBatch.startIndexOf(indices) + TriGeometryRes.getLodPrimitiveCount(lod) * 3 - firstIndex - primitiveCount * 3
+        : Tr2RenderBatch.startIndexOf(indices) + firstIndex;
 
     return {
+      indices,
       indexCountPerInstance: primitiveCount * 3,
       instanceCount: 1,
       startIndexLocation,
       baseVertexLocation: Tr2RenderBatch.startIndexOf(lod.vertexAllocation),
       startInstanceLocation: 0
     };
+  }
+
+  /**
+   * Ours: the index range one draw of a LOD's areas covers (its first index
+   * and index count), or null when it contributes no primitives: the range a
+   * by-range LOD keys its reversed lists by.
+   *
+   * @param {object} lod The LOD record.
+   * @param {number} areaIndex The draw's first area.
+   * @param {number} areaCount The draw's area count.
+   * @returns {{firstIndex: number, indexCount: number}|null} The range.
+   */
+  static drawIndexRange(lod, areaIndex, areaCount)
+  {
+    if (!lod) return null;
+    const index = Math.max(0, areaIndex | 0);
+    const primitiveCount = TriGeometryRes.getPrimitiveCount(lod, index, Math.max(0, areaCount | 0));
+    if (!primitiveCount) return null;
+    return { firstIndex: TriGeometryRes.getAreaFirstIndex(lod.areas?.[index]), indexCount: primitiveCount * 3 };
   }
 
   /**

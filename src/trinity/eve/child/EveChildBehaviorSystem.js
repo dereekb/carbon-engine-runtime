@@ -28,7 +28,7 @@ import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { Tr2RenderBatch } from "../../core/batch/TriRenderBatch/index.js";
-import { CreateLodAllocations } from "../../core/mesh/TriGeometryResAllocations.js";
+import { CreateLodAllocations, EnsureReversedRange } from "../../core/mesh/TriGeometryResAllocations.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
 import { ITr2DebugRenderable } from "#interfaces";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
@@ -938,6 +938,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
       if (!material.IsGood()) continue;
       const reversed = area.GetReversed();
       if (reversed && !lod.reversedIndicesValid) continue;
+      if (reversed && !EnsureReversedRange(geometry, mesh.GetMeshIndex(), lod, area.GetIndex(), area.GetCount(), Tr2RenderContext_GetMainThreadRenderContext())) continue;
       const draw = Tr2RenderBatch.resolveDrawArguments(lod, area.GetIndex(), area.GetCount(), reversed);
       if (!draw) continue;
       const batch = new Tr2RenderBatch();
@@ -945,8 +946,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
       if (!batch.IsValid()) continue;
       batch.SetPerObjectData(perObjectData);
       batch.SetPickingData__MeshArea(mesh.GetMeshIndex(), area.GetIndex());
-      batch.SetGeometry__Allocation(group.GetVertexDeclarationHandle(), lod.vertexAllocation,
-        reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
+      batch.SetGeometry__Allocation(group.GetVertexDeclarationHandle(), lod.vertexAllocation, draw.indices);
       batch.SetStreamSource(1, this._shipInstanceBuffer, this._shipStride);
       batch.SetDrawIndexedInstanced(draw.indexCountPerInstance, group.GetSize(),
         draw.startIndexLocation, draw.baseVertexLocation, this._startInstanceValues[group.GetGroupIndexIndicator()]);

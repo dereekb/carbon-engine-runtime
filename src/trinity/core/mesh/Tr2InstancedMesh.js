@@ -15,7 +15,7 @@ import { Tr2Renderer } from "../Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2RenderBatch } from "../batch/TriRenderBatch/index.js";
 import { CarbonVertexElements } from "../vertex/vertexUsage.js";
-import { CreateLodAllocations } from "./TriGeometryResAllocations.js";
+import { CreateLodAllocations, EnsureReversedRange } from "./TriGeometryResAllocations.js";
 import { IsMatch, blue, EnumRegistrationType } from "#blue";
 import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
@@ -367,13 +367,13 @@ export class Tr2InstancedMesh extends Tr2Mesh
       if (!material.IsGood()) continue;
       const reversed = area.GetReversed() !== reverseAreas;
       if (reversed && !lod.reversedIndicesValid) continue;
+      if (reversed && !EnsureReversedRange(geometry, this.meshIndex, lod, area.GetIndex(), area.GetCount(), Tr2RenderContext_GetMainThreadRenderContext())) continue;
       const draw = Tr2RenderBatch.resolveDrawArguments(lod, area.GetIndex(), area.GetCount(), reversed);
       if (!draw) continue;
       const batch = new Tr2RenderBatch();
       batch.SetMaterial(material);
       batch.SetPerObjectData(data);
-      batch.SetGeometry__Allocation(this._vertexDeclaration, lod.vertexAllocation,
-        reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
+      batch.SetGeometry__Allocation(this._vertexDeclaration, lod.vertexAllocation, draw.indices);
       batch.SetStreamSource(1, instanceData.buffer, instanceData.stride);
       batch.SetDrawIndexedInstanced(draw.indexCountPerInstance, instanceData.count,
         draw.startIndexLocation, draw.baseVertexLocation, instanceData.offset / instanceData.stride);

@@ -32,9 +32,23 @@ import { Tr2RenderBatch } from "../batch/TriRenderBatch/index.js";
 /**
  * Carbon's `g_sharedBuffer`, one per backend rather than one per process:
  * a buffer created through the stub before the device arrived must not be the
- * one a WebGPU frame binds, and a process can hold both.
+ * one a WebGPU frame binds, and a process can hold both. Ours: each backend
+ * keeps a Map of pools by key (DEFAULT_SHARED_BUFFER_KEY is Carbon's one pool).
  */
 const sharedBuffers = new WeakMap();
+
+/**
+ * Ours: the pool every geometry allocates from unless its
+ * `TriGeometryRes.sharedBufferKey` names another. A host that makes many
+ * short-lived geometries (scene-director's break pieces) keys them apart, so
+ * their churn never interleaves with long-lived allocations and pins blocks
+ * (Tr2SuballocatedBuffer first-fits across blocks in order and drops only
+ * empty ones).
+ */
+export const DEFAULT_SHARED_BUFFER_KEY = "default";
+
+/** The default pool's resource name; another key's pool appends the key. */
+const SHARED_BUFFER_NAME = "TriGeometryRes shared vertex/index buffer";
 
 /** Carbon's usage for the shared buffer (`TriGeometryRes.cpp:33-36`, the non-DX11 form). */
 const SHARED_BUFFER_USAGE = Tr2GpuUsage.VERTEX_BUFFER | Tr2GpuUsage.INDEX_BUFFER | Tr2GpuUsage.SHADER_RESOURCE;
@@ -49,31 +63,55 @@ const SHARED_BUFFER_USAGE = Tr2GpuUsage.VERTEX_BUFFER | Tr2GpuUsage.INDEX_BUFFER
  */
 export function ReleaseSharedGeometryBuffer(renderContext)
 {
-  const key = renderContext.GetRenderContextAL();
-  const buffer = sharedBuffers.get(key);
-  if (!buffer) return;
-  buffer.ReleaseResources();
-  buffer.Destruct();
-  sharedBuffers.delete(key);
+  const al = renderContext.GetRenderContextAL();
+  const pools = sharedBuffers.get(al);
+  if (!pools) return;
+  for (const buffer of pools.values())
+  {
+    buffer.ReleaseResources();
+    buffer.Destruct();
+  }
+  sharedBuffers.delete(al);
 }
 
 /**
  * The shared geometry buffer for the context's backend.
  * @param {object} renderContext The submitting context.
+ * @param {string} [key=DEFAULT_SHARED_BUFFER_KEY] Ours: which of the backend's pools.
  * @returns {Tr2SuballocatedBuffer} Its shared allocator.
  */
-export function SharedGeometryBuffer(renderContext)
+export function SharedGeometryBuffer(renderContext, key = DEFAULT_SHARED_BUFFER_KEY)
 {
-  const key = renderContext.GetRenderContextAL();
-  let buffer = sharedBuffers.get(key);
+  const al = renderContext.GetRenderContextAL();
+  let pools = sharedBuffers.get(al);
+
+  if (!pools)
+  {
+    pools = new Map();
+    sharedBuffers.set(al, pools);
+  }
+
+  let buffer = pools.get(key);
 
   if (!buffer)
   {
-    buffer = new Tr2SuballocatedBuffer("TriGeometryRes shared vertex/index buffer", SHARED_BUFFER_USAGE);
-    sharedBuffers.set(key, buffer);
+    const name = key === DEFAULT_SHARED_BUFFER_KEY ? SHARED_BUFFER_NAME : `${SHARED_BUFFER_NAME} (${key})`;
+    buffer = new Tr2SuballocatedBuffer(name, SHARED_BUFFER_USAGE);
+    pools.set(key, buffer);
   }
 
   return buffer;
+}
+
+/**
+ * Ours: the pool a geometry's allocations come from (its `sharedBufferKey`).
+ * @param {object} geometry The `TriGeometryRes`.
+ * @param {object} renderContext The submitting context.
+ * @returns {Tr2SuballocatedBuffer} The allocator.
+ */
+function GeometryBuffer(geometry, renderContext)
+{
+  return SharedGeometryBuffer(renderContext, geometry?.sharedBufferKey || DEFAULT_SHARED_BUFFER_KEY);
 }
 
 
@@ -122,7 +160,7 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
   const lodIndex = mesh.lods?.length ? lod.originalLodIndex : 0;
   const packed = TriGeometryRes.packLodGeometry(mesh, lodIndex);
 
-  const shared = SharedGeometryBuffer(renderContext);
+  const shared = GeometryBuffer(geometry, renderContext);
   const vertices = shared.Allocate(packed.vertex.stride, packed.vertex.count, packed.vertex.bytes, renderContext);
 
   // CR_RETURN_VAL( g_sharedBuffer.Allocate( ... ), false ) logs the failure (cpp:2048).
@@ -131,7 +169,9 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
   lod.vertexAllocation = vertices;
   lod.indexAllocation = null;
   lod.reversedIndexAllocation = null;
+  lod.reversedRangeAllocations = null;
   lod.reversedIndicesValid = false;
+  const byRange = geometry.reversedIndicesByRange === true;
   try
   {
     if (packed.index)
@@ -140,8 +180,14 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
       lod.indexAllocation = shared.Allocate(stride, packed.index.count, packed.index.bytes, renderContext);
       if (!lod.indexAllocation) return false;
 
-      lod.reversedIndexAllocation = shared.Allocate(stride, packed.index.count, ReversedIndices(packed.index.bytes, packed.index.format), renderContext);
-      if (!lod.reversedIndexAllocation) return false;
+      // Ours: a by-range geometry builds each reversed range at its first
+      // reversed draw (EnsureReversedRange) instead of reversing every index.
+      if (byRange) lod.reversedRangeAllocations = new Map();
+      else
+      {
+        lod.reversedIndexAllocation = shared.Allocate(stride, packed.index.count, ReversedIndices(packed.index.bytes, packed.index.format), renderContext);
+        if (!lod.reversedIndexAllocation) return false;
+      }
       lod.reversedIndicesValid = true;
     }
 
@@ -153,9 +199,10 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
     lod.allocationsValid = true;
 
     // Memory use is only approximate, as a hint for the resource cache: the
-    // vertices, the indices and their reversed copy (TriGeometryRes.cpp:2143-2146).
+    // vertices, the indices and their reversed copy (TriGeometryRes.cpp:2143-2146);
+    // a by-range LOD adds each reversed range as it is built.
     const indexBytes = packed.index ? packed.index.bytes.byteLength : 0;
-    geometry._memoryUse += packed.vertex.bytes.byteLength + indexBytes + indexBytes;
+    geometry._memoryUse += packed.vertex.bytes.byteLength + indexBytes + (byRange ? 0 : indexBytes);
     return true;
   }
   finally
@@ -170,9 +217,93 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
         if (allocation?._parent) allocation._parent.Free(allocation);
         lod[field] = null;
       }
+      FreeReversedRanges(lod);
       lod.reversedIndicesValid = false;
     }
   }
+}
+
+
+/**
+ * Ours: frees a by-range LOD's reversed range lists and forgets the map.
+ * @param {TriGeometryResLodData} lod The LOD record.
+ * @returns {void}
+ */
+export function FreeReversedRanges(lod)
+{
+  const ranges = lod?.reversedRangeAllocations;
+  if (!ranges) return;
+  for (const allocation of ranges.values()) if (allocation?._parent) allocation._parent.Free(allocation);
+  ranges.clear();
+  lod.reversedRangeAllocations = null;
+}
+
+/** The map key of one reversed range: its first index and index count. */
+function ReversedRangeKey(firstIndex, indexCount)
+{
+  return `${firstIndex}:${indexCount}`;
+}
+
+/**
+ * The one LOD whose packed indices the reversed ranges built this task share,
+ * so a copy's several reversed areas pack its index list once. Dropped at the
+ * next microtask: it never outlives the submit that packed it.
+ */
+let rangeSource = null;
+
+/**
+ * Ours: makes the reversed index list for one draw's range of a by-range LOD
+ * (`TriGeometryRes.reversedIndicesByRange`), once, at its first reversed draw.
+ * Its indices are the forward range's reversed, so the draw binds it at its
+ * own start; they equal the whole reversed list's slice for that range
+ * (Tr2RenderBatch.resolveDrawArguments). The range comes from the geometry's
+ * own CPU indices (CMF), from its pool, and is freed with the LOD's other
+ * allocations. A LOD with the whole reversed list (every other geometry, and
+ * any Granny-read one) needs nothing and answers true.
+ *
+ * @param {object} geometry The `TriGeometryRes`.
+ * @param {number} meshIndex The mesh.
+ * @param {TriGeometryResLodData} lod The LOD record, already allocated.
+ * @param {number} areaIndex The draw's first area.
+ * @param {number} areaCount The draw's area count.
+ * @param {object} renderContext The `Tr2RenderContext` to allocate through.
+ * @returns {boolean} Whether the range can be drawn reversed afterwards.
+ */
+export function EnsureReversedRange(geometry, meshIndex, lod, areaIndex, areaCount, renderContext)
+{
+  const ranges = lod?.reversedRangeAllocations;
+  if (!ranges) return true;
+
+  const range = Tr2RenderBatch.drawIndexRange(lod, areaIndex, areaCount);
+  if (!range) return false;
+
+  const key = ReversedRangeKey(range.firstIndex, range.indexCount);
+  if (ranges.has(key)) return true;
+
+  if (rangeSource?.lod !== lod)
+  {
+    const mesh = geometry.IsUsingCMF() ? geometry.GetCMFData()?.meshes?.[meshIndex] : null;
+    const lodIndex = mesh?.lods?.length ? lod.originalLodIndex : 0;
+    const indices = mesh ? TriGeometryRes.packLodIndices(mesh, lodIndex) : null;
+    if (!indices) return LogLodFailure("no CPU indices to build a reversed range from", geometry, meshIndex, lod);
+    if (!rangeSource) queueMicrotask(() => { rangeSource = null; });
+    rangeSource = { lod, indices };
+  }
+
+  const { indices } = rangeSource;
+  const stride = indices.format === "uint32" ? 4 : 2;
+  if ((range.firstIndex + range.indexCount) * stride > indices.bytes.byteLength)
+  {
+    return LogLodFailure("a reversed range past the LOD's indices", geometry, meshIndex, lod);
+  }
+
+  const bytes = ReversedIndices(indices.bytes.subarray(range.firstIndex * stride, (range.firstIndex + range.indexCount) * stride), indices.format);
+  const allocation = GeometryBuffer(geometry, renderContext).Allocate(stride, range.indexCount, bytes, renderContext);
+  if (!allocation) return LogLodFailure("reversed range allocation failed", geometry, meshIndex, lod);
+
+  ranges.set(key, allocation);
+  geometry._memoryUse += bytes.byteLength;
+  return true;
 }
 
 
@@ -236,7 +367,7 @@ function CreateLodFromGrannyMesh(geometry, lod, renderContext)
   const index = GrannyIndexBytes(grannyMesh);
   if (!index) return false;
 
-  const shared = SharedGeometryBuffer(renderContext);
+  const shared = GeometryBuffer(geometry, renderContext);
   const stride = index.format === "uint32" ? 4 : 2;
   try
   {
@@ -344,7 +475,7 @@ export function CreateLodWireframeIndices(geometry, meshIndex, lod, renderContex
 
   const stride = indices.format === "uint32" ? 4 : 2;
   const edges = EdgeIndices(indices.bytes, indices.format);
-  const allocation = SharedGeometryBuffer(renderContext).Allocate(stride, edges.byteLength / stride, edges, renderContext);
+  const allocation = GeometryBuffer(geometry, renderContext).Allocate(stride, edges.byteLength / stride, edges, renderContext);
 
   if (!allocation) return false;
 
@@ -413,6 +544,7 @@ export function RealizeBatchGeometry(batch, renderContext)
   const lod = source.lod ?? source.geometry.GetMeshLod__LodIndex(source.meshIndex, 0);
 
   if (!CreateLodAllocations(source.geometry, source.meshIndex, lod, renderContext)) return false;
+  if (source.reversed && !EnsureReversedRange(source.geometry, source.meshIndex, lod, source.areaIndex, source.count, renderContext)) return false;
 
   const draw = Tr2RenderBatch.resolveDrawArguments(lod, source.areaIndex, source.count, source.reversed);
 
@@ -424,8 +556,7 @@ export function RealizeBatchGeometry(batch, renderContext)
 
   // A reversed draw's start index is the reversed allocation's
   // (resolveDrawArguments), so bind that allocation's block.
-  batch.SetGeometry__Allocation(batch.vertexDeclaration, lod.vertexAllocation,
-    source.reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
+  batch.SetGeometry__Allocation(batch.vertexDeclaration, lod.vertexAllocation, draw.indices);
 
   batch.SetDrawIndexedInstanced(
     draw.indexCountPerInstance,
