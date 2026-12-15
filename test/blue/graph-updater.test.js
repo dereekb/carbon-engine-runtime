@@ -5,7 +5,7 @@ import { EveSpaceScene } from "../../npm/dist/trinity/index.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import { BeClasses, createInstance, getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { GraphWriter as LibraryGraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { clientResources } from "../support/clientResources.js";
@@ -442,8 +442,11 @@ test("ClassFrom makes the known class and sets its members, initialized unless s
 
 // ---- CopyTo and CloneTo, reached through blue.classes.graph.Copy and Clone. The comparison is the maintained library Copier
 // (blue/exposure/Copier.js). Two differences are known and normalized by `asCopier`: a binary block, which Carbon's
-// Copier skips (CE-298) and ours copies through ICustomPersist, a departure from Carbon; and a
+// Copier skips (CE-298) and ours copies as its member's storage type, a departure from Carbon; and a
 // float member holding a number float32 cannot, which the Copier copies as stored and values store as a float.
+
+/** Each class's binary-block row names, `<class>.<name>`: the values Carbon's Copier leaves out (CE-298). */
+let binaryBlocks = null;
 
 /**
  * Values as the Copier's copy gives them: binary blocks left out, numbers compared as float32, guids left out.
@@ -452,11 +455,17 @@ test("ClassFrom makes the known class and sets its members, initialized unless s
  */
 function asCopier(values)
 {
-  return JSON.parse(JSON.stringify(values, (key, value) =>
-    key === "_guid" || value instanceof Uint8Array ? undefined
+  binaryBlocks ??= new Set(Array.from(getClassRegistrations())
+    .filter(({ type }) => ClassInfo.hasData(type))
+    .flatMap(({ name, type }) => ClassInfo.exposeToBlue(type).GetEntries(EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER)
+      .filter(row => row.type === VARTYPE.BINARYBLOCK).map(row => `${name}.${row.name}`)));
+  return JSON.parse(JSON.stringify(values, function (key, value)
+  {
+    return key === "_guid" || binaryBlocks.has(`${this._type}.${key}`) ? undefined
       : typeof value === "bigint" ? `${value}n`
         : ArrayBuffer.isView(value) ? Array.from(value)
-          : typeof value === "number" ? Math.fround(value) : value));
+          : typeof value === "number" ? Math.fround(value) : value;
+  }));
 }
 
 /** A class mapping ICopierCustomAssignment, which records the source it is assigned from. */
@@ -593,12 +602,19 @@ test("a graph copy tells changed NOTIFY members and retains initialization and c
   assert.equal(blue.classes.graph.Clone(assigned).assignedFrom, assigned);
 });
 
-test("a binary block goes in and out through ICustomPersist, and a clone keeps it, where Carbon's Copier drops it (CE-298)", () =>
+test("a binary block's values are its member's storage type: a decal index buffer's uint32 indices go in and out, and a clone keeps them, where Carbon's Copier drops them (CE-298)", () =>
 {
-  const buffer = createInstance("EveSOFDataDecalIndexBuffer"), bytes = new Uint8Array([ 1, 0, 0, 0, 2, 0, 0, 0 ]);
-  assert.equal(blue.classes.graph.SetValues(buffer, { indexBuffer: bytes }), true);
-  assert.deepEqual(blue.classes.graph.GetValues(buffer).indexBuffer, bytes);
-  assert.deepEqual(blue.classes.graph.GetValues(blue.classes.graph.Clone(buffer)).indexBuffer, bytes);
+  const indices = [ 1, 2, 0xFFFFFFFF ];
+  const buffer = createInstance("EveSOFDataDecalIndexBuffer");
+  assert.equal(blue.classes.graph.SetValues(buffer, { indexBuffer: indices }), true);
+  assert.equal(buffer.indexBuffer instanceof Uint32Array, true);
+  assert.deepEqual(Array.from(buffer.indexBuffer), indices);
+  assert.equal(blue.classes.graph.SetValues(buffer, { indexBuffer: indices }), false, "the same indices change nothing");
+  assert.deepEqual(blue.classes.graph.GetValues(buffer).indexBuffer, indices);
+
+  const made = blue.classes.graph.ClassFrom(buffer.constructor, JSON.parse(JSON.stringify(blue.classes.graph.GetValues(buffer, { target: "json" }))), { source: "json" });
+  assert.deepEqual(Array.from(made.indexBuffer), indices);
+  assert.deepEqual(blue.classes.graph.GetValues(blue.classes.graph.Clone(buffer)).indexBuffer, indices);
 });
 
 /** A class whose Initialize always fails. */
@@ -705,21 +721,23 @@ test("values are keyed by exposed name: a JSON file, another object's values and
   assert.deepEqual(refused.modified, []);
 });
 
-test("an array whose elements Carbon names one by one is one member in values, the whole array under its key", () =>
+test("an element row (ATTR_INDEX) is a member of its own in values, under its exposed name, as Carbon's readers find it", () =>
 {
   const set = createInstance("EveSOFDataFactionColorSet");
   const info = ClassInfo.exposeToBlue(set.constructor);
   const element = info.GetEntry("Primary", EDITFLAGS.PERSIST);
   assert.ok(element.index >= 0, "Primary names one element");
   const values = blue.classes.graph.GetValues(set);
-  assert.equal("Primary" in values, false);
-  assert.equal(values[element.key].length, set[element.key].length);
+  assert.equal(element.key in values, false, "the array is no values key");
+  assert.deepEqual(values.Primary, Array.from(set[element.key][element.index]));
+  for (const row of info.GetEntries(EDITFLAGS.PERSIST, BLUE | BLUE_IMPOSTER)) assert.equal(row.name in values, true, `${row.name} is written`);
 
-  values[element.key][element.index] = [ 0.25, 0.5, 0.75, 1 ];
+  const primary = [ 0.25, 0.5, 0.75, 1 ];
   const copy = createInstance("EveSOFDataFactionColorSet");
-  assert.equal(blue.classes.graph.SetValues(copy, values), true);
-  assert.deepEqual(Array.from(copy[element.key][element.index]), [ 0.25, 0.5, 0.75, 1 ]);
-  assert.deepEqual(blue.classes.graph.GetValues(copy), values);
+  assert.equal(blue.classes.graph.SetValues(copy, { Primary: primary }, { isStrict: true }), true);
+  assert.deepEqual(Array.from(copy[element.key][element.index]), primary);
+  assert.equal(blue.classes.graph.SetValues(copy, { Primary: primary }), false, "the same colour changes nothing");
+  assert.deepEqual(blue.classes.graph.GetValues(copy), { ...values, Primary: primary });
 });
 
 /** A class whose NOTIFY members' hook reads both members, and one member without NOTIFY. */

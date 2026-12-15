@@ -159,9 +159,9 @@ test("actual catalog schema copy and export preserve model-free containers and t
   assert.equal(copy.faction[0].areaTypes.materials[0].constructor, AreaMaterial); assert.notEqual(copy.faction[0].areaTypes.materials[0], area.materials[0]);
   const values = Values(copy);
   assert.deepEqual(values.material[0].parameters[2].value, [2, 3]); assert.equal(values.material[0].parameters[1].value, 0.5);
-  const slots = values.faction[0].areaTypes.materials;
-  assert.equal(slots[0].material1, "testMaterial"); assert.equal(slots[0].colorType, 0);
-  assert.deepEqual(slots.flatMap((slot, index) => slot === null ? [] : [index]), [0, 10]);
+  const slots = values.faction[0].areaTypes;
+  assert.equal(slots.Primary.material1, "testMaterial"); assert.equal(slots.Primary.colorType, 0);
+  assert.deepEqual(Object.keys(slots).filter(name => name !== "_type" && slots[name] !== null), ["Primary", "Turret"]);
 });
 
 test("actual manager consumes model-free material and faction area containers", () =>

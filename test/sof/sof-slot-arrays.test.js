@@ -17,8 +17,8 @@ import { EveSOFDataFactionColorSet } from "../../npm/dist/sof/faction/EveSOFData
 const { memberRows } = classRows(ClassInfo);
 
 // Carbon stores these slots as one array indexed by a type enum and exposes
-// each slot under its chooser name, which its readers take. The values doors
-// take JavaScript keys, so their values carry the storage array itself.
+// each slot under its chooser name, which its readers take and its writers
+// write. Values carry each slot under that name too, never the storage array.
 const ColorType = EveSOFDataFactionColorSet.ColorType;
 const CASES = [
   {
@@ -62,13 +62,13 @@ test("colour slot names are the 44 chooser names, one per ColorType", () =>
 });
 
 for (const { Class, key, names, make } of CASES)
-test(`${getRegisteredClassName(Class)} values carry the slot storage under "${key}", never the slot names`, () =>
+test(`${getRegisteredClassName(Class)} values carry each slot under its name, never the storage "${key}"`, () =>
 {
   const instance = new Class();
   for (const index of Object.values(names)) instance[key][index] = make();
   const values = BeClasses.graph.GetValues(instance);
-  assert.deepEqual(memberKeys(values), [ key ]);
-  assert.equal(values[key].length, instance[key].length);
+  assert.deepEqual(memberKeys(values), Object.keys(names).sort());
+  assert.equal(key in values, false);
 });
 
 for (const { Class, key, names, make } of CASES)
@@ -79,8 +79,8 @@ for (const { Class, key, names, make } of CASES)
     const index = Object.values(names)[1];
     const instance = new Class();
     instance[key][index] = make();
-    const slots = BeClasses.graph.GetValues(instance)[key];
-    assert.deepEqual(slots.flatMap((slot, at) => slot === null ? [] : [ at ]), [ index ]);
+    const values = BeClasses.graph.GetValues(instance);
+    assert.deepEqual(Object.entries(names).flatMap(([ name, at ]) => values[name] === null ? [] : [ at ]), [ index ]);
   });
 }
 
@@ -92,7 +92,7 @@ test(`${getRegisteredClassName(Class)} reads each slot name back to its index`, 
   {
     const viaReader = new DictReader().CreateObject({ _type: className, [name]: bag() });
     const viaValues = new Class();
-    BeClasses.graph.SetValues(viaValues, { [key]: BeClasses.graph.GetValues(viaReader)[key] });
+    BeClasses.graph.SetValues(viaValues, { [name]: BeClasses.graph.GetValues(viaReader)[name] }, { isStrict: true });
     for (const instance of [ viaReader, viaValues ])
     {
       assert.notEqual(instance[key][index], null, name);

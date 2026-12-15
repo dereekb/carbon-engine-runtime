@@ -248,7 +248,8 @@ export class VarEntry
   item = null;
 
   /**
-   * Anything rare the member's definition carries, or null.
+   * Anything rare the member's definition carries, or null: a path's `accepts`; a binary block's `storage`, its
+   * member's own variable, through which values convert it.
    *
    * Ours only: a slot, so a rare fact does not widen every row.
    *
@@ -677,6 +678,8 @@ export class VarEntry
     if (macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK")
     {
       // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK's member is a BINARYBLOCK, whatever value it holds (BlueExposureMacros.h:157-161).
+      // Ours: values hold a binary block as its member's storage type, so the row keeps the member's own variable.
+      entry.options = { storage: entry.variable };
       entry.type = VARTYPE.BINARYBLOCK;
       entry.variable = BlueVariable.getBlueVariableFromVarType(VARTYPE.BINARYBLOCK);
       entry.signed = false;

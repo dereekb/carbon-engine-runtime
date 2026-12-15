@@ -65,8 +65,8 @@ test("real SOF generic and decal data retain concrete nested records through the
     for (const set of hull.decalSets ?? []) for (const payload of set.items ?? [])
     {
       if (!payload.indexBuffers?.length) continue;
-      // The payload is the read objects' values, which carry a binary block's bytes through its ICustomPersist.
-      assert.ok(payload.indexBuffers.every(buffer => buffer.indexBuffer instanceof Uint8Array));
+      // The payload is the read objects' values, which carry a binary block as its member's storage type, the indices.
+      assert.ok(payload.indexBuffers.every(buffer => Array.isArray(buffer.indexBuffer) && buffer.indexBuffer.every(Number.isInteger)));
       const values = payload;
       const decal = EveSOFDataHullDecalSetItem.from(values);
       assert.equal(decal.constructor, EveSOFDataHullDecalSetItem);

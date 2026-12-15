@@ -1067,12 +1067,13 @@ test("the library builder's Fetch[Kind] answers a record's values, detached from
   const factionValues = await builder.FetchFaction("minmatar");
   assert.equal(factionValues._type, "EveSOFDataFaction");
   assert.equal(factionValues.name, "minmatar");
-  // The area's slots are one array under its JavaScript key, indexed by AreaType.
+  // The area's slots are each under its exposed name; Wreck has none (EveSOFData_Blue.cpp:132-145).
   assert.equal(factionValues.areaTypes._type, "EveSOFDataArea");
-  assert.equal(factionValues.areaTypes.materials[0]._type, "EveSOFDataAreaMaterial");
-  assert.equal(factionValues.areaTypes.materials[0].material1, "rust");
-  assert.equal(factionValues.areaTypes.materials[0].colorType, 2);
-  assert.equal(factionValues.areaTypes.materials[EveSOFDataArea.AreaType.TYPE_WRECK], null);
+  assert.equal(factionValues.areaTypes.Primary._type, "EveSOFDataAreaMaterial");
+  assert.equal(factionValues.areaTypes.Primary.material1, "rust");
+  assert.equal(factionValues.areaTypes.Primary.colorType, 2);
+  assert.equal("materials" in factionValues.areaTypes, false);
+  assert.equal("Wreck" in factionValues.areaTypes, false);
 
   const materialValues = await builder.FetchMaterial("rust");
   assert.equal(materialValues._type, "EveSOFDataMaterial");
@@ -1087,7 +1088,7 @@ test("the library builder's Fetch[Kind] answers a record's values, detached from
 
   // The values are a copy: changing them leaves the record.
   materialValues.parameters[0].value[0] = 99;
-  factionValues.areaTypes.materials[0].material1 = "paint";
+  factionValues.areaTypes.Primary.material1 = "paint";
   assert.equal(material.parameters[0].value[0], 1);
   assert.equal(area.materials[0].material1, "rust");
 

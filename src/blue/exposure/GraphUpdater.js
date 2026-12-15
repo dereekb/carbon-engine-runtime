@@ -17,7 +17,6 @@ import { BlueClasses } from "./BlueClasses.js";
 import { BlueStructureList } from "./BlueStructureList.js";
 import { IBlueStructureList } from "./IBlueStructureList.js";
 import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
-import { ICustomPersist } from "./ICustomPersist.js";
 import { IInitialize } from "./IInitialize.js";
 import { IList } from "./IList.js";
 import { INotify } from "./INotify.js";
@@ -125,11 +124,13 @@ export class GraphUpdater
    *
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
    * @param {*} value The stored value.
+   * @param {import("../../global/blueexposure/BlueVariable.js").BlueVariable} [variable=entry.variable] The variable
+   *   that converts it: a binary row's is its member's own (`options.storage`).
    * @returns {*} The value, in the form written.
    */
-  _ConvertTo(entry, value)
+  _ConvertTo(entry, value, variable = entry.variable)
   {
-    return this._jsonOut ? entry.variable.ConvertToJSON(entry, value) : entry.variable.ConvertToValues(entry, value);
+    return this._jsonOut ? variable.ConvertToJSON(entry, value) : variable.ConvertToValues(entry, value);
   }
 
   /**
@@ -257,11 +258,11 @@ export class GraphUpdater
    * other member by its type. A member that cannot be written is "Error" and ends the object's members.
    *
    * @adapted the rows are `GetEntries(PERSIST, mask)`, walked as BlueMemberIterator walks a table
-   *   (`_IsInteresting`, SkipEquals through `_AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
-   *   into the values under its row's exposed name, as Carbon's writers name it.
-   * @adapted values shape pending the element-row step: an array whose elements Carbon
-   *   names one by one is written whole under the member's JavaScript key, and a member with two PERSIST names is
-   *   written under its first only. The default is the
+   *   (`_IsInteresting`, SkipEquals through `_AreEqual`), one row per member (`_ValueRows`); each value goes into the
+   *   values under its row's exposed name, as Carbon's writers name it, an element row's (`ATTR_INDEX`) included.
+   * @adapted a binary block is written as its member's storage type, through the member's own variable, where
+   *   Carbon's writer takes its bytes from ICustomPersist (:57-67): values are not a byte stream. A member with two
+   *   PERSIST names is written under its first only. The default is the
    *   class's cached one (`ClassInfo.getDefaults`), made only when skipping defaults, where Carbon makes one per object
    *   (:25-30); a class with no factory is written without comparison (CE-260). Carbon's first
    *   step, making the object behind an IBlueObjectProxy resident (:16-21), is left out: the proxy is blue's, which
@@ -279,22 +280,13 @@ export class GraphUpdater
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
-      if (entry.index >= 0)
-      {
-        const elements = instance[entry.key], defaults = defaultInstance === null ? null : defaultInstance[entry.key];
-        if (this._skipDefaults && defaults !== null && elements.every((element, k) => entry.variable.AreEqual(entry, element, defaults[k]))) continue;
-        values[entry.key] = Array.from(elements, element => this._WriteMember(entry, element, null));
-        continue;
-      }
-
       const value = beMapMemberOffset(instance, entry)[entry.slot];
       const defaults = defaultInstance === null ? null : beMapMemberOffset(defaultInstance, entry)[entry.slot];
       if (this._skipDefaults && defaultInstance !== null && GraphUpdater._AreEqual(entry, value, defaults)) continue;
 
       if (entry.type === VARTYPE.BINARYBLOCK)
       {
-        const persist = this._QueryThisInterface(instance, ICustomPersist);
-        if (persist !== null) values[entry.name] = this._WriteBinaryBlock(persist, entry.name);
+        values[entry.name] = this._ConvertTo(entry, value, entry.options.storage);
         continue;
       }
 
@@ -311,18 +303,18 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: the rows values carry, one per JavaScript key: the first interesting (PERSIST) row of each key, so two Carbon
+   * Ours: the rows values carry, one per member: the first interesting (PERSIST) row of each member, so two Carbon
    * names on one member are written once, and the first such row of each name in walk order, the row a reader's lookup
-   * by name finds (IRootReaderBase::FindEntry, blue/src/IRootReader.cpp:304-321); an element row (`ATTR_INDEX`, Carbon's
-   * name for one element, which only Black and Red files need) is left out when a row of the whole member persists, and
-   * otherwise stands for the whole array.
+   * by name finds (IRootReaderBase::FindEntry, blue/src/IRootReader.cpp:304-321). An element row (`ATTR_INDEX`) is
+   * Carbon's attribute on one element of an array, `MAP_ATTRIBUTE( name, m_array[i], ... )` (BlueExposureMacros.h:
+   * 149-155): its member is that element, so each element row is a member of its own, left out only when a row of the
+   * whole array persists.
    * Kept per row list, which `GetEntries` remakes when a definition changes.
    *
    * Carbon's formats write each row under its exposed name, and so do values, by the rows this list keeps.
    *
-   * @adapted values shape pending the element-row step: one row per JavaScript key, so a
-   *   member with two PERSIST names keeps its first, and an element row stands for its whole array; Carbon writes
-   *   every PERSIST row.
+   * @adapted one row per member, so a member with two PERSIST names keeps its first, and an element row is left out
+   *   beside a persisted row of its whole array; Carbon writes every PERSIST row.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(PERSIST, mask)`.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows values carry.
    */
@@ -333,13 +325,14 @@ export class GraphUpdater
 
     const whole = new Set();
     for (const entry of rows) if (entry.index < 0 && GraphUpdater._IsInteresting(entry)) whole.add(entry.key);
-    const keys = new Set();
+    const members = new Set();
     const names = new Set();
     list = [];
     for (const entry of rows)
     {
-      if (!GraphUpdater._IsInteresting(entry) || keys.has(entry.key) || names.has(entry.name) || (entry.index >= 0 && whole.has(entry.key))) continue;
-      keys.add(entry.key);
+      const member = entry.index < 0 ? entry.key : `${entry.key}[${entry.index}]`;
+      if (!GraphUpdater._IsInteresting(entry) || members.has(member) || names.has(entry.name) || (entry.index >= 0 && whole.has(entry.key))) continue;
+      members.add(member);
       names.add(entry.name);
       list.push(entry);
     }
@@ -485,24 +478,6 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: a binary block's bytes, from its owner's ICustomPersist, copied before the owner's buffer is released.
-   *
-   * Carbon's IRootWriter hands the block to the format (IRootWriter.cpp:57-67), and YamlWriter writes it as base64
-   * (YamlWriter.cpp:154-183).
-   *
-   * @param {object} persist The owner, as ICustomPersist.
-   * @param {string} propertyName The member's name.
-   * @returns {Uint8Array} The bytes.
-   */
-  _WriteBinaryBlock(persist, propertyName)
-  {
-    const buffer = persist.GetWriteBufferAndSize(propertyName);
-    const bytes = buffer.slice();
-    persist.ReleaseWriteBuffer(buffer);
-    return bytes;
-  }
-
-  /**
    * Ours: takes values into an object: a JSON file's, another object's `GetValues()` or a plain object, one shape keyed
    * by exposed name. Only the members the values name are touched; each is compared with what the object holds and
    * stored only when it differs; an object member is matched or made (`_UpdateObject`). Each live object's changed
@@ -599,8 +574,8 @@ export class GraphUpdater
    * :209), and CopyTo answers false.
    *
    * @adapted the source is walked to values first (`GetValues`, guids left out), which the walk takes in, where
-   *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is copied through
-   *   ICustomPersist, where Carbon's Copier copies none (CE-298, a departure at `_UpdateMember`). The copy-override
+   *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is copied as its
+   *   member's storage type, where Carbon's Copier copies none (CE-298, a departure at `_UpdateMember`). The copy-override
    *   and post-copy callbacks are not built.
    *   A failure answers null, where Carbon answers false and leaves `dest` unset. A copy into a held object hands each
    *   pointer it replaces to the desMan's DestructChild, as Update does, where Carbon's smart pointer releases it
@@ -687,9 +662,8 @@ export class GraphUpdater
    *   notifies every changed member inline. Native copying remains in Copier.js.
    *   Outside copying there is no source object for custom assignment.
    * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
-   *   A row's value is read under its exposed name, as Carbon's readers find a row by name.
-   * @adapted values shape pending the element-row step: an element row's whole array is
-   *   read under the member's JavaScript key.
+   *   A row's value is read under its exposed name, as Carbon's readers find a row by name (IRootReader.cpp:304-321,
+   *   DictReader.cpp:687-710), an element row's (`ATTR_INDEX`) included.
    * @adapted graph changes notify one selected-key batch through the public root door.
    *
    * @param {object} dest The object.
@@ -718,11 +692,7 @@ export class GraphUpdater
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
-      if (entry.index >= 0)
-      {
-        if (!Object.hasOwn(values, entry.key) || !this._UpdateElements(dest, entry, values[entry.key], createdOwner)) continue;
-      }
-      else if (!Object.hasOwn(values, entry.name) || !this._UpdateMember(dest, entry, values[entry.name], undefined, undefined, createdOwner)) continue;
+      if (!Object.hasOwn(values, entry.name) || !this._UpdateMember(dest, entry, values[entry.name], undefined, undefined, createdOwner)) continue;
       changed.push(entry.key);
     }
     if (changed.length !== 0) this._changed = true;
@@ -751,7 +721,7 @@ export class GraphUpdater
 
   /**
    * Checks an object's keys at its consumption point, without walking any supplied descendant data. A key that no
-   * selected row takes (`GetEntries(PERSIST, mask)`: an element row by its member's key, any other by its name),
+   * selected row takes (`GetEntries(PERSIST, mask)`, each row by its name),
    * and that is not a reserved control, is unknown for this read: logged as a warning and skipped, as Red's reader
    * treats an unrecognized attribute, or thrown when `_isStrict`. That covers a key no declaration names and one
    * naming a member whose rows are all outside the selection.
@@ -772,7 +742,7 @@ export class GraphUpdater
     const rows = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
     for (const key of Object.keys(values))
     {
-      if (GRAPH_RESERVED_KEYS.has(key) || rows.some(entry => (entry.index >= 0 ? entry.key : entry.name) === key)) continue;
+      if (GRAPH_RESERVED_KEYS.has(key) || rows.some(entry => entry.name === key)) continue;
       this._ReportUnknownKey(`GraphUpdater: unknown key ${key} for ${info.classId}`);
     }
   }
@@ -799,7 +769,7 @@ export class GraphUpdater
    * its variable.
    *
    * Carbon's Copier compares the member's bytes and copies them (Copier.cpp:165-188); a value here is converted by
-   * its row's `ConvertFromValues` and compared with what is held exactly, as memcmp compares the stored bytes, never
+   * its row's `ConvertFromValues`, a binary block's by its member's own variable (`options.storage`), and compared with what is held exactly, as memcmp compares the stored bytes, never
    * within `AreEqual`'s tolerance, which is the writers' (BlueMemberIterator::IsEqual, BlueMemberIterator.cpp:143-148).
    * So a float member holding a default its class wrote as a JavaScript double, such as 0.01, takes the float Carbon
    * stores. Our containers of values and a wrapped member, whose `AreEqual` never answers equal, are compared by their
@@ -822,10 +792,6 @@ export class GraphUpdater
     const current = holder[slot];
     switch (entry.type)
     {
-      case VARTYPE.BINARYBLOCK:
-        // Departure (Copier.cpp:164-175; Carbon known defect CE-298): Carbon's Copier skips a BINARYBLOCK row (mSize 0);
-        // ours copies it through ICustomPersist.
-        return this._UpdateBinaryBlock(object, entry, value);
       case VARTYPE.CHARARRAY:
         return false;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
@@ -855,32 +821,17 @@ export class GraphUpdater
         return this._CopyToInternal(current, value, false, createdOwner);
       default:
       {
+        // A binary block's values are its member's storage type, taken by the member's own variable. Departure
+        // (Copier.cpp:164-175; Carbon known defect CE-298): Carbon's Copier skips a BINARYBLOCK row (mSize 0); ours
+        // copies it so.
+        const variable = entry.type === VARTYPE.BINARYBLOCK ? entry.options.storage : entry.variable;
         const scratch = {};
-        if (!this._ConvertFrom(entry.variable, entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
+        if (!this._ConvertFrom(variable, entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
         if (GraphUpdater._SameValues(current, scratch[slot])) return false;
-        this._ConvertFrom(entry.variable, entry, holder, slot, value);
+        this._ConvertFrom(variable, entry, holder, slot, value);
         return true;
       }
     }
-  }
-
-  /**
-   * Ours: an array member whose elements Carbon names one by one (`ATTR_INDEX` rows), from the whole array its values
-   * hold: each element taken in place by its row, as `_UpdateMember` takes a member.
-   *
-   * @param {object} object The object.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry An element row of the member.
-   * @adapted Fixed elements carry the declaring object's creation fact; their slots remain fixed.
-   * @param {Array} values The elements' values.
-   * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
-   * @returns {boolean} Whether an element changed.
-   */
-  _UpdateElements(object, entry, values, createdOwner = false)
-  {
-    const elements = object[entry.key];
-    let changed = false;
-    for (let i = 0; i < values.length; i++) if (this._UpdateMember(object, entry, values[i], elements, i, createdOwner)) changed = true;
-    return changed;
   }
 
   /**
@@ -1376,30 +1327,6 @@ export class GraphUpdater
     if (GraphUpdater._SameValues(this._WriteStructureList(list, json, false), records)) return false;
     list.PyClear();
     for (const record of records) append(record);
-    return true;
-  }
-
-  /**
-   * Ours: a binary block's bytes, given to its owner's ICustomPersist as a reader gives them (AllocateReadBuffer, then
-   * SetBufferAndSize) when they differ from the bytes it holds.
-   *
-   * Carbon's Copier copies no binary block: its row has no size to compare (Copier.cpp:165-176).
-   *
-   * @adapted copies binary values through ICustomPersist; native Copier omits binary blocks (CE-298).
-   * @param {object} object The owner.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
-   * @param {Uint8Array} value The bytes.
-   * @returns {boolean} Whether they changed.
-   */
-  _UpdateBinaryBlock(object, entry, value)
-  {
-    const persist = this._QueryThisInterface(object, ICustomPersist);
-    if (persist === null) return false;
-    if (GraphUpdater._SameValues(this._WriteBinaryBlock(persist, entry.name), value)) return false;
-
-    const buffer = persist.AllocateReadBuffer(entry.name, value.byteLength);
-    buffer.set(value);
-    persist.SetBufferAndSize(entry.name, buffer, value.byteLength);
     return true;
   }
 

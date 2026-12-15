@@ -169,7 +169,7 @@ test("area material helpers and Blue area copy/values preserve zero selectors an
   const copy = new EveSOFDataArea(); new Copier().CopyTo(owner, copy);
   assert.equal(copy.materials[PRIMARY].constructor, AreaMaterial); assert.notEqual(copy.materials[PRIMARY], reused);
   assert.notEqual(copy.materials, owner.materials);
-  const values = Values(copy); assert.equal(values.materials[PRIMARY].material2, "override"); assert.equal(values.materials[PRIMARY].colorType, 0);
+  const values = Values(copy); assert.equal(values.Primary.material2, "override"); assert.equal(values.Primary.colorType, 0);
 });
 
 test("actual manager projects typed parameter vec4s and generic wreck material slots", () =>

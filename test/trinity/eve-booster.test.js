@@ -164,9 +164,9 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   assertVecNear(restored._boosterBoundingSphere.subarray(0, 3), boosters._boosterBoundingSphere.subarray(0, 3));
   assert.equal(restored._boosterBoundingSphere[3], boosters._boosterBoundingSphere[3]);
   // m_trailsStaticOffsets is one array; each element persists under its own name (EveBoosterSet2_Blue.cpp:136-140), and
-  // values carry the whole array under its JavaScript key.
-  assert.deepEqual(Object.keys(values).filter(key => key.endsWith("railsStaticOffsets")), [ "_trailsStaticOffsets" ]);
-  assert.equal(values._trailsStaticOffsets.length, 5);
+  // values carry each element under that name.
+  assert.deepEqual(Object.keys(values).filter(key => key.endsWith("railsStaticOffsets") || /^trailsStaticOffsets\d$/.test(key)),
+    [ "trailsStaticOffsets0", "trailsStaticOffsets1", "trailsStaticOffsets2", "trailsStaticOffsets3", "trailsStaticOffsets4" ]);
   for (let index = 0; index < 5; index++) assertVecNear(restored._trailsStaticOffsets[index], boosters._trailsStaticOffsets[index]);
 
   boosters.Clear();

@@ -518,7 +518,7 @@ for (const target of ["values", "json"])
         stored = value;
       }
     });
-    const input = { slots: [{ _type: "PointerReleaseA", value: 0 }, { _type: "PointerReleaseB", value: 44 }] };
+    const input = { first: { _type: "PointerReleaseA", value: 0 }, second: { _type: "PointerReleaseB", value: 44 } };
     const unchanged = structuredClone(input);
     assert.equal(owner.SetValues(input, { source: target, skipNotify: false }), true);
     assert.deepEqual(input, unchanged);

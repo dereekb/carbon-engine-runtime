@@ -51,7 +51,7 @@ export class CjsSOFEditManager
     if (!fields.some(field => field.isProperty))
     {
       const patch = {};
-      for (const field of fields) this._Patch(target, field, values[field.name], patch);
+      for (const field of fields) patch[field.name] = values[field.name];
       return this.Apply(target, names, () => target.SetValues(patch), context, "set");
     }
     return this.Apply(target, names, () =>
@@ -65,7 +65,7 @@ export class CjsSOFEditManager
           if (field.index === -1) target[field.key] = value;
           else target[field.key][field.index] = value;
         }
-        else target.SetValues(this._Patch(target, field, value, {}));
+        else target.SetValues({ [field.name]: value });
         if (!this._Equal(before, this._Read(target, field))) changed.add(field.name);
       }
       return changed;
@@ -139,23 +139,6 @@ export class CjsSOFEditManager
     for (let i = 0; i < members.length && field === null; i++) if (members[i].key === name && members[i].index === -1) field = members[i];
     if (field === null) throw new TypeError(`Unknown authored SOF field: ${name}`);
     return field;
-  }
-
-  /**
-   * Adds one stored field's value to a SetValues patch, which is keyed by JavaScript key: a row that names one
-   * element of an array member gives the whole array, with that element replaced.
-   *
-   * @param {object} target The edited object.
-   * @param {import("../global/blueexposure/VarEntry.js").VarEntry} field The field's row.
-   * @param {*} value The field's new value.
-   * @param {object} patch The patch written into.
-   * @returns {object} The patch.
-   */
-  _Patch(target, field, value, patch)
-  {
-    if (field.index === -1) patch[field.key] = value;
-    else (patch[field.key] ??= Array.from(target[field.key]))[field.index] = value;
-    return patch;
   }
 
   /** Snapshots direct values; list items remain object identities, never cloned graphs. */
