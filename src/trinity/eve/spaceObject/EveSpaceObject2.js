@@ -1247,6 +1247,67 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
+   * Whether the object casts a shadow, as the SOF sets it (Carbon EveSpaceObject2.cpp:2536-2539).
+   *
+   * @implemented
+   * @param {boolean} castShadow Casts a shadow.
+   * @carbon
+   */
+  SetCastsShadow(castShadow)
+  {
+    this.castShadow = castShadow;
+  }
+
+  /**
+   * The SOF DNA the object was built from (Carbon EveSpaceObject2.cpp:3455-3458).
+   *
+   * @implemented
+   * @param {string} dna DNA string.
+   * @carbon
+   */
+  SetDnaString(dna)
+  {
+    this.dna = dna;
+  }
+
+  /**
+   * Whether the bounding sphere follows the animated bones (Carbon EveSpaceObject2.cpp:3225-3228).
+   *
+   * @implemented
+   * @param {boolean} enable Enable.
+   * @carbon
+   */
+  EnableDynamicBoundingSphere(enable)
+  {
+    this.dynamicBoundingSphereEnabled = enable;
+  }
+
+  /**
+   * The shield ellipsoid (Carbon EveSpaceObject2.cpp:3841-3845).
+   *
+   * @implemented
+   * @param {{center: vec3, radius: vec3}} ellipsoid Center and radii, as `EveSOFDNA.GetHullShapeEllipsoid` gives them.
+   * @carbon
+   */
+  SetShapeEllipsoid(ellipsoid)
+  {
+    vec3.copy(this.shapeEllipsoidCenter, ellipsoid.center);
+    vec3.copy(this.shapeEllipsoidRadius, ellipsoid.radius);
+  }
+
+  /**
+   * The reflection mode (Carbon EveSpaceObject2.cpp:4414-4417).
+   *
+   * @implemented
+   * @param {number} mode EntityComponents::ReflectionMode.
+   * @carbon
+   */
+  SetReflectionMode(mode)
+  {
+    this.reflectionMode = mode;
+  }
+
+  /**
    * Appends a controller, links it to this object when it is not already linked,
    * and replays the current controller variables onto it.
    *
