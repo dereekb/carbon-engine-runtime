@@ -97,7 +97,6 @@ test("texture reference exposes native mutable storage and Tr2Event broadcasts",
   const event = reference.OnTextureChange();
   assert.equal(event, reference.OnTextureChange());
   event.RegisterListener(owner, owner.OnChange);
-  assert.throws(() => event.RegisterListener(owner, owner.OnChange), /already registered/);
   const { value } = textureValue();
   reference.SetTexture(value);
   reference.GetTexture().Destroy();
@@ -111,6 +110,22 @@ test("texture reference exposes native mutable storage and Tr2Event broadcasts",
   assert.throws(() => event.Broadcast(), /while broadcasting/);
   event.UnregisterListener(mutator);
   value.Destroy();
+});
+
+test("Tr2Event appends every registration and removes one per member or all per owner (Tr2Event.h:94-102, 126-141)", () =>
+{
+  const event = new Tr2Event(), owner = { calls: 0, OnChange() { this.calls++; } };
+  event.RegisterListener(owner, owner.OnChange);
+  event.RegisterListener(owner, owner.OnChange);
+  event.Broadcast();
+  assert.equal(owner.calls, 2);
+  event.UnregisterListener(owner, owner.OnChange);
+  event.Broadcast();
+  assert.equal(owner.calls, 3);
+  event.RegisterListener(owner, owner.OnChange);
+  event.UnregisterListener(owner);
+  event.Broadcast();
+  assert.equal(owner.calls, 3);
 });
 
 test("a texture reference yields no Blue resources and copies no texture or listeners", () =>

@@ -81,15 +81,13 @@ export class Tr2Event
   }
 
   /**
-   * Stores the native owner/callback pair; WeakRef replaces BlueWeakRefBase (Tr2Event.h:124-132).
+   * Appends the native owner/callback pair (Tr2Event.h:126-132). A pair registered twice is called twice.
    *
-   * @adapted
+   * @adapted WeakRef replaces BlueWeakRefBase; the duplicate check is a CCP_ASSERT_M (:129), compiled out of the release build.
    * @carbon
    */
   Register(owner, callback)
   {
-    if (this.listeners.some(entry => entry.owner.deref() === owner && entry.callback === callback))
-      throw new Error("Trying to register a listener already registered");
     this.listeners.push({ owner: new WeakRef(owner), callback });
   }
 
