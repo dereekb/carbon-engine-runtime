@@ -40,7 +40,8 @@
 // blueexposure/InterfaceDefinitions.cpp:25-27). A block a macro writes for its first
 // parameter (SOF_PARAM_EXPOSE_TO_BLUE, SOCKET_PARAM_EXPOSE_TO_BLUE) is read at
 // each call of that macro. A class retired from Carbon is checked against the
-// block in the donor commit its file cites (RETIRED_BLOCKS). A class of ours
+// block in the donor commit its file cites (RETIRED_BLOCKS). A class that stands
+// for a Carbon class (`replaces`) is checked against that class's block. A class of ours
 // whose exposure follows a Carbon class's block is checked against that block
 // (DONOR_BLOCKS): GraphWriter extends IRootWriter as YamlWriter does, and
 // YamlWriter's block closes on EXPOSURE_END() (YamlWriter_Blue.cpp:12-50).
@@ -230,7 +231,7 @@ export async function check(carbon)
         {
             // IRoot is the one implicit interface (BlueExposureMacrosPython.h:31-42): it has no block.
             if (name === IROOT) continue;
-            const block = carbon.get(name) ?? RETIRED_BLOCKS.get(name);
+            const block = carbon.get(info.replaces ?? name) ?? RETIRED_BLOCKS.get(name);
             if (!block) findings.push(`${name}: a Carbon class with no EXPOSURE_BEGIN in Carbon's sources.`);
             else if (block.chainTo !== ownName)
                 findings.push(`${name}: chains to ${ownName ?? "nothing"}; Carbon's ${block.chainTo ? `EXPOSURE_CHAINTO( ${block.chainTo} )` : "EXPOSURE_END()"} at ${block.at}.`);
