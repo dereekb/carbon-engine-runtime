@@ -152,6 +152,7 @@ blueEnums.Create("trinity.Tr2CurveTangentType", Tr2CurveTangentType, {
 });
 
 // Registered as Carbon registers it (EveChildContainer_Blue.cpp:7-12).
+// Source: trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h
 blueEnums.Create("trinity.EveSpaceObjectChild.Origin", Origin, {
     exposedName: "EveSpaceObjectChildOrigin", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
     chooser: [
