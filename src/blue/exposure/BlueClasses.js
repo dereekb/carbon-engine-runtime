@@ -404,8 +404,9 @@ export class BlueClasses extends IBlueClasses
    * `ProcessAllPendingDeletes` (BlueClasses.cpp:549-560): runs every deferred
    * `FinalDelete`.
    *
-   * No-op: JavaScript never defers a deletion, so the pending list is always
-   * empty.
+   * No-op: the waiting objects are `blue.desMan`'s. Its own
+   * `ProcessAllPendingDeletes` ends them without asking what still claims them,
+   * which only a shutdown may do, so this does not call it.
    *
    * @returns {void}
    */
