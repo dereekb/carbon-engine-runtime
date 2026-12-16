@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import "../../../npm/dist/index.js";
 import "../../../npm/dist/character/index.js";
-import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
+import { BlueAsyncRes, BlueResMan, BufferRes, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { type } from "../../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -11,8 +11,18 @@ import { classRows } from "../../support/classRows.js";
 import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 const { rowsOf } = classRows(ClassInfo);
 
-/** A class's teardown hook: _Destructor on a Carbon class, OnDestruct on one of ours. */
-const hookOf = type => type.prototype._Destructor ?? type.prototype.OnDestruct;
+/**
+ * A class's teardown hook: _Destructor on a Carbon class, OnDestruct on one of ours. resMan ends a resource, through
+ * its own _OnShutdown; the base's is empty.
+ */
+function hookOf(type)
+{
+  if (type.prototype instanceof BlueAsyncRes)
+  {
+    return type.prototype._OnShutdown === BlueAsyncRes.prototype._OnShutdown ? undefined : type.prototype._OnShutdown;
+  }
+  return type.prototype._Destructor ?? type.prototype.OnDestruct;
+}
 
 function checkOwner(name)
 {
@@ -79,6 +89,22 @@ const withoutResourceLinks = new Map([
   [ "CjsAvatar", "a notify target of its updater, told only RebuildCachedData and ReleaseCachedData (Tr2GrannyAnimation.cpp:1883-1889)" ]
 ]);
 for (const { name } of hooks) if (!nestedHolderFixtures.has(name) && !withoutResourceLinks.has(name)) checkOwner(name);
+
+test("a BufferRes window's Shutdown drops its own link to the backing it borrows", () =>
+{
+  const previous = blue.resMan, manager = new BlueResMan();
+  blue.resMan = manager;
+  try
+  {
+    const window = new BufferRes(), peer = new BufferRes(), backing = new BufferRes();
+    window._BindBacking(backing);
+    peer._BindBacking(backing);
+    window.Shutdown();
+    assert.deepEqual(manager.notify.GetByOwner(window), []);
+    assert.deepEqual(manager.notify.GetByResource(backing).map(link => link.owner), [ peer ]);
+  }
+  finally { blue.resMan = previous; }
+});
 
 test("every registered resource owner has a teardown hook, including abstract bases", () =>
 {
