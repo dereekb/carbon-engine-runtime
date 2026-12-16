@@ -53,11 +53,28 @@ export class Tr2MaterialParameterStore extends IInitialize
    */
   parameters = new Map();
 
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
+
   /**
-   * Latest async parent request; prevents earlier completions replacing it.
-   * @type {number}
+   * Cancels a load still in flight, which Carbon's synchronous LoadObject cannot leave behind.
    */
-  _loadRequest = 0;
+  OnDestruct()
+  {
+    this.CancelPendingLoad();
+  }
+
+  /**
+   * Drops a load still in flight; what it built is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
+  }
 
   /**
    * Requests the authored parent after Blue finishes populating this store.
@@ -90,15 +107,16 @@ export class Tr2MaterialParameterStore extends IInitialize
    * Releases the old parent before the native typed LoadObject request.
    *
    * @adapted JavaScript drops the reference instead of unlocking a BluePtr.
-   *   Awaiting the existing manager needs stale-result guards; failures leave
+   *   A parent whose load was cancelled is ended when it arrives; failures leave
    *   the parent empty and are logged. No resource-manager lifecycle is added.
    * @returns {Promise<Tr2MaterialParameterStore|null>} Accepted current parent.
    * @carbon
    */
   async _LoadParentResource()
   {
+    this.CancelPendingLoad();
+    const loadCbId = this._loadCbId;
     const path = this.parentPath;
-    const request = ++this._loadRequest;
     this.parent = null;
     if (!path) return null;
 
@@ -109,13 +127,17 @@ export class Tr2MaterialParameterStore extends IInitialize
     }
     catch (error)
     {
-      if (request === this._loadRequest && path === this.parentPath)
+      if (loadCbId === this._loadCbId && path === this.parentPath)
       {
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Material parent ${path} failed to load: ${error?.message ?? error}`);
       }
       return null;
     }
-    if (request !== this._loadRequest || path !== this.parentPath) return null;
+    if (loadCbId !== this._loadCbId || path !== this.parentPath)
+    {
+      object?.Destruct();
+      return null;
+    }
     const parent = object ? blue.classes.QueryThisInterface(object, Tr2MaterialParameterStore, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
     if (!parent)
     {
