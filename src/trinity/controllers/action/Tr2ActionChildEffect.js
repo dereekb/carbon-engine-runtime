@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { blue, BlueClasses } from "#blue";
+import { blue, BlueClasses, BlueResManQueue, IBlueCallbackMan } from "#blue";
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
@@ -44,29 +44,20 @@ function CastTo(value, className)
 })
 export class Tr2ActionChildEffect extends ITr2ControllerAction
 {
-  static _resourcePrefetcher = null;
+  /** s_requestedPaths (Tr2ActionChildEffect.cpp:27): every path any action has asked for, so each is fetched once. @carbon */
+  static _requestedPaths = new Set();
 
-  /** Registers the runtime-owned child-effect prefetch callback. */
-  static registerResourcePrefetcher(prefetcher)
+  /**
+   * Opens a file, which brings it from the remote.
+   * Carbon: PrefetchResFile (trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp:16-25).
+   *
+   * @adapted the file systems are read through BePaths, as Carbon's ResFile does; the read is asynchronous.
+   * @param {string} path The file.
+   * @returns {Promise<void>} Settles once it is here; the queue drops a failure, as Carbon does.
+   */
+  static async prefetchResFile(path)
   {
-    const previous = this._resourcePrefetcher;
-    this._resourcePrefetcher = prefetcher;
-    return previous;
-  }
-
-  /** Clears the runtime-owned child-effect prefetch callback. */
-  static clearResourcePrefetcher()
-  {
-    this._resourcePrefetcher = null;
-  }
-
-  /** Requests prefetch without taking ownership of the resource lifecycle. */
-  static prefetchResource(path, owner = null)
-  {
-    if (path && this._resourcePrefetcher)
-    {
-      this._resourcePrefetcher(path, owner);
-    }
+    await blue.paths.GetStreamFromPath(path);
   }
 
   /** Native m_path: std::string with file-path editor/transport semantics. */
@@ -103,17 +94,25 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   _loadCbId = 0;
 
   /**
-   * Forwards this path and controller owner to the registered prefetch callback.
+   * Fetches the child's file ahead of Start, once per path.
+   * Carbon: Tr2ActionChildEffect::Link (trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp:36-65).
    *
-   * @adapted native Link deduplicates paths process-wide, checks local files and
-   *   queues an urgent background ResFile open. The JS runtime owns those choices
-   *   through its callback; this action neither duplicates them nor claims parity.
+   * @implemented
+   * @param {object} _controller The action controller, which Carbon does not read either.
+   * @returns {void}
    * @carbon
    */
-  Link(controller)
+  Link(_controller)
   {
-    const owner = controller.GetOwner();
-    Tr2ActionChildEffect.prefetchResource(this.path, owner);
+    if (!this.path) return;
+
+    if (Tr2ActionChildEffect._requestedPaths.has(this.path)) return;
+    Tr2ActionChildEffect._requestedPaths.add(this.path);
+
+    if (!blue.paths.FileExistsLocally(this.path))
+    {
+      blue.resMan.AddToQueue(BlueResManQueue.BRMQ_BACKGROUND, Tr2ActionChildEffect.prefetchResFile, this.path, IBlueCallbackMan.BCBF_URGENT);
+    }
   }
 
   /**

@@ -30,20 +30,11 @@ for (const [Type, values, extra] of [
     assert.equal(Object.hasOwn(written, key), false);
 });
 
-test("ChildEffect retains native declaration order and forwards prefetch with a required controller", t =>
+test("ChildEffect retains native declaration order and needs a controller to start", () =>
 {
   assert.deepEqual(memberRows(Tr2ActionChildEffect).map(field => field.name),
     ["path", "childName", "targetAnotherOwner", "addOnStart", "removeOnStop"]);
-  const calls = [], owner = {}, action = new Tr2ActionChildEffect();
-  const previous = Tr2ActionChildEffect.registerResourcePrefetcher((...args) => calls.push(args));
-  t.after(() => Tr2ActionChildEffect.registerResourcePrefetcher(previous));
-  action.path = "res:/child.red";
-  action.Link({ GetOwner: () => owner });
-  assert.deepEqual(calls, [[action.path, owner]]);
-  Tr2ActionChildEffect.clearResourcePrefetcher();
-  action.Link({ GetOwner: () => owner });
-  assert.equal(calls.length, 1);
-  assert.throws(() => action.Link({}), TypeError);
+  const action = new Tr2ActionChildEffect();
   assert.throws(() => action.Start({}), TypeError);
 });
 
