@@ -1,24 +1,24 @@
-import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   IBlueEventListener, IBluePlacementObserver, IBlueMultiPlacementObserver, PositionDescription, blue
-} from "@carbonenginejs/runtime/blue";
-import { meta } from "@carbonenginejs/runtime/schema";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+} from "../../npm/dist/blue/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { vec3 } from "@carbonenginejs/runtime/math/vec3";
-import { IBlueEventListener as DirectListener } from "../../src/blue/interfaces/IBlueEventListener.js";
-import { IBluePlacementObserver as DirectObserver } from "../../src/blue/interfaces/IBluePlacementObserver.js";
-import { IBlueMultiPlacementObserver as DirectMultiObserver } from "../../src/blue/interfaces/IBlueMultiPlacementObserver.js";
-import { PositionDescription as DirectPosition } from "../../src/blue/interfaces/PositionDescription.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { vec3 } from "../../npm/dist/global/math/vec3.js";
+import { IBlueEventListener as DirectListener } from "../../npm/dist/blue/interfaces/IBlueEventListener.js";
+import { IBluePlacementObserver as DirectObserver } from "../../npm/dist/blue/interfaces/IBluePlacementObserver.js";
+import { IBlueMultiPlacementObserver as DirectMultiObserver } from "../../npm/dist/blue/interfaces/IBlueMultiPlacementObserver.js";
+import { PositionDescription as DirectPosition } from "../../npm/dist/blue/interfaces/PositionDescription.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
-import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo);
@@ -189,8 +189,8 @@ test("Blue observer contracts import without domain evaluation or operational st
       {
         globalThis[name] = () => { throw new Error("Observer contract import started " + name); };
       }
-      const shared = await import("@carbonenginejs/runtime/blue");
-      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
+      const shared = await import(${JSON.stringify(new URL("../../npm/dist/blue/index.js", import.meta.url).href)});
+      const { blue: probeBlue } = shared;
       assert.equal(probeBlue.classes.GetClassRegistration("IBlueEventListener")?.type ?? null, shared.IBlueEventListener);
       assert.equal(probeBlue.classes.GetClassRegistration("IBluePlacementObserver")?.type ?? null, shared.IBluePlacementObserver);
       assert.equal(probeBlue.classes.GetClassRegistration("IBlueMultiPlacementObserver")?.type ?? null, shared.IBlueMultiPlacementObserver);

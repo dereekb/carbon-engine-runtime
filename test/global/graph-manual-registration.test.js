@@ -4,7 +4,7 @@ import test from "node:test";
 
 test("importing Blue does not publish graph values for manual class registrations", () =>
 {
-    const url = path => JSON.stringify(new URL("../../src/" + path, import.meta.url).href);
+    const url = path => JSON.stringify(new URL("../../npm/dist/" + path, import.meta.url).href);
     const source = `
         import assert from "node:assert/strict";
         import { meta } from ${url("global/blueexposure/index.js")};

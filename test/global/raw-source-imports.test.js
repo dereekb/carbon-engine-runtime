@@ -65,7 +65,8 @@ function resolve(specifier, from)
 }
 
 /**
- * Collects the files under test/ that Node runs, without the demo bundles.
+ * Collects the files under test/ that Node runs, without the demo bundles and the `.replay.js` files, which keep a
+ * dropped class's old assertions and are run by hand through the decorator transform (src/trinity/dropped/README.md).
  *
  * @param {string} directory The directory to walk.
  * @returns {string[]} Test and helper files.
@@ -77,7 +78,7 @@ function listTestFiles(directory)
     {
         const full = path.join(directory, entry.name);
         if (entry.isDirectory()) { if (entry.name !== "demo" && entry.name !== "node_modules") files.push(...listTestFiles(full)); }
-        else if (/\.(?:m?js)$/.test(entry.name) && !/bundle/.test(entry.name)) files.push(full);
+        else if (/\.(?:m?js)$/.test(entry.name) && !/bundle|\.replay\.js$/.test(entry.name)) files.push(full);
     }
     return files;
 }
