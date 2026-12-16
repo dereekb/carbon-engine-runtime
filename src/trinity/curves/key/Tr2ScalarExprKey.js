@@ -232,8 +232,8 @@ export class Tr2ScalarExprKey extends IInitialize
    */
   UpdateValues(previousKey)
   {
-    this.prevKeyTime = Number(previousKey?.time ?? 0);
-    this.prevKeyValue = Number(previousKey?.value ?? 0);
+    this.prevKeyTime = previousKey ? previousKey.time : 0;
+    this.prevKeyValue = previousKey ? previousKey.value : 0;
     const variables = this._expressionVariables();
     this.time = this.Evaluate(this.timeExpression, Number(this.time), variables);
     this.value = this.Evaluate(this.valueExpression, Number(this.value), variables);

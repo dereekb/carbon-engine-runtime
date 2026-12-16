@@ -249,7 +249,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    */
   GetKeyTime(index)
   {
-    return Number(this.keys[index]?.time ?? 0);
+    return this.keys[index].time;
   }
 
   /**
@@ -272,7 +272,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    */
   GetKeyValue(index)
   {
-    return Number(this.keys[index]?.value ?? 0);
+    return this.keys[index].value;
   }
 
   /**
@@ -305,7 +305,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    */
   GetKeyInterpolation(index)
   {
-    return Number(this.keys[index]?.interpolation ?? 0);
+    return this.keys[index].interpolation;
   }
 
   /**

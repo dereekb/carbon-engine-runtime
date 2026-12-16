@@ -309,7 +309,8 @@ export class TriEventCurve extends ITriFunction
    */
   GetKeyTime(index)
   {
-    return this.keys[index]?.time ?? 0;
+    const key = this.keys[index];
+    return key ? key.time : 0;
   }
 
   /**
@@ -321,7 +322,8 @@ export class TriEventCurve extends ITriFunction
    */
   GetKeyValue(index)
   {
-    return this.keys[index]?.value ?? "";
+    const key = this.keys[index];
+    return key ? key.value : "";
   }
 
   /**
@@ -368,7 +370,8 @@ export class TriEventCurve extends ITriFunction
    */
   GetCallableKeyValue(index)
   {
-    return this.keys[index]?.callable ?? null;
+    const key = this.keys[index];
+    return key ? key.callable : null;
   }
 
   /**
@@ -380,7 +383,8 @@ export class TriEventCurve extends ITriFunction
    */
   GetCallableKeyArgs(index)
   {
-    return this.keys[index]?.callableArgs ?? null;
+    const key = this.keys[index];
+    return key ? key.callableArgs : null;
   }
 
   /**

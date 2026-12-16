@@ -344,7 +344,7 @@ export class CjsGrannyCurves
   /** Checks whether either the camel-case or Pascal-case key holds an array. */
   static _hasArrayValue(value, lowerKey, upperKey)
   {
-    return Array.isArray(value?.[lowerKey]) || Array.isArray(value?.[upperKey]);
+    return !!value && (Array.isArray(value[lowerKey]) || Array.isArray(value[upperKey]));
   }
 
   /** Reads a name under either the camel-case or Pascal-case key. */

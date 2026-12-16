@@ -565,7 +565,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    */
   static _evaluate(program, context)
   {
-    return program?.IsValid() ? Number(program.Evaluate(context)) || 0 : 0;
+    return program && program.IsValid() ? Number(program.Evaluate(context)) || 0 : 0;
   }
 }
 

@@ -115,8 +115,8 @@ export class Tr2CurveVector2 extends ITriCurveLength
   AddKey(time, value, interpolation = Tr2CurveInterpolation.HERMITE, leftTangent, rightTangent, tangentType = Tr2CurveTangentType.AUTO_CLAMP)
   {
     const useRightTangent = !!leftTangent && !!rightTangent;
-    this.x.AddKey(time, value[0], interpolation, leftTangent?.[0] ?? 0, useRightTangent ? rightTangent[0] : 0, tangentType);
-    this.y.AddKey(time, value[1], interpolation, leftTangent?.[1] ?? 0, useRightTangent ? rightTangent[1] : 0, tangentType);
+    this.x.AddKey(time, value[0], interpolation, leftTangent ? leftTangent[0] : 0, useRightTangent ? rightTangent[0] : 0, tangentType);
+    this.y.AddKey(time, value[1], interpolation, leftTangent ? leftTangent[1] : 0, useRightTangent ? rightTangent[1] : 0, tangentType);
   }
 
   /**

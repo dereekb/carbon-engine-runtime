@@ -106,7 +106,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
       const entry = entries[this._previousIndex];
       if (entry.time >= this._previousTime && entry.time <= time)
       {
-        this.eventListener?.HandleEvent(entry.text);
+        if (this.eventListener !== null) this.eventListener.HandleEvent(entry.text);
       }
       else if (entry.time > time)
       {
