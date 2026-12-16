@@ -122,7 +122,7 @@ export class Tr2SkinnedObjectLod
 
       for (const proxy of proxies)
       {
-        if (proxy?.IsTemporary())
+        if (proxy && proxy.IsTemporary())
         {
           stickyLod = this._currentLod;
         }

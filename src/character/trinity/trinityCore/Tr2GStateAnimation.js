@@ -727,7 +727,8 @@ export class Tr2GStateAnimation extends IRoot
 
       if (parameterNodeName.length !== 0 && name.length !== 0)
       {
-        const index = this._gStateParameterCachedList.get(parameterNodeName)?.get(name);
+        const byName = this._gStateParameterCachedList.get(parameterNodeName);
+        const index = byName === undefined ? undefined : byName.get(name);
         if (index !== undefined) this.SetParameter(parameterNodeName, index, value);
       }
     }
@@ -759,7 +760,8 @@ export class Tr2GStateAnimation extends IRoot
       const parameterNodeName = parameterInstance.GetNodeName(), name = parameterInstance.GetName();
       if (parameterNodeName.length !== 0 && name.length !== 0)
       {
-        const index = this._gStateParameterCachedList.get(parameterNodeName)?.get(name);
+        const byName = this._gStateParameterCachedList.get(parameterNodeName);
+        const index = byName === undefined ? undefined : byName.get(name);
         if (index !== undefined) this.SetParameter(parameterNodeName, index, parameterInstance.GetValue());
       }
     }

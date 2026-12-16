@@ -142,7 +142,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
         {
             // A whole-number field takes a keyed mapping's keys as numbers (a vertex index).
             const Item = RecordClass(fields.get(key));
-            const keyType = Item && form.keyed !== undefined ? MemberRows(Item).get(form.keyed)?.type : undefined;
+            const keyType = Item && form.keyed !== undefined ? MemberRows(Item).get(form.keyed).type : undefined;
             const numeric = [ VARTYPE.BYTE, VARTYPE.SHORT, VARTYPE.LONG, VARTYPE.ULONG ].includes(keyType);
             result[key] = ReadRecordList(className + "." + key, value, form, numeric);
         }
@@ -196,7 +196,8 @@ function MemberRows(Constructor)
 function RecordClass(row)
 {
     if (row === undefined) return null;
-    const item = row.item ?? row, name = item.structClass ?? item.edgeType?.[0];
+    const item = row.item ?? row;
+    const name = item.structClass === null && item.edgeType !== null ? item.edgeType[0] : item.structClass;
     return typeof name === "function" ? name : name ? getRegisteredConstructor(name) : null;
 }
 

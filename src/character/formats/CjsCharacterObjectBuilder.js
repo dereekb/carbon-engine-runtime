@@ -234,8 +234,9 @@ export class CjsCharacterObjectBuilder
         }
         if (kind === "posts")
         {
-            if (typeof value?.lut === "string" && typeof value.lut_influence === "number") selected = "scalarPosts";
-            else if (typeof value?.lut !== "boolean" || !Array.isArray(value.lut_influence))
+            // An empty file parses to null.
+            if (value !== null && typeof value.lut === "string" && typeof value.lut_influence === "number") selected = "scalarPosts";
+            else if (value === null || typeof value.lut !== "boolean" || !Array.isArray(value.lut_influence))
             {
                 throw new TypeError("Unrecognized character post layout.");
             }
@@ -321,7 +322,7 @@ function ReadPositionalCamera(raw, path)
  */
 function ReadLightRig(raw, path, sourceLists)
 {
-    if (raw?.type !== "Tr2InteriorScene") throw new TypeError(`${path}: a light rig is saved as a Tr2InteriorScene`);
+    if (raw === null || raw.type !== "Tr2InteriorScene") throw new TypeError(`${path}: a light rig is saved as a Tr2InteriorScene`);
     const other = Object.keys(raw).filter(key => key !== "type" && key !== "lights");
     if (other.length) throw new TypeError(`${path}: a light rig's scene holds only lights, not ${other.join(", ")}`);
     return { lights: ReadTypeRecords(raw.lights ?? [], sourceLists) };

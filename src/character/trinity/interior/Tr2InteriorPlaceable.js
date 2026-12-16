@@ -426,7 +426,7 @@ export class Tr2InteriorPlaceable extends IRoot
     const object = await blue.resMan.LoadObject(path);
     if (loadCbId !== this._loadCbId || path !== this.placeableResPath)
     {
-      object?.Destruct();
+      if (object) object.Destruct();
       return null;
     }
     if (!object || blue.classes.QueryThisInterface(object, WodPlaceableRes, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null)
