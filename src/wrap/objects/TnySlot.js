@@ -251,7 +251,7 @@ export class TnySlot extends ICjsGraphRoot
      */
     async _Paint(set, faction)
     {
-        const dna = this.owner.identity?.dna ?? null;
+        const dna = this.owner.identity ? this.owner.identity.dna : null;
         if (faction) await cjs.sof.SetupTurretMaterialFromFaction(set, faction);
         else if (dna) await cjs.sof.SetupTurretMaterialFromDNA(set, dna);
     }

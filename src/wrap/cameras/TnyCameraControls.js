@@ -554,7 +554,7 @@ export class TnyCameraControls
     if (!(tangent > 0) || !Number.isFinite(tangent)) throw new RangeError("Projection does not contain the camera axis.");
     const radius = Math.max(0.001, bounds.radius) * Math.max(1, this.preferences.frameMargin);
     let distance = Math.max(radius / Math.sin(Math.atan(tangent)), camera.frontClip + radius);
-    if (bounds.corners?.length)
+    if (bounds.corners && bounds.corners.length)
     {
       // The editor supplies transformed local-box corners, avoiding both a
       // loose world AABB and the empty space around a long hull's sphere.

@@ -127,7 +127,7 @@ export class CjsFileIndexDiff
     {
         const out = new Map();
 
-        for (const entry of index?.entries ?? [])
+        for (const entry of index.entries)
         {
             out.set(String(entry.logicalPath).toLowerCase(), CjsFileIndexDiff._addressOf(entry));
         }
@@ -145,11 +145,11 @@ export class CjsFileIndexDiff
      */
     static _addressOf(entry)
     {
-        const parsed = parseResFileAddress(entry?.location);
+        const parsed = parseResFileAddress(entry.location);
 
         if (parsed) return `${parsed.pathHash}_${parsed.checksum}`;
 
-        return entry?.checksum ? String(entry.checksum).toLowerCase() : null;
+        return entry.checksum ? String(entry.checksum).toLowerCase() : null;
     }
 
 }

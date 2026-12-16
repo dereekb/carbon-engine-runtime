@@ -559,8 +559,9 @@ export class TnySpaceObject extends ICjsGraphRoot
         {
             if ((member.role === "property" && member.key !== "dna")
                 || (this[member.key] === null && member.key !== "identity")) continue;
+            const { min = null, max = null } = member.ui ?? {};
             members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
-                editflags: member.editFlags & EDIT_BITS, min: member.ui?.min ?? null, max: member.ui?.max ?? null,
+                editflags: member.editFlags & EDIT_BITS, min, max,
                 choosers: this._Choices(member.key) };
         }
         return [ classInfo, interfaces, members, this._Methods() ];
@@ -576,8 +577,8 @@ export class TnySpaceObject extends ICjsGraphRoot
         const names = [];
         for (let type = this.constructor; typeof type === "function"; type = Object.getPrototypeOf(type))
         {
-            const name = ClassInfo.getData(type)?.classId;
-            if (name !== undefined && name.startsWith("Tny") && !names.includes(name)) names.unshift(name);
+            const info = ClassInfo.getData(type);
+            if (info && info.classId.startsWith("Tny") && !names.includes(info.classId)) names.unshift(info.classId);
         }
         return names;
     }
@@ -628,7 +629,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     _Description()
     {
-        return this.identity?.dna ?? "";
+        return this.identity ? this.identity.dna ?? "" : "";
     }
 
     /**
@@ -751,7 +752,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     static async resolve({ dna = null, resPath = null, typeID = null, skinID = null } = {})
     {
         const className = ClassInfo.exposeToBlue(this).classId;
-        const service = Tny.instance?.GetApiService() ?? null;
+        const service = Tny.instance ? Tny.instance.GetApiService() : null;
         if (typeID !== null)
         {
             if (dna !== null || resPath !== null) throw new TypeError(`${className} takes exactly one of dna, resPath or typeID.`);
@@ -777,8 +778,9 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     static clamp(type, key, value)
     {
-        const ui = ClassInfo.exposeToBlue(type).GetEntries(ClassInfo.allEditFlags, ALL_ROWS).find(row => row.key === key)?.ui ?? null;
-        if (ui === null) return value;
+        const row = ClassInfo.exposeToBlue(type).GetEntries(ClassInfo.allEditFlags, ALL_ROWS).find(entry => entry.key === key);
+        if (!row || !row.ui) return value;
+        const { ui } = row;
         return Math.min(ui.max ?? Infinity, Math.max(ui.min ?? -Infinity, value));
     }
 

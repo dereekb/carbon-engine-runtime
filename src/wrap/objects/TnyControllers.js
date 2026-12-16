@@ -112,10 +112,11 @@ export class TnyControllers
                     return { name: variable.name, type: Tr2ControllerFloatVariable.getTypeName(variable.variableType), value: variable.GetValue(),
                         defaultValue: variable.defaultValue, ...(choices.length ? { choices } : {}) };
                 }),
-                stateMachines: controller.stateMachines.filter(machine => isPublicName(machine.name)).map(machine => ({
-                    name: machine.name,
-                    state: machine.GetCurrentState()?.name ?? null
-                }))
+                stateMachines: controller.stateMachines.filter(machine => isPublicName(machine.name)).map(machine =>
+                {
+                    const state = machine.GetCurrentState();
+                    return { name: machine.name, state: state ? state.name : null };
+                })
             };
         });
     }

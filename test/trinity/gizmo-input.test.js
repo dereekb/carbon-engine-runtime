@@ -310,7 +310,7 @@ function host()
     addEventListener(type, callback) { const list = listeners.get(type) || []; list.push(callback); listeners.set(type, list); },
     removeEventListener(type, callback) { listeners.set(type, (listeners.get(type) || []).filter(item => item !== callback)); },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
-    contains: () => false,
+    contains(node) { return node === this; },
     setPointerCapture: id => captures.add(id), hasPointerCapture: id => captures.has(id),
     releasePointerCapture: id => captures.delete(id),
     emit(type, values = {})

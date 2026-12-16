@@ -273,7 +273,7 @@ export class Tny
             this.input = new engine.TnyInputMan().Attach({ target: canvas });
             this.controls = new engine.TnyCameraControls({ camera: this.camera,
                 getViewport: () => ({ width: canvas.width, height: canvas.height }),
-                getBounds: () => this.focus?.GetBoundingSphere() ?? { centre: [ 0, 0, 0 ], radius: 0 } });
+                getBounds: () => (this.focus && this.focus.GetBoundingSphere()) ?? { centre: [ 0, 0, 0 ], radius: 0 } });
             this.controls.Install(this.input);
             this._Start();
 
@@ -321,7 +321,7 @@ export class Tny
     Focus(object, { animate = false, from = null } = {})
     {
         this.focus = object;
-        const bounds = object?.GetBoundingSphere();
+        const bounds = object ? object.GetBoundingSphere() : null;
         if (!bounds) return false;
         if (from)
         {
@@ -522,7 +522,7 @@ export class Tny
             // Queued pointer and held-key input moves the camera before the driver updates it.
             this.input.Update((now - previous) / 1000);
             previous = now;
-            const focus = this.focus?.wrapped.worldPosition;
+            const focus = this.focus ? this.focus.wrapped.worldPosition : null;
             const before = focus ? [ focus[0], focus[1], focus[2] ] : null;
             this.library.Tick();
             this._Follow(before);
@@ -540,7 +540,7 @@ export class Tny
      */
     _Follow(before)
     {
-        const focus = this.focus?.wrapped.worldPosition;
+        const focus = this.focus ? this.focus.wrapped.worldPosition : null;
         if (!before || !focus || !this.camera.useExtraTranslation) return;
         for (let axis = 0; axis < 3; axis++) this.camera.extraTranslation[axis] += focus[axis] - before[axis];
     }

@@ -353,9 +353,9 @@ export class Tr2MainWindow extends IRoot
     {
         this.Detach();
         this._window = options.window ?? globalThis.window ?? null;
-        this._document = options.document ?? this._window?.document ?? globalThis.document ?? null;
-        this._target = options.target ?? this._document?.documentElement ?? this._window ?? null;
-        this._screen = options.screen ?? this._window?.screen ?? null;
+        this._document = options.document ?? (this._window ? this._window.document : null) ?? null;
+        this._target = options.target ?? (this._document ? this._document.documentElement : null) ?? this._window;
+        this._screen = options.screen ?? (this._window ? this._window.screen : null) ?? null;
         this._closed = false;
 
         this._listen(this._window, "keydown", event => this._onKeyDown(event));
@@ -429,7 +429,8 @@ export class Tr2MainWindow extends IRoot
      */
     HasFocus()
     {
-        return !this._closed && (typeof this._document?.hasFocus === "function" ? this._document.hasFocus() : true);
+        if (this._closed) return false;
+        return this._document && this._document.hasFocus ? this._document.hasFocus() : true;
     }
 
     /**
@@ -452,7 +453,8 @@ export class Tr2MainWindow extends IRoot
      */
     IsHidden()
     {
-        return this._document?.hidden === true || this._state.showState === Tr2WindowShowState.MINIMIZED;
+        return (this._document !== null && this._document.hidden === true)
+            || this._state.showState === Tr2WindowShowState.MINIMIZED;
     }
 
     /**
@@ -507,8 +509,10 @@ export class Tr2MainWindow extends IRoot
     SanitizeState(state)
     {
         if (!(state instanceof Tr2MainWindowState)) throw new TypeError("Tr2MainWindow.SanitizeState requires Tr2MainWindowState.");
-        const maximumWidth = Number(this._screen?.availWidth ?? this._screen?.width ?? this._window?.innerWidth) || 0;
-        const maximumHeight = Number(this._screen?.availHeight ?? this._screen?.height ?? this._window?.innerHeight) || 0;
+        const screen = this._screen ?? {};
+        const view = this._window ?? {};
+        const maximumWidth = Number(screen.availWidth ?? screen.width ?? view.innerWidth) || 0;
+        const maximumHeight = Number(screen.availHeight ?? screen.height ?? view.innerHeight) || 0;
         state.adapter = 0;
         state.width = sanitizeDimension(state.width, maximumWidth, this._minimumSize.width);
         state.height = sanitizeDimension(state.height, maximumHeight, this._minimumSize.height);
@@ -526,8 +530,10 @@ export class Tr2MainWindow extends IRoot
     {
         const state = new Tr2MainWindowState();
         state.windowMode = windowMode;
-        state.width = Number(windowMode === Tr2WindowMode.FULL_SCREEN ? this._screen?.width : this._window?.innerWidth) || 0;
-        state.height = Number(windowMode === Tr2WindowMode.FULL_SCREEN ? this._screen?.height : this._window?.innerHeight) || 0;
+        const screen = this._screen ?? {};
+        const view = this._window ?? {};
+        state.width = Number(windowMode === Tr2WindowMode.FULL_SCREEN ? screen.width : view.innerWidth) || 0;
+        state.height = Number(windowMode === Tr2WindowMode.FULL_SCREEN ? screen.height : view.innerHeight) || 0;
         return this.SanitizeState(state);
     }
 
@@ -549,10 +555,12 @@ export class Tr2MainWindow extends IRoot
      */
     GetWindowSizeOptions()
     {
+        const screen = this._screen ?? {};
+        const view = this._window ?? {};
         const sizes = [
-            [ Number(this._window?.innerWidth) || 0, Number(this._window?.innerHeight) || 0 ],
-            [ Number(this._screen?.availWidth) || 0, Number(this._screen?.availHeight) || 0 ],
-            [ Number(this._screen?.width) || 0, Number(this._screen?.height) || 0 ]
+            [ Number(view.innerWidth) || 0, Number(view.innerHeight) || 0 ],
+            [ Number(screen.availWidth) || 0, Number(screen.availHeight) || 0 ],
+            [ Number(screen.width) || 0, Number(screen.height) || 0 ]
         ].filter(([ width, height ]) => width > 0 && height > 0);
         return sizes.filter(([ width, height ], index) => sizes.findIndex(item => item[0] === width && item[1] === height) === index);
     }
@@ -576,7 +584,7 @@ export class Tr2MainWindow extends IRoot
      */
     GetWindowTitle()
     {
-        return this._document?.title ?? "";
+        return this._document ? this._document.title : "";
     }
 
     /**
@@ -612,9 +620,9 @@ export class Tr2MainWindow extends IRoot
      */
     ClipCursor()
     {
-        if (typeof this._target?.requestPointerLock !== "function") return false;
+        if (!this._target || !this._target.requestPointerLock) return false;
         const result = this._target.requestPointerLock();
-        return result && typeof result.then === "function" ? result.then(() => true) : true;
+        return result ? result.then(() => true) : true;
     }
 
     /**
@@ -624,7 +632,7 @@ export class Tr2MainWindow extends IRoot
      */
     UnclipCursor()
     {
-        if (typeof this._document?.exitPointerLock !== "function") return false;
+        if (!this._document || !this._document.exitPointerLock) return false;
         this._document.exitPointerLock();
         return true;
     }
@@ -660,8 +668,7 @@ export class Tr2MainWindow extends IRoot
     Key(value)
     {
         const scancode = GetUIScancode(value);
-        const code = scancode?.browserCode ?? String(value);
-        return this._pressed.has(code);
+        return this._pressed.has(scancode ? scancode.browserCode : String(value));
     }
 
     /**
@@ -672,8 +679,7 @@ export class Tr2MainWindow extends IRoot
     IsKeyToggled(value)
     {
         const scancode = GetUIScancode(value);
-        const code = scancode?.browserCode ?? String(value);
-        return this._toggled.has(code);
+        return this._toggled.has(scancode ? scancode.browserCode : String(value));
     }
 
     /**
@@ -686,7 +692,7 @@ export class Tr2MainWindow extends IRoot
     GetKeyNameText(value)
     {
         const scancode = GetUIScancode(value);
-        return scancode?.mDescription ?? String(value ?? "");
+        return scancode ? scancode.mDescription : String(value ?? "");
     }
 
     /**
@@ -749,14 +755,14 @@ export class Tr2MainWindow extends IRoot
      */
     RequestFullscreen(options)
     {
-        if (typeof this._target?.requestFullscreen !== "function") return false;
+        if (!this._target || !this._target.requestFullscreen) return false;
         return this._target.requestFullscreen(options);
     }
 
     /** Exits browser fullscreen mode when supported. */
     ExitFullscreen()
     {
-        if (typeof this._document?.exitFullscreen !== "function") return false;
+        if (!this._document || !this._document.exitFullscreen) return false;
         return this._document.exitFullscreen();
     }
 
@@ -777,7 +783,7 @@ export class Tr2MainWindow extends IRoot
     /** Registers one host listener for deterministic teardown. */
     _listen(target, type, listener)
     {
-        if (typeof target?.addEventListener !== "function") return;
+        if (!target) return;
         // Browser wheel consumers must be able to cancel page scrolling.
         target.addEventListener(type, listener, type === "wheel" ? { passive: false } : undefined);
         this._listeners.push([ target, type, listener ]);
@@ -807,7 +813,7 @@ export class Tr2MainWindow extends IRoot
     _onBeforeUnload(event)
     {
         if (this._invokeCall("onClose", event) !== false) return;
-        event.preventDefault?.();
+        event.preventDefault();
         event.returnValue = "";
     }
 
@@ -818,7 +824,8 @@ export class Tr2MainWindow extends IRoot
         this._pressed.add(scancode.browserCode);
         for (const key of [ "CapsLock", "NumLock", "ScrollLock" ])
         {
-            if (typeof event.getModifierState === "function" && event.getModifierState(key)) this._toggled.add(key);
+            // A browser's autofill sends a keydown that is not a KeyboardEvent.
+            if (event.getModifierState && event.getModifierState(key)) this._toggled.add(key);
             else this._toggled.delete(key);
         }
         this._invokeVoid("onKeyDown", scancode.mDIK, event.repeat === true, event);
@@ -843,8 +850,8 @@ export class Tr2MainWindow extends IRoot
     /** Synchronizes the window state with one browser resize. */
     _onResize(event)
     {
-        this._state.width = Number(this._window?.innerWidth) || this._state.width;
-        this._state.height = Number(this._window?.innerHeight) || this._state.height;
+        this._state.width = Number(this._window.innerWidth) || this._state.width;
+        this._state.height = Number(this._window.innerHeight) || this._state.height;
         this._invokeVoid("onWindowStateChange", this._state.Clone(), event);
     }
 

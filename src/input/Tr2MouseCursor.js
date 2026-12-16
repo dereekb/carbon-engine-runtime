@@ -91,10 +91,7 @@ export class Tr2MouseCursor extends IRoot
      */
     Create(bitmap, hotspotX = 0, hotspotY = 0, representations = [])
     {
-        if (this._objectUrl && typeof globalThis.URL?.revokeObjectURL === "function")
-        {
-            globalThis.URL.revokeObjectURL(this._objectUrl);
-        }
+        if (this._objectUrl) globalThis.URL.revokeObjectURL(this._objectUrl);
         this._objectUrl = null;
         this.cssCursor = null;
 
@@ -114,8 +111,8 @@ export class Tr2MouseCursor extends IRoot
 
         this.hotspotX = Math.max(0, Math.trunc(Number(hotspotX) || 0));
         this.hotspotY = Math.max(0, Math.trunc(Number(hotspotY) || 0));
-        this.width = Number(selected?.width) || 0;
-        this.height = Number(selected?.height) || 0;
+        this.width = Number(selected.width) || 0;
+        this.height = Number(selected.height) || 0;
         this.cssCursor = CSS_CURSOR_KEYWORDS.has(source)
             ? source
             : `url("${source.replace(/["\\\n\r]/gu, character => `\\${character}`)}") ${this.hotspotX} ${this.hotspotY}, auto`;
@@ -149,9 +146,9 @@ export class Tr2MouseCursor extends IRoot
      * @adapted
      * @carbon
      */
-    Apply(target = globalThis.document?.documentElement)
+    Apply(target = globalThis.document ? globalThis.document.documentElement : null)
     {
-        if (!this.IsValid() || !target?.style) return false;
+        if (!this.IsValid() || !target || !target.style) return false;
         target.style.cursor = this.cssCursor;
         return true;
     }
@@ -164,10 +161,7 @@ export class Tr2MouseCursor extends IRoot
      */
     _Destructor()
     {
-        if (this._objectUrl && typeof globalThis.URL?.revokeObjectURL === "function")
-        {
-            globalThis.URL.revokeObjectURL(this._objectUrl);
-        }
+        if (this._objectUrl) globalThis.URL.revokeObjectURL(this._objectUrl);
         this._objectUrl = null;
         this.cssCursor = null;
     }
@@ -184,24 +178,20 @@ export class Tr2MouseCursor extends IRoot
             return match ? match[1] : value;
         }
         if (!bitmap || typeof bitmap !== "object") return null;
-        if (typeof bitmap.toDataURL === "function") return bitmap.toDataURL();
+        if (bitmap.toDataURL) return bitmap.toDataURL();
         for (const key of [ "url", "src", "dataURL" ])
         {
             if (typeof bitmap[key] === "string" && bitmap[key]) return bitmap[key];
         }
-        if (typeof globalThis.URL?.createObjectURL === "function")
+        try
         {
-            try
-            {
-                this._objectUrl = globalThis.URL.createObjectURL(bitmap.blob ?? bitmap);
-                return this._objectUrl;
-            }
-            catch
-            {
-                return null;
-            }
+            this._objectUrl = globalThis.URL.createObjectURL(bitmap.blob ?? bitmap);
+            return this._objectUrl;
         }
-        return null;
+        catch
+        {
+            return null;
+        }
     }
 }
 

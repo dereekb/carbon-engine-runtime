@@ -111,7 +111,8 @@ export class TnyHangar extends TnyScene
      */
     GetShip(bay = this.active)
     {
-        return this._bays[bay]?.ship ?? null;
+        const record = this._bays[bay];
+        return record ? record.ship : null;
     }
 
     /**
@@ -124,8 +125,8 @@ export class TnyHangar extends TnyScene
      */
     GetCameraPoint(bay = this.active)
     {
-        const camera = this._bays[bay]?.camera;
-        return camera ? Array.from(camera) : null;
+        const record = this._bays[bay];
+        return record && record.camera ? Array.from(record.camera) : null;
     }
 
     /**
@@ -180,7 +181,7 @@ export class TnyHangar extends TnyScene
     Undock(bay = this.active)
     {
         const record = this._bays[bay];
-        if (!record?.ship) return false;
+        if (!record || !record.ship) return false;
         if (this.kind !== "origin" && !DOCKED_STATES.has(this._DockerState(record)))
         {
             record.undockPending = true;
@@ -216,7 +217,9 @@ export class TnyHangar extends TnyScene
         {
             if (!controller.GetVariableByName("Undock")) continue;
             const machine = controller.stateMachines.find(each => each.name === "Undock");
-            if (machine) return machine.GetCurrentState()?.name ?? null;
+            if (!machine) continue;
+            const state = machine.GetCurrentState();
+            return state ? state.name : null;
         }
         return null;
     }
@@ -246,7 +249,7 @@ export class TnyHangar extends TnyScene
     GetBayState(bay = this.active)
     {
         const record = this._bays[bay];
-        if (!record?.ship) return { phase: "empty", canUndock: false, canCancelUndock: false };
+        if (!record || !record.ship) return { phase: "empty", canUndock: false, canCancelUndock: false };
         if (this.kind === "origin") return { phase: record.undocking ? "undocking" : "docked", canUndock: !record.undocking, canCancelUndock: false };
         const state = this._DockerState(record);
         const phase = record.undockPending || record.undocking ? "undocking" : DOCKED_STATES.has(state) ? "docked" : "docking";
@@ -309,7 +312,7 @@ export class TnyHangar extends TnyScene
     CancelUndock(bay = this.active)
     {
         const record = this._bays[bay];
-        if (record?.undockPending)
+        if (record && record.undockPending)
         {
             record.undockPending = false;
             return true;
@@ -329,7 +332,7 @@ export class TnyHangar extends TnyScene
     CanCancelUndock(bay = this.active)
     {
         const record = this._bays[bay];
-        if (!record?.effect || this.kind === "origin") return false;
+        if (!record || !record.effect || this.kind === "origin") return false;
         return record.undockPending || this._DockerState(record) === "InitalizeUndock";
     }
 
@@ -524,7 +527,8 @@ export class TnyHangar extends TnyScene
     _ChooseBay(ship)
     {
         if (this._bays.length === 1) return 0;
-        const radius = ship.GetBoundingSphere()?.radius ?? 0;
+        const sphere = ship.GetBoundingSphere();
+        const radius = sphere ? sphere.radius : 0;
         const size = radius < TnyHangar.smallShipRadius ? "small" : "medium";
         const fits = this._bays.filter(bay => bay.size === size);
         const pick = fits.find(bay => !bay.ship) ?? this._bays.find(bay => !bay.ship) ?? fits[0] ?? this._bays[0];
@@ -584,14 +588,14 @@ export class TnyHangar extends TnyScene
             native.modelRotationCurve = new Tr2CurveConstant();
             quat.identity(native.modelRotationCurve.value);
 
-            const path = TnyHangar.defaults[this.hangar.identity.hull]?.docker ?? TnyHangar.docker;
+            const { docker: path = TnyHangar.docker } = TnyHangar.defaults[this.hangar.identity.hull] ?? {};
             const effect = bay.effect = await library.Fetch(path);
             effect.SetParameter("docking_ship", native);
             effect.SetParameter("docking_dock", bay.dock);
             const docking = effect.curveSets.find(set => set.name === "docking_cs") ?? null;
             if (bay.exit)
             {
-                const exit = docking?.curves.find(curve => curve.name === "exit_point");
+                const exit = docking ? docking.curves.find(curve => curve.name === "exit_point") : null;
                 if (exit) exit.value.set(bay.exit);
             }
             // Ours: the docker's Y is `input(0)*input(1)+input1+input2+input(2)+input(3)*0`:
@@ -723,7 +727,7 @@ export class TnyHangar extends TnyScene
     {
         const library = cjs;
         const hangar = await FetchHangar(dna, awaitResources);
-        const path = scene ?? TnyHangar.defaults[hangar.identity.hull]?.scene ?? null;
+        const path = scene ?? (TnyHangar.defaults[hangar.identity.hull] ?? {}).scene ?? null;
         const result = TnyHangar.fromWrapped(path ? await library.Fetch(path) : TnyHangar.createSunlessScene());
         result._AddHangar(hangar);
         return result;
@@ -867,7 +871,8 @@ async function FetchHangar(dna, awaitResources)
  */
 function FindLocator(sets, name)
 {
-    return (sets ?? []).find(each => each.name === name)?.locators[0] ?? null;
+    const set = (sets ?? []).find(each => each.name === name);
+    return set ? set.locators[0] ?? null : null;
 }
 
 /**
@@ -880,7 +885,7 @@ function GetVariable(controllers, name)
 {
     for (const controller of controllers)
     {
-        const variable = controller.variables?.find(each => each.name === name);
+        const variable = controller.variables.find(each => each.name === name);
         if (variable) return variable.value;
     }
     return null;
@@ -902,7 +907,7 @@ function HangarType(effect, identity)
     let enumValues = "";
     for (const controller of effect.controllers)
     {
-        const variable = controller.variables?.find(each => each.name === "HangarType");
+        const variable = controller.variables.find(each => each.name === "HangarType");
         if (variable) enumValues = variable.enumValues;
     }
     const entries = new Map(parseEnumValues(enumValues).map(({ name, value }) => [ name.toLowerCase(), value ]));

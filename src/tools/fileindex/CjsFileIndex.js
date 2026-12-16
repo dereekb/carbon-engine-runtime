@@ -188,7 +188,7 @@ export class CjsFileIndex
 
         const response = await fetchFunction(source, options.requestInit);
 
-        if (!response || typeof response.arrayBuffer !== "function")
+        if (!response || !response.arrayBuffer)
         {
             throw new TypeError("file-index fetch must return a Response-like value.");
         }
@@ -275,14 +275,14 @@ export class CjsFileIndex
     {
         const declarations = CjsFileIndex.discoverResFileIndexes(appFileIndex);
 
-        if (typeof options.resolveURL !== "function" && options.baseURL === undefined)
+        if (!options.resolveURL && options.baseURL === undefined)
         {
             throw new TypeError("loadDeclaredResFileIndexes requires baseURL or resolveURL.");
         }
 
         const loaded = await Promise.all(declarations.map(async declaration =>
         {
-            const sourceURL = typeof options.resolveURL === "function"
+            const sourceURL = options.resolveURL
                 ? options.resolveURL(declaration.entry, declaration.name)
                 : CjsFileIndex.resolveLocationURL(options.baseURL, declaration.entry.location);
             const index = await CjsFileIndex.loadResFileIndex(sourceURL, {

@@ -199,7 +199,7 @@ export class TnyShip extends TnyMobile
      */
     static _SkinMaterial(dna)
     {
-        return EveSOFDNA.parse(dna).commands.get("material")?.join(";") ?? "";
+        return (EveSOFDNA.parse(dna).commands.get("material") ?? []).join(";");
     }
 
     /**

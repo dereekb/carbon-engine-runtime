@@ -44,11 +44,15 @@ export class TnyOverlays
      */
     GetOverlays()
     {
-        return this.owner.wrapped.overlayEffects.map(overlay => ({
-            name: overlay.name,
-            path: this._added.get(overlay)?.path ?? null,
-            curveSet: overlay.curveSet?.name ?? null
-        }));
+        return this.owner.wrapped.overlayEffects.map(overlay =>
+        {
+            const added = this._added.get(overlay);
+            return {
+                name: overlay.name,
+                path: added ? added.path : null,
+                curveSet: overlay.curveSet ? overlay.curveSet.name : null
+            };
+        });
     }
 
     /**
@@ -62,7 +66,7 @@ export class TnyOverlays
         const overlay = await TnyOverlays.FetchCopy(path);
         const object = this.owner.wrapped;
         const before = new Map();
-        for (const binding of overlay.curveSet?.bindings ?? [])
+        for (const binding of overlay.curveSet ? overlay.curveSet.bindings : [])
         {
             if (!binding.name.startsWith(SELF)) continue;
             before.set(binding.destinationAttribute, object[binding.destinationAttribute]);

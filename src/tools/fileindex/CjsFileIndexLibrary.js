@@ -112,7 +112,8 @@ export class CjsFileIndexLibrary
      */
     GetResFileIndex(name)
     {
-        return this._resFileIndexesByName.get(normalizeName(name))?.index ?? null;
+        const record = this._resFileIndexesByName.get(normalizeName(name));
+        return record ? record.index : null;
     }
 
     /**
@@ -267,8 +268,8 @@ export class CjsFileIndexLibrary
             return {
                 buildRef,
                 build: buildRef,
-                client: client?.id ?? null,
-                metadataToken: client?.metadataToken ?? null,
+                client: client ? client.id : null,
+                metadataToken: client ? client.metadataToken : null,
                 metadataURL: null,
                 metadata: null,
                 source: "exact"
@@ -390,7 +391,7 @@ function normalizeProvider(value)
     for (const [ rawID, rawClient ] of Object.entries(value.clients ?? {}))
     {
         const id = normalizeName(rawID);
-        const metadataToken = normalizeRequiredString(rawClient?.metadataToken, `provider client ${id} metadataToken`);
+        const metadataToken = normalizeRequiredString(rawClient.metadataToken, `provider client ${id} metadataToken`);
         const aliases = Array.from(new Set(Array.from(rawClient.aliases ?? [], normalizeBuildReference)));
 
         clients[id] = {
@@ -435,7 +436,7 @@ async function readClientBuild(provider, client, fetchFunction)
     const metadataURL = joinURL(provider.remote.metadataBaseURL, `eveclient_${client.metadataToken}.json`);
     const response = await fetchFunction(metadataURL);
 
-    if (!response || typeof response.json !== "function")
+    if (!response || !response.json)
     {
         throw new TypeError("Build metadata fetch must return a Response-like value.");
     }
@@ -450,7 +451,7 @@ async function readClientBuild(provider, client, fetchFunction)
     }
 
     const metadata = await response.json();
-    return { build: normalizeExactBuild(metadata?.build ?? metadata?.buildNumber), client, metadataURL, metadata };
+    return { build: normalizeExactBuild(metadata.build ?? metadata.buildNumber), client, metadataURL, metadata };
 }
 
 function normalizeBuildReference(value)

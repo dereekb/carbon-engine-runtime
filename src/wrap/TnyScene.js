@@ -138,8 +138,8 @@ export class TnyScene extends ICjsGraphRoot
         const names = [];
         for (let type = this.constructor; typeof type === "function"; type = Object.getPrototypeOf(type))
         {
-            const name = ClassInfo.getData(type)?.classId;
-            if (name !== undefined && name.startsWith("Tny") && !names.includes(name)) names.unshift(name);
+            const info = ClassInfo.getData(type);
+            if (info && info.classId.startsWith("Tny") && !names.includes(info.classId)) names.unshift(info.classId);
         }
         for (const name of names) interfaces[name] = 0;
         const members = {};
@@ -151,8 +151,9 @@ export class TnyScene extends ICjsGraphRoot
         {
             if (member.role === "property" && member !== ballpark) continue;
             const reason = this._unavailable.get(member.key) ?? null;
+            const { min = null, max = null } = member.ui ?? {};
             members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
-                editflags: meta.READWRITE | meta.NOTIFY, min: member.ui?.min ?? null, max: member.ui?.max ?? null, choosers: null,
+                editflags: meta.READWRITE | meta.NOTIFY, min, max, choosers: null,
                 available: reason === null, reason };
         }
         return [ classInfo, interfaces, members, {} ];

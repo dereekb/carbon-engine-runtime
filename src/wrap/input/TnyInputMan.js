@@ -74,7 +74,7 @@ export class TnyInputMan
    * @param {boolean} [options.preventDefault=true] Whether accepted pointer input suppresses browser defaults.
    * @returns {this}
    */
-  Attach({ target, window: hostWindow = globalThis.window, document: hostDocument = hostWindow?.document,
+  Attach({ target, window: hostWindow = globalThis.window, document: hostDocument = hostWindow.document,
     mainWindow = null, getSize = () => ({ width: target.width, height: target.height }), preventDefault = true } = {})
   {
     this.Detach();
@@ -207,8 +207,9 @@ export class TnyInputMan
     this._lastPointer = null;
     const consumers = this._consumers.slice();
     for (let i = 0; i < consumers.length; i++) consumers[i].cancel(reason);
-    const target = this._attachment?.target;
-    if (target && pointer !== null && target.hasPointerCapture?.(pointer)) target.releasePointerCapture(pointer);
+    if (pointer === null || this._attachment === null) return;
+    const { target } = this._attachment;
+    if (target.hasPointerCapture(pointer)) target.releasePointerCapture(pointer);
   }
 
   /**
@@ -243,9 +244,9 @@ export class TnyInputMan
   _Pointer(type, event)
   {
     const { target, hostDocument, getSize, preventDefault } = this._attachment;
-    if (hostDocument?.hidden || event.defaultPrevented) return;
+    if (hostDocument.hidden || event.defaultPrevented) return;
     if ((type === "pointerdown" || type === "wheel") && (event.ctrlKey || event.altKey || event.metaKey)) return;
-    if (type === "wheel" && hostDocument?.activeElement !== target && !target.contains?.(hostDocument?.activeElement)) return;
+    if (type === "wheel" && !target.contains(hostDocument.activeElement)) return;
     if (type !== "wheel" && this._pointer !== null && event.pointerId !== this._pointer) return;
     const bounds = target.getBoundingClientRect(), size = getSize();
     if (!bounds.width || !bounds.height || !size.width || !size.height) return;
@@ -253,8 +254,8 @@ export class TnyInputMan
     if (type === "pointerdown")
     {
       this._pointer = event.pointerId;
-      target.setPointerCapture?.(event.pointerId);
-      target.focus?.({ preventScroll: true });
+      target.setPointerCapture(event.pointerId);
+      target.focus({ preventScroll: true });
     }
     const sx = size.width / bounds.width, sy = size.height / bounds.height;
     const previous = this._lastPointer;
@@ -274,7 +275,7 @@ export class TnyInputMan
     {
       this._pointer = null;
       this._lastPointer = null;
-      if (target.hasPointerCapture?.(event.pointerId)) target.releasePointerCapture(event.pointerId);
+      if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
     }
   }
 
@@ -286,10 +287,9 @@ export class TnyInputMan
   _Key(type, event)
   {
     const { target, hostDocument } = this._attachment;
-    const active = hostDocument?.activeElement;
     if (event.defaultPrevented || event.isComposing) return;
-    if (event.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || "")) return;
-    if (active !== target && !target.contains?.(active)) return;
+    if (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName || "")) return;
+    if (!target.contains(hostDocument.activeElement)) return;
     if (type === "keydown" && event.code === "Escape")
     {
       event.preventDefault();
