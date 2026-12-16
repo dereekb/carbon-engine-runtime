@@ -271,6 +271,8 @@ export class Tr2TextureAnimation extends IInitialize
   {
     if (this._restartState === Tr2TextureAnimation.RestartState.NotRestarting)
     {
+      // Bug (Tr2TextureAnimation.cpp:239; Carbon known defect CE-376): the state is null until a path is read, and
+      // it is used without a check, so this throws where Carbon crashes.
       if (this._asyncState.bitmapsReady)
       {
         this._queue(Tr2TextureAnimation.restartAndDecodeFrame);
