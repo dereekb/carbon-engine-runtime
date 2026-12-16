@@ -275,26 +275,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._context = context ?? null;
         this._loadBuffer = loadBuffer ?? null;
         this._isLoop = isLoop ?? (() => false);
-        this._hasEventStops = typeof hasEventStops === "function"
-            ? hasEventStops
-            : () => false;
-        this._hasSfxEvent = typeof hasSfxEvent === "function"
-            ? hasSfxEvent
-            : null;
-        this._resolveSfxProgram = typeof resolveSfxProgram === "function"
-            ? resolveSfxProgram
-            : null;
-        this._continueSfxProgram = typeof continueSfxProgram === "function"
-            ? continueSfxProgram
-            : null;
-        this._prepareSfxProgram = typeof prepareSfxProgram === "function"
-            ? prepareSfxProgram
-            : null;
+        this._hasEventStops = hasEventStops ?? (() => false);
+        this._hasSfxEvent = hasSfxEvent ?? null;
+        this._resolveSfxProgram = resolveSfxProgram ?? null;
+        this._continueSfxProgram = continueSfxProgram ?? null;
+        this._prepareSfxProgram = prepareSfxProgram ?? null;
         this._stateTransitionCatalog = IndexStateTransitionCatalog(
             stateTransitions,
         );
         this._distanceScale = Number(distanceScale) || 1;
-        this._applyRTPC = typeof applyRTPC === "function" ? applyRTPC : null;
+        this._applyRTPC = applyRTPC ?? null;
         this._busRtpcCatalog = indexBusRtpcCatalog(busRtpcs);
         this._busStateCatalog = indexBusStateCatalog(busStates);
         this._busDuckingController = busDuckingController ?? null;
@@ -1089,7 +1079,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return this._PostMusicEvent(eventName, {
             gameObjID: 3,
             emitter: null,
-            onFinished: typeof onFinished === "function" ? onFinished : null
+            onFinished: onFinished ?? null
         });
     }
 
@@ -4957,7 +4947,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             (effect.rtpcCurves !== undefined && effect.rtpcCurves.length > 0)
             || effect.driveRtpcCurve !== undefined);
         const canReadAllSourceEffects = !needsExternalEffectControl
-            || typeof descriptor.getSourceEffectRtpc === "function";
+            || descriptor.getSourceEffectRtpc !== null;
         const readSourceEffectRtpc = hasBuiltInDistanceEffect
             && canReadAllSourceEffects
             ? (curve, at = undefined, readControl = false) =>
@@ -6263,14 +6253,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 slot.continuation,
                 record.sfxControls,
             );
-            if (!transaction
-                || typeof transaction.commit !== "function"
-                || typeof transaction.rollback !== "function")
-            {
-                throw new TypeError(
-                    "Crossfade preparation must return a transaction",
-                );
-            }
             program = transaction.program;
         }
         catch
@@ -6953,7 +6935,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         const param = voice.gain.gain;
 
-        if (typeof voice.getGainAtVoiceVolumeDb === "function"
+        if (voice.getGainAtVoiceVolumeDb
             && voice.voiceVolumeStates instanceof Map)
         {
             ScheduleVoiceVolumeGain(
@@ -7254,7 +7236,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Applies one voice descriptor's current safe playback rate in place. */
     _ApplyVoicePlaybackRate(voice)
     {
-        if (typeof voice.getPlaybackRate !== "function")
+        if (!voice.getPlaybackRate)
         {
             return;
         }
@@ -8089,7 +8071,7 @@ function ApplyVoiceFilter(
     transitionBoundaries = [],
 )
 {
-    if (!node || typeof readPercent !== "function")
+    if (!node || !readPercent)
     {
         return;
     }
@@ -8722,10 +8704,7 @@ function NormalizeVoiceDescriptors(result, eventLoop)
                 : Boolean(value.spatial),
             ...(dryVolumeCurve === undefined ? {} : { dryVolumeCurve }),
             ...(sourceEffects === undefined ? {} : { sourceEffects }),
-            getSourceEffectRtpc:
-                typeof value.getSourceEffectRtpc === "function"
-                    ? value.getSourceEffectRtpc
-                    : null,
+            getSourceEffectRtpc: value.getSourceEffectRtpc ?? null,
             delayMs,
             fadeInMs,
             switchFadeInMs,
@@ -8754,42 +8733,24 @@ function NormalizeVoiceDescriptors(result, eventLoop)
             ...(voiceLimitReservationId === undefined
                 ? {}
                 : { voiceLimitReservationId }),
-            getGain: typeof value.getGain === "function"
-                ? value.getGain
-                : () => (
-                    Number.isFinite(constantGain)
-                        ? Math.max(0, constantGain)
-                        : 1
-                ),
-            getGainAtVoiceVolumeDb:
-                typeof value.getGainAtVoiceVolumeDb === "function"
-                    ? value.getGainAtVoiceVolumeDb
-                    : null,
-            getPlaybackRate: typeof value.getPlaybackRate === "function"
-                ? value.getPlaybackRate
-                : null,
-            getPlaybackRateAtVoicePitchCents:
-                typeof value.getPlaybackRateAtVoicePitchCents === "function"
-                    ? value.getPlaybackRateAtVoicePitchCents
-                    : null,
-            getLowPassAtAdditionalPercent:
-                typeof value.getLowPassAtAdditionalPercent === "function"
-                    ? value.getLowPassAtAdditionalPercent
-                    : null,
-            getHighPassAtAdditionalPercent:
-                typeof value.getHighPassAtAdditionalPercent === "function"
-                    ? value.getHighPassAtAdditionalPercent
-                    : null,
-            getLowPass: typeof value.getLowPass === "function"
-                ? value.getLowPass
-                : value.lowPass === undefined
+            getGain: value.getGain ?? (() => (
+                Number.isFinite(constantGain)
+                    ? Math.max(0, constantGain)
+                    : 1
+            )),
+            getGainAtVoiceVolumeDb: value.getGainAtVoiceVolumeDb ?? null,
+            getPlaybackRate: value.getPlaybackRate ?? null,
+            getPlaybackRateAtVoicePitchCents: value.getPlaybackRateAtVoicePitchCents ?? null,
+            getLowPassAtAdditionalPercent: value.getLowPassAtAdditionalPercent ?? null,
+            getHighPassAtAdditionalPercent: value.getHighPassAtAdditionalPercent ?? null,
+            getLowPass: value.getLowPass
+                ?? (value.lowPass === undefined
                     ? null
-                    : () => constantLowPass,
-            getHighPass: typeof value.getHighPass === "function"
-                ? value.getHighPass
-                : value.highPass === undefined
+                    : () => constantLowPass),
+            getHighPass: value.getHighPass
+                ?? (value.highPass === undefined
                     ? null
-                    : () => constantHighPass,
+                    : () => constantHighPass),
         };
     });
 }
@@ -9324,7 +9285,7 @@ function ApplyVoicePitchAction(states, targetId, action)
 
 function UsesVoicePitchAutomation(voice)
 {
-    return typeof voice.getPlaybackRateAtVoicePitchCents === "function"
+    return Boolean(voice.getPlaybackRateAtVoicePitchCents)
         && (voice.voicePitchStates instanceof Map || voice.usesBusPitch);
 }
 

@@ -283,13 +283,13 @@ function ScheduleMusicBusGain(
             if (Number.isFinite(end) && end > now) boundaries.push(end);
         }
     }
-    if (typeof readGlobalRtpcTransitionBoundaries === "function")
+    if (readGlobalRtpcTransitionBoundaries)
     {
         boundaries.push(
             ...readGlobalRtpcTransitionBoundaries(now),
         );
     }
-    if (typeof readGlobalStateTransitionBoundaries === "function")
+    if (readGlobalStateTransitionBoundaries)
     {
         boundaries.push(
             ...readGlobalStateTransitionBoundaries(now),
@@ -324,7 +324,7 @@ function EvaluateMusicTrackRtpcGainDb(curves, readGlobalRtpc, at)
 
     for (const curve of curves)
     {
-        const current = typeof readGlobalRtpc === "function"
+        const current = readGlobalRtpc
             ? readGlobalRtpc(curve.rtpc, at)
             : undefined;
         const input = current === undefined || current === null
@@ -362,7 +362,7 @@ function ScheduleMusicBusFilter(
         )[property],
         highPass,
     );
-    const boundaries = typeof readGlobalStateTransitionBoundaries === "function"
+    const boundaries = readGlobalStateTransitionBoundaries
         ? [ ...new Set(readGlobalStateTransitionBoundaries(now)) ]
             .map(Number)
             .filter(value => Number.isFinite(value) && value > now)

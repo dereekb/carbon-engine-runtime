@@ -201,12 +201,6 @@ export class CjsJukebox
     /** Replaces the caller-owned track acquisition function. */
     SetTrackLoader(loadTrack)
     {
-        if (typeof loadTrack !== "function")
-        {
-            throw new TypeError(
-                "CjsJukebox loadTrack must be a function",
-            );
-        }
         this._loadTrack = loadTrack;
         return this;
     }
@@ -214,12 +208,6 @@ export class CjsJukebox
     /** Replaces the optional asynchronous track-availability probe. */
     SetTrackAvailabilityChecker(isTrackAvailable)
     {
-        if (typeof isTrackAvailable !== "function")
-        {
-            throw new TypeError(
-                "CjsJukebox isTrackAvailable must be a function",
-            );
-        }
         this._isTrackAvailable = isTrackAvailable;
         this._availabilityRequestID++;
         if (this._availabilityAbortController !== null) this._availabilityAbortController.abort();
@@ -356,12 +344,6 @@ export class CjsJukebox
     /** Replaces the optional state observer. */
     SetOnChange(onChange)
     {
-        if (onChange !== null && typeof onChange !== "function")
-        {
-            throw new TypeError(
-                "CjsJukebox onChange must be a function or null",
-            );
-        }
         this._onChange = onChange;
         return this;
     }

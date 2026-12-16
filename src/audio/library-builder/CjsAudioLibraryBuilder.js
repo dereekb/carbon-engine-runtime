@@ -690,13 +690,6 @@ export class CjsAudioLibraryBuilder
                 "Audio SFX construction cannot combine includeSfx with a supplied sfx graph",
             );
         }
-        if (options.onSfxDiagnostics !== undefined
-            && typeof options.onSfxDiagnostics !== "function")
-        {
-            throw new TypeError(
-                "Audio onSfxDiagnostics must be a function",
-            );
-        }
         const preliminaryOptions = {
             ...options,
             sfx: null,
@@ -709,11 +702,6 @@ export class CjsAudioLibraryBuilder
                 : options.enrichment,
         };
         let library = this.build(preliminaryOptions);
-
-        if (typeof inspectBank !== "function")
-        {
-            throw new TypeError("Audio inspectBank must be a function");
-        }
 
         requireMusicBanks(library, includeMusic);
 
@@ -2828,7 +2816,7 @@ function normalizeIndexEntries(value)
     {
         input = value.entries;
     }
-    else if (typeof value[Symbol.iterator] === "function")
+    else if (value[Symbol.iterator])
     {
         input = [ ...value ];
     }

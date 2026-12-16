@@ -64,7 +64,7 @@ export class CjsWwiseSourceEffectRtpcLane
     /** Schedules every bound effect parameter over known control transitions. */
     Apply(boundaries = [], smooth = false)
     {
-        if (typeof this._readCurve !== "function") return;
+        if (this._readCurve === null) return;
         const now = this._context.currentTime;
         const ends = [ ...new Set(boundaries
             .map(Number)
@@ -225,7 +225,7 @@ export function createWwiseSourceEffectRtpcLane(
     readCurve,
 )
 {
-    return bindings.length && typeof readCurve === "function"
+    return bindings.length && readCurve
         ? new CjsWwiseSourceEffectRtpcLane(context, bindings, readCurve)
         : null;
 }

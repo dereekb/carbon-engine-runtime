@@ -1441,7 +1441,7 @@ export function createWwiseEffectChain(
         || sourceFlangers.some(effect => effect.wetDryMixRtpcCurve)
         || sourceTremolos.some(HasRtpcCurves)
         || sourceDistortions.some(effect => effect.driveRtpcCurve))
-        && typeof readSourceEffectRtpc !== "function")
+        && !readSourceEffectRtpc)
     {
         return null;
     }

@@ -22,14 +22,8 @@ export class CjsAudioBackendSfxVoiceLimitLedger
     _nextReservationID = 1;
 
     /** Creates one ledger against the backend's active-owner identity check. */
-    constructor({ isOwnerActive } = {})
+    constructor({ isOwnerActive })
     {
-        if (typeof isOwnerActive !== "function")
-        {
-            throw new TypeError(
-                "SFX voice-limit ledger requires an active-owner predicate",
-            );
-        }
         this._isOwnerActive = isOwnerActive;
     }
 

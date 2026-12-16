@@ -74,7 +74,7 @@ export function evaluateBusStateProperties(
     };
 
     if (!(catalog instanceof Map)
-        || typeof readGlobalStateWeights !== "function")
+        || !readGlobalStateWeights)
     {
         return result;
     }

@@ -57,7 +57,7 @@ export class CjsAudioSystem
         {
             return null;
         }
-        if (typeof engine.then === "function")
+        if (engine.then)
         {
             throw new TypeError("A music-engine factory must return an engine synchronously.");
         }
@@ -66,7 +66,7 @@ export class CjsAudioSystem
         // at the first call.
         const required = Object.getOwnPropertyNames(ICjsMusicEngine.prototype)
             .filter(name => name !== "constructor");
-        const missing = required.filter(name => typeof engine[name] !== "function");
+        const missing = required.filter(name => !engine[name]);
         if (missing.length)
         {
             throw new TypeError(`A music engine must implement ICjsMusicEngine. Missing: ${missing.join(", ")}.`);
@@ -222,33 +222,19 @@ export class CjsAudioSystem
     {
         this._createContext = createContext ?? null;
         this._loadBuffer = loadBuffer ?? null;
-        this._hasEventStops = typeof hasEventStops === "function"
-            ? hasEventStops
-            : null;
-        this._hasSfxEvent = typeof hasSfxEvent === "function"
-            ? hasSfxEvent
-            : null;
-        this._resolveSfxProgram = typeof resolveSfxProgram === "function"
-            ? resolveSfxProgram
-            : null;
-        this._continueSfxProgram =
-            typeof continueSfxProgram === "function"
-                ? continueSfxProgram
-                : null;
-        this._prepareSfxProgram =
-            typeof prepareSfxProgram === "function"
-                ? prepareSfxProgram
-                : null;
+        this._hasEventStops = hasEventStops ?? null;
+        this._hasSfxEvent = hasSfxEvent ?? null;
+        this._resolveSfxProgram = resolveSfxProgram ?? null;
+        this._continueSfxProgram = continueSfxProgram ?? null;
+        this._prepareSfxProgram = prepareSfxProgram ?? null;
         this._stateTransitions = stateTransitions ?? null;
         this._distanceScale = Number(distanceScale) || 1;
         this._musicGraph = musicGraph ?? null;
         this._loadMedia = loadMedia ?? null;
         this._providedMusicEngine = musicEngine ?? null;
-        this._createMusicEngine = typeof createMusicEngine === "function" ? createMusicEngine : null;
-        this._applyRTPC = typeof applyRTPC === "function" ? applyRTPC : null;
-        this._releaseGameObj = typeof releaseGameObj === "function"
-            ? releaseGameObj
-            : null;
+        this._createMusicEngine = createMusicEngine ?? null;
+        this._applyRTPC = applyRTPC ?? null;
+        this._releaseGameObj = releaseGameObj ?? null;
         this.manager.onGameObjectUnregistered = gameObjID =>
         {
             this._adoptedEmitters.delete(gameObjID);

@@ -116,18 +116,9 @@ function SetParam(parameter, value)
 function SmoothParam(parameter, value, context)
 {
     if (!parameter) return;
-    const now = context.currentTime;
-
-    if (typeof parameter.setTargetAtTime === "function")
-    {
-        parameter.setTargetAtTime(
-            value,
-            now,
-            PARAMETER_TIME_CONSTANT_SECONDS,
-        );
-    }
-    else
-    {
-        parameter.value = value;
-    }
+    parameter.setTargetAtTime(
+        value,
+        context.currentTime,
+        PARAMETER_TIME_CONSTANT_SECONDS,
+    );
 }

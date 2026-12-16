@@ -212,22 +212,6 @@ export class CjsAudMan
         wwiseVoiceLimits = "strict",
     } = {})
     {
-        if (typeof createContext !== "function")
-        {
-            throw new TypeError("CjsAudMan createContext must be a function");
-        }
-        if (selectEventMedia !== null
-            && typeof selectEventMedia !== "function")
-        {
-            throw new TypeError(
-                "CjsAudMan selectEventMedia must be a function",
-            );
-        }
-        if (typeof random !== "function")
-        {
-            throw new TypeError("CjsAudMan random must be a function");
-        }
-
         this._createContext = createContext;
         this._delivery = NormalizeDelivery(delivery);
         this._languagesExplicit = languages !== null;
@@ -509,13 +493,6 @@ export class CjsAudMan
     /** Supplies the object loader used to obtain a complete library document. */
     SetResourceLoader(loader)
     {
-        if (loader !== null && typeof loader !== "function")
-        {
-            throw new TypeError(
-                "Audio library resource loader must be a function or null",
-            );
-        }
-
         this._resourceLoader = loader;
         return this;
     }
@@ -531,7 +508,7 @@ export class CjsAudMan
         const path = NormalizeLibraryPath(filePath);
         const value = this._resourceLoader(path);
 
-        if (value && typeof value.then === "function")
+        if (value && value.then)
         {
             throw new TypeError(
                 "CjsAudMan.LoadLibrary requires a synchronous loader",
@@ -1091,7 +1068,7 @@ export class CjsAudMan
      */
     GetEnableAvailability()
     {
-        if (typeof (globalThis.AudioContext ?? globalThis.webkitAudioContext) !== "function")
+        if (!globalThis.AudioContext && !globalThis.webkitAudioContext)
             return { available: false, reason: "Web Audio is not supported in this browser" };
         return { available: true, reason: null };
     }
@@ -2057,7 +2034,7 @@ function IsAudioBufferLike(value)
 {
     return Boolean(value
         && typeof value === "object"
-        && typeof value.getChannelData === "function"
+        && value.getChannelData
         && Number.isFinite(Number(value.sampleRate)));
 }
 
@@ -2136,14 +2113,7 @@ function CreatePcmAudioBuffer(context, payload)
 
     for (let channel = 0; channel < channels; channel++)
     {
-        if (typeof buffer.copyToChannel === "function")
-        {
-            buffer.copyToChannel(channelData[channel], channel);
-        }
-        else
-        {
-            buffer.getChannelData(channel).set(channelData[channel]);
-        }
+        buffer.copyToChannel(channelData[channel], channel);
     }
 
     return buffer;
@@ -2175,30 +2145,11 @@ function DecodeAudioData(context, bytes)
         ));
     }
 
-    const input = bytes.buffer.slice(
+    // Decoding detaches the buffer, so it gets its own copy.
+    return context.decodeAudioData(bytes.buffer.slice(
         bytes.byteOffset,
         bytes.byteOffset + bytes.byteLength,
-    );
-
-    return new Promise((resolve, reject) =>
-    {
-        let result;
-
-        try
-        {
-            result = context.decodeAudioData(input, resolve, reject);
-        }
-        catch (error)
-        {
-            reject(error);
-            return;
-        }
-
-        if (result && typeof result.then === "function")
-        {
-            result.then(resolve, reject);
-        }
-    });
+    ));
 }
 
 meta.define("CjsAudMan")(CjsAudMan);

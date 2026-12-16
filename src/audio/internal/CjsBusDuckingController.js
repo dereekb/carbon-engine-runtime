@@ -248,7 +248,7 @@ export class CjsBusDuckingController
     /** Subscribes a route scheduler to activity/timing changes. */
     Subscribe(listener)
     {
-        if (typeof listener !== "function" || this._disposed)
+        if (this._disposed)
         {
             return () => {};
         }

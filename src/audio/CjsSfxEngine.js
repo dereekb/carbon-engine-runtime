@@ -116,10 +116,6 @@ export class CjsSfxEngine
         {
             throw new TypeError("CjsSfxEngine graph must be an object");
         }
-        if (typeof random !== "function")
-        {
-            throw new TypeError("CjsSfxEngine random must be a function");
-        }
 
         this._graph = graph;
         this._programs = graph.programs ?? {};

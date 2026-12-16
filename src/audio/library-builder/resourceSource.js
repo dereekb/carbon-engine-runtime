@@ -18,7 +18,7 @@ export function createAudioResourceReader(options = {})
             ? source
             : source.read ?? source.Read ?? source.Fetch;
 
-        if (typeof read !== "function")
+        if (!read)
         {
             throw new TypeError(
                 "Audio resource source must be a function or expose read, Read, or Fetch",
@@ -66,7 +66,7 @@ export async function normalizeAudioResourceBytes(value, path)
 {
     let input = value;
 
-    if (input && typeof input.arrayBuffer === "function")
+    if (input && input.arrayBuffer)
     {
         input = await input.arrayBuffer();
     }

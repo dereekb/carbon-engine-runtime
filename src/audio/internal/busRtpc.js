@@ -97,7 +97,7 @@ function EvaluateBusRtpcPropertyGainDb(
     at,
 )
 {
-    if (!(catalog instanceof Map) || typeof readGlobalRtpc !== "function")
+    if (!(catalog instanceof Map) || !readGlobalRtpc)
     {
         return 0;
     }

@@ -25,7 +25,7 @@ export function scheduleSharedBusFilter({
         )[property],
         highPass,
     );
-    const boundaries = typeof readGlobalStateTransitionBoundaries === "function"
+    const boundaries = readGlobalStateTransitionBoundaries
         ? [ ...new Set(readGlobalStateTransitionBoundaries(now)) ]
             .map(Number)
             .filter(value => Number.isFinite(value) && value > now)

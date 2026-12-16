@@ -24,7 +24,7 @@ export class CjsAudManSharedAcquisition
     _promise = null;
 
     /** Starts one acquisition and installs its retention/eviction policy. */
-    constructor({ start, evict, retain = true } = {})
+    constructor({ start, evict, retain })
     {
         this._evict = evict;
         let operation;
@@ -41,11 +41,7 @@ export class CjsAudManSharedAcquisition
         this._promise = Promise.resolve(operation)
             .then(value =>
             {
-                const retained = typeof retain === "function"
-                    ? retain()
-                    : retain;
-
-                if (!retained)
+                if (!retain())
                 {
                     this.Evict();
                 }

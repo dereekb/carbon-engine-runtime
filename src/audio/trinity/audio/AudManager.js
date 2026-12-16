@@ -963,8 +963,7 @@ export class AudManager extends IRoot
    */
   _InitSpatialAudioGeometry(backend)
   {
-    if (!backend
-      || (typeof backend !== "object" && typeof backend !== "function"))
+    if (!backend)
     {
       return false;
     }
