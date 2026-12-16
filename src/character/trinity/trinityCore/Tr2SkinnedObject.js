@@ -822,19 +822,22 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /**
-   * Carbon method GetBoneIndex (MAP_METHOD_AND_WRAP).
+   * The bone's index in the animation's bone list, or 0xffffffff. A list the skinning is not bound to yet
+   * (`UpdateBones`) finds nothing.
+   * Carbon: Tr2SkinnedObject::GetBoneIndex (trinity/trinity/Tr2SkinnedObject.cpp:335-358), MAP_METHOD_AND_WRAP.
    *
-   * @adapted Consumes the CarbonEngineJS animation updater's bone-name array because
-   *   JavaScript has no output-count reference.
+   * @adapted the list carries its own count, where Carbon's updater writes it through a reference.
+   * @param {string} boneName The bone's name.
+   * @returns {number} The index, or 0xffffffff, Carbon's ~0u.
    */
   GetBoneIndex(boneName)
   {
     if (!this.animationUpdater) return 0xffffffff;
 
     const bones = this.animationUpdater.GetAnimationBoneList();
-    if (this.skinningMatrixCount > 0 && bones.length !== this.skinningMatrixCount) return 0xffffffff;
+    if (bones.length === 0 || bones.length !== this.skinningMatrixCount) return 0xffffffff;
 
-    const index = bones.indexOf(String(boneName));
+    const index = bones.indexOf(boneName);
     return index === -1 ? 0xffffffff : index;
   }
 

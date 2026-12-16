@@ -532,6 +532,11 @@ test("Tr2SkinnedObject exposes verified animation-updater bone queries", () =>
     GetAnimationTransforms: () => [ new Float32Array(16), head ]
   };
 
+  // cpp:343-347: nothing is found until the skinning is bound to the same number of bones.
+  assert.equal(object.GetBoneIndex("Head"), 0xffffffff);
+  object.skinningMatrixCount = 3;
+  assert.equal(object.GetBoneIndex("Head"), 0xffffffff);
+  object.skinningMatrixCount = 2;
   assert.equal(object.GetBoneIndex("Head"), 1);
   assert.equal(object.GetBoneIndex("Missing"), 0xffffffff);
   assert.equal(object.GetBoneTransform(1), head);
