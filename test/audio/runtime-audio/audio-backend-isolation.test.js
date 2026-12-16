@@ -4,6 +4,7 @@ import { CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/in
 import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
 import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
 import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
+import { wwiseFilterPercentToHz } from "../../../npm/dist/audio/internal/wwiseFilter.js";
 import { FakeDynamicsCompressor } from "../../support/webAudioNodes.js";
 import { MusicEngineWith, GlobalReadersWith } from "../../support/audioStub.js";
 
@@ -9121,6 +9122,46 @@ test("multi-property Bus States realize SFX pitch and additive route filters", a
   assert.ok(Math.abs(
     context.sources[1].playbackRate.value - 2 ** (-100 / 1200),
   ) < 1e-12);
+});
+
+test("a voice's negative filter percent offsets its Bus State before one clamp", async () =>
+{
+  const clamp = value => Math.max(0, Math.min(100, value));
+  const { backend, emitter, context } = Harness({
+    busStates: {
+      schemaVersion: 2,
+      filterBehavior: "additive",
+      buses: {
+        "500": [ {
+          groupId: "600",
+          group: "mix_state",
+          syncType: 0,
+          effectiveSyncType: 0,
+          states: [ { stateId: "602", state: "on", lowPass: 30, highPass: 30 } ],
+        } ],
+      },
+    },
+    loadBuffer: async () => ({
+      voices: [ {
+        buffer: { duration: 20 },
+        loop: true,
+        matchIds: [ "200" ],
+        busPathIds: [ "500" ],
+        getGain: () => 1,
+        getLowPass: () => clamp(-20),
+        getHighPass: () => clamp(-20),
+        getLowPassAtAdditionalPercent: additional => clamp(-20 + additional),
+        getHighPassAtAdditionalPercent: additional => clamp(-20 + additional),
+      } ],
+    }),
+  });
+
+  backend.PostEvent(1, 1, 0, emitter, "routed");
+  await tick();
+  backend.SetGlobalState("mix_state", "on");
+
+  assert.equal(context.filters[0].frequency.value, wwiseFilterPercentToHz(10));
+  assert.equal(context.filters[1].frequency.value, wwiseFilterPercentToHz(10, true));
 });
 
 test("authored bus controls supersede legacy hard-coded music volume mapping", () =>

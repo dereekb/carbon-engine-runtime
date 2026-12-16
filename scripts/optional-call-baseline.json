@@ -1,6 +1,5 @@
 {
   "optionalChain": {
-    "src/audio/CjsWebAudioSoundEngine.js": 336,
     "src/audio/library/audioLibraryDocument.js": 23,
     "src/audio/library/sfxGraph.js": 13,
     "src/audio/library-builder/CjsAudioLibraryBuilder.js": 100,

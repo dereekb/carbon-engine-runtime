@@ -336,8 +336,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         const volume = Math.max(0, Math.min(1, Number(value) || 0));
 
-        SetAudioParam(this._sfxGain?.gain, volume, this._context);
-        this._busMixer?.SetCategoryVolume("sfx", volume);
+        SetAudioParam(this._sfxGain.gain, volume, this._context);
+        if (this._busMixer !== null) this._busMixer.SetCategoryVolume("sfx", volume);
     }
 
     /** Attaches the system-owned shared Bus mixer before any voices realize. */
@@ -375,7 +375,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             if (record.music && record.musicEngine === previous)
             {
-                previous?.ExecuteAction("stop", playingID, 0);
+                previous.ExecuteAction("stop", playingID, 0);
                 this._FinishMusicPlaying(playingID);
             }
         }
@@ -391,9 +391,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         if (this._initialized) return true;
         if (!this._context) return false;
-        this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
-            () => this._RefreshBusDucking(),
-        ) ?? null;
+        if (this._busDuckingController !== null)
+        {
+            this._unsubscribeBusDucking = this._busDuckingController.Subscribe(
+                () => this._RefreshBusDucking(),
+            );
+        }
 
         if (this._context)
         {
@@ -456,7 +459,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 this._wwiseObstructionOcclusion,
             );
 
-        panner.connect(obstructionOcclusionStage?.input ?? destination);
+        panner.connect(obstructionOcclusionStage === null
+            ? destination
+            : obstructionOcclusionStage.input);
         this._emitterNodes.set(gameObjID, {
             gain,
             flatGain: null,
@@ -475,6 +480,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             voiceVolumes: new Map(),
             busVoiceVolumes: new Map(),
             busVolumes: new Map(this._globalBusVolumes),
+            // The RTPC values and transitions its voices keep once the object is unregistered.
+            retiredRtpcValues: null,
+            retiredRtpcTransitions: null,
         });
     }
 
@@ -617,7 +625,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             record.stopped = true;
             if (record.music)
             {
-                record.musicEngine?.ExecuteAction("stop", playingID, 0);
+                record.musicEngine.ExecuteAction("stop", playingID, 0);
             }
             for (const voice of record.voices ?? [])
             {
@@ -672,7 +680,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         this._CommitHeardCrossfadeTransactions();
         this._ProcessScheduledSfxActions();
-        const music = this._musicEngine?.HandlesEvent(eventName) === true;
+        const music = this._musicEngine !== null
+            && this._musicEngine.HandlesEvent(eventName);
         const sfx = this._hasSfxEvent
             ? this._hasSfxEvent(String(eventName)) === true
             : true;
@@ -713,12 +722,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             pendingSeek: null,
             postContextTime: Number(this._context.currentTime) || 0,
             sfxProgram: false,
-            programSlots: null,
+            programSlots: new Map(),
             pendingProgramActions: 0,
             planningProgram: false,
             loading: false,
             posting: true,
             sfxControls: null,
+            onFinished: null,
         };
         this._playing.set(playingID, record);
 
@@ -822,7 +832,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             for (const descriptor of descriptors)
             {
                 const slot = record.sfxProgram
-                    ? record.programSlots?.get(descriptor.programSlotId)
+                    ? record.programSlots.get(descriptor.programSlotId)
                     : null;
 
                 if (record.sfxProgram
@@ -836,29 +846,31 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 {
                     continue;
                 }
-                const batch = IsOverlappingAdvanceMode(slot?.advanceMode)
-                    ? slot.batches?.get(
+                const batch = slot !== null
+                    && IsOverlappingAdvanceMode(slot.advanceMode)
+                    ? slot.batches.get(
                         String(descriptor.programBatchId ?? ""),
                     ) ?? slot.currentBatch
                     : null;
-                const cancelledSelectionKeys =
-                    batch?.cancelledSelectionKeys
-                    ?? slot?.cancelledSelectionKeys;
+                // An overlapping slot keeps its selections per batch; an
+                // event without a program has none.
+                const owner = batch ?? slot;
 
-                if (slot?.broken
-                    || batch?.state === "cancelled"
-                    || cancelledSelectionKeys?.has(
+                if ((slot !== null && slot.broken)
+                    || (batch !== null && batch.state === "cancelled")
+                    || (owner !== null && owner.cancelledSelectionKeys.has(
                         ProgramSelectionKey(descriptor),
-                    ))
+                    )))
                 {
                     continue;
                 }
-                const candidateSelections =
-                    batch?.selections ?? slot?.selections;
-                const selectionMetadata = candidateSelections?.find(
+                const candidateSelections = owner === null
+                    ? []
+                    : owner.selections;
+                const selectionMetadata = candidateSelections.find(
                     selection => ProgramSelectionKey(selection)
                         === ProgramSelectionKey(descriptor),
-                ) ?? (candidateSelections?.length === 1
+                ) ?? (candidateSelections.length === 1
                     ? candidateSelections[0]
                     : null);
 
@@ -889,7 +901,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                             switchPath: selectionMetadata.switchPath,
                             switchFadeInMs:
                                 selectionMetadata.switchFadeInMs,
-                            ...(slot?.advanceMode === "crossfade"
+                            ...(slot.advanceMode === "crossfade"
                                 ? {
                                     crossfadeMode:
                                         slot.crossfadeMode,
@@ -928,7 +940,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     realizedSlots.add(slot.id);
                 }
             }
-            for (const slot of record.programSlots?.values() ?? [])
+            for (const slot of record.programSlots.values())
             {
                 if (!IsOverlappingAdvanceMode(slot.advanceMode))
                 {
@@ -943,12 +955,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 }
                 const initialBatch = [ ...slot.batches.values() ][0];
                 const realizedKeys = new Set(
-                    [ ...(initialBatch?.voices ?? []) ].map(
+                    [ ...initialBatch.voices ].map(
                         ProgramSelectionKey,
                     ),
                 );
                 const missingInitialSelection =
-                    initialBatch?.selections?.some(selection =>
+                    initialBatch.selections.some(selection =>
                         !initialBatch.cancelledSelectionKeys.has(
                             ProgramSelectionKey(selection),
                         )
@@ -1068,7 +1080,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     PostMusicEvent(eventName, onFinished)
     {
-        if (!this._musicEngine?.HandlesEvent(eventName))
+        if (this._musicEngine === null
+            || !this._musicEngine.HandlesEvent(eventName))
         {
             return 0;
         }
@@ -1083,7 +1096,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     StopMusicEvent(playingID, fadeOutDuration = 1000)
     {
         const record = this._playing.get(playingID);
-        if (!record?.music)
+        if (record === undefined || !record.music)
         {
             return false;
         }
@@ -1102,7 +1115,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         if (record.music)
         {
-            record.musicEngine?.ExecuteAction(action, playingID, fadeOutDuration);
+            record.musicEngine.ExecuteAction(action, playingID, fadeOutDuration);
             if (!record.sfx)
             {
                 return;
@@ -1125,7 +1138,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         if (!breaking)
         {
             record.stopped = true;
-            for (const slot of record.programSlots?.values() ?? [])
+            for (const slot of record.programSlots.values())
             {
                 if (!slot.continuation)
                 {
@@ -1135,7 +1148,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 slot.broken = true;
                 slot.generation++;
                 this._AbortSfxProgramSlot(record, slot);
-                for (const batch of slot.batches?.values() ?? [])
+                for (const batch of slot.batches.values())
                 {
                     if (batch.state === "loading"
                         || batch.state === "pending")
@@ -1154,12 +1167,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._scheduledSfxActions = this._scheduledSfxActions
                 .filter(value => value.ownerPlayingID !== playingID);
         }
-        const active = record.voices?.filter(voice =>
+        const active = record.voices.filter(voice =>
             voice.source
             && !voice.ended
             && (!breaking
                 || (!this._IsContinuousProgramVoice(record, voice)
-                    && (voice.loop || voice.playCount > 1)))) ?? [];
+                    && (voice.loop || voice.playCount > 1))));
 
         if (active.length)
         {
@@ -1177,7 +1190,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     voice.pausing = false;
                     voice.pauseContextTime = null;
                     voice.pauseSource = null;
-                    const duration = Number(voice.buffer?.duration);
+                    const duration = Number(voice.buffer.duration);
                     const rate = voice.playbackRate;
 
                     if (Number.isFinite(duration)
@@ -1237,16 +1250,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     const param = voice.stopGain.gain;
                     const now = actionTime;
 
-                    if (typeof param?.cancelAndHoldAtTime === "function")
+                    if (param.cancelAndHoldAtTime)
                     {
                         param.cancelAndHoldAtTime(now);
                     }
                     else
                     {
-                        param?.cancelScheduledValues(now);
-                        param?.setValueAtTime(param.value, now);
+                        param.cancelScheduledValues(now);
+                        param.setValueAtTime(param.value, now);
                     }
-                    param?.linearRampToValueAtTime(0, now + seconds);
+                    param.linearRampToValueAtTime(0, now + seconds);
                 }
                 else
                 {
@@ -1330,9 +1343,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         if (record.music && !record.sfx)
         {
-            return record.musicEngine?.GetSourcePlayPosition(playingID) ?? -1;
+            return record.musicEngine.GetSourcePlayPosition(playingID);
         }
-        const voice = record.voices?.find(value =>
+        const voice = record.voices.find(value =>
             !value.ended
             && (value.source || value.paused || value.pausing));
 
@@ -1382,10 +1395,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 ? IntegrateVoicePitchPlaybackRate(voice, from, to)
                 : Math.max(0, to - from) * voice.playbackRate;
         }
-        const duration = Number(voice.buffer?.duration);
+        const duration = Number(voice.buffer.duration);
         if (Number.isFinite(duration) && duration > 0)
         {
-            seconds = (voice.source?.loop
+            seconds = ((voice.source !== null && voice.source.loop)
                 || voice.loop
                 || voice.playCount > 1)
                 ? seconds % duration
@@ -1419,7 +1432,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Listener pose -> context.listener. */
     SetListenerPosition(gameObjID, front, top, position)
     {
-        const listener = this._context?.listener;
+        const { listener } = this._context;
         if (listener)
         {
             const smooth = this._listenerPoseInitialized;
@@ -1464,7 +1477,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         SetPannerScalingFactor(nodes.panner, numeric);
         for (const modes of nodes.routeBranches.values())
         {
-            SetPannerScalingFactor(modes.get(true)?.panner, numeric);
+            const spatial = modes.get(true);
+
+            if (spatial !== undefined) SetPannerScalingFactor(spatial.panner, numeric);
         }
         this._RefreshDistanceGains(nodes, true);
         return true;
@@ -1492,7 +1507,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._AdvanceRtpcVoices(
                 "game-object",
                 gameObjID,
-                Number(this._context?.currentTime) || 0,
+                this._context.currentTime,
             );
             this._CancelRtpcTransition("game-object", name, gameObjID);
             result = this._WriteObjectRtpcValue(
@@ -1520,7 +1535,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             "game-object",
             name,
             gameObjID,
-            Number(this._context?.currentTime) || 0,
+            this._context.currentTime,
         );
     }
 
@@ -1551,14 +1566,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         if (gameObjID === 3)
         {
-            this._musicEngine?.SetSwitch(group, state, gameObjID);
+            if (this._musicEngine !== null) this._musicEngine.SetSwitch(group, state, gameObjID);
         }
     }
 
     /** Per-object switch query for adapters, diagnostics, and tests. */
     GetSwitchValue(switchGroup, gameObjID)
     {
-        return this._objectSwitchValues.get(gameObjID)?.get(String(switchGroup));
+        const values = this._objectSwitchValues.get(gameObjID);
+
+        return values === undefined ? undefined : values.get(String(switchGroup));
     }
 
     /**
@@ -1585,7 +1602,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._AdvanceRtpcVoices(
                 "global",
                 undefined,
-                Number(this._context?.currentTime) || 0,
+                this._context.currentTime,
             );
             this._CancelRtpcTransition("global", name);
             result = this._WriteGlobalRtpcValue(name, numeric);
@@ -1611,7 +1628,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         if (changed)
         {
-            const now = Number(this._context?.currentTime) || 0;
+            const now = this._context.currentTime;
 
             // Pitch is a transport control. Capture elapsed media under the
             // old State-property blend before rebasing an interrupted change.
@@ -1658,8 +1675,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             this._AdvanceContinuousSwitchSlots("state", group);
         }
-        this._musicEngine?.SetState(stateGroup, stateName);
-        this._musicEngine?.RefreshBusStates();
+        if (this._musicEngine !== null)
+        {
+            this._musicEngine.SetState(stateGroup, stateName);
+            this._musicEngine.RefreshBusStates();
+        }
     }
 
     /** Global state query for authored SFX selection. */
@@ -1680,7 +1700,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return this._ReadStatePropertyWeights(
             stateGroup,
             at === undefined
-                ? Number(this._context?.currentTime) || 0
+                ? this._context.currentTime
                 : Number(at) || 0,
         );
     }
@@ -1689,7 +1709,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     GetGlobalStateTransitionBoundaries(from = undefined)
     {
         const now = from === undefined
-            ? Number(this._context?.currentTime) || 0
+            ? this._context.currentTime
             : Number(from) || 0;
         const result = [];
 
@@ -1746,13 +1766,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 toState,
             ));
 
-        return custom?.transitionMs ?? group.defaultTransitionMs;
+        return custom === undefined
+            ? group.defaultTransitionMs
+            : custom.transitionMs;
     }
 
     /** Collapses completed State-property blends onto their logical target. */
     _ProcessStatePropertyTransitions()
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         for (const [ key, transition ] of this._statePropertyTransitions)
         {
@@ -1776,7 +1798,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             name,
             undefined,
             at === undefined
-                ? Number(this._context?.currentTime) || 0
+                ? this._context.currentTime
                 : Number(at) || 0,
         );
     }
@@ -1785,7 +1807,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     GetGlobalRTPCTransitionBoundaries(from = undefined)
     {
         const now = from === undefined
-            ? Number(this._context?.currentTime) || 0
+            ? this._context.currentTime
             : Number(from) || 0;
         const result = [];
 
@@ -1805,13 +1827,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Banks are virtual on the catalog route: media resolves per event, so loads complete immediately. */
     LoadBank(name, callback)
     {
-        callback?.(true);
+        callback(true);
     }
 
     /** Virtual unload. */
     UnloadBank(name, callback)
     {
-        callback?.();
+        callback();
     }
 
     /** Virtual clear. */
@@ -1822,22 +1844,23 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** WebAudio renders continuously; the tick drives music-engine lookahead scheduling. */
     RenderAudio()
     {
-        this._busDuckingController?.Prune(
-            Number(this._context?.currentTime) || 0,
-        );
+        if (this._busDuckingController !== null)
+        {
+            this._busDuckingController.Prune(this._context.currentTime);
+        }
         this._ProcessScheduledSfxActions();
         this._ProcessRtpcTransitions();
         this._ProcessStatePropertyTransitions();
         this._FinalizeDueSfxPauses();
         this._ProcessTriggerRateSlots();
         this._ProcessCrossfadeSlots();
-        this._musicEngine?.Process();
+        if (this._musicEngine !== null) this._musicEngine.Process();
     }
 
     /** Issues due Trigger Rate children from the Web Audio clock. */
     _ProcessTriggerRateSlots()
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         for (const [ playingID, record ] of this._playing)
         {
@@ -1845,7 +1868,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const slot of record.programSlots?.values() ?? [])
+            for (const slot of record.programSlots.values())
             {
                 if (slot.advanceMode !== "trigger-rate"
                     || slot.state === "ended"
@@ -1887,9 +1910,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             slot.nextTriggerContextTime = null;
             return;
         }
-        const actionTime = Number(
-            slot.currentBatch?.actionTime ?? slot.actionTime,
-        );
+        const actionTime = Number(slot.currentBatch.actionTime);
 
         slot.nextTriggerContextTime = actionTime
             + slot.transitionDelayMs / 1000;
@@ -1898,7 +1919,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Promotes due Crossfade successors and begins one-batch lookahead. */
     _ProcessCrossfadeSlots()
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         for (const [ playingID, record ] of this._playing)
         {
@@ -1906,7 +1927,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const slot of record.programSlots?.values() ?? [])
+            for (const slot of record.programSlots.values())
             {
                 if (slot.advanceMode !== "crossfade"
                     || slot.state === "ended"
@@ -1975,7 +1996,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
             if (record.music)
             {
-                record.musicEngine?.ExecuteAction("stop", playingID, 0);
+                record.musicEngine.ExecuteAction("stop", playingID, 0);
             }
             if (record.sfx)
             {
@@ -2010,7 +2031,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         const currentBoundary = now
             + RenderQuantumSeconds(this._context);
 
-        for (const slot of record.programSlots?.values() ?? [])
+        for (const slot of record.programSlots.values())
         {
             if (!slot.continuation)
             {
@@ -2029,7 +2050,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 );
             }
             slot.preparedBatch = null;
-            for (const batch of slot.batches?.values() ?? [])
+            for (const batch of slot.batches.values())
             {
                 if (batch.state === "loading"
                     || batch.state === "pending")
@@ -2102,22 +2123,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Returns whether a physical voice belongs to a Continuous batch slot. */
     _IsContinuousProgramVoice(record, voice)
     {
-        return Boolean(
-            voice.programSlotId !== undefined
-            && record.programSlots?.get(voice.programSlotId)?.advanceMode,
-        );
+        return record.programSlots.has(voice.programSlotId);
     }
 
     /** Returns whether Wwise ignores Seek for this Continuous transition. */
     _IsRestrictedContinuousProgramVoice(record, voice)
     {
-        const mode = voice.programSlotId === undefined
-            ? null
-            : record.programSlots?.get(
-                voice.programSlotId,
-            )?.advanceMode;
+        const slot = record.programSlots.get(voice.programSlotId);
 
-        return mode === "trigger-rate" || mode === "crossfade";
+        return slot !== undefined && IsOverlappingAdvanceMode(slot.advanceMode);
     }
 
     /**
@@ -2141,14 +2155,18 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._globalVoiceHighPasses.clear();
         this._globalVoiceLowPasses.clear();
         this._globalBusVolumes.clear();
-        this._unsubscribeBusDucking?.();
+        if (this._unsubscribeBusDucking !== null) this._unsubscribeBusDucking();
         this._unsubscribeBusDucking = null;
         this._busDuckingController = null;
         this._busGraphRuntime = null;
         this._busMixer = null;
-        this._sfxGain?.disconnect();
-        this._masterGain?.disconnect();
-        this._limiter?.disconnect();
+        // Init makes the three together; a backend that never started has none.
+        if (this._initialized)
+        {
+            this._sfxGain.disconnect();
+            this._masterGain.disconnect();
+            this._limiter.disconnect();
+        }
         this._sfxGain = null;
         this._masterGain = null;
         this._limiter = null;
@@ -2164,12 +2182,20 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     GetGameObjLevel(gameObjID)
     {
         const nodes = this._emitterNodes.get(gameObjID);
+
+        if (nodes === undefined)
+        {
+            return 0;
+        }
+        // A branch off the shared mixer has no analyser of its own, and an
+        // old browser's analyser may not read floats.
         const analysers = [
-            nodes?.analyser,
-            ...[ ...(nodes?.routeBranches?.values() ?? []) ]
+            nodes.analyser,
+            ...[ ...nodes.routeBranches.values() ]
                 .flatMap(modes => [ ...modes.values() ])
                 .map(branch => branch.analyser),
-        ].filter(analyser => analyser?.getFloatTimeDomainData);
+        ].filter(analyser => analyser !== null
+            && analyser.getFloatTimeDomainData);
 
         if (!analysers.length)
         {
@@ -2246,14 +2272,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Allocates and posts one event owned by the active music engine. */
+    /** Allocates and posts one event the active music engine handles. */
     _PostMusicEvent(eventName, { gameObjID = 3, emitter = null, onFinished = null } = {})
     {
-        const musicEngine = this._musicEngine;
-        if (!musicEngine?.HandlesEvent(eventName))
-        {
-            return 0;
-        }
         const playingID = this._nextPlayingID++;
         const record = {
             gameObjID,
@@ -2261,14 +2282,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             callbacksCancelled: false,
             emitterNodes: this._emitterNodes.get(gameObjID) ?? null,
             eventName: String(eventName),
-            source: null,
-            sourceGain: null,
+            controller: null,
+            voices: [],
+            programSlots: new Map(),
             stopped: false,
             sfx: false,
             sfxFinished: true,
             music: true,
             musicFinished: false,
-            musicEngine,
+            musicEngine: this._musicEngine,
             onFinished
         };
         this._playing.set(playingID, record);
@@ -2301,8 +2323,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 playingID,
                 complete,
                 {
-                    busVolumeStates: record.emitterNodes?.busVolumes
-                        ?? this._globalBusVolumes,
+                    busVolumeStates: record.emitterNodes === null
+                        ? this._globalBusVolumes
+                        : record.emitterNodes.busVolumes,
                     gameObjID: record.gameObjID,
                 },
             );
@@ -2331,34 +2354,26 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return false;
         }
-        let handled = false;
 
-        if (record.music)
+        // @notImplemented AK::SoundEngine::SeekOnEvent on music: ICjsMusicEngine has no seek, so only SFX voices move.
+        if (!record.sfx)
         {
-            const method = seek.kind === "percent" ? "SeekOnEventPercent" : "SeekOnEventMs";
-            handled = record.musicEngine?.[method]?.(
-                playingID,
-                seek.value,
-            ) === true;
-            if (!record.sfx)
-            {
-                return handled;
-            }
+            return false;
         }
         const hasRestrictedContinuous = [
-            ...record.programSlots?.values() ?? [],
+            ...record.programSlots.values(),
         ].some(slot =>
             slot.advanceMode === "trigger-rate"
             || slot.advanceMode === "crossfade");
         const canSeekSfx = !record.sfxProgram
-            || [ ...record.programSlots?.values() ?? [] ]
+            || [ ...record.programSlots.values() ]
                 .some(slot =>
                     slot.advanceMode !== "trigger-rate"
                     && slot.advanceMode !== "crossfade");
 
         if (!canSeekSfx)
         {
-            return handled;
+            return false;
         }
         if (record.loaded)
         {
@@ -2376,7 +2391,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
             if (!started.length)
             {
-                return handled;
+                return false;
             }
 
             record.pendingSeek = seek;
@@ -2416,10 +2431,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                         selections.push(selection);
                         continue;
                     }
-                    const counterNumber = Number(limit?.counterId);
+                    const counterNumber = Number(limit.counterId);
 
-                    if (!limit
-                        || typeof limit !== "object"
+                    if (typeof limit !== "object"
                         || Array.isArray(limit)
                         || limit.scope !== "game-object"
                         || Number(limit.maxInstances) !== 1
@@ -2496,9 +2510,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         this._voiceLimitLedger.ReleasePending(
             record,
-            slot?.selections,
+            slot.selections,
         );
-        for (const batch of slot?.batches?.values() ?? [])
+        for (const batch of slot.batches.values())
         {
             this._voiceLimitLedger.ReleasePending(
                 record,
@@ -2513,7 +2527,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         this._voiceLimitLedger.ReleasePending(
             record,
-            batch?.selections,
+            batch.selections,
         );
         batch.Abort();
     }
@@ -2568,8 +2582,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                             );
                         }
                         const selections =
-                            operation.selections?.filter(selection =>
-                                selection.programSlotId === id) ?? [];
+                            operation.selections.filter(selection =>
+                                selection.programSlotId === id);
                         const selectionMetadata = selections.map(selection =>
                             CreateProgramSelectionMetadata(
                                 selection,
@@ -2783,7 +2797,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Executes every authored SFX action whose absolute time has arrived. */
     _ProcessScheduledSfxActions()
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         while (this._scheduledSfxActions.length
             && this._scheduledSfxActions[0].actionTime <= now)
@@ -2912,7 +2926,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 ApplyBusVolumeAction(nodes.busVolumes, action);
             }
             this._RefreshSfxBusVolumes();
-            this._musicEngine?.RefreshBusVolumeGains();
+            if (this._musicEngine !== null) this._musicEngine.RefreshBusVolumeGains();
             return;
         }
 
@@ -2923,7 +2937,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         ApplyBusVolumeAction(action.emitterNodes.busVolumes, action);
         this._RefreshSfxBusVolumes(action.gameObjID);
-        this._musicEngine?.RefreshBusVolumeGains();
+        if (this._musicEngine !== null) this._musicEngine.RefreshBusVolumeGains();
     }
 
     /**
@@ -3116,7 +3130,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
         if (scope === "global")
         {
-            this._musicEngine?.RefreshBusRtpcs();
+            if (this._musicEngine !== null) this._musicEngine.RefreshBusRtpcs();
         }
         return true;
     }
@@ -3124,7 +3138,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Advances every live authored Game Parameter transition. */
     _ProcessRtpcTransitions()
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         for (const [ key, transition ] of [ ...this._rtpcTransitions ])
         {
@@ -3195,9 +3209,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return EvaluateRtpcTransition(transition, at);
         }
-        return scope === "global"
-            ? this._globalRtpcValues.get(name)
-            : this._objectRtpcValues.get(gameObjID)?.get(name);
+        if (scope === "global")
+        {
+            return this._globalRtpcValues.get(name);
+        }
+        const values = this._objectRtpcValues.get(gameObjID);
+
+        return values === undefined ? undefined : values.get(name);
     }
 
     /** Advances affected SFX voice transport before an RTPC mutation. */
@@ -3239,8 +3257,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         const boundaries = new Set();
         const add = transition =>
         {
-            const end = Number(transition?.startTime)
-                + Math.max(0, Number(transition?.duration) || 0);
+            const end = Number(transition.startTime)
+                + Math.max(0, Number(transition.duration) || 0);
 
             if (Number.isFinite(end) && end > start)
             {
@@ -3264,10 +3282,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 add(transition);
             }
         }
-        for (const transition of
-            record.emitterNodes?.retiredRtpcTransitions?.values() ?? [])
+        if (record.emitterNodes.retiredRtpcTransitions !== null)
         {
-            add(transition);
+            for (const transition of record.emitterNodes.retiredRtpcTransitions.values())
+            {
+                add(transition);
+            }
         }
         return [ ...boundaries ].sort((left, right) => left - right);
     }
@@ -3342,16 +3362,17 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         if (!authoredBusControl && name === "menu_main_master_level")
         {
             SetAudioParam(
-                this._masterGain?.gain,
+                this._masterGain.gain,
                 Math.max(0, Math.min(1, value || 0)),
                 this._context,
             );
         }
-        else if (!authoredBusControl && name === "menu_main_music_level")
+        else if (!authoredBusControl && name === "menu_main_music_level"
+            && this._musicEngine !== null)
         {
-            this._musicEngine?.SetMusicVolume(value);
+            this._musicEngine.SetMusicVolume(value);
         }
-        this._musicEngine?.RefreshBusRtpcs();
+        if (this._musicEngine !== null) this._musicEngine.RefreshBusRtpcs();
         return true;
     }
 
@@ -3367,7 +3388,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             for (const voice of record.voices ?? [])
             {
                 if (!voice.ended
-                    && voice.matchIds?.map(String).includes(targetId))
+                    && voice.matchIds.map(String).includes(targetId))
                 {
                     this._AdvanceSfxVoiceTransport(voice, at);
                 }
@@ -3537,7 +3558,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         const remaining = Math.max(0, pauseTime - currentTime);
         const param = voice.stopGain.gain;
 
-        param?.cancelScheduledValues(currentTime);
+        param.cancelScheduledValues(currentTime);
         ScheduleWwiseFade(
             param,
             1,
@@ -3702,7 +3723,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Finalizes scheduled Pause transitions even if a host delays onended. */
     _FinalizeDueSfxPauses()
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         for (const record of this._playing.values())
         {
@@ -3738,7 +3759,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 continue;
             }
 
-            for (const slot of record.programSlots?.values() ?? [])
+            for (const slot of record.programSlots.values())
             {
                 if (slot.advanceMode !== "switch"
                     || !slot.continuation
@@ -3773,10 +3794,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            program = this._continueSfxProgram?.(
+            program = this._continueSfxProgram(
                 slot.continuation,
                 record.sfxControls,
-            ) ?? [];
+            );
         }
         catch
         {
@@ -3806,12 +3827,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
 
-        let play = program.find(operation => operation.kind === "play");
-        let continuation = play?.continuations?.find(value =>
-            value.programSlotId === slot.id);
+        let { play, continuation } = FindSlotPlay(program, slot.id);
 
-        if (!play
-            || continuation?.advance !== "switch"
+        if (continuation === undefined
+            || continuation.advance !== "switch"
             || !continuation.token)
         {
             slot.continuation = null;
@@ -3842,9 +3861,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._MaybeFinishSfxProgram(playingID, record);
             return;
         }
-        play = program.find(operation => operation.kind === "play");
-        continuation = play.continuations.find(value =>
-            value.programSlotId === slot.id);
+        ({ play, continuation } = FindSlotPlay(program, slot.id));
 
         const now = Number(this._context.currentTime) || 0;
         const previousSwitchGeneration = slot.switchGeneration;
@@ -3894,13 +3911,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            const transition = voice.switchPath?.find(value =>
+            const transition = voice.switchPath.find(value =>
                 value.containerId === changedContainerId);
 
             this._StopSfxProgramVoice(
                 voice,
                 now,
-                transition?.fadeOutMs ?? 0,
+                transition === undefined ? 0 : transition.fadeOutMs,
                 LINEAR_FADE_CURVE,
                 now,
             );
@@ -4150,8 +4167,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 {
                     const key = ProgramSelectionKey(selection);
 
-                    slot.cancelledSelectionKeys?.add(key);
-                    slot.selectionControllers?.get(key)?.abort();
+                    slot.cancelledSelectionKeys.add(key);
+                    slot.selectionControllers.get(key).abort();
                     this._voiceLimitLedger.ReleasePending(
                         record,
                         [ selection ],
@@ -4275,7 +4292,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 const key = ProgramSelectionKey(selection);
 
                 slot.cancelledSelectionKeys.add(key);
-                slot.selectionControllers?.get(key)?.abort();
+                slot.selectionControllers.get(key).abort();
                 this._voiceLimitLedger.ReleasePending(
                     record,
                     [ selection ],
@@ -4317,7 +4334,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Applies one Stop across every overlapping Trigger Rate batch. */
     _ApplyTriggerRateStop(record, slot, stop, actionTime)
     {
-        const batches = [ ...slot.batches?.values() ?? [] ];
+        const batches = [ ...slot.batches.values() ];
         const eligibleSelections = [];
         const matchingSelections = [];
         const eligibleBatches = batches.filter(batch =>
@@ -4371,7 +4388,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             const key = ProgramSelectionKey(selection);
 
             batch.cancelledSelectionKeys.add(key);
-            batch.selectionControllers?.get(key)?.abort();
+            batch.selectionControllers.get(key).abort();
             this._voiceLimitLedger.ReleasePending(
                 record,
                 [ selection ],
@@ -4381,7 +4398,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             if ((batch.state === "loading"
                     || batch.state === "pending")
-                && (batch.selections?.length ?? 0) > 0
+                && batch.selections.length > 0
                 && batch.selections.every(selection =>
                     batch.cancelledSelectionKeys.has(
                         ProgramSelectionKey(selection),
@@ -4532,18 +4549,18 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         if (remaining > 0)
         {
-            if (typeof param?.cancelAndHoldAtTime === "function")
+            if (param.cancelAndHoldAtTime)
             {
                 param.cancelAndHoldAtTime(currentTime);
             }
             else
             {
-                param?.cancelScheduledValues(currentTime);
+                param.cancelScheduledValues(currentTime);
             }
 
             ScheduleWwiseFade(
                 param,
-                Number(param?.value) || 0,
+                Number(param.value) || 0,
                 0,
                 currentTime,
                 remaining,
@@ -4585,7 +4602,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Closes a program record only after slots and delayed actions settle. */
     _MaybeFinishSfxProgram(playingID, record)
     {
-        if (!record?.sfxProgram
+        if (!record.sfxProgram
             || record.posting
             || record.planningProgram
             || record.pendingProgramActions > 0)
@@ -4624,7 +4641,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** An SFX post's object RTPC: its retired emitter's value once retired, else live. */
     _ReadSfxObjectRtpc(record, gameObjID, name, at)
     {
-        return record?.emitterNodes?.retiredRtpcValues instanceof Map
+        return record.emitterNodes.retiredRtpcValues !== null
             ? ReadRetiredRtpcValue(record.emitterNodes, String(name), at)
             : this._ReadRtpcValue("game-object", String(name), gameObjID, at);
     }
@@ -4635,18 +4652,18 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     _EvaluateSfxVoiceTargets(property, record, matchIds, at)
     {
-        const nodes = record?.emitterNodes;
+        const nodes = record.emitterNodes;
 
         switch (property)
         {
             case "volume":
-                return EvaluateVoiceVolumeTargets(nodes?.voiceVolumes, matchIds, at);
+                return EvaluateVoiceVolumeTargets(nodes.voiceVolumes, matchIds, at);
             case "pitch":
-                return EvaluateVoicePitchTargets(nodes?.voicePitches, matchIds, at);
+                return EvaluateVoicePitchTargets(nodes.voicePitches, matchIds, at);
             case "lowPass":
-                return EvaluateVoiceFilterTargets(nodes?.voiceLowPasses, matchIds, at);
+                return EvaluateVoiceFilterTargets(nodes.voiceLowPasses, matchIds, at);
             case "highPass":
-                return EvaluateVoiceFilterTargets(nodes?.voiceHighPasses, matchIds, at);
+                return EvaluateVoiceFilterTargets(nodes.voiceHighPasses, matchIds, at);
             default:
                 throw new TypeError(`Unknown SFX voice property: ${property}`);
         }
@@ -4662,22 +4679,25 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         programBatchId,
     )
     {
-        const slot = record?.programSlots?.get(
-            String(programSlotId),
-        );
-        const batch = programBatchId === undefined
-            ? null
-            : slot?.batches?.get(String(programBatchId));
-        const selectionSignal =
-            (batch?.selectionControllers
-                ?? slot?.selectionControllers)
-                ?.get(ProgramSelectionKey({
-                    actionIndex,
-                    leafIndex,
-                    programBatchId,
-                }))?.signal;
+        const slot = record.programSlots.get(String(programSlotId));
 
-        return selectionSignal ?? slot?.controller?.signal ?? signal;
+        if (slot === undefined)
+        {
+            return signal;
+        }
+        // Only an overlapping slot has batches, each with its own selections.
+        const batch = programBatchId === undefined
+            ? undefined
+            : slot.batches.get(String(programBatchId));
+        const controller = (batch ?? slot).selectionControllers.get(
+            ProgramSelectionKey({
+                actionIndex,
+                leafIndex,
+                programBatchId,
+            }),
+        );
+
+        return (controller ?? slot.controller).signal;
     }
 
     /**
@@ -4714,12 +4734,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return branch;
         }
-        const mixerInput = this._busMixer?.GetInput(
-            busGraphRoute,
-            "sfx",
-        ) ?? null;
-        const sharedBusFilters = Boolean(mixerInput)
-            && this._busMixer?.OwnsRouteStateFilters(busGraphRoute) === true;
+        const mixerInput = this._busMixer === null
+            ? null
+            : this._busMixer.GetInput(busGraphRoute, "sfx");
+        const sharedBusFilters = mixerInput !== null
+            && this._busMixer.OwnsRouteStateFilters(busGraphRoute);
         const sharedBusDucking = sharedBusFilters;
         const analyser = mixerInput
             ? this._context.createAnalyser()
@@ -4740,8 +4759,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 destination,
                 this._wwiseObstructionOcclusion,
             );
-        const routeDestination = obstructionOcclusionStage?.input
-            ?? destination;
+        const routeDestination = obstructionOcclusionStage === null
+            ? destination
+            : obstructionOcclusionStage.input;
 
         applyWwiseObstructionOcclusionStage(
             obstructionOcclusionStage,
@@ -4848,27 +4868,29 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Applies one host RTPC adapter update to the legacy emitter route. */
     _ApplyRTPCToLegacyEmitterNodes(nodes, gameObjID, rtpcName, value)
     {
-        this._applyRTPC?.({
+        if (this._applyRTPC === null) return;
+        this._applyRTPC({
             gameObjID,
             rtpcName,
             value,
             context: this._context,
-            gain: nodes.gain?.gain ?? null,
-            flatGain: nodes.flatGain?.gain ?? null,
-            panner: nodes.panner ?? null,
+            gain: nodes.gain.gain,
+            flatGain: nodes.flatGain === null ? null : nodes.flatGain.gain,
+            panner: nodes.panner,
         });
     }
 
     /** Applies one host RTPC adapter update to one exact graph route branch. */
     _ApplyRTPCToRouteBranch(branch, gameObjID, rtpcName, value)
     {
-        this._applyRTPC?.({
+        if (this._applyRTPC === null) return;
+        this._applyRTPC({
             gameObjID,
             rtpcName,
             value,
             context: this._context,
-            gain: branch.gain?.gain ?? null,
-            flatGain: branch.flatGain?.gain ?? null,
+            gain: branch.gain === null ? null : branch.gain.gain,
+            flatGain: branch.flatGain === null ? null : branch.flatGain.gain,
             panner: branch.panner,
             busGraphRoute: branch.busGraphRoute,
         });
@@ -4877,19 +4899,21 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Creates one decoded SFX voice and its independent gain stage. */
     _CreateVoice(descriptor, emitterNodes, gameObjID)
     {
-        const busGraphRoute = this._busGraphRuntime?.ResolveSfxRoute(
-            descriptor.busRouteNodeId,
-            {
-                ...descriptor,
-                outputBusId: descriptor.busPathIds[0],
-            },
-        ) ?? null;
+        const busGraphRoute = this._busGraphRuntime === null
+            ? null
+            : this._busGraphRuntime.ResolveSfxRoute(
+                descriptor.busRouteNodeId,
+                {
+                    ...descriptor,
+                    outputBusId: descriptor.busPathIds[0],
+                },
+            );
         const allowAudibleAux = !descriptor.getLowPass
             && !descriptor.getLowPassAtAdditionalPercent
             && !descriptor.getHighPass
             && !descriptor.getHighPassAtAdditionalPercent;
-        const mixerOwnsRouteFilters = this._busMixer
-            ?.OwnsRouteStateFilters(busGraphRoute) === true;
+        const mixerOwnsRouteFilters = this._busMixer !== null
+            && this._busMixer.OwnsRouteStateFilters(busGraphRoute);
         const emitterRouteBranch = mixerOwnsRouteFilters && !allowAudibleAux
             ? null
             : this._GetEmitterRouteBranch(
@@ -4934,7 +4958,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             descriptor.busPathIds,
             "highPass",
         );
-        const sharedBusFilters = emitterRouteBranch?.sharedBusFilters === true;
+        const sharedBusFilters = emitterRouteBranch !== null
+            && emitterRouteBranch.sharedBusFilters;
         const lowPassFilter = (descriptor.getLowPass
             || descriptor.getLowPassAtAdditionalPercent
             || (usesBusLowPass && !sharedBusFilters))
@@ -4945,20 +4970,21 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             || (usesBusHighPass && !sharedBusFilters))
             ? this._context.createBiquadFilter()
             : null;
-        const busEffectChain = emitterRouteBranch?.mixerInput
+        const busEffectChain = emitterRouteBranch !== null
+            && emitterRouteBranch.mixerInput !== null
             ? null
             : createBusEffectChain(
                 this._context,
                 this._busEffectCatalog,
                 descriptor.busPathIds,
             );
-        const hasBuiltInDistanceEffect = descriptor.sourceEffects?.some(
-            effect => effect.wetDryMixRtpcCurve?.controlSource
-                === "built-in-distance",
-        ) === true;
-        const needsExternalEffectControl = descriptor.sourceEffects?.some(
-            effect => effect.rtpcCurves?.length || effect.driveRtpcCurve,
-        ) === true;
+        const sourceEffects = descriptor.sourceEffects ?? [];
+        const hasBuiltInDistanceEffect = sourceEffects.some(effect =>
+            effect.wetDryMixRtpcCurve !== undefined
+            && effect.wetDryMixRtpcCurve.controlSource === "built-in-distance");
+        const needsExternalEffectControl = sourceEffects.some(effect =>
+            (effect.rtpcCurves !== undefined && effect.rtpcCurves.length > 0)
+            || effect.driveRtpcCurve !== undefined);
         const canReadAllSourceEffects = !needsExternalEffectControl
             || typeof descriptor.getSourceEffectRtpc === "function";
         const readSourceEffectRtpc = hasBuiltInDistanceEffect
@@ -4968,16 +4994,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 if (curve.controlSource === "built-in-distance")
                 {
                     const distance = EvaluateSfxBuiltInDistance(
-                        emitterNodes?.position,
+                        emitterNodes.position,
                         this._listenerPosition,
-                        emitterNodes?.scalingFactor,
+                        emitterNodes.scalingFactor,
                     );
 
                     return readControl
                         ? distance
                         : evaluateWwiseRtpcCurve(curve.points, distance);
                 }
-                return descriptor.getSourceEffectRtpc?.(
+                return descriptor.getSourceEffectRtpc(
                     curve,
                     at,
                     readControl,
@@ -4986,7 +5012,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : descriptor.getSourceEffectRtpc;
         const sourceEffectChain = createWwiseEffectChain(
             this._context,
-            descriptor.sourceEffects ?? [],
+            sourceEffects,
             {
                 wwiseDynamics: this._wwiseDynamics,
                 wwiseDistortion: this._wwiseDistortion,
@@ -4995,7 +5021,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 wwiseRoomVerb: this._wwiseRoomVerb,
                 wwiseMeterFeedback: this._wwiseMeterFeedback,
                 sourceChannelCount:
-                    descriptor.buffer?.numberOfChannels ?? 1,
+                    descriptor.buffer.numberOfChannels ?? 1,
                 readSourceEffectRtpc,
             },
         );
@@ -5046,9 +5072,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 emitterNodes.flatGain = this._context.createGain();
                 emitterNodes.flatGain.connect(
-                    emitterNodes.obstructionOcclusionStage?.input
-                        ?? emitterNodes.analyser
-                        ?? this._sfxGain,
+                    emitterNodes.obstructionOcclusionStage === null
+                        ? emitterNodes.analyser
+                        : emitterNodes.obstructionOcclusionStage.input,
                 );
                 // A 2D route is allocated lazily. Replay previously stored
                 // object RTPCs now that adapters can finally see flatGain.
@@ -5067,7 +5093,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
             stopGain.connect(emitterNodes.flatGain);
         }
-        const busEffectInput = busEffectChain?.input ?? stopGain;
+        const busEffectInput = busEffectChain === null
+            ? stopGain
+            : busEffectChain.input;
 
         gain.connect(
             busVoiceActionGain
@@ -5076,13 +5104,19 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 ?? busGain
                 ?? busEffectInput,
         );
-        busVoiceActionGain?.connect(
-            busVoiceGain ?? transitionGain ?? busGain ?? busEffectInput,
-        );
-        busVoiceGain?.connect(transitionGain ?? busGain ?? busEffectInput);
-        transitionGain?.connect(busGain ?? busEffectInput);
-        busGain?.connect(busEffectInput);
-        busEffectChain?.output?.connect(stopGain);
+        if (busVoiceActionGain !== null)
+        {
+            busVoiceActionGain.connect(
+                busVoiceGain ?? transitionGain ?? busGain ?? busEffectInput,
+            );
+        }
+        if (busVoiceGain !== null)
+        {
+            busVoiceGain.connect(transitionGain ?? busGain ?? busEffectInput);
+        }
+        if (transitionGain !== null) transitionGain.connect(busGain ?? busEffectInput);
+        if (busGain !== null) busGain.connect(busEffectInput);
+        if (busEffectChain !== null) busEffectChain.output.connect(stopGain);
         if (transitionGain && descriptor.switchFadeInMs > 0)
         {
             SetAudioParam(
@@ -5104,9 +5138,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             lowPassFilter.connect(highPassFilter ?? fadeGain ?? gain);
         }
-        sourceEffectChain?.output?.connect(
-            lowPassFilter ?? highPassFilter ?? fadeGain ?? gain,
-        );
+        if (sourceEffectChain !== null)
+        {
+            sourceEffectChain.output.connect(
+                lowPassFilter ?? highPassFilter ?? fadeGain ?? gain,
+            );
+        }
 
         const voice = new CjsAudioBackendSfxVoice({
             gameObjID,
@@ -5124,12 +5161,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             ),
             rtpcTransitionEnd: this._RtpcTransitionEndForRecord(
                 { gameObjID, emitterNodes },
-                Number(this._context?.currentTime) || 0,
+                this._context.currentTime,
             ),
             controlTransitionBoundaries:
                 this._ControlTransitionBoundariesForRecord(
                     { gameObjID, emitterNodes },
-                    Number(this._context?.currentTime) || 0,
+                    this._context.currentTime,
                 ),
             nodes: {
                 gain,
@@ -5141,11 +5178,18 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 stopGain,
                 lowPassFilter,
                 highPassFilter,
-                sourceEffectInput: sourceEffectChain?.input ?? null,
-                sourceEffectNodes: sourceEffectChain?.nodes ?? [],
-                sourceEffectRtpcLane:
-                    sourceEffectChain?.sourceEffectRtpcLane ?? null,
-                busEffectNodes: busEffectChain?.nodes ?? [],
+                sourceEffectInput: sourceEffectChain === null
+                    ? null
+                    : sourceEffectChain.input,
+                sourceEffectNodes: sourceEffectChain === null
+                    ? []
+                    : sourceEffectChain.nodes,
+                sourceEffectRtpcLane: sourceEffectChain === null
+                    ? null
+                    : sourceEffectChain.sourceEffectRtpcLane,
+                busEffectNodes: busEffectChain === null
+                    ? []
+                    : busEffectChain.nodes,
             },
         });
 
@@ -5201,10 +5245,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         for (const voice of voices)
         {
-            const programSlot = voice.programSlotId === undefined
-                ? null
-                : record.programSlots?.get(voice.programSlotId);
-            const continuous = Boolean(programSlot?.continuation);
+            const programSlot = record.programSlots.get(voice.programSlotId);
+            const continuous = programSlot !== undefined
+                && Boolean(programSlot.continuation);
 
             if (pendingBreak && voice.loop && !continuous)
             {
@@ -5266,11 +5309,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             const crossfadeSlots = new Set(
                 voices.map(voice =>
-                    record.programSlots?.get(
+                    record.programSlots.get(
                         voice.programSlotId,
                     ))
-                    .filter(slot =>
-                        slot?.advanceMode === "crossfade"),
+                    .filter(slot => slot !== undefined
+                        && slot.advanceMode === "crossfade"),
             );
 
             for (const slot of crossfadeSlots)
@@ -5319,7 +5362,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             ? silenceDuration
             : duration;
         let logicalOffsetSeconds = 0;
-        const resumed = seek?.kind === "resume";
+        const resumed = seek !== null && seek.kind === "resume";
         const resumeRepeatRemaining = resumed
             && Number.isFinite(seek.repeatRemainingSeconds)
                 ? Math.max(0, Number(seek.repeatRemainingSeconds))
@@ -5329,11 +5372,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             logicalOffsetSeconds = Number(seek.offsetSeconds) || 0;
         }
-        else if (seek?.kind === "ms")
+        else if (seek !== null && seek.kind === "ms")
         {
             logicalOffsetSeconds = seek.value / 1000;
         }
-        else if (seek?.kind === "percent"
+        else if (seek !== null && seek.kind === "percent"
             && Number.isFinite(effectiveDuration))
         {
             logicalOffsetSeconds = seek.value * effectiveDuration;
@@ -5484,10 +5527,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             source.stop(voice.scheduledEndContextTime);
         }
         this._ApplyVoicePlaybackRate(voice);
-        voice.duckActivity = this._busDuckingController?.ScheduleActivity(
-            voice.busPathIds,
-            startContextTime,
-        ) ?? null;
+        voice.duckActivity = this._busDuckingController === null
+            ? null
+            : this._busDuckingController.ScheduleActivity(
+                voice.busPathIds,
+                startContextTime,
+            );
     }
 
     /** Marks one physical voice complete and closes its logical event at zero. */
@@ -5499,7 +5544,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         // boundary and #FinishPlaying disconnects any residual feedback.
         this._EndVoiceDucking(
             voice,
-            Number(this._context?.currentTime) || 0,
+            this._context.currentTime,
             voice.cancelledBeforeStart === true,
         );
         voice.ended = true;
@@ -5535,9 +5580,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return;
         }
-        const slot = record.programSlots?.get(
-            voice.programSlotId,
-        );
+        const slot = record.programSlots.get(voice.programSlotId);
 
         if (slot)
         {
@@ -5562,7 +5605,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
             if (IsOverlappingAdvanceMode(slot.advanceMode))
             {
-                const batch = slot.batches?.get(
+                const batch = slot.batches.get(
                     String(voice.programBatchId ?? ""),
                 );
 
@@ -5656,10 +5699,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            program = this._continueSfxProgram?.(
+            program = this._continueSfxProgram(
                 slot.continuation,
                 record.sfxControls,
-            ) ?? [];
+            );
         }
         catch
         {
@@ -5673,10 +5716,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
 
-        let play = program.find(operation =>
-            operation.kind === "play");
-        let continuation = play?.continuations?.find(value =>
-            value.programSlotId === slot.id);
+        let { play, continuation } = FindSlotPlay(program, slot.id);
 
         if (!play || !continuation)
         {
@@ -5710,9 +5750,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._ExhaustSfxProgramSlot(slot);
             return;
         }
-        play = program.find(operation => operation.kind === "play");
-        continuation = play.continuations.find(value =>
-            value.programSlotId === slot.id);
+        ({ play, continuation } = FindSlotPlay(program, slot.id));
         const generation = ++slot.generation;
 
         slot.state = "loading";
@@ -5776,7 +5814,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         if (overlappingBatch)
         {
-            slot.batches ??= new Map();
             if (slot.batches.has(overlappingBatch.id))
             {
                 this._FailOverlappingSlot(slot);
@@ -5854,7 +5891,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     voice.loop = false;
                 }
                 slot.voices.add(voice);
-                overlappingBatch?.voices.add(voice);
+                if (overlappingBatch !== null) overlappingBatch.voices.add(voice);
                 record.voices.push(voice);
             }
             if (overlappingBatch)
@@ -5946,10 +5983,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            program = this._continueSfxProgram?.(
+            program = this._continueSfxProgram(
                 slot.continuation,
                 record.sfxControls,
-            ) ?? [];
+            );
         }
         catch
         {
@@ -5963,10 +6000,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
 
-        let play = program.find(operation =>
-            operation.kind === "play");
-        let continuation = play?.continuations?.find(value =>
-            value.programSlotId === slot.id);
+        let { play, continuation } = FindSlotPlay(program, slot.id);
 
         if (!play
             || (continuation
@@ -5984,9 +6018,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._FailOverlappingSlot(slot);
             return;
         }
-        play = program.find(operation => operation.kind === "play");
-        continuation = play?.continuations?.find(value =>
-            value.programSlotId === slot.id);
+        ({ play, continuation } = FindSlotPlay(program, slot.id));
+        // A batch without a continuation is the slot's last.
+        continuation ??= { doneAfterBatch: true };
 
         const batchStartContextTime = Number(boundaryContextTime) || 0;
         const batchSelections = (play.selections ?? [])
@@ -6003,7 +6037,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             CreateProgramCancelledSelectionKeys(selectionMetadata);
         const controller = new AbortController();
         const batch = slot.CreateBatch({
-            id: continuation?.programBatchId,
+            id: continuation.programBatchId,
             actionTime: selectionMetadata.length
                 ? Math.min(...selectionMetadata.map(selection =>
                     selection.actionTime))
@@ -6037,14 +6071,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : 0;
         slot.matchIds = [ ...new Set(selectionMetadata.flatMap(selection =>
                 selection.matchIds)) ];
-        slot.continuation = continuation?.token ?? null;
-        slot.exhausted = !continuation
-            || continuation.doneAfterBatch === true;
+        slot.continuation = continuation.token ?? null;
+        slot.exhausted = continuation.doneAfterBatch === true;
         slot.completionBarrier =
-            continuation?.completionBarrier === true;
+            continuation.completionBarrier === true;
         slot.transitionDelayMs = Math.max(
             0,
-            Number(continuation?.delayMs) || 0,
+            Number(continuation.delayMs) || 0,
         );
         slot.state = "active";
         this._ArmTriggerRateSlot(slot);
@@ -6216,7 +6249,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         const outgoingBatch = slot.currentBatch;
         const outgoingVoices = [
-            ...outgoingBatch?.voices ?? [],
+            ...outgoingBatch.voices,
         ];
 
         if (outgoingVoices.length !== 1)
@@ -6277,15 +6310,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         if (!Array.isArray(program) || !program.length)
         {
-            transaction?.rollback?.();
+            transaction.rollback();
             this._ExhaustSfxProgramSlot(slot);
             return;
         }
 
-        let play = program.find(operation =>
-            operation.kind === "play");
-        let continuation = play?.continuations?.find(value =>
-            value.programSlotId === slot.id);
+        let { play, continuation } = FindSlotPlay(program, slot.id);
 
         if (!play
             || !continuation
@@ -6293,7 +6323,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             || (continuation.crossfadeMode !== "crossfade-amplitude"
                 && continuation.crossfadeMode !== "crossfade-power"))
         {
-            transaction?.rollback?.();
+            transaction.rollback();
             this._FailOverlappingSlot(slot);
             return;
         }
@@ -6304,13 +6334,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         if (batchSelections.length !== 1)
         {
-            transaction?.rollback?.();
+            transaction.rollback();
             this._FailOverlappingSlot(slot);
             return;
         }
         if (batchSelections[0].voiceLimit !== undefined)
         {
-            transaction?.rollback?.();
+            transaction.rollback();
             this._FailOverlappingSlot(slot);
             return;
         }
@@ -6321,13 +6351,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         catch
         {
-            transaction?.rollback?.();
+            transaction.rollback();
             this._FailOverlappingSlot(slot);
             return;
         }
-        play = program.find(operation => operation.kind === "play");
-        continuation = play.continuations.find(value =>
-            value.programSlotId === slot.id);
+        ({ play, continuation } = FindSlotPlay(program, slot.id));
         batchSelections = (play.selections ?? []).filter(selection =>
             selection.programSlotId === slot.id);
 
@@ -6363,7 +6391,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         if (slot.batches.has(batch.id))
         {
-            transaction?.rollback?.();
+            transaction.rollback();
             this._FailOverlappingSlot(slot);
             return;
         }
@@ -6448,7 +6476,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             voice.programBatchId = batch.id;
             ApplySlotPauseDepth(voice, slot);
             SetAudioParam(
-                voice.transitionGain?.gain,
+                voice.transitionGain.gain,
                 0,
                 this._context,
             );
@@ -6504,7 +6532,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             else
             {
                 SetAudioParam(
-                    voice.transitionGain?.gain,
+                    voice.transitionGain.gain,
                     1,
                     this._context,
                 );
@@ -6589,7 +6617,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             slot.preparedBatch,
         );
         slot.preparedBatch = null;
-        for (const batch of slot.batches?.values() ?? [])
+        for (const batch of slot.batches.values())
         {
             this._SettleCrossfadeBatchTransaction(batch);
             if (batch.state === "loading"
@@ -6614,7 +6642,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         const activeVoices = [ ...slot.voices ]
             .filter(voice => !voice.ended);
-        const acquiring = [ ...slot.batches?.values() ?? [] ]
+        const acquiring = [ ...slot.batches.values() ]
             .some(batch =>
                 batch.state === "loading"
                 || batch.state === "pending");
@@ -6643,7 +6671,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             || record.stopped
             || this._playing.get(playingID) !== record
             || [ ...slot.voices ].some(voice => !voice.ended)
-            || [ ...slot.batches?.values() ?? [] ].some(batch =>
+            || [ ...slot.batches.values() ].some(batch =>
                 batch.state === "loading" || batch.state === "pending"))
         {
             return false;
@@ -6665,11 +6693,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Commits prefetched choices already heard by the Web Audio clock. */
     _CommitHeardCrossfadeTransactions()
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         for (const record of this._playing.values())
         {
-            for (const slot of record.programSlots?.values() ?? [])
+            for (const slot of record.programSlots.values())
             {
                 this._SettleCrossfadeBatchTransaction(
                     slot.preparedBatch,
@@ -6683,11 +6711,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Commits a heard Crossfade choice or rolls back an unheard discard. */
     _SettleCrossfadeBatchTransaction(
         batch,
-        now = Number(this._context?.currentTime) || 0,
+        now = this._context.currentTime,
         rollbackUnheard = true,
     )
     {
-        if (!batch?.transaction)
+        if (batch === null || batch.transaction === null)
         {
             return;
         }
@@ -6759,7 +6787,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 record.voices.splice(index, 1);
             }
         }
-        for (const [ id, batch ] of slot.batches ?? [])
+        for (const [ id, batch ] of slot.batches)
         {
             if (batch !== slot.currentBatch
                 && batch !== slot.preparedBatch
@@ -6779,7 +6807,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return;
         }
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
         for (const record of this._playing.values())
         {
@@ -6821,7 +6849,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 }
             }
         }
-        this._busMixer?.RefreshBusControls();
+        if (this._busMixer !== null) this._busMixer.RefreshBusControls();
     }
 
     /** Re-evaluates the live Voice Volume contribution during transitions. */
@@ -6952,7 +6980,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Applies one voice descriptor's current safe linear gain. */
     _ApplyVoiceGain(voice, smoothDistance = false)
     {
-        const param = voice.gain?.gain;
+        const param = voice.gain.gain;
 
         if (typeof voice.getGainAtVoiceVolumeDb === "function"
             && voice.voiceVolumeStates instanceof Map)
@@ -6971,7 +6999,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         try
         {
             value = voice.getGain(
-                Number(this._context?.currentTime) || 0,
+                this._context.currentTime,
             );
         }
         catch
@@ -7041,9 +7069,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         voice.distanceGainValue = EvaluateSfxDistanceGain({
             curve: voice.dryVolumeCurve,
-            emitterPosition: emitterNodes?.position,
+            emitterPosition: emitterNodes.position,
             listenerPosition: this._listenerPosition,
-            scalingFactor: emitterNodes?.scalingFactor,
+            scalingFactor: emitterNodes.scalingFactor,
             distanceScale: this._distanceScale,
         });
 
@@ -7119,14 +7147,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 if (!voice.ended) this._ApplyVoiceBusGain(voice);
             }
         }
-        this._musicEngine?.RefreshBusDucking();
-        this._busMixer?.RefreshBusControls();
+        if (this._musicEngine !== null) this._musicEngine.RefreshBusDucking();
+        if (this._busMixer !== null) this._busMixer.RefreshBusControls();
     }
 
     /** Settles one disposable source's bus activity exactly once. */
     _EndVoiceDucking(voice, at, cancel = false)
     {
-        const activity = voice?.duckActivity;
+        const activity = voice.duckActivity;
 
         if (!activity) return false;
         voice.duckActivity = null;
@@ -7136,19 +7164,19 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Applies live Wwise LPF/HPF percentages to per-voice WebAudio filters. */
     _ApplyVoiceFilters(voice)
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
         const evaluateBus = at => voice.sharedBusFilters
             ? { lowPass: 0, highPass: 0 }
-            : voice.getBusStateProperties?.(at) ?? {
-            lowPass: 0,
-            highPass: 0,
-        };
+            : voice.getBusStateProperties(at);
 
         ApplyVoiceFilter(
             voice.lowPassFilter,
-            (additional, at) =>
-                voice.getLowPassAtAdditionalPercent?.(additional, at)
-                ?? ((Number(voice.getLowPass?.(at)) || 0) + additional),
+            (additional, at) => ReadVoiceFilterPercent(
+                voice.getLowPassAtAdditionalPercent,
+                voice.getLowPass,
+                additional,
+                at,
+            ),
             at => evaluateBus(at).lowPass,
             false,
             this._context,
@@ -7163,9 +7191,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
         ApplyVoiceFilter(
             voice.highPassFilter,
-            (additional, at) =>
-                voice.getHighPassAtAdditionalPercent?.(additional, at)
-                ?? ((Number(voice.getHighPass?.(at)) || 0) + additional),
+            (additional, at) => ReadVoiceFilterPercent(
+                voice.getHighPassAtAdditionalPercent,
+                voice.getHighPass,
+                additional,
+                at,
+            ),
             at => evaluateBus(at).highPass,
             true,
             this._context,
@@ -7183,10 +7214,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Applies live RTPC automation to qualified source-effect parameters. */
     _ApplyVoiceSourceEffects(voice, smooth = false)
     {
-        voice.sourceEffectRtpcLane?.Apply(
-            voice.controlTransitionBoundaries ?? [],
-            smooth,
-        );
+        if (voice.sourceEffectRtpcLane !== null)
+        {
+            voice.sourceEffectRtpcLane.Apply(
+                voice.controlTransitionBoundaries ?? [],
+                smooth,
+            );
+        }
     }
 
     /** Advances one live voice's media and finite-repeat clocks to a context time. */
@@ -7211,7 +7245,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         const elapsedMedia = variablePitch
             ? IntegrateVoicePitchPlaybackRate(voice, anchor, time)
             : (time - anchor) * rate;
-        const duration = Number(voice.buffer?.duration);
+        const duration = Number(voice.buffer.duration);
         let offset = Math.max(0, Number(voice.offsetSeconds) || 0)
             + elapsedMedia;
 
@@ -7270,11 +7304,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
 
             voice.playbackRate = value;
-            ScheduleVoicePitchPlaybackRate(
-                source?.playbackRate,
-                voice,
-                this._context,
-            );
+            if (source !== null)
+            {
+                ScheduleVoicePitchPlaybackRate(
+                    source.playbackRate,
+                    voice,
+                    this._context,
+                );
+            }
             if (source
                 && !voice.stopping
                 && voice.repeatRemainingSeconds !== null
@@ -7332,7 +7369,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
 
         voice.playbackRate = value;
-        SetAudioParam(source?.playbackRate, value, this._context);
+        if (source !== null) SetAudioParam(source.playbackRate, value, this._context);
     }
 
     /**
@@ -7342,12 +7379,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     _HoldVoiceFade(voice, actionTime)
     {
-        const param = voice.fadeGain?.gain;
+        if (voice.fadeGain === null) return;
+        const param = voice.fadeGain.gain;
         const start = voice.fadeStartContextTime;
         const duration = voice.fadeInMs / 1000;
 
-        if (!param
-            || !voice.fadeScheduled
+        if (!voice.fadeScheduled
             || !Number.isFinite(start)
             || !Number.isFinite(duration)
             || duration <= 0
@@ -7379,12 +7416,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Freezes one active Crossfade envelope before applying a Stop fade. */
     _HoldVoiceTransitionFade(voice, actionTime)
     {
-        const param = voice.transitionGain?.gain;
+        if (voice.transitionGain === null) return;
+        const param = voice.transitionGain.gain;
         const start = voice.transitionFadeStartContextTime;
         const duration = voice.transitionFadeDuration;
 
-        if (!param
-            || !voice.transitionFadeScheduled
+        if (!voice.transitionFadeScheduled
             || !Number.isFinite(start)
             || !Number.isFinite(duration)
             || duration <= 0
@@ -7433,14 +7470,17 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         voice.transitionFadeFrom = from;
         voice.transitionFadeTo = to;
         voice.transitionFadeMode = mode;
-        ScheduleCrossfadeGain(
-            voice.transitionGain?.gain,
-            from,
-            to,
-            when,
-            duration,
-            mode,
-        );
+        if (voice.transitionGain !== null)
+        {
+            ScheduleCrossfadeGain(
+                voice.transitionGain.gain,
+                from,
+                to,
+                when,
+                duration,
+                mode,
+            );
+        }
     }
 
     /** Marks the SFX side complete and closes the shared id when music agrees. */
@@ -7487,18 +7527,18 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._scheduledSfxActions = this._scheduledSfxActions
                 .filter(value => value.ownerPlayingID !== playingID);
             record.stopped = true;
-            record.controller?.abort();
-            for (const slot of record.programSlots?.values() ?? [])
+            if (record.controller !== null) record.controller.abort();
+            for (const slot of record.programSlots.values())
             {
                 slot.Abort();
-                for (const batch of slot.batches?.values() ?? [])
+                for (const batch of slot.batches.values())
                 {
                     this._SettleCrossfadeBatchTransaction(batch);
                     batch.Abort();
                 }
             }
 
-            const now = Number(this._context?.currentTime) || 0;
+            const now = this._context.currentTime;
 
             for (const voice of record.voices ?? [])
             {
@@ -7527,16 +7567,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 voice.DisconnectNodes();
             }
 
-            if (record.source)
-            {
-                record.source.onended = null;
-            }
-            record.source?.disconnect();
-            record.sourceGain?.disconnect();
             if (!record.callbacksCancelled)
             {
-                record.emitter?.EventFinishedCallback(playingID);
-                record.onFinished?.(playingID);
+                if (record.emitter !== null) record.emitter.EventFinishedCallback(playingID);
+                if (record.onFinished !== null) record.onFinished(playingID);
             }
             this._ReleaseRetiredEmitterNodes(
                 record.gameObjID,
@@ -7561,25 +7595,26 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Disconnects a no-longer-used emitter node generation. */
     _DisconnectEmitterNodes(nodes)
     {
-        for (const modes of nodes.routeBranches?.values() ?? [])
+        for (const modes of nodes.routeBranches.values())
         {
             for (const branch of modes.values())
             {
-                branch.gain?.disconnect();
-                branch.flatGain?.disconnect();
-                branch.panner?.disconnect();
-                branch.analyser?.disconnect();
+                // A 3D branch has the gain and panner, a 2D branch the flat gain.
+                if (branch.gain !== null) branch.gain.disconnect();
+                if (branch.flatGain !== null) branch.flatGain.disconnect();
+                if (branch.panner !== null) branch.panner.disconnect();
+                if (branch.analyser !== null) branch.analyser.disconnect();
                 disconnectWwiseObstructionOcclusionStage(
                     branch.obstructionOcclusionStage,
                 );
             }
             modes.clear();
         }
-        nodes.routeBranches?.clear();
+        nodes.routeBranches.clear();
         nodes.gain.disconnect();
-        nodes.flatGain?.disconnect();
+        if (nodes.flatGain !== null) nodes.flatGain.disconnect();
         nodes.panner.disconnect();
-        nodes.analyser?.disconnect();
+        nodes.analyser.disconnect();
         disconnectWwiseObstructionOcclusionStage(
             nodes.obstructionOcclusionStage,
         );
@@ -7628,7 +7663,7 @@ function SetPannerPose(
         // Browser boundary, not a hedge: the orientation AudioParams are the
         // current API and setOrientation the deprecated one, and a target
         // browser may ship only one of them.
-        panner.setOrientation?.(front[0], front[1], front[2]);
+        if (panner.setOrientation) panner.setOrientation(front[0], front[1], front[2]);
     }
 }
 
@@ -7676,7 +7711,8 @@ function EvaluateSfxDistanceGain({
     const scale = Number(scalingFactor);
     const factor = Number.isFinite(scale) && scale > 0 ? scale : 1;
 
-    if (curve?.scaling === 2
+    if (curve !== undefined
+        && curve.scaling === 2
         && Array.isArray(curve.points)
         && curve.points.length)
     {
@@ -7746,7 +7782,7 @@ function SetSpatialAudioParam(param, value, context, smooth)
     {
         return;
     }
-    const now = Number(context?.currentTime);
+    const now = Number(context.currentTime);
 
     if (!smooth
         || !Number.isFinite(now))
@@ -7828,10 +7864,9 @@ function IndexStateTransitionCatalog(value)
             stateAliases: new Map(),
             transitions: rawGroup.transitions.map(raw =>
             {
-                const transitionMs = Number(raw?.transitionMs);
+                const transitionMs = Number(raw.transitionMs);
 
-                if (!raw
-                    || typeof raw !== "object"
+                if (typeof raw !== "object"
                     || Array.isArray(raw)
                     || !Number.isSafeInteger(transitionMs)
                     || transitionMs < 0)
@@ -7869,8 +7904,8 @@ function IndexStateTransitionCatalog(value)
                 AddRuntimeStateAlias(
                     group.stateAliases,
                     stateIdentities,
-                    state?.stateId,
-                    state?.state,
+                    state.stateId,
+                    state.state,
                 );
             }
         }
@@ -7998,13 +8033,17 @@ function ReserveRuntimeStateIdentity(identities, alias, stateId)
 
 function CanonicalStateGroup(group, fallback)
 {
-    return group?.group ?? group?.groupId ?? String(fallback);
+    return group === undefined
+        ? String(fallback)
+        : group.group ?? group.groupId;
 }
 
 function CanonicalStateValue(group, fallback)
 {
-    return group?.stateAliases.get(NormalizeStateIdentity(fallback))
-        ?? String(fallback);
+    return group === undefined
+        ? String(fallback)
+        : group.stateAliases.get(NormalizeStateIdentity(fallback))
+            ?? String(fallback);
 }
 
 function StateTransitionEndpointMatches(name, id, value)
@@ -8024,7 +8063,7 @@ function StateTransitionEndpointMatches(name, id, value)
 
 function EvaluateStatePropertyTransition(transition, at)
 {
-    const duration = Math.max(0, Number(transition?.duration) || 0);
+    const duration = Math.max(0, Number(transition.duration) || 0);
     const progress = duration === 0
         ? 1
         : Math.max(0, Math.min(
@@ -8036,30 +8075,22 @@ function EvaluateStatePropertyTransition(transition, at)
 
     for (const entry of transition.fromWeights ?? [])
     {
-        const weight = (Number(entry?.weight) || 0) * (1 - progress);
+        const weight = (Number(entry.weight) || 0) * (1 - progress);
 
-        if (weight > 0)
-        {
-            const key = NormalizeStateIdentity(entry.state);
-            const existing = weights.get(key);
-
-            weights.set(key, {
-                state: existing?.state ?? String(entry.state),
-                weight: (existing?.weight ?? 0) + weight,
-            });
-        }
+        if (weight > 0) AddStateWeight(weights, entry.state, weight);
     }
-    if (progress > 0)
-    {
-        const key = NormalizeStateIdentity(transition.toState);
-        const existing = weights.get(key);
-
-        weights.set(key, {
-            state: existing?.state ?? String(transition.toState),
-            weight: (existing?.weight ?? 0) + progress,
-        });
-    }
+    if (progress > 0) AddStateWeight(weights, transition.toState, progress);
     return [ ...weights.values() ];
+}
+
+/** Adds a State's weight to a blend; two spellings of one State share an entry. */
+function AddStateWeight(weights, state, weight)
+{
+    const key = NormalizeStateIdentity(state);
+    const existing = weights.get(key);
+
+    if (existing === undefined) weights.set(key, { state: String(state), weight });
+    else existing.weight += weight;
 }
 
 function StateWeightsEqualTarget(weights, target)
@@ -8072,7 +8103,7 @@ function StateWeightsEqualTarget(weights, target)
 
 function EvaluateRtpcTransition(transition, at)
 {
-    const duration = Math.max(0, Number(transition?.duration) || 0);
+    const duration = Math.max(0, Number(transition.duration) || 0);
     const progress = duration === 0
         ? 1
         : Math.max(0, Math.min(
@@ -8086,13 +8117,43 @@ function EvaluateRtpcTransition(transition, at)
             * evaluateWwiseInterpolation(transition.curve, progress);
 }
 
+/** A resolved program's Play for one slot, and the slot's continuation in it; either is undefined when missing. */
+function FindSlotPlay(program, slotId)
+{
+    const play = program.find(operation => operation.kind === "play");
+    const continuation = play === undefined || play.continuations === undefined
+        ? undefined
+        : play.continuations.find(value => value.programSlotId === slotId);
+
+    return { play, continuation };
+}
+
+/** Adds the start and end of one target's last mutation; a target nothing has set has neither. */
+function AddTransitionBoundaries(boundaries, state)
+{
+    if (state === undefined) return;
+    const start = Number(state.startTime);
+
+    boundaries.push(start, start + Math.max(0, Number(state.duration) || 0));
+}
+
+/**
+ * One voice's LPF or HPF percent with its Bus contribution added. The voice's own evaluator clamps the whole sum
+ * once, so a negative value on one side offsets the other; a voice without one adds its plain percent, when it has it.
+ */
+function ReadVoiceFilterPercent(readAtAdditional, readOwn, additional, at)
+{
+    if (readAtAdditional !== null) return readAtAdditional(additional, at);
+    return (readOwn === null ? 0 : Number(readOwn(at)) || 0) + additional;
+}
+
 function ReadRetiredRtpcValue(nodes, name, at)
 {
-    const transition = nodes.retiredRtpcTransitions?.get(name);
+    const transition = nodes.retiredRtpcTransitions.get(name);
 
     return transition
         ? EvaluateRtpcTransition(transition, at)
-        : nodes.retiredRtpcValues?.get(name);
+        : nodes.retiredRtpcValues.get(name);
 }
 
 function ApplyVoiceFilter(
@@ -8109,10 +8170,10 @@ function ApplyVoiceFilter(
         return;
     }
 
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const cutoffAt = at =>
     {
-        const additional = Number(readAdditionalPercent?.(at)) || 0;
+        const additional = Number(readAdditionalPercent(at)) || 0;
         const value = Number(readPercent(additional, at));
 
         if (!Number.isFinite(value))
@@ -8141,7 +8202,7 @@ function ApplyVoiceFilter(
         now,
     );
 
-    if (typeof param?.cancelAndHoldAtTime === "function")
+    if (param.cancelAndHoldAtTime)
     {
         param.cancelAndHoldAtTime(now);
     }
@@ -8149,15 +8210,15 @@ function ApplyVoiceFilter(
     {
         // A value curve is one event at its start time. Cancelling from `now`
         // cannot remove a curve which began earlier and is still in progress.
-        param?.cancelScheduledValues(0);
+        param.cancelScheduledValues(0);
     }
-    param?.setValueAtTime(cutoff, now);
+    param.setValueAtTime(cutoff, now);
     SetAudioParam(param, cutoff, context);
     let segmentStart = now;
 
     for (const segmentEnd of boundaries)
     {
-        if (typeof param?.setValueCurveAtTime === "function")
+        if (param.setValueCurveAtTime)
         {
             const values = new Float32Array(FADE_CURVE_SAMPLES);
 
@@ -8177,7 +8238,7 @@ function ApplyVoiceFilter(
         }
         else
         {
-            param?.linearRampToValueAtTime(
+            param.linearRampToValueAtTime(
                 cutoffAt(segmentEnd) ?? cutoff,
                 segmentEnd,
             );
@@ -8199,7 +8260,7 @@ function FutureAutomationBoundaries(value, from)
 
 function RenderQuantumSeconds(context)
 {
-    const sampleRate = Number(context?.sampleRate);
+    const sampleRate = Number(context.sampleRate);
 
     return Number.isFinite(sampleRate) && sampleRate > 0
         ? 128 / sampleRate
@@ -8281,15 +8342,15 @@ function CompareOrderTuples(left, right)
 
 function SilenceAudioParamAt(param, time, context)
 {
-    if (typeof param?.cancelAndHoldAtTime === "function")
+    if (param.cancelAndHoldAtTime)
     {
         param.cancelAndHoldAtTime(time);
     }
     else
     {
-        param?.cancelScheduledValues(time);
+        param.cancelScheduledValues(time);
     }
-    param?.setValueAtTime(0, time);
+    param.setValueAtTime(0, time);
     SetAudioParam(param, 0, context);
 }
 
@@ -8334,7 +8395,7 @@ function SfxVoiceNaturalEndContextTime(voice)
         return Infinity;
     }
 
-    const duration = Number(voice.buffer?.duration);
+    const duration = Number(voice.buffer.duration);
     const rate = Number(voice.playbackRate);
     const start = Number(voice.startContextTime);
     const offset = Math.max(0, Number(voice.offsetSeconds) || 0);
@@ -8377,7 +8438,7 @@ function ProgramSlotSelections(slot)
     {
         return slot.selections ?? [];
     }
-    return [ ...slot.batches?.values() ?? [] ]
+    return [ ...slot.batches.values() ]
         .flatMap(batch => batch.selections ?? []);
 }
 
@@ -8403,7 +8464,7 @@ function ApplySlotPauseDepth(voice, slot)
 {
     const depth = Math.max(
         0,
-        Number(slot.pauseDepths?.get(ProgramSelectionKey(voice))) || 0,
+        Number(slot.pauseDepths.get(ProgramSelectionKey(voice))) || 0,
     );
 
     voice.pauseDepth = depth;
@@ -8477,8 +8538,8 @@ function NormalizeContinuousSwitchGroups(value)
         return [];
     }
     return value.map(item => ({
-        scope: item?.scope === "state" ? "state" : "switch",
-        group: String(item?.group ?? ""),
+        scope: item.scope === "state" ? "state" : "switch",
+        group: String(item.group ?? ""),
     })).filter(item => item.group);
 }
 
@@ -8516,7 +8577,7 @@ function CreateProgramCancelledSelectionKeys(selections)
 
 function StopFiniteRepeatAtBoundary(voice, now)
 {
-    const duration = Number(voice.buffer?.duration);
+    const duration = Number(voice.buffer.duration);
     const rate = Number(voice.playbackRate);
 
     if (!voice.source
@@ -8558,13 +8619,13 @@ function ProgramSelectionKey(value)
 
 function NormalizeVoiceDescriptors(result, eventLoop)
 {
-    const values = Array.isArray(result?.voices)
+    const values = Array.isArray(result.voices)
         ? result.voices
         : [ { buffer: result } ];
 
     return values.map((value, index) =>
     {
-        if (!value?.buffer)
+        if (!value.buffer)
         {
             throw new TypeError(
                 `Audio voice ${index} has no decoded buffer`,
@@ -8862,6 +8923,14 @@ function NormalizeVoiceDescriptors(result, eventLoop)
                 typeof value.getPlaybackRateAtVoicePitchCents === "function"
                     ? value.getPlaybackRateAtVoicePitchCents
                     : null,
+            getLowPassAtAdditionalPercent:
+                typeof value.getLowPassAtAdditionalPercent === "function"
+                    ? value.getLowPassAtAdditionalPercent
+                    : null,
+            getHighPassAtAdditionalPercent:
+                typeof value.getHighPassAtAdditionalPercent === "function"
+                    ? value.getHighPassAtAdditionalPercent
+                    : null,
             getLowPass: typeof value.getLowPass === "function"
                 ? value.getLowPass
                 : value.lowPass === undefined
@@ -8893,9 +8962,9 @@ function NormalizeVoiceDryVolumeCurve(value, index)
     let previous = -Infinity;
     const points = value.points.map((point, pointIndex) =>
     {
-        const x = Number(point?.x);
-        const curveValue = Number(point?.value);
-        const interpolation = Number(point?.interpolation ?? 4);
+        const x = Number(point.x);
+        const curveValue = Number(point.value);
+        const interpolation = Number(point.interpolation ?? 4);
 
         if (!Number.isFinite(x) || x < 0 || x < previous
             || !Number.isFinite(curveValue)
@@ -9111,13 +9180,7 @@ function VoiceTargetTransitionBoundaries(states, matchIds, from)
 
     for (const value of new Set(matchIds.map(String)))
     {
-        const state = states.get(value);
-
-        boundaries.push(
-            Number(state?.startTime),
-            Number(state?.startTime)
-                + Math.max(0, Number(state?.duration) || 0),
-        );
+        AddTransitionBoundaries(boundaries, states.get(value));
     }
     return FutureAutomationBoundaries(boundaries, from);
 }
@@ -9134,7 +9197,7 @@ function ScheduleVoiceVolumeGain(
         return;
     }
 
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const states = voice.voiceVolumeStates;
     const matchIds = Array.isArray(voice.matchIds)
         ? voice.matchIds
@@ -9145,12 +9208,7 @@ function ScheduleVoiceVolumeGain(
 
     for (const value of new Set(matchIds.map(String)))
     {
-        const state = states.get(value);
-        const start = Number(state?.startTime);
-        const end = Number(state?.startTime)
-            + Math.max(0, Number(state?.duration) || 0);
-
-        rawBoundaries.push(start, end);
+        AddTransitionBoundaries(rawBoundaries, states.get(value));
     }
     const boundaries = FutureAutomationBoundaries(
         rawBoundaries,
@@ -9261,7 +9319,7 @@ function ScheduleBusVoiceRtpcGain(
     {
         return;
     }
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const busPathIds = Array.isArray(voice.busPathIds)
         ? voice.busPathIds
         : [];
@@ -9333,7 +9391,7 @@ function ScheduleBusVoiceActionGain(param, voice, context)
     {
         return;
     }
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const states = voice.busVoiceVolumeStates;
     const busPathIds = Array.isArray(voice.busPathIds)
         ? voice.busPathIds
@@ -9410,7 +9468,7 @@ function ScheduleBusVolumeGain(
     {
         return;
     }
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const states = voice.busVolumeStates;
     const busPathIds = Array.isArray(voice.busPathIds)
         ? voice.busPathIds
@@ -9424,11 +9482,13 @@ function ScheduleBusVolumeGain(
         ...(voice.controlTransitionBoundaries ?? [])
             .map(Number)
             .filter(value => Number.isFinite(value) && value > now),
-        ...(busDuckingController?.TransitionBoundaries(
-            busPathIds,
-            now,
-            voice.sharedBusDucking ? "voice-volume" : null,
-        ) ?? []),
+        ...(busDuckingController === null
+            ? []
+            : busDuckingController.TransitionBoundaries(
+                busPathIds,
+                now,
+                voice.sharedBusDucking ? "voice-volume" : null,
+            )),
     ]) ].sort((left, right) => left - right);
     const authoredBusVolumeDb = Number(voice.authoredBusVolumeDb) || 0;
     const authoredBusMakeUpGainDb =
@@ -9452,11 +9512,13 @@ function ScheduleBusVolumeGain(
             readGlobalStateWeights,
             at,
         ))
-        + (busDuckingController?.EvaluateGainDb(
-            busPathIds,
-            at,
-            voice.sharedBusDucking ? "voice-volume" : null,
-        ) ?? 0)
+        + (busDuckingController === null
+            ? 0
+            : busDuckingController.EvaluateGainDb(
+                busPathIds,
+                at,
+                voice.sharedBusDucking ? "voice-volume" : null,
+            ))
     ) / 20);
     const startValue = evaluate(now);
 
@@ -9604,7 +9666,7 @@ function ApplyVoicePitchAction(states, targetId, action)
 
 function UsesVoicePitchAutomation(voice)
 {
-    return typeof voice?.getPlaybackRateAtVoicePitchCents === "function"
+    return typeof voice.getPlaybackRateAtVoicePitchCents === "function"
         && (voice.voicePitchStates instanceof Map || voice.usesBusPitch);
 }
 
@@ -9683,12 +9745,7 @@ function VoicePitchTransitionBoundaries(voice, from)
 
     for (const value of new Set(matchIds.map(String)))
     {
-        const state = states.get(value);
-        const start = Number(state?.startTime);
-        const end = Number(state?.startTime)
-            + Math.max(0, Number(state?.duration) || 0);
-
-        boundaries.push(start, end);
+        AddTransitionBoundaries(boundaries, states.get(value));
     }
     return FutureAutomationBoundaries(boundaries, from);
 }
@@ -9700,7 +9757,7 @@ function EvaluateVoicePitchPlaybackRate(voice, at)
     try
     {
         const busPitchCents = Number(
-            voice.getBusStateProperties?.(at)?.pitchCents,
+            voice.getBusStateProperties(at).pitchCents,
         ) || 0;
 
         value = voice.getPlaybackRateAtVoicePitchCents(
@@ -9747,9 +9804,11 @@ function IntegrateVoicePitchPlaybackRate(voice, from, to)
     for (const value of new Set((voice.matchIds ?? []).map(String)))
     {
         const state = voice.voicePitchStates.get(value);
-        const transitionStart = Number(state?.startTime);
+
+        if (state === undefined) continue;
+        const transitionStart = Number(state.startTime);
         const transitionEnd = transitionStart
-            + Math.max(0, Number(state?.duration) || 0);
+            + Math.max(0, Number(state.duration) || 0);
 
         if (Number.isFinite(transitionStart)
             && transitionStart > start
@@ -9792,7 +9851,7 @@ function ScheduleVoicePitchPlaybackRate(param, voice, context)
         return;
     }
 
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const boundaries = VoicePitchTransitionBoundaries(voice, now);
     const startValue = EvaluateVoicePitchPlaybackRate(voice, now);
 
@@ -9944,16 +10003,16 @@ function ScheduleWwiseFade(
 
 function CrossfadeTiming(voice, transitionMs)
 {
-    const duration = Number(voice?.buffer?.duration);
-    const rate = Number(voice?.playbackRate);
-    const start = Number(voice?.startContextTime);
-    const offset = Math.max(0, Number(voice?.offsetSeconds) || 0);
+    const duration = Number(voice.buffer.duration);
+    const rate = Number(voice.playbackRate);
+    const start = Number(voice.startContextTime);
+    const offset = Math.max(0, Number(voice.offsetSeconds) || 0);
     const playCount = Math.max(
         1,
-        Number(voice?.playCount) || 1,
+        Number(voice.playCount) || 1,
     );
 
-    if (voice?.loop
+    if (voice.loop
         || !Number.isFinite(duration)
         || duration <= 0
         || !Number.isFinite(rate)

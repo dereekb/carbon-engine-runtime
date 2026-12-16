@@ -37,7 +37,7 @@ export class CjsAudioBackendSfxProgramSlot
         broken = false,
         exhausted = false,
         nextTriggerContextTime = null,
-        batches = null,
+        batches = new Map(),
         currentBatch = null,
         preparedBatch = null,
         preparingCrossfade = false,
