@@ -273,7 +273,6 @@
     "src/trinity/controllers/Tr2ControllerReference.js": 8,
     "src/trinity/core/animation/GrannyBoneOffset.js": 1,
     "src/trinity/core/animation/Tr2GrannyAnimation.js": 15,
-    "src/trinity/core/animation/Tr2TextureAnimation.js": 4,
     "src/trinity/core/batch/CjsBatchManager.js": 4,
     "src/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js": 1,
     "src/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js": 1,
@@ -487,7 +486,6 @@
     "src/resource/formats/fsd/64/CjsFsd64Format.js": 2,
     "src/resource/formats/fsd/64/core/CjsFsd64Reader.js": 2,
     "src/sof/EveSOFDataMgr.js": 1,
-    "src/trinity/core/animation/Tr2TextureAnimation.js": 2,
     "src/trinity/core/Tr2Renderer.js": 1,
     "src/trinity/core/Tr2StreamingBitmapSaver.js": 1,
     "src/trinityal/renderContextAL.js": 1

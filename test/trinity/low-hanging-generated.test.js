@@ -67,7 +67,6 @@ import { Tr2ForceSphereVolume } from "../../npm/dist/trinity/particle/force/Tr2F
 import { Tr2PlaneConstraint } from "../../npm/dist/trinity/particle/constraint/Tr2PlaneConstraint.js";
 import { Tr2SphereConstraint } from "../../npm/dist/trinity/particle/constraint/Tr2SphereConstraint.js";
 import { Tr2ScalingTool } from "../../npm/dist/trinity/core/tool/Tr2ScalingTool.js";
-import { Tr2TextureAnimation } from "../../npm/dist/trinity/core/animation/Tr2TextureAnimation.js";
 import { Tr2FactionLight } from "../../npm/dist/trinity/eve/lights/Tr2FactionLight.js";
 import { EveSmartLightSpotLight } from "../../npm/dist/trinity/eve/smartLights/EveSmartLightSpotLight.js";
 import { Tr2Light } from "../../npm/dist/trinity/eve/lights/Tr2Light.js";
@@ -1337,7 +1336,7 @@ test("behavior groups maintain portable DroneAgent counts and spawn positions", 
   assert.deepEqual(flareCounts, [2, 3, 2, 2]); // SetCount(-1) clamps but still rebuilds (Carbon parity)
 });
 
-test("scaling and texture animation helpers retain portable CPU state", () =>
+test("scaling tool helpers retain portable CPU state", () =>
 {
   const scaling = new Tr2ScalingTool();
   scaling.localTransform[12] = 7;
@@ -1350,19 +1349,6 @@ test("scaling and texture animation helpers retain portable CPU state", () =>
   scaling.ResetPrimitives();
   assert.equal(primitive.localTransform[12], 7);
   assert.equal(updates, 1);
-
-  const animation = new Tr2TextureAnimation();
-  let restarts = 0;
-  const texture = {};
-  animation.SetChannels(new Map([["diffuse", { texture, Restart: () => restarts++ }]]));
-  animation.frame = 12;
-  animation.time = 0.5;
-  assert.deepEqual(animation.GetChannelNames(), ["diffuse"]);
-  assert.equal(animation.GetTexture("diffuse"), texture);
-  animation.RestartAnimation();
-  assert.equal(animation.frame, 0);
-  assert.equal(animation.time, 0);
-  assert.equal(restarts, 1);
 });
 
 test("low-hanging ports replace their generated staging files", () =>

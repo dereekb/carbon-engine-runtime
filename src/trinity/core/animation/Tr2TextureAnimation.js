@@ -37,9 +37,6 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 })
 export class Tr2TextureAnimation extends IInitialize
 {
-  /** The decoded channels by name. */
-  _channels = new Map();
-
   /** @carbon */
   _grids = [];
 
@@ -267,24 +264,11 @@ export class Tr2TextureAnimation extends IInitialize
   /**
    * Schedules frame zero once the pending decode finishes.
    *
-   * @adapted Promises replace native worker tasks. Legacy SetChannels attachments
-   *   retain their synchronous Restart/Reset adapter behavior when no VTA is loaded.
+   * @adapted Promises replace native worker tasks.
    * @returns {void}
    */
   RestartAnimation()
   {
-    if (!this._asyncState)
-    {
-      this.frame = 0;
-      this.time = 0;
-      for (const channel of this._channels.values())
-      {
-        // Host feature check: SetChannels adapters are caller-owned host objects.
-        if (typeof channel?.Restart === "function") channel.Restart();
-        else if (typeof channel?.Reset === "function") channel.Reset();
-      }
-      return;
-    }
     if (this._restartState === Tr2TextureAnimation.RestartState.NotRestarting)
     {
       if (this._asyncState.bitmapsReady)
@@ -307,7 +291,7 @@ export class Tr2TextureAnimation extends IInitialize
    */
   GetChannelNames()
   {
-    return this._asyncState ? this._grids.map(grid => grid.name) : Array.from(this._channels.keys());
+    return this._grids.map(grid => grid.name);
   }
 
   /**
@@ -320,12 +304,14 @@ export class Tr2TextureAnimation extends IInitialize
    */
   GetTexture(channel)
   {
-    if (this._asyncState)
+    for (const grid of this._grids)
     {
-      return this._grids.find(grid => grid.name === channel)?.frame ?? null;
+      if (grid.name === channel)
+      {
+        return grid.frame;
+      }
     }
-    const value = this._channels.get(String(channel ?? ""));
-    return value?.texture ?? value ?? null;
+    return null;
   }
 
   /**
@@ -336,24 +322,6 @@ export class Tr2TextureAnimation extends IInitialize
   UpdateOnlyWhenRendered()
   {
     return this.updateOnlyWhenRendered;
-  }
-
-  /**
-   * Attaches caller-owned channel adapters without loading a VTA.
-   *
-   * Custom: Preserves the decoded-channel integration API; these adapters remain
-   * caller-owned and are not destroyed with this animation.
-   * @param {Map<string, object>|Object<string, object>} channels Channel adapters.
-   * @returns {void}
-   */
-  SetChannels(channels)
-  {
-    this._clear();
-    const entries = channels instanceof Map ? channels : Object.entries(channels ?? {});
-    for (const [name, channel] of entries)
-    {
-      this._channels.set(String(name), channel);
-    }
   }
 
   /**
@@ -375,14 +343,13 @@ export class Tr2TextureAnimation extends IInitialize
     this._clear();
   }
 
-  /** Cancels the load, releases owned frame values and drops borrowed channels. */
+  /** Cancels the load and destroys the grid textures. */
   _clear()
   {
     if (this._asyncState) this._asyncState.cancel = true;
     this._asyncState = null;
     for (const grid of this._grids) if (grid.frame) grid.frame.Destroy();
     this._grids = [];
-    this._channels.clear();
   }
 
   /**
