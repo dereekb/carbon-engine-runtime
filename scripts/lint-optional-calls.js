@@ -1,5 +1,5 @@
-// Guards the organization rule that required organization-owned methods are
-// called DIRECTLY, never hidden behind `?.`.
+// Guards the organization rule that source holds no `?.`, and that required
+// organization-owned methods are called DIRECTLY.
 //
 // WHY THIS SCRIPT EXISTS. The rule was written down and kept coming back anyway.
 // Every other hard rule in this repository has a checker - layering, source
@@ -7,27 +7,16 @@
 // only held while somebody remembered it, and by 2026-09-05 there were 1699
 // sites across 209 files.
 //
-// WHAT IT CATCHES, AND THE DISTINCTION THAT MATTERS. Only the METHOD hedge:
-// `thing.DoWork?.( ... )`, which says "call this if the method happens to
-// exist". PascalCase is this runtime's instance-method convention, so a
-// PascalCase name is a method on a class we own, and a class we own either has
-// the method or is the thing to fix. camelCase is left alone: those are
-// caller-supplied callbacks and host-object probes, which the rule permits.
+// WHAT IT CATCHES. Every `?.`, and three spellings of the METHOD hedge, which
+// says "call this if the method happens to exist". PascalCase is this runtime's
+// instance-method convention, so a PascalCase name is a method on a class we
+// own, and a class we own either has the method or is the thing to fix.
 //
-// `thing?.DoWork()` IS NOT COUNTED, and the first version of this script got
-// that wrong. A nullable OBJECT is an ordinary fact - a list can hold a null, a
-// reference can be unresolved - and guarding it says nothing about whether the
-// method exists. The rule is about hiding a missing IMPLEMENTATION. Counting the
-// receiver guard also made the checker useless for measuring progress: turning
-// `thing?.DoWork?.()` into `thing?.DoWork()` is exactly the fix, and the count
-// did not move.
-//
-// `thing?.property` is untouched for the same reason.
-//
-// THREE SHAPES, ONE RULE (2026-10-18). The method hedge has two other
-// spellings, and each stood in for the first once that one was counted:
-//
-//   optionalCall  `thing.DoWork?.()` - the original shape.
+//   optionalChain any `?.`, on a member, a call or an index. `thing?.DoWork()`
+//                 does not say whether `thing` can be null or the author was
+//                 unsure. Where it can be null, the check is written out.
+//   optionalCall  `thing.DoWork?.()`, counted on its own as well: it has no
+//                 sites left and no baseline.
 //   typeofMethod  `typeof thing.DoWork === "function"` (or `!==`): the same
 //                 question asked by hand, usually to pick a branch.
 //   callNullish   `thing.GetY() ?? fallback`: a default after a call to one of
@@ -77,6 +66,7 @@ const sourceRoot = path.join(root, "src");
 const baselineFile = path.join(root, "scripts", "optional-call-baseline.json");
 
 const RULES = {
+    optionalChain: "uses of `?.`",
     optionalCall: "optional calls to owned methods",
     typeofMethod: "typeof checks of owned methods",
     callNullish: "nullish defaults after owned calls that always return a value"
@@ -262,7 +252,7 @@ function nonNullMethods(asts)
 }
 
 // ---------------------------------------------------------------------------
-// The three shapes.
+// The shapes.
 
 function isTypeofMethod(node)
 {
@@ -275,11 +265,16 @@ function isTypeofMethod(node)
 
 function findSites(ast, nonNull)
 {
-    const sites = { optionalCall: [], typeofMethod: [], callNullish: [] };
+    const sites = { optionalChain: [], optionalCall: [], typeofMethod: [], callNullish: [] };
 
     traverse(ast, {
+        OptionalMemberExpression(p)
+        {
+            if (p.node.optional) sites.optionalChain.push(p.node.loc.start.line);
+        },
         OptionalCallExpression(p)
         {
+            if (p.node.optional) sites.optionalChain.push(p.node.loc.start.line);
             if (p.node.optional && pascalProperty(p.node.callee) !== null) sites.optionalCall.push(p.node.loc.start.line);
         },
         BinaryExpression(p)
@@ -382,7 +377,7 @@ for (const rule of Object.keys(RULES))
         {
             problems.push(
                 `${file}: ${found} ${RULES[rule]} (lines ${lines[rule][file].join(", ")}), baseline ${allowed}. `
-                + "Call the method directly; if it can be missing, fix the class."
+                + "Call the method directly, and write a null check out where a value can be null."
             );
         }
     }
