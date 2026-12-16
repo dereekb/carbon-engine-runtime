@@ -354,16 +354,6 @@ export class CjsJukebox
      */
     Attach(context, destination = context.destination)
     {
-        if (!context)
-        {
-            throw new TypeError("CjsJukebox requires an AudioContext");
-        }
-        if (!destination)
-        {
-            throw new TypeError(
-                "CjsJukebox requires an output destination",
-            );
-        }
         if (this._context === context
             && this._destination === destination
             && this._outputGain)

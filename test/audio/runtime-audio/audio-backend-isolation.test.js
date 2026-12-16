@@ -2457,6 +2457,11 @@ test("nested Crossfade waits for its final dry tail before the outer Delay", asy
     ) < 1e-9,
     `restart began at ${context.sources[2].startedAt}`,
   );
+  const fadesOutAt = time => context.gains.some(node =>
+    node.gain.ramps.some(([ value, end ]) => value === 0 && Math.abs(end - time) < 1e-9));
+
+  assert.ok(fadesOutAt(START_QUANTUM + 4), "the first sound fades out under the second");
+  assert.ok(fadesOutAt(START_QUANTUM + 26), "so does the first sound after the restart");
   assert.deepEqual(finished, []);
   assert.equal(backend.GetPlayingCount(), 1);
   backend.StopAll();
@@ -5619,6 +5624,40 @@ test("break halts only looping voices in a mixed authored event", async () =>
   assert.deepEqual(finished, [playingID]);
 });
 
+
+test("break halts a looping voice an SFX program plays", async () =>
+{
+  const { context, emitter, backend } = Harness({
+    resolveSfxProgram: () => [ {
+      kind: "play",
+      actionIndex: 0,
+      selections: [ {
+        actionIndex: 0,
+        leafIndex: 0,
+        programSlotId: "0:c0",
+        programBatchId: "0:c0:b0",
+        matchIds: [ "10" ],
+      } ],
+    } ],
+    loadBuffer: async (_eventID, _eventName, _controls, program) => ({
+      voices: program.flatMap(operation =>
+        operation.selections.map(selection => ({
+          buffer: { duration: 10 },
+          loop: true,
+          programSlotId: selection.programSlotId,
+          programBatchId: selection.programBatchId,
+        }))),
+    }),
+  });
+  const playingID = backend.PostEvent(7, 1, 0, emitter, "program_loop");
+
+  await tick();
+  await tick();
+  context.currentTime = 2;
+  backend.ExecuteActionOnPlayingID("break", playingID, 250);
+
+  assert.equal(context.sources[0].stoppedAt, 2.25);
+});
 
 test("pending break honors per-voice loop overrides instead of event metadata", async () =>
 {

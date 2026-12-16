@@ -822,13 +822,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         busEffects,
         busGraphRuntime,
         busMixer,
-    } = {})
+    })
     {
         super();
         this._graph = graph ?? null;
-        this._context = context ?? null;
+        this._context = context;
         this._loadMedia = loadMedia ?? null;
-        this._destination = destination ?? context.destination ?? null;
+        this._destination = destination ?? context.destination;
         this._busRtpcCatalog = indexBusRtpcCatalog(busRtpcs);
         this._busStateCatalog = indexBusStateCatalog(busStates);
         // Null readers leave all four null: routes that need a global value are
@@ -856,13 +856,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
             );
         }
         if (random) this._random = random;
-        if (this._context && this._destination)
-        {
-            // Music output bus: every instance routes through it so music
-            // volume is controllable independently of effects.
-            this._musicGain = this._context.createGain();
-            this._musicGain.connect(this._destination);
-        }
+
+        // Music output bus: every instance routes through it so music
+        // volume is controllable independently of effects.
+        this._musicGain = this._context.createGain();
+        this._musicGain.connect(this._destination);
     }
 
     /** Returns the Web Audio gain feeding the configured music destination. */
@@ -1071,7 +1069,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             });
 
             instance.gain = this._context.createGain();
-            instance.gain.connect(this._musicGain ?? this._destination);
+            instance.gain.connect(this._musicGain);
             group.instances.add(instance);
             this._instances.set(instance.key, instance);
             this._BeginInitialTarget(instance);

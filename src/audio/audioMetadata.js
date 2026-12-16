@@ -17,7 +17,7 @@ import { finiteNumberOr } from "#utils/validation";
 export function audioMetadataFromSoundbanksInfo(soundbanksInfo, enrichment = null)
 {
     const document = soundbanksInfo.SoundBanksInfo || soundbanksInfo;
-    if (!document || !Array.isArray(document.SoundBanks))
+    if (!Array.isArray(document.SoundBanks))
     {
         throw new TypeError("audioMetadataFromSoundbanksInfo: input has no SoundBanksInfo.SoundBanks document");
     }

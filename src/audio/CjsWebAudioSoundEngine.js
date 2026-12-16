@@ -389,28 +389,25 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             );
         }
 
-        if (this._context)
-        {
-            this._masterGain = this._context.createGain();
-            // Safety limiter: many concurrent one-shots (weapon volleys) sum
-            // well past 0 dBFS and hard-clip audibly without it. Wwise
-            // projects carry a master-bus limiter for the same reason.
-            // It is a browser workaround, not an authored Wwise effect, and
-            // sits downstream of any admitted authored dynamics stage.
-            const limiter = this._limiter = this._context.createDynamicsCompressor();
-            limiter.threshold.value = -6;
-            limiter.knee.value = 6;
-            limiter.ratio.value = 12;
-            limiter.attack.value = 0.003;
-            limiter.release.value = 0.25;
-            this._masterGain.connect(limiter);
-            limiter.connect(this._context.destination);
-            // SFX bus: every emitter chain routes through it so effect volume
-            // is controllable independently of music (which feeds the master
-            // gain directly through the music engine's own output gain).
-            this._sfxGain = this._context.createGain();
-            this._sfxGain.connect(this._masterGain);
-        }
+        this._masterGain = this._context.createGain();
+        // Safety limiter: many concurrent one-shots (weapon volleys) sum
+        // well past 0 dBFS and hard-clip audibly without it. Wwise
+        // projects carry a master-bus limiter for the same reason.
+        // It is a browser workaround, not an authored Wwise effect, and
+        // sits downstream of any admitted authored dynamics stage.
+        const limiter = this._limiter = this._context.createDynamicsCompressor();
+        limiter.threshold.value = -6;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.25;
+        this._masterGain.connect(limiter);
+        limiter.connect(this._context.destination);
+        // SFX bus: every emitter chain routes through it so effect volume
+        // is controllable independently of music (which feeds the master
+        // gain directly through the music engine's own output gain).
+        this._sfxGain = this._context.createGain();
+        this._sfxGain.connect(this._masterGain);
         this._initialized = true;
         return true;
     }
@@ -618,7 +615,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 record.musicEngine.ExecuteAction("stop", playingID, 0);
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (voice.source)
                 {
@@ -1974,7 +1971,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
             if (record.sfx)
             {
-                for (const voice of record.voices ?? [])
+                for (const voice of record.voices)
                 {
                     if (voice.source)
                     {
@@ -2097,7 +2094,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Returns whether a physical voice belongs to a Continuous batch slot. */
     _IsContinuousProgramVoice(record, voice)
     {
-        return record.programSlots.has(voice.programSlotId);
+        const slot = record.programSlots.get(voice.programSlotId);
+
+        return slot !== undefined && Boolean(slot.continuation);
     }
 
     /** Returns whether Wwise ignores Seek for this Continuous transition. */
@@ -3205,7 +3204,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -3359,7 +3358,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended
                     && voice.matchIds.map(String).includes(targetId))
@@ -3394,7 +3393,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 {
                     continue;
                 }
-                for (const voice of record.voices ?? [])
+                for (const voice of record.voices)
                 {
                     if (!voice.ended
                         && PlaybackControlMatchesValue(action, voice))
@@ -3700,7 +3699,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         for (const record of this._playing.values())
         {
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (voice.pausing
                     && voice.pauseSource === voice.source
@@ -4115,7 +4114,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                     );
                     continue;
                 }
-                const selections = slot.selections ?? [];
+                const { selections } = slot;
                 const matchingSelections = selections.filter(selection =>
                     CompareProgramOrder(selection, slot, stop) <= 0
                     && PlaybackControlMatchesValue(stop, selection));
@@ -4221,12 +4220,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
 
         const sessionMatchIds = new Set(
-            (slot.continuousMatchIds ?? [ slot.continuousNodeId ])
-                .map(String),
+            slot.continuousMatchIds.map(String),
         );
         const protectedMatchIds = new Set(
-            (slot.matchIds ?? slot.continuousMatchIds ?? [])
-                .map(String),
+            slot.matchIds.map(String),
         );
         const sessionProtected = stop.exceptions.some(exception =>
             protectedMatchIds.has(String(exception.targetId)));
@@ -4234,7 +4231,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             ? sessionMatchIds.has(String(stop.targetId))
             : stop.mode === "all"
                 || (stop.mode === "all-except" && !sessionProtected);
-        const matchingSelections = (slot.selections ?? []).filter(selection =>
+        const matchingSelections = slot.selections.filter(selection =>
             CompareProgramOrder(selection, slot, stop) <= 0
             && PlaybackControlMatchesValue(stop, selection));
         const matchingVoices = [ ...slot.voices ].filter(voice =>
@@ -4323,7 +4320,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         for (const batch of batches)
         {
-            for (const selection of batch.selections ?? [])
+            for (const selection of batch.selections)
             {
                 if (CompareProgramOrder(selection, slot, stop) > 0)
                 {
@@ -4545,7 +4542,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
 
-        for (const voice of record.voices ?? [])
+        for (const voice of record.voices)
         {
             if (!voice.ended)
             {
@@ -5835,6 +5832,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                                 selection.authoredOutputBusVolumeDb,
                             voiceLimitReservationId:
                                 selection.voiceLimitReservationId,
+                            crossfadeMode: slot.crossfadeMode,
                         }
                         : descriptor,
                     record.emitterNodes,
@@ -6772,7 +6770,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -6820,7 +6818,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -6845,7 +6843,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -6870,7 +6868,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -6895,7 +6893,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -6920,7 +6918,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -6998,7 +6996,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended)
                 {
@@ -7095,7 +7093,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         for (const record of this._playing.values())
         {
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 if (!voice.ended) this._ApplyVoiceBusGain(voice);
             }
@@ -7472,7 +7470,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
             const now = this._context.currentTime;
 
-            for (const voice of record.voices ?? [])
+            for (const voice of record.voices)
             {
                 this._EndVoiceDucking(
                     voice,
@@ -8267,10 +8265,10 @@ function ProgramSlotSelections(slot)
 {
     if (!IsOverlappingAdvanceMode(slot.advanceMode))
     {
-        return slot.selections ?? [];
+        return slot.selections;
     }
     return [ ...slot.batches.values() ]
-        .flatMap(batch => batch.selections ?? []);
+        .flatMap(batch => batch.selections);
 }
 
 function AdjustPauseDepth(depths, key, pausing)
