@@ -64,8 +64,7 @@ test("GetRtti projects visible members before methods in the declared exposure c
         [ "shared", row(info, "ownValue") ],
         [ "inheritedOnly", row(info.parentClassInfo, "inheritedOnly") ],
         [ "suppressed", row(info.parentClassInfo, "suppressed") ],
-        [ "fallback", row(info.parentClassInfo, "fallbackValue") ],
-        [ "ours", row(info, "ours") ]
+        [ "fallback", row(info.parentClassInfo, "fallbackValue") ]
     ])
     {
         const value = rtti.FindAttribute(name);
@@ -85,8 +84,9 @@ test("GetRtti projects visible members before methods in the declared exposure c
     assert.equal(method.pyMethod, info.pyMethodTable.find(each => each.key === "hiddenMethod"));
     assert.equal(repeatedMethod.pyMethod, method.pyMethod);
     assert.deepEqual(rtti.GetMethodsAsList(), [ "hidden", "ownMethod", "baseMethod" ]);
-    for (const name of [ "hidden", "missing" ]) assert.equal(rtti.FindAttribute(name), null);
-    assert.equal(rtti.FindMethod("missing"), null);
+    // "ours" is a row of ours, which Carbon's tables do not hold.
+    for (const name of [ "hidden", "missing", "ours" ]) assert.equal(rtti.FindAttribute(name), null);
+    for (const name of [ "missing", "ours" ]) assert.equal(rtti.FindMethod(name), null);
 
     const unchained = classes.GetRtti(ClassInfo.exposeToBlue(Unchained));
     assert.equal(unchained.FindAttribute("inheritedOnly"), null);

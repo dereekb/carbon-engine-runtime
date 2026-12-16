@@ -10,7 +10,7 @@ await ImportAllDistModules();
 const { meta, type } = await ImportDist("global/blueexposure/index.js");
 const { getRegisteredConstructor } = await ImportDist("global/blueexposure/registry.js");
 const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
-const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
+const { ClassInfo, BlueClasses } = await ImportDist("blue/index.js");
 
 const classes = new BlueClasses();
 const registrations = getClassRegistrations();
@@ -135,9 +135,9 @@ test("our own map rows are in the store and left out of the Blue view", () =>
     ]
   })(OwnStoreProbe);
   const ci = ClassInfo.exposeToBlue(OwnStoreProbe);
-  const value = classes.GetRtti(ci).FindAttribute("speed");
-  assert.ok(value instanceof BlueRttiValue);
-  assert.equal(value.type, BlueRttiValue.Type.var);
-  assert.equal(value.var.editFlags, 0x013);
-  assert.equal(value.var.origin, ClassInfo.Origin.BLUE_IMPOSTER);
+  const row = ci.memberTable.find(entry => entry.name === "speed");
+  assert.equal(row.editFlags, 0x013);
+  assert.equal(row.origin, ClassInfo.Origin.BLUE_IMPOSTER);
+  // Carbon's tables hold only its own rows (BlueClasses.cpp:100-125), so an attribute lookup does not find ours.
+  assert.equal(classes.GetRtti(ci).FindAttribute("speed"), null);
 });
