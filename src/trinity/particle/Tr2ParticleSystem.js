@@ -161,11 +161,10 @@ export class Tr2ParticleSystem extends IInitialize
     this._DestroyBuffers();
     // if (this.useSimTimeRebase) blue.os.UnregisterForSimTimeRebase(this); // cpp:96; no TiDi sync reaches the browser.
     this.ReleaseResources();
-    for (const element of this._runtimeElements) element.buffer = null;
+    for (const element of this._elementMap.values()) element.buffer = null;
     this._buffers.fill(null);
     this._indexes.length = 0;
     this._elementMap.clear();
-    this._runtimeElements.length = 0;
     this._semanticElements.fill(null);
     this._strides.fill(0);
     this.aliveCount = 0;
@@ -181,11 +180,12 @@ export class Tr2ParticleSystem extends IInitialize
   /** @carbon */
   _declarationHash = 0;
 
-  /** @carbon */
+  /**
+   * m_elementMap: the element records by name, each holding its view into its buffer.
+   *
+   * @carbon
+   */
   _elementMap = new Map();
-
-  /** The element records, in declaration order, that hold each element's view into its buffer. */
-  _runtimeElements = [];
 
   /** @carbon */
   _semanticElements = [null, null, null, null, null];
@@ -412,7 +412,7 @@ export class Tr2ParticleSystem extends IInitialize
 
     this._indexes = [];
     this._buffers.fill(null);
-    for (const element of this._runtimeElements)
+    for (const element of this._elementMap.values())
     {
       element.buffer = null;
     }
@@ -470,7 +470,7 @@ export class Tr2ParticleSystem extends IInitialize
       const stride = this._strides[index];
       this._buffers[index] = stride ? new Float32Array(stride * this._maxParticleCount) : null;
     }
-    for (const element of this._runtimeElements)
+    for (const element of this._elementMap.values())
     {
       element.buffer = this._buffers[element.bufferIndex];
     }
@@ -657,9 +657,12 @@ export class Tr2ParticleSystem extends IInitialize
 
   /**
    * Rebuilds Carbon's aligned current/previous particle layout and AL resources.
-   * JS retains typed-array element views, a boolean validation result and the
-   * existing duplicate-name check; global dynamic-particle budgeting is not
-   * ported. The AL owns the physical allocation, including in headless runs.
+   * JS retains typed-array element views and a boolean validation result;
+   * global dynamic-particle budgeting is not ported. The AL owns the physical
+   * allocation, including in headless runs.
+   *
+   * A custom element with the name of an earlier one replaces it; the earlier
+   * one's floats stay in the buffer (Tr2ParticleSystem.cpp:1209-1226).
    *
    * @adapted
    */
@@ -670,7 +673,6 @@ export class Tr2ParticleSystem extends IInitialize
     this.ReleaseResources();
     this.aliveCount = 0;
     this._elementMap.clear();
-    this._runtimeElements.length = 0;
     this._semanticElements.fill(null);
     this._strides.fill(0);
     this._buffers.fill(null);
@@ -679,28 +681,26 @@ export class Tr2ParticleSystem extends IInitialize
       return false;
     }
 
+    const { CUSTOM } = Tr2ParticleElementDeclaration.Type;
     const semantics = new Set();
     const gpuUsages = new Set();
     for (const source of this.elements)
     {
-      const elementType = Math.trunc(Number(source.elementType));
-      if (elementType < 0 || elementType > Tr2ParticleElementDeclaration.Type.CUSTOM)
+      const { elementType, usageIndex } = source;
+      if (elementType < 0 || elementType > CUSTOM)
       {
         return false;
       }
-      const customName = String(source.customName ?? "");
-      const key = elementType === Tr2ParticleElementDeclaration.Type.CUSTOM ? `custom:${customName}` : `semantic:${elementType}`;
-      if (semantics.has(key))
+      if (elementType !== CUSTOM)
       {
-        if (elementType !== Tr2ParticleElementDeclaration.Type.CUSTOM)
+        if (semantics.has(elementType))
         {
           CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Duplicate semantics %s in a particle system", source.GetName());
+          return false;
         }
-        return false;
+        semantics.add(elementType);
       }
-      semantics.add(key);
-      const usageIndex = Math.max(0, Math.trunc(Number(source.usageIndex) || 0));
-      if (elementType === Tr2ParticleElementDeclaration.Type.CUSTOM && source.usedByGPU)
+      else if (source.usedByGPU)
       {
         if (usageIndex >= USAGE_INDEX_COUNT)
         {
@@ -721,11 +721,9 @@ export class Tr2ParticleSystem extends IInitialize
 
     for (const source of this.elements)
     {
-      const elementType = Math.trunc(Number(source.elementType));
-      const customName = String(source.customName ?? "");
-      const key = elementType === Tr2ParticleElementDeclaration.Type.CUSTOM ? `custom:${customName}` : `semantic:${elementType}`;
-      const usageIndex = Math.max(0, Math.trunc(Number(source.usageIndex) || 0));
-      const bufferIndex = source.usedByGPU ? 0 : 1;
+      const { elementType, customName, usageIndex, usedByGPU } = source;
+      const key = elementType === CUSTOM ? `custom:${customName}` : `semantic:${elementType}`;
+      const bufferIndex = usedByGPU ? 0 : 1;
       const dimension = source.GetSize();
       const element = {
         key,
@@ -734,16 +732,15 @@ export class Tr2ParticleSystem extends IInitialize
         name: source.GetName(),
         dimension,
         usageIndex,
-        usedByGPU: !!source.usedByGPU,
+        usedByGPU,
         bufferIndex,
         startOffset: this._strides[bufferIndex],
         instanceStride: 0,
         buffer: null
       };
       this._strides[bufferIndex] += dimension;
-      this._runtimeElements.push(element);
       this._elementMap.set(key, element);
-      if (elementType !== Tr2ParticleElementDeclaration.Type.CUSTOM)
+      if (elementType !== CUSTOM)
       {
         this._semanticElements[elementType] = element;
       }
@@ -759,7 +756,7 @@ export class Tr2ParticleSystem extends IInitialize
       }
       if (index === 0) this._strides[index] *= 2;
     }
-    for (const element of this._runtimeElements)
+    for (const element of this._elementMap.values())
     {
       element.instanceStride = this._strides[element.bufferIndex];
     }
@@ -1140,7 +1137,7 @@ export class Tr2ParticleSystem extends IInitialize
    */
   ShiftOffsets(bufferType, start, shift)
   {
-    for (const element of this._runtimeElements)
+    for (const element of this._elementMap.values())
     {
       if (element.bufferIndex === bufferType && element.startOffset >= start)
       {
@@ -1382,7 +1379,7 @@ export class Tr2ParticleSystem extends IInitialize
     {
       return null;
     }
-    for (const element of this._runtimeElements)
+    for (const element of this._elementMap.values())
     {
       const name = element.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM
         ? element.customName

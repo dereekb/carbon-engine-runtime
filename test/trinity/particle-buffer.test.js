@@ -1,3 +1,4 @@
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2ParticleSystem, Tr2ParticleElementDeclaration, ITr2GenericEmitterUpdateArguments,
@@ -111,4 +112,61 @@ test("particle Update preserves the prior GPU record before integrating the next
   assert.ok(Math.abs(position.buffer[0] - 2.1) < 1e-6);
   assert.deepEqual(Array.from(position.buffer.subarray(12, 15)), [2, 3, 4], "cpp:493-510 previous half is before simulation");
   assert.deepEqual(Array.from(position.buffer.subarray(22, 24)), [5, 6], "native copies the entire current half, including CUSTOM");
+});
+
+/** A prepared system of two particles over these elements. */
+function systemOf(t, elements)
+{
+  const value = new Tr2ParticleSystem();
+  value.maxParticleCount = 2;
+  for (const fields of elements) value.elements.push(Object.assign(new Tr2ParticleElementDeclaration(), fields));
+  value.Initialize();
+  value.IsGood();
+  value.PrepareResources();
+  t.after(() => value.ReleaseResources());
+  return value;
+}
+
+test("a repeated custom name replaces the earlier element, and both take buffer space (Tr2ParticleSystem.cpp:1170-1247)", t =>
+{
+  setup(t);
+  const value = systemOf(t, [
+    { customName: "size", dimension: 2, usageIndex: 3 }, { elementType: 1 }, { customName: "size", dimension: 3, usageIndex: 4 }
+  ]);
+  assert.equal(value.IsValid(), true);
+  assert.equal(value.GetElementDeclaration().size, 2);
+
+  // Position moves to the front with one float of padding (cpp:935-957): 0-3 position, 4-5 the first size, 6-8 the second.
+  const size = value.GetElement("size");
+  assert.deepEqual([ size.dimension, size.usageIndex, size.startOffset ], [ 3, 4, 6 ]);
+  assert.equal(size.instanceStride, 24, "nine floats padded to twelve, doubled for the previous frame");
+
+  const definition = Tr2EffectStateManager.getVertexDeclarationElements(value.GetInstanceBufferVertexDeclaration());
+  assert.deepEqual(definition.items.filter(item => item.usage === 5).map(item => [ item.usageIndex, item.offset, item.type ]), [ [ 4, 24, "FLOAT32_3" ] ]);
+
+  value.SpawnParticle({ position: [ 1, 2, 3 ], size: [ 7, 8, 9 ] });
+  assert.deepEqual(Array.from(size.buffer.subarray(0, 12)), [ 1, 2, 3, 0, 0, 0, 7, 8, 9, 0, 0, 0 ], "the replaced element's floats stay unwritten");
+});
+
+test("a repeated custom name may move to the other buffer, and the earlier element's buffer keeps its space", t =>
+{
+  setup(t);
+  const value = systemOf(t, [ { customName: "size", dimension: 2, usageIndex: 1 }, { customName: "size", dimension: 1, usedByGPU: false } ]);
+  assert.equal(value.IsValid(), true);
+  const size = value.GetElement("size");
+  assert.deepEqual([ size.usedByGPU, size.dimension, size.startOffset, size.instanceStride ], [ false, 1, 0, 4 ]);
+  assert.equal(value.GetInstanceData().stride, 32, "two floats padded to four, doubled");
+  assert.deepEqual(Tr2EffectStateManager.getVertexDeclarationElements(value.GetInstanceBufferVertexDeclaration()).items, []);
+});
+
+test("a repeated custom name with the same usage index on the GPU is refused and logged (cpp:1199-1203)", t =>
+{
+  setup(t);
+  const messages = [], sink = (...args) => messages.push(args.join(" "));
+  CcpLog.RegisterLogEcho(sink);
+  t.after(() => CcpLog.UnregisterLogEcho(sink));
+  const value = systemOf(t, [ { customName: "size", usageIndex: 2 }, { customName: "size", usageIndex: 2 } ]);
+  assert.equal(value.IsValid(), false);
+  assert.equal(value.GetElementDeclaration().size, 0);
+  assert.ok(messages.some(message => message.includes("Duplicate usage index 2 for particle declaration element size")));
 });
