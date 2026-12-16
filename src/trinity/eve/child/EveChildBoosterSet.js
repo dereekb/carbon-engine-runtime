@@ -42,15 +42,13 @@ import { Tr2VertexDefinition } from "../../core/vertex/Tr2VertexDefinition/index
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
+import { Tr2RingBuffer, Tr2RingBufferOffsets } from "../../core/device/Tr2RingBuffer/index.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 
 // Tr2ChildBoosterInstanceData (Tr2RingBuffer.h:19-26): Float4x3 transform
 // (COLUMN-stride rows), intensity, wavePhase, atlasIndex0, atlasIndex1 -
 // 64 bytes, 16 four-byte lanes per instance.
 export const CHILD_BOOSTER_INSTANCE_STRIDE = 16;
-
-// Tr2RingBufferOffsets::INVALID_OFFSET (Tr2RingBuffer.h:95); moves onto
-// the Tr2RingBufferOffsets class as its owner once the AL lane ships it.
-export const INVALID_RING_OFFSET = 0xffffffff;
 
 const SPHERE_SCRATCH = vec4.create();
 
@@ -301,15 +299,8 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   /** The number of rows in _instanceData. */
   _instanceCount = 0;
 
-  /**
-   * Carbon's Tr2RingBuffer::GetInstance<Tr2ChildBoosterInstanceData>() (cpp:119), installed by the engine with
-   * _ringBufferOffsets (h:226). While the pair is null the frame offset stays INVALID and the set is not drawn, as
-   * with Carbon's invalid ring offset.
-   */
-  _ringBuffer = null;
-
-  /** @carbon */
-  _ringBufferOffsets = null;
+  /** m_ringBufferOffsets (h:226): where this frame's rows are in the shared ring. @carbon */
+  _ringBufferOffsets = new Tr2RingBufferOffsets();
 
   /** @carbon */
   _parentTransform = mat4.create();
@@ -498,33 +489,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     };
   }
 
-  /**
-   * Installs the AL ring buffer and this set's per-consumer offsets cursor.
-   * Both contracts are NOMINAL, not duck-typed: the offsets object MUST
-   * provide Carbon's Tr2RingBufferOffsets surface - AdvanceFrame(),
-   * UploadTransforms(ringBuffer, data, count) returning void, and
-   * GetCurrentFrameOffset()/GetPreviousFrameOffset() (Tr2RingBuffer.h:
-   * 84-99; all Carbon's own names). Only the OBJECTS are nullable - null
-   * means no AL backend, Carbon's invalid-offset undrawn state. Once the
-   * AL lane ships Tr2RingBufferOffsets as a runtime class, this set will
-   * construct its own cursor by value as Carbon does and this method will
-   * take only the ring.
-   */
-  SetRingBuffer(ringBuffer, ringBufferOffsets = null)
-  {
-    this._ringBuffer = ringBuffer ?? null;
-    this._ringBufferOffsets = this._ringBuffer ? (ringBufferOffsets ?? null) : null;
-  }
-
-  /** The current ring frame offset, INVALID without an AL backend. */
-  _CurrentFrameOffset()
-  {
-    return this._ringBufferOffsets
-      ? this._ringBufferOffsets.GetCurrentFrameOffset()
-      : INVALID_RING_OFFSET;
-  }
-
-  /** The packed instance rows and lane count for the AL upload. */
+  /** The packed instance rows and their lane count. */
   GetInstanceBufferData()
   {
     return {
@@ -537,21 +502,16 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   /**
    * Async update (Carbon cpp:101-131): packs the visible instance rows
    * (Float4x3 COLUMN-stride transform + intensity + wavePhase + atlas
-   * indices), uploads them when a ring buffer is installed, and caches the
+   * indices), uploads them into the shared ring, and caches the
    * parent transform and its largest-axis scale.
    *
-   * @adapted Ring-buffer AdvanceFrame/UploadTransforms are the AL backend's; the CPU packs the rows and the offset
-   *   stays INVALID (Carbon's own no-draw state) until a ring buffer is installed.
+   * @adapted the rows are packed into one float array, which the ring takes whole, instead of a vector of structs.
    * @carbon
    */
   UpdateAsyncronous(_updateContext = null, params = null)
   {
-    // Carbon cpp:103; the offsets cursor owns its methods - nullability is
-    // state, method existence is contract.
-    if (this._ringBufferOffsets)
-    {
-      this._ringBufferOffsets.AdvanceFrame();
-    }
+    // Carbon cpp:104.
+    this._ringBufferOffsets.AdvanceFrame();
 
     if (params?.isVisible)
     {
@@ -586,13 +546,9 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
       }
       this._instanceCount = this._singleBoosters.length;
 
-      if (this._ringBuffer && this._ringBufferOffsets)
-      {
-        // Carbon cpp:118: offsets.UploadTransforms(ring, data, count) is
-        // void; the frame offset is read back from the cursor.
-        this._ringBufferOffsets.UploadTransforms(
-          this._ringBuffer, this.GetInstanceBufferData().data, this._instanceCount);
-      }
+      // Carbon cpp:119.
+      const ring = Tr2RingBuffer.GetInstance("Tr2ChildBoosterInstanceData", 64, Tr2RenderContext_GetMainThreadRenderContext());
+      this._ringBufferOffsets.UploadTransforms(ring, this.GetInstanceBufferData().data, this._instanceCount);
     }
 
     const parentTransform = params?.localToWorldTransform;
@@ -1003,7 +959,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_ADDITIVE) return;
     if (!this.display) return;
-    if (this._CurrentFrameOffset() === INVALID_RING_OFFSET) return;
+    if (this._ringBufferOffsets.GetCurrentFrameOffset() === Tr2RingBufferOffsets.INVALID_OFFSET) return;
     if (!this._singleBoosters.length) return;
     if (!this._boostersVisible) return;
     // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood). Before the declaration check: preparing makes it.
@@ -1046,7 +1002,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     const ps = accumulator.Alloc("EveChildBoosterSetPSData");
     vs.SetAndTranspose("worldMatrix", this._parentTransform);
     vs.Set("maxBoosterSize", this.maxSize);
-    vs.Set("instanceOffset", this._CurrentFrameOffset());
+    vs.Set("instanceOffset", this._ringBufferOffsets.GetCurrentFrameOffset());
     ps.Set("warpIntensity", this.warpIntensity);
     return { vs, ps };
   }

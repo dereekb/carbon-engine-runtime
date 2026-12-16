@@ -168,7 +168,7 @@ test("ambient context recreation preserves provider identity and realizes throug
   const current = Tr2RenderContext_GetMainThreadRenderContext();
   current.GetRenderContextAL().CreateDevice();
   // The renderer's quad-list index buffer is made on the new context first, so
-  // only the ring's buffer is counted below.
+  // only the scene's two rings (bones and child boosters) are counted below.
   Tr2Renderer.prepareDeviceResources(current);
   let creations = 0;
   const create = current.CreateBuffer.bind(current);
@@ -176,7 +176,7 @@ test("ambient context recreation preserves provider identity and realizes throug
   try
   {
     new TriDevice().PrepareDeviceResources();
-    assert.equal(creations, 1, "native OnPrepareResources reacquires USE_MAIN_THREAD_RENDER_CONTEXT (cpp:151)");
+    assert.equal(creations, 2, "native OnPrepareResources reacquires USE_MAIN_THREAD_RENDER_CONTEXT (cpp:151)");
     assert.equal(Tr2VariableStore.globalStore().FindVariable("BoneTransforms").GetValue(), provider);
     assert.notEqual(provider.GetGpuBuffer(), oldBuffer);
     assert.equal(oldBuffer.IsValid(), false);

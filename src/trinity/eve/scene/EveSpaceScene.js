@@ -2229,7 +2229,7 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Registers the bone provider before effect hydration (EveSpaceScene.cpp:257-258),
+   * Registers the bone and child booster rings before effect hydration (EveSpaceScene.cpp:257-258, 261-262),
    * and registers with the device as Carbon's Tr2DeviceResource base does
    * (Tr2DeviceResource.cpp:10-13); Destruct unregisters.
    * Prepares picking resources before first use (EveSpaceScene.cpp:302).
@@ -2249,6 +2249,9 @@ export class EveSpaceScene extends ITr2Scene
     const bones = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
     bones.SetName("BoneTransformsBuffer");
     Tr2VariableStore.globalStore().RegisterVariableInternal("BoneTransforms", TriVariableContentType.TRIVARIABLE_GPUBUFFER, bones);
+    const childBoosters = Tr2RingBuffer.GetInstance("Tr2ChildBoosterInstanceData", 64, Tr2RenderContext_GetMainThreadRenderContext());
+    childBoosters.SetName("ChildBoosterSetInstanceBuffer");
+    Tr2VariableStore.globalStore().RegisterVariableInternal("ChildBoosterSetInstances", TriVariableContentType.TRIVARIABLE_GPUBUFFER, childBoosters);
 
     this.PrepareResources();
   }

@@ -4,10 +4,11 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import {
   CHILD_BOOSTER_INSTANCE_STRIDE,
-  EveChildBoosterSet,
-  INVALID_RING_OFFSET
+  EveChildBoosterSet
 } from "../../npm/dist/trinity/eve/child/EveChildBoosterSet.js";
-import { EveComponentRegistry, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
+import { EveComponentRegistry, EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
+import { Tr2RingBuffer } from "../../npm/dist/trinity/core/device/Tr2RingBuffer/Tr2RingBuffer.js";
+import { Tr2VariableStore } from "../../npm/dist/trinity/core/variable/Tr2VariableStore.js";
 import { EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
@@ -34,11 +35,17 @@ function makeSet()
   return set;
 }
 
-function updateParams(parentScale = 1)
+function updateParams(parentScale = 1, isVisible = true)
 {
   const parent = mat4.create();
   parent[0] = parent[5] = parent[10] = parentScale;
-  return { isVisible: true, localToWorldTransform: parent };
+  return { isVisible, localToWorldTransform: parent };
+}
+
+/** The ring every child booster set shares (EveChildBoosterSet.cpp:119). */
+function sharedRing()
+{
+  return Tr2RingBuffer.GetInstance("Tr2ChildBoosterInstanceData", 64, Tr2RenderContext_GetMainThreadRenderContext());
 }
 
 
@@ -87,23 +94,8 @@ test("EveChildBoosterSet packs 64-byte instance rows and gates draws on the ring
   assert.equal(u32[14], 3);
   assert.equal(u32[15], 4);
 
-  // No ring buffer: Carbon's invalid-offset no-draw path.
   const committed = [];
   const accumulator = { Commit: batch => committed.push(batch) };
-  set.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_ADDITIVE, null);
-  assert.equal(committed.length, 0);
-
-  // With a ring buffer the offset lands in the per-object data and the
-  // additive batch draws 36 indices per instance.
-  const ring = { name: 'ring' };
-  const offsets = {
-    frameOffset: 0xffffffff,
-    AdvanceFrame() {},
-    UploadTransforms(target, _data, _count) { assert.equal(target, ring); this.frameOffset = 7; },
-    GetCurrentFrameOffset() { return this.frameOffset; },
-    GetPreviousFrameOffset() { return 0xffffffff; }
-  };
-  set.SetRingBuffer(ring, offsets);
   set.effect = FixtureEffect({ name: "booster-effect" });
   // Carbon draws only once OnPrepareResources has made the vertex declaration
   // (EveChildBoosterSet.cpp:267-286, :483-486). With a device, use (IsGood) registers
@@ -122,6 +114,12 @@ test("EveChildBoosterSet packs 64-byte instance rows and gates draws on the ring
     GetMediumDetailThreshold: () => 10,
     GetLowDetailThreshold: () => 5
   });
+  // cpp:104, :480: an update while hidden uploads nothing, and the set is not drawn.
+  set.UpdateAsyncronous(null, updateParams(1, false));
+  set.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_ADDITIVE, null);
+  assert.equal(committed.length, 0);
+
+  set.UpdateAsyncronous(null, updateParams());
   set.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_ADDITIVE, null);
   assert.equal(committed.length, 1);
   assert.equal(committed[0].indexCountPerInstance, 36);
@@ -150,20 +148,25 @@ test("EveChildBoosterSet packs 64-byte instance rows and gates draws on the ring
   const store = makePerObjectStore();
   const records = set.GetPerObjectData({ Alloc: name => store.Allocate(name) });
   assert.ok(records?.vs);
+  // cpp:119, :551: the shader gets the place of this frame's rows in the shared ring.
   // UINT lanes bit-cast into the float buffer; read back through a u32 view.
   const offsetLane = records.vs.Get("instanceOffset");
-  assert.equal(new Uint32Array(offsetLane.buffer, offsetLane.byteOffset, 1)[0], 7);
+  const offset = new Uint32Array(offsetLane.buffer, offsetLane.byteOffset, 1)[0];
+  assert.ok(offset > 0, "earlier updates used the first rows");
+  const row = new Float32Array(sharedRing()._mirror.slice(offset * 64, offset * 64 + 48).buffer);
+  assert.deepEqual(Array.from(row), [ 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 5 ]);
   assertNear(records.vs.Get("maxBoosterSize")[0], 2);
   assertNear(records.ps.Get("warpIntensity")[0], 0);
+});
 
-  // Clearing the ring pair returns the set to the undrawable state.
-  set.SetRingBuffer(null);
-  set.GetPerObjectData({ Alloc: name => store.Allocate(name) });
-  assert.equal(set.GetInstanceBufferData().count, 1);
-  committed.length = 0;
-  set.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_ADDITIVE, null);
-  assert.equal(committed.length, 0);
-  void INVALID_RING_OFFSET;
+test("the space scene gives shaders the child booster ring (EveSpaceScene.cpp:261-262)", () =>
+{
+  const scene = new EveSpaceScene();
+  const variable = Tr2VariableStore.globalStore().FindVariable("ChildBoosterSetInstances");
+  assert.ok(variable);
+  const value = variable.GetValue();
+  assert.equal(value, sharedRing());
+  scene.Destruct();
 });
 
 
