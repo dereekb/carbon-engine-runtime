@@ -379,7 +379,8 @@ test("instanced child overlays use full inverse-local clip transforms", () =>
     areaIndex: 0,
     areaCount: 1
   } ], [ local ]);
-  provider.SetGeometryResource(0, geometry);
+  provider.meshes[0].SetGeometryResource(geometry);
+  geometry.AddNotifyTarget(provider);
 
   const ownMaterial = FixtureEffect({ name: "part-overlay" });
   const parentMaterial = FixtureEffect({ name: "cloak" });

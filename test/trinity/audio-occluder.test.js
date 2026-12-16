@@ -34,6 +34,7 @@ function MakeGeometry(audioGeometry, loading = false)
   return {
     IsGood: () => !loading,
     IsLoading: () => loading,
+    RemoveNotifyTarget() {},
     GetAudioGeometry: meshIx => meshIx === 0 ? audioGeometry : null
   };
 }

@@ -31,7 +31,7 @@ test("RebuildCachedData appends Carbon's instance inputs, with the stream-1 ledg
   const provider = new EveChildInstancedMeshes();
   provider.AddMesh("res:/geo", false, 0, 0, [ { effect: effect(), batchType: 0, areaIndex: 0, areaCount: 1 } ], [ mat4.create() ]);
   const resource = geometry();
-  provider.SetGeometryResource(0, resource);
+  provider.meshes[0].SetGeometryResource(resource);
   const mesh = provider.meshes[0];
   assert.equal(mesh.combinedVertexDeclaration, Tr2EffectStateManager.Unknown);
 
@@ -55,7 +55,7 @@ test("a mesh whose geometry has no elements keeps UNINITIALIZED_DECLARATION (cpp
   provider.AddMesh("res:/geo", false, 0, 0, [ { effect: effect(), batchType: 0, areaIndex: 0, areaCount: 1 } ], [ mat4.create() ]);
   const resource = new TriGeometryRes();
   resource.ReadCMFFile({ meshes: [ { areas: [] } ] });
-  provider.SetGeometryResource(0, resource);
+  provider.meshes[0].SetGeometryResource(resource);
   provider.RebuildCachedData(resource);
   assert.equal(provider.meshes[0].combinedVertexDeclaration, Tr2EffectStateManager.Unknown);
 });

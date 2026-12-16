@@ -23,6 +23,7 @@ import { EveDamageOverlay } from "../../overlays/EveDamageOverlay.js";
 import { EveDamageOverlayOwnerInfo } from "../../overlays/EveDamageOverlayOwnerInfo.js";
 import { EveGetLocatorPose } from "../../locator/EveLocatorSets.js";
 import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
+import { IBlueAsyncResNotifyTarget } from "../../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { ITr2DebugRenderable } from "../../../../blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
@@ -72,15 +73,13 @@ function FindDamageLocators(sets)
  * world cull bounds.
  * Carbon: EveChildInstancedMeshes (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:17-25)
  *
- * Its _Destructor ports the first two calls of Carbon's destructor. The rest of it removes the geometry notify
- * targets and deletes the raytracing meshes; neither is made here (IBlueAsyncResNotifyTarget and the
- * raytracing build are unported). The Tr2DeviceResource level's destructor still unregisters it from the device.
+ * It listens for each geometry its meshes draw, once however many share it. The raytracing meshes Carbon builds
+ * are not ported.
  */
 @be.define({
   name: "EveChildInstancedMeshes",
-  // EveChildInstancedMeshes.h:17-25: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:20). That
-  // interface is ported (blue/interfaces), but declaring it installs notify-target throwers this class does not implement.
-  inherit: [ EveSpaceObjectChild, EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource ],
+  // EveChildInstancedMeshes.h:17-25: the C++ base list, in Carbon's order.
+  inherit: [ EveSpaceObjectChild, EveEntity, IBlueAsyncResNotifyTarget, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, EveEntity, IEveShadowCaster, ITr2Renderable ],
   members: [
     [ be.METHOD, "GetParent", be.WRAP ],
@@ -461,8 +460,13 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
     for (const mesh of this.meshes)
     {
+      // Ours: a geometry let go of after its link expired (RemoveCachedData) is loaded again here.
+      if (mesh.GetGeometryResource() === null && mesh.geometryPath)
+      {
+        this._LoadGeometry(mesh);
+      }
       const geometry = mesh.GetGeometryResource();
-      if (!geometry || geometry.IsGood() === false)
+      if (!geometry || !geometry.IsGood(this))
       {
         continue;
       }
@@ -552,7 +556,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       const info = EveDamageOverlayOwnerInfo.Reset(EveChildInstancedMeshes._partOwnerInfo);
       const found = this._FindMeshByPartTag(partTag);
       const geometry = found ? found.mesh.GetGeometryResource() : null;
-      if (geometry && geometry.IsGood())
+      if (geometry && geometry.IsGood(this))
       {
         const meshData = geometry.GetMeshData(found.mesh.meshIndex);
         if (meshData)
@@ -984,6 +988,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     mesh.sofLocatorSetName = locatorSetName;
     mesh.ownedLocatorSets = Array.from(ownedLocatorSets ?? []);
     mesh.armorDamageShader = armorDamageShader ?? null;
+
+    // In the list before its geometry is asked for, as Carbon's emplace_back (cpp:608): a loaded one rebuilds at once.
+    this.meshes.push(mesh);
+    this._LoadGeometry(mesh);
+
     // Carbon cpp:663-666: the owner merges this part's sets per instance.
     if (mesh.ownedLocatorSets.length && this.GetOwner())
     {
@@ -1000,11 +1009,37 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     {
       mesh.flags.AddBatchType(area.batchType);
     }
-    this.meshes.push(mesh);
     this._allRegistered = false;
     this._audioGeometryDirty = true;
     this._revision++;
     return true;
+  }
+
+  /**
+   * Requests a mesh's geometry. The first mesh here to use a geometry registers for its load; a later one takes the
+   * vertex declaration the first has.
+   * Carbon: the end of EveChildInstancedMeshes::AddMesh (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:637-649).
+   *
+   * @adapted a method of its own, because an expired geometry is requested again by the next update.
+   * @param {EveChildInstancedMesh} mesh A mesh in `meshes`.
+   * @returns {void}
+   */
+  _LoadGeometry(mesh)
+  {
+    const geometry = blue.resMan.GetResource(mesh.geometryPath);
+    mesh.SetGeometryResource(geometry);
+    if (geometry)
+    {
+      const seenMesh = this.meshes.find(m => m !== mesh && m.GetGeometryResource() === geometry);
+      if (seenMesh)
+      {
+        mesh.combinedVertexDeclaration = seenMesh.combinedVertexDeclaration;
+      }
+      else
+      {
+        geometry.AddNotifyTarget(this);
+      }
+    }
   }
 
   /**
@@ -1056,6 +1091,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       if (keptInstances.length === 0)
       {
         this.meshes.splice(meshIndex, 1);
+        // cpp:701-707: the last mesh using a geometry takes the notify target with it.
+        const geometry = mesh.GetGeometryResource();
+        if (geometry && !this.meshes.some(m => m.GetGeometryResource() === geometry))
+        {
+          geometry.RemoveNotifyTarget(this);
+        }
         continue;
       }
       mesh.instances = keptInstances;
@@ -1471,22 +1512,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Assigns one mesh's geometry resource, bumping the revision only when it
-   * actually changes; registration waits for the next AddMeshesToManager pass.
-   *
-   * @adapted
-   */
-  SetGeometryResource(meshId, geometry)
-  {
-    const mesh = EveChildInstancedMeshes._GetMesh(this.meshes, meshId);
-    if (mesh.GetGeometryResource() !== geometry)
-    {
-      mesh.SetGeometryResource(geometry);
-      this._revision++;
-    }
-  }
-
-  /**
    * Returns a detached snapshot of one mesh - instance transforms cloned, areas
    * shallow-copied, geometry resource shared by reference - so callers can read
    * it without touching live registration state.
@@ -1501,7 +1526,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Monotonic counter bumped by every structural change (AddMesh, Clear,
-   * SetMeshDisplay, SetGeometryResource, SetShaderOption), for consumers caching
+   * SetMeshDisplay, SetShaderOption), for consumers caching
    * derived data.
    *
    * @implemented
@@ -1603,7 +1628,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       if (reason === Tr2RenderReason.TR2RENDERREASON_REFLECTION && !EntityComponents.shouldReflect(mesh.reflectionMode)) continue;
 
       const geometry = mesh.GetGeometryResource();
-      if (!geometry || geometry.IsGood() === false) continue;
+      if (!geometry || !geometry.IsGood(this)) continue;
       if (!mesh.overlayAreaBlocksBuilt)
       {
         EveChildInstancedMeshes.rebuildOverlayAreaBlocks(mesh);
@@ -1786,17 +1811,25 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Unregisters the audio geometry, then from the mesh manager.
+   * Unregisters the audio geometry, then from the mesh manager, and stops listening for the geometries.
    * Carbon: ~EveChildInstancedMeshes (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:30-53).
    *
-   * @adapted The notify-target removal and raytracing-mesh deletion that follow (cpp:34-52) are not ported: neither
-   *   IBlueAsyncResNotifyTarget nor the raytracing build is.
+   * @adapted the raytracing meshes Carbon deletes here (cpp:45-52) are not ported; a geometry two meshes share is
+   *   removed twice, which does nothing the second time, where Carbon looks for the first (cpp:38-39).
    * @returns {void}
    */
   _Destructor()
   {
     this._UnregisterAudioGeometry();
     this.UnregisterFromMeshManager();
+    for (const mesh of this.meshes)
+    {
+      const geometry = mesh.GetGeometryResource();
+      if (geometry)
+      {
+        geometry.RemoveNotifyTarget(this);
+      }
+    }
   }
 
   /**
@@ -1881,8 +1914,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * meshIndex<<16 decode).
    *
    * @adapted Collection renews JS device residency. Manager allocation returns opaque handles instead of filling native output
-   *   parameters. Geometry presence and IsGood replace the native combined-vertex-declaration
-   *   gate; the declaration argument is zero and the JavaScript object is the picking owner.
+   *   parameters, and the JavaScript object is the picking owner.
    * @carbon
    */
   AddMeshesToManager(manager)
@@ -1918,14 +1950,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         continue;
       }
       const geometry = mesh.GetGeometryResource();
-      // Carbon rebuilds the declaration when the geometry finishes loading
-      // (RebuildCachedData, an IBlueAsyncResNotifyTarget callback). That
-      // notification is not ported, so the first pass that finds the
-      // geometry good rebuilds it here.
-      if (geometry && mesh.combinedVertexDeclaration === Tr2EffectStateManager.Unknown && geometry.IsGood())
-      {
-        this.RebuildCachedData(geometry);
-      }
       // Carbon cpp:840-844: no geometry or no combined declaration yet.
       if (!geometry || mesh.combinedVertexDeclaration === Tr2EffectStateManager.Unknown)
       {
@@ -1933,7 +1957,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         continue;
       }
       // cpp:845-849.
-      if (!geometry.IsGood())
+      if (!geometry.IsGood(this))
       {
         this._allRegistered = false;
         continue;
@@ -2120,8 +2144,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * stands in as its previous-frame transform. That looks deliberate (a
    * static record has no previous transform), so it is not a CE.
    *
-   * @adapted the trigger, since IBlueAsyncResNotifyTarget is not ported (see
-   *   AddMeshesToManager); the mesh's elements are the geometry payload's
+   * @adapted the mesh's elements are the geometry payload's
    *   declaration (GetMeshVertexElements) rather than the handle Carbon's
    *   loader stored; and the raytracing meshes Carbon frees here (cpp:800-808)
    *   are not ported.
@@ -2162,6 +2185,42 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       }
       mesh.combinedVertexDeclaration = Tr2EffectStateManager.getVertexDeclarationHandle(elements);
     }
+  }
+
+  /**
+   * Nothing to release: the next RebuildCachedData replaces the declaration.
+   * Carbon: EveChildInstancedMeshes::ReleaseCachedData (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:769-771).
+   *
+   * @implemented
+   * @param {TriGeometryRes} _resource The geometry about to reload.
+   * @returns {void}
+   * @carbon
+   */
+  ReleaseCachedData(_resource)
+  {
+  }
+
+  /**
+   * Lets go of an expired geometry: every mesh drawing it, its declaration, and the manager registrations that hold it.
+   *
+   * Ours: Carbon never expires a resource. resMan calls this when the link was not renewed, and the next
+   * UpdateAsyncronous loads the geometry again from `geometryPath`.
+   *
+   * @param {TriGeometryRes} resource The expired geometry.
+   * @returns {void}
+   */
+  RemoveCachedData(resource)
+  {
+    this.UnregisterFromMeshManager();
+    for (const mesh of this.meshes)
+    {
+      if (mesh.GetGeometryResource() === resource)
+      {
+        mesh.SetGeometryResource(null);
+        mesh.combinedVertexDeclaration = Tr2EffectStateManager.Unknown;
+      }
+    }
+    resource.RemoveNotifyTarget(this);
   }
 
   /**

@@ -134,10 +134,10 @@ function MakeProvider({ geometry = GEOMETRY } = {})
   );
   if (geometry)
   {
-    provider.SetGeometryResource(0, geometry);
+    provider.meshes[0].SetGeometryResource(geometry);
   }
-  // Stands in for Carbon RebuildCachedData (cpp:702-739), not ported yet: registration
-  // is gated on a combined vertex declaration (cpp:766-770).
+  // The fixture geometry never notifies, so the declaration RebuildCachedData (cpp:773-811) would build is set by hand: registration
+  // is gated on it (cpp:840-844).
   for (const mesh of provider.meshes) mesh.combinedVertexDeclaration = 7;
   const world = mat4.create();
   mat4.translate(world, world, [100, 0, 0]);
@@ -228,7 +228,7 @@ test("Latch retry: geometry streaming in completes registration on a later pass 
   assert.equal(manager.calls.spheres.length, 0, "no sphere group without geometry");
   assert.equal(manager.calls.groups.length, 0, "no mesh groups without geometry");
 
-  provider.SetGeometryResource(0, GEOMETRY);
+  provider.meshes[0].SetGeometryResource(GEOMETRY);
   provider.UpdateAsyncronous(null, {});
   provider.AddMeshesToManager(manager);
   assert.equal(manager.calls.perObject.length, 1, "per-object stays add-once");
@@ -334,7 +334,7 @@ test("AddMeshesToManager registers the no-clip record inside the mesh loop (cpp:
   // Mesh 1 opts out of the clip but has no geometry; mesh 2 opts out and is ready.
   provider.SetMeshInheritOverlayEffects(1, false);
   provider.SetMeshInheritOverlayEffects(2, false);
-  provider.SetGeometryResource(2, GEOMETRY);
+  provider.meshes[2].SetGeometryResource(GEOMETRY);
   provider.meshes[2].combinedVertexDeclaration = 7;
   provider.UpdateAsyncronous(null, {});
 

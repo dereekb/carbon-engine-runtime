@@ -415,7 +415,7 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   assert.ok(child.meshes[0].areas[0] instanceof EveChildInstancedMeshArea);
   assert.equal(VarEntry.typeNameOf(fieldRow(EveChildInstancedMeshArea, "effectHash")), "uint64");
   assert.ok(child.meshes[0].instances[0] instanceof EveChildInstancedMeshInstance);
-  assert.deepEqual(child.GetMeshInfo(0), ["res:/extension.gr2", null, 0, true, 2, 1, 2]);
+  assert.deepEqual(child.GetMeshInfo(0), ["res:/extension.gr2", child.meshes[0].GetGeometryResource(), 0, true, 2, 1, 2]);
   assert.deepEqual(child.GetAreaInfo(0, 0), [effect, 0, 4, 2]);
   assert.deepEqual(child.GetSofSourceLocator(1), ["hull_alpha", "layout_a", 1]);
   assert.equal(child.GetSofSourceLocator(1 << 16), null);
@@ -429,7 +429,7 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   assert.equal(child.GetRevision(), revision + 1);
 
   const geometry = {};
-  child.SetGeometryResource(0, geometry);
+  child.meshes[0].SetGeometryResource(geometry);
   assert.equal(child.GetMeshInfo(0)[1], geometry);
   const snapshot = child.GetMeshData(0);
   assert.equal(snapshot.instances[0].transform[12], 1);
