@@ -109,12 +109,12 @@ for (const method of ["SetupTurretMaterialFromFaction", "SetupChildTurretMateria
   });
 }
 
-// Carbon's LoadObject logs a failure and answers null (BlueResMan.cpp:754-759, 788-793); EveSOF logs
-// "resource file %s is invalid!" and goes on with the build (EveSOF.cpp:2006-2011).
+// LoadObject logs a file it cannot read and answers null, as Carbon's does (BlueResMan.cpp:754-759, 788-793); EveSOF
+// logs "resource file %s is invalid!" and goes on with the build (EveSOF.cpp:2006-2011).
 test("a child dependency that fails to load is logged, adds no child, and the build goes on", async () => {
   const catalog = data();
   catalog.hull[0].children = [{ redFilePath: "res:/unavailable.red" }];
-  installSofResMan(async () => { throw new Error("child unavailable"); });
+  installSofResMan(async () => null);
   const sof = new EveSOF();
   sof.dataMgr.SetData(catalog);
   const messages = [];
@@ -127,7 +127,6 @@ test("a child dependency that fails to load is logged, adds no child, and the bu
     // The part's container is built; the file that failed adds nothing to it (EveSOF.cpp:2006-2011).
     const container = target.effectChildren.find(child => child._type === "EveChildContainer");
     assert.deepEqual(container.objects, []);
-    assert.equal(messages.filter(message => message.includes("child unavailable")).length, 1, "the cause is logged once");
     assert.equal(messages.filter(message => message === "resource file res:/unavailable.red is invalid!").length, 1);
 
     const values = await sof.BuildValues("test", "neutral", "neutral");

@@ -60,7 +60,8 @@ async function assets(t, slots = [1, 2, 8])
   const turretGeometry = makeGeometry(data.turretGeometry);
   const resources = new Map([[hullGeometryPath, hullGeometry], [turretGeometryPath, turretGeometry]]);
   const previous = blue.resMan;
-  blue.resMan = new StubResMan(path => resources.get(path.toLowerCase()));
+  // Null for what it does not hold, as LoadObject answers for a file it cannot read.
+  blue.resMan = new StubResMan(path => resources.get(path.toLowerCase()) ?? null);
   t.after(() => { blue.resMan = previous; });
   const sof = (await new EveSOF().Register({
     lazyData: { source: async path => { assert.ok(files.has(path), path); return files.get(path); } },
