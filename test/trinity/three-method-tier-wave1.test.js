@@ -5,6 +5,7 @@ import {
   EveChildFogVolume,
   EveComponentRegistry,
   EveHazeSet,
+  EveHazeSetItem,
   EveMissileWarhead,
   EveSpotlightSet,
   EveVirtualCameraSystem,
@@ -130,8 +131,7 @@ test("EveComponentRegistry processors walk a collection; Until short-circuits (h
 test("EveHazeSet.CreateBoundingBox builds the item-set bounds (cpp:245-248)", () =>
 {
   const set = new EveHazeSet();
-  const bounds = box3.fromBounds(box3.create(), [ -1, -1, -1 ], [ 1, 1, 1 ]);
-  set.hazes.push({ boneIndex: -1, GetBounds: out => box3.copy(out, bounds) });
+  set.hazes.push(new EveHazeSetItem());
 
   // Rebuild routes through the method (Rebuild's tail is CreateBoundingBox);
   // calling it directly must also be safe on an empty set.

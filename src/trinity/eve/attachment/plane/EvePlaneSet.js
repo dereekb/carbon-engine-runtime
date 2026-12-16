@@ -812,7 +812,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   static _IsFullyTransparent(item)
   {
     const color = item.color;
-    return !!color && !color[0] && !color[1] && !color[2] && !color[3];
+    return !color[0] && !color[1] && !color[2] && !color[3];
   }
 
   /** Per-frame scratch - UpdateVisibility must not allocate. */

@@ -1239,8 +1239,7 @@ export class TriDevice extends ITriDevice
     // Carbon: CreateUpscalingTechnique( adapter ) then CreateDeviceInt. No
     // backend here offers upscaling, and CreateDeviceInt is the abstraction
     // layer's CreateDevice.
-    const al = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL();
-    if (al) al.CreateDevice(pp);
+    Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL().CreateDevice(pp);
 
     if (!this.DeviceExists())
     {

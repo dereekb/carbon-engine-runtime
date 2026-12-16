@@ -1303,7 +1303,11 @@ export class EveSpaceScene extends ITr2Scene
     if (this._shLightingManager === manager) return;
     if (this._shLightingManager)
     {
-      for (const planet of this.planets) this._LeaveShLighting(planet);
+      for (const planet of this.planets)
+      {
+        const lightSource = BeClasses.DynamicCast(planet, ITr2SecondaryLightSource);
+        if (lightSource !== null) lightSource.UnregisterSecondaryLightSource(this._shLightingManager);
+      }
       for (const object of this.objects) this._LeaveShLighting(object);
     }
     this._shLightingManager = manager;

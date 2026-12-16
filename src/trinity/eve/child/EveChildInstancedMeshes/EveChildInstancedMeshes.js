@@ -1,6 +1,8 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes_Blue.cpp
+import { EveSpaceObject2 } from "../../spaceObject/EveSpaceObject2.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { Tr2DeviceResource } from "../../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState.js";
@@ -542,10 +544,14 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       }
     }
 
-    const parent = params.spaceObjectParent;
-    this._parentOverlayEffects = parent && Array.isArray(parent.overlayEffects) && parent.overlayEffects.length
-      ? parent.overlayEffects
-      : null;
+    // cpp:388-399.
+    this._parentOverlayEffects = null;
+    const spaceObject2Parent = BeClasses.DynamicCast(params.spaceObjectParent, EveSpaceObject2);
+    if (spaceObject2Parent !== null)
+    {
+      const parentOverlays = spaceObject2Parent.GetOverlayEffects();
+      if (parentOverlays.length > 0) this._parentOverlayEffects = parentOverlays;
+    }
 
     // Carbon cpp:400-426: each part's overlay is aged against its own
     // instance - local mesh sphere, world instance sphere, and the part's own

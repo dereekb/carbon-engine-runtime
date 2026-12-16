@@ -245,7 +245,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
   /**
    * Gets a key time.
    *
-   * @adapted retains the existing JS out-of-range zero fallback instead of native unchecked indexing.
+   * @implemented
    */
   GetKeyTime(index)
   {
@@ -268,7 +268,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
   /**
    * Gets a key value.
    *
-   * @adapted retains the existing JS out-of-range zero fallback instead of native unchecked indexing.
+   * @implemented
    */
   GetKeyValue(index)
   {
@@ -301,7 +301,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
   /**
    * Gets a key interpolation value.
    *
-   * @adapted retains the existing JS out-of-range zero fallback instead of native unchecked indexing.
+   * @implemented
    */
   GetKeyInterpolation(index)
   {

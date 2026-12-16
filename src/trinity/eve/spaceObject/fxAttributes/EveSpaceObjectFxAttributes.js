@@ -1,4 +1,5 @@
 // Source: trinity/trinity/Eve/SpaceObject/Utils/fxAttributes/EveSpaceObjectFxAttributes.h
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 //   trinity/trinity/Eve/SpaceObject/Utils/fxAttributes/EveSpaceObjectFxAttributes.cpp
 import { type } from "#schema";
@@ -159,9 +160,10 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
 
     if (!this._initialized)
     {
-      if (parent instanceof EveSpaceObject2)
+      const rootParent = BeClasses.DynamicCast(parent, EveSpaceObject2);
+      if (rootParent !== null)
       {
-        parent.GetShapeEllipsoid(
+        rootParent.GetShapeEllipsoid(
           this.generatedShapeEllipsoidCenter,
           this.generatedShapeEllipsoidRadius
         );
@@ -187,10 +189,11 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
 
     this.boundingSphereRadius = BOUNDING_SPHERE[3];
 
-    if (parent instanceof EveShip2)
+    const ship = BeClasses.DynamicCast(parent, EveShip2);
+    if (ship !== null)
     {
-      this.activeTurretCount = Number(parent.GetActiveTurretCount());
-      this.killCount = Number(parent.GetKillCounterValue());
+      this.activeTurretCount = Number(ship.GetActiveTurretCount());
+      this.killCount = Number(ship.GetKillCounterValue());
     }
   }
 

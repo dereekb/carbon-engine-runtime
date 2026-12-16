@@ -10,55 +10,17 @@
 // Item bounds are read through the item's own GetBounds(out), which fills a
 // box3. Carbon types this per set - a Sphere for sprites, an AxisAlignedBox for
 // haze/plane/spotlight - but every consumer immediately Includes it into a box,
-// so the port converts at the source and keeps one contract here. A foreign
-// duck that returns a packed sph3 or a { min, max } pair is still accepted.
+// so the items convert at the source.
 //
-// All box math is core-math: nothing here re-implements union, transform, or
-// sphere-to-box.
+// All box math is core-math: nothing here re-implements union or transform.
 import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
-import { sph3 } from "#math/sph3";
 import { MatrixCopyFrom3x4 } from "../lights/lightConversion.js";
 
 
 const ITEM_BOUNDS = box3.create();
 const BONE_MATRIX = mat4.create();
 const BONE_BOUNDS = box3.create();
-
-/**
- * Reads one item's authored bounds as a box3. A sph3 becomes its enclosing box,
- * which is what Carbon's `AxisAlignedBox::Include(Sphere)` does.
- * @param {box3} out
- * @param {Object} item - a GetBounds(out) duck
- * @returns {box3|null} out, or null when the item has no usable bounds
- */
-function ReadItemBounds(out, item)
-{
-  const bounds = item.GetBounds(out);
-
-  if (!bounds)
-  {
-    return null;
-  }
-
-  if (bounds.length === 6)
-  {
-    return bounds === out ? out : box3.copy(out, bounds);
-  }
-
-  if (bounds.length === 4)
-  {
-    return box3.fromPositionRadius(out, bounds, sph3.radius(bounds));
-  }
-
-  // The pre-box3 duck shape ({ min, max }) some sets still return.
-  if (bounds.min && bounds.max)
-  {
-    return box3.fromBounds(out, bounds.min, bounds.max);
-  }
-
-  return null;
-}
 
 /**
  * Carbon CreateItemSetBoundingBoxes (BoundingBox.h:60-91): splits a set's items
@@ -74,7 +36,7 @@ function ReadItemBounds(out, item)
  * @param {box3} staticBounds - receives the unskinned union
  * @param {Array} boneBounds - receives [{ boneIndex, bounds }], ascending
  * @param {Boolean} skinned
- * @param {Array} items - GetBounds/GetBoneIndex ducks
+ * @param {Array} items - the set's items
  * @returns {Array} boneBounds
  */
 export function CreateItemSetBoundingBoxes(staticBounds, boneBounds, skinned, items)
@@ -83,15 +45,10 @@ export function CreateItemSetBoundingBoxes(staticBounds, boneBounds, skinned, it
 
   const byBone = new Map();
 
-  for (const item of items ?? [])
+  for (const item of items)
   {
-    const bounds = ReadItemBounds(ITEM_BOUNDS, item);
-    if (!bounds)
-    {
-      continue;
-    }
-
-    const boneIndex = item.GetBoneIndex ? item.GetBoneIndex() : -1;
+    const bounds = item.GetBounds(ITEM_BOUNDS);
+    const boneIndex = item.GetBoneIndex();
 
     if (skinned && boneIndex >= 0)
     {
@@ -140,7 +97,7 @@ export function GetItemSetAabb(out, staticBounds, boneBounds, bones = null, bone
 {
   box3.copy(out, staticBounds);
 
-  for (const entry of boneBounds ?? [])
+  for (const entry of boneBounds)
   {
     if (bones && entry.boneIndex < boneCount)
     {

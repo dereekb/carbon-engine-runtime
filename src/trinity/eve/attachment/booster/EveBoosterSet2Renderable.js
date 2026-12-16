@@ -189,10 +189,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   CalculateIntensity(acceleration)
   {
     const boosterSet = this._boosterSet;
-    if (!boosterSet)
-    {
-      return 0;
-    }
     if (boosterSet.alwaysOn)
     {
       return boosterSet.alwaysOnIntensity;
@@ -252,10 +248,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   UpdateTrails(deltaTime, _time = 0)
   {
     const boosterSet = this._boosterSet;
-    if (!boosterSet)
-    {
-      return false;
-    }
     this.CalculateSplineData(deltaTime);
 
     const length = this.trailsTotalLength;
@@ -496,10 +488,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   UpdateVisibility(updateContext)
   {
     const frustum = updateContext.GetFrustum();
-    if (!frustum || !this._boosterSet)
-    {
-      return false;
-    }
 
     const boundingSphere = this.GetBoundingSphere(
       EveBoosterSet2Renderable._visibilitySphere
@@ -584,10 +572,6 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   GetBoundingSphere(out)
   {
     const boosterSet = this._boosterSet;
-    if (!boosterSet)
-    {
-      return sph3.empty(out);
-    }
     const position = sph3.$position(out);
     // The set's private sphere, as Carbon reads m_boosterSet->m_boosterBoundingSphere (EveBoosterSet2.cpp:294).
     const sphere = boosterSet._boosterBoundingSphere;

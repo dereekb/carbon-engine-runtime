@@ -515,23 +515,12 @@ export class Tr2Renderer
    * Carbon clears its two statics, s_debugTextRenderer and s_debugLineSet
    * (Tr2Renderer.cpp:1056-1067), and so does this.
    *
-   * @adapted before those statics were ported, this cleared the debug renderer
-   *   installed on the ambient context instead, and it still does; Carbon's
-   *   EndFrame does not touch that renderer.
+   * @implemented
    * @returns {void}
    * @carbon
    */
   static EndFrame()
   {
-    const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
-
-    // `SetDebugRenderer` takes whatever a render job hands it, and Carbon's own
-    // type is not ported, so this is a foreign object. Asked explicitly rather
-    // than hedged, because the question really is "does this thing clear".
-    const debugRenderer = renderContext.GetDebugRenderer();
-    if (debugRenderer && debugRenderer.Clear) debugRenderer.Clear();
-
-    // Carbon EndFrame's own clears (cpp:1056-1067).
     if (Tr2Renderer._debugTextRenderer)
     {
       Tr2Renderer._debugTextRenderer.Clear();
