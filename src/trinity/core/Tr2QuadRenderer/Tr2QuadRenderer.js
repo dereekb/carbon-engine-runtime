@@ -334,15 +334,15 @@ export class Tr2QuadRenderer extends IRoot
 
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
-    if (!this._quad?.IsValid() || this._quad.GetSize() / 4 < quadCount * 4)
+    if (!this._quad || !this._quad.IsValid() || this._quad.GetSize() / 4 < quadCount * 4)
     {
       const quad = new Float32Array(quadCount * 4);
       for (let i = 0; i < quad.length; ++i) quad[i] = i;
 
-      this._quad?.Destroy();
+      if (this._quad) this._quad.Destroy();
       this._quad = renderContext.CreateBuffer(Tr2BufferDescriptionAL.create__Stride(4, 4 * quadCount, Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.NONE), quad);
     }
-    if (!this._quadIB?.IsValid() || this._quadIB.GetDesc().count < quadCount * 6)
+    if (!this._quadIB || !this._quadIB.IsValid() || this._quadIB.GetDesc().count < quadCount * 6)
     {
       const corners = [ 0, 2, 1, 0, 3, 2 ];
       const quadIB = new Uint16Array(quadCount * 6);
@@ -351,7 +351,7 @@ export class Tr2QuadRenderer extends IRoot
         for (let j = 0; j < 6; ++j) quadIB[i * 6 + j] = i * 4 + corners[j];
       }
 
-      this._quadIB?.Destroy();
+      if (this._quadIB) this._quadIB.Destroy();
       this._quadIB = renderContext.CreateBuffer(Tr2BufferDescriptionAL.create__Stride(2, quadCount * 6, Tr2GpuUsage.INDEX_BUFFER, Tr2CpuUsage.NONE), quadIB);
     }
   }
@@ -441,7 +441,7 @@ export class Tr2QuadRenderer extends IRoot
    */
   GetBatches(batchType, accumulator)
   {
-    if (this.vertexBufferOffset === -1 || !this._quadIB?.IsValid())
+    if (this.vertexBufferOffset === -1 || !this._quadIB || !this._quadIB.IsValid())
     {
       return;
     }

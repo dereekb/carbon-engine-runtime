@@ -58,7 +58,6 @@
     "src/trinity/core/Tr2DxtCompressor.js": 2,
     "src/trinity/core/Tr2HostBitmap.js": 1,
     "src/trinity/core/Tr2ImageIOHelpers.js": 1,
-    "src/trinity/core/Tr2QuadRenderer/Tr2QuadRenderer.js": 5,
     "src/trinity/core/Tr2Renderer.js": 10,
     "src/trinity/core/Tr2StreamingBitmapSaver.js": 1,
     "src/trinity/core/vertex/Tr2VertexDefinition/Tr2VertexDefinition.js": 4,
