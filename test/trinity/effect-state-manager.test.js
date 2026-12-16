@@ -355,22 +355,18 @@ test("a stage with no body leaves the pass without a program", () =>
   assert.equal(pass.shaderProgram, Tr2EffectStateManager.Unknown);
 });
 
-test("stamping makes the shader sort value non-zero", async () =>
+test("registration packs the shader's sort value from its handles", async () =>
 {
-  // The payoff: Tr2Shader.ProcessEffect packs the key from stage handles and
-  // bails on 0xFFFFFFFF, so sortValue was permanently zero before registration
-  // existed. Batch sorting degenerates without it.
   const { Tr2Shader } = await import("../../npm/dist/trinity/shader/Tr2Shader.js");
   reset();
 
   const shader = new Tr2Shader();
   shader.effect.techniques = [ { passes: [ stagedPass(body(3, 3), body(4, 4)) ] } ];
 
-  shader.ProcessEffect();
-  assert.equal(shader.sortValue, 0);
-
   Tr2EffectStateManager.registerShaderHandles(shader);
-  assert.notEqual(shader.sortValue, 0);
+
+  const [ pass ] = shader.effect.techniques[0].passes;
+  assert.equal(shader.sortValue, ((1 << 30) | (pass.stageInputs[PIXEL].shader << 20) | (pass.stageInputs[VERTEX].shader << 10) | pass.renderStates) >>> 0);
 });
 
 test("webgl2ProgramLinking: FIRST_USE links nothing at read; EFFECT_READ starts every program and reports refusals naming the effect", async t =>

@@ -252,14 +252,11 @@ export class Tr2Shader extends IRoot
   }
 
   /**
-   * Pack the first technique/pass's renderer handles into Carbon's sort key.
-   * Retains 0 while the stage handles are still 0xffffffff, which is the case
-   * until shader registration assigns them; that is a missing table, not a
-   * consequence of the graph being device-free.
+   * Packs the first technique's pass count and its first pass's handles into Carbon's sort key
+   * (Tr2Shader.cpp:218-244); 0 without a technique or a pass. A stage the pass does not have packs
+   * its unset handle, 0xffffffff, as 0x3ff.
    *
-   * @adapted Carbon packs renderer handles assigned while reading; here registration happens
-   *   at prepare, so the sort key stays zero until the shader-registration tables assign stage
-   *   handles. The difference is timing and table ownership, not device-freeness.
+   * @adapted Carbon's handles are assigned while reading; ours at prepare, which calls this again.
    * @carbon
    */
   ProcessEffect()
@@ -274,14 +271,8 @@ export class Tr2Shader extends IRoot
     const passes = techniques[0].passes;
     const pass = passes[0];
     const stages = pass.stageInputs;
-    const pixelHandle = stages[1].shader;
-    const vertexHandle = stages[0].shader;
-    if (pixelHandle === 0xffffffff || vertexHandle === 0xffffffff)
-    {
-      return;
-    }
-    const pixelShader = pixelHandle & 0x3ff;
-    const vertexShader = vertexHandle & 0x3ff;
+    const pixelShader = stages[1].shader & 0x3ff;
+    const vertexShader = stages[0].shader & 0x3ff;
     const renderStates = pass.renderStates & 0x3ff;
     const passCount = passes.length & 0x3;
     this.sortValue = (

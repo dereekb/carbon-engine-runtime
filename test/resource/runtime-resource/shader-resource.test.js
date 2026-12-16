@@ -159,6 +159,20 @@ test("Tr2Shader sort values remain uint32 when the pass-count bit is set", () =>
   assert.equal(shader.GetSortValue() >= 0, true);
 });
 
+test("a first pass without a pixel shader still gets a sort key (Tr2Shader.cpp:227-244)", () =>
+{
+  const shader = loaded([ QUALITY ]).GetShaderByIndex(0);
+  const pass = shader.effect.techniques[0].passes[0];
+  pass.stageInputs[0].shader = 5;
+  pass.stageInputs[1] = Tr2EffectStageInput.createEmpty(1);
+  pass.renderStates = 3;
+
+  shader.ProcessEffect();
+
+  // An unset handle is Tr2EffectStageInput::INVALID, 0xffffffff (Tr2EffectDescription.cpp:13, .h:173).
+  assert.equal(shader.GetSortValue(), ((2 << 30) | (0x3ff << 20) | (5 << 10) | 3) >>> 0, "the fixture has two passes");
+});
+
 test("Tr2EffectRes applies global options before local options", () =>
 {
   const resource = loaded([ QUALITY ]);
