@@ -271,10 +271,6 @@ export class FollowASpline extends IBehavior
         {
           const drone = agents[c];
           const data = scratchData[c];
-          if (!data)
-          {
-            continue;
-          }
 
           vec3.set(this._desiredVector, 0, 0, 0);
           let rampingForce = 1;
@@ -607,11 +603,8 @@ export class FollowASpline extends IBehavior
       for (let c = 0; c < agents.length; c++)
       {
         const data = scratchData[c];
-        if (data)
-        {
-          data.tunnelLock = tunnel;
-          data.tunnelPoint = tunnelPoint;
-        }
+        data.tunnelLock = tunnel;
+        data.tunnelPoint = tunnelPoint;
       }
       return true;
     }

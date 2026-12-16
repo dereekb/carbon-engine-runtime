@@ -278,10 +278,6 @@ export class ProcessLifetime extends IBehavior
     {
       const drone = agents[index];
       const data = scratchData[index];
-      if (!data)
-      {
-        continue;
-      }
 
       if (drone.lifetime <= deltaTime && !this._intialSpawn)
       {

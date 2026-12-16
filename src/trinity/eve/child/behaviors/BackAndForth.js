@@ -226,10 +226,6 @@ export class BackAndForth extends IBehavior
       {
         const agent = agents[c];
         const data = scratchData[c];
-        if (!data)
-        {
-          continue;
-        }
 
         if (this.locatorType === BackAndForth.LocatorType.LOCAL_LOCATORS)
         {

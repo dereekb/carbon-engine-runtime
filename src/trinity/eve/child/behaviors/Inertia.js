@@ -145,10 +145,6 @@ export class Inertia extends IBehavior
       {
         const agent = agents[c];
         const data = scratchData[c];
-        if (!data)
-        {
-          continue;
-        }
 
         vec3.normalize(LAST_ACCEL_NORMALIZED, data.agentAccel);
         const lastAccelLength = vec3.length(data.agentAccel);

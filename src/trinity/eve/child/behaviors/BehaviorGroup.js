@@ -12,6 +12,7 @@ import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
 import { type } from "#schema";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 import { EveEntity } from "../../EveEntity.js";
+import { EveSpaceObject2 } from "../../spaceObject/EveSpaceObject2.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -1043,9 +1044,9 @@ export class BehaviorGroup extends IInitialize
       this._playFXBehavior.UpdateSyncronous(updateContext);
     }
 
-    if (this._parent === null && params.spaceObjectParent)
+    if (this._parent === null)
     {
-      this._parent = params.spaceObjectParent;
+      this._parent = BeClasses.DynamicCast(params.spaceObjectParent, EveSpaceObject2);
     }
   }
 

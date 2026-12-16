@@ -437,10 +437,7 @@ export class Formation extends IBehavior
       if (nearestSlot !== -1)
       {
         this._formationGridReserver[nearestSlot] = true;
-        if (data)
-        {
-          data.assignedSlot = nearestSlot;
-        }
+        data.assignedSlot = nearestSlot;
       }
     }
   }
