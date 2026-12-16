@@ -775,11 +775,44 @@ export class Tr2GrannyAnimation extends IInitialize
     }
 
     const source = this.GetFileInfo();
+    if (source === null)
+    {
+      this._initialized = false;
+      return false;
+    }
+
+    // cpp:800-819: a file with no models cleans up every layer. Carbon's "No animations" after it cannot be reached.
     const models = this._getArray(source, "models", "Models");
-    const model = models.find(item => getName(item) === this.model_) ?? models[0] ?? null;
-    const skeleton = model !== null ? model.skeleton ?? model.Skeleton ?? null : null;
+    if (models.length === 0)
+    {
+      this._baseLayer.Cleanup();
+      for (const layer of this._layers.values()) layer.Cleanup();
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "No model to animate in '%s'", this.resPath_);
+      this._initialized = false;
+      return false;
+    }
+
+    // cpp:710-752: the model that binds the first mesh with a mesh binding, else the one named by `model`, else the first.
+    let modelIndex = 0;
+    if (this._useMeshBinding)
+    {
+      modelIndex = models.findIndex(item => Array.from(item.meshBindings ?? item.MeshBindings ?? []).includes(0));
+    }
+    else if (this.model_)
+    {
+      modelIndex = models.findIndex(item => getName(item) === this.model_);
+    }
+    if (modelIndex === -1)
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Model '%s' not found in '%s'", this.model_, this.resPath_);
+      this._initialized = false;
+      return false;
+    }
+
+    const model = models[modelIndex];
+    const skeleton = model.skeleton ?? model.Skeleton ?? null;
     const sourceBones = this._getArray(skeleton, "bones", "Bones");
-    if (!model || sourceBones.length === 0)
+    if (sourceBones.length === 0)
     {
       this._initialized = false;
       return false;
@@ -2570,7 +2603,8 @@ export class Tr2GrannyAnimation extends IInitialize
     const { source, model, bones, boneByName } = this._runtimeModel;
     const meshBindings = this._getArray(model, "meshBindings", "MeshBindings");
     const meshes = this._getArray(source, "meshes", "Meshes");
-    const mesh = meshes[Number(meshBindings[0]) || 0];
+    // The model was picked for binding the file's first mesh (cpp:717-736, :774-777).
+    const mesh = meshes[this._useMeshBinding ? 0 : Number(meshBindings[0]) || 0];
     const bindings = this._getArray(mesh, "boneBindings", "BoneBindings");
     this._meshBoneIndices = bindings
       .map(binding => boneByName.get(getName(binding)))
