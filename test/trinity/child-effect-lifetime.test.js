@@ -46,9 +46,12 @@ test("a child arriving after Stop releases the cancelled graph", async t =>
   action.path = "res:/synthetic-ad.black";
   action.Start(controller);
   action.Stop(controller);
-  resolveLoad(particleChild(() => destroyed++));
+  const child = particleChild(() => destroyed++);
+  resolveLoad(child);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(destroyed, 1);
+  assert.equal(child.IsDestructed(), true);
+  blue.desMan.ProcessAllPendingDeletes();
+  assert.equal(destroyed, 1, "what the child held was queued when it ended");
   assert.equal(owner.objects.length, 0);
   assert.equal(TriDevice.GetResourcesRegistered().length, baseline);
 });

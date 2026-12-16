@@ -26,7 +26,7 @@ for (const [Type, values, extra] of [
   assert.ok(clone instanceof Type);
   const written = clone.GetValues();
   for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
-  for (const key of ["_child", "_loadRequest", "_instance", "_controller", "_loadedState"])
+  for (const key of ["_child", "_loadCbId", "_instance", "_controller", "_loadedState"])
     assert.equal(Object.hasOwn(written, key), false);
 });
 

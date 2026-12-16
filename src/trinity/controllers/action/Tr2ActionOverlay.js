@@ -84,8 +84,33 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    */
   _overlay = null;
 
-  /** Counts loads, so a Stop or a newer Start discards one still in flight. */
-  _loadRequest = 0;
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
+
+  /**
+   * Cancels a load still in flight: an owner that is being deleted unlinks its actions without stopping them
+   * (Tr2StateMachineState.cpp:158-182).
+   *
+   * @adapted Carbon's is the empty base method; its synchronous LoadObject cannot outlive the owner.
+   * @returns {void}
+   * @carbon
+   */
+  Unlink()
+  {
+    this.CancelPendingLoad();
+  }
+
+  /**
+   * Drops a load still in flight; what it built is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
+  }
 
   /**
    * Carbon Start (Tr2ActionOverlay.cpp:18-75): the controller owner as an
@@ -94,7 +119,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * owner.
    *
    * @adapted the load is asynchronous (see LoadOverlay), so a redirected
-   *   owner is rebound once it settles.
+   *   owner is rebound once it settles, unless the load was cancelled.
    * @carbon
    */
   Start(controller)
@@ -110,8 +135,16 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
     }
     const loading = this.LoadOverlay(owner);
     if (!rebind) return;
-    if (loading) loading.then(() => this._Rebind(controllerOwner));
-    else this._Rebind(controllerOwner);
+    if (!loading)
+    {
+      this._Rebind(controllerOwner);
+      return;
+    }
+    const loadCbId = this._loadCbId;
+    loading.then(() =>
+    {
+      if (loadCbId === this._loadCbId) this._Rebind(controllerOwner);
+    });
   }
 
   /**
@@ -123,7 +156,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    */
   Stop(controller)
   {
-    this._loadRequest++;
+    this.CancelPendingLoad();
     if (!this._overlay) return;
     const controllerOwner = controller.GetOwner();
     let owner = CastTo(controllerOwner, "EveSpaceObject2");
@@ -140,7 +173,8 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    *
    * @adapted Carbon loads synchronously as an urgent load; the JS resource
    *   manager resolves asynchronously, so the overlay is added when the file
-   *   arrives, and a Stop or a newer Start before then discards it.
+   *   arrives; one whose load was cancelled, or whose owner ended first, is
+   *   ended instead.
    * @param {object} owner The EveSpaceObject2.
    * @returns {Promise<void>|null} The pending load, or null when none started.
    * @carbon
@@ -164,10 +198,15 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
       path = path.replace("_skinned", "");
     }
 
-    const request = ++this._loadRequest;
+    this.CancelPendingLoad();
+    const loadCbId = this._loadCbId;
     return Promise.resolve(blue.resMan.LoadObject(path)).then(object =>
     {
-      if (request !== this._loadRequest) return;
+      if (loadCbId !== this._loadCbId || owner.IsDestructed())
+      {
+        object?.Destruct();
+        return;
+      }
       const overlay = CastTo(object, "EveMeshOverlayEffect");
       if (!overlay)
       {

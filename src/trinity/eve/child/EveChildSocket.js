@@ -114,16 +114,17 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Detaches the plug's parent and owner pointers.
    * Carbon: ~EveChildSocket (trinity/trinity/Eve/SpaceObject/Children/EveChildSocket.cpp:23-26).
-   * @implemented
+   * @adapted also cancels a load still in flight; Carbon's synchronous LoadObject cannot outlive the socket.
    * @returns {void}
    */
   _Destructor()
   {
+    this.CancelPendingLoad();
     this.UnregisterChild(this.plug);
   }
 
-  /** Identifies the current asynchronous native LoadObject translation. */
-  _loadRequest = 0;
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
 
   /** Calls made during loading, replayed after binding in their original order. */
   _pendingPlugCalls = null;
@@ -358,10 +359,10 @@ export class EveChildSocket extends EveSpaceObjectChild
   Initialize()
   {
     const operation = this.LoadChild();
-    const request = this._loadRequest;
+    const loadCbId = this._loadCbId;
     operation.then(loaded =>
     {
-      if (request !== this._loadRequest) return;
+      if (loadCbId !== this._loadCbId) return;
       this.BindParameters();
       this.Propogate();
       const pending = this._pendingPlugCalls;
@@ -394,10 +395,10 @@ export class EveChildSocket extends EveSpaceObjectChild
     if (this.resPath === path) return;
     this.resPath = path;
     const operation = this.LoadChild();
-    const request = this._loadRequest;
+    const loadCbId = this._loadCbId;
     operation.then(loaded =>
     {
-      if (request !== this._loadRequest) return;
+      if (loadCbId !== this._loadCbId) return;
       const pending = this._pendingPlugCalls;
       this._pendingPlugCalls = null;
       if (loaded) for (const call of pending) call(this.plug);
@@ -428,16 +429,30 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
+   * Drops a load still in flight and the calls waiting for its plug; the plug is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
+    this._pendingPlugCalls = null;
+  }
+
+  /**
    * Carbon EveChildSocket.cpp:479-497 replaces its plug through typed LoadObject.
    *
-   * @adapted LoadObject is asynchronous in JS. Discard superseded completions,
+   * @adapted LoadObject is asynchronous in JS. End a plug whose load was cancelled,
    *   let the caller finish native binding and deferred forwarding. The promise
    *   resolves to the native success boolean; failure logs and leaves no plug.
    * @carbon
    */
   async LoadChild()
   {
-    const request = ++this._loadRequest;
+    this.CancelPendingLoad();
+    const loadCbId = this._loadCbId;
     const path = this.resPath;
     this.UnRegisterComponents();
     this.UnregisterChild(this.plug);
@@ -446,7 +461,11 @@ export class EveChildSocket extends EveSpaceObjectChild
     const channel = CcpLog.GetModuleChannel("trinity");
     CcpLog.CCP_LOG_CH(channel, "Loading child red file %s", path);
     const object = path ? await blue.resMan.LoadObject(path) : null;
-    if (request !== this._loadRequest) return false;
+    if (loadCbId !== this._loadCbId)
+    {
+      object?.Destruct();
+      return false;
+    }
     const plug = BeClasses.DynamicCast(object, EveChildPlug);
     if (!plug)
     {

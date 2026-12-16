@@ -99,8 +99,8 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   /** Whether this action loaded the current child rather than borrowing it. */
   _ownsChild = false;
 
-  /** Counts loads; a Stop or new load makes an in-flight one stale. */
-  _loadRequest = 0;
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
 
   /**
    * Forwards this path and controller owner to the registered prefetch callback.
@@ -114,6 +114,31 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   {
     const owner = controller.GetOwner();
     Tr2ActionChildEffect.prefetchResource(this.path, owner);
+  }
+
+  /**
+   * Cancels a load still in flight: an owner that is being deleted unlinks its actions without stopping them
+   * (Tr2StateMachineState.cpp:158-182).
+   *
+   * @adapted Carbon's is the empty base method; its synchronous LoadObject cannot outlive the owner.
+   * @returns {void}
+   * @carbon
+   */
+  Unlink()
+  {
+    this.CancelPendingLoad();
+  }
+
+  /**
+   * Drops a load still in flight; what it built is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
   }
 
   /**
@@ -194,17 +219,19 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * A failed load adds nothing.
    *
    * @adapted the JS resource manager resolves asynchronously, so this runs
-   *   when the file arrives, and a Stop or newer load before then discards it.
+   *   when the file arrives; a child whose load was cancelled, or whose owner
+   *   ended first, is ended instead.
    */
   _loadChild(owner, controllerOwner, rebind)
   {
+    this.CancelPendingLoad();
+    const loadCbId = this._loadCbId;
     const path = this.path;
-    const request = ++this._loadRequest;
     Promise.resolve(blue.resMan.LoadObject(path)).then(object =>
     {
-      if (request !== this._loadRequest)
+      if (loadCbId !== this._loadCbId || owner.IsDestructed())
       {
-        this._ReleaseChildDeviceResources(object, owner);
+        object?.Destruct();
         return;
       }
       const child = CastTo(object, "EveSpaceObjectChild");
@@ -240,8 +267,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    */
   Stop(controller)
   {
-    // A load still in flight belongs to this run; drop it.
-    this._loadRequest++;
+    this.CancelPendingLoad();
     const child = this._child;
     if (child && this.removeOnStop)
     {
@@ -268,7 +294,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
 
   /**
    * Release the device resources of an action-owned child graph after its
-   * removal or cancelled asynchronous load (Tr2ParticleSystem.cpp:89-101,
+   * removal (Tr2ParticleSystem.cpp:89-101,
    * EveChildBehaviorSystem.cpp:63-65 and its two AL buffer members). JS
    * device registration is strong, so dropping the graph alone cannot call
    * their destructors. Collect before destroying a mesh, which detaches its

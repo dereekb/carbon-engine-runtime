@@ -108,11 +108,12 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Detaches the referenced child's parent and owner pointers.
    * Carbon: ~EveChildRef (trinity/trinity/Eve/SpaceObject/Children/EveChildRef.cpp:17-20).
-   * @implemented
+   * @adapted also cancels a load still in flight; Carbon's synchronous LoadObject cannot outlive the ref.
    * @returns {void}
    */
   _Destructor()
   {
+    this.CancelPendingLoad();
     this.UnregisterChild(this.child);
   }
 
@@ -140,8 +141,8 @@ export class EveChildRef extends EveSpaceObjectChild
   @type.object.ref("IEveSpaceObjectChild")
   child = null;
 
-  /** Which LoadChild request is current, so a superseded load is dropped. */
-  _loadRequest = 0;
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
 
   /**
    * Scratch for Carbon's local `newParams` (cpp:185, 200), the by-value copy of the caller's params handed to the
@@ -220,6 +221,18 @@ export class EveChildRef extends EveSpaceObjectChild
   }
 
   /**
+   * Drops a load still in flight; what it built is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
+  }
+
+  /**
    * Carbon EveChildRef::LoadChild (cpp:342-360): drops the old child, loads
    * the file as an EveSpaceObjectChild, registers it.
    *
@@ -233,13 +246,18 @@ export class EveChildRef extends EveSpaceObjectChild
     this.UnregisterChild(this.child);
     this.child = null;
 
+    this.CancelPendingLoad();
+    const loadCbId = this._loadCbId;
     const path = this.resPath;
-    const request = ++this._loadRequest;
     if (!path) return false;
 
     Promise.resolve(blue.resMan.LoadObject(path)).then(object =>
     {
-      if (request !== this._loadRequest) return;
+      if (loadCbId !== this._loadCbId)
+      {
+        object?.Destruct();
+        return;
+      }
       const child = BeClasses.DynamicCast(object, EveSpaceObjectChild);
       if (!child)
       {

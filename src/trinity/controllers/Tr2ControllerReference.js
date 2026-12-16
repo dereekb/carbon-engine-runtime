@@ -50,8 +50,8 @@ export class Tr2ControllerReference extends ITr2Controller
    */
   _owner = null;
 
-  /** Async load generation; superseded completions cannot replace the controller. */
-  _loadRequest = 0;
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
 
   /** Start/Stop intent retained while Carbon's synchronous load is pending in JS. */
   _isActive = false;
@@ -59,6 +59,26 @@ export class Tr2ControllerReference extends ITr2Controller
   /** Latest variable values delivered before the asynchronous controller arrives. */
   _pendingVariables = new Map();
 
+  /**
+   * Cancels a load still in flight, which Carbon's synchronous LoadObject cannot leave behind. Unlink
+   * keeps the load, as Carbon's keeps m_controller for the next owner (Tr2ControllerReference.cpp:47-54).
+   */
+  OnDestruct()
+  {
+    this.CancelPendingLoad();
+  }
+
+  /**
+   * Drops a load still in flight; what it built is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
+  }
 
   /**
    * Resolves a nonempty resource path, preserving an assigned controller otherwise.
@@ -227,7 +247,7 @@ export class Tr2ControllerReference extends ITr2Controller
   /**
    * Performs Initialize/OnModified's typed LoadObject and delayed attachment.
    * Custom: Carbon loads synchronously (Tr2ControllerReference.cpp:12-36).
-   * JavaScript must discard stale completions and replay pending variables and
+   * JavaScript must end a controller whose load was cancelled and replay pending variables and
    * start intent after linking. Explicit Unlink retires the previous controller
    * because assigning null cannot destroy a reference-counted object in JS.
    * Load failures leave the reference empty and are reported through CcpLog.
@@ -236,8 +256,9 @@ export class Tr2ControllerReference extends ITr2Controller
    */
   async ResolveController()
   {
+    this.CancelPendingLoad();
+    const loadCbId = this._loadCbId;
     const path = this.path;
-    const request = ++this._loadRequest;
     this.controller?.Unlink();
     this.controller = null;
     if (!path)
@@ -247,7 +268,11 @@ export class Tr2ControllerReference extends ITr2Controller
     }
 
     const object = await blue.resMan.LoadObject(path);
-    if (request !== this._loadRequest || path !== this.path) return null;
+    if (loadCbId !== this._loadCbId || path !== this.path)
+    {
+      object?.Destruct();
+      return null;
+    }
     // Native LoadObject<ITr2Controller> requires the exposed interface identity.
     const controller = object ? blue.classes.QueryThisInterface(object, ITr2Controller, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
     if (!controller)
