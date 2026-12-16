@@ -27,6 +27,11 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 /**
  * A mesh drawn once per entry of a separate instance-data stream, with static
  * bounds or bounds expanded by the per-instance size.
+ *
+ * Departs from Carbon: no ReleaseCachedData override. Carbon's makes the vertex declaration again when a geometry is
+ * released (Tr2InstancedMesh.cpp:145-149). Ours would also run when a geometry expires and when the mesh ends
+ * (Tr2Mesh.RemoveCachedData), where making the declaration can allocate buffers. Nothing draws meanwhile: GetBatches
+ * skips a geometry that is not good, and RebuildCachedData makes the declaration when it is again.
  */
 @be.define({
   name: "Tr2InstancedMesh",

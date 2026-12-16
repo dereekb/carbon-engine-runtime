@@ -16,6 +16,9 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 /**
  * A named texture slot fed by a runtime-supplied texture provider rather than an
  * authored res path.
+ *
+ * No AddUsedTexture override (Tr2RuntimeTextureParameter.cpp:64-70): it lists bindless textures for
+ * Tr2Material::GetUsedBindlessTextures (Tr2Material.cpp:372-404), which is not ported, so nothing would call it.
  */
 @be.define({
   name: "Tr2RuntimeTextureParameter",

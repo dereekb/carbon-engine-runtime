@@ -992,7 +992,7 @@ export class EveSOF extends IRoot
 
     if (isModel)
     {
-      // Interim until the values plan's forceWrite, as in BuildObjectFromValues.
+      // Interim, until values can force a write through a setter, as in BuildObjectFromValues.
       const overlay = owner.impactOverlay;
       const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
       owner.SetValues(built);

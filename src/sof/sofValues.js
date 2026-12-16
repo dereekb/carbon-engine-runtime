@@ -36,7 +36,7 @@ const CHILD_LIST_KEYS = Object.freeze([ "effectChildren", "objects" ]);
 
 /**
  * A copy of SOF values without the children's `partTag`, which no reader takes (Carbon's row is READONLY);
- * `ApplyChildPartTags` sets it by call once the object exists. Interim until the values plan's forceWrite.
+ * `ApplyChildPartTags` sets it by call once the object exists. Interim, until values can force a write through a setter.
  */
 export function WithoutChildPartTags(values)
 {

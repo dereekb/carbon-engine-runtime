@@ -208,8 +208,8 @@ export class SofValuesBuilder
       throw new TypeError("EveSOF populateDefaults option must be a boolean.");
     }
     if (!populateDefaults) return values;
-    // Interim until the values plan's forceWrite: the children's part tags and the instance data's layout and rows,
-    // which no reader takes, are built without, set or copied back.
+    // Interim, until values can force a write through a setter: the children's part tags and the instance data's layout
+    // and rows, which no reader takes, are built without, set or copied back.
     const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
     const object = blue.classes.GetClassRegistration(values._type).type.from(built, { skipInitialize: true });
     ApplyInstanceData(object, taken);

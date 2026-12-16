@@ -788,7 +788,7 @@ export class EveSpaceObject2 extends IInitialize
    * Releases damage-filter sessions, geometry notifications and owner back pointers.
    * Carbon: ~EveSpaceObject2 (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:233-255).
    * @adapted Detaches owned list observers as BlueList member destruction does (blueexposure/include/BlueListUtil.h:198-204), retaining content.
-   * @adapted Audio geometry is unported and audio teardown is outside this task's scope.
+   * @adapted Carbon's two UnregisterAudioGeometry calls (cpp:242, :249) are not ported: this class stores its audio geometry and never registers it.
    * @returns {void}
    */
   _Destructor()

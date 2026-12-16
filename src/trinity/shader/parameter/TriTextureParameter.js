@@ -30,6 +30,9 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
  * texture (m_cachedTexture, refreshed by CacheTexture, :367-381) that a swap leaves stale. Ours keeps no
  * copy: SetSrv and SetUav read the current GPU texture at each bind. Listening would refresh nothing, and
  * the event needs a WeakRef for every slot, thousands in a busy scene.
+ *
+ * No AddUsedTexture override (TriTextureParameter.cpp:171-174): it lists bindless textures for
+ * Tr2Material::GetUsedBindlessTextures (Tr2Material.cpp:372-404), which is not ported, so nothing would call it.
  */
 @be.define({
   name: "TriTextureParameter",
