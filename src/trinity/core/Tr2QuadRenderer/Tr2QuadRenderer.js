@@ -156,7 +156,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Registers a quad effect once per key (Carbon Tr2QuadRenderer.cpp:61-83).
    * instanceSize is in bytes; the buffer alignment grows to the lcm of all
-   * registered instance sizes. A set with no effect registers too, and its group draws nothing.
+   * registered instance sizes. A set with no effect registers too, as Carbon's does.
    *
    * @adapted the record owns an effect made from the given one: Carbon's counts a reference to it, and JavaScript has no counts, so ending the first object registered under a key would end the effect all the others draw with.
    * @carbon
@@ -448,10 +448,11 @@ export class Tr2QuadRenderer extends IRoot
 
     for (const record of this._effects.values())
     {
-      // IsGood is asked last, so only effects about to draw are renewed: see Tr2Effect.IsGood. A group registered with
-      // no effect draws nothing, where Carbon's SetMaterial reads through the null pointer (TriRenderBatch.cpp:75-79).
+      // Asked last, so only effects about to draw are renewed: see Tr2Effect.IsGood.
+      // Bug (TriRenderBatch.cpp:75-79; Carbon known defect CE-378): a group registered with no effect has nothing to ask
+      // once it has quads. Carbon's SetMaterial reads through the null pointer; here the call throws.
       if (record.count && record.batchType === batchType && record.vertexDeclHandle !== Tr2EffectStateManager.Unknown
-        && record.effect !== null && record.effect.IsGood())
+        && record.effect.IsGood())
       {
         const batch = accumulator.Allocate(Tr2RenderBatch);
         batch.SetMaterial(record.effect);

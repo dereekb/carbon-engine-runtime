@@ -99,18 +99,21 @@ test("a record's effect is the renderer's own, with the registered one's content
   assert.equal(set.effect.IsDestructed(), false, "the set keeps its own");
 });
 
-test("a set with no effect registers and draws nothing, until it has one and registers again", t =>
+test("a set with no effect registers; with a quad, drawing it throws until it has one and registers again (CE-378)", t =>
 {
-  const { renderer, draw } = setup(t), set = planeSet(), effect = set.effect;
+  const { renderer, draw } = setup(t), set = new EvePlaneSet();
   const quads = () => set.AddToQuadRenderer(renderer, mat4.create(), 1, 0, null, 0);
 
-  set.effect = null;
-  set._effectHash = 0;
   set.RegisterWithQuadRenderer(renderer);
-  assert.equal(draw(quads).length, 0);
-  assert.equal(renderer.GetEffectRecords().get(0).count, 1, "its quad was added");
+  assert.equal(renderer.GetEffectRecords().get(0).effect, null);
+  assert.equal(draw(quads).length, 0, "no planes, no quads");
 
-  set.effect = effect;
+  set.planes.Append(new EvePlaneSetItem());
+  set.Rebuild();
+  assert.throws(() => draw(quads), TypeError);
+  renderer.DoneRendering(Tr2RenderContext_GetMainThreadRenderContext());
+
+  set.effect = planeSet().effect;
   set.RegisterWithQuadRenderer(renderer);
   assert.equal(draw(quads).length, 1);
 });
