@@ -16,7 +16,7 @@ import { finiteNumberOr } from "#utils/validation";
 /** Builds repository-ready audio metadata from raw SoundbanksInfo JSON, optionally merged with caller-supplied enrichment. */
 export function audioMetadataFromSoundbanksInfo(soundbanksInfo, enrichment = null)
 {
-    const document = soundbanksInfo?.SoundBanksInfo || soundbanksInfo;
+    const document = soundbanksInfo.SoundBanksInfo || soundbanksInfo;
     if (!document || !Array.isArray(document.SoundBanks))
     {
         throw new TypeError("audioMetadataFromSoundbanksInfo: input has no SoundBanksInfo.SoundBanks document");
@@ -123,8 +123,10 @@ function MergeEnrichment(metadata, enrichment)
     }
     for (const [id, record] of Object.entries(enrichment.WemFileIDs || {}))
     {
+        const base = metadata.WemFileIDs[id];
+
         metadata.WemFileIDs[id] = {
-            SoundBank: String(record.SoundBank ?? metadata.WemFileIDs[id]?.SoundBank ?? ""),
+            SoundBank: String(record.SoundBank ?? (base === undefined ? "" : base.SoundBank)),
             IsEssential: record.IsEssential ? 1 : 0
         };
     }

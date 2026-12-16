@@ -6,7 +6,7 @@ import { CjsSfxEngine } from "../../../npm/dist/audio/CjsSfxEngine.js";
 function Harness(selections, is2D = false)
 {
     const man = new CjsAudMan();
-    const engine = new CjsSfxEngine({ graph: { programs: { play: [] } } });
+    const engine = new CjsSfxEngine({ graph: { events: {}, nodes: {}, programs: { play: [] } } });
     const calls = [];
     const buffers = new Map(selections.map(selection => [ selection.mediaID, { id: selection.mediaID } ]));
     const parent = new AbortController();

@@ -1,9 +1,6 @@
 {
   "optionalChain": {
-    "src/audio/audioMetadata.js": 2,
-    "src/audio/CjsJukebox.js": 18,
     "src/audio/CjsMusicEngine.js": 161,
-    "src/audio/CjsSfxEngine.js": 88,
     "src/audio/CjsWebAudioSoundEngine.js": 336,
     "src/audio/library/audioLibraryDocument.js": 23,
     "src/audio/library/sfxGraph.js": 13,
@@ -13,7 +10,6 @@
     "src/audio/library-builder/CjsAudioLibraryBuilderSfxNameCatalogAccumulator.js": 7,
     "src/audio/library-builder/CjsAudioLibraryBuilderSfxNodeLoweringSession.js": 141,
     "src/audio/library-builder/CjsAudioLibraryBuilderUtils.js": 31,
-    "src/audio/resources/CjsAudioRes.js": 1,
     "src/character/formats/CjsCharacterObjectBuilder.js": 3,
     "src/character/formats/yaml.js": 2,
     "src/character/incarna/emulator/CjsIncarnaEmulator.js": 1,

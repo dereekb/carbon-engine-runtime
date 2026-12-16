@@ -241,7 +241,7 @@ export class CjsAudioRes extends BlueAsyncRes
     KeepAlive()
     {
         super.KeepAlive();
-        this._backing?.KeepAlive();
+        if (this._backing !== null) this._backing.KeepAlive();
         return this;
     }
 

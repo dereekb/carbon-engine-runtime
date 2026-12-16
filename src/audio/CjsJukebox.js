@@ -146,7 +146,9 @@ export class CjsJukebox
     /** Returns the selected song, or null before a selection. */
     get currentSong()
     {
-        return this._playlist?.songs[this._songIndex] ?? null;
+        return this._playlist === null
+            ? null
+            : this._playlist.songs[this._songIndex];
     }
 
     /** Returns stopped, loading, playing, or paused. */
@@ -184,7 +186,7 @@ export class CjsJukebox
     {
         this.Stop();
         this._availabilityRequestID++;
-        this._availabilityAbortController?.abort();
+        if (this._availabilityAbortController !== null) this._availabilityAbortController.abort();
         this._availabilityAbortController = null;
         this._library = installMusicLibrary(library);
         this._playlist = null;
@@ -220,7 +222,7 @@ export class CjsJukebox
         }
         this._isTrackAvailable = isTrackAvailable;
         this._availabilityRequestID++;
-        this._availabilityAbortController?.abort();
+        if (this._availabilityAbortController !== null) this._availabilityAbortController.abort();
         this._availabilityAbortController = null;
         this._availability.clear();
         return this;
@@ -245,13 +247,13 @@ export class CjsJukebox
             ));
         }
 
-        this._availabilityAbortController?.abort();
+        if (this._availabilityAbortController !== null) this._availabilityAbortController.abort();
         const requestID = ++this._availabilityRequestID;
         const controller = new AbortController();
-        const abort = () => controller.abort(signal?.reason);
+        const abort = () => controller.abort(signal.reason);
 
         this._availabilityAbortController = controller;
-        signal?.addEventListener("abort", abort, { once: true });
+        if (signal !== null) signal.addEventListener("abort", abort, { once: true });
 
         try
         {
@@ -292,7 +294,7 @@ export class CjsJukebox
         }
         finally
         {
-            signal?.removeEventListener("abort", abort);
+            if (signal !== null) signal.removeEventListener("abort", abort);
             if (requestID === this._availabilityRequestID)
             {
                 this._availabilityAbortController = null;
@@ -368,7 +370,7 @@ export class CjsJukebox
      * Attaches to a realized browser AudioContext and destination mix bus.
      * Reattaching to the same pair is idempotent.
      */
-    Attach(context, destination = context?.destination)
+    Attach(context, destination = context.destination)
     {
         if (!context)
         {
@@ -388,7 +390,7 @@ export class CjsJukebox
         }
 
         this.Stop();
-        this._outputGain?.disconnect();
+        if (this._outputGain !== null) this._outputGain.disconnect();
         this._context = context;
         this._destination = destination;
         this._outputGain = context.createGain();
@@ -401,7 +403,7 @@ export class CjsJukebox
     Detach()
     {
         this.Stop();
-        this._outputGain?.disconnect();
+        if (this._outputGain !== null) this._outputGain.disconnect();
         this._outputGain = null;
         this._destination = null;
         this._context = null;
@@ -485,11 +487,11 @@ export class CjsJukebox
 
         const elapsed = Math.max(
             0,
-            Number(this._context?.currentTime) - this._startedAt,
+            this._context.currentTime - this._startedAt,
         );
 
         this._offset = Math.min(
-            Math.max(0, Number(this._buffer?.duration) || 0),
+            Math.max(0, Number(this._buffer.duration) || 0),
             this._offset + elapsed,
         );
         this._StopSource();
@@ -532,7 +534,7 @@ export class CjsJukebox
     Previous()
     {
         if (this._state === "playing"
-            && Number(this._context?.currentTime) - this._startedAt > 3)
+            && this._context.currentTime - this._startedAt > 3)
         {
             this._StartBuffer(0);
             return Promise.resolve(this.currentSong);
@@ -550,11 +552,10 @@ export class CjsJukebox
             throw new TypeError("CjsJukebox volume must be finite");
         }
         this._volume = Math.max(0, Math.min(1, numeric));
-        SetAudioParam(
-            this._outputGain?.gain,
-            this._volume,
-            this._context,
-        );
+        if (this._outputGain !== null)
+        {
+            SetAudioParam(this._outputGain.gain, this._volume, this._context);
+        }
         this._Notify();
         return this._volume;
     }
@@ -606,7 +607,7 @@ export class CjsJukebox
         this._buffer = null;
         this._loadTrack = null;
         this._isTrackAvailable = null;
-        this._availabilityAbortController?.abort();
+        if (this._availabilityAbortController !== null) this._availabilityAbortController.abort();
         this._availabilityAbortController = null;
         this._availability.clear();
         this._onChange = null;
@@ -860,7 +861,7 @@ export class CjsJukebox
     _CancelPending()
     {
         this._requestID++;
-        this._abortController?.abort();
+        if (this._abortController !== null) this._abortController.abort();
         this._abortController = null;
     }
 
@@ -906,7 +907,7 @@ async function DecodeTrack(context, loaded)
         return loaded;
     }
 
-    const value = loaded?.bytes ?? loaded;
+    const value = loaded ? loaded.bytes ?? loaded : null;
     let bytes;
 
     if (value instanceof ArrayBuffer)
@@ -950,13 +951,9 @@ function AvailabilityKey(playlistID, songID)
 
 function SetAudioParam(param, value, context)
 {
-    if (!param)
+    if (param.setValueAtTime)
     {
-        return;
-    }
-    if (typeof param.setValueAtTime === "function")
-    {
-        param.setValueAtTime(value, Number(context?.currentTime) || 0);
+        param.setValueAtTime(value, context.currentTime);
     }
     else
     {

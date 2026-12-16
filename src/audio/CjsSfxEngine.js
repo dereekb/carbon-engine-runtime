@@ -33,16 +33,12 @@ const AUTHORED_PITCH = new WeakMap();
 function PreserveAuthoredPitch(source, target)
 {
     const authored = AUTHORED_PITCH.get(source);
-    const authoredPlaybackRate = source?.authoredPlaybackRate
-        ?? authored?.playbackRate;
-    const authoredPitchCents = source?.pitchCents
-        ?? authored?.pitchCents;
 
-    if (authoredPlaybackRate !== undefined)
+    if (authored !== undefined)
     {
         AUTHORED_PITCH.set(target, {
-            playbackRate: authoredPlaybackRate,
-            pitchCents: authoredPitchCents,
+            playbackRate: source.authoredPlaybackRate ?? authored.playbackRate,
+            pitchCents: source.pitchCents ?? authored.pitchCents,
         });
     }
     return target;
@@ -65,6 +61,9 @@ export class CjsSfxEngine
 {
     /** The installed SFX library's event and program graph. */
     _graph = null;
+
+    /** The graph's action programs by event name; a graph with none leaves them out. */
+    _programs = null;
 
     /** The random source container selection uses, given at construction. */
     _random = null;
@@ -123,6 +122,7 @@ export class CjsSfxEngine
         }
 
         this._graph = graph;
+        this._programs = graph.programs ?? {};
         this._random = random;
         this._selectionLedger =
             new CjsSfxEngineSelectionTransactionLedger({
@@ -132,7 +132,7 @@ export class CjsSfxEngine
                 continuousSequencePositions:
                     this._continuousSequencePositions,
             });
-        for (const program of Object.values(graph.programs ?? {}))
+        for (const program of Object.values(this._programs))
         {
             for (const action of program ?? [])
             {
@@ -159,15 +159,17 @@ export class CjsSfxEngine
     {
         const name = String(eventName);
 
-        return Array.isArray(this._graph.events?.[name])
-            || Array.isArray(this._graph.programs?.[name]);
+        return Array.isArray(this._graph.events[name])
+            || Array.isArray(this._programs[name]);
     }
 
     /** Returns whether one authored event program contains a Stop action. */
     HasStopAction(eventName)
     {
-        return this._graph.programs?.[String(eventName)]
-            ?.some(action => action.kind === "stop") === true;
+        const program = this._programs[String(eventName)];
+
+        return program !== undefined
+            && program.some(action => action.kind === "stop");
     }
 
     /**
@@ -207,8 +209,8 @@ export class CjsSfxEngine
     ResolveProgram(eventName, controls)
     {
         const name = String(eventName);
-        const roots = this._graph.events?.[name] ?? [];
-        const program = this._graph.programs?.[name] ?? null;
+        const roots = this._graph.events[name] ?? [];
+        const program = this._programs[name] ?? null;
 
         if (!Array.isArray(roots)
             || (program !== null && !Array.isArray(program)))
@@ -306,7 +308,7 @@ export class CjsSfxEngine
                     containerId: nestedSession
                         ? branch.token.parentNodeID
                         : branch.token.nodeID,
-                    delayMs: continuation?.delayMs ?? (
+                    delayMs: continuation !== null ? continuation.delayMs : (
                         !switchSession
                         && branch.token.node.continuous.transition
                             === "trigger-rate"
@@ -322,18 +324,8 @@ export class CjsSfxEngine
                     doneAfterBatch: continuation
                         ? false
                         : !hasMore,
-                    ...(continuation?.advance
-                        ? { advance: continuation.advance }
-                        : {}),
-                    ...(continuation?.completionBarrier
-                        ? { completionBarrier: true }
-                        : {}),
-                    ...(continuation?.crossfadeMode
-                        ? {
-                            crossfadeMode:
-                                continuation.crossfadeMode,
-                        }
-                        : {}),
+                    // Its advance, and completionBarrier and crossfadeMode when it has them.
+                    ...(continuation ?? {}),
                     ...(switchSession
                         ? {
                             advance: "switch",
@@ -593,8 +585,9 @@ export class CjsSfxEngine
         const nestedContinuation = IsNestedDelayToken(token)
             ? this._DescribeNestedContinuation(token, hasMore)
             : null;
-        const delayMs = nestedContinuation?.delayMs
-            ?? (transition === "delay"
+        const delayMs = nestedContinuation !== null
+            ? nestedContinuation.delayMs
+            : (transition === "delay"
             || (hasMore && transition === "trigger-rate")
             || (hasMore && IsCrossfadeTransition(transition))
             ? SampleRandomizedValue(
@@ -628,8 +621,9 @@ export class CjsSfxEngine
                         doneAfterBatch: nestedContinuation
                             ? false
                             : !hasMore,
-                        ...(nestedContinuation?.advance
-                            ? { advance: nestedContinuation.advance }
+                        // Its advance, and completionBarrier and crossfadeMode when it has them.
+                        ...(nestedContinuation !== null
+                            ? nestedContinuation
                             : transition === "trigger-rate"
                             ? { advance: "trigger-rate" }
                             : IsCrossfadeTransition(transition)
@@ -637,15 +631,6 @@ export class CjsSfxEngine
                                     advance: "crossfade",
                                     crossfadeMode: transition,
                                 }
-                            : {}),
-                        ...(nestedContinuation?.completionBarrier
-                            ? { completionBarrier: true }
-                            : {}),
-                        ...(nestedContinuation?.crossfadeMode
-                            ? {
-                                crossfadeMode:
-                                    nestedContinuation.crossfadeMode,
-                            }
                             : {}),
                     },
                 ],
@@ -743,10 +728,10 @@ export class CjsSfxEngine
         at = undefined,
     )
     {
-        let gainDb = Number(selection?.gainDb) || 0;
+        let gainDb = Number(selection.gainDb) || 0;
         let linearGain = 1;
 
-        for (const curve of selection?.gainCurves ?? [])
+        for (const curve of selection.gainCurves ?? [])
         {
             const value = ReadRTPC(curve, controls, true, at);
             const output = EvaluateCurve(curve.points, value);
@@ -761,18 +746,18 @@ export class CjsSfxEngine
             }
         }
         gainDb += EvaluateStateProperties(
-            selection?.stateProperties,
+            selection.stateProperties,
             controls,
             at,
         ).gainDb;
         gainDb += EvaluateRtpcProperties(
-            selection?.rtpcCurves,
+            selection.rtpcCurves,
             controls,
             at,
         ).gainDb;
         gainDb += voiceVolumeDb === undefined
             ? Number(
-                controls.getVoiceVolumeDb(selection?.matchIds),
+                controls.getVoiceVolumeDb(selection.matchIds),
             ) || 0
             : Number(voiceVolumeDb) || 0;
 
@@ -812,19 +797,21 @@ export class CjsSfxEngine
     )
     {
         const authored = AUTHORED_PITCH.get(selection);
-        const authoredPlaybackRate = selection?.authoredPlaybackRate
-            ?? authored?.playbackRate;
-        const authoredPitchCents = selection?.pitchCents
-            ?? authored?.pitchCents;
+        const authoredPlaybackRate = authored === undefined
+            ? selection.authoredPlaybackRate
+            : selection.authoredPlaybackRate ?? authored.playbackRate;
+        const authoredPitchCents = authored === undefined
+            ? selection.pitchCents
+            : selection.pitchCents ?? authored.pitchCents;
         const actionPitch = voicePitchCents === undefined
             ? Number(
-                controls.getVoicePitchCents(selection?.matchIds),
+                controls.getVoicePitchCents(selection.matchIds),
             ) || 0
             : Number(voicePitchCents) || 0;
 
         if (authoredPlaybackRate === undefined)
         {
-            const current = Number(selection?.playbackRate);
+            const current = Number(selection.playbackRate);
             const base = Number.isFinite(current) && current > 0
                 ? current
                 : 1;
@@ -940,7 +927,7 @@ export class CjsSfxEngine
     )
     {
         const edge = NormalizeChild(child);
-        const node = this._graph.nodes?.[edge.nodeId];
+        const node = this._graph.nodes[edge.nodeId];
 
         if (!node)
         {
@@ -1422,11 +1409,10 @@ export class CjsSfxEngine
             return [];
         }
 
-        const changedContainerId = String(
-            token.route[changedIndex]?.nodeID
-            ?? resolved.route[changedIndex]?.nodeID
-            ?? token.nodeID,
-        );
+        // Either route may be the shorter one.
+        const changedContainerId = (
+            token.route[changedIndex] ?? resolved.route[changedIndex]
+        ).nodeID;
         const programBatchId =
             `${token.programSlotId}:b${token.batchIndex++}`;
         const selections = resolved.selections.map(
@@ -1441,7 +1427,9 @@ export class CjsSfxEngine
                     leafIndex,
                     programSlotId: token.programSlotId,
                     programBatchId,
-                    switchFadeInMs: transition?.fadeInMs ?? 0,
+                    switchFadeInMs: transition === undefined
+                        ? 0
+                        : transition.fadeInMs,
                 });
             },
         );
@@ -1521,7 +1509,7 @@ export class CjsSfxEngine
             branch.token.parentNodeID = nodeID;
             branch.token.parentNode = node;
             const innerEdge = NormalizeChild(node.children[0]);
-            const innerNode = this._graph.nodes?.[innerEdge.nodeId];
+            const innerNode = this._graph.nodes[innerEdge.nodeId];
             const parentContinuationTerms = {
                 ...terms,
                 initialDelayMs: 0,
@@ -1586,7 +1574,7 @@ export class CjsSfxEngine
     /** Identifies one qualified outer completion-Delay scheduler. */
     _NestedContinuousDelayKind(node)
     {
-        const edge = node.children?.[0];
+        const edge = node.children[0];
         const edgeIsRecord = edge !== null
             && typeof edge === "object"
             && !Array.isArray(edge);
@@ -1602,18 +1590,17 @@ export class CjsSfxEngine
         {
             return null;
         }
-        const childID = String(
-            edge?.nodeId ?? edge,
-        );
-        const child = this._graph.nodes?.[childID];
+        const childID = NormalizeChild(edge).nodeId;
+        const child = this._graph.nodes[childID];
 
-        const noDeeperClock = child?.children?.every(childEdge =>
-            !this._NodeContainsContinuous(
-                String(childEdge?.nodeId ?? childEdge),
-                new Set(),
-            )) === true;
+        const noDeeperClock = child.children !== undefined
+            && child.children.every(childEdge =>
+                !this._NodeContainsContinuous(
+                    NormalizeChild(childEdge).nodeId,
+                    new Set(),
+                ));
         const triggerRate = node.type === "sequence"
-            && child?.type === "sequence"
+            && child.type === "sequence"
             && Object.keys(child).every(key => [
                 "type",
                 "scope",
@@ -1621,7 +1608,8 @@ export class CjsSfxEngine
                 "continuous",
             ].includes(key))
             && child.children.length > 0
-            && child.continuous?.loopCount === 1
+            && child.continuous !== undefined
+            && child.continuous.loopCount === 1
             && child.continuous.transition === "trigger-rate"
             && child.continuous.resetPlaylistEachPlay !== false
             && noDeeperClock;
@@ -1632,7 +1620,7 @@ export class CjsSfxEngine
         }
         const crossfade = node.type === "random"
             && node.mode === "random"
-            && child?.type === "sequence"
+            && child.type === "sequence"
             && Object.keys(child).every(key => [
                 "type",
                 "scope",
@@ -1645,7 +1633,8 @@ export class CjsSfxEngine
                 "initialDelayMs",
             ].includes(key))
             && child.children.length === 2
-            && child.continuous?.loopCount === 1
+            && child.continuous !== undefined
+            && child.continuous.loopCount === 1
             && child.continuous.transition === "crossfade-amplitude"
             && child.continuous.resetPlaylistEachPlay === false
             && noDeeperClock;
@@ -1661,7 +1650,7 @@ export class CjsSfxEngine
             return false;
         }
         visited.add(nodeID);
-        const node = this._graph.nodes?.[nodeID];
+        const node = this._graph.nodes[nodeID];
 
         if (!node)
         {
@@ -1673,7 +1662,7 @@ export class CjsSfxEngine
         }
         return (node.children ?? []).some(edge =>
             this._NodeContainsContinuous(
-                String(edge?.nodeId ?? edge),
+                NormalizeChild(edge).nodeId,
                 visited,
             ));
     }
@@ -1819,51 +1808,51 @@ export class CjsSfxEngine
         return {
             ...base,
             gainDb: base.gainDb
-                + (Number(value?.gainDb) || 0)
+                + (Number(value.gainDb) || 0)
                 + SampleRanges(
-                    value?.gainDbRanges,
+                    value.gainDbRanges,
                     () => this._SampleUnit(),
                 ),
             gainCurves: [
                 ...base.gainCurves,
-                ...(value?.gainCurves ?? []),
+                ...(value.gainCurves ?? []),
             ],
             rtpcCurves: [
                 ...base.rtpcCurves,
-                ...(value?.rtpcCurves ?? []),
+                ...(value.rtpcCurves ?? []),
             ],
             stateProperties: [
                 ...base.stateProperties,
-                ...(value?.stateProperties ?? []),
+                ...(value.stateProperties ?? []),
             ],
             pitchCents: base.pitchCents
-                + (Number(value?.pitchCents) || 0)
+                + (Number(value.pitchCents) || 0)
                 + SampleRanges(
-                    value?.pitchCentsRanges,
+                    value.pitchCentsRanges,
                     () => this._SampleUnit(),
                 ),
             lowPass: base.lowPass
-                + (Number(value?.lowPass) || 0)
+                + (Number(value.lowPass) || 0)
                 + SampleRanges(
-                    value?.lowPassRanges,
+                    value.lowPassRanges,
                     () => this._SampleUnit(),
                 ),
             highPass: base.highPass
-                + (Number(value?.highPass) || 0)
+                + (Number(value.highPass) || 0)
                 + SampleRanges(
-                    value?.highPassRanges,
+                    value.highPassRanges,
                     () => this._SampleUnit(),
                 ),
             hasLowPass: base.hasLowPass
-                || value?.lowPass !== undefined
-                || Boolean(value?.lowPassRanges?.length),
+                || value.lowPass !== undefined
+                || (value.lowPassRanges ?? []).length > 0,
             hasHighPass: base.hasHighPass
-                || value?.highPass !== undefined
-                || Boolean(value?.highPassRanges?.length),
+                || value.highPass !== undefined
+                || (value.highPassRanges ?? []).length > 0,
             initialDelayMs: base.initialDelayMs
-                + (Number(value?.initialDelayMs) || 0)
+                + (Number(value.initialDelayMs) || 0)
                 + SampleRanges(
-                    value?.initialDelayRangesMs,
+                    value.initialDelayRangesMs,
                     () => this._SampleUnit(),
                 ),
         };
@@ -2223,7 +2212,7 @@ export class CjsSfxEngine
         {
             let pool = this._shufflePools.get(key);
 
-            if (!pool?.length)
+            if (pool === undefined || !pool.length)
             {
                 pool = node.children.map((child, index) => ({
                     child,
@@ -2262,7 +2251,7 @@ export class CjsSfxEngine
             0,
         );
         let remaining = this._SampleUnit() * total;
-        let selected = available.at(-1)?.index ?? -1;
+        let selected = available.at(-1).index;
 
         for (const { child, index } of available)
         {
@@ -2341,8 +2330,8 @@ function IsCrossfadeTransition(value)
 
 function IsNestedDelayToken(token)
 {
-    return token?.kind === "nested-trigger-rate-delay"
-        || token?.kind === "nested-crossfade-delay";
+    return token.kind === "nested-trigger-rate-delay"
+        || token.kind === "nested-crossfade-delay";
 }
 
 function SampleRandomizedValue(base, range, sample)
@@ -2498,7 +2487,7 @@ function EvaluateStateProperties(properties, controls, at = undefined)
         {
             for (const entry of weights)
             {
-                const weight = Number(entry?.weight);
+                const weight = Number(entry.weight);
 
                 if (!Number.isFinite(weight) || weight <= 0)
                 {
@@ -2506,23 +2495,26 @@ function EvaluateStateProperties(properties, controls, at = undefined)
                 }
                 const stateCase = FindCase(property.cases, entry.state);
 
-                gainDb += (Number(stateCase?.gainDb) || 0) * weight;
-                pitchCents += (Number(stateCase?.pitchCents) || 0) * weight;
-                lowPass += (Number(stateCase?.lowPass) || 0) * weight;
-                highPass += (Number(stateCase?.highPass) || 0) * weight;
+                // A state the author gave no case adds nothing.
+                if (stateCase === undefined) continue;
+                gainDb += (Number(stateCase.gainDb) || 0) * weight;
+                pitchCents += (Number(stateCase.pitchCents) || 0) * weight;
+                lowPass += (Number(stateCase.lowPass) || 0) * weight;
+                highPass += (Number(stateCase.highPass) || 0) * weight;
             }
             continue;
         }
 
         const state = controls.getState(property.group);
-        const stateCase = state === undefined || state === null
-            ? null
-            : FindCase(property.cases, state);
 
-        gainDb += Number(stateCase?.gainDb) || 0;
-        pitchCents += Number(stateCase?.pitchCents) || 0;
-        lowPass += Number(stateCase?.lowPass) || 0;
-        highPass += Number(stateCase?.highPass) || 0;
+        if (state === undefined || state === null) continue;
+        const stateCase = FindCase(property.cases, state);
+
+        if (stateCase === undefined) continue;
+        gainDb += Number(stateCase.gainDb) || 0;
+        pitchCents += Number(stateCase.pitchCents) || 0;
+        lowPass += Number(stateCase.lowPass) || 0;
+        highPass += Number(stateCase.highPass) || 0;
     }
 
     return { gainDb, pitchCents, lowPass, highPass };
@@ -2587,23 +2579,23 @@ function EvaluateFilterProperty(
 )
 {
     const state = EvaluateStateProperties(
-        selection?.stateProperties,
+        selection.stateProperties,
         controls,
         at,
     );
     const rtpc = EvaluateRtpcProperties(
-        selection?.rtpcCurves,
+        selection.rtpcCurves,
         controls,
         at,
     );
     const action = Number(
         property === "lowPass"
-            ? controls.getVoiceLowPass(selection?.matchIds, at)
-            : controls.getVoiceHighPass(selection?.matchIds, at),
+            ? controls.getVoiceLowPass(selection.matchIds, at)
+            : controls.getVoiceHighPass(selection.matchIds, at),
     ) || 0;
 
     return Clamp(
-        (Number(selection?.[property]) || 0)
+        (Number(selection[property]) || 0)
             + state[property]
             + rtpc[property]
             + action
@@ -2617,7 +2609,7 @@ function HasStateCaseField(properties, field)
 {
     return properties.some(property =>
         Object.values(property.cases ?? {}).some(stateCase =>
-            stateCase?.[field] !== undefined));
+            stateCase[field] !== undefined));
 }
 
 function NormalizeControlValue(value, fallback)
@@ -2689,8 +2681,13 @@ function FirstChangedSwitchDecision(previous, next)
 
     for (let index = 0; index < length; index++)
     {
-        if (previous[index]?.nodeID !== next[index]?.nodeID
-            || previous[index]?.value !== next[index]?.value)
+        const before = previous[index];
+        const after = next[index];
+
+        if (before === undefined
+            || after === undefined
+            || before.nodeID !== after.nodeID
+            || before.value !== after.value)
         {
             return index;
         }
