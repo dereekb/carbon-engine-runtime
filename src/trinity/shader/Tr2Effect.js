@@ -17,6 +17,7 @@ import { Tr2EffectPassParameters } from "./material/Tr2EffectPassParameters.js";
 import { Tr2EffectTechniqueInputs } from "./material/Tr2EffectTechniqueInputs.js";
 import { blue, BlueList, DictReader, IInitialize, INotify, IListNotify } from "#blue";
 import { ITriEffectParameter } from "./parameter/ITriEffectParameter.js";
+import { ITriEffectTextureParameter } from "./parameter/ITriEffectTextureParameter.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { GetEffectPathDefaults, NormalizeResourcePath, ResolveEffectPath } from "#utils/effectPath";
 import { Tr2EffectStateManager } from "./Tr2EffectStateManager.js";
@@ -84,7 +85,7 @@ function getNamedValue(value)
 {
   const parameter = BeClasses.DynamicCast(value, ITriEffectParameter);
   if (parameter) return parameter.GetParameterName();
-  return value?.name ?? "";
+  return value.name;
 }
 
 /** First entry whose name matches, or null; Carbon compares GetParameterName() only (Tr2Effect.cpp:1552-1565). */
@@ -411,21 +412,21 @@ export class Tr2Effect extends Tr2Material
     }
     for (const option of this.options)
     {
-      hash = hashFnv1String(option?.name ?? "", hash);
-      hash = hashFnv1String(option?.value ?? "", hash);
+      hash = hashFnv1String(option.name, hash);
+      hash = hashFnv1String(option.value, hash);
     }
     for (const parameter of this.constParameters)
     {
-      hash = hashFnv1String(parameter?.name ?? "", hash);
-      hash = hashFnv1Floats(parameter?.value ?? [0, 0, 0, 0], hash);
+      hash = hashFnv1String(parameter.name, hash);
+      hash = hashFnv1Floats(parameter.value, hash);
     }
     for (const parameter of this.parameters)
     {
-      hash = parameter?.GetHashValue(hash) ?? hash;
+      hash = parameter.GetHashValue(hash);
     }
     for (const resource of this.resources)
     {
-      hash = resource?.GetHashValue(hash) ?? hash;
+      hash = resource.GetHashValue(hash);
     }
     return hash >>> 0;
   }
@@ -641,23 +642,23 @@ export class Tr2Effect extends Tr2Material
   {
     this._ClearPassBindings();
 
-    const techniques = this.shader?.GetEffect()?.techniques ?? [];
+    if (this.shader === null) return;
 
-    for (const technique of techniques)
+    for (const technique of this.shader.GetEffect().techniques)
     {
       const inputs = new Tr2EffectTechniqueInputs();
 
-      for (const pass of technique?.passes ?? [])
+      for (const pass of technique.passes)
       {
         const passParameters = new Tr2EffectPassParameters();
 
-        const stageInputs = pass?.stageInputs ?? [];
+        const stageInputs = pass.stageInputs;
 
         for (let stageType = 0; stageType < stageInputs.length; stageType += 1)
         {
           const stage = stageInputs[stageType];
 
-          if (!stage?.exists) continue;
+          if (!stage.exists) continue;
 
           // A stage Carbon's GDR path cannot express: anything but vertex,
           // pixel or compute (Tr2Effect.cpp:723-726).
@@ -720,12 +721,12 @@ export class Tr2Effect extends Tr2Material
       for (let index = 0; index < constants.length; index += 1)
       {
         const constant = constants[index];
-        const name = constant?.name ?? "";
+        const name = constant.name;
 
         if (!name) continue;
         // Authored constants are baked into the mirror rather than bound, so
         // they do not make the stage variable.
-        if (constParameters.some(parameter => parameter?.name === name)) continue;
+        if (constParameters.some(parameter => parameter.name === name)) continue;
 
         const value = this.FindParameterByName(name)
           ?? this._ResolveResourceValue(name, passParameters)
@@ -756,7 +757,7 @@ export class Tr2Effect extends Tr2Material
       }
 
       stageInput.AllocateConstants(constantSize);
-      stageInput.constantMirror?.set(mirror.subarray(0, stageInput.constantMirror.length));
+      stageInput.constantMirror.set(mirror.subarray(0, stageInput.constantMirror.length));
 
       for (const [ index, value ] of bound)
       {
@@ -829,7 +830,7 @@ export class Tr2Effect extends Tr2Material
 
       for (const [ register, resource ] of entries)
       {
-        const name = resource?.name ?? "";
+        const name = resource.name;
 
         if (!name) continue;
 
@@ -929,7 +930,7 @@ export class Tr2Effect extends Tr2Material
   {
     for (const constant of constants)
     {
-      const authored = constParameters.find(parameter => parameter?.name === constant?.name);
+      const authored = constParameters.find(parameter => parameter.name === constant.name);
 
       if (!authored) continue;
 
@@ -1076,12 +1077,12 @@ export class Tr2Effect extends Tr2Material
     this._BuildParametersForPasses();
     for (const parameter of this.parameters)
     {
-      parameter?.RebuildEffectHandles(this.shader);
+      parameter.RebuildEffectHandles(this.shader);
     }
     for (const resource of this.resources)
     {
-      resource?.RebuildEffectHandles(this.shader);
-      if (resource?.UsedWithScreenSize && !this.lodTextureParameters.includes(resource))
+      resource.RebuildEffectHandles(this.shader);
+      if (BeClasses.DynamicCast(resource, ITriEffectTextureParameter) && !this.lodTextureParameters.includes(resource))
       {
         this.lodTextureParameters.push(resource);
       }
@@ -1191,11 +1192,11 @@ export class Tr2Effect extends Tr2Material
       this.shader = null;
       for (const parameter of this.parameters)
       {
-        parameter?.RebuildEffectHandles(null);
+        parameter.RebuildEffectHandles(null);
       }
       for (const resource of this.resources)
       {
-        resource?.RebuildEffectHandles(null);
+        resource.RebuildEffectHandles(null);
       }
       this.lodTextureParameters = [];
     }
@@ -1677,7 +1678,7 @@ export class Tr2Effect extends Tr2Material
   {
     // Carbon casts both (BlueCastPtr, cpp:2231, 2234).
     const parameter = BeClasses.DynamicCast(this.GetResourceByName(parameterName), Tr2GeometryBufferParameter);
-    const held = BeClasses.DynamicCast(parameter?.GetGpuBuffer(), Tr2RuntimeGpuBuffer);
+    const held = parameter ? BeClasses.DynamicCast(parameter.GetGpuBuffer(), Tr2RuntimeGpuBuffer) : null;
 
     if (held)
     {
@@ -1800,7 +1801,7 @@ export class Tr2Effect extends Tr2Material
     }
     for (const ParameterClass of Tr2Effect.INFERRED_PARAMETER_TYPES)
     {
-      if (!ParameterClass.isValue?.(value))
+      if (!ParameterClass.isValue(value))
       {
         continue;
       }
@@ -1849,7 +1850,7 @@ export class Tr2Effect extends Tr2Material
       return this._setNamedTexture(name, value);
     }
     const existing = findByName(this.parameters, name);
-    if (existing && existing.constructor.isValue?.(value))
+    if (existing && existing.constructor.isValue && existing.constructor.isValue(value))
     {
       existing.SetValue(value);
       return true;
@@ -1918,7 +1919,7 @@ export class Tr2Effect extends Tr2Material
    */
   static _resolveExplicitParameterClass(value)
   {
-    const explicit = value?.Type ?? value?.type ?? value?._type;
+    const explicit = value.Type ?? value.type ?? value._type;
     if (!explicit)
     {
       return null;
@@ -2032,7 +2033,8 @@ export class Tr2Effect extends Tr2Material
    */
   GetOption(name)
   {
-    return findByName(this.options, name)?.value ?? "";
+    const option = findByName(this.options, name);
+    return option !== null ? option.value : "";
   }
 
   /**
@@ -2101,7 +2103,7 @@ export class Tr2Effect extends Tr2Material
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::HasSamplerOverride");
     try
     {
-      return this.samplerOverrides.some(value => value?.name === name);
+      return this.samplerOverrides.some(value => value.name === name);
     }
     finally
     {
@@ -2120,7 +2122,7 @@ export class Tr2Effect extends Tr2Material
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::HasParameter");
     try
     {
-      return this.constParameters.some(value => value?.name === name);
+      return this.constParameters.some(value => value.name === name);
     }
     finally
     {
@@ -2246,7 +2248,7 @@ export class Tr2Effect extends Tr2Material
     {
       const annotations = requireShader(shader).GetParameterAnnotations(parameterName);
       const values = annotations instanceof Map ? [...annotations.values()] : Array.isArray(annotations) ? annotations : Object.values(annotations ?? {});
-      const annotation = values.find(value => value?.name === annotationName);
+      const annotation = values.find(value => value.name === annotationName);
       if (!annotation)
       {
         return defaultValue;
@@ -2270,7 +2272,7 @@ export class Tr2Effect extends Tr2Material
   {
     // Carbon only populates parameters for FLOAT constants; INT/UINT/BOOL
     // constants are skipped. String types accepted for pre-enum reflection data.
-    const constantType = constant?.type;
+    const constantType = constant.type;
     if (constantType !== undefined && constantType !== null &&
       constantType !== Tr2EffectConstant.Type.FLOAT && constantType !== "FLOAT")
     {
@@ -2357,7 +2359,7 @@ export class Tr2Effect extends Tr2Material
    */
   static isTextureResource(resource)
   {
-    const type = resource?.type;
+    const type = resource.type;
     if (typeof type === "string")
     {
       return type.includes("TEXTURE") && !type.includes("BUFFER");

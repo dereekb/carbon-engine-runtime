@@ -317,9 +317,9 @@ function isSameBytecode(first, second)
  */
 function backendBlockKey(block)
 {
-  const bytes = block?.bytes;
+  if (!block || !block.bytes.length) return "";
 
-  if (!bytes || !bytes.length) return "";
+  const bytes = block.bytes;
 
   let hash = 0x811c9dc5;
 
@@ -520,7 +520,7 @@ export class Tr2EffectStateManager
     // can share a stage's bytecode while laying its bindings out differently.
     // Keyed on bytecode alone, the second pass compiled against the first
     // pass's block.
-    const samplerKey = `${samplerSignatureKey(signature?.samplers)}|${backendBlockKey(signature?.backendBlock)}`;
+    const samplerKey = signature ? `${samplerSignatureKey(signature.samplers)}|${backendBlockKey(signature.backendBlock)}` : "[]|";
 
     for (let handle = 0; handle < shaders.length; handle += 1)
     {
@@ -594,7 +594,7 @@ export class Tr2EffectStateManager
   static registerRenderStateSetup(pass)
   {
     const authored = new Map();
-    for (const entry of pass?.renderStateValues ?? [])
+    for (const entry of pass.renderStateValues)
     {
       authored.set(Number(entry.state), Number(entry.value));
     }
@@ -661,27 +661,27 @@ export class Tr2EffectStateManager
    */
   static registerShaderHandles(shader, effectPath = "")
   {
-    const techniques = shader?.GetEffect()?.techniques ?? [];
+    const techniques = shader.GetEffect().techniques;
 
     for (const technique of techniques)
     {
-      for (const pass of technique?.passes ?? [])
+      for (const pass of technique.passes)
       {
-        const stageInputs = pass?.stageInputs ?? [];
-        const ordered = pass?.stageOrder?.length
+        const stageInputs = pass.stageInputs;
+        const ordered = pass.stageOrder.length
           ? pass.stageOrder
-          : stageInputs.map((_, stageType) => stageType).filter(stageType => stageInputs[stageType]?.exists);
+          : stageInputs.map((_, stageType) => stageType).filter(stageType => stageInputs[stageType].exists);
 
         const programMembers = [];
 
         for (const stageType of ordered)
         {
           const stage = stageInputs[stageType];
-          if (!stage?.exists) continue;
+          if (!stage.exists) continue;
 
           const handle = Tr2EffectStateManager.registerShader(
             stageType,
-            stage.sourceProgram?.bytes ?? null,
+            stage.sourceProgram ? stage.sourceProgram.bytes : null,
             stage.signature
           );
 
@@ -696,7 +696,7 @@ export class Tr2EffectStateManager
 
     // Carbon packs the sort key from the handles it has just assigned
     // (Tr2Shader.cpp:235-240); until they exist the key is unavoidably zero.
-    shader?.ProcessEffect();
+    shader.ProcessEffect();
 
     if (Tr2EffectStateManager.webgl2ProgramLinking === Webgl2ProgramLinking.EFFECT_READ)
     {
@@ -721,7 +721,7 @@ export class Tr2EffectStateManager
     const esm = context.GetEffectStateManager();
     for (const technique of techniques)
     {
-      for (const pass of technique?.passes ?? [])
+      for (const pass of technique.passes)
       {
         const program = esm.GetShaderProgram(pass.shaderProgram);
         if (!program || !program.IsValid()) Tr2EffectStateManager._ReportRefusedLink(effectPath);
@@ -797,7 +797,7 @@ export class Tr2EffectStateManager
    */
   static getVertexDeclarationHandle(elements)
   {
-    const key = elements?.items ?? elements ?? [];
+    const key = elements.items ?? elements;
     const memoised = vertexLayoutHandles.get(key);
 
     if (memoised !== undefined) return memoised;
@@ -867,7 +867,8 @@ export class Tr2EffectStateManager
    */
   static getRenderStateSetup(handle)
   {
-    return renderStateSetups[handle]?.setup ?? null;
+    const entry = renderStateSetups[handle];
+    return entry ? entry.setup : null;
   }
 
   /**
@@ -889,7 +890,8 @@ export class Tr2EffectStateManager
   static resolveRenderStates(renderingMode, handle = Tr2EffectStateManager.Unknown)
   {
     const standard = STANDARD_MODE_PAIRS[renderingMode] ?? [];
-    const pass = renderStateSetups[handle]?.keyValues ?? null;
+    const entry = renderStateSetups[handle];
+    const pass = entry ? entry.keyValues : null;
 
     // A handle inside the reserved range IS a mode, already covered by the
     // standard half; merging it with itself would be harmless but confusing.

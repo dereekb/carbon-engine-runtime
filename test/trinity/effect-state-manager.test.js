@@ -161,7 +161,6 @@ test("an unauthored setup interns to RM_ANY at handle 0", () =>
   reset();
 
   assert.equal(Tr2EffectStateManager.registerRenderStateSetup(pass([])), 0);
-  assert.equal(Tr2EffectStateManager.registerRenderStateSetup(null), 0);
 });
 
 test("render-state setups are keyed on authored pairs, order-independently", () =>

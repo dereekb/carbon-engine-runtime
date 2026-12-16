@@ -16,8 +16,8 @@ function indexParameters(effect)
 {
   const result = new Map();
   const collections = [
-    ["parameters", effect?.parameters],
-    ["constParameters", effect?.constParameters]
+    ["parameters", effect.parameters],
+    ["constParameters", effect.constParameters]
   ];
   for (const [collectionName, values] of collections)
   {
@@ -40,7 +40,7 @@ function indexParameters(effect)
 
 function validateConstant(constant, names)
 {
-  const name = constant?.name;
+  const name = constant.name;
   if (typeof name !== "string" || name === "" || names.has(name))
   {
     fail("reflected constants contain a malformed or duplicate name", "CJS_TRINITY_EFFECT_CONSTANT_REFLECTION");

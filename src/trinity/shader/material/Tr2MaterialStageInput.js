@@ -111,10 +111,10 @@ export class Tr2MaterialStageInput
    * Replaces the constant mirror with a copy of already-built buffer contents and clears the dirty flag; a zero size clears the mirror instead.
    *
    * @adapted
-   * @param size byte count to copy, defaulting to the contents' own byte length
+   * @param size byte count to copy
    * @carbon
    */
-  GetSharedConstantBuffer(contents, size = contents?.byteLength ?? contents?.length ?? 0)
+  GetSharedConstantBuffer(contents, size)
   {
     const byteSize = Math.max(0, Number(size) || 0);
     this.constantMirror = byteSize ? Tr2MaterialStageInput.copyBytes(contents, byteSize) : null;

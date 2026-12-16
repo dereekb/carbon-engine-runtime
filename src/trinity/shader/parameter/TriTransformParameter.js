@@ -142,7 +142,7 @@ export class TriTransformParameter extends ITriEffectParameter
     }
     const out = mat4.create();
     mat4.transpose(out, transform);
-    const count = Math.min(16, Math.floor(Number(size) / 4) || 16, dest?.length ?? 16);
+    const count = Math.min(16, Math.floor(Number(size) / 4) || 16, dest.length);
     for (let i = 0; i < count; i++)
     {
       dest[i] = out[i];

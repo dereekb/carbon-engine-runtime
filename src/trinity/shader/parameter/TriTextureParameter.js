@@ -360,7 +360,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
     // Carbon reads m_textureRes, its resource cast to TriTextureRes
     // (TriTextureParameter.cpp:237, 266); another provider has no LOD.
     const textureRes = BeClasses.DynamicCast(this.GetResource(), TriTextureRes);
-    const original = textureRes?.GetOriginalResolutionAsFloat() ?? 0;
+    const original = textureRes ? textureRes.GetOriginalResolutionAsFloat() : 0;
     if (resolution > 0 && original > 0)
     {
       const requestedResolution = Math.max(1, resolution);
@@ -563,7 +563,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    */
   _requestResourceResolution(lod)
   {
-    BeClasses.DynamicCast(this.GetResource(), TriTextureRes)?.RequestResolution(lod);
+    const textureRes = BeClasses.DynamicCast(this.GetResource(), TriTextureRes);
+    if (textureRes) textureRes.RequestResolution(lod);
   }
 
   /** JS convenience: raw values this parameter class claims for map-form inference. */

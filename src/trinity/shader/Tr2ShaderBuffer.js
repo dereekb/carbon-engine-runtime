@@ -54,7 +54,7 @@ export class Tr2ShaderBuffer extends IRoot
    *
    * @implemented
    */
-  SetData(data, size = data?.byteLength ?? data?.length ?? 0)
+  SetData(data, size = data ? data.byteLength ?? data.length : 0)
   {
     const byteSize = Math.max(0, Number(size) || 0);
     if (!byteSize)

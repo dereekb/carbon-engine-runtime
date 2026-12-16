@@ -252,7 +252,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    */
   GetContainerBytes()
   {
-    return this._reader?.bytes ?? null;
+    return this._reader ? this._reader.bytes : null;
   }
 
   /**
@@ -491,7 +491,7 @@ export class Tr2EffectRes extends BlueAsyncRes
   {
     const payload = this._effectInfo;
     const axes = getPermutationAxes(payload);
-    if (!axes.length && Array.isArray(payload?.permutations))
+    if (!axes.length && payload && Array.isArray(payload.permutations))
     {
       return payload.permutations.map(permutation => ({ ...permutation }));
     }
@@ -650,7 +650,7 @@ export class Tr2EffectRes extends BlueAsyncRes
 function BuiltPermutation(built)
 {
   const { variants } = built.permutationGraph;
-  const bodyKey = variants.find(variant => variant.permutationIndex === built.metadata.bodyIndex)?.bodyKey;
+  const bodyKey = variants.find(variant => variant.permutationIndex === built.metadata.bodyIndex).bodyKey;
 
   return {
     bytes: built.bytes,
@@ -666,7 +666,7 @@ function BuiltPermutation(built)
  */
 function getPermutationAxes(payload)
 {
-  if (!Array.isArray(payload?.permutations))
+  if (!payload || !Array.isArray(payload.permutations))
   {
     return [];
   }
@@ -777,8 +777,8 @@ function normalizeShaderOptions(options)
     return [];
   }
   return options.map(option => ({
-    name: String(option?.name ?? ""),
-    value: String(option?.value ?? "")
+    name: String(option.name ?? ""),
+    value: String(option.value ?? "")
   }));
 }
 

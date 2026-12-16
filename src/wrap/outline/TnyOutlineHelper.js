@@ -217,7 +217,7 @@ export class TnyOutlineHelper extends ITr2RenderNode
       }
       this._effects[name] = effect;
       effect.RebuildCachedData();
-      Tr2EffectStateManager.registerShaderHandles(effect.shader);
+      if (effect.shader) Tr2EffectStateManager.registerShaderHandles(effect.shader);
     }));
     this._ready = !this._destroyed;
   }
@@ -296,7 +296,9 @@ export class TnyOutlineHelper extends ITr2RenderNode
         vec4.set(this._channel, mode.channel === 0 ? 1 : 0, mode.channel === 1 ? 1 : 0, 0, 0);
         for (const object of mode.objects)
         {
-          const skinned = (object.mesh?.opaqueAreas ?? []).some(area => /(^|\/)(unpacked)?skinned_/u.test(area.effect?.effectFilePath ?? ""));
+          // A planet is outlined too, and has no mesh of its own.
+          const skinned = !!object.mesh && object.mesh.opaqueAreas.some(area =>
+            area.effect !== null && /(^|\/)(unpacked)?skinned_/u.test(area.effect.effectFilePath));
           const effect = skinned ? this._effects.skinnedMask : this._effects.mask;
           effect.SetParameter__Vector4("SelectionChannel", this._channel);
           this._step.renderable = object;

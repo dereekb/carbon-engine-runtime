@@ -354,10 +354,6 @@ test("ApplyAllStateForPass hands the pass's two handles to the state manager", (
     techniques: [ { passes: [ { shaderProgram: 11, renderStates: 3 }, { shaderProgram: 12, renderStates: 4 } ] } ]
   };
 
-  assert.equal(shader.ApplyAllStateForPass(0, 1, renderContext), true);
+  shader.ApplyAllStateForPass(0, 1, renderContext);
   assert.deepEqual(calls, [ [ "program", 12 ], [ "states", 4 ] ], "Carbon's order: program, then states");
-
-  calls.length = 0;
-  assert.equal(shader.ApplyAllStateForPass(0, 9, renderContext), false, "a pass that is not there applies nothing");
-  assert.deepEqual(calls, [], "and reaches no state manager at all");
 });

@@ -245,10 +245,7 @@ test("shader reflection graph follows Carbon lookup and sort behavior", () =>
   });
   const shader = new Tr2Shader();
   shader.effect.techniques = [technique];
-  shader.effect.annotations = {
-    Tint: [annotation],
-    DiffuseMap: [annotation]
-  };
+  shader.effect.annotations = new Map([ [ "Tint", [annotation] ], [ "DiffuseMap", [annotation] ] ]);
   assertEquals(shader.GetTechniqueIndex("Main"), 0);
   assertEquals(shader.GetPassCount(0), 1);
   assertEquals(shader.GetConstant("Tint"), constant);
@@ -295,10 +292,10 @@ test("Tr2Effect populates and prunes shader parameters from reflection data", ()
       stageInputs: [stage]
     })]
   })];
-  shader.effect.annotations = {
-    Tint: [{ name: "SasUiVisible", boolValue: true }],
-    DiffuseMap: [{ name: "SasUiVisible", boolValue: true }]
-  };
+  shader.effect.annotations = new Map([
+    [ "Tint", [{ name: "SasUiVisible", boolValue: true }] ],
+    [ "DiffuseMap", [{ name: "SasUiVisible", boolValue: true }] ]
+  ]);
   const effect = new Tr2Effect();
   effect.shader = shader;
   assert(effect.PopulateParameters());
@@ -308,7 +305,7 @@ test("Tr2Effect populates and prunes shader parameters from reflection data", ()
   assertEquals(effect.GetOption("QUALITY"), "HIGH");
   effect.ResetOption("QUALITY");
   assertEquals(effect.GetOption("QUALITY"), "");
-  shader.effect.annotations.Tint[0].boolValue = false;
+  shader.effect.annotations.get("Tint")[0].boolValue = false;
   effect.PruneParameters();
   assertEquals(effect.FindParameterByName("Tint"), null);
 });

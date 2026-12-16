@@ -24,7 +24,8 @@ function stage({ constants = [], resources = new Map(), uavs = new Map(), size =
 /** A shader-shaped object over one technique of one pass. */
 function shaderWith(stages)
 {
-  const stageInputs = [];
+  // A pass holds every stage, as Tr2Pass reads it; the ones not given do not exist.
+  const stageInputs = Array.from({ length: 6 }, () => ({ exists: false }));
   for (const [ stageType, value ] of Object.entries(stages)) stageInputs[Number(stageType)] = value;
   const pass = { stageInputs, renderStateValues: [], stageOrder: [] };
   return { GetEffect: () => ({ techniques: [ { passes: [ pass ] } ] }), ProcessEffect() {} };

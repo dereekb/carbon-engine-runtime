@@ -41,7 +41,7 @@ export class Tr2Shader extends IRoot
    */
   GetTechniqueIndex(name = "Main")
   {
-    const techniques = this.effect?.techniques ?? [];
+    const techniques = this.effect.techniques;
     if (!techniques.length)
     {
       return -1;
@@ -50,19 +50,19 @@ export class Tr2Shader extends IRoot
     {
       return 0;
     }
-    return techniques.findIndex(technique => technique?.name === name);
+    return techniques.findIndex(technique => technique.name === name);
   }
 
   /**
-   * Number of passes in a technique; 0 for an unknown index.
+   * Number of passes in a technique; 0 when the shader has no techniques.
    *
-   * @adapted Carbon assumes an already-validated technique index; CarbonEngineJS safely
-   *   returns zero for an unavailable index.
+   * @implemented
    * @carbon
    */
   GetPassCount(techniqueIndex = 0)
   {
-    return this.effect?.techniques?.[techniqueIndex]?.passes?.length ?? 0;
+    if (!this.effect.techniques.length) return 0;
+    return this.effect.techniques[techniqueIndex].passes.length;
   }
 
   /**
@@ -74,7 +74,17 @@ export class Tr2Shader extends IRoot
    */
   GetConstant(name)
   {
-    return Tr2Shader.findStageValue(this.effect, name, "constants");
+    for (const technique of this.effect.techniques)
+    {
+      for (const pass of technique.passes)
+      {
+        for (const stage of pass.stageInputs)
+        {
+          for (const constant of stage.constants) if (constant.name === name) return constant;
+        }
+      }
+    }
+    return null;
   }
 
   /**
@@ -86,20 +96,15 @@ export class Tr2Shader extends IRoot
    */
   GetResource(name)
   {
-    for (const stage of Tr2Shader.iterateStages(this.effect))
+    for (const technique of this.effect.techniques)
     {
-      const resource = Tr2Shader.findNamedCollectionValue(
-        stage?.resources,
-        name
-      );
-      if (resource)
+      for (const pass of technique.passes)
       {
-        return resource;
-      }
-      const uav = Tr2Shader.findNamedCollectionValue(stage?.uavs, name);
-      if (uav)
-      {
-        return uav;
+        for (const stage of pass.stageInputs)
+        {
+          for (const resource of stage.resources.values()) if (resource.name === name) return resource;
+          for (const uav of stage.uavs.values()) if (uav.name === name) return uav;
+        }
       }
     }
     return null;
@@ -114,10 +119,7 @@ export class Tr2Shader extends IRoot
    */
   GetParameterAnnotations(parameterName)
   {
-    return Tr2Shader.findAnnotationSet(
-      this.effect?.annotations,
-      parameterName
-    );
+    return this.effect.annotations.get(parameterName) ?? null;
   }
 
   /**
@@ -154,17 +156,15 @@ export class Tr2Shader extends IRoot
   }
 
   /**
-   * The technique's bitmask of shader stages, or 0 for an unknown index.
+   * The technique's bitmask of shader stages; 0 when the shader has no techniques.
    *
-   * @adapted Carbon assumes an already-validated technique index; CarbonEngineJS safely
-   *   returns zero for an unavailable index.
+   * @implemented
    * @carbon
    */
   GetShaderTypeMask(techniqueIndex = 0)
   {
-    return Number(
-      this.effect?.techniques?.[techniqueIndex]?.shaderTypeMask ?? 0
-    );
+    if (!this.effect.techniques.length) return 0;
+    return this.effect.techniques[techniqueIndex].shaderTypeMask;
   }
 
   /**
@@ -186,25 +186,20 @@ export class Tr2Shader extends IRoot
    * every call short-circuited to nothing while the method still returned
    * true. The optional chain is what hid it.
    *
-   * @adapted
+   * @implemented
    * @param {number} techniqueIndex Technique index.
    * @param {number} passIndex Pass index within the technique.
    * @param {object} renderContext The context whose state manager to bind on.
-   * @returns {boolean} Whether the pass existed and was applied.
+   * @returns {void}
    * @carbon
    */
   ApplyAllStateForPass(techniqueIndex, passIndex, renderContext)
   {
-    const pass = this.effect?.techniques?.[techniqueIndex]?.passes?.[passIndex];
-
-    if (!pass) return false;
-
+    const pass = this.effect.techniques[techniqueIndex].passes[passIndex];
     const esm = renderContext.GetEffectStateManager();
 
     esm.ApplyShaderProgram(pass.shaderProgram);
     esm.ApplyRenderStates(pass.renderStates);
-
-    return true;
   }
 
   /**
@@ -270,28 +265,25 @@ export class Tr2Shader extends IRoot
   ProcessEffect()
   {
     this.sortValue = 0;
-    const pass = this.effect?.techniques?.[0]?.passes?.[0];
-    if (!pass)
+    const techniques = this.effect.techniques;
+
+    if (!techniques.length || !techniques[0].passes.length)
     {
       return;
     }
-    const stages = pass.stageInputs ?? [];
-    const pixelHandle = Number(
-      stages[1]?.shader ?? stages[1]?.m_shader ?? 0xffffffff
-    );
-    const vertexHandle = Number(
-      stages[0]?.shader ?? stages[0]?.m_shader ?? 0xffffffff
-    );
+    const passes = techniques[0].passes;
+    const pass = passes[0];
+    const stages = pass.stageInputs;
+    const pixelHandle = stages[1].shader;
+    const vertexHandle = stages[0].shader;
     if (pixelHandle === 0xffffffff || vertexHandle === 0xffffffff)
     {
       return;
     }
     const pixelShader = pixelHandle & 0x3ff;
     const vertexShader = vertexHandle & 0x3ff;
-    const renderStates = Number(pass.renderStates ?? 0) & 0x3ff;
-    const passCount = Number(
-      this.effect?.techniques?.[0]?.passes?.length ?? 0
-    ) & 0x3;
+    const renderStates = pass.renderStates & 0x3ff;
+    const passCount = passes.length & 0x3;
     this.sortValue = (
       (passCount << 30)
       | (pixelShader << 20)
@@ -360,98 +352,6 @@ export class Tr2Shader extends IRoot
     shader.ProcessEffect();
     return shader;
   }
-
-  /**
-   * Find a named value across stage collections in Carbon lookup order.
-   *
-   * @param {Tr2EffectDescription} effect Effect description to search.
-   * @param {string} name Entry name.
-   * @param {string} key Stage collection key.
-   * @returns {*|null} Matching value, or `null`.
-   */
-  static findStageValue(effect, name, key)
-  {
-    for (const stage of Tr2Shader.iterateStages(effect))
-    {
-      const found = Tr2Shader.findNamedCollectionValue(stage?.[key], name);
-      if (found)
-      {
-        return found;
-      }
-    }
-    return null;
-  }
-
-  /** Flatten pass stage inputs in Carbon lookup order. */
-  static iterateStages(effect)
-  {
-    const stages = [];
-    for (const technique of effect?.techniques ?? [])
-    {
-      for (const pass of technique?.passes ?? [])
-      {
-        stages.push(...pass?.stageInputs ?? []);
-      }
-    }
-    return stages;
-  }
-
-  /** Find a named entry in an array, Map, or plain object collection. */
-  static findNamedCollectionValue(values, name)
-  {
-    if (!values)
-    {
-      return null;
-    }
-    if (Array.isArray(values))
-    {
-      return values.find(
-        value => value?.name === name || value?.[1]?.name === name
-      ) ?? null;
-    }
-    if (values instanceof Map)
-    {
-      for (const value of values.values())
-      {
-        if (value?.name === name)
-        {
-          return value;
-        }
-      }
-      return null;
-    }
-    for (const value of Object.values(values))
-    {
-      if (value?.name === name)
-      {
-        return value;
-      }
-    }
-    return null;
-  }
-
-  /** Resolve a parameter's annotations from a Map, array, or plain object. */
-  static findAnnotationSet(annotations, parameterName)
-  {
-    if (!annotations)
-    {
-      return null;
-    }
-    if (annotations instanceof Map)
-    {
-      return annotations.get(parameterName) ?? null;
-    }
-    if (Array.isArray(annotations))
-    {
-      const entry = annotations.find(
-        item => item?.name === parameterName
-          || item?.[0] === parameterName
-      );
-      return entry?.annotations ?? entry?.value ?? entry?.[1] ?? null;
-    }
-    return annotations[parameterName] ?? null;
-  }
-
 }
 
 // Declared as data rather than with decorators, so this module stays plain ESM

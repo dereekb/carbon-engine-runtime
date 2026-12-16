@@ -239,7 +239,7 @@ export class Tr2Material extends IRoot
    */
   static _CopyParameter(parameter, shaderType, mirror, renderContext)
   {
-    parameter.sourceValue?.CopyValueToEffect(
+    parameter.sourceValue.CopyValueToEffect(
       shaderType,
       new Float32Array(mirror.buffer, mirror.byteOffset + parameter.registerIndex, parameter.registerCount >> 2),
       parameter.registerCount,

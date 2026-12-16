@@ -66,7 +66,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   {
     for (const row of this.value)
     {
-      startingHash = hashFnv1Floats(row?.data ?? [0, 0, 0, 0], startingHash);
+      startingHash = hashFnv1Floats(row.data, startingHash);
     }
     return hashFnv1String(this.name, startingHash);
   }
