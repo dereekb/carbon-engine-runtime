@@ -44,7 +44,7 @@ export class Tr2TexturePipelineStepLoad extends ITr2TexturePipelineStep
     {
       CcpLog.CCP_LOGWARN_CH(s_texturePipelineChannel, "Tr2TexturePipelineStepLoad: output bitmap is not empty");
     }
-    const input = inputs?.get(String(this.path)) ?? null;
+    const input = inputs.get(String(this.path)) ?? null;
 
     if (!input)
     {

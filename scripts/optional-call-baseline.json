@@ -150,11 +150,6 @@
     "src/trinity/resources/resourceBoundary.js": 2,
     "src/trinity/resources/texture/TriTextureRes.js": 5,
     "src/trinity/sprite2d/Tr2Sprite2dScene.js": 4,
-    "src/trinity/texturePipeline/CjsTexturePipelineStepConvert.js": 3,
-    "src/trinity/texturePipeline/CjsTexturePipelineStepPublishSrgb.js": 3,
-    "src/trinity/texturePipeline/Tr2TexturePipelineStepCompress.js": 1,
-    "src/trinity/texturePipeline/Tr2TexturePipelineStepLoad.js": 1,
-    "src/trinity/texturePipeline/Tr2TexturePipelineStepPack.js": 5,
     "src/trinity/utilities/geometryUtils.js": 3
   },
   "typeofMethod": {

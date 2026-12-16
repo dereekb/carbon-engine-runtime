@@ -54,7 +54,7 @@ export class CjsTexturePipelineStepConvert
   async Execute(_bitmap, inputs, _params, options = {})
   {
     const signal = options.signal;
-    if (signal?.aborted) return false;
+    if ((signal && signal.aborted)) return false;
 
     const converted = new Map();
     const id = { value: 0 };
@@ -66,7 +66,7 @@ export class CjsTexturePipelineStepConvert
       {
         const source = inputs.get(path);
 
-        if (!source || signal?.aborted) return false;
+        if (!source || (signal && signal.aborted)) return false;
         if (source.GetFormat() === this.format) continue;
 
         const result = await BeCallbackMan.Add__Name(CONVERT_BITMAP_CALLBACK, {
@@ -81,7 +81,7 @@ export class CjsTexturePipelineStepConvert
           },
           format: this.format
         }, BlueCallbackMan.BCBF_NONE, id);
-        if (!result || signal?.aborted) return false;
+        if (!result || (signal && signal.aborted)) return false;
 
         converted.set(path, createDdsBitmap(result));
       }

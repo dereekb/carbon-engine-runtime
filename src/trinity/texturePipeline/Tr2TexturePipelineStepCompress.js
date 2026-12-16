@@ -84,7 +84,7 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
         arraySize: bitmap.GetArraySize()
       }, data: bitmap.GetRawData(), metadata: bitmap.metadata || { cutout: {}, metadata: [] } }, mode,
       { ...options, srgb: [P.PIXEL_FORMAT_BC1_UNORM_SRGB, P.PIXEL_FORMAT_BC2_UNORM_SRGB, P.PIXEL_FORMAT_BC3_UNORM_SRGB].includes(this.format) });
-      if (options.signal?.aborted) return false;
+      if (options.signal && options.signal.aborted) return false;
       bitmap.Swap(createDdsBitmap(encoded));
       return true;
     }

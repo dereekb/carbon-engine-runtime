@@ -51,7 +51,7 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
   {
     for (const channel of [ this.r, this.g, this.b, this.a ])
     {
-      if (channel?.path) resources.add(String(channel.path));
+      if (channel && channel.path) resources.add(String(channel.path));
     }
     return resources;
   }
@@ -98,10 +98,10 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
 
     for (const channel of channels)
     {
-      const path = channel?.path ? String(channel.path) : "";
+      const path = channel && channel.path ? String(channel.path) : "";
       if (!path) { channelInputs.push(null); continue; }
 
-      const input = inputs?.get(path) ?? null;
+      const input = inputs.get(path) ?? null;
 
       if (!input)
       {
@@ -170,7 +170,7 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
       const sources = channelInputs.map((input, index) =>
       {
         const channel = channels[index];
-        if (!input) return { pixelStride: 0, rowStride: 0, data: new Uint8Array([ channel?.fill ?? 0 ]), offset: 0 };
+        if (!input) return { pixelStride: 0, rowStride: 0, data: new Uint8Array([ channel ? channel.fill : 0 ]), offset: 0 };
 
         const pixelStride = GetBytesPerPixel(input.GetFormat());
 
@@ -178,7 +178,7 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
           pixelStride,
           rowStride: input.GetMipPitch(mip),
           data: input.GetMipRawData(mip),
-          offset: Math.min(pixelStride - 1, Tr2TexturePipelineStepPack.swapRedBlue(channel?.channel ?? 0))
+          offset: Math.min(pixelStride - 1, Tr2TexturePipelineStepPack.swapRedBlue(channel.channel))
         };
       });
 

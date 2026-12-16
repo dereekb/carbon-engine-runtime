@@ -37,7 +37,7 @@ export class CjsTexturePipelineStepPublishSrgb
   async Execute(bitmap, _inputs, _params, options = {})
   {
     const { source, renderContext, signal } = options;
-    if (signal?.aborted || !source?.IsValid() || !renderContext
+    if ((signal && signal.aborted) || !source || !source.IsValid() || !renderContext
       || source.GetType() !== TextureType.TEX_TYPE_2D || source.GetArraySize() !== 1
       || source.GetDepth() !== 1 || source.GetMsaaDesc().samples > 1) return false;
     const format = source.GetFormat();
@@ -50,7 +50,7 @@ export class CjsTexturePipelineStepPublishSrgb
     {
       if (!readback.CreateFromBitmapDimensions(source.GetDesc())
         || !await readback.CopyFromRenderTarget(source, renderContext)
-        || signal?.aborted || !readback.ChangeFormat(MakeSrgb(format))) return false;
+        || (signal && signal.aborted) || !readback.ChangeFormat(MakeSrgb(format))) return false;
       bitmap.Swap(readback);
       return true;
     }
