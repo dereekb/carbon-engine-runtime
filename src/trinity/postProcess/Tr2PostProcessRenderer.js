@@ -335,7 +335,7 @@ export class Tr2PostProcessRenderer extends IRoot
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2PostProcessRenderer::Execute");
     try
     {
-      if (!sourceBuffer?.IsValid())
+      if (!sourceBuffer || !sourceBuffer.IsValid())
       {
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Tr2PostProcessRenderer::Execute: Source buffer is invalid!");
         return;
@@ -401,7 +401,7 @@ export class Tr2PostProcessRenderer extends IRoot
         if (postProcess)
         {
           const godrays = postProcess.GetGodRaysIfAvailable(this.quality);
-          if (godrays) this.RenderGodRays(nonMsaaSource.Get(), depthMap?.Get() ?? null, gpuResourcePool, renderContext, godrays, renderer);
+          if (godrays) this.RenderGodRays(nonMsaaSource.Get(), Tr2PostProcessRenderer._textureOf(depthMap), gpuResourcePool, renderContext, godrays, renderer);
 
           const dof = postProcess.GetDepthOfFieldIfAvailable(this.quality);
           if (dof)
@@ -418,7 +418,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
           if (taa && !upscalingInfo.temporal)
           {
-            this.RenderTaa(nonMsaaSource.Get(), velocity?.Get() ?? null, opaqueColor?.Get() ?? null, gpuResourcePool, renderContext, taa, dynamicExposure, renderer);
+            this.RenderTaa(nonMsaaSource.Get(), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), gpuResourcePool, renderContext, taa, dynamicExposure, renderer);
             if (!upscalingContext)
             {
               velocity = release(velocity);
@@ -440,7 +440,7 @@ export class Tr2PostProcessRenderer extends IRoot
         if (upscalingContext && upscalingInfo.temporal)
         {
           upscalingContext.SetHudLessTexture(output.Get());
-          upscaledSource = this.RenderUpscaling(nonMsaaSource.Get(), depthMap?.Get() ?? null, velocity?.Get() ?? null, opaqueColor?.Get() ?? null, scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
+          upscaledSource = this.RenderUpscaling(nonMsaaSource.Get(), Tr2PostProcessRenderer._textureOf(depthMap), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
           nonMsaaSource = release(nonMsaaSource);
           depthMap = release(depthMap);
           velocity = release(velocity);
@@ -484,7 +484,7 @@ export class Tr2PostProcessRenderer extends IRoot
         this.tonemappingEffect.SetParameter__TextureAL("BlitCurrent", bloomTexture.Get());
         this.tonemappingEffect.SetParameter__TextureAL("BlitOriginal", upscaledSource.Get());
         this.tonemappingEffect.SetParameter__BufferAL("Exposure", exposure.Get());
-        this.tonemappingEffect.SetParameter__BufferAL("Histogram", histogramBuffer?.Get() ?? null);
+        this.tonemappingEffect.SetParameter__BufferAL("Histogram", Tr2PostProcessRenderer._textureOf(histogramBuffer));
         // HEAD (cpp:792): no tonemap dither while CAS sharpens the result.
         if (this.useSharpeningStrength) this.tonemappingEffect.SetParameter("DitherStrength", sharpenAfterTonemapping ? 0 : 1);
 
@@ -498,7 +498,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
             this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
 
-            const upscaled = this.RenderUpscaling(tonemappedOutput.Get(), depthMap?.Get() ?? null, velocity?.Get() ?? null, opaqueColor?.Get() ?? null, scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
+            const upscaled = this.RenderUpscaling(tonemappedOutput.Get(), Tr2PostProcessRenderer._textureOf(depthMap), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
             release(tonemappedOutput);
             depthMap = release(depthMap);
             velocity = release(velocity);
@@ -557,7 +557,7 @@ export class Tr2PostProcessRenderer extends IRoot
           if (signalLoss) this.RenderSignalLoss(output.Get(), renderContext, signalLoss, renderer);
         }
 
-        this.RenderDynamicExposureDebug(gpuResourcePool, renderContext, dynamicExposure, histogramBuffer?.Get() ?? null);
+        this.RenderDynamicExposureDebug(gpuResourcePool, renderContext, dynamicExposure, Tr2PostProcessRenderer._textureOf(histogramBuffer));
       }
       finally
       {
@@ -1555,11 +1555,11 @@ export class Tr2PostProcessRenderer extends IRoot
       effect.SetParameter__TextureAL("AccumulationBuffer", input.Get());
       effect.SetParameter__TextureAL("CooldownMap", cooldownBuffer.Get());
       effect.SetParameter__TextureAL("VelocityMap", velocity);
-      setExposure(effect, exposure?.Get() ?? null);
+      setExposure(effect, Tr2PostProcessRenderer._textureOf(exposure));
       Tr2PostProcessRenderer.drawInto(output.Get(), Tr2LoadAction.DONT_CARE, effect, renderContext, renderer);
 
       copy.SetParameter__TextureAL("AccumulationBuffer", output.Get());
-      setExposure(copy, exposure?.Get() ?? null);
+      setExposure(copy, Tr2PostProcessRenderer._textureOf(exposure));
       Tr2PostProcessRenderer.drawInto(dest, Tr2LoadAction.DONT_CARE, copy, renderContext, renderer);
     }
     finally
@@ -2048,8 +2048,19 @@ export class Tr2PostProcessRenderer extends IRoot
   /** Frees a handle that still holds a resource, and answers null for reassignment. */
   static _release(gpuResourcePool, handle)
   {
-    if (handle?.IsValid()) gpuResourcePool.Free(handle);
+    if (handle && handle.IsValid()) gpuResourcePool.Free(handle);
     return null;
+  }
+
+  /**
+   * The texture or buffer a pooled handle holds.
+   *
+   * @param {object|null} handle The handle, or null when there is none.
+   * @returns {object|null} What it holds, or null.
+   */
+  static _textureOf(handle)
+  {
+    return handle ? handle.Get() : null;
   }
 
   /** The film grain shader, with its noise texture (cpp:620-624). */

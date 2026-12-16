@@ -1064,8 +1064,8 @@ export class Tr2PostProcessAttributes extends IRoot
       set("bloomDirectionalWeight", bloom.directionalWeight);
       for (let index = 1; index <= 6; index++)
       {
-        set(`bloomStepSize${index}`, bloom[`step${index}Size`] ?? bloom.stepSizes?.[index - 1]);
-        set(`bloomStepTint${index}`, bloom[`step${index}Tint`] ?? bloom.stepTints?.[index - 1]);
+        set(`bloomStepSize${index}`, bloom[`step${index}Size`]);
+        set(`bloomStepTint${index}`, bloom[`step${index}Tint`]);
       }
     }
 
@@ -1360,7 +1360,7 @@ export class Tr2PostProcessAttributes extends IRoot
       },
       Influence(attributes, weight)
       {
-        current?.influencers.push({ attributes, weight });
+        if (current) current.influencers.push({ attributes, weight });
       },
       EndAttribute(value)
       {
@@ -1393,7 +1393,7 @@ export class Tr2PostProcessAttributes extends IRoot
    */
   static BeginDebug(observer, name)
   {
-    observer?.BeginAttribute(name);
+    if (observer) observer.BeginAttribute(name);
   }
 
   /**
@@ -1404,7 +1404,7 @@ export class Tr2PostProcessAttributes extends IRoot
    */
   static DebugInfluence(observer, source, weight)
   {
-    observer?.Influence(source, weight);
+    if (observer) observer.Influence(source, weight);
   }
 
   /**
@@ -1415,7 +1415,7 @@ export class Tr2PostProcessAttributes extends IRoot
    */
   static EndDebug(observer, value)
   {
-    observer?.EndAttribute(value);
+    if (observer) observer.EndAttribute(value);
   }
 
   /**
@@ -1443,7 +1443,7 @@ export class Tr2PostProcessAttributes extends IRoot
       let totalPriorityIntensity = 0;
       for (let index = first; index < last; index++)
       {
-        if (sources[index]?.[`${name}Enabled`]) totalPriorityIntensity += Number(sources[index].intensity);
+        if (sources[index][`${name}Enabled`]) totalPriorityIntensity += Number(sources[index].intensity);
       }
       if (totalPriorityIntensity !== 0)
       {
@@ -1451,7 +1451,7 @@ export class Tr2PostProcessAttributes extends IRoot
         for (let index = first; index < last; index++)
         {
           const source = sources[index];
-          if (!source?.[`${name}Enabled`]) continue;
+          if (!source[`${name}Enabled`]) continue;
           const weight = Number(source.intensity) * normalization;
           if (maxWeight)
           {
@@ -1497,7 +1497,7 @@ export class Tr2PostProcessAttributes extends IRoot
       let totalPriorityIntensity = 0;
       for (let index = first; index < last; index++)
       {
-        if (sources[index]?.lutPathEnabled) totalPriorityIntensity += Number(sources[index].intensity);
+        if (sources[index].lutPathEnabled) totalPriorityIntensity += Number(sources[index].intensity);
       }
       if (totalPriorityIntensity !== 0)
       {
@@ -1505,7 +1505,7 @@ export class Tr2PostProcessAttributes extends IRoot
         for (let index = first; index < last; index++)
         {
           const source = sources[index];
-          if (!source?.lutPathEnabled) continue;
+          if (!source.lutPathEnabled) continue;
           const weight = Number(source.intensity) * normalization;
           const existing = values.find(item => item.value === source.lutPath);
           if (existing)

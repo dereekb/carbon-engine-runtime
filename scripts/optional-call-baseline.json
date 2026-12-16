@@ -147,8 +147,6 @@
     "src/trinity/particle/emitter/Tr2StaticEmitter.js": 5,
     "src/trinity/particle/force/Tr2ParticleTurbulenceForce.js": 3,
     "src/trinity/particle/Tr2ParticleSystem.js": 10,
-    "src/trinity/postProcess/Tr2PostProcessAttributes.js": 10,
-    "src/trinity/postProcess/Tr2PostProcessRenderer.js": 15,
     "src/trinity/renderJob/step/TriStepFilterVisibilityResults.js": 4,
     "src/trinity/renderJob/step/TriStepPythonCB.js": 1,
     "src/trinity/renderJob/step/TriStepRenderFps.js": 4,
