@@ -335,7 +335,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    */
   HandleControllerEvent(name)
   {
-    this.selectedObject?.HandleControllerEvent(name);
+    if (this.selectedObject !== null) this.selectedObject.HandleControllerEvent(name);
   }
 
   /**
@@ -345,7 +345,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    */
   SetControllerVariable(name, value)
   {
-    this.selectedObject?.SetControllerVariable(name, value);
+    if (this.selectedObject !== null) this.selectedObject.SetControllerVariable(name, value);
   }
 
   /**
@@ -368,7 +368,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    */
   StartControllers()
   {
-    this.selectedObject?.StartControllers();
+    if (this.selectedObject !== null) this.selectedObject.StartControllers();
   }
 
   /**
@@ -389,7 +389,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
-    this.selectedObject?.UpdateSyncronous(updateContext, newParams);
+    if (this.selectedObject !== null) this.selectedObject.UpdateSyncronous(updateContext, newParams);
 
     if (this.selectionMethod && this.selectionMethod.IsSelectedChildModified())
     {
@@ -422,7 +422,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
-    this.selectedObject?.UpdateAsyncronous(updateContext, newParams);
+    if (this.selectedObject !== null) this.selectedObject.UpdateAsyncronous(updateContext, newParams);
 
     if (this.selectionMethod) this.selectionMethod.UpdateAsyncronous(updateContext, newParams);
 
@@ -444,7 +444,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
       return;
     }
 
-    this.selectedObject?.UpdateVisibility(updateContext, parentTransform, parentLod);
+    if (this.selectedObject !== null) this.selectedObject.UpdateVisibility(updateContext, parentTransform, parentLod);
   }
 
   /**

@@ -180,7 +180,7 @@ export class EveCloudEditableVolume extends IInitialize
    */
   Update(time)
   {
-    if (this._currentParams?.status === Status.DataReady)
+    if (this._currentParams !== null && this._currentParams.status === Status.DataReady)
     {
       this._thread = null;
       this._PublishRasterization();

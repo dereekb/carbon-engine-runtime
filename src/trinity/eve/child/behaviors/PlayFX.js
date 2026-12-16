@@ -247,7 +247,7 @@ export class PlayFX extends IBehavior
       {
         const agent = agents[c];
         const firingEffect = this.generatedFiringEffects[c];
-        const data = scratchData?.[c];
+        const data = scratchData[c];
         if (!data)
         {
           continue;

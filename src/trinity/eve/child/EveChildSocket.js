@@ -170,7 +170,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   HandleControllerEvent(name)
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.HandleControllerEvent(name));
-    else this.plug?.HandleControllerEvent(name);
+    else if (this.plug !== null) this.plug.HandleControllerEvent(name);
   }
 
   /**
@@ -463,7 +463,7 @@ export class EveChildSocket extends EveSpaceObjectChild
     const object = path ? await blue.resMan.LoadObject(path) : null;
     if (loadCbId !== this._loadCbId)
     {
-      object?.Destruct();
+      if (object) object.Destruct();
       return false;
     }
     const plug = BeClasses.DynamicCast(object, EveChildPlug);
@@ -515,7 +515,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   SetControllerVariable(name, value)
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.SetControllerVariable(name, value));
-    else this.plug?.SetControllerVariable(name, value);
+    else if (this.plug !== null) this.plug.SetControllerVariable(name, value);
   }
 
   /**
@@ -527,7 +527,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   StartControllers()
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.StartControllers());
-    else this.plug?.StartControllers();
+    else if (this.plug !== null) this.plug.StartControllers();
   }
 
   /**

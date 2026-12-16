@@ -128,7 +128,7 @@ export class EveChildAudio extends EveSpaceObjectChild
    */
   SetEmitterName(name)
   {
-    this.audioEmitter?.SetName(String(name));
+    if (this.audioEmitter !== null) this.audioEmitter.SetName(String(name));
   }
 
   /**
@@ -165,7 +165,11 @@ export class EveChildAudio extends EveSpaceObjectChild
   {
     if (IsMatch(value, "mute"))
     {
-      this.audioEmitter?.[this.mute ? "Mute" : "Unmute"]();
+      if (this.audioEmitter !== null)
+      {
+        if (this.mute) this.audioEmitter.Mute();
+        else this.audioEmitter.Unmute();
+      }
     }
     if (IsMatch(value, "name"))
     {

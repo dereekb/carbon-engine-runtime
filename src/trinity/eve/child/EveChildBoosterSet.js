@@ -508,12 +508,12 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @adapted the rows are packed into one float array, which the ring takes whole, instead of a vector of structs.
    * @carbon
    */
-  UpdateAsyncronous(_updateContext = null, params = null)
+  UpdateAsyncronous(_updateContext, params)
   {
     // Carbon cpp:104.
     this._ringBufferOffsets.AdvanceFrame();
 
-    if (params?.isVisible)
+    if (params.isVisible)
     {
       const lanes = this._singleBoosters.length * CHILD_BOOSTER_INSTANCE_STRIDE;
       if (this._instanceData.length < lanes)
@@ -551,11 +551,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
       this._ringBufferOffsets.UploadTransforms(ring, this.GetInstanceBufferData().data, this._instanceCount);
     }
 
-    const parentTransform = params?.localToWorldTransform;
-    if (parentTransform && parentTransform.length === 16)
-    {
-      mat4.copy(this._parentTransform, parentTransform);
-    }
+    mat4.copy(this._parentTransform, params.localToWorldTransform);
     // cpp:123. Carbon IsMirrored (Utilities/MatrixUtils.cpp:28-31): Determinant( m ) < 0; a transpose keeps it.
     this._parentMirrored = mat4.determinant(this._parentTransform) < 0;
 

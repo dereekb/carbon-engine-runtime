@@ -139,7 +139,7 @@ export class EveProceduralMethodThresholdParameter extends INotify
    */
   Load()
   {
-    this.child?.Reload(true);
+    if (this.child !== null) this.child.Reload(true);
   }
 
 }

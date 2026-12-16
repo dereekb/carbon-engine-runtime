@@ -886,14 +886,13 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   SetShaderOption(name, value)
   {
-    this.mesh?.SetShaderOption(name, value);
+    if (this.mesh !== null) this.mesh.SetShaderOption(name, value);
     for (const decal of this.decals)
     {
-      decal?.SetShaderOption(name, value);
+      decal.SetShaderOption(name, value);
     }
     for (const attachment of this.attachments)
     {
-      if (!attachment) continue;
       attachment.SetShaderOption(name, value);
     }
   }
@@ -907,7 +906,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   GetMorphTargetNames()
   {
-    return this.mesh?.GetMorphTargetNames() ?? [];
+    return this.mesh !== null ? this.mesh.GetMorphTargetNames() : [];
   }
 
   /**
@@ -918,7 +917,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   SetMorphTargetWeight(name, weight)
   {
-    this.mesh?.SetMorphTargetWeight(name, weight);
+    if (this.mesh !== null) this.mesh.SetMorphTargetWeight(name, weight);
   }
 
   /**
@@ -930,7 +929,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   GetMorphTargetWeight(name)
   {
-    return this.mesh?.GetMorphTargetWeight(name) ?? 0;
+    return this.mesh !== null ? this.mesh.GetMorphTargetWeight(name) : 0;
   }
 
   /**
@@ -947,7 +946,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   UpdateMorphAnimationBuffer()
   {
-    const names = this.mesh?.GetMorphTargetNames();
+    const names = this.mesh !== null ? this.mesh.GetMorphTargetNames() : null;
 
     this._morphAnimationOffsets = {
       runtimeEvaluatedOffset: 0,
@@ -963,20 +962,18 @@ export class EveChildMesh extends EveSpaceObjectChild
       return 0;
     }
 
-    const manual = this.mesh?.GetMorphAnimations();
+    const manual = this.mesh.GetMorphAnimations();
     const records = names.map((name, index) => ({
       index,
       weight: ReadMorphWeight(
-        ReadNamedMorph(manual, name) ?? this.mesh?.GetMorphTargetWeight(name) ?? 0,
+        ReadNamedMorph(manual, name) ?? this.mesh.GetMorphTargetWeight(name),
         name,
         "mesh"
       ),
-      baked: !!(this.mesh?.IsBakedMorph(index)
-        ?? this.mesh?.GetBakedMorphTarget(name)
-        ?? false)
+      baked: this.mesh.IsBakedMorph(index)
     }));
 
-    if (this.animationUpdater?.IsInitialized())
+    if (this.animationUpdater !== null && this.animationUpdater.IsInitialized())
     {
       const animated = this.animationUpdater.GetMorphAnimations();
 
@@ -1231,7 +1228,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     this._worldBoundsValid = false;
     const bounds = this.mesh ? this.mesh.GetBounds() : null;
 
-    if (bounds?.min && bounds?.max)
+    if (bounds && bounds.min && bounds.max)
     {
       this._worldBoundsMin[0] = this._worldBoundsMin[1] = this._worldBoundsMin[2] = Infinity;
       this._worldBoundsMax[0] = this._worldBoundsMax[1] = this._worldBoundsMax[2] = -Infinity;
@@ -1368,7 +1365,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     const meshIndex = Number(this.mesh.GetMeshIndex()) >>> 0;
     const mesh = geometry.GetMeshData(meshIndex);
-    const boneCount = Math.max(mesh?.jointBindings.length ?? 0, 1);
+    const boneCount = Math.max(mesh ? mesh.jointBindings.length : 0, 1);
 
     if (!this._restPoseBoneTransforms || this._restPoseBoneTransforms.length !== boneCount * 12)
     {
@@ -1455,7 +1452,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       this.currentInstanceScreenSize *= invLodFactor;
 
       const boxVisible = this._worldBoundsValid &&
-        (frustum?.IsBoxVisible__BoundsMinMax ? !!frustum.IsBoxVisible__BoundsMinMax(this._worldBoundsMin, this._worldBoundsMax) : true);
+        frustum.IsBoxVisible__BoundsMinMax(this._worldBoundsMin, this._worldBoundsMax);
 
       if (boxVisible)
       {
@@ -1523,7 +1520,7 @@ export class EveChildMesh extends EveSpaceObjectChild
         {
           for (const decal of this.decals)
           {
-            decal?.GetInstancedRenderables(out, null, this.mesh, this.currentInstanceScreenSize);
+            decal.GetInstancedRenderables(out, null, this.mesh, this.currentInstanceScreenSize);
           }
         }
       }
@@ -1531,12 +1528,12 @@ export class EveChildMesh extends EveSpaceObjectChild
     else
     {
       out.push(this);
-      const geometryResource = this.mesh?.GetGeometryResource();
+      const geometryResource = this.mesh.GetGeometryResource();
       if (this.decals.length && geometryResource)
       {
         for (const decal of this.decals)
         {
-          decal?.GetRenderables(out, null, geometryResource, this.currentScreenSize);
+          decal.GetRenderables(out, null, geometryResource, this.currentScreenSize);
         }
       }
     }
@@ -1571,7 +1568,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   {
     if (this.display && this.mesh)
     {
-      if ((this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT)?.length ?? 0) > 0) return true;
+      if (this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).length > 0) return true;
       for (const overlay of this.overlayEffects)
       {
         if (overlay.HasTransparentArea()) return true;
@@ -1596,7 +1593,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (this._worldBoundingSphere[3] > 0)
     {
       const frustum = updateContext.GetFrustum();
-      if (frustum?.IsSphereVisible(this._worldBoundingSphere) !== false)
+      if (frustum.IsSphereVisible(this._worldBoundingSphere))
       {
         const size = frustum.GetPixelSizeAccrossEst(this._worldBoundingSphere);
         const threshold = updateContext.GetVisibilityThreshold();
@@ -1673,7 +1670,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       ? this.damageOverlay.GetArmorDamageShader(batchType)
       : null;
     const parentOverlays = this._parentOverlayEffects;
-    if (!this.mesh || (!damageEffect && !this.overlayEffects.length && !parentOverlays?.length)) return false;
+    if (!this.mesh || (!damageEffect && !this.overlayEffects.length && (!parentOverlays || !parentOverlays.length))) return false;
 
     const geometry = this.mesh.GetGeometryResource();
     if (!geometry || geometry.IsGood() === false) return false;
@@ -1696,7 +1693,7 @@ export class EveChildMesh extends EveSpaceObjectChild
         batches, perObjectData, batchType, this.overlayEffects,
         this._overlayAreaBlocks, geometry, meshIndex, lod, this._reverseWinding) || committed;
     }
-    if (parentOverlays?.length)
+    if (parentOverlays && parentOverlays.length)
     {
       committed = EveMeshOverlayEffect.emitOverlayBatches(
         batches, perObjectData, batchType, parentOverlays,
@@ -2047,8 +2044,8 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     for (const light of this.lights)
     {
-      light?.AddLight(lightManager, this.worldTransform, 1, bones, boneCount);
-      light?.SetBrightnessMultiplier(this._activationStrength);
+      light.AddLight(lightManager, this.worldTransform, 1, bones, boneCount);
+      light.SetBrightnessMultiplier(this._activationStrength);
     }
   }
 
@@ -2103,7 +2100,8 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   InvalidateOwnerMergedLocators(reason = "structure")
   {
-    this.GetOwner()?.InvalidateMergedLocators(reason);
+    const owner = this.GetOwner();
+    if (owner) owner.InvalidateMergedLocators(reason);
   }
 
   /**

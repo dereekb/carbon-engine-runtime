@@ -279,7 +279,7 @@ export class SeekTarget extends IBehavior
     this._boundingBoxes.length = 0;
     this._locatorBucketIndices.length = 0;
     this._sortedLocators = false;
-    if (!this.target?.GetLocalBoundingBox)
+    if (this.target === null)
     {
       return false;
     }

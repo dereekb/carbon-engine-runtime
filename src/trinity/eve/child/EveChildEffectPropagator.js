@@ -450,7 +450,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   {
     if (this.trigger)
     {
-      this.ProcessLocators(params?.spaceObjectParent ?? null);
+      this.ProcessLocators(params.spaceObjectParent);
       this.Play();
 
       if (this.triggerMethood === EveChildEffectPropagator.TriggerType.INTERVAL_TRIGGERS)

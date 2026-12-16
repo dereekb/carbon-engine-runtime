@@ -255,7 +255,7 @@ export class EveChildRef extends EveSpaceObjectChild
     {
       if (loadCbId !== this._loadCbId)
       {
-        object?.Destruct();
+        if (object) object.Destruct();
         return;
       }
       const child = BeClasses.DynamicCast(object, EveSpaceObjectChild);
@@ -282,7 +282,8 @@ export class EveChildRef extends EveSpaceObjectChild
   {
     if (this.IsInRegistry() && this.child !== null && this.display)
     {
-      BeClasses.QueryThisInterface(this.child, EveEntity, this.child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(this.GetComponentRegistry());
+      const entity = BeClasses.QueryThisInterface(this.child, EveEntity, this.child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.Register(this.GetComponentRegistry());
     }
   }
 
@@ -297,7 +298,8 @@ export class EveChildRef extends EveSpaceObjectChild
   {
     if (this.IsInRegistry() && this.child !== null)
     {
-      BeClasses.QueryThisInterface(this.child, EveEntity, this.child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(this.GetComponentRegistry());
+      const entity = BeClasses.QueryThisInterface(this.child, EveEntity, this.child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.UnRegister(this.GetComponentRegistry());
     }
   }
 
@@ -321,7 +323,8 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   AddToEffectChildrenList(child)
   {
-    BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner)?.AddToEffectChildrenList(child);
+    const owner = BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner);
+    if (owner) owner.AddToEffectChildrenList(child);
   }
 
   /**
@@ -332,7 +335,8 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   RemoveFromEffectChildrenList(child)
   {
-    BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner)?.RemoveFromEffectChildrenList(child);
+    const owner = BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner);
+    if (owner) owner.RemoveFromEffectChildrenList(child);
   }
 
   /**
@@ -343,7 +347,7 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   SetProceduralContainerVariable(name, value)
   {
-    this.child?.SetProceduralContainerVariable(name, value);
+    if (this.child !== null) this.child.SetProceduralContainerVariable(name, value);
   }
 
   /**
@@ -355,7 +359,7 @@ export class EveChildRef extends EveSpaceObjectChild
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
     if (!this.display) return;
-    this.child?.UpdateVisibility(updateContext, parentTransform, parentLod);
+    if (this.child !== null) this.child.UpdateVisibility(updateContext, parentTransform, parentLod);
   }
 
   /**
@@ -389,7 +393,7 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    this.child?.RegisterWithQuadRenderer(quadRenderer);
+    if (this.child !== null) this.child.RegisterWithQuadRenderer(quadRenderer);
   }
 
   /**
@@ -539,7 +543,7 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   SetShaderOption(name, value)
   {
-    this.child?.SetShaderOption(name, value);
+    if (this.child !== null) this.child.SetShaderOption(name, value);
   }
 
   /**
@@ -567,7 +571,7 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   ChangeLOD(lod)
   {
-    this.child?.ChangeLOD(lod);
+    if (this.child !== null) this.child.ChangeLOD(lod);
   }
 
   /**
@@ -577,7 +581,7 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   SetControllerVariable(name, value)
   {
-    this.child?.SetControllerVariable(name, value);
+    if (this.child !== null) this.child.SetControllerVariable(name, value);
   }
 
   /**
@@ -587,7 +591,7 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   HandleControllerEvent(name)
   {
-    this.child?.HandleControllerEvent(name);
+    if (this.child !== null) this.child.HandleControllerEvent(name);
   }
 
   /**
@@ -609,7 +613,7 @@ export class EveChildRef extends EveSpaceObjectChild
    */
   StartControllers()
   {
-    this.child?.StartControllers();
+    if (this.child !== null) this.child.StartControllers();
   }
 
   /**

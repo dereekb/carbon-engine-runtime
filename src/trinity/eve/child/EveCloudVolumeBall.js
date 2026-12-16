@@ -69,7 +69,7 @@ export class EveCloudVolumeBall extends INotify
   _OnNotifyMember(_names)
   {
     // JavaScript WeakRef replaces BlueWeakRef without keeping the editor alive.
-    const owner = this._owner?.deref();
+    const owner = this._owner !== null ? this._owner.deref() : undefined;
     if (owner) owner.OnVolumeModified();
     return true;
   }

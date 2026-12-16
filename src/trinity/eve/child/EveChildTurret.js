@@ -422,7 +422,7 @@ export class EveChildTurret extends EveChildMesh
     const object = await blue.resMan.LoadObject(path);
     if (loadCbId !== this._loadCbId)
     {
-      object?.Destruct();
+      if (object) object.Destruct();
       return;
     }
     this.SetFiringEffect(BeClasses.DynamicCast(object, EveTurretFiringFX));

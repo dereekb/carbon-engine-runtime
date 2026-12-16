@@ -225,7 +225,7 @@ export class BackAndForth extends IBehavior
       for (let c = 0; c < agents.length; c++)
       {
         const agent = agents[c];
-        const data = scratchData?.[c];
+        const data = scratchData[c];
         if (!data)
         {
           continue;

@@ -313,7 +313,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   GetRenderables(renderables)
   {
     if (this.hasUpdated &&
-      ((this._parentOverlayEffects?.length && this._AnyMeshInheritsOverlayEffects()) ||
+      ((this._parentOverlayEffects !== null && this._AnyMeshInheritsOverlayEffects()) ||
         this._HasAnyOwnOverlayEffects() || this._partDamageOverlays.size !== 0))
     {
       renderables.push(this);
@@ -449,7 +449,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   {
     const previousWorldTransform = mat4.create();
     mat4.transpose(previousWorldTransform, this._perObjectData.Get("worldTransform"));
-    const parentRecords = this._UpdatePerObjectData(params?.spaceObjectParent ?? null);
+    const parentRecords = this._UpdatePerObjectData(params.spaceObjectParent);
     const w = this.worldTransform;
     // cpp:345-347 - worldScale from the world transform's basis rows.
     const worldScale = Math.max(
@@ -542,8 +542,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       }
     }
 
-    const parent = params?.spaceObjectParent ?? null;
-    this._parentOverlayEffects = Array.isArray(parent?.overlayEffects) && parent.overlayEffects.length
+    const parent = params.spaceObjectParent;
+    this._parentOverlayEffects = parent && Array.isArray(parent.overlayEffects) && parent.overlayEffects.length
       ? parent.overlayEffects
       : null;
 
@@ -1224,7 +1224,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   GetPartArmorDamageShaderEffect(partTag)
   {
-    return this._FindMeshByPartTag(partTag)?.mesh.armorDamageShader ?? null;
+    const found = this._FindMeshByPartTag(partTag);
+    return found ? found.mesh.armorDamageShader : null;
   }
 
   /**
@@ -1625,7 +1626,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         ? this._parentOverlayEffects
         : null;
       const hasDamageOverlays = this._MeshHasDamageOverlays(mesh);
-      if ((!inherited?.length && !mesh.ownOverlayEffects.length && !hasDamageOverlays) ||
+      if ((inherited === null && !mesh.ownOverlayEffects.length && !hasDamageOverlays) ||
         !mesh.display || !mesh.overlayPods) continue;
       if (reason === Tr2RenderReason.TR2RENDERREASON_REFLECTION && !EntityComponents.shouldReflect(mesh.reflectionMode)) continue;
 
@@ -1656,7 +1657,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         // its own and the inherited overlays.
         if (hasDamageOverlays)
         {
-          const damageShader = this._FindPartDamageOverlay(mesh.partTags[index])?.GetArmorDamageShader(batchType);
+          const damageOverlay = this._FindPartDamageOverlay(mesh.partTags[index]);
+          const damageShader = damageOverlay ? damageOverlay.GetArmorDamageShader(batchType) : null;
           if (damageShader)
           {
             committed = EveMeshOverlayEffect.emitDamageOverlayBatches(
@@ -1670,7 +1672,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
             batches, pod.framePod, batchType, mesh.ownOverlayEffects,
             mesh.overlayAreaBlocks, geometry, mesh.meshIndex, lod, reverseWinding) || committed;
         }
-        if (inherited?.length)
+        if (inherited !== null)
         {
           committed = EveMeshOverlayEffect.emitOverlayBatches(
             batches, pod.framePod, batchType, inherited,

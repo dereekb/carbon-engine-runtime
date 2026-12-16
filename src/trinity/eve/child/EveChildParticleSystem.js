@@ -437,7 +437,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   {
     if (this.display && this.mesh)
     {
-      return (this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT)?.length ?? 0) > 0;
+      return this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).length > 0;
     }
     return false;
   }

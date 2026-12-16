@@ -277,7 +277,7 @@ export class ProcessLifetime extends IBehavior
     for (let index = 0; index < agents.length; index++)
     {
       const drone = agents[index];
-      const data = scratchData?.[index];
+      const data = scratchData[index];
       if (!data)
       {
         continue;

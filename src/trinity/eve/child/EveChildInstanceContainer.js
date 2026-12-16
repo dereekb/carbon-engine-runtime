@@ -399,7 +399,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     if (this.locatorSet)
     {
       const spaceObject = BeClasses.DynamicCast(parent, EveSpaceObject2);
-      const locators = spaceObject?.GetLocatorsForSet(this.locatorSet);
+      const locators = spaceObject ? spaceObject.GetLocatorsForSet(this.locatorSet) : null;
       if (locators) for (const locator of locators)
         this.CreateInstance(EveChildInstanceContainer._unitScale, locator.direction, locator.position, locator.boneIndex);
     }
@@ -581,7 +581,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   {
     const key = String(name);
     const next = Number(value);
-    this._source?.SetControllerVariable(key, next);
+    if (this._source) this._source.SetControllerVariable(key, next);
     this._controllerVariables.set(key, next);
     this._RunOnInstances(instance => instance.SetControllerVariable(key, next));
   }
@@ -959,7 +959,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
       const registry = this.GetComponentRegistry();
       for (const instance of this.instances)
       {
-        BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
+        const entity = BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.Register(registry);
       }
 
       if (!this.instances.length && !this.disableEditMode)
@@ -985,7 +986,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
       const registry = this.GetComponentRegistry();
       for (const instance of this.instances)
       {
-        BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
+        const entity = BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.UnRegister(registry);
       }
       const entity = this._source && BeClasses.QueryThisInterface(this._source, EveEntity, this._source.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.UnRegister(registry);

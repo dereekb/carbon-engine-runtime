@@ -94,7 +94,7 @@ export class EveChildLink extends EveChildMesh
     const targetPosition = EveChildLink._targetPosition;
     vec3.set(targetPosition, 0, 0, 0);
     this.target.GetValueAt__Ticks(updateContext.GetTime(), targetPosition);
-    if (!params?.spaceObjectParent)
+    if (!params.spaceObjectParent)
     {
       // EveChildLink.cpp:57-60: without a source parent there is no direction.
       return;
@@ -134,11 +134,11 @@ export class EveChildLink extends EveChildMesh
     // (EveChildLink.cpp:87-106).
     const shieldEllipsoidCenter = EveChildLink._shieldEllipsoidCenter;
     vec3.set(shieldEllipsoidCenter, 0, 0, 0);
-    if (params?.childParent)
+    if (params.childParent)
     {
       params.childParent.GetLocalToWorldTransform(this.worldTransform);
     }
-    else if (params?.spaceObjectParent)
+    else if (params.spaceObjectParent)
     {
       params.spaceObjectParent.GetLocalToWorldTransform(this.worldTransform);
       // Carbon queries the EveSpaceObject2 interface for GetShapeEllipsoid

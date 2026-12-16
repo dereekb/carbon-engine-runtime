@@ -270,7 +270,7 @@ export class FollowASpline extends IBehavior
         for (let c = 0; c < agents.length; c++)
         {
           const drone = agents[c];
-          const data = scratchData?.[c];
+          const data = scratchData[c];
           if (!data)
           {
             continue;
@@ -489,11 +489,11 @@ export class FollowASpline extends IBehavior
     }
 
     const tunnel = tunnels[data.tunnelLock];
-    const points = tunnel?.splinePoints;
-    if (!points || points.length === 0)
+    if (!tunnel || tunnel.splinePoints.length === 0)
     {
       return false;
     }
+    const points = tunnel.splinePoints;
 
     const pointID = data.tunnelPoint;
     const point = points[pointID];
@@ -606,7 +606,7 @@ export class FollowASpline extends IBehavior
     {
       for (let c = 0; c < agents.length; c++)
       {
-        const data = scratchData?.[c];
+        const data = scratchData[c];
         if (data)
         {
           data.tunnelLock = tunnel;

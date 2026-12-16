@@ -162,8 +162,8 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
     for (const volume of this.volumes)
     {
       const volumeSphere = volume.GetBoundingSphere();
-      const center = volumeSphere?.center;
-      const radius = Number(volumeSphere?.radius);
+      const center = volumeSphere.center;
+      const radius = Number(volumeSphere.radius);
       if (!center || !(radius >= 0))
       {
         // Sphere::IsInitialized is radius >= 0 (Sphere_inline.h:33-36).

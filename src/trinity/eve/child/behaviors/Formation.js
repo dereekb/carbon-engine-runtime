@@ -303,14 +303,14 @@ export class Formation extends IBehavior
     for (let c = 0; c < agents.length; c++)
     {
       const agent = agents[c];
-      const data = scratchData?.[c];
+      const data = scratchData[c];
       vec3.normalize(ACCEL_NORMALIZED, agent.acceleration);
 
       if (!(vec3.dot(ACCEL_NORMALIZED, GROUP_ALIGNMENT) > 0))
       {
         if (this.inFormation)
         {
-          const slot = this._formationGrid[data?.assignedSlot ?? -1];
+          const slot = this._formationGrid[data.assignedSlot];
           if (slot)
           {
             vec3.add(SLOT_VECTOR, this._formationPosition, slot);
@@ -417,7 +417,7 @@ export class Formation extends IBehavior
     for (let c = 0; c < agents.length; c++)
     {
       const agent = agents[c];
-      const data = scratchData?.[c];
+      const data = scratchData[c];
       let nearestSlot = -1;
       let closestLength = 0;
       for (let index = 0; index < this._formationGrid.length; index++)
@@ -535,8 +535,8 @@ export class Formation extends IBehavior
     for (let c = 0; c < agents.length; c++)
     {
       const agent = agents[c];
-      const data = scratchData?.[c];
-      const slot = this._formationGrid[data?.assignedSlot ?? -1];
+      const data = scratchData[c];
+      const slot = this._formationGrid[data.assignedSlot];
       if (!slot)
       {
         continue;

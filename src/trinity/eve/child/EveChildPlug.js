@@ -767,7 +767,8 @@ export class EveChildPlug extends EveSpaceObjectChild
     {
       for (const object of this.objects)
       {
-        BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
+        const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.Register(registry);
       }
     }
   }
@@ -787,7 +788,8 @@ export class EveChildPlug extends EveSpaceObjectChild
     {
       for (const object of this.objects)
       {
-        BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
+        const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.UnRegister(registry);
       }
     }
   }

@@ -512,7 +512,7 @@ export class EveChildExplosion extends EveChildContainer
           if (row.type !== VARTYPE.IROOT && row.type !== VARTYPE.IROOTPTR) continue;
           if (row.edgeKind === null || row.iid === "IBlueStructureList" || (row.edgeKind === "embed" && row.edgeType.length === 0)) continue;
           // BLUEMAPMEMBEROFFSET (cpp:348): an element row (be.ATTR_INDEX) is that element of its array member.
-          const value = row.index >= 0 ? node[row.key]?.[row.index] : node[row.key];
+          const value = row.index >= 0 ? node[row.key][row.index] : node[row.key];
           if (!value) continue;
           if (row.collection === "list")
           {

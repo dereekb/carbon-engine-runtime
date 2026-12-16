@@ -1043,7 +1043,7 @@ export class BehaviorGroup extends IInitialize
       this._playFXBehavior.UpdateSyncronous(updateContext);
     }
 
-    if (this._parent === null && params?.spaceObjectParent)
+    if (this._parent === null && params.spaceObjectParent)
     {
       this._parent = params.spaceObjectParent;
     }

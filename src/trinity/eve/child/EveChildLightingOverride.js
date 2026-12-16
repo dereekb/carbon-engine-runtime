@@ -377,7 +377,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
     for (const volume of this.volumes)
     {
       const sphere = volume.GetBoundingSphere();
-      if (!sphere?.center || !Number.isFinite(sphere.radius) || sphere.radius < 0) continue;
+      if (!sphere.center || !Number.isFinite(sphere.radius) || sphere.radius < 0) continue;
       if (!target.initialized)
       {
         vec3.copy(target.center, sphere.center);
