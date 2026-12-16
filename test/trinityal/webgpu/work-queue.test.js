@@ -370,6 +370,34 @@ test("a clear runs on the attachments bound when it was made, before they change
   assert.equal(next.find(event => event.type === "open").attachments, null);
 });
 
+test("detaching an empty slot changes nothing, so the open pass goes on", () =>
+{
+  // SetRenderAttachments and SetDepthStencilAttachment return when the texture is the one attached, nil included
+  // (MetalWorkQueue.mm:2007-2011, :2094-2098).
+  const queue = started();
+
+  queue.SetRenderAttachments({ id: "colour" }, 0);
+  queue.SetCurrentEncoder(EncoderType.RENDER);
+
+  assert.deepEqual(queue.SetRenderAttachments(null, 1), []);
+  assert.deepEqual(queue.SetDepthAttachment(null), []);
+  assert.equal(queue.GetCurrentEncoderType(), EncoderType.RENDER);
+});
+
+test("another slice of the attached texture is another attachment", () =>
+{
+  // The early return compares the slice too (MetalWorkQueue.mm:2007-2008): a cube's faces are drawn one after another.
+  const queue = started();
+  const cube = { id: "cube" };
+
+  queue.SetRenderAttachments(cube, 0, 0);
+  queue.SetCurrentEncoder(EncoderType.RENDER);
+  queue.SetRenderAttachments(cube, 0, 1);
+
+  assert.equal(queue.GetAttachments().colors[0].slice, 1);
+  assert.equal(queue.GetCurrentEncoderType(), EncoderType.NONE);
+});
+
 test("a clear is ignored while a hint is pending, and a hint survives an attachment change", () =>
 {
   // mm:2850-2853: the pending hint's actions govern. FlushOutstandingOperations

@@ -379,7 +379,6 @@
     "src/trinityal/webgpu/core/CjsWebgpuConstantArena.js": 4,
     "src/trinityal/webgpu/core/CjsWebgpuPsoDescription.js": 2,
     "src/trinityal/webgpu/core/CjsWebgpuRenderTarget.js": 14,
-    "src/trinityal/webgpu/core/CjsWebgpuWorkQueue.js": 12,
     "src/trinityal/webgpu/core/textureLayout.js": 3,
     "src/trinityal/webgpu/core/vertexFormat.js": 3,
     "src/wrap/cameras/TnyCameraControls.js": 1,

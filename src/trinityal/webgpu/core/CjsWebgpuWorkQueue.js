@@ -61,6 +61,10 @@ function fail(message)
 }
 
 
+/** The colour slots, the render context's `MAX_RENDER_TARGET`. */
+const MAX_RENDER_TARGET = 8;
+
+
 /** Carbon's `MetalEncoderType`, less the encoders WebGPU does not have. */
 export const EncoderType = Object.freeze({
   NONE: "none",
@@ -113,7 +117,7 @@ export class CjsWebgpuWorkQueue
   _inFrame = false;
 
   /** m_currentRenderPassDescriptor.colorAttachments */
-  _colorAttachments = [];
+  _colorAttachments = new Array(MAX_RENDER_TARGET).fill(null);
 
   /** m_currentRenderPassDescriptor.depthAttachment */
   _depthAttachment = null;
@@ -558,7 +562,9 @@ export class CjsWebgpuWorkQueue
 
     for (const entry of this._pending.bindGroups)
     {
-      for (const texture of entry?.depthShadows ?? [])
+      if (!entry || entry.depthShadows === null) continue;
+
+      for (const texture of entry.depthShadows)
       {
         if (!this._freshDepthShadows.has(texture)) (stale ??= new Set()).add(texture);
       }
@@ -566,13 +572,13 @@ export class CjsWebgpuWorkQueue
 
     // A pending clear of the attached depth runs before the read, so it makes
     // that depth's shadow stale too.
-    const depth = this._depthAttachment?.texture ?? null;
     const pending = MergeHintOverClear(this._pendingRenderPassHint, this._pendingClear);
-    if (depth && pending?.depth?.load === Tr2LoadAction.CLEAR)
+    if (this._depthAttachment && pending && pending.depth && pending.depth.load === Tr2LoadAction.CLEAR)
     {
+      const depth = this._depthAttachment.texture;
       for (const entry of this._pending.bindGroups)
       {
-        if (entry?.depthShadows?.includes(depth)) (stale ??= new Set()).add(depth);
+        if (entry && entry.depthShadows !== null && entry.depthShadows.includes(depth)) (stale ??= new Set()).add(depth);
       }
     }
 
@@ -713,9 +719,9 @@ export class CjsWebgpuWorkQueue
   {
     if (!Number.isInteger(index) || index < 0) fail("a render attachment needs a slot index");
 
-    const current = this._colorAttachments[index] ?? null;
+    const current = this._colorAttachments[index];
 
-    if (current?.texture === (texture ?? null)) return this._Drain();
+    if (current === null ? !texture : current.texture === texture && current.slice === slice) return this._Drain();
 
     this._FlushOutstandingOperations();
 
@@ -736,7 +742,7 @@ export class CjsWebgpuWorkQueue
    */
   SetDepthAttachment(texture)
   {
-    if (this._depthAttachment?.texture === (texture ?? null)) return this._Drain();
+    if (this._depthAttachment === null ? !texture : this._depthAttachment.texture === texture) return this._Drain();
 
     this._FlushOutstandingOperations();
 
@@ -872,8 +878,8 @@ export class CjsWebgpuWorkQueue
   {
     this._pending.bindGroups[index] = {
       bindGroup,
-      dynamicOffsets: dynamicOffsets?.length ? dynamicOffsets.slice() : null,
-      depthShadows: depthShadows?.length ? depthShadows : null
+      dynamicOffsets: dynamicOffsets !== null && dynamicOffsets.length ? dynamicOffsets.slice() : null,
+      depthShadows: depthShadows !== null && depthShadows.length ? depthShadows : null
     };
   }
 
@@ -1221,7 +1227,7 @@ export class CjsWebgpuWorkQueue
     this._events.push({ type: "open", encoderType: EncoderType.RENDER, attachments });
 
     // A depth clear changes the depth, so its float shadow is out of date (_RefreshDepthShadows).
-    if (this._depthAttachment && attachments?.depth?.loadOp === "clear") this._freshDepthShadows.delete(this._depthAttachment.texture);
+    if (this._depthAttachment && attachments && attachments.depth && attachments.depth.loadOp === "clear") this._freshDepthShadows.delete(this._depthAttachment.texture);
 
     if (this._commandEncoder)
     {
