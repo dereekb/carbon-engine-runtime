@@ -68,7 +68,8 @@ export class CjsWebgl2VideoColorSampler
    */
   Request(video)
   {
-    const VideoFrameClass = video.ownerDocument?.defaultView?.VideoFrame ?? globalThis.VideoFrame;
+    // A document whose window has closed has no view.
+    const VideoFrameClass = (video.ownerDocument.defaultView ?? globalThis).VideoFrame;
     if (typeof VideoFrameClass !== "function") return null;
     // Busy is a skipped sample, not a request to start the canvas fallback.
     if (this._pending || this._destroyed || video.readyState < 2) return Promise.resolve(null);
@@ -118,7 +119,7 @@ export class CjsWebgl2VideoColorSampler
    * @param {string} format The VideoPixelFormat.
    * @param {number} width Visible width.
    * @param {number} height Visible height.
-   * @param {VideoColorSpace} colorSpace The frame's colour space.
+   * @param {?VideoColorSpace} colorSpace The frame's colour space, or null for an untagged one.
    * @returns {Float32Array|null} The mean RGBA, or null for a format it cannot read.
    */
   static meanOf(bytes, layout, format, width, height, colorSpace)
@@ -165,8 +166,9 @@ export class CjsWebgl2VideoColorSampler
       default:
         return null;
     }
-    const [ kr, kb ] = MATRICES[colorSpace?.matrix] ?? MATRICES.smpte170m;
-    const full = colorSpace?.fullRange === true;
+    const { matrix, fullRange } = colorSpace ?? {};
+    const [ kr, kb ] = MATRICES[matrix] ?? MATRICES.smpte170m;
+    const full = fullRange === true;
     const luma = full ? y : (y - 16) * 255 / 219;
     const cb = (u - 128) * (full ? 1 : 255 / 224), cr = (v - 128) * (full ? 1 : 255 / 224);
     const kg = 1 - kr - kb;

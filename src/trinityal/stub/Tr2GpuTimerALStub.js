@@ -26,7 +26,7 @@ export class Tr2GpuTimerALStub extends Tr2DeviceResourceAL
   {
     this.Destroy();
 
-    if (!renderContext?.IsValid()) return ALResult.E_INVALIDARG;
+    if (!renderContext.IsValid()) return ALResult.E_INVALIDARG;
 
     this._isValid = true;
 

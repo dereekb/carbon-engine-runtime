@@ -267,7 +267,7 @@ export function NormalizeSamplerDescription(description)
     mipLODBias: floatOf(description.mipLODBias, description.mipLODBiasRaw, 0),
     maxAnisotropy: description.maxAnisotropy ?? 1,
     comparisonFunc: description.comparisonFunc ?? CompareFunc.CMP_ALWAYS,
-    borderColor: [ 0, 1, 2, 3 ].map(index => floatOf(rawBorder ? undefined : border[index], rawBorder?.[index], 0)),
+    borderColor: [ 0, 1, 2, 3 ].map(index => (rawBorder === null ? floatOf(border[index], undefined, 0) : floatOf(undefined, rawBorder[index], 0))),
     minLOD: floatOf(description.minLOD, description.minLODRaw, 0),
     maxLOD: floatOf(description.maxLOD, description.maxLODRaw, SAMPLER_LOD_UNBOUNDED)
   };

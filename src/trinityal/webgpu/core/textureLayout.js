@@ -209,12 +209,10 @@ export function PlanTextureUpload(options = {})
  */
 export function AssertFormatFeature(plan, device)
 {
-  const feature = plan.format?.feature;
+  const { feature } = plan.format;
   if (!feature) return true;
 
-  const features = device?.features;
-  const has = typeof features?.has === "function" ? features.has(feature) : false;
-  if (!has) fail(`texture format ${plan.formatName} requires the ${feature} device feature`);
+  if (!device.features.has(feature)) fail(`texture format ${plan.formatName} requires the ${feature} device feature`);
 
   return true;
 }

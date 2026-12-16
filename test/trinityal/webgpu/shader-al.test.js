@@ -184,7 +184,7 @@ test("a program answers the device-resource surface and names every stage under 
 {
   const { fake, context } = deviceAndContext();
   const vertex = new CjsWebgpuShaderAL();
-  vertex.Create(ShaderType.VERTEX_SHADER, new TextEncoder().encode(VERTEX_WGSL), { inputs: [] }, "v.wgsl", context);
+  vertex.Create(ShaderType.VERTEX_SHADER, new TextEncoder().encode(VERTEX_WGSL), { pipelineInputs: [], registers: [] }, "v.wgsl", context);
 
   const program = new CjsWebgpuShaderProgramAL();
   program.Create(...link([ vertex ]), context);

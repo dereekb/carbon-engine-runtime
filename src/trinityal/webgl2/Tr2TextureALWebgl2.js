@@ -1254,7 +1254,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
       if (promise) return promise;
     }
     return this._videoSampler.RequestApproximation(this._gl, this._texture, this._desc.GetWidth(), this._desc.GetHeight(),
-      () => al._RebindFramebuffer(), video.ownerDocument?.defaultView ?? globalThis);
+      () => al._RebindFramebuffer(), video.ownerDocument.defaultView ?? globalThis);
   }
 
   /**

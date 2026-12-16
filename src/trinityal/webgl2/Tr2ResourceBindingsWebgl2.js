@@ -46,7 +46,7 @@ export function placeWebgl2Units(program, readResource, readSampler)
       const indices = readResource(texture.stage, texture.lightIndexRegister);
       const data = readResource(texture.stage, texture.lightDataRegister);
       const packedLocalLights = texture.format === "RGBA32UI"
-        && indices?.isBuffer && data?.isBuffer && indices.resource.IsValid() && data.resource.IsValid()
+        && indices && indices.isBuffer && data && data.isBuffer && indices.resource.IsValid() && data.resource.IsValid()
         ? indices.resource.TrinityALImpl_GetObject()._GetPackedShaderResource(data.resource.TrinityALImpl_GetObject(), texture.width, texture.dataTexelBase)
         : null;
       units.push({
@@ -62,9 +62,9 @@ export function placeWebgl2Units(program, readResource, readSampler)
 
     units.push({
       unit: texture.unit,
-      resource: slot?.resource ?? null,
-      colorSpace: slot?.colorSpace ?? 0,
-      isBuffer: slot?.isBuffer ?? false,
+      resource: slot ? slot.resource : null,
+      colorSpace: slot ? slot.colorSpace : 0,
+      isBuffer: slot ? slot.isBuffer : false,
       sampler,
       samplerConflict: texture.samplerConflict,
       ...(texture.rawDepthLinearState ? { rawDepthLinearState: texture.rawDepthLinearState } : {})

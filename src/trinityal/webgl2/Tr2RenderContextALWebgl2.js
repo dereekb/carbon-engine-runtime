@@ -1071,7 +1071,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    */
   GetRenderTarget(slot = 0)
   {
-    return this._boundRenderTargets[slot]?.texture ?? null;
+    return this._boundRenderTargets[slot].texture;
   }
 
   /**
@@ -1118,7 +1118,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    */
   GetStackSizeRT(slot = 0)
   {
-    return this._renderTargetStacks[slot]?.length ?? 0;
+    return this._renderTargetStacks[slot].length;
   }
 
   /**
@@ -1495,7 +1495,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._dirty.blend = true;
     this._dirty.depthStencil = true;
 
-    if (clearTarget && this._boundRenderTargets[slot]?.texture)
+    if (clearTarget && this._boundRenderTargets[slot].texture)
     {
       this._ApplyDrawBuffers(0xff);
       gl.colorMask(true, true, true, true);
@@ -2186,9 +2186,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     for (const [ state, value ] of setup.authoredStates)
     {
       let mapped = value;
-      if (overrides?.invertedDepthTest && state === RenderState.RS_ZFUNC) mapped = INVERTED_DEPTH_TEST[value] ?? value;
-      else if (overrides?.invertedCullMode && state === RenderState.RS_CULLMODE) mapped = INVERTED_CULL_MODE[value] ?? value;
-      else if (overrides?.wireframe && state === RenderState.RS_FILLMODE) mapped = WIREFRAME_FILL_MODE[value] ?? value;
+      if (overrides !== null)
+      {
+        if (overrides.invertedDepthTest && state === RenderState.RS_ZFUNC) mapped = INVERTED_DEPTH_TEST[value] ?? value;
+        else if (overrides.invertedCullMode && state === RenderState.RS_CULLMODE) mapped = INVERTED_CULL_MODE[value] ?? value;
+        else if (overrides.wireframe && state === RenderState.RS_FILLMODE) mapped = WIREFRAME_FILL_MODE[value] ?? value;
+      }
       pairs.push(state, mapped);
     }
 

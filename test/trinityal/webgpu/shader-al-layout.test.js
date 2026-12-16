@@ -235,8 +235,8 @@ test("the vertex stage's pipeline inputs become the program's inputs", () =>
 {
   const { renderContext } = context();
   const inputs = [ { usage: 0, usageIndex: 0, registerIndex: 0 }, { usage: 5, usageIndex: 0, registerIndex: 1 } ];
-  const vertex = stage(ShaderType.VERTEX_SHADER, VERTEX_WGSL, { pipelineInputs: inputs }, renderContext).shader;
-  const fragment = stage(ShaderType.PIXEL_SHADER, FRAGMENT_WGSL, { pipelineInputs: [ { usage: 9 } ] }, renderContext).shader;
+  const vertex = stage(ShaderType.VERTEX_SHADER, VERTEX_WGSL, { pipelineInputs: inputs, registers: [] }, renderContext).shader;
+  const fragment = stage(ShaderType.PIXEL_SHADER, FRAGMENT_WGSL, { pipelineInputs: [ { usage: 9 } ], registers: [] }, renderContext).shader;
   const program = new CjsWebgpuShaderProgramAL();
 
   program.Create(...link([ fragment, vertex ]), renderContext);

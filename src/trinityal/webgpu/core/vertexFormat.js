@@ -115,7 +115,7 @@ export function WebgpuVertexBufferLayout(arrayStride, bindingPlan)
 
   for (const entry of bindingPlan ?? [])
   {
-    if (!entry?.element) continue;
+    if (!entry.element) continue;
 
     const offset = entry.element.offset ?? 0;
     const format = WebgpuVertexFormat(entry.element);
@@ -135,7 +135,7 @@ export function WebgpuVertexBufferLayout(arrayStride, bindingPlan)
 
   // Carbon derives the step function from the element's instance step rate
   // (`Tr2VertexLayoutALMetal.mm:43-66`); a stream with a rate is per-instance.
-  const instanced = (bindingPlan ?? []).some(entry => (entry?.element?.instanceStepRate ?? 0) > 0);
+  const instanced = (bindingPlan ?? []).some(entry => entry.element && entry.element.instanceStepRate > 0);
 
   return { arrayStride, stepMode: instanced ? "instance" : "vertex", attributes };
 }

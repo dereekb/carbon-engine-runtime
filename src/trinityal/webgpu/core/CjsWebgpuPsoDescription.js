@@ -278,10 +278,11 @@ export class CjsWebgpuPsoDescription
    */
   BuildRecipe()
   {
+    const stateOverrides = this.renderStateOverrides;
     const projected = this.renderStateSetup.GetWebgpuRecipe({
       depthFormat: this.depthFormat,
-      invertedDepthTest: !!this.renderStateOverrides?.invertedDepthTest,
-      invertedCullMode: !!this.renderStateOverrides?.invertedCullMode
+      invertedDepthTest: stateOverrides !== null && !!stateOverrides.invertedDepthTest,
+      invertedCullMode: stateOverrides !== null && !!stateOverrides.invertedCullMode
     });
 
     // The authored blend and colour write mask are the projection's `target`

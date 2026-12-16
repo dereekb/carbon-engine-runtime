@@ -70,7 +70,7 @@ test("an occlusion query catches a mispaired End", () =>
   // zero is the correct answer.
   const query = new Tr2OcclusionQueryALStub();
 
-  assert.equal(query.Create(null), ALResult.E_INVALIDARG);
+  assert.equal(query.Create({ IsValid: () => false }), ALResult.E_INVALIDARG);
   assert.equal(query.Create(device()), ALResult.S_OK);
 
   assert.equal(query.End(), ALResult.E_INVALIDCALL, "never began");

@@ -74,9 +74,9 @@ export class CjsWebgpuConstantArena
 
     this._webgpu = webgpu;
 
-    const limit = webgpu.GetDevice()?.limits?.minUniformBufferOffsetAlignment;
+    const limit = webgpu.GetDevice().limits.minUniformBufferOffsetAlignment;
 
-    if (Number.isInteger(limit) && limit > CONST_ALIGNMENT) this._alignment = limit;
+    if (limit > CONST_ALIGNMENT) this._alignment = limit;
   }
 
   /**
@@ -191,7 +191,7 @@ export class CjsWebgpuConstantArena
    */
   OnDestruct()
   {
-    for (const page of this._pages) page?.destroy?.();
+    for (const page of this._pages) page.destroy();
 
     this._pages = [];
     this.Reset();

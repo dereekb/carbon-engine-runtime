@@ -161,7 +161,7 @@ export class CjsWebgpuRenderTarget
     if (!this._context && !this._canvas) fail("a canvas or a context is required");
 
     this._textureUsage = options.textureUsage || globalThis.GPUTextureUsage || null;
-    this._gpu = options.gpu ?? globalThis.navigator?.gpu ?? null;
+    this._gpu = options.gpu ?? (globalThis.navigator ?? {}).gpu ?? null;
     this._alphaMode = options.alphaMode ?? "opaque";
     this._sampleCount = options.sampleCount ?? 1;
     this._depthFormat = options.depthFormat ?? null;
@@ -318,15 +318,15 @@ export class CjsWebgpuRenderTarget
 
     if (!this._context)
     {
-      this._context = this._canvas?.getContext?.("webgpu") ?? null;
+      this._context = this._canvas.getContext("webgpu");
       if (!this._context) fail("the canvas does not provide a webgpu context");
     }
 
     if (!this._format)
     {
-      this._format = options.format
-        ?? this._gpu?.getPreferredCanvasFormat?.()
-        ?? fail("a presentation format is required when the browser reports no preferred one");
+      if (options.format) this._format = options.format;
+      else if (this._gpu !== null) this._format = this._gpu.getPreferredCanvasFormat();
+      else fail("a presentation format is required when the browser reports no preferred one");
     }
 
     const changed = generation !== this._generation
@@ -460,7 +460,6 @@ export class CjsWebgpuRenderTarget
   ApplyViewport(pass, options = {})
   {
     this._AssertLive();
-    if (typeof pass?.setViewport !== "function") fail("a GPURenderPassEncoder is required");
 
     const viewport = options.viewport ?? null;
     const scissor = options.scissor ?? null;
@@ -514,7 +513,7 @@ export class CjsWebgpuRenderTarget
     this._ReleaseAttachments();
     // Unconfiguring returns the surface; the canvas element itself is not ours
     // to remove, and a caller may configure a new target against it.
-    this._context?.unconfigure?.();
+    if (this._context !== null) this._context.unconfigure();
   }
 
   /** Creates owned multisample and depth attachments for the current size. */
@@ -550,8 +549,8 @@ export class CjsWebgpuRenderTarget
   /** Destroys and forgets every owned attachment. */
   _ReleaseAttachments()
   {
-    this._depth?.texture?.destroy?.();
-    this._multisample?.texture?.destroy?.();
+    if (this._depth !== null) this._depth.texture.destroy();
+    if (this._multisample !== null) this._multisample.texture.destroy();
     this._depth = null;
     this._multisample = null;
   }

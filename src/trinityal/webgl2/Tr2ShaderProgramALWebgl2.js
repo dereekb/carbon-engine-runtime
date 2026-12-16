@@ -246,7 +246,8 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
     const fragment = stages.get(ShaderType.PIXEL_SHADER) ?? stages.get(ShaderType.COMPUTE_SHADER);
     if (fragment) gl.attachShader(program, fragment.GetGpuResource());
 
-    const vertexBlock = stages.get(ShaderType.VERTEX_SHADER)?.GetStageBlock() ?? null;
+    const vertex = stages.get(ShaderType.VERTEX_SHADER);
+    const vertexBlock = vertex ? vertex.GetStageBlock() : null;
     this._vertexInputs = vertexBlock ? vertexBlock.stageInputs.slice() : [];
     for (const input of this._vertexInputs) gl.bindAttribLocation(program, input.register, input.name);
 
@@ -412,7 +413,8 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
     }
 
     const compute = fragment.GetType() === ShaderType.COMPUTE_SHADER;
-    const outputs = compute ? block.computeFragment?.uavOutputs ?? [] : block.stageOutputs;
+    const { computeFragment } = block;
+    const outputs = !compute ? block.stageOutputs : computeFragment ? computeFragment.uavOutputs ?? [] : [];
     if (!Array.isArray(outputs))
     {
       this._log = "Fragment output reflection is missing";

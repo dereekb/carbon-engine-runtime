@@ -183,10 +183,14 @@ function fail(message)
  */
 function SameOverrides(a, b)
 {
-  return !!a?.invertedDepthTest === !!b?.invertedDepthTest
-    && !!a?.invertedCullMode === !!b?.invertedCullMode
-    && !!a?.wireframe === !!b?.wireframe;
+  const first = a ?? NO_OVERRIDES, second = b ?? NO_OVERRIDES;
+  return !!first.invertedDepthTest === !!second.invertedDepthTest
+    && !!first.invertedCullMode === !!second.invertedCullMode
+    && !!first.wireframe === !!second.wireframe;
 }
+
+/** What a null override record means. */
+const NO_OVERRIDES = { invertedDepthTest: false, invertedCullMode: false, wireframe: false };
 
 /**
  * How many vertices a primitive count describes, per topology.
@@ -1021,12 +1025,13 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     // First pass of the scene acquires; later passes share the one view.
     this._frame ??= this._renderTarget.AcquireFrame();
 
-    const clear = attachments?.colors?.[0];
+    const color = attachments ? attachments.colors[0] : undefined;
+    const depth = attachments ? attachments.depth : null;
 
     return this._renderTarget.CreateRenderPassDescriptor(this._frame, {
       label: `pass ${this._workQueue.GetPassCount()}`,
-      clearColor: clear?.loadOp === "clear" ? gpuColor(clear.clearValue) : undefined,
-      clearDepth: attachments?.depth?.loadOp === "clear" ? attachments.depth.clearValue : undefined
+      clearColor: color && color.loadOp === "clear" ? gpuColor(color.clearValue) : undefined,
+      clearDepth: depth && depth.loadOp === "clear" ? depth.clearValue : undefined
     });
   }
 
@@ -1041,7 +1046,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   _TextureDescriptor(attachments)
   {
     const bound = this._workQueue.GetAttachments();
-    const hinted = attachments?.colors ?? [];
+    const hinted = attachments ? attachments.colors : [];
     let next = 0;
 
     const colorAttachments = bound.colors.map(color =>
@@ -1049,12 +1054,12 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       if (!color) return null;
 
       const hint = hinted[next++] ?? null;
-      const clear = hint?.loadOp === "clear";
+      const clear = hint !== null && hint.loadOp === "clear";
 
       return {
         view: color.texture.GetDeviceRenderTargetView(color.slice),
         loadOp: clear ? "clear" : "load",
-        storeOp: hint?.storeOp ?? "store",
+        storeOp: hint === null ? "store" : hint.storeOp,
         ...(clear ? { clearValue: gpuColor(hint.clearValue) } : {})
       };
     });
@@ -1062,18 +1067,17 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     while (colorAttachments.length && !colorAttachments[colorAttachments.length - 1]) colorAttachments.pop();
 
     const descriptor = { label: `pass ${this._workQueue.GetPassCount()}`, colorAttachments };
-    const depth = bound.depth?.texture ?? null;
-
-    if (depth)
+    if (bound.depth)
     {
-      const hint = attachments?.depth ?? null;
-      const clear = hint?.loadOp === "clear";
+      const depth = bound.depth.texture;
+      const hint = attachments ? attachments.depth : null;
+      const clear = hint !== null && hint.loadOp === "clear";
       const stencil = depth.GetDeviceFormat().includes("stencil");
 
       descriptor.depthStencilAttachment = {
         view: depth.GetDeviceRenderTargetView(0),
         depthLoadOp: clear ? "clear" : "load",
-        depthStoreOp: hint?.storeOp ?? "store",
+        depthStoreOp: hint === null ? "store" : hint.storeOp,
         ...(clear ? { depthClearValue: hint.clearValue } : {}),
         ...(stencil
           ? { stencilLoadOp: clear ? "clear" : "load", stencilStoreOp: "store", ...(clear ? { stencilClearValue: 0 } : {}) }
@@ -1300,7 +1304,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     const stack = this._renderTargetStacks[slot];
 
-    if (!stack?.length) return ALResult.E_FAIL;
+    if (stack.length === 0) return ALResult.E_FAIL;
 
     const previous = stack.pop();
     this.SetRenderTarget(slot, previous);
@@ -1318,7 +1322,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   GetStackSizeRT(slot = 0)
   {
-    return this._renderTargetStacks[slot]?.length ?? 0;
+    return this._renderTargetStacks[slot].length;
   }
 
   /**
@@ -1464,7 +1468,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     const slot = options.slot ?? 0;
     const attachments = this._workQueue.GetAttachments();
     const hasDepth = this._IsCanvasPass()
-      ? !!this._renderTarget?.GetDepthFormat()
+      ? this._renderTarget !== null && !!this._renderTarget.GetDepthFormat()
       : !!attachments.depth;
 
     if (clearTarget && !attachments.colors[slot]) return ALResult.E_FAIL;
@@ -1629,7 +1633,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     for (let index = 0; index < 4; index += 1)
     {
-      if (!Object.is(Number(value?.[index] ?? 0), 0)) return ALResult.E_FAIL;
+      if (!Object.is(Number(value[index]), 0)) return ALResult.E_FAIL;
     }
 
     this._Record(this._workQueue.ClearBuffer(buffer));
@@ -1731,7 +1735,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     // vertex buffer layout - exactly as it is on Metal, where each active
     // stream's stride feeds the vertex-descriptor hash
     // (`MetalWorkQueue.mm:1512-1531`). The buffer itself is not.
-    if (this._streams[stream]?.stride !== stride) this._pipelineDirty = true;
+    const bound = this._streams[stream];
+    if (!bound || bound.stride !== stride) this._pipelineDirty = true;
     if (stream < MAX_VERTEX_STREAMS) this._psoDescription.streamStrides[stream] = stride;
 
     this._streams[stream] = { buffer: buffer ? buffer.TrinityALImpl_GetObject() : null, offset, stride };
@@ -2168,13 +2173,13 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     for (const [ stream, entries ] of byStream)
     {
-      const stride = this._streams[stream]?.stride;
+      const bound = this._streams[stream];
 
-      if (!stride) return `a stride for vertex stream ${stream}`;
+      if (!bound || !bound.stride) return `a stride for vertex stream ${stream}`;
 
       try
       {
-        layouts[stream] = WebgpuVertexBufferLayout(stride, entries);
+        layouts[stream] = WebgpuVertexBufferLayout(bound.stride, entries);
       }
       catch (error)
       {
@@ -2320,10 +2325,15 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
       const key = keyParts.join("|");
       const cached = this._bindGroups.get(key) ?? null;
-      let bindGroup = cached?.bindGroup ?? null;
-      let depthShadows = cached?.depthShadows ?? null;
+      let bindGroup = null;
+      let depthShadows = null;
 
-      if (cached) cached.frame = this._frameNumber;
+      if (cached)
+      {
+        bindGroup = cached.bindGroup;
+        depthShadows = cached.depthShadows;
+        cached.frame = this._frameNumber;
+      }
       else
       {
         // Identities are monotonic, so a key never comes back once its set or
@@ -2573,7 +2583,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   _AddressModesBuffer(resources, size)
   {
-    if (!this._addressModes?.IsValid() || this._addressModes.GetSize() < size)
+    if (this._addressModes === null || !this._addressModes.IsValid() || this._addressModes.GetSize() < size)
     {
       this._addressModes = new CjsWebgpuConstantBufferAL();
       this._addressModes.Create(size, Tr2ConstantUsageAL.REUSABLE, null, this);
@@ -2606,7 +2616,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     if (binding.texture) return this.GetDummyTexture(binding.texture.viewDimension ?? "2d", binding.texture.sampleType);
     if (binding.storageTexture) return this.GetDummyStorageTexture(binding.storageTexture.format, binding.storageTexture.viewDimension, storageIndex);
 
-    return { buffer: this.GetNullBuffer(binding.buffer?.minBindingSize ?? 16, "STORAGE") };
+    return { buffer: this.GetNullBuffer(binding.buffer.minBindingSize ?? 16, "STORAGE") };
   }
 
   /** The dummies, created once each: `MetalContext::m_dummyTexture[]`, `m_dummySampler`. */
@@ -2816,7 +2826,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     g_ccpStatistics_renderPipelinesCreated.Inc();
     const pipeline = this._webgpu.GetDevice().createRenderPipeline(descriptor);
     // A draw through it changes the attached depth, so its float shadow goes stale (CjsWebgpuWorkQueue._NoteDepthWrite).
-    if (recipe.depthStencil?.depthWriteEnabled) DEPTH_WRITING_PIPELINES.add(pipeline);
+    if (recipe.depthStencil && recipe.depthStencil.depthWriteEnabled) DEPTH_WRITING_PIPELINES.add(pipeline);
     return pipeline;
   }
 
@@ -3175,7 +3185,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this._frame = null;
     this._ReleasePipelines();
     this._samplerStates.clear();
-    this._constantArena?.Destruct();
+    if (this._constantArena !== null) this._constantArena.Destruct();
     this._constantArena = null;
     // Carbon's backends destroy the helper with the context too (DX12's
     // destructor runs `Tr2DrawUPHelper::Destroy`), and its scratch buffers are
@@ -4019,11 +4029,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Keeps the work queue's reported encoder transitions for the tests to read.
    *
-   * @param {object[]} [events] The events, if any were reported.
+   * @param {object[]} events The events reported, none or more.
    */
   _Record(events)
   {
-    if (events?.length) this._transitions.push(...events);
+    if (events.length) this._transitions.push(...events);
   }
 }
 

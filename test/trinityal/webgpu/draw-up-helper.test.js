@@ -98,11 +98,11 @@ function composed()
   const program = al.CreateShaderProgram([
     al.CreateShader(ShaderType.VERTEX_SHADER, VERTEX_WGSL, {
       pipelineInputs: [ { usage: 0, usageIndex: 0, registerIndex: 0 } ],
-      backendBlock: null
+      registers: [], backendBlock: null
     }, "v.wgsl"),
     al.CreateShader(ShaderType.PIXEL_SHADER, FRAGMENT_WGSL, {
       pipelineInputs: [ { usage: 0, usageIndex: 0, registerIndex: 0 } ],
-      backendBlock: null
+      registers: [], backendBlock: null
     }, "f.wgsl")
   ]);
 

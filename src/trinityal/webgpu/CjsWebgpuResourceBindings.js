@@ -59,7 +59,7 @@ function resolveBinding(readSlot, binding, renderContext, storage)
     // Metal's Tr2ResourceBindings::Sampler holds the state by value; Commit
     // reads its implementation (Tr2ResourceBindingsMetal.h/.mm).
     // The null sampler takes the backend dummy.
-    const state = slot?.type === 1 && slot.sampler && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
+    const state = slot !== null && slot.type === 1 && slot.sampler && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
     const sampler = state ? state.GetSampler() : null;
 
     return sampler ?? renderContext.GetDummySampler(binding.sampler.type);
@@ -68,7 +68,7 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   if (binding.texture)
   {
     const slot = findBindingSlot(readSlot, "srv", binding);
-    const texture = slot?.type === 2 ? slot.texture : null;
+    const texture = slot !== null && slot.type === 2 ? slot.texture : null;
     const dimension = binding.texture.viewDimension ?? "2d";
     const view = texture && texture.IsValid()
       ? texture.TrinityALImpl_GetObject().GetDeviceTextureView(dimension, slot.colorSpace, binding.texture.sampleType)
@@ -90,7 +90,7 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   if (binding.storageTexture)
   {
     const slot = findBindingSlot(readSlot, "uav", binding);
-    const texture = slot?.type === 2 ? slot.texture : null;
+    const texture = slot !== null && slot.type === 2 ? slot.texture : null;
     const storageTexture = binding.storageTexture;
     const view = texture && texture.IsValid()
       ? texture.TrinityALImpl_GetObject().GetDeviceStorageView(storageTexture.viewDimension, slot.colorSpace)
@@ -107,12 +107,12 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   }
 
   // A storage buffer: read-only ones are SRVs, writable ones UAVs.
-  const kind = binding.buffer && binding.buffer.type === "storage" ? "uav" : "srv";
+  const kind = binding.buffer.type === "storage" ? "uav" : "srv";
   const slot = findBindingSlot(readSlot, kind, binding);
-  const resource = slot?.type === 1 ? slot.buffer : null;
+  const resource = slot !== null && slot.type === 1 ? slot.buffer : null;
   const buffer = resource && resource.IsValid() ? resource.TrinityALImpl_GetObject().GetDeviceBuffer() : null;
 
-  return { buffer: buffer ?? renderContext.GetNullBuffer(binding.buffer?.minBindingSize ?? 16, "STORAGE") };
+  return { buffer: buffer ?? renderContext.GetNullBuffer(binding.buffer.minBindingSize ?? 16, "STORAGE") };
 }
 
 /**
@@ -149,7 +149,7 @@ export function getWebgpuAddressModes(readSlot, registerCount, modes)
   for (let registerIndex = 0; registerIndex < registerCount; registerIndex += 1)
   {
     const slot = readSlot("sampler", ShaderType.PIXEL_SHADER, registerIndex);
-    const state = slot?.type === 1 && slot.sampler && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
+    const state = slot && slot.type === 1 && slot.sampler && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
     const description = state ? state.GetDescription() : null;
     if (!description) continue;
     const offset = registerIndex * 4;

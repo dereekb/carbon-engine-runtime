@@ -8,6 +8,8 @@ import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/
 import { g_statistics } from "../../../npm/dist/blue/index.js";
 
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });
+// Node has no WebGPU constants.
+globalThis.GPUMapMode ??= { READ: 1, WRITE: 2 };
 const BUFFER_USAGE = Object.freeze({ UNIFORM: 16, COPY_DST: 32, VERTEX: 64, INDEX: 128, STORAGE: 256, INDIRECT: 512 });
 
 /** A GPUDevice stand-in that records every queue write. */

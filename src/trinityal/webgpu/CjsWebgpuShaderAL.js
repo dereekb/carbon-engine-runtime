@@ -124,7 +124,9 @@ function UnormTargetOverrides(source)
  */
 function StageBindings(type, signature)
 {
-  const block = signature?.backendBlock;
+  if (!signature) return [];
+
+  const block = signature.backendBlock;
 
   if (!block || !block.size || !block.bytes) return [];
 
@@ -270,7 +272,7 @@ export class CjsWebgpuShaderAL
     this._type = type;
     this._signature = signature;
     this._bindings = bindings;
-    this._inputs = Array.isArray(signature?.pipelineInputs) ? signature.pipelineInputs.slice() : [];
+    this._inputs = signature && Array.isArray(signature.pipelineInputs) ? signature.pipelineInputs.slice() : [];
     this._outputs = type === ShaderType.PIXEL_SHADER ? FragmentOutputLocations(this._source) : [];
     this._unormOverrides = type === ShaderType.PIXEL_SHADER ? UnormTargetOverrides(this._source) : [];
     this._coverageDiscard = type === ShaderType.PIXEL_SHADER

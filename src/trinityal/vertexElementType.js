@@ -85,7 +85,7 @@ function CarbonDataType(type)
  */
 export function VertexElementType(element)
 {
-  const type = element?.type;
+  const type = element.type;
   const carbon = CarbonDataType(type);
 
   if (carbon) return carbon;
@@ -98,7 +98,7 @@ export function VertexElementType(element)
   }
 
   const bytes = elementTypeSize(type);
-  const count = element?.elementCount ?? 0;
+  const count = element.elementCount ?? 0;
 
   if (!Number.isInteger(count) || count < 1 || count > 4)
   {

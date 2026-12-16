@@ -490,14 +490,15 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * capability before Commit can publish a view to a bind group.
    * Carbon's R32_FLOAT shader view and authored sampler remain unchanged.
    *
-   * @param {string} [viewDimension] A `GPUTextureViewDimension`.
+   * @param {string} [viewDimension] A `GPUTextureViewDimension`; the texture type's own when omitted.
    * @param {number} [colorSpace] A `Tr2ColorSpace`; non-zero means sRGB.
    * @param {string} [sampleType] The consuming layout's `GPUTextureSampleType`.
    * @returns {object|null} A `GPUTextureView`, or null before Create.
    */
-  GetDeviceTextureView(viewDimension = VIEW_DIMENSION_OF_TYPE[this._desc?.GetType()] ?? "2d", colorSpace = 0, sampleType)
+  GetDeviceTextureView(viewDimension, colorSpace = 0, sampleType)
   {
     if (!this._texture) return null;
+    if (viewDimension === undefined) viewDimension = VIEW_DIMENSION_OF_TYPE[this._desc.GetType()] ?? "2d";
     // A view this texture cannot give (a cube of a 2D texture: content binds
     // deathless_hangar_scene_02a_ref.dds, a 2D DXT5, as a scene cube map) is
     // null, so the set binds the dummy. D3D11 fails that SRV the same way and
@@ -927,8 +928,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   CopySubresourceRegion(destSubresource, source, sourceSubresource, renderContext)
   {
-    if (!this.IsValid() || !renderContext?.IsValid()) return ALResult.E_INVALIDCALL;
-    if (!source?.IsValid()) return ALResult.E_INVALIDARG;
+    if (!this.IsValid() || !renderContext.IsValid()) return ALResult.E_INVALIDCALL;
+    if (!source.IsValid()) return ALResult.E_INVALIDARG;
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.WRITE) && !IsWritable(this._gpuUsage)) return ALResult.E_INVALIDCALL;
 
     // Carbon takes both regions by value and Crop mutates them.
@@ -1000,7 +1001,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   Resolve(destination, renderContext)
   {
-    if ((this._msaa?.samples ?? 1) <= 1)
+    if (this._msaa.samples <= 1)
     {
       return destination.CopySubresourceRegion(new Tr2TextureSubresource(), this, new Tr2TextureSubresource(), renderContext);
     }

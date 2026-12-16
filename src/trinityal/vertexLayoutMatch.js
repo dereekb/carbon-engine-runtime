@@ -43,15 +43,15 @@ export const FALLBACK_INPUT_TYPE = "FLOAT";
 /**
  * The mesh element serving a shader input, or null when the mesh has none.
  *
- * @param {object[]|import("../vertex/Tr2VertexDefinition/index.js").Tr2VertexDefinition} elementsOrDefinition
+ * @param {?object[]|import("../vertex/Tr2VertexDefinition/index.js").Tr2VertexDefinition} elementsOrDefinition Null for a mesh with no declaration.
  * @param {object} input A shader pipeline input with `usage` and `usageIndex`.
  * @returns {object|null} The matching element.
  */
 export function findInputElement(elementsOrDefinition, input)
 {
-  const elements = elementsOrDefinition?.items ?? elementsOrDefinition;
-  if (!elements) return null;
+  if (elementsOrDefinition === null) return null;
 
+  const elements = elementsOrDefinition.items ?? elementsOrDefinition;
   for (const element of elements)
   {
     if (element.usageIndex === input.usageIndex && element.usage === input.usage) return element;

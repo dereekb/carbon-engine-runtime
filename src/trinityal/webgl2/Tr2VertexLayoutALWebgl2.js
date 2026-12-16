@@ -112,7 +112,7 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
     if (!al || !al.IsValid()) return ALResult.E_FAIL;
 
     const gl = al.GetWebgl2();
-    const items = definition?.items ?? definition ?? [];
+    const items = definition.items ?? definition;
     const converted = [];
 
     for (const item of items)
@@ -159,7 +159,8 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
 
     if (!plan)
     {
-      const inputs = vertexShader.GetSignature()?.pipelineInputs ?? [];
+      const signature = vertexShader.GetSignature();
+      const inputs = signature ? signature.pipelineInputs ?? [] : [];
       const resolved = resolveBindingPlan(this._items, inputs);
 
       plan = resolved.entries.map(entry =>

@@ -84,7 +84,7 @@ export class Tr2PipelineStatsQueryALStub extends Tr2DeviceResourceAL
    */
   static GetValueCount(data)
   {
-    return data?.length ?? 0;
+    return data.length;
   }
 
   /**
@@ -97,7 +97,7 @@ export class Tr2PipelineStatsQueryALStub extends Tr2DeviceResourceAL
    */
   static GetLabel(data, index)
   {
-    return data?.[index]?.label ?? "";
+    return index < data.length ? data[index].label : "";
   }
 
   /**
@@ -110,7 +110,7 @@ export class Tr2PipelineStatsQueryALStub extends Tr2DeviceResourceAL
    */
   static GetDescription(data, index)
   {
-    return data?.[index]?.description ?? "";
+    return index < data.length ? data[index].description : "";
   }
 
   /**
@@ -123,7 +123,7 @@ export class Tr2PipelineStatsQueryALStub extends Tr2DeviceResourceAL
    */
   static GetValue(data, index)
   {
-    return data?.[index]?.value ?? 0;
+    return index < data.length ? data[index].value : 0;
   }
 
   /**

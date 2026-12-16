@@ -55,8 +55,11 @@ export class Tr2RegisterMapAL
     }
     for (let index = 0; index < signatures.length; index += 1)
     {
+      const signature = signatures[index];
+      if (!signature) continue;
+
       // Input order, including duplicate registers, is intentional (Tr2RegisterMapAL.cpp:15-100).
-      for (const register of (signatures[index]?.registers ?? []))
+      for (const register of signature.registers)
       {
         const shaderStage = stages[index];
         const slot = register.registerIndex;

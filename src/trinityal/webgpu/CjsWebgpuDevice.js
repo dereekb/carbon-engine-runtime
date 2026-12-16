@@ -125,7 +125,7 @@ export class CjsWebgpuDevice
   {
     const gpu = Object.prototype.hasOwnProperty.call(options, "gpu")
       ? options.gpu
-      : globalThis.navigator?.gpu;
+      : (globalThis.navigator ?? {}).gpu;
     let adapter = options.adapter ?? null;
     let device = options.device ?? null;
 

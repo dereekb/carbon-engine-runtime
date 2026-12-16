@@ -46,7 +46,7 @@ export class Tr2VertexLayoutALStub extends Tr2DeviceResourceAL
   {
     if (!renderContext.IsValid()) return ALResult.E_FAIL;
 
-    this._definition = (definition?.items ?? definition).slice();
+    this._definition = (definition.items ?? definition).slice();
 
     if (this._definition.length === 0) return ALResult.E_FAIL;
 

@@ -125,7 +125,7 @@ export class Tr2DrawUPHelper
     {
       for (let i = 0; i !== RING_SIZE; ++i)
       {
-        ring[i]?.Destroy();
+        if (ring[i]) ring[i].Destroy();
         ring[i] = null;
       }
     }
@@ -252,7 +252,8 @@ export class Tr2DrawUPHelper
    */
   _VertexCount(topology, primitiveCount)
   {
-    return VERTEX_COUNT[topology]?.(primitiveCount) ?? 0;
+    const count = VERTEX_COUNT[topology];
+    return count === undefined ? 0 : count(primitiveCount);
   }
 
   /**
@@ -299,7 +300,7 @@ export class Tr2DrawUPHelper
 
       if (!created) return ALResult.E_FAIL;
 
-      existing?.Destroy();
+      if (existing) existing.Destroy();
       this._vertexUP[slot] = created;
     }
 
@@ -336,7 +337,7 @@ export class Tr2DrawUPHelper
 
       if (!created) return ALResult.E_FAIL;
 
-      existing?.Destroy();
+      if (existing) existing.Destroy();
       ring[slot] = created;
     }
 

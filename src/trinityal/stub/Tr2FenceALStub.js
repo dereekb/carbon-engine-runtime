@@ -43,7 +43,7 @@ export class Tr2FenceALStub extends Tr2DeviceResourceAL
    */
   Create(renderContext)
   {
-    if (!renderContext?.IsValid()) return ALResult.E_INVALIDARG;
+    if (!renderContext.IsValid()) return ALResult.E_INVALIDARG;
 
     this._isValid = true;
 

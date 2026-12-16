@@ -824,7 +824,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    */
   GetStackSizeRT(slot = 0)
   {
-    return this._renderTargetStacks[slot]?.length ?? 0;
+    return this._renderTargetStacks[slot].length;
   }
 
   /**

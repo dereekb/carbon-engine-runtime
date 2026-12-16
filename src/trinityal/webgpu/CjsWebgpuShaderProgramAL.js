@@ -26,7 +26,7 @@ const PER_STAGE_LIMITS = Object.freeze([
   [ "maxSampledTexturesPerShaderStage", binding => Boolean(binding.texture) ],
   [ "maxSamplersPerShaderStage", binding => Boolean(binding.sampler) ],
   [ "maxStorageTexturesPerShaderStage", binding => Boolean(binding.storageTexture) ],
-  [ "maxStorageBuffersPerShaderStage", binding => binding.buffer?.type === "storage" || binding.buffer?.type === "read-only-storage" ],
+  [ "maxStorageBuffersPerShaderStage", binding => Boolean(binding.buffer) && (binding.buffer.type === "storage" || binding.buffer.type === "read-only-storage") ],
   [ "maxUniformBuffersPerShaderStage", binding => Boolean(binding.buffer) && (binding.buffer.type ?? "uniform") === "uniform" ]
 ]);
 
@@ -243,9 +243,8 @@ export class CjsWebgpuShaderProgramAL
     this._bindings = bindings;
     this._shaders = shaders.slice();
     this._registerMap = new Tr2RegisterMapAL({ shaders });
-    this._inputs = shaders
-      .find(shader => shader.GetType() === ShaderType.VERTEX_SHADER)
-      ?.GetInputs() ?? [];
+    const vertexShader = shaders.find(shader => shader.GetType() === ShaderType.VERTEX_SHADER);
+    this._inputs = vertexShader ? vertexShader.GetInputs() : [];
     this._id = nextProgramId;
     nextProgramId += 1;
 

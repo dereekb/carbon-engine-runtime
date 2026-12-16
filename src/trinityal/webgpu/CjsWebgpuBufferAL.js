@@ -543,7 +543,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
     device.queue.submit([ encoder.finish() ]);
 
     this._readbackPending = true;
-    staging.mapAsync(globalThis.GPUMapMode?.READ ?? 1).then(() =>
+    staging.mapAsync(GPUMapMode.READ).then(() =>
     {
       this._readback = new Uint8Array(staging.getMappedRange()).slice();
       staging.unmap();
