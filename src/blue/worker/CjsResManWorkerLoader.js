@@ -1,5 +1,5 @@
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { Message, Operation, assertResourceSource } from "./protocol.js";
+import { Message, Operation } from "./protocol.js";
 import { CjsResManMainThreadLoader } from "./CjsResManMainThreadLoader.js";
 import { meta } from "#schema";
 
@@ -173,7 +173,7 @@ export class CjsResManWorkerLoader
     const worker = this.worker;
     if (worker) {
       this._Detach(worker);
-      worker.terminate?.();
+      worker.terminate();
     }
     this.worker = null;
     this.enabled = false;
@@ -236,11 +236,8 @@ export class CjsResManWorkerLoader
    * @returns {Promise<*>|*} Source result.
    */
   Read(source, path, options = {}) {
-    assertResourceSource(source);
-    // Host feature check: an application source may opt in to worker reads.
-    if (typeof source.CreateWorkerRequest !== "function") {
-      return this.fallback.Read(source, path, options);
-    }
+    // A host's source may leave CreateWorkerRequest out; its reads then stay on the main thread.
+    if (!source.CreateWorkerRequest) return this.fallback.Read(source, path, options);
 
     const request = CjsResManWorkerLoader._normalizeWorkerRequest(source.CreateWorkerRequest(path, options));
     if (!request || !this.IsAvailable()) {
@@ -350,7 +347,7 @@ export class CjsResManWorkerLoader
    * @throws {*} The error, when a working worker reported it or the input is gone.
    */
   _FallBackFromFormatRead(error, module, transferred, readHere) {
-    const moduleUnavailable = error?.code === MODULE_UNAVAILABLE;
+    const moduleUnavailable = error.code === MODULE_UNAVAILABLE;
     if (moduleUnavailable && !this.unusableModules.has(module)) {
       this.unusableModules.add(module);
       CcpLog.CCP_LOGWARN_CH(s_ch, "Resource worker cannot import %s (%s); its reads run on the main thread.",
@@ -378,7 +375,7 @@ export class CjsResManWorkerLoader
       return Promise.reject(error);
     }
     const signal = options.signal || null;
-    if (signal?.aborted) return Promise.reject(CjsResManWorkerLoader._createAbortError(signal.reason));
+    if (signal !== null && signal.aborted) return Promise.reject(CjsResManWorkerLoader._createAbortError(signal.reason));
 
     const id = this._nextId++;
     let resolve;
@@ -399,7 +396,7 @@ export class CjsResManWorkerLoader
         if (!this._pending.delete(id)) return;
         CjsResManWorkerLoader._cleanupPendingRequest(request);
         try {
-          this.worker?.postMessage({
+          this.worker.postMessage({
             type: Message.CANCEL,
             id
           });
@@ -464,7 +461,7 @@ export class CjsResManWorkerLoader
 
   /** Settle the pending request identified by one worker result message. */
   _OnMessage(event) {
-    const data = event?.data;
+    const data = event.data;
     if (!data || data.type !== Message.RESULT) return;
     const request = this._pending.get(data.id);
     if (!request) return;
@@ -476,7 +473,7 @@ export class CjsResManWorkerLoader
 
   /** Disable worker execution after a fatal worker or message failure. */
   _OnError(event) {
-    const reason = event?.error || event || new Error("Resource worker failed.");
+    const reason = event.error || event;
     this.Disable(reason);
     this._LogFailure(reason, CcpLog.LogType.LOGTYPE_WARN);
   }
@@ -492,7 +489,7 @@ export class CjsResManWorkerLoader
     if (this._failureLogged) return;
     this._failureLogged = true;
     CcpLog.LogFuncChannel(s_ch, type, 0, "Resource worker unavailable (%s); reads run on the main thread.",
-      reason?.message || reason?.type || String(reason));
+      reason.message || reason.type || String(reason));
   }
 
   /**
@@ -536,13 +533,13 @@ export class CjsResManWorkerLoader
   /**
    * Resolves the worker module, export and outputs declared by a descriptor or format class.
    *
-   * @param {object|null|undefined} descriptor Format descriptor with an optional worker declaration or Format class.
+   * @param {object} descriptor Format descriptor with a Format class and an optional worker declaration.
    * @returns {{module: string, exportName: string, outputTypes: string[]|null, defaultOutput: string|undefined, transferInput: boolean}|null} Resolved declaration, or null when no usable module is declared.
    */
   static _normalizeFormatWorkerDeclaration(descriptor)
   {
-    const Format = descriptor?.Format;
-    const declaration = descriptor?.worker || Format?.worker;
+    const { Format } = descriptor;
+    const declaration = descriptor.worker || Format.worker;
     if (!declaration) return null;
 
     const value = typeof declaration === "string"
@@ -551,7 +548,7 @@ export class CjsResManWorkerLoader
     if (!value || typeof value !== "object" || !value.module) return null;
     return {
       module: String(value.module),
-      exportName: String(value.exportName || (Format ? Format.getID() : "default")),
+      exportName: String(value.exportName || Format.getID()),
       outputTypes: Array.isArray(value.outputTypes)
         ? value.outputTypes.map(String)
         : null,
@@ -692,10 +689,10 @@ export class CjsResManWorkerLoader
   static _normalizeWorkerError(value)
   {
     if (value instanceof Error) return value;
-    const error = new Error(value?.message || "Resource worker operation failed.");
-    error.name = value?.name || "CjsResManWorkerError";
+    const error = new Error(value.message || "Resource worker operation failed.");
+    error.name = value.name || "CjsResManWorkerError";
     for (const key of [ "code", "operation", "path", "status", "statusText" ]) {
-      if (value?.[key] !== undefined) error[key] = value[key];
+      if (value[key] !== undefined) error[key] = value[key];
     }
     return error;
   }

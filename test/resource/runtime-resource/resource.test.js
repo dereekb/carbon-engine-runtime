@@ -74,7 +74,7 @@ test("BlueResMan registers immutable extension handlers through every short form
   class TestRouteFormat
   {
     static outputs = Object.freeze({ "payload": Object.freeze({ output: "payload" }) })
-    static read(bytes) { return { byte: bytes[0] }; }
+    static async readAsync(bytes) { return { byte: bytes[0] }; }
   }
 
   const source = { Read() { return new Uint8Array([ 7 ]); } };
@@ -115,17 +115,17 @@ test("BlueResMan ordered extension formats probe once and use only a final fallb
   {
     static extensions = Object.freeze([ ".legacyprobe" ]);
     static is() { calls.push("probe:reject"); return { supported: "none" }; }
-    static read() { calls.push("read:reject"); throw new Error("must not read"); }
+    static async readAsync() { calls.push("read:reject"); throw new Error("must not read"); }
   }
   class TestAcceptedFormat
   {
     static extensions = Object.freeze([ ".legacyprobe" ]);
     static is() { calls.push("probe:accept"); return true; }
-    static read() { calls.push("read:accept"); return { accepted: true }; }
+    static async readAsync() { calls.push("read:accept"); return { accepted: true }; }
   }
   class TestFallbackFormat
   {
-    static read() { calls.push("read:fallback"); return { fallback: true }; }
+    static async readAsync() { calls.push("read:fallback"); return { fallback: true }; }
   }
 
   const source = { Read() { return new Uint8Array([ 1 ]); } };
@@ -187,11 +187,11 @@ test("BlueResMan never falls through after an ordered format is selected", async
   class TestSelectedFormat
   {
     static is() { return true; }
-    static read() { throw new Error("selected reader failure"); }
+    static async readAsync() { throw new Error("selected reader failure"); }
   }
   class TestUnselectedFallback
   {
-    static read()
+    static async readAsync()
     {
       fallbackReads += 1;
       return {};
@@ -222,7 +222,7 @@ test("BlueResMan exposes normalized resource paths to sources and formats", asyn
   class TestContextFormat
   {
     static { CjsFormat.register(this, "TestContextFormat"); }
-    static read(_bytes, _options, context)
+    static async readAsync(_bytes, _options, context)
     {
       formatContext = context;
       return { type: "context" };
@@ -579,7 +579,7 @@ test("registered formats and resource readiness share one object operation", asy
     static extensions = Object.freeze([ ".one", ".two" ]);
     static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }), "json": Object.freeze({ output: "json" }) })
 
-    static read(input)
+    static async readAsync(input)
     {
       formatReads += 1;
       formatInput = input;
@@ -627,7 +627,7 @@ test("source revision scopes shared source and parsed format operations", async 
     static extensions = Object.freeze([ ".revisioncache" ]);
     static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
 
-    static read(bytes)
+    static async readAsync(bytes)
     {
       formatReads += 1;
       return { revision: bytes[0] };
@@ -670,7 +670,7 @@ test("format caches isolate source objects and registration descriptors", async 
     static extensions = Object.freeze([ ".descriptorcache" ]);
     static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
 
-    static read(bytes, options)
+    static async readAsync(bytes, options)
     {
       formatReads += 1;
       return { value: bytes[0] * options.multiplier, formatRead: formatReads };
@@ -726,7 +726,7 @@ test("non-canonical format options bypass retained format sharing", async () =>
     static extensions = Object.freeze([ ".noncanonical" ]);
     static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
 
-    static read(bytes)
+    static async readAsync(bytes)
     {
       formatReads += 1;
       return { byte: bytes[0], formatRead: formatReads };
@@ -767,7 +767,7 @@ test("registered format defaults are deeply snapshotted", async () =>
     static extensions = Object.freeze([ ".defaultsnapshot" ]);
     static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
 
-    static read(bytes, options)
+    static async readAsync(bytes, options)
     {
       return bytes[0] * options.transform.multiplier
         + options.offsets[0]

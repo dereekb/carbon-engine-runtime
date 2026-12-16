@@ -698,7 +698,7 @@ export class BlueResMan extends IBlueResMan
   SetMainThreadLoader(loader) {
     const wasSelected = this.resourceLoader === this.mainThreadLoader;
     this.mainThreadLoader = loader;
-    this.workerLoader?.SetFallback(loader);
+    if (this.workerLoader !== null) this.workerLoader.SetFallback(loader);
     if (wasSelected || !this.resourceLoader) this.resourceLoader = loader;
     return this;
   }
@@ -760,7 +760,7 @@ export class BlueResMan extends IBlueResMan
    * @returns {number}
    */
   GetPendingWorkers() {
-    return this.workerLoader?.GetPendingCount() ?? 0;
+    return this.workerLoader === null ? 0 : this.workerLoader.GetPendingCount();
   }
 
   /**
@@ -1601,13 +1601,12 @@ export class BlueResMan extends IBlueResMan
 
       const ext = normalizeResourceExtension((options.ext || getResourceExtension(key)) + ex);
       const route = this.GetExtensionRoute(ext);
-      const Constructor = route?.resourceHandlerMode === ResourceHandlerMode.RESOURCE ? route.Handler : null;
-      if (!Constructor)
+      if (route === null || route.resourceHandlerMode !== ResourceHandlerMode.RESOURCE)
       {
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "No factory found for extension (%s, %s)", path, ex);
         return null;
       }
-      const resource = this.CreateResource(Constructor, key, ex, options, route, notifications);
+      const resource = this.CreateResource(route.Handler, key, ex, options, route, notifications);
       this.motherLode.Insert(cacheKey, resource);
       this._LogResourceEvent(resource, "requested", "Requested %s", path);
       const operation = this._GetResourceLoad(resource);
@@ -1925,7 +1924,7 @@ export class BlueResMan extends IBlueResMan
   {
     return !this._resourceExtensionRoutes.has(resource)
       // Keep the explicit extension aligned with _GetResource and _ResolveResourceObjectRead.
-      && this._objectBuilderLoaders.has(this.GetObjectLoader(this._GetResourceRequest(resource)?.ext || getResourceExtension(resource.GetPath())));
+      && this._objectBuilderLoaders.has(this.GetObjectLoader(this._GetResourceRequest(resource).ext || getResourceExtension(resource.GetPath())));
   }
 
   /**
@@ -2025,9 +2024,9 @@ export class BlueResMan extends IBlueResMan
   GetFormat(extension, ex = "")
   {
     const key = normalizeResourceExtension(extension) + normalizeResourceExtension(ex);
-    const format = this.GetExtensionRoute(key)?.instance;
-    if (!format) throw new Error("BlueResMan: no registered reader for ." + key);
-    return format;
+    const route = this.GetExtensionRoute(key);
+    if (route === null || !route.instance) throw new Error("BlueResMan: no registered reader for ." + key);
+    return route.instance;
   }
 
   /**
@@ -2042,8 +2041,8 @@ export class BlueResMan extends IBlueResMan
   {
     const request = this._GetResourceRequest(resource);
     const extension = request.ext || getResourceExtension(resource.GetFilePath());
-    return this._resourceExtensionRoutes.get(resource)?.instance
-      || this.GetFormat(extension, resource.GetExt());
+    const route = this._resourceExtensionRoutes.get(resource);
+    return (route !== undefined && route.instance) || this.GetFormat(extension, resource.GetExt());
   }
 
   /**
@@ -2078,7 +2077,7 @@ export class BlueResMan extends IBlueResMan
     const route = this._resourceExtensionRoutes.get(resource) || null;
     // GetExt is Carbon's request suffix. The reader consumes the source file.
     const extension = normalizeResourceExtension(options.ext || getResourceExtension(resource.GetPath()));
-    const explicitLoader = route?.loader || (!route && this.GetObjectLoader(extension));
+    const explicitLoader = route === null ? this.GetObjectLoader(extension) : route.loader;
     if (explicitLoader)
     {
       if (options.emit !== undefined)
@@ -2088,17 +2087,11 @@ export class BlueResMan extends IBlueResMan
       return { loader: explicitLoader, descriptor: null, route };
     }
 
-    return {
-      loader: null,
-      descriptor: route?.instance || (route
-        ? BlueResMan._resolveOrderedExtensionFormatDescriptor(
-          route.formats,
-          extension,
-          { ...options, bytes, filename: resource.GetPath() }
-        )
-        : this.ResolveFormatDescriptor(extension, { ...options, bytes, filename: resource.GetPath() })),
-      route
-    };
+    const selection = { ...options, bytes, filename: resource.GetPath() };
+    const descriptor = route === null
+      ? this.ResolveFormatDescriptor(extension, selection)
+      : route.instance || BlueResMan._resolveOrderedExtensionFormatDescriptor(route.formats, extension, selection);
+    return { loader: null, descriptor, route };
   }
 
   /**
@@ -2232,7 +2225,7 @@ export class BlueResMan extends IBlueResMan
     this._dynamicResources.add(resource);
 
     const insertion = this.motherLode.Insert(cacheKey, resource, { replace: true, cacheable: constructor.IsCacheable() });
-    const canonical = insertion?.resource || resource;
+    const canonical = insertion.resource;
     const operation = this._GetResourceLoad(canonical);
     if (operation && !operation.locked)
     {
@@ -2298,8 +2291,8 @@ export class BlueResMan extends IBlueResMan
 
   /**
    * Invoke one format descriptor using its snapshotted registration defaults and
-   * the request's explicit format options. Static async/sync readers take
-   * precedence over instance `ReadAsync`/`Read` compatibility methods.
+   * the request's explicit format options. A format class reads through its
+   * static `readAsync`, which `CjsFormat` gives every format.
    *
    * @param {object} descriptor Selected immutable registration descriptor.
    * @param {*} bytes Source bytes supplied to the format facade.
@@ -2837,13 +2830,6 @@ export class BlueResMan extends IBlueResMan
         format: 0
       };
     }
-    // Host feature check: a source is supplied by the composing application.
-    if ((typeof source !== "object" && typeof source !== "function")
-      || typeof source.Read !== "function")
-    {
-      throw new TypeError("BlueResMan.InvalidateReadCache source must provide Read(path, options).");
-    }
-
     return this._InvalidateReadCache(source, normalizedPath, revisionKey);
   }
 
@@ -2893,11 +2879,6 @@ export class BlueResMan extends IBlueResMan
     // Carbon reads every file through BePaths (BlueAsyncRes::DoOpenStream,
     // BlueAsyncRes.cpp:377-387). An explicit source still overrides it.
     const source = options.source || this.source || this._bluePathsSource;
-    // Host feature check: an explicit source is supplied by the composing application.
-    if ((typeof source !== "object" && typeof source !== "function") || typeof source.Read !== "function")
-    {
-      throw new TypeError("BlueResMan requires a source with Read(path, options) to load objects.");
-    }
     const sourceRevision = options.sourceRevision;
     const revisionKey = BlueResMan._normalizeSourceRevision(sourceRevision);
     BlueResMan._normalizeCachePolicy(options.cacheSource, "cacheSource");
@@ -3186,7 +3167,7 @@ export class BlueResMan extends IBlueResMan
    */
   _GetResourceRequest(resource)
   {
-    return resource._loadAttempt?.request || resource._request;
+    return resource._loadAttempt === null ? resource._request : resource._loadAttempt.request;
   }
 
   /**
@@ -3704,11 +3685,11 @@ export class BlueResMan extends IBlueResMan
    */
   static _GetResourcePhase(resource)
   {
-    const error = resource._loadError ?? null;
+    const error = resource._loadError;
     return resource._isPurged ? "purged"
       : resource._loadAttempt || resource._isLoading ? "loading"
         : resource._isPrepared ? (resource._isGood ? "prepared" : "failed")
-          : error?.code === "CJS_RESOURCE_LOAD_CANCELLED" ? "cancelled"
+          : error !== null && error.code === "CJS_RESOURCE_LOAD_CANCELLED" ? "cancelled"
             : "empty";
   }
 
@@ -4164,10 +4145,11 @@ export class BlueResMan extends IBlueResMan
       {
         const { Format } = descriptor;
         const emit = BlueResMan._createFormatReadOptions(descriptor, options).emit;
+        const outputs = Format.outputs || {};
         const capability = emit === undefined
-          ? Object.values(Format.outputs || {}).find(entry => entry.default)
-          : Format.outputs?.[BlueResMan._findDeclaredOutput(BlueResMan._getFormatOutputs(Format), emit)];
-        return (capability?.outputStreams & streams) === streams;
+          ? Object.values(outputs).find(entry => entry.default)
+          : outputs[BlueResMan._findDeclaredOutput(BlueResMan._getFormatOutputs(Format), emit)];
+        return capability !== undefined && (capability.outputStreams & streams) === streams;
       });
     }
     return candidates;
@@ -4392,7 +4374,7 @@ export class BlueResMan extends IBlueResMan
    * direct object loaders, target identification, and target hydration.
    *
    * @param {string} path Normalized or caller-supplied resource path.
-   * @param {CjsResourceReadContext|null|undefined} [readContext] Active source read context.
+   * @param {?CjsResourceReadContext} [readContext] Active source read context.
    * @returns {Readonly<{path: string, resFilePath: string, ext: string, fileName: string, url: string|null}>}
    */
   static _createResourcePathContext(path, readContext = null, extension = undefined)
@@ -4401,9 +4383,9 @@ export class BlueResMan extends IBlueResMan
     return {
       path: resFilePath,
       resFilePath,
-      ext: readContext?.ext ?? normalizeResourceExtension(extension || getResourceExtension(resFilePath)),
+      ext: readContext === null ? normalizeResourceExtension(extension || getResourceExtension(resFilePath)) : readContext.ext,
       fileName: BlueResMan._getResourceFileName(resFilePath),
-      url: readContext?.url ?? null
+      url: readContext === null ? null : readContext.url
     };
   }
 
@@ -4476,7 +4458,7 @@ export class BlueResMan extends IBlueResMan
   {
     try
     {
-      return String(resource?.GetPath() || "<unknown>");
+      return String(resource.GetPath() || "<unknown>");
     }
     catch
     {
@@ -4767,7 +4749,8 @@ export class BlueResMan extends IBlueResMan
   /** Resolve a request to Carbon StreamType flags. */
   static _getRequestedStreams(options)
   {
-    const streams = options.outputStreams ?? options.formatOptions?.outputStreams ?? 0;
+    const { formatOptions = {} } = options;
+    const streams = options.outputStreams ?? formatOptions.outputStreams ?? 0;
     if (!Number.isInteger(streams) || streams < 0 || streams > StreamType.STREAM_AUDIO_VIDEO)
     {
       throw new TypeError("Resource outputStreams requires a valid StreamType mask.");

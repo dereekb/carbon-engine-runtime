@@ -38,11 +38,6 @@
     "src/audio/library-builder/CjsAudioLibraryBuilderSfxNodeLoweringSession.js": 141,
     "src/audio/library-builder/CjsAudioLibraryBuilderUtils.js": 31,
     "src/audio/resources/CjsAudioRes.js": 1,
-    "src/blue/resman/BlueResMan.js": 17,
-    "src/blue/worker/BlueCallbackManWorker.js": 4,
-    "src/blue/worker/CjsResManMainThreadLoader.js": 1,
-    "src/blue/worker/CjsResManWorker.js": 11,
-    "src/blue/worker/CjsResManWorkerLoader.js": 14,
     "src/character/formats/CjsCharacterObjectBuilder.js": 3,
     "src/character/formats/yaml.js": 2,
     "src/character/incarna/emulator/CjsIncarnaEmulator.js": 1,
@@ -455,12 +450,7 @@
   "typeofMethod": {
     "src/audio/CjsAudMan.js": 7,
     "src/audio/library-builder/CjsAudioLibraryBuilder.js": 2,
-    "src/blue/resman/BlueResMan.js": 2,
     "src/blue/services/CjsBlueTraversal.js": 1,
-    "src/blue/worker/CjsResManMainThreadLoader.js": 2,
-    "src/blue/worker/CjsResManWorker.js": 2,
-    "src/blue/worker/CjsResManWorkerLoader.js": 1,
-    "src/blue/worker/protocol.js": 1,
     "src/resource/formats/fsd/64/CjsFsd64Format.js": 2,
     "src/resource/formats/fsd/64/core/CjsFsd64Reader.js": 2,
     "src/sof/EveSOFDataMgr.js": 1,
@@ -473,8 +463,6 @@
     "src/resource/formats/cmf/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
     "src/resource/formats/cmf/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
     "src/resource/formats/fbx/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
-    "src/resource/formats/gr2/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
-    "src/blue/worker/CjsResManMainThreadLoader.js": "Format-reader protocol (static read/readAsync or instance Read/ReadAsync): held until the format-reader protocol settles how a format declares what resMan may call.",
-    "src/blue/worker/CjsResManWorker.js": "Format-reader protocol (static read/readAsync or instance Read/ReadAsync): held until the format-reader protocol settles how a format declares what resMan may call."
+    "src/resource/formats/gr2/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site."
   }
 }

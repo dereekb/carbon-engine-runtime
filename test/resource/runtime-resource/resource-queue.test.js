@@ -99,7 +99,7 @@ test("suffix-selected resources share source bytes while retaining their native 
   class TestFormat
   {
     static outputs = {raw: {output: "raw"}, json: {output: "json"}};
-    static read(value, options) { return {emit: options.emit, value}; }
+    static async readAsync(value, options) { return {emit: options.emit, value}; }
   }
   const resMan = new BlueResMan({ maxConcurrentLoads: 2,
     source: {Read() { reads++; return new Uint8Array([7]); }} });

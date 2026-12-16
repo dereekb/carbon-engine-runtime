@@ -1,4 +1,3 @@
-import { assertResourceSource } from "./protocol.js";
 import { meta } from "#schema";
 
 /**
@@ -19,7 +18,6 @@ export class CjsResManMainThreadLoader
    */
   Read(source, path, options = {})
   {
-    assertResourceSource(source);
     return source.Read(path, options);
   }
 
@@ -74,33 +72,7 @@ export class CjsResManMainThreadLoader
       const data = await descriptor.ReadDataAsync(input, formatOptions, context);
       return descriptor.FinishRead(data, formatOptions, context);
     }
-    const Format = descriptor?.Format;
-
-    if (typeof Format !== "function")
-    {
-      throw new TypeError("Resource format descriptor requires a Format class.");
-    }
-    if (typeof Format.readAsync === "function")
-    {
-      return Format.readAsync(input, formatOptions, context);
-    }
-    if (typeof Format.read === "function")
-    {
-      return Format.read(input, formatOptions, context);
-    }
-
-    const reader = new Format(formatOptions);
-
-    if (typeof reader.ReadAsync === "function")
-    {
-      return reader.ReadAsync(input, formatOptions, context);
-    }
-    if (typeof reader.Read === "function")
-    {
-      return reader.Read(input, formatOptions, context);
-    }
-
-    throw new TypeError(`${Format.name} does not expose a read operation.`);
+    return descriptor.Format.readAsync(input, formatOptions, context);
   }
 }
 

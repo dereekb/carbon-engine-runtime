@@ -61,26 +61,25 @@ export class CjsResManWorker
     const controllers = new Map();
     const onMessage = async event =>
     {
-      const message = event?.data;
+      const message = event.data;
       if (!message || typeof message !== "object") return;
 
       if (message.type === Message.CANCEL)
       {
-        controllers.get(message.id)?.abort();
+        const running = controllers.get(message.id);
+        if (running) running.abort();
         return;
       }
       if (message.type !== Message.EXECUTE) return;
 
-      const controller = typeof AbortController === "function"
-        ? new AbortController()
-        : null;
-      if (controller) controllers.set(message.id, controller);
+      const controller = new AbortController();
+      controllers.set(message.id, controller);
       try
       {
         const result = await CjsResManWorker.execute(
           message.operation,
           message.payload,
-          { signal: controller?.signal }
+          { signal: controller.signal }
         );
         scope.postMessage({
           type: Message.RESULT,
@@ -107,7 +106,7 @@ export class CjsResManWorker
     if (typeof scope.addEventListener === "function")
     {
       scope.addEventListener("message", onMessage);
-      return () => scope.removeEventListener?.("message", onMessage);
+      return () => scope.removeEventListener("message", onMessage);
     }
     const previous = scope.onmessage;
     scope.onmessage = onMessage;
@@ -161,20 +160,20 @@ export class CjsResManWorker
   /**
    * Convert an exception into a cloneable diagnostic.
    *
-   * @param {*} value Failure value.
+   * @param {Error|*} value Failure value, never null.
    * @param {string} [operation] Operation name.
    * @returns {object} Cloneable error data.
    */
   static serializeError(value, operation = undefined)
   {
     return {
-      name: value?.name || "CjsResManWorkerError",
-      message: value?.message || String(value),
-      code: value?.code,
-      operation: value?.operation || operation,
-      path: value?.path,
-      status: value?.status,
-      statusText: value?.statusText
+      name: value.name || "CjsResManWorkerError",
+      message: value.message || String(value),
+      code: value.code,
+      operation: value.operation || operation,
+      path: value.path,
+      status: value.status,
+      statusText: value.statusText
     };
   }
 
@@ -234,7 +233,7 @@ export class CjsResManWorker
   }
 
   /**
-   * Imports the selected format and dispatches its native-data, static or instance read API, in that order.
+   * Imports the selected format and reads through its instance `ReadDataAsync` or its static `readAsync`.
    *
    * @param {object} payload Worker format request.
    * @param {string} payload.module Module URL to import.
@@ -272,21 +271,7 @@ export class CjsResManWorker
     {
       return new Format(options).ReadDataAsync(payload.input, options, context);
     }
-    if (typeof Format.readAsync === "function") {
-      return Format.readAsync(payload.input, options, context);
-    }
-    if (typeof Format.read === "function") {
-      return Format.read(payload.input, options, context);
-    }
-
-    const reader = new Format(options);
-    if (typeof reader.ReadAsync === "function") {
-      return reader.ReadAsync(payload.input, options, context);
-    }
-    if (typeof reader.Read === "function") {
-      return reader.Read(payload.input, options, context);
-    }
-    throw new TypeError(`${Format.name} does not expose a read operation.`);
+    return Format.readAsync(payload.input, options, context);
   }
 
   /**

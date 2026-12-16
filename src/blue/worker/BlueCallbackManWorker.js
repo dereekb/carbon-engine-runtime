@@ -51,7 +51,7 @@ export class BlueCallbackManWorker
             // This worker cannot load the module (a module worker has no
             // import map, for one); the manager can still run it on its own
             // thread, so the failure is reported as the worker's, by code.
-            const unavailable = new Error(`BlueCallbackManWorker: cannot import ${message.module}: ${error?.message || String(error)}`);
+            const unavailable = new Error(`BlueCallbackManWorker: cannot import ${message.module}: ${error.message || String(error)}`);
             unavailable.code = "CJS_CALLBACKMAN_MODULE_UNAVAILABLE";
             throw unavailable;
           }
@@ -67,7 +67,7 @@ export class BlueCallbackManWorker
         scope.postMessage({
           kind: "error",
           id: message.id,
-          error: { name: error?.name || "Error", message: error?.message || String(error), code: error?.code }
+          error: { name: error.name || "Error", message: error.message || String(error), code: error.code }
         });
       }
       finally

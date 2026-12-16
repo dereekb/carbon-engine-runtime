@@ -41,7 +41,7 @@ test("main-thread resource loader preserves structural source and format contrac
   };
   class TestInlineFormat
   {
-    static read(input, options) {
+    static async readAsync(input, options) {
       return { input, options };
     }
   }

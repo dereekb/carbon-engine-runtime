@@ -30,7 +30,7 @@ function objectLoad(resMan, path)
 class TestGraphFormat
 {
   static { CjsFormat.register(this, "TestGraphFormat"); }
-  static read()
+  static async readAsync()
   {
     return {
       list: [ 1, 2 ],
@@ -208,7 +208,7 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   const refused = /yields plain data, not an object; read it with ReadResource/u;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = resMan;
-  resMan.RegisterFormat(class TestFmtFormat { static extensions = [ ".fmt" ]; static read() { return { list: [ 1, 2 ] }; } });
+  resMan.RegisterFormat(class TestFmtFormat { static extensions = [ ".fmt" ]; static async readAsync() { return { list: [ 1, 2 ] }; } });
   // An object route over a format, which reads plain values.
   resMan.RegisterExtension("plain", CjsLoadingObject, { Format: TestGraphFormat });
   // A bare loader returning data.
