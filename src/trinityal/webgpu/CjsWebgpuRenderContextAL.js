@@ -324,6 +324,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /** m_boundRenderTarget[MAX_RENDER_TARGET] */
   _boundRenderTargets = new Array(MAX_RENDER_TARGET).fill(null);
 
+  /** The array slice or cube face each slot's target is bound at. */
+  _boundRenderTargetSlices = new Array(MAX_RENDER_TARGET).fill(0);
+
   /** m_stackRT[MAX_RENDER_TARGET] - one stack per slot, as Carbon has. */
   _renderTargetStacks = Array.from({ length: MAX_RENDER_TARGET }, () => []);
 
@@ -1251,6 +1254,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     const next = this._CopyTarget(renderTarget);
     this._ReleaseTarget(this._boundRenderTargets[slot]);
     this._boundRenderTargets[slot] = next;
+    this._boundRenderTargetSlices[slot] = slice;
 
     const primary = this._boundRenderTargets[0];
 
@@ -1274,7 +1278,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Saves the target bound at one slot.
+   * Saves the target bound at one slot, with its slice.
    *
    * ONE STACK PER SLOT, as Carbon has (`m_stackRT[MAX_RENDER_TARGET]`). A single
    * shared stack pops the most recent push whatever its slot, so pushing slot 0
@@ -1282,35 +1286,41 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    *
    * @implemented
    * @param {number} [slot] The slot.
-   * @returns {number} `S_OK`.
+   * @returns {number} `S_OK`, or `E_INVALIDARG` for a slot past the last.
    */
   PushRenderTarget(slot = 0)
   {
     if (slot >= MAX_RENDER_TARGET) return ALResult.E_INVALIDARG;
 
-    this._renderTargetStacks[slot].push(this._CopyTarget(this._boundRenderTargets[slot]));
+    this._renderTargetStacks[slot].push({
+      texture: this._CopyTarget(this._boundRenderTargets[slot]),
+      slice: this._boundRenderTargetSlices[slot]
+    });
 
     return ALResult.S_OK;
   }
 
   /**
-   * Restores the target saved for one slot.
+   * Restores the target saved for one slot, at the slice it was saved with
+   * (Tr2RenderContextMetal.mm:1248-1268).
    *
    * @adapted
    * @param {number} [slot] The slot.
-   * @returns {number} An `ALResult`: whether anything was saved.
+   * @returns {number} `SetRenderTarget`'s result, `E_FAIL` when nothing was saved, or `E_INVALIDARG` for a slot past the last.
    */
   PopRenderTarget(slot = 0)
   {
+    if (slot >= MAX_RENDER_TARGET) return ALResult.E_INVALIDARG;
+
     const stack = this._renderTargetStacks[slot];
 
     if (stack.length === 0) return ALResult.E_FAIL;
 
-    const previous = stack.pop();
-    this.SetRenderTarget(slot, previous);
-    this._ReleaseTarget(previous);
+    const { texture, slice } = stack.pop();
+    const result = this.SetRenderTarget(slot, texture, slice);
+    this._ReleaseTarget(texture);
 
-    return ALResult.S_OK;
+    return result;
   }
 
   /**
@@ -3171,7 +3181,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this._depthStencil = null;
     for (const stack of this._renderTargetStacks)
     {
-      for (const target of stack) { this._ReleaseTarget(target); }
+      for (const { texture } of stack) { this._ReleaseTarget(texture); }
       stack.length = 0;
     }
     for (const texture of this._depthStencilStack) if (texture) texture.Destroy();

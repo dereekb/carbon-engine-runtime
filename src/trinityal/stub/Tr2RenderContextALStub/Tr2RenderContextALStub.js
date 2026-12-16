@@ -706,7 +706,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
     this._depthStencil = null;
     for (const stack of this._renderTargetStacks)
     {
-      for (const target of stack) { if (target) target.Destroy(); }
+      for (const { texture } of stack) { if (texture) texture.Destroy(); }
       stack.length = 0;
     }
     for (const texture of this._depthStencilStack) if (texture) texture.Destroy();
@@ -763,7 +763,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
   }
 
   /**
-   * Saves the target bound to a slot.
+   * Saves the target bound to a slot, with its slice.
    *
    * CARBON'S PUSH TAKES ONLY A SLOT (`Tr2RenderContextDx11.cpp:2178-2188`). It
    * binds nothing: the "push this target" convenience belongs to the effect
@@ -772,33 +772,30 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    *
    * @adapted
    * @param {number} [slot] Target slot.
-   * @returns {number} `S_OK`.
+   * @returns {number} `S_OK`, or `E_INVALIDARG` for a slot past the last.
    */
   PushRenderTarget(slot = 0)
   {
-    if (!Number.isInteger(slot) || slot < 0 || slot >= MAX_RENDER_TARGET)
-    {
-      fail(`render target slot ${slot} is outside 0..${MAX_RENDER_TARGET - 1}`);
-    }
+    if (slot >= MAX_RENDER_TARGET) return ALResult.E_INVALIDARG;
 
-    this._renderTargetStacks[slot].push((this._boundRenderTargets[slot] ? new Tr2TextureAL({ copy: this._boundRenderTargets[slot] }) : null));
+    this._renderTargetStacks[slot].push({
+      texture: this._boundRenderTargets[slot] ? new Tr2TextureAL({ copy: this._boundRenderTargets[slot] }) : null,
+      slice: this._boundRenderTargetSlices[slot]
+    });
 
     return ALResult.S_OK;
   }
 
   /**
-   * Restores the target saved for a slot, binding it again.
+   * Restores the target saved for a slot, binding it again at the slice it was saved with.
    *
    * @adapted
    * @param {number} [slot] Target slot.
-   * @returns {number} `S_OK`, or `E_FAIL` when nothing was saved.
+   * @returns {number} `SetRenderTarget`'s result, `E_FAIL` when nothing was saved, or `E_INVALIDARG` for a slot past the last.
    */
   PopRenderTarget(slot = 0)
   {
-    if (!Number.isInteger(slot) || slot < 0 || slot >= MAX_RENDER_TARGET)
-    {
-      fail(`render target slot ${slot} is outside 0..${MAX_RENDER_TARGET - 1}`);
-    }
+    if (slot >= MAX_RENDER_TARGET) return ALResult.E_INVALIDARG;
 
     const stack = this._renderTargetStacks[slot];
 
@@ -808,11 +805,11 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
     // guard at all - it does, on the very next line after the assert.
     if (!stack.length) return ALResult.E_FAIL;
 
-    const previous = stack.pop();
-    this.SetRenderTarget(slot, previous);
-    if (previous) previous.Destroy();
+    const { texture, slice } = stack.pop();
+    const result = this.SetRenderTarget(slot, texture, slice);
+    if (texture) texture.Destroy();
 
-    return ALResult.S_OK;
+    return result;
   }
 
   /**

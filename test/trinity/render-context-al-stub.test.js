@@ -71,6 +71,45 @@ test("the render target stack restores what it replaced", () =>
   assert.equal(al.GetStackSizeRT(), 0);
 });
 
+test("a render-target slot past the last is an invalid argument to Push and Pop", () =>
+{
+  // Tr2RenderContextStub.cpp:370-390.
+  const al = ready();
+
+  assert.equal(al.PushRenderTarget(8), ALResult.E_INVALIDARG);
+  assert.equal(al.PopRenderTarget(8), ALResult.E_INVALIDARG);
+});
+
+test("a popped render target is bound at the slice it was pushed with", () =>
+{
+  const al = ready();
+  const slices = [];
+
+  al.SetRenderTarget(0, StubTarget(), 3);
+  al.PushRenderTarget(0);
+  al.SetRenderTarget(0, StubTarget());
+
+  const SetRenderTarget = al.SetRenderTarget;
+  al.SetRenderTarget = function(slot, renderTarget, slice)
+  {
+    slices.push(slice);
+    return SetRenderTarget.call(this, slot, renderTarget, slice);
+  };
+
+  assert.equal(al.PopRenderTarget(0), ALResult.S_OK);
+  assert.deepEqual(slices, [ 3 ]);
+});
+
+test("Pop answers what SetRenderTarget answers", () =>
+{
+  const al = ready();
+
+  al.PushRenderTarget(0);
+  al.SetRenderTarget = () => ALResult.E_FAIL;
+
+  assert.equal(al.PopRenderTarget(0), ALResult.E_FAIL);
+});
+
 test("the depth stencil stack behaves the same way", () =>
 {
   const al = ready();

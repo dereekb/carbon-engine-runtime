@@ -269,6 +269,49 @@ test("render-target stacks are per slot", () =>
   assert.ok(Failed(al.PopRenderTarget(0)), "nothing left");
 });
 
+test("a render-target slot past the last is an invalid argument to Push and Pop", () =>
+{
+  // Tr2RenderContextMetal.mm:1236-1254.
+  const al = ready();
+
+  assert.equal(al.PushRenderTarget(8), ALResult.E_INVALIDARG);
+  assert.equal(al.PopRenderTarget(8), ALResult.E_INVALIDARG);
+});
+
+test("a popped render target is attached at the slice it was pushed with", () =>
+{
+  // Carbon's stack holds the texture and its slice (Tr2RenderContextMetal.mm:1244, :1264-1267).
+  const al = ready();
+  const cube = target(256, 256);
+
+  al.SetRenderTarget(0, cube, 3);
+  al.PushRenderTarget(0);
+  al.SetRenderTarget(0, target(512, 512));
+  al.PopRenderTarget(0);
+
+  const [ attached ] = al.GetWorkQueue().GetAttachments().colors;
+
+  assert.equal(attached.texture, cube.TrinityALImpl_GetObject());
+  assert.equal(attached.slice, 3);
+
+  al.PushRenderTarget(0);
+  al.SetRenderTarget(0, cube, 1);
+  al.PopRenderTarget(0);
+
+  assert.equal(al.GetWorkQueue().GetAttachments().colors[0].slice, 3, "a popped slice is saved again by the next push");
+});
+
+test("Pop answers what SetRenderTarget answers", () =>
+{
+  // `return SetRenderTarget( rt.texture, slot, rt.slice )` (Tr2RenderContextMetal.mm:1267).
+  const al = ready();
+
+  al.PushRenderTarget(0);
+  al.SetRenderTarget = () => ALResult.E_FAIL;
+
+  assert.equal(al.PopRenderTarget(0), ALResult.E_FAIL);
+});
+
 test("the depth-stencil target stacks too", () =>
 {
   const al = ready();
