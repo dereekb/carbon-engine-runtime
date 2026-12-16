@@ -78,8 +78,9 @@ export class Tr2DxtCompressor
             copySurface(result.data, output, width, height, format, outputPitch);
             succeeded = true;
         }
-        catch
+        catch (error)
         {
+            if (error.code === "CJS_CALLBACKMAN_NO_RUNNER") throw error;
             succeeded = false;
         }
         finally
@@ -135,8 +136,10 @@ async function queueCompression(payload, signal)
             if (error.name === "AbortError") throw new DOMException("Compression canceled", "AbortError");
             if (error.code === "CJS_CALLBACKMAN_NO_RUNNER")
             {
-                throw new Error("Tr2DxtCompressor: BeCallbackMan is not started with BCN_CALLBACK_MODULES registered; "
+                const setup = new Error("Tr2DxtCompressor: BeCallbackMan is not started with BCN_CALLBACK_MODULES registered; "
                     + "register them and Start it, or compress synchronously with compressBitmap or compressSurface.", { cause: error });
+                setup.code = error.code;
+                throw setup;
             }
             throw error;
         }

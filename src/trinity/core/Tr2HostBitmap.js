@@ -436,8 +436,9 @@ export class Tr2HostBitmap extends IRoot
       if (options.signal && options.signal.aborted) return false;
       return output.CreateFromHostBitmap(createDdsBitmap(packet));
     }
-    catch
+    catch (error)
     {
+      if (error.code === "CJS_CALLBACKMAN_NO_RUNNER") throw error;
       return false;
     }
   }
@@ -1110,14 +1111,16 @@ export class Tr2HostBitmap extends IRoot
   }
 
   /**
-   * Copies one face of a cube render target into the same face of this cube bitmap.
+   * Copies a render target into one face of this cube bitmap. The face is the destination; the source is read at
+   * slice 0 (Tr2HostBitmap.cpp:117), so each face can be drawn into a flat target and copied, and a cube source gives
+   * its first face.
    *
    * Carbon: Tr2HostBitmap::CopyFaceFromRenderTarget (trinity/trinity/Tr2HostBitmap.cpp:56-59;
    * Tr2HostBitmap.h:32), through `SharedCopyFaceFromRenderTarget`. False for a bitmap that is not a cube.
    *
    * @adapted awaited, as `CopyFromRenderTarget` is.
-   * @param {number} face The cube face (`CubemapFace`).
-   * @param {Tr2TextureAL} rtAL The cube texture to copy, readable by the CPU.
+   * @param {number} face The face of this bitmap to fill (`CubemapFace`).
+   * @param {Tr2TextureAL} rtAL The texture to copy, readable by the CPU.
    * @param {Tr2RenderContext} renderContext The render context the readback is issued on.
    * @returns {Promise<boolean>} Whether the copy succeeded.
    * @carbon
@@ -1140,7 +1143,7 @@ export class Tr2HostBitmap extends IRoot
    *   readback only asynchronously. The readback's row pitch is padded to
    *   WebGPU's 256-byte alignment, which the copy honours as Carbon honours the
    *   locked pitch.
-   * @param {number} face The cube face, or 0 for a 2D bitmap.
+   * @param {number} face The face of this bitmap to fill, or 0 for a 2D bitmap.
    * @param {Tr2TextureAL} rtAL The texture to copy, readable by the CPU.
    * @param {ArrayLike<number>|null} srcRect Source left, top, right and bottom, or null for the whole texture.
    * @param {number} offsetX Destination column of the source's left edge.
@@ -1187,10 +1190,7 @@ export class Tr2HostBitmap extends IRoot
     const mipCount = Math.min(this.GetTrueMipCount(), rtAL.GetTrueMipCount());
     for (let mipLevel = 0; mipLevel !== mipCount; ++mipLevel)
     {
-      const region = this._type === TextureType.TEX_TYPE_CUBE
-        ? Tr2TextureSubresource.create__FaceMipLevel(face, mipLevel)
-        : Tr2TextureSubresource.create__MipLevel(mipLevel);
-      const readback = rtAL.CreateReadback(region, renderContext);
+      const readback = rtAL.CreateReadback(Tr2TextureSubresource.create__MipLevel(mipLevel), renderContext);
       const mapped = await readback.Map(renderContext);
       if (Failed(mapped.result) || !mapped.data)
       {

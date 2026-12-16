@@ -16,91 +16,7 @@
 // yields null, and the parameter binds Carbon's fallback instead.
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2SubresourceData, Tr2TextureSubresource } from "#trinityal";
-import { PixelFormat, PixelFormatFromCanonical, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
-
-
-/** The payload's `dimension` to Carbon's texture type. */
-const TYPE_OF_DIMENSION = Object.freeze({
-  "2d": TextureType.TEX_TYPE_2D,
-  "array": TextureType.TEX_TYPE_2D,
-  "cube": TextureType.TEX_TYPE_CUBE,
-  "3d": TextureType.TEX_TYPE_3D
-});
-
-
-/**
- * The description and initial data a texture payload describes.
- *
- * TRANSITIONAL. Carbon uploads from an `ImageIO::HostBitmap`
- * (`DescribeBitmap`), and the plain payload is ours, not Carbon's. This route
- * stays only until every texture reader publishes a bitmap.
- *
- * @param {object} payload A `"texture"` or `"rgba"` payload.
- * @returns {{desc: Tr2BitmapDimensions, initialData: object[]}|null} What to
- *   create, or null when the payload is not one a texture can be made from.
- */
-export function DescribeTexturePayload(payload)
-{
-  if (!payload) return null;
-
-  if (Number.isInteger(payload.strideBytes) && !Array.isArray(payload.subresources))
-  {
-    if (!(payload.data instanceof Uint8Array) || payload.pixelFormat !== "rgba8unorm") return null;
-
-    const srgb = payload.colorSpace === "srgb";
-
-    return {
-      desc: Tr2BitmapDimensions.create__WidthHeightMipCountFormat(
-        payload.width,
-        payload.height,
-        1,
-        srgb ? PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB : PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM
-      ),
-      initialData: [ new Tr2SubresourceData(
-        payload.data,
-        payload.strideBytes ?? payload.width * 4,
-        payload.data.byteLength
-      ) ]
-    };
-  }
-
-  if (!Array.isArray(payload.subresources)) return null;
-
-  const format = PixelFormatFromCanonical[payload.pixelFormat];
-  const type = TYPE_OF_DIMENSION[payload.dimension];
-
-  if (format === undefined || type === undefined) return null;
-
-  const mipCount = Math.max(1, payload.mipCount | 0);
-
-  // A CUBE'S LAYERS ARE ITS FACES TIMES ITS ARRAY SIZE, and reading `arraySize`
-  // alone loses the six. An image reader reports a cube as `faces: 6` with
-  // `arraySize: 1` - six faces of a single cube - so this described a cube one
-  // layer deep, and the backend refused it: `Tr2TextureAL` checks
-  // `arraySize % 6` and returns E_INVALIDARG. The slot then took the dummy, so
-  // every reflection sampled a black 1x1 cube. A ship's sun came back as a dark
-  // grey disc on a polished hull, which is a long way from an array count.
-  const faces = payload.dimension === "cube" ? Math.max(1, payload.faces | 0) : 1;
-  const arraySize = payload.dimension === "3d" ? 1 : Math.max(1, payload.arraySize | 0) * faces;
-  const desc = Tr2BitmapDimensions.create__AllFields(type, format, payload.width, payload.height, payload.dimension === "3d" ? Math.max(1, payload.depth | 0) : 1, mipCount, arraySize);
-  const initialData = new Array(mipCount * arraySize).fill(null);
-
-  // Carbon's index: `i + j * trueMipLevelCount` for mip i of layer j.
-  for (const subresource of payload.subresources ?? [])
-  {
-    const index = (subresource.mip | 0) + (subresource.layer | 0) * mipCount;
-
-    if (index < 0 || index >= initialData.length) continue;
-
-    initialData[index] = new Tr2SubresourceData(
-      payload.data.subarray(subresource.offset, subresource.offset + subresource.byteLength),
-      subresource.rowPitch,
-      subresource.slicePitch
-    );
-  }
-
-  return { desc, initialData };
-}
+import { TextureType, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 
 
 /**
@@ -154,7 +70,8 @@ export function DescribeBitmap(bitmap)
 /**
  * Carbon's `Tr2ImageIOHelpers::CreateTexture( bitmap, out, memoryUse, ctx,
  * USAGE_IMMUTABLE )` (`Tr2ImageIOHelpers.cpp:93-128`): shader-resource usage,
- * CPU read, every mip supplied at creation.
+ * every mip supplied at creation, and CPU read except for a volume, which
+ * Carbon creates without it (`cpp:87`, `Tr2TextureAL.cpp:73-76`).
  *
  * adapted: Carbon fills an out-param texture and an out-param memoryUse and
  * returns a bool; this returns the texture, or null.
@@ -172,7 +89,7 @@ export function CreateTextureFromBitmap(bitmap, renderContext, name = "")
 
   const texture = renderContext.CreateTexture(described.desc, {
     gpuUsage: Tr2GpuUsage.SHADER_RESOURCE,
-    cpuUsage: Tr2CpuUsage.READ,
+    cpuUsage: bitmap.GetType() === TextureType.TEX_TYPE_3D ? Tr2CpuUsage.NONE : Tr2CpuUsage.READ,
     initialData: described.initialData
   });
 
@@ -186,7 +103,7 @@ export function CreateTextureFromBitmap(bitmap, renderContext, name = "")
  * Creates the running backend's texture from a prepared texture resource.
  *
  * Carbon's `Tr2ImageIOHelpers::CreateTexture( bitmap, out, memoryUse, ctx,
- * USAGE_IMMUTABLE )`: shader-resource usage, CPU read, all data at creation.
+ * USAGE_IMMUTABLE )`.
  *
  * @param {object} resource A prepared `TriTextureRes`.
  * @param {object} renderContext The `Tr2RenderContext` to create through.
@@ -194,23 +111,7 @@ export function CreateTextureFromBitmap(bitmap, renderContext, name = "")
  */
 export function CreateTexture(resource, renderContext)
 {
-  const bitmap = resource.GetBitmap();
-
-  if (bitmap) return CreateTextureFromBitmap(bitmap, renderContext, resource.GetPath() || resource.name || "TriTextureRes");
-
-  const described = DescribeTexturePayload(resource.GetBitmap());
-
-  if (!described) return null;
-
-  const texture = renderContext.CreateTexture(described.desc, {
-    gpuUsage: Tr2GpuUsage.SHADER_RESOURCE,
-    cpuUsage: Tr2CpuUsage.READ,
-    initialData: described.initialData
-  });
-
-  if (texture) texture.SetName(resource.GetPath() || resource.name || "TriTextureRes");
-
-  return texture;
+  return CreateTextureFromBitmap(resource.GetBitmap(), renderContext, resource.GetPath() || resource.name || "TriTextureRes");
 }
 
 

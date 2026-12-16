@@ -29,11 +29,11 @@ function Target(t, width, height, format)
     return { context, target, texture };
 }
 
-/** The four bytes of pixel (x, y) of a 2D bitmap. */
-function Pixel(bitmap, x, y)
+/** The four bytes of pixel (x, y) of a 2D bitmap, or of one face of a cube. */
+function Pixel(bitmap, x, y, face = 0)
 {
     const pitch = bitmap.GetMipPitch(0);
-    return [ ...bitmap.GetMipRawData(0).subarray(y * pitch + x * 4, y * pitch + x * 4 + 4) ];
+    return [ ...bitmap.GetMipRawData(0, face).subarray(y * pitch + x * 4, y * pitch + x * 4 + 4) ];
 }
 
 test("CopyFromRenderTarget reads a whole render target back into a matching bitmap", async t =>
@@ -63,6 +63,16 @@ test("CopyFromRenderTarget refuses a different size or format, and a bitmap that
     const cube = new Tr2HostBitmap();
     cube.CreateCube(8, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
     assert.equal(await cube.CopyFromRenderTarget(texture, context), false);
+});
+
+test("CopyFaceFromRenderTarget copies a flat target into the face asked for, and into no other", async t =>
+{
+    const { context, texture } = Target(t, 4, 4, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    const cube = new Tr2HostBitmap();
+    cube.CreateCube(4, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    assert.equal(await cube.CopyFaceFromRenderTarget(3, texture, context), true);
+    assert.deepEqual(Pixel(cube, 2, 1, 3), [ 2, 1, 3, 200 ]);
+    for (const face of [ 0, 1, 2, 4, 5 ]) assert.deepEqual(Pixel(cube, 2, 1, face), [ 0, 0, 0, 0 ]);
 });
 
 test("the source-rectangle copy offsets the source origin and clips to both, as Carbon does", async t =>

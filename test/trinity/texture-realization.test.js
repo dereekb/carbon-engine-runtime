@@ -5,14 +5,14 @@ import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CreateTexture, DescribeTexturePayload, RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
+import { CreateTexture, CreateTextureFromBitmap, RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { TriTextureParameter, Tr2Effect } from "../../npm/dist/trinity/index.js";
 import { withMethods } from "../support/withMethods.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { Tr2TextureAL, Tr2TextureALStub } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat, TextureType, Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2ColorSpace, Tr2CpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 
 // Carbon's TriTextureRes creates its Tr2TextureAL in DoPrepare from the decoded
 // bitmap (TriTextureRes.cpp:662-705) through Tr2ImageIOHelpers::CreateTexture,
@@ -32,61 +32,16 @@ function bc1Bitmap()
   return bitmap;
 }
 
-/** A BC1 texture payload: 8x8 with two mips, one layer. */
-function bc1Payload()
+test("a volume texture is created without CPU access, every other type with CPU read (Tr2ImageIOHelpers.cpp:87, :114)", () =>
 {
-  const data = new Uint8Array(40);
+  const usages = [];
+  const context = { CreateTexture: (_desc, options) => { usages.push(options.cpuUsage); return null; } };
+  const volume = new HostBitmap();
+  volume.CreateVolume(4, 4, 4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM);
 
-  data.fill(1, 0, 32);
-  data.fill(2, 32, 40);
-
-  return {
-    payloadType: "texture",
-    width: 8,
-    height: 8,
-    dimension: "2d",
-    pixelFormat: "bc1-rgba-unorm-srgb",
-    isCompressed: true,
-    mipCount: 2,
-    arraySize: 1,
-    data,
-    subresources: [
-      { mip: 0, layer: 0, offset: 0, byteLength: 32, width: 8, height: 8, rowPitch: 16, slicePitch: 32 },
-      { mip: 1, layer: 0, offset: 32, byteLength: 8, width: 4, height: 4, rowPitch: 8, slicePitch: 8 }
-    ]
-  };
-}
-
-test("a texture payload describes Carbon's bitmap dimensions and subresource array", () =>
-{
-  const described = DescribeTexturePayload(bc1Payload());
-
-  assert.equal(described.desc.GetFormat(), PixelFormat.PIXEL_FORMAT_BC1_UNORM_SRGB, "the canonical string became Carbon's enum");
-  assert.equal(described.desc.GetType(), TextureType.TEX_TYPE_2D);
-  assert.equal(described.desc.GetMipCount(), 2);
-  assert.equal(described.initialData.length, 2);
-  assert.deepEqual([ described.initialData[0].sysMemPitch, described.initialData[0].sysMem.byteLength ], [ 16, 32 ]);
-  assert.equal(described.initialData[1].sysMem[0], 2, "the second mip's bytes, not the first's");
-
-  // A cube's subresources land at mip + layer * mipCount.
-  const cube = DescribeTexturePayload({
-    payloadType: "texture", width: 2, height: 2, dimension: "cube", pixelFormat: "rgba8unorm", isCompressed: false,
-    mipCount: 1, arraySize: 6, data: new Uint8Array(96),
-    subresources: Array.from({ length: 6 }, (_, layer) => ({ mip: 0, layer, offset: layer * 16, byteLength: 16, width: 2, height: 2, rowPitch: 8, slicePitch: 16 }))
-  });
-
-  assert.equal(cube.desc.GetType(), TextureType.TEX_TYPE_CUBE);
-  assert.equal(cube.desc.GetArraySize(), 6);
-  assert.equal(cube.initialData.length, 6);
-
-  // An RGBA payload is one mip of RGBA8, sRGB when it says so.
-  const rgba = DescribeTexturePayload({ payloadType: "rgba", width: 2, height: 1, pixelFormat: "rgba8unorm", data: new Uint8Array(8), strideBytes: 8, origin: "top-left", colorSpace: "srgb", alphaMode: "straight" });
-
-  assert.equal(rgba.desc.GetFormat(), PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB);
-  assert.equal(rgba.initialData[0].sysMemPitch, 8);
-
-  assert.equal(DescribeTexturePayload({ payloadType: "video" }), null);
-  assert.equal(DescribeTexturePayload({ payloadType: "texture", pixelFormat: "rgb8unorm", dimension: "2d", width: 1, height: 1 }), null, "a format Carbon cannot spell");
+  CreateTextureFromBitmap(bc1Bitmap(), context);
+  CreateTextureFromBitmap(volume, context);
+  assert.deepEqual(usages, [ Tr2CpuUsage.READ, Tr2CpuUsage.NONE ]);
 });
 
 test("RealizeTexture makes the resource's texture once it is prepared, and stores it on the resource", () =>
