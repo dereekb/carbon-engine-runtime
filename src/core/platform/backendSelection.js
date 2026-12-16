@@ -58,7 +58,8 @@ export async function SelectBackend({ configuration = {}, canvas = null, probe =
         try
         {
             let evidence = null;
-            const cached = options.cacheProbe !== false && cache !== null ? cache.get(probe)?.get(`${name}:${alphaMode}`) : null;
+            const known = options.cacheProbe !== false && cache !== null ? cache.get(probe) : undefined;
+            const cached = known === undefined ? undefined : known.get(`${name}:${alphaMode}`);
             if (cached) evidence = structuredClone(cached);
             else
             {
@@ -121,7 +122,7 @@ export async function SelectBackend({ configuration = {}, canvas = null, probe =
 /** Re-evaluates requirements without changing the retained probe evidence. */
 function CheckRequirements(entry, configuration)
 {
-    const requirement = configuration.backends?.require ?? {};
+    const { require: requirement = {} } = configuration.backends ?? {};
     const evidence = entry.evidence;
     const enabled = entry.name === Backend.WEBGPU ? evidence.enabledFeatures : evidence.enabledExtensions;
     const unavailableFeatures = (requirement.features ?? []).filter(name => !enabled.includes(name));

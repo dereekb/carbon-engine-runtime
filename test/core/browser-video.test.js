@@ -167,7 +167,7 @@ test("failed codec and stalled video make at most one pass through playlist", as
   RegisterVideoPlaylists(manager,{hangarvideos:["res:/a.webm","res:/b.webm"]},
     {host:f.host,createPlayer:()=>new VideoPlayer({host:f.host,getRenderContext:()=>f.render})});
   const texture=manager.GetResource("dynamic:/hangarvideos");await settle();
-  f.videos[0].event("error");const retry=[...f.timers.values()].find(x=>x.ms===1000);
+  f.videos[0].error={code:3,message:"decode failed"};f.videos[0].event("error");const retry=[...f.timers.values()].find(x=>x.ms===1000);
   assert.ok(retry);f.timers.clear();retry.fn();await settle();
   const watchdog=[...f.timers.values()].find(x=>x.ms===15000);assert.ok(watchdog);watchdog.fn();
   assert.ok(texture.videoController.error);assert.equal(f.timers.size,0);

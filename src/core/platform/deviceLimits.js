@@ -99,7 +99,7 @@ export function ResolveRequiredLimits(demand = {}, adapterLimits = {})
         if (value <= defaultValue) continue;
 
         // Missing capability evidence cannot authorize an above-default limit.
-        const supported = Number(adapterLimits?.[name] ?? defaultValue);
+        const supported = Number(adapterLimits[name] ?? defaultValue);
 
         if (!Number.isFinite(supported) || value > supported)
         {
@@ -147,8 +147,8 @@ export function ResolveRequiredFeatures(demand = [], adapterFeatures = [])
  */
 export function ResolveDeviceRequirements(demand = {}, adapter = null)
 {
-    const limits = ResolveRequiredLimits(demand.limits, adapter?.limits);
-    const features = ResolveRequiredFeatures(demand.features, adapter?.features);
+    const limits = ResolveRequiredLimits(demand.limits, adapter === null ? {} : adapter.limits);
+    const features = ResolveRequiredFeatures(demand.features, adapter === null ? [] : adapter.features);
     const descriptor = {};
 
     if (Object.keys(limits.requiredLimits).length) descriptor.requiredLimits = limits.requiredLimits;

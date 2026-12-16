@@ -285,8 +285,8 @@ export class Tr2PlatformInfo extends IRoot
      */
     static detectWebCodecs(host = globalThis)
     {
-        const VideoFrameClass = host?.VideoFrame;
-        return typeof VideoFrameClass === "function" && typeof VideoFrameClass.prototype?.copyTo === "function";
+        const VideoFrameClass = host.VideoFrame;
+        return typeof VideoFrameClass === "function" && typeof VideoFrameClass.prototype.copyTo === "function";
     }
 
     // Carbon selects a backend by which shared library the launcher loads, so
@@ -330,7 +330,8 @@ export class Tr2PlatformInfo extends IRoot
         this.webgl = values.webgl ?? null;
         this.probeError = values.probeError ?? null;
         this.webCodecs = values.webCodecs ?? false;
-        for (const name of Object.keys(PlatformStaticCap)) this._staticCaps.set(name, values.staticCaps?.[name] === true);
+        const { staticCaps = {} } = values;
+        for (const name of Object.keys(PlatformStaticCap)) this._staticCaps.set(name, staticCaps[name] === true);
     }
 
     /**
@@ -446,7 +447,7 @@ export class Tr2PlatformInfo extends IRoot
         return {
             backend: this.backend,
             webgpu: adapter !== null,
-            ...(this.webgl?.GetCapabilities() ?? { webgl2: false }),
+            ...(this.webgl === null ? { webgl2: false } : this.webgl.GetCapabilities()),
             nonSynchronizedLocks: this.GetStaticCap(PlatformStaticCap.NON_SYNCHRONIZED_LOCKS),
             bufferShaderResources: this.GetStaticCap(PlatformStaticCap.BUFFER_SHADER_RESOURCES),
             unorderedAccess: this.GetStaticCap(PlatformStaticCap.UNORDERED_ACCESS),
@@ -454,8 +455,8 @@ export class Tr2PlatformInfo extends IRoot
             textureArrays: this.GetStaticCap(PlatformStaticCap.TEXTURE_ARRAYS),
             msaaSample: this.GetStaticCap(PlatformStaticCap.MSAA_SAMPLE),
             taa: this.GetStaticCap(PlatformStaticCap.TAA),
-            webgpuFeatures: adapter?.features ?? [],
-            webgpuLimits: adapter?.limits ?? {},
+            webgpuFeatures: adapter === null ? [] : adapter.features,
+            webgpuLimits: adapter === null ? {} : adapter.limits,
             lowPerformance: this.IsLowPerformance(),
             webCodecs: this.webCodecs
         };
@@ -561,20 +562,22 @@ export class Tr2PlatformInfo extends IRoot
     {
         if (options.canvas === null) return new Tr2PlatformInfo();
         const navigatorObject = options.navigator ?? globalThis.navigator ?? null;
-        const gpu = Object.prototype.hasOwnProperty.call(options, "gpu") ? options.gpu : navigatorObject?.gpu;
+        const gpu = Object.prototype.hasOwnProperty.call(options, "gpu") ? options.gpu
+            : navigatorObject === null ? null : navigatorObject.gpu;
         let adapter = null;
         let probeError = null;
         try
         {
-            const gpuAdapter = Object.prototype.hasOwnProperty.call(options, "adapter")
-                ? options.adapter : await gpu?.requestAdapter(options.adapterOptions);
+            let gpuAdapter = null;
+            if (Object.prototype.hasOwnProperty.call(options, "adapter")) gpuAdapter = options.adapter;
+            else if (gpu) gpuAdapter = await gpu.requestAdapter(options.adapterOptions);
             if (gpuAdapter) adapter = await Tr2VideoAdapter.detect(gpuAdapter, options);
         }
         catch (error)
         {
             probeError = error instanceof Error ? error.message : String(error);
         }
-        const limits = adapter?.limits ?? {};
+        const limits = adapter === null ? {} : adapter.limits;
         const hasWebGPU = adapter !== null;
 
         // Probed even when WebGPU answered, because "which backends exist" and
@@ -635,7 +638,7 @@ export class Tr2PlatformInfo extends IRoot
 
         return new Tr2PlatformInfo({
             platformName: options.platformName,
-            isLowPerformance: adapter?.isFallbackAdapter ?? false,
+            isLowPerformance: adapter !== null && adapter.isFallbackAdapter,
             adapter,
             webgl,
             backend,

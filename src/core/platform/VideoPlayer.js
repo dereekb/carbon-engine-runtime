@@ -164,7 +164,7 @@ export class VideoPlayer extends INotify
       this._listeners.push([name, handler]);
     };
     listen("ended", () => { this._ClearWatchdog(); this._SetState(State.DONE); });
-    listen("error", () => this._Fail(new Error(`Video decode failed (${video.error?.code ?? "unknown"}): ${video.error?.message ?? "unsupported or invalid media"}`)));
+    listen("error", () => this._Fail(new Error(`Video decode failed (${video.error.code}): ${video.error.message}`)));
     listen("waiting", () => { this._SetState(State.BUFFERING); this._ArmWatchdog(); });
     listen("stalled", () => { this._SetState(State.BUFFERING); this._ArmWatchdog(); });
     listen("playing", () => { this._SetState(State.PLAYING); this._ArmWatchdog(); });

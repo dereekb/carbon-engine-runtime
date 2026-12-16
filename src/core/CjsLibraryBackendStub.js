@@ -21,7 +21,8 @@ export class CjsLibraryBackendStub
     {
         backend.name = Backend.GPU_FREE;
         backend.al = new Tr2RenderContextALStub();
-        if (Failed(backend.al.CreateDevice({ mode: { width: canvas?.width ?? 1, height: canvas?.height ?? 1 } })))
+        const mode = canvas === null ? { width: 1, height: 1 } : { width: canvas.width, height: canvas.height };
+        if (Failed(backend.al.CreateDevice({ mode })))
             throw new Error(`${Backend.GPU_FREE} device creation failed`);
         return {};
     }

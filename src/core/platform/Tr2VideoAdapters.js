@@ -73,16 +73,16 @@ export class Tr2VideoAdapters extends IRoot
         this._options = { ...this._options, ...options };
         const navigatorObject = this._options.navigator ?? globalThis.navigator ?? null;
         const windowObject = this._options.window ?? globalThis.window ?? null;
-        const screen = this._options.screen ?? windowObject?.screen ?? null;
+        const screen = this._options.screen ?? (windowObject === null ? null : windowObject.screen);
         const gpu = Object.prototype.hasOwnProperty.call(this._options, "gpu")
             ? this._options.gpu
-            : navigatorObject?.gpu;
+            : navigatorObject === null ? null : navigatorObject.gpu;
         let adapter = Object.prototype.hasOwnProperty.call(this._options, "adapter")
             ? this._options.adapter
             : null;
         this.probeError = null;
 
-        if (!Object.prototype.hasOwnProperty.call(this._options, "adapter") && gpu?.requestAdapter)
+        if (!Object.prototype.hasOwnProperty.call(this._options, "adapter") && gpu)
         {
             try
             {
@@ -204,7 +204,10 @@ export class Tr2VideoAdapters extends IRoot
      */
     GetMaxTextureSize(adapterIndex)
     {
-        const value = this.adapters[adapterIndex]?.limits?.maxTextureDimension2D;
+        const adapter = this.adapters[adapterIndex];
+        if (adapter === undefined) return 0;
+
+        const value = adapter.limits.maxTextureDimension2D;
         return Number.isFinite(value) ? Number(value) : 0;
     }
 
@@ -220,7 +223,7 @@ export class Tr2VideoAdapters extends IRoot
         if (this._options.preferredCanvasFormat) return this._options.preferredCanvasFormat;
         try
         {
-            return typeof gpu?.getPreferredCanvasFormat === "function" ? gpu.getPreferredCanvasFormat() : null;
+            return gpu ? gpu.getPreferredCanvasFormat() : null;
         }
         catch
         {
@@ -236,8 +239,8 @@ export class Tr2VideoAdapters extends IRoot
         if (configured && typeof configured.has === "function") return configured.has(format);
         if (Array.isArray(configured)) return configured.includes(format);
 
-        const current = this.displayModes[0]?.format;
-        return optionName === "backBufferFormats" && current !== null && format === current;
+        const mode = this.displayModes[0];
+        return optionName === "backBufferFormats" && mode !== undefined && mode.format !== null && format === mode.format;
     }
 }
 

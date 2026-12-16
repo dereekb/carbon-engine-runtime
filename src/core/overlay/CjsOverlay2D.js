@@ -49,10 +49,9 @@ export class CjsOverlay2D extends IBlueEvents
    * @param {Document} [options.document] Document that owns it.
    * @param {boolean} [options.tick=true] Draw on every Blue pump; false leaves Render to the caller.
    */
-  constructor({ canvas, document = canvas?.ownerDocument, tick = true } = {})
+  constructor({ canvas, document = canvas.ownerDocument, tick = true })
   {
     super();
-    if (!canvas || !document) throw new TypeError("CjsOverlay2D requires the 3D canvas it overlays.");
     this._target = canvas;
     const overlay = this.canvas = document.createElement("canvas");
     overlay.className = "cjs-overlay-2d";
@@ -60,7 +59,7 @@ export class CjsOverlay2D extends IBlueEvents
     Object.assign(overlay.style, { position: "absolute", touchAction: "none", outline: "none" });
     canvas.insertAdjacentElement("afterend", overlay);
     this.context = overlay.getContext("2d");
-    const Observer = document.defaultView?.ResizeObserver;
+    const Observer = document.defaultView.ResizeObserver;
     if (Observer)
     {
       this._observer = new Observer(() => this.Sync());
@@ -160,10 +159,10 @@ export class CjsOverlay2D extends IBlueEvents
   {
     if (this._ticking) blue.os.UnregisterForTicks(this, "CjsOverlay2D");
     this._ticking = false;
-    this._observer?.disconnect();
+    if (this._observer !== null) this._observer.disconnect();
     this._observer = null;
     this._drawers.length = 0;
-    this.canvas?.remove();
+    this.canvas.remove();
   }
 }
 

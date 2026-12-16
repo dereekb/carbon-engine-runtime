@@ -44,7 +44,7 @@ export function ValidateConfiguration(configuration)
       if (["objectLoaders", "objectBuilders"].includes(section)) valid = typeof value === "function";
       else if (section === "formats")
       {
-        const Format = typeof value === "function" ? value : value?.Format;
+        const Format = typeof value === "function" || value === null || value === undefined ? value : value.Format;
         valid = typeof Format === "function" && Array.isArray(Format.extensions) && Format.extensions.length > 0;
         if (valid && value.routes !== undefined)
           valid = Array.isArray(value.routes) && value.routes.length > 0
@@ -62,7 +62,7 @@ export function ValidateConfiguration(configuration)
 
       else if (section === "extensions")
       {
-        const Handler = typeof value === "function" ? value : value?.Handler;
+        const Handler = typeof value === "function" || value === null || value === undefined ? value : value.Handler;
         valid = typeof Handler === "function" && !!Handler.resourceHandlerMode;
       }
       else if (section === "imageHandlers") valid = typeof value === "function";
@@ -79,7 +79,7 @@ export function ValidateConfiguration(configuration)
       else if (section === "effects")
       {
         if (key === "source" || key === "target") valid = typeof value === "string" && /^[a-z0-9_]+$/u.test(value);
-        else if (key === "translator") valid = value === null || typeof value?.buildEffect === "function";
+        else if (key === "translator") valid = value === null || (value !== undefined && typeof value.buildEffect === "function");
         else if (key === "permutations") valid = value === "onDemand" || value === "all";
         else if (key === "shaderModel") valid = typeof value === "string" && value !== "";
         else valid = false;

@@ -198,7 +198,7 @@ export class CjsWebGLProbe
         try
         {
             const canvas = CjsWebGLProbe._createCanvas(options);
-            context = canvas?.getContext("webgl2", options.contextAttributes) ?? null;
+            if (canvas !== null) context = canvas.getContext("webgl2", options.contextAttributes);
             if (!context) return new CjsWebGLProbe();
             const extensions = context.getSupportedExtensions() ?? [];
             const result = new CjsWebGLProbe({
@@ -234,7 +234,7 @@ export class CjsWebGLProbe
         const offscreen = options.OffscreenCanvas ?? globalThis.OffscreenCanvas;
         if (typeof offscreen === "function") return new offscreen(1, 1);
         const documentObject = options.document ?? globalThis.document ?? null;
-        return documentObject?.createElement("canvas") ?? null;
+        return documentObject === null ? null : documentObject.createElement("canvas");
     }
 
     /**
@@ -304,7 +304,8 @@ export class CjsWebGLProbe
     {
         try
         {
-            context.getExtension?.("WEBGL_lose_context")?.loseContext?.();
+            const extension = context.getExtension("WEBGL_lose_context");
+            if (extension) extension.loseContext();
         }
         catch
         {

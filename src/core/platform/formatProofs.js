@@ -170,13 +170,14 @@ export function CreateProofBatch(claims, tolerances = {})
     const results = {}, cases = [];
     for (const [ format, usages ] of Object.entries(claims))
     {
+        const given = tolerances[format] ?? {};
         results[format] = {};
         for (const [ usage, claimed ] of Object.entries(usages))
         {
             results[format][usage] = { status: claimed ? "unproven" : "not-claimed", maximumError: null, tolerance: null };
             if (!claimed || usage === "texture3D") continue;
             const family = format.split("-")[0];
-            const tolerance = tolerances[format]?.[usage] ?? (format.endsWith("-srgb") ? PROOF_TOLERANCES.srgb : PROOF_TOLERANCES[family] ?? PROOF_TOLERANCES.uncompressed);
+            const tolerance = given[usage] ?? (format.endsWith("-srgb") ? PROOF_TOLERANCES.srgb : PROOF_TOLERANCES[family] ?? PROOF_TOLERANCES.uncompressed);
             if (!Number.isFinite(tolerance) || tolerance < 0) throw new RangeError("Proof tolerances must be finite non-negative byte differences");
             const fixture = CreateProofFixture(format, usage === "render");
             cases.push({ format, usage, fixture, expected: ExpectedProofPixels(format, usage, fixture), tolerance, index: cases.length, error: null });
@@ -216,7 +217,7 @@ export function CompareProofBatch(batch, pixels)
  */
 export function CompressedFormatsFromProofs(formatProofs, device)
 {
-    const proven = (name, usage) => formatProofs[name][usage]?.status === "proven";
+    const proven = (name, usage) => formatProofs[name][usage].status === "proven";
     const texture2D = Object.keys(formatProofs).filter(name => name.startsWith("bc") && proven(name, "sample") && proven(name, "filter"));
     return {
         texture2D,

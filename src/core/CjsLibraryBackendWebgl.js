@@ -78,8 +78,8 @@ export class CjsLibraryBackendWebgl
      */
     static resolveConfiguration(evidence, configuration)
     {
-        const options = configuration.backends ?? {};
-        const requested = options.webgl2?.textureUnits;
+        const { webgl2 = {} } = configuration.backends ?? {};
+        const requested = webgl2.textureUnits;
         const textureUnitBudget = {
             vertex: Math.min(requested ?? Infinity, evidence.limits.MAX_VERTEX_TEXTURE_IMAGE_UNITS),
             pixel: Math.min(requested ?? Infinity, evidence.limits.MAX_TEXTURE_IMAGE_UNITS)
@@ -102,7 +102,11 @@ export class CjsLibraryBackendWebgl
         if (!canvas) throw new TypeError("A graphics backend requires a canvas.");
         const gl = canvas.getContext("webgl2", entry.evidence.contextAttributes);
         if (!gl) throw new Error("The selected WebGL2 context is no longer available.");
-        backend._release = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
+        backend._release = () =>
+        {
+            const extension = gl.getExtension("WEBGL_lose_context");
+            if (extension) extension.loseContext();
+        };
         for (const extension of entry.evidence.enabledExtensions)
             if (!gl.getExtension(extension)) throw new Error(`WebGL2 lost probed extension ${extension}.`);
         for (const [key, value] of Object.entries(entry.evidence.limits))

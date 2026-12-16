@@ -62,7 +62,8 @@ export class CjsLibraryBackendWebgpu
         // A format's 2D proof is not a proof of float precision or 3D usage.
         const adapter = { features: evidence.enabledFeatures, limits: evidence.limits };
         const platform = new Tr2PlatformInfo({ adapter, backend: Backend.WEBGPU });
-        const explicit = options.webgpu?.device ?? null;
+        const { webgpu = {} } = options;
+        const explicit = webgpu.device ?? null;
         const demand = options.require ?? {};
         if (explicit !== null && Object.keys(explicit).some(key => !["label", "requiredFeatures", "requiredLimits"].includes(key)))
             throw new TypeError("Unsupported WebGPU device descriptor entry.");
@@ -73,8 +74,9 @@ export class CjsLibraryBackendWebgpu
             || (explicit.label !== undefined && typeof explicit.label !== "string")))
             throw new TypeError("Invalid WebGPU device descriptor.");
         const defaults = explicit === null ? platform.ResolveDeviceRequirements({}, Backend.WEBGPU, configuration.settings ?? {}) : null;
-        const features = [...new Set([...(explicit?.requiredFeatures ?? defaults?.descriptor.requiredFeatures ?? []), ...(demand.features ?? [])])];
-        const limits = { ...(explicit?.requiredLimits ?? defaults?.descriptor.requiredLimits ?? {}) };
+        const base = explicit === null ? defaults.descriptor : explicit;
+        const features = [...new Set([...(base.requiredFeatures ?? []), ...(demand.features ?? [])])];
+        const limits = { ...base.requiredLimits };
         // Preserve the existing browser renderer's content budget, bounded by the probe.
         if (explicit === null)
         {
@@ -86,9 +88,9 @@ export class CjsLibraryBackendWebgpu
                 if (evidence.enabledFeatures.includes(feature)) features.push(feature);
         }
         for (const [key, value] of Object.entries(demand.limits ?? {})) limits[key] = Math.max(limits[key] ?? 0, value);
-        const resolved = ResolveDeviceRequirements({ features, limits, label: explicit?.label }, adapter);
+        const resolved = ResolveDeviceRequirements({ features, limits, label: base.label }, adapter);
         return { configuration: { deviceDescriptor: resolved.descriptor,
-            unsupportedPreferences: defaults?.unsupportedPreferences ?? null },
+            unsupportedPreferences: defaults === null ? null : defaults.unsupportedPreferences },
             unavailableFeatures: resolved.unavailableFeatures, unsatisfiedLimits: resolved.unsatisfiedLimits };
     }
 

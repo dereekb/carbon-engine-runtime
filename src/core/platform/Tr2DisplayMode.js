@@ -72,23 +72,24 @@ export class Tr2DisplayMode extends IRoot
      */
     static FromScreen(screen, windowObject = null, overrides = {})
     {
-        const orientation = screen?.orientation;
+        // Not every browser's screen reports an orientation.
+        const { orientation = {} } = screen;
         const mode = new Tr2DisplayMode();
-        mode.width = finiteNumber(overrides.width ?? screen?.width);
-        mode.height = finiteNumber(overrides.height ?? screen?.height);
+        mode.width = finiteNumber(overrides.width ?? screen.width);
+        mode.height = finiteNumber(overrides.height ?? screen.height);
         mode.refreshRateNumerator = finiteNumber(overrides.refreshRateNumerator);
         mode.refreshRateDenominator = finiteNumber(overrides.refreshRateDenominator);
         mode.format = overrides.format ?? null;
         mode.scanlineOrdering = overrides.scanlineOrdering ?? null;
         mode.scaling = overrides.scaling ?? null;
-        mode.availWidth = finiteNumber(overrides.availWidth ?? screen?.availWidth, mode.width);
-        mode.availHeight = finiteNumber(overrides.availHeight ?? screen?.availHeight, mode.height);
-        mode.colorDepth = finiteNumber(overrides.colorDepth ?? screen?.colorDepth);
-        mode.pixelDepth = finiteNumber(overrides.pixelDepth ?? screen?.pixelDepth);
-        mode.pixelRatio = finiteNumber(overrides.pixelRatio ?? windowObject?.devicePixelRatio, 1);
-        mode.orientationType = overrides.orientationType ?? orientation?.type ?? null;
-        mode.orientationAngle = finiteNumber(overrides.orientationAngle ?? orientation?.angle);
-        mode.isExtended = overrides.isExtended ?? screen?.isExtended ?? null;
+        mode.availWidth = finiteNumber(overrides.availWidth ?? screen.availWidth, mode.width);
+        mode.availHeight = finiteNumber(overrides.availHeight ?? screen.availHeight, mode.height);
+        mode.colorDepth = finiteNumber(overrides.colorDepth ?? screen.colorDepth);
+        mode.pixelDepth = finiteNumber(overrides.pixelDepth ?? screen.pixelDepth);
+        mode.pixelRatio = finiteNumber(overrides.pixelRatio ?? (windowObject === null ? 1 : windowObject.devicePixelRatio), 1);
+        mode.orientationType = overrides.orientationType ?? orientation.type ?? null;
+        mode.orientationAngle = finiteNumber(overrides.orientationAngle ?? orientation.angle);
+        mode.isExtended = overrides.isExtended ?? screen.isExtended ?? null;
         return mode;
     }
 }
