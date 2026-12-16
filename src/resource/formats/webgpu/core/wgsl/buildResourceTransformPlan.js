@@ -9,12 +9,12 @@ const SAMPLE_OPCODES = new Set([ "sample_b" ]);
 
 function bindingRegister(binding)
 {
-    return binding.range?.lowerBound ?? binding.registerIndex;
+    return binding.range.lowerBound ?? binding.registerIndex;
 }
 
 function bindingSpace(binding)
 {
-    return binding.range?.registerSpace ?? 0;
+    return binding.range.registerSpace ?? 0;
 }
 
 function bindingIdentity(binding)
@@ -29,10 +29,7 @@ function scopeIdentity(identity, stage)
 
 function normalizeInput(input, transformId, index)
 {
-    const parameter = input?.parameter;
-    const layer = input?.layer;
-    const identity = input?.identity;
-    const scoped = input?.scopeIdentity;
+    const { parameter, layer, identity, scopeIdentity: scoped } = input;
     const registers = typeof identity === "string" ? RESOURCE_IDENTITY.exec(identity) : null;
     if (typeof parameter !== "string" || !parameter
         || !Number.isInteger(layer) || layer !== index
@@ -58,7 +55,7 @@ function normalizeInput(input, transformId, index)
 
 function normalizeTransform(transform)
 {
-    const id = transform?.id;
+    const id = transform.id;
     if (typeof id !== "string" || !id
         || transform.version !== 1
         || transform.kind !== "texture-2d-array"
@@ -77,7 +74,7 @@ function normalizeTransform(transform)
         throw new Error(`WGSL resource transform ${id} contains duplicate inputs`);
     }
     const output = transform.output;
-    if (typeof output?.name !== "string" || !output.name
+    if (typeof output.name !== "string" || !output.name
         || output.identity !== inputs[0].identity
         || output.scopeIdentity !== inputs[0].scopeIdentity
         || output.viewDimension !== "2d-array"
@@ -120,7 +117,7 @@ function normalizeTransform(transform)
 export function normalizeResourceTransformPlan(value, layoutKey = null)
 {
     if (value === undefined || value === null) return null;
-    if (value?.format !== "CJS_WGSL_RESOURCE_TRANSFORM_PLAN"
+    if (value.format !== "CJS_WGSL_RESOURCE_TRANSFORM_PLAN"
         || value.formatVersion !== 1
         || !Array.isArray(value.resourceTransforms)
         || !value.resourceTransforms.length)
@@ -153,10 +150,10 @@ function bindingMatchesForOperand(program, resourceKind, operand)
 {
     const candidates = program.bindings.filter((binding) =>
         binding.resourceKind === resourceKind);
-    const rangeId = operand?.resourceReference?.rangeId;
-    return Number.isInteger(rangeId)
-        ? candidates.filter((binding) => binding.range?.rangeId === rangeId)
-        : candidates.filter((binding) => bindingRegister(binding) === operand?.registerIndex);
+    const reference = operand.resourceReference;
+    return reference && Number.isInteger(reference.rangeId)
+        ? candidates.filter((binding) => binding.range.rangeId === reference.rangeId)
+        : candidates.filter((binding) => bindingRegister(binding) === operand.registerIndex);
 }
 
 function resolveBindingForOperand(program, resourceKind, operand)
@@ -164,17 +161,17 @@ function resolveBindingForOperand(program, resourceKind, operand)
     const matches = bindingMatchesForOperand(program, resourceKind, operand);
     if (matches.length !== 1) return null;
     const binding = matches[0];
-    const absolute = operand?.resourceReference?.absoluteIndex;
-    if (operand?.typeName !== (resourceKind === "sampler" ? "sampler" : "resource")
+    const reference = operand.resourceReference;
+    if (operand.typeName !== (resourceKind === "sampler" ? "sampler" : "resource")
         || (operand.modifierName ?? "none") !== "none"
         || (operand.minPrecisionName ?? "default") !== "default"
         || operand.nonUniform
-        || operand.indices?.some((index) => index?.relative)
-        || operand.resourceReference?.nonUniform
-        || absolute?.relative
-        || (absolute !== undefined
-            && (absolute?.values?.length !== 1
-                || absolute.values[0] !== bindingRegister(binding))))
+        || operand.indices.some((index) => index.relative)
+        || (reference
+            && (reference.nonUniform
+                || reference.absoluteIndex.relative
+                || reference.absoluteIndex.values.length !== 1
+                || reference.absoluteIndex.values[0] !== bindingRegister(binding))))
     {
         return null;
     }
@@ -184,34 +181,34 @@ function resolveBindingForOperand(program, resourceKind, operand)
 function operandFingerprint(operand)
 {
     return JSON.stringify({
-        typeName: operand?.typeName ?? null,
-        selectionModeName: operand?.selectionModeName ?? null,
-        mask: operand?.mask ?? "",
-        swizzle: operand?.swizzle ?? "",
-        selected: operand?.selected ?? "",
-        modifierName: operand?.modifierName ?? "none",
-        minPrecisionName: operand?.minPrecisionName ?? "default",
-        registerIndex: operand?.registerIndex ?? null,
-        indices: (operand?.indices || []).map((index) => ({
-            values: index?.values || [],
-            relative: index?.relative ?? null
+        typeName: operand.typeName ?? null,
+        selectionModeName: operand.selectionModeName ?? null,
+        mask: operand.mask ?? "",
+        swizzle: operand.swizzle ?? "",
+        selected: operand.selected ?? "",
+        modifierName: operand.modifierName ?? "none",
+        minPrecisionName: operand.minPrecisionName ?? "default",
+        registerIndex: operand.registerIndex ?? null,
+        indices: (operand.indices || []).map((index) => ({
+            values: index.values || [],
+            relative: index.relative ?? null
         })),
-        immediateValues: (operand?.immediateValues || []).map((entry) => entry?.uint32)
+        immediateValues: (operand.immediateValues || []).map((entry) => entry.uint32)
     });
 }
 
 function semanticResource(binding)
 {
-    if (binding?.kind !== "resource") return null;
-    const parameter = binding.metadataName ?? binding.carbon?.name;
+    if (binding.kind !== "resource") return null;
+    const parameter = binding.metadataName;
     if (typeof parameter !== "string" || !parameter) return null;
     return {
         parameter,
         registerIndex: binding.registerIndex,
         registerSpace: binding.registerSpace ?? 0,
-        arrayElements: binding.arrayCount ?? binding.carbon?.arrayElements,
-        type: binding.carbon?.type,
-        isSRGB: binding.carbon?.isSRGB
+        arrayElements: binding.arrayCount ?? binding.carbon.arrayElements,
+        type: binding.carbon.type,
+        isSRGB: binding.carbon.isSRGB
     };
 }
 
@@ -255,10 +252,10 @@ export function buildResourceTransformPlan(entries, options = {})
     {
         throw new TypeError("WGSL resource transform planning requires a layoutKey");
     }
-    const fragments = entries.filter((entry) => entry?.ir?.stage === "pixel");
+    const fragments = entries.filter((entry) => entry.ir.stage === "pixel");
     if (fragments.length !== 1) return null;
     const { ir: program } = fragments[0];
-    if (program?.format !== "CJS_SHADER_IR" || program.formatVersion !== 1
+    if (program.format !== "CJS_SHADER_IR" || program.formatVersion !== 1
         || !Array.isArray(fragments[0].semanticBindings))
     {
         throw new TypeError("WGSL resource transform planning requires version-1 IR and semantic bindings");
@@ -285,11 +282,11 @@ export function buildResourceTransformPlan(entries, options = {})
             && bindingRegister(binding) === registerIndex);
         if (matches.length !== 1) return rejectCandidate();
         const binding = matches[0];
-        const returns = binding.returnType?.returnTypeNames || [];
+        const returns = binding.returnType ? binding.returnType.returnTypeNames : [];
         if (binding.resourceDimension !== "texture2d"
             || binding.structureStride !== null
-            || binding.range?.unbounded
-            || binding.range?.registerCount !== 1
+            || binding.range.unbounded
+            || binding.range.registerCount !== 1
             || returns.length !== 4
             || returns.some((entry) => entry !== "float"))
         {
@@ -307,7 +304,7 @@ export function buildResourceTransformPlan(entries, options = {})
         for (let operandIndex = 0; operandIndex < instruction.operands.length; operandIndex += 1)
         {
             const operand = instruction.operands[operandIndex];
-            if (operand?.typeName !== "resource") continue;
+            if (operand.typeName !== "resource") continue;
             const binding = resolveBindingForOperand(program, "sampled-resource", operand);
             if (!binding)
             {
@@ -324,7 +321,7 @@ export function buildResourceTransformPlan(entries, options = {})
             if (!sourceByIdentity.has(identity)) continue;
             if (!SAMPLE_OPCODES.has(instruction.opcodeName)
                 || operandIndex !== 2
-                || instruction.extensions?.some((extension) =>
+                || (instruction.extensions ?? []).some((extension) =>
                     extension.typeName === "sample_controls")
                 || instruction.operands.length !== 5)
             {

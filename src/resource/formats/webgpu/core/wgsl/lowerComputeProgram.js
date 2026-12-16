@@ -75,7 +75,7 @@ function scalarTypeName(type)
 
 function canonicalRef(ref)
 {
-    return `${ref?.valueId || ""}.${ref?.component || ""}`;
+    return ref ? `${ref.valueId}.${ref.component}` : null;
 }
 
 function sameRef(left, right)
@@ -102,12 +102,12 @@ function validateCommonOperand(operand, instruction, operandIndex)
 function validateFixedRegisterOperand(operand, instruction, operandIndex, typeName)
 {
     validateCommonOperand(operand, instruction, operandIndex);
-    const index = operand.indices?.[0];
+    const [ index ] = operand.indices;
     if (operand.typeName !== typeName
         || !Number.isInteger(operand.registerIndex) || operand.registerIndex < 0
-        || operand.indices?.length !== 1
-        || index?.relative
-        || index?.values?.length !== 1
+        || operand.indices.length !== 1
+        || index.relative
+        || index.values.length !== 1
         || index.values[0] !== operand.registerIndex)
     {
         throw new Error(`WGSL compute instruction ${instruction.index} operand ${operandIndex} has an invalid fixed ${typeName} identity`);
@@ -147,11 +147,11 @@ function immediateBits(operand, instruction, operandIndex, replicated)
     const values = operand.immediateValues || [];
     if (operand.typeName !== "immediate32"
         || operand.registerIndex !== null
-        || operand.indices?.length
+        || operand.indices.length
         || operand.mask || operand.swizzle || operand.selected
         || ![ 1, 4 ].includes(operand.componentCount)
         || values.length !== operand.componentCount
-        || values.some((value) => !Number.isInteger(value?.uint32)))
+        || values.some((value) => !Number.isInteger(value.uint32)))
     {
         throw new Error(`WGSL compute instruction ${instruction.index} operand ${operandIndex} requires canonical immediate32 data`);
     }
@@ -175,7 +175,7 @@ function immediateCode(bits, type)
 
 function validateValueRef(program, ref, expectedRegister, expectedComponent)
 {
-    const value = program.values.find((entry) => entry.id === ref?.valueId);
+    const value = program.values.find((entry) => entry.id === ref.valueId);
     if (!value
         || value.register !== expectedRegister
         || ref.component !== expectedComponent
@@ -201,8 +201,8 @@ function validateRead(program, instruction, operandIndex, operand, components, s
     }
     const read = matches[0];
     if (read.register !== register
-        || read.components?.length !== components.length
-        || read.refs?.length !== components.length
+        || read.components.length !== components.length
+        || read.refs.length !== components.length
         || components.some((component, index) =>
             read.components[index] !== component
             || !sameRef(read.refs[index], state.get(`${register}.${component}`))))
@@ -262,10 +262,10 @@ function validateWrite(program, instruction, operandIndex, operand, state, writt
 
 function valueStorageType(value, component)
 {
-    const type = value?.componentTypes?.[component];
+    const type = value.componentTypes[component];
     if (!scalarTypeName(type))
     {
-        throw new Error(`WGSL compute value ${value?.id || "<missing>"}.${component} has an unresolved type`);
+        throw new Error(`WGSL compute value ${value.id}.${component} has an unresolved type`);
     }
     return type;
 }
@@ -284,7 +284,7 @@ function reinterpretCode(code, fromType, toType)
 function readCode(program, instruction, operandIndex, expectedType, state, expectedReads)
 {
     const operand = instruction.operands[operandIndex];
-    if (operand?.typeName === "immediate32")
+    if (operand.typeName === "immediate32")
     {
         return immediateCode(immediateBits(operand, instruction, operandIndex, false), expectedType);
     }
@@ -297,14 +297,14 @@ function readCode(program, instruction, operandIndex, expectedType, state, expec
 function replicatedStoreCode(program, instruction, operandIndex, state, expectedReads)
 {
     const operand = instruction.operands[operandIndex];
-    if (operand?.typeName === "immediate32")
+    if (operand.typeName === "immediate32")
     {
         return immediateCode(immediateBits(operand, instruction, operandIndex, true), "uint32");
     }
     validateFixedRegisterOperand(operand, instruction, operandIndex, "temp");
     if (operand.registerIndex !== 0
         || operand.componentCount !== 4 || operand.mask || operand.selected
-        || operand.swizzle?.length !== 4
+        || operand.swizzle.length !== 4
         || Array.from(operand.swizzle).some((component) => component !== operand.swizzle[0]))
     {
         throw new Error(`WGSL compute store instruction ${instruction.index} requires four replicated source lanes from temp[0]`);
@@ -387,16 +387,16 @@ function validateTypeInfo(program, instruction)
     const [ rule, resultType ] = expectedRule(instruction);
     const operandTypes = expectedOperandTypes(instruction);
     const typeInfo = instruction.typeInfo;
-    if (typeInfo?.kind !== "instruction-types"
+    if (typeInfo.kind !== "instruction-types"
         || typeInfo.rule !== rule
         || typeInfo.resultType !== resultType
         || typeInfo.conversion !== null
         || typeInfo.conditionProjection !== null
-        || typeInfo.operandTypes?.length !== operandTypes.length
+        || typeInfo.operandTypes.length !== operandTypes.length
         || operandTypes.some(([ role, expectedType ], operandIndex) =>
         {
             const actual = typeInfo.operandTypes[operandIndex];
-            return actual?.operandIndex !== operandIndex
+            return actual.operandIndex !== operandIndex
                 || actual.role !== role
                 || actual.expectedType !== expectedType
                 || actual.modifier !== "none"
@@ -413,7 +413,7 @@ function validateTypeInfo(program, instruction)
         {
             throw new Error(`WGSL compute instruction ${instruction.index} has unsupported index-read type metadata`);
         }
-        const expected = operandTypes[read.operandIndex]?.[1];
+        const expected = operandTypes[read.operandIndex][1];
         if (!expected || expected === "unknown") continue;
         read.refs.forEach((ref, componentIndex) =>
         {
@@ -458,7 +458,7 @@ function validateTypeInfo(program, instruction)
     operandTypes.forEach(([, expectedType ], operandIndex) =>
     {
         const operand = instruction.operands[operandIndex];
-        if (operand?.typeName !== "immediate32" || expectedType !== "int32") return;
+        if (operand.typeName !== "immediate32" || expectedType !== "int32") return;
         operand.immediateValues.forEach((value, componentIndex) =>
         {
             required.push({
@@ -483,12 +483,12 @@ function validateTypeInfo(program, instruction)
 
 function bindingRegister(binding)
 {
-    return binding.range?.lowerBound ?? binding.registerIndex;
+    return binding.range.lowerBound;
 }
 
 function bindingSpace(binding)
 {
-    return binding.range?.registerSpace ?? 0;
+    return binding.range.registerSpace;
 }
 
 function bindingIdentity(binding)
@@ -501,7 +501,7 @@ function validateBindingRange(binding)
     const registerIndex = binding.registerIndex;
     const range = binding.range;
     if (!Number.isInteger(registerIndex) || registerIndex < 0
-        || range?.bindingModel !== "sm5.0-register"
+        || range.bindingModel !== "sm5.0-register"
         || range.rangeId !== null
         || range.lowerBound !== registerIndex
         || range.upperBound !== registerIndex
@@ -523,28 +523,28 @@ function validateBindingDeclaration(program, binding, opcodeName, operandType, r
     }
     const declaration = declarations[0];
     const data = declaration.data;
-    const operand = declaration.operands?.[0];
+    const operand = declaration.operands[0];
     validateReturnTypeMirror(
         binding.returnType,
         `WGSL compute binding ${binding.id}`);
     validateReturnTypeMirror(
-        data?.returnType,
+        data.returnType,
         `WGSL compute declaration at DXBC offset ${declaration.dxbcOffset}`);
     validateBindingRange(binding);
     if (binding.operandType !== operandType
         || binding.resourceDimension !== "buffer"
         || binding.structureStride !== null
         || binding.accessPattern !== null
-        || binding.returnType?.returnTypeNames?.length !== 4
+        || binding.returnType.returnTypeNames.length !== 4
         || binding.returnType.returnTypeNames.some((entry) => entry !== returnType)
-        || data?.registerIndex !== binding.registerIndex
+        || data.registerIndex !== binding.registerIndex
         || data.resourceDimensionName !== "buffer"
         || (opcodeName === "dcl_resource" && data.sampleCount !== 0)
         || (opcodeName === "dcl_unordered_access_view_typed"
             && data.globallyCoherent !== false)
-        || data.returnType?.returnTypeNames?.length !== 4
+        || data.returnType.returnTypeNames.length !== 4
         || data.returnType.returnTypeNames.some((entry) => entry !== returnType)
-        || declaration.operands?.length !== 1)
+        || declaration.operands.length !== 1)
     {
         throw new Error(`WGSL compute binding ${binding.id} has an unsupported typed-buffer declaration`);
     }
@@ -575,7 +575,7 @@ function portableBinding(binding)
 function applyBindingPlan(bindings, bindingPlan)
 {
     if (bindingPlan === null || bindingPlan === undefined) return bindings;
-    if (bindingPlan?.format !== "CJS_WGSL_BINDING_PLAN"
+    if (bindingPlan.format !== "CJS_WGSL_BINDING_PLAN"
         || bindingPlan.formatVersion !== 2
         || !Array.isArray(bindingPlan.bindings)
         || bindingPlan.bindings.length !== bindings.length)
@@ -590,7 +590,7 @@ function applyBindingPlan(bindings, bindingPlan)
         const slot = `${entry.group}:${entry.binding}`;
         if (entry.identity !== identity
             || entry.scopeIdentity !== `${identity}@compute`
-            || entry.stages?.length !== 1 || entry.stages[0] !== "compute"
+            || entry.stages.length !== 1 || entry.stages[0] !== "compute"
             || !Number.isInteger(entry.group) || entry.group < 0
             || !Number.isInteger(entry.binding) || entry.binding < 0
             || planned.has(identity) || slots.has(slot))
@@ -629,7 +629,7 @@ function applyBindingPlan(bindings, bindingPlan)
  */
 export function lowerComputeBindingLayout(program, bindingPlan = null)
 {
-    if (program?.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
+    if (program.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
     {
         throw new TypeError("WGSL compute binding lowering expects CJS_SHADER_IR version 1 input");
     }
@@ -704,41 +704,41 @@ function bindingForOperand(bindings, resourceKind, operand, instruction, operand
 
 function validateProgramShape(program)
 {
-    if (program?.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
+    if (program.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
     {
         throw new TypeError("WGSL compute lowering expects CJS_SHADER_IR version 1 input");
     }
     if (program.stage !== "compute") throw new Error(`WGSL compute lowering cannot lower ${program.stage}`);
-    if (program.shaderModel?.major !== 5 || program.shaderModel.minor !== 0)
+    if (program.shaderModel.major !== 5 || program.shaderModel.minor !== 0)
     {
         throw new Error("WGSL compute body slice currently supports only SM5.0");
     }
-    if ((program.signatures?.input || []).length
-        || (program.signatures?.output || []).length
-        || (program.signatures?.patch || []).length
+    if ((program.signatures.input || []).length
+        || (program.signatures.output || []).length
+        || (program.signatures.patch || []).length
         || program.immediateConstantBuffer
         || program.constTables)
     {
         throw new Error("WGSL compute body slice does not support signatures or constant tables");
     }
-    if (program.declarations?.length !== DECLARATION_OPCODES.length
+    if (program.declarations.length !== DECLARATION_OPCODES.length
         || DECLARATION_OPCODES.some((opcodeName, index) =>
-            program.declarations[index]?.opcodeName !== opcodeName))
+            program.declarations[index].opcodeName !== opcodeName))
     {
         throw new Error("WGSL compute declaration shape is not supported; the bounded body slice requires canonical global/SRV/UAV/temp/thread-group declarations");
     }
     const temp = program.declarations[3];
     const group = program.declarations[4];
-    if (temp.data?.tempCount !== 1
-        || group.data?.threadGroupX !== 1
-        || group.data?.threadGroupY !== 1
-        || group.data?.threadGroupZ !== 1)
+    if (temp.data.tempCount !== 1
+        || group.data.threadGroupX !== 1
+        || group.data.threadGroupY !== 1
+        || group.data.threadGroupZ !== 1)
     {
         throw new Error("WGSL compute body slice requires one temporary and dcl_thread_group 1,1,1");
     }
     requireRefactoringAllowed(program, "compute");
     if (!Array.isArray(program.instructions) || program.instructions.length < 2
-        || program.instructions.at(-1)?.opcodeName !== "ret"
+        || program.instructions.at(-1).opcodeName !== "ret"
         || program.instructions.slice(0, -1).some((instruction) => instruction.opcodeName === "ret")
         || program.instructions.some((instruction) => !SUPPORTED_OPCODES.has(instruction.opcodeName))
         || program.instructions.some((instruction, index) =>
@@ -747,17 +747,17 @@ function validateProgramShape(program)
     {
         throw new Error("WGSL compute body slice requires one straight-line supported instruction sequence ending in ret");
     }
-    const block = program.blocks?.[0];
-    if (program.blocks?.length !== 1
+    const block = program.blocks[0];
+    if (program.blocks.length !== 1
         || block.id !== "block0" || block.index !== 0
         || block.startInstruction !== 0
         || block.endInstruction !== program.instructions.length - 1
         || block.terminator !== "ret"
         || block.reachable === false
-        || block.successors?.length || block.predecessors?.length
+        || block.successors.length || block.predecessors.length
         || block.mergeSite !== null
-        || block.inputValueIds?.length
-        || block.instructionIndices?.length !== program.instructions.length
+        || block.inputValueIds.length
+        || block.instructionIndices.length !== program.instructions.length
         || block.instructionIndices.some((value, index) => value !== index))
     {
         throw new Error("WGSL compute body slice requires one canonical reachable return block");
@@ -771,7 +771,7 @@ function validateInstructionEnvelope(instruction)
         || instruction.testBoolean !== null
         || instruction.saturate
         || instruction.preciseMask !== ""
-        || (instruction.opcodeName !== "ld" && instruction.extensions?.length))
+        || (instruction.opcodeName !== "ld" && (instruction.extensions ?? []).length))
     {
         throw new Error(`WGSL compute instruction ${instruction.index} has unsupported control, modifier, or extension metadata`);
     }
@@ -799,9 +799,9 @@ function validateNullHighDestination(instruction)
     if (operand.typeName !== "null"
         || operand.componentCount !== 0
         || operand.registerIndex !== null
-        || operand.indices?.length
+        || operand.indices.length
         || operand.mask || operand.swizzle || operand.selected
-        || operand.immediateValues?.length)
+        || operand.immediateValues.length)
     {
         throw new Error(`WGSL compute imul instruction ${instruction.index} requires a null high destination`);
     }
@@ -863,9 +863,9 @@ function validateBlockOutput(program, state)
         compareUtf8(left.register, right.register) || compareUtf8(left.component, right.component));
     if (actual.length !== expected.length
         || expected.some((entry, index) =>
-            actual[index]?.register !== entry.register
-            || actual[index]?.component !== entry.component
-            || !sameRef(actual[index]?.ref, entry.ref)))
+            actual[index].register !== entry.register
+            || actual[index].component !== entry.component
+            || !sameRef(actual[index].ref, entry.ref)))
     {
         throw new Error("WGSL compute block output does not match the final scalar register state");
     }

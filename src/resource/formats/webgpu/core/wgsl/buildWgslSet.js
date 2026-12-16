@@ -13,12 +13,12 @@ const VISIBILITY_ORDER = Object.freeze([ "vertex", "fragment", "compute" ]);
 
 function normalizeEntry(entry, index)
 {
-    const shader = entry?.shader;
-    if (shader?.format !== "CJS_WGSL_SHADER" || shader.formatVersion !== 1
+    const { shader } = entry;
+    if (!shader || shader.format !== "CJS_WGSL_SHADER" || shader.formatVersion !== 1
         || typeof shader.code !== "string" || !shader.code
         || typeof shader.entryPoint !== "string" || !shader.entryPoint
         || !Array.isArray(shader.sourceMap)
-        || shader.program?.format !== "CJS_TYPED_SHADER")
+        || !shader.program || shader.program.format !== "CJS_TYPED_SHADER")
     {
         throw new TypeError(`WGSL set entry ${index} requires a CJS_WGSL_SHADER descriptor`);
     }
@@ -90,7 +90,7 @@ function portableBinding(binding, visibility)
             || typeof binding.transformId !== "string" || !binding.transformId
             || !Number.isInteger(binding.arrayLayerCount) || binding.arrayLayerCount < 2
             || binding.type !== "texture_2d_array<f32>"
-            || binding.texture?.viewDimension !== "2d-array"))
+            || !binding.texture || binding.texture.viewDimension !== "2d-array"))
     {
         throw new Error(`WGSL binding ${binding.generatedSymbol} has invalid resource transform metadata`);
     }
@@ -230,7 +230,7 @@ function buildLayouts(entries)
     {
         for (const [ identity, scopes ] of pass.baseScopes)
         {
-            if (scopes.has(identity) && pass.identities.get(identity)?.visibility.length < 2)
+            if (scopes.has(identity) && pass.identities.get(identity).visibility.length < 2)
             {
                 throw new Error(`WGSL set ${key} shared identity ${identity} does not cover multiple stages`);
             }
@@ -244,7 +244,7 @@ function buildLayouts(entries)
         return {
             key,
             techniqueName: key.slice(0, key.lastIndexOf(".pass")),
-            passIndex: Number(/\.pass([0-9]+)$/.exec(key)?.[1]),
+            passIndex: Number(/\.pass([0-9]+)$/.exec(key)[1]),
             bindGroups: Array.from(groups, ([ group, bindings ]) => ({
                 group,
                 bindings: bindings.sort((left, right) => left.binding - right.binding)
@@ -318,14 +318,14 @@ function buildResourceTransforms(entries, layouts)
         const binding = links[0].binding;
         if (binding.identity !== transform.output.identity
             || binding.scopeIdentity !== transform.output.scopeIdentity
-            || binding.texture?.viewDimension !== transform.output.viewDimension
+            || binding.texture.viewDimension !== transform.output.viewDimension
             || binding.arrayLayerCount !== transform.output.layerCount)
         {
             throw new Error(`WGSL resource transform ${transform.id} does not match its physical binding`);
         }
         const transformLayout = layouts.find((layout) =>
             layout.key === transform.layoutKey);
-        const physicalScopes = new Set((transformLayout?.bindGroups || []).flatMap((group) =>
+        const physicalScopes = new Set(transformLayout.bindGroups.flatMap((group) =>
             group.bindings.map((entry) => entry.scopeIdentity)));
         for (const input of transform.inputs.slice(1))
         {

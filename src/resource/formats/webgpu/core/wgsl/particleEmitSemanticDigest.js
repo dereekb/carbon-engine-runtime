@@ -42,7 +42,7 @@ function encodeDescriptor(descriptor, parts, seen, transform = null)
 function sortedKeys(value, omitted = null)
 {
     return Reflect.ownKeys(value)
-        .filter((key) => !omitted?.has(key))
+        .filter((key) => !omitted || !omitted.has(key))
         .map((key) => ({ key, record: propertyKeyRecord(key) }))
         .sort((left, right) =>
             left.record < right.record ? -1 : left.record > right.record ? 1 : 0);

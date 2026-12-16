@@ -1,4 +1,4 @@
-import { fixedSourceLanes } from "../ir/sourceLanes.js";
+import { fixedSourceLanes, inputRegisterIndex, scalarImmediate } from "../ir/sourceLanes.js";
 import {
     validateIndexableTempOperand,
     validateIndexableTempRead,
@@ -7,7 +7,7 @@ import {
 import { hoistEscapingValues } from "./hoistEscapingValues.js";
 import { lowerBindingLayout } from "./lowerBindingLayout.js";
 import { requireRefactoringAllowed, validatePreciseInstruction } from "./precisionControls.js";
-import { buildSelectionPlans, cloneWritten, terminatesAllPaths } from "./selectionPlans.js";
+import { buildSelectionPlans, cloneWritten, endsInReturn, terminatesAllPaths } from "./selectionPlans.js";
 import { validateFixedHandleBinding, validateFixedHandleOperand } from "./validateHandleOperand.js";
 import { typedBufferLoad } from "./wgslTypedViews.js";
 
@@ -48,7 +48,7 @@ const NUMERIC_CONVERSIONS = {
 
 function sampleOffsetArgument(instruction, viewDimension)
 {
-    const controls = instruction.extensions?.filter((extension) => extension.typeName === "sample_controls") || [];
+    const controls = (instruction.extensions ?? []).filter((extension) => extension.typeName === "sample_controls");
     if (!controls.length) return "";
     if (controls.length !== 1)
     {
@@ -59,7 +59,7 @@ function sampleOffsetArgument(instruction, viewDimension)
         throw new Error(`WGSL vertex instruction ${instruction.index} immediate sample offsets support only 2d textures`);
     }
     const offsets = controls[0].sampleOffsets;
-    if (![ offsets?.u, offsets?.v, offsets?.w ].every((value) =>
+    if (![ offsets.u, offsets.v, offsets.w ].every((value) =>
         Number.isInteger(value) && value >= -8 && value <= 7))
     {
         throw new Error(`WGSL vertex instruction ${instruction.index} has invalid immediate sample offsets`);
@@ -89,7 +89,7 @@ function fieldType(scalarType, count)
 function interfaceFields(program, direction)
 {
     const groups = new Map();
-    for (const signature of program.signatures?.[direction] || [])
+    for (const signature of program.signatures[direction])
     {
         if (!groups.has(signature.registerIndex)) groups.set(signature.registerIndex, []);
         groups.get(signature.registerIndex).push(signature);
@@ -106,7 +106,7 @@ function interfaceFields(program, direction)
         const semantic = String(rows[0].semanticName || "").toUpperCase();
         const outputBuiltin = direction === "output" ? SYSTEM_BUILTINS[semantic] || null : null;
         const inputBuiltin = direction === "input" ? INPUT_BUILTINS[semantic] || null : null;
-        const builtinName = outputBuiltin || inputBuiltin?.name || null;
+        const builtinName = inputBuiltin ? inputBuiltin.name : outputBuiltin;
         if (rows.some((signature) => String(signature.semanticName || "").toUpperCase().startsWith("SV_")) && !builtinName)
         {
             throw new Error(`WGSL vertex ${direction} system semantic ${semantic} is not supported`);
@@ -116,7 +116,7 @@ function interfaceFields(program, direction)
         {
             throw new Error(`WGSL vertex ${direction} register ${registerIndex} packs mixed component types`);
         }
-        const scalarType = inputBuiltin?.scalarType || componentTypeName;
+        const scalarType = inputBuiltin ? inputBuiltin.scalarType : componentTypeName;
         return {
             kind: "interface-field",
             id: `${direction}:r${registerIndex}`,
@@ -126,7 +126,7 @@ function interfaceFields(program, direction)
             semanticIndex: rows[0].semanticIndex,
             components,
             scalarType,
-            type: inputBuiltin?.scalarType ? scalarTypeName(scalarType) : fieldType(componentTypeName, components.length),
+            type: inputBuiltin ? scalarTypeName(scalarType) : fieldType(componentTypeName, components.length),
             name: builtinName || `${direction}${registerIndex}`,
             attribute: builtinName
                 ? { kind: "builtin", name: builtinName }
@@ -145,7 +145,7 @@ function packedComponent(mask, component)
 function valueType(program, write)
 {
     const value = program.values.find((entry) => entry.id === write.valueId);
-    const types = Array.from(write.mask).map((component) => value?.componentTypes?.[component]);
+    const types = Array.from(write.mask).map((component) => value.componentTypes[component]);
     if (!types.length || types.some((type) => !scalarTypeName(type)) || new Set(types).size !== 1)
     {
         throw new Error(`WGSL vertex value ${write.valueId} has an unresolved or mixed result type that is not supported`);
@@ -161,14 +161,14 @@ function isDeadUntypedWrite(program, write, readValueIds, localSsaDestination)
 {
     if (!localSsaDestination || readValueIds.has(write.valueId)) return false;
     const value = program.values.find((entry) => entry.id === write.valueId);
-    return Array.from(write.mask).some((component) => !scalarTypeName(value?.componentTypes?.[component]));
+    return Array.from(write.mask).some((component) => !scalarTypeName(value.componentTypes[component]));
 }
 
 function mixedImmediateTypes(program, write)
 {
     const value = program.values.find((entry) => entry.id === write.valueId);
     if (!value || write.mask.length < 2) return null;
-    const types = Array.from(write.mask).map((component) => value.componentTypes?.[component]);
+    const types = Array.from(write.mask).map((component) => value.componentTypes[component]);
     if (types.some((type) => !scalarTypeName(type)) || new Set(types).size === 1) return null;
     return types;
 }
@@ -188,12 +188,12 @@ function liveInputRegisters(program)
         for (const ref of instruction.dataflow.reads.flatMap((read) => read.refs))
         {
             const value = values.get(ref.valueId);
-            if (value?.origin === "undefined-register")
+            if (value.origin === "undefined-register")
             {
                 throw new Error(`WGSL vertex instruction ${instruction.index} reads undefined ${value.register}.${ref.component}`);
             }
-            const match = value?.origin === "program-input" && /^input\[(\d+)\]$/.exec(value.register);
-            if (match) registers.add(Number(match[1]));
+            const register = value.origin === "program-input" ? inputRegisterIndex(value) : null;
+            if (register !== null) registers.add(register);
         }
     }
     return registers;
@@ -231,16 +231,16 @@ function valueReference(program, ref, inputs)
     if (value.origin === "undefined-register") throw new Error(`WGSL vertex reads undefined ${value.register}.${ref.component}`);
     if (value.origin === "program-input")
     {
-        const registerIndex = Number(/^input\[(\d+)\]$/.exec(value.register)?.[1]);
+        const registerIndex = inputRegisterIndex(value);
         const field = inputs.find((entry) => entry.registerIndex === registerIndex);
         if (!field) throw new Error(`WGSL vertex has no live input field for ${value.register}`);
         const packed = packedComponent(field.components.join(""), ref.component);
         const code = field.components.length === 1 ? `input.${field.name}` : `input.${field.name}.${packed}`;
-        return reinterpretCode(code, field.scalarType, value.componentTypes?.[ref.component], 1, `${value.register}.${ref.component}`);
+        return reinterpretCode(code, field.scalarType, value.componentTypes[ref.component], 1, `${value.register}.${ref.component}`);
     }
     if (value.origin === "instruction-write" && value.writeMask.length > 1)
     {
-        const componentTypes = Array.from(value.writeMask).map((component) => value.componentTypes?.[component]);
+        const componentTypes = Array.from(value.writeMask).map((component) => value.componentTypes[component]);
         if (new Set(componentTypes).size > 1) return `${value.id}_${ref.component}`;
     }
     const packed = packedComponent(value.writeMask, ref.component);
@@ -265,7 +265,7 @@ function immediateRawBits(operand, destinationMask, count, activeComponents = nu
     return components.map((component, index) =>
     {
         const sourceIndex = values.length === 1 ? 0 : COMPONENTS.indexOf(component);
-        const bits = values[sourceIndex]?.uint32 ?? values[index]?.uint32;
+        const bits = (values[sourceIndex] ?? values[index]).uint32;
         if (!Number.isInteger(bits)) throw new Error("WGSL vertex immediate has no raw uint32 bits");
         return bits >>> 0;
     });
@@ -285,7 +285,7 @@ function immediateParts(operand, destinationMask, count, expectedType, activeCom
 function validateRcpImmediate(program, instruction, write)
 {
     const operand = instruction.operands[1];
-    if (operand?.typeName !== "immediate32") return;
+    if (operand.typeName !== "immediate32") return;
     const activeComponents = fixedSourceLanes(instruction, 1, program);
     const bits = immediateRawBits(operand, write.mask, write.mask.length, activeComponents);
     if (bits.some((value) =>
@@ -300,7 +300,7 @@ function validateRcpImmediate(program, instruction, write)
 
 function bindingForOperand(bindings, resourceKind, operand)
 {
-    const rangeId = operand.resourceReference?.rangeId;
+    const rangeId = operand.resourceReference ? operand.resourceReference.rangeId : null;
     if (Number.isInteger(rangeId))
     {
         const matches = bindings.filter((entry) => entry.resourceKind === resourceKind && entry.rangeId === rangeId);
@@ -325,13 +325,13 @@ function cbufferVectorIndex(program, instruction, operandIndex, operand, inputs)
         if (indices[dimension].relative) throw new Error("WGSL vertex does not support dynamic cbuffer register selection");
     }
     const last = indices.at(-1);
-    const base = last?.values?.length ? last.values[0] : (last?.relative ? 0 : undefined);
+    const base = last.values.length ? last.values[0] : (last.relative ? 0 : undefined);
     if (!Number.isInteger(base) || base < 0) throw new Error("WGSL vertex cbuffer operand has no immediate vector index");
     if (!last.relative) return `${base}`;
     const read = instruction.dataflow.reads.find((entry) => entry.kind === "index-read"
         && entry.operandIndex === operandIndex && entry.dimension === indices.length - 1);
     if (!read || read.refs.length !== 1) throw new Error("WGSL vertex dynamic cbuffer index has no resolved register");
-    if (last.relative?.typeName === "indexable_temp")
+    if (last.relative.typeName === "indexable_temp")
     {
         validateIndexableTempRead(program, last.relative, read, sourceComponents(last.relative, "x", 1));
     }
@@ -361,7 +361,7 @@ function cbufferParts(program, instruction, operandIndex, operand, destinationMa
 
 function icbParts(program, instruction, operandIndex, operand, destinationMask, count, expectedScalarType, inputs, activeComponents = null)
 {
-    if (!program.immediateConstantBuffer?.length)
+    if (!program.immediateConstantBuffer)
     {
         throw new Error(`WGSL vertex instruction ${instruction.index} has no immediate constant buffer`);
     }
@@ -383,7 +383,7 @@ function constTableParts(program, instruction, operandIndex, operand, destinatio
     {
         throw new Error(`WGSL vertex instruction ${instruction.index} fixed indexable temp has no resolved SSA read`);
     }
-    const registerIndex = operand.indices?.[0]?.values?.[0];
+    const registerIndex = operand.indices[0].values[0];
     const table = (program.constTables || []).find((entry) => entry.registerIndex === registerIndex);
     if (!table)
     {
@@ -447,12 +447,12 @@ function applyModifier(parts, operand, expected, storageTypes, instruction, oper
     {
         return parts.map((part) => modifierOnStorage(part, "bitpattern32", modifier));
     }
-    if (expected === "unknown" && storageTypes?.length === parts.length
+    if (expected === "unknown" && storageTypes && storageTypes.length === parts.length
         && storageTypes.every((storage) => MODIFIER_STORAGE_TYPES.has(storage)))
     {
         return parts.map((part, index) => modifierOnStorage(part, storageTypes[index], modifier));
     }
-    throw new Error(`WGSL vertex instruction ${instruction?.index} operand ${operandIndex} uses an unsupported ${modifier} modifier for ${expected}`);
+    throw new Error(`WGSL vertex instruction ${instruction.index} operand ${operandIndex} uses an unsupported ${modifier} modifier for ${expected}`);
 }
 
 function applyLaneModifier(code, operand, targetType, instruction, operandIndex)
@@ -471,13 +471,13 @@ function applyLaneModifier(code, operand, targetType, instruction, operandIndex)
 
 function expectedType(instruction, operandIndex)
 {
-    return instruction.typeInfo.operandTypes.find((entry) => entry.operandIndex === operandIndex)?.expectedType || "unknown";
+    return instruction.typeInfo.operandTypes[operandIndex].expectedType;
 }
 
 function valueStorageType(program, ref)
 {
     const value = program.values.find((entry) => entry.id === ref.valueId);
-    return value?.componentTypes?.[ref.component] || "unknown";
+    return value.componentTypes[ref.component] || "unknown";
 }
 
 function bitcastKey(entry)
@@ -712,22 +712,21 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
         throw new Error(`WGSL vertex structured load ${instruction.index} requires four operands`);
     }
     const addressOperand = instruction.operands[1];
-    if (!COMPONENTS.includes(addressOperand?.selected) || (addressOperand.modifierName || "none") !== "none")
+    if (!COMPONENTS.includes(addressOperand.selected) || (addressOperand.modifierName || "none") !== "none")
     {
         throw new Error(`WGSL vertex structured load ${instruction.index} requires one unmodified scalar address`);
     }
     const address = operandExpression(program, instruction, 1, write.mask, 1, inputs, bindings);
     const byteOffsetOperand = instruction.operands[2];
-    const byteOffset = byteOffsetOperand?.immediateValues?.[0]?.uint32;
-    if (byteOffsetOperand?.typeName !== "immediate32" || byteOffsetOperand.immediateValues?.length !== 1
-        || (byteOffsetOperand.modifierName || "none") !== "none"
+    const byteOffset = scalarImmediate(byteOffsetOperand);
+    if ((byteOffsetOperand.modifierName || "none") !== "none"
         || !Number.isInteger(byteOffset))
     {
         throw new Error(`WGSL vertex structured load ${instruction.index} requires an immediate byte offset`);
     }
     const resource = validateFixedHandleOperand(instruction, 3, "resource", "vertex");
     const binding = bindingForOperand(bindings, "sampled-resource", resource);
-    if (!binding?.buffer || !Number.isInteger(binding.structureStride))
+    if (!binding || !binding.buffer || !Number.isInteger(binding.structureStride))
     {
         throw new Error(`WGSL vertex structured load ${instruction.index} has no structured buffer binding`);
     }
@@ -799,10 +798,10 @@ function expressionFor(program, instruction, write, type, inputs, bindings)
     if (op === "udiv")
     {
         const divisor = instruction.operands[3];
-        const lanes = (divisor?.immediateValues || []).map((value) => value.uint32);
+        const lanes = (divisor.immediateValues || []).map((value) => value.uint32);
         const operator = write.operandIndex === 0 ? "/" : write.operandIndex === 1 ? "%" : null;
         if (!operator) throw new Error(`WGSL vertex udiv instruction ${instruction.index} has an unexpected destination operand`);
-        if (divisor?.typeName === "immediate32" && (divisor.modifierName ?? "none") === "none" && lanes.length
+        if (divisor.typeName === "immediate32" && (divisor.modifierName ?? "none") === "none" && lanes.length
             && lanes.every((value) => Number.isInteger(value) && value !== 0))
         {
             return `(${source(2)} ${operator} ${source(3)})`;
@@ -873,7 +872,7 @@ function expressionFor(program, instruction, write, type, inputs, bindings)
         const textureBinding = bindingForOperand(bindings, "sampled-resource", resource);
         const samplerBinding = bindingForOperand(bindings, "sampler", sampler);
         if (!textureBinding || !samplerBinding) throw new Error(`WGSL vertex instruction ${instruction.index} has unresolved sample bindings`);
-        const viewDimension = textureBinding.texture?.viewDimension;
+        const viewDimension = textureBinding.texture ? textureBinding.texture.viewDimension : null;
         const coordComponents = viewDimension === "2d" ? 2 : 3;
         const gradientComponents = [ "2d", "2d-array" ].includes(viewDimension) ? 2 : 3;
         let coord;
@@ -903,7 +902,7 @@ function expressionFor(program, instruction, write, type, inputs, bindings)
     {
         const conversion = instruction.typeInfo.conversion;
         const [ from, to ] = NUMERIC_CONVERSIONS[op];
-        if (conversion?.from !== from || conversion?.to !== to)
+        if (!conversion || conversion.from !== from || conversion.to !== to)
         {
             throw new Error(`WGSL vertex instruction ${instruction.index} has invalid ${op} conversion metadata`);
         }
@@ -935,7 +934,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
     {
         throw new Error(`WGSL vertex opcode ${instruction.opcodeName} at instruction ${instruction.index} is not supported`);
     }
-    const unsupportedExtension = instruction.extensions?.find((extension) =>
+    const unsupportedExtension = (instruction.extensions ?? []).find((extension) =>
         !METADATA_OPCODE_EXTENSIONS.has(extension.typeName)
         && !(extension.typeName === "sample_controls"
             && SAMPLE_OFFSET_OPCODES.has(instruction.opcodeName)));
@@ -964,7 +963,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
             // is undefined under D3D; WGSL zero-initializes `var output`, so the
             // unwritten lanes read as 0 — a safe, valid choice. Some EVE shaders
             // (e.g. ui/ubershader3d) declare outputs a given permutation never fills.
-            if (missing.length && field.attribute?.kind === "builtin")
+            if (missing.length && field.attribute.kind === "builtin")
             {
                 throw new Error(`WGSL vertex output ${field.semanticName}${field.semanticIndex} leaves ${missing.join("")} unwritten before return`);
             }
@@ -994,10 +993,10 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
     function lowerWrite(write)
     {
         const destination = instruction.operands[write.operandIndex];
-        const indexableAddress = destination?.typeName === "indexable_temp"
+        const indexableAddress = destination.typeName === "indexable_temp"
             ? validateIndexableTempWrite(program, destination, write)
             : null;
-        const localSsaDestination = destination?.typeName === "temp" || Boolean(indexableAddress);
+        const localSsaDestination = destination.typeName === "temp" || Boolean(indexableAddress);
         if (isDeadUntypedWrite(program, write, readValueIds, localSsaDestination)) return [];
         const mixedTypes = mixedImmediateTypes(program, write);
         if (mixedTypes)
@@ -1067,7 +1066,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
             }
             const immediateSource = instruction.operands[1];
             if (instruction.opcodeName !== "mov" || instruction.saturate
-                || !localSsaDestination || immediateSource?.typeName !== "immediate32")
+                || !localSsaDestination || immediateSource.typeName !== "immediate32")
             {
                 throw new Error(`WGSL vertex value ${write.valueId} has an unresolved or mixed result type that is not supported`);
             }
@@ -1173,7 +1172,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
  */
 export function lowerVertexProgram(program, options = {})
 {
-    if (program?.format !== "CJS_SHADER_IR") throw new TypeError("WGSL vertex lowering expects CJS_SHADER_IR input");
+    if (program.format !== "CJS_SHADER_IR") throw new TypeError("WGSL vertex lowering expects CJS_SHADER_IR input");
     if (program.stage !== "vertex") throw new Error(`WGSL vertex lowering cannot lower ${program.stage}`);
     if (program.shaderModel.major !== 5 || ![ 0, 1 ].includes(program.shaderModel.minor))
     {
@@ -1185,9 +1184,10 @@ export function lowerVertexProgram(program, options = {})
     const outputs = interfaceFields(program, "output");
     // Mirror the fragment stage's non-default interpolation modes (recorded on
     // the pass-global plan) — WebGPU requires both sides of a location to match.
+    const interpolations = (options.bindingPlan && options.bindingPlan.varyingInterpolation) || {};
     for (const field of outputs)
     {
-        const interpolation = options.bindingPlan?.varyingInterpolation?.[field.registerIndex];
+        const interpolation = interpolations[field.registerIndex];
         if (interpolation && field.attribute.kind === "location") field.interpolation = interpolation;
     }
     for (const fields of [ inputs, outputs ])
@@ -1216,7 +1216,7 @@ export function lowerVertexProgram(program, options = {})
 
     function exitMergeAssignments(loopExit, breakIndex)
     {
-        return (loopExit?.get(breakIndex) || []).map((assign) => ({
+        return ((loopExit && loopExit.get(breakIndex)) || []).map((assign) => ({
             kind: "value-assignment", name: assign.id, type: assign.type,
             expression: { code: valueReference(program, assign.ref, inputs), type: assign.type }
         }));
@@ -1246,8 +1246,8 @@ export function lowerVertexProgram(program, options = {})
                     validateRegisterBitcasts(program, breakInstruction);
                     const conditionOperand = breakInstruction.operands[0];
                     const conditionRead = sourceRead(breakInstruction, 0);
-                    if (breakInstruction.saturate || (conditionOperand?.modifierName || "none") !== "none"
-                        || !COMPONENTS.includes(conditionOperand?.selected) || conditionRead?.refs.length !== 1
+                    if (breakInstruction.saturate || (conditionOperand.modifierName || "none") !== "none"
+                        || !COMPONENTS.includes(conditionOperand.selected) || !conditionRead || conditionRead.refs.length !== 1
                         || ![ "zero", "nonzero" ].includes(breakInstruction.testBoolean))
                     {
                         throw new Error(`WGSL vertex breakc instruction ${breakInstruction.index} requires one unmodified scalar condition`);
@@ -1275,8 +1275,8 @@ export function lowerVertexProgram(program, options = {})
                     validateRegisterBitcasts(program, continueInstruction);
                     const conditionOperand = continueInstruction.operands[0];
                     const conditionRead = sourceRead(continueInstruction, 0);
-                    if (continueInstruction.saturate || (conditionOperand?.modifierName || "none") !== "none"
-                        || !COMPONENTS.includes(conditionOperand?.selected) || conditionRead?.refs.length !== 1
+                    if (continueInstruction.saturate || (conditionOperand.modifierName || "none") !== "none"
+                        || !COMPONENTS.includes(conditionOperand.selected) || !conditionRead || conditionRead.refs.length !== 1
                         || ![ "zero", "nonzero" ].includes(continueInstruction.testBoolean))
                     {
                         throw new Error(`WGSL vertex continuec instruction ${continueInstruction.index} requires one unmodified scalar condition`);
@@ -1318,7 +1318,7 @@ export function lowerVertexProgram(program, options = {})
                     statements.push({ kind: "var", name: merge.id, type: merge.type,
                         expression: { code: merge.zeroCode, type: merge.type } });
                 }
-                if (plan.latchMerges?.length)
+                if (plan.latchMerges.length)
                 {
                     // The fragment and compute lowering assigns loop-latch phis on
                     // continue edges; the vertex lowering does not yet, and must not
@@ -1327,7 +1327,7 @@ export function lowerVertexProgram(program, options = {})
                 }
                 const bodyWritten = cloneWritten(rangeWritten);
                 const body = lowerRange(index + 1, plan.region.endInstruction, bodyWritten, true, plan.exitEdges);
-                if (body.at(-1)?.kind === "return")
+                if (endsInReturn(body))
                 {
                     throw new Error(`WGSL vertex loop at ${index} terminates before latch assignments`);
                 }
@@ -1352,8 +1352,8 @@ export function lowerVertexProgram(program, options = {})
                 validateRegisterBitcasts(program, switchInstruction);
                 const selectorOperand = switchInstruction.operands[0];
                 const selectorRead = sourceRead(switchInstruction, 0);
-                if (switchInstruction.saturate || (selectorOperand?.modifierName || "none") !== "none"
-                    || !COMPONENTS.includes(selectorOperand?.selected) || selectorRead?.refs.length !== 1)
+                if (switchInstruction.saturate || (selectorOperand.modifierName || "none") !== "none"
+                    || !COMPONENTS.includes(selectorOperand.selected) || !selectorRead || selectorRead.refs.length !== 1)
                 {
                     throw new Error(`WGSL vertex switch instruction ${switchInstruction.index} requires one unmodified scalar selector`);
                 }
@@ -1369,11 +1369,11 @@ export function lowerVertexProgram(program, options = {})
                     const clause = plan.clauses[clauseIndex];
                     const clauseWritten = cloneWritten(rangeWritten);
                     const body = lowerRange(clause.bodyStart, clause.bodyEnd, clauseWritten, false, loopExit);
-                    if ((plan.merges.length || plan.outerMerges?.length) && containsOutputAssignment(body))
+                    if ((plan.merges.length || plan.outerMerges.length) && containsOutputAssignment(body))
                     {
                         throw new Error(`WGSL vertex switch at ${index} writes output before a live merge`);
                     }
-                    if (body.at(-1)?.kind === "return" && (plan.merges.length || plan.outerMerges?.length))
+                    if (endsInReturn(body) && (plan.merges.length || plan.outerMerges.length))
                     {
                         throw new Error(`WGSL vertex switch at ${index} terminates before merge assignments`);
                     }
@@ -1387,7 +1387,7 @@ export function lowerVertexProgram(program, options = {})
                         });
                     }
                     clauses.push({ selectors: clause.selectors, isDefault: clause.isDefault, statements: body });
-                    clauseResults.push({ clauseWritten, returns: body.at(-1)?.kind === "return" });
+                    clauseResults.push({ clauseWritten, returns: endsInReturn(body) });
                 }
                 statements.push({
                     kind: "switch",
@@ -1427,8 +1427,8 @@ export function lowerVertexProgram(program, options = {})
             validateRegisterBitcasts(program, ifInstruction);
             const conditionOperand = ifInstruction.operands[0];
             const conditionRead = sourceRead(ifInstruction, 0);
-            if (ifInstruction.saturate || (conditionOperand?.modifierName || "none") !== "none"
-                || !COMPONENTS.includes(conditionOperand?.selected) || conditionRead?.refs.length !== 1)
+            if (ifInstruction.saturate || (conditionOperand.modifierName || "none") !== "none"
+                || !COMPONENTS.includes(conditionOperand.selected) || !conditionRead || conditionRead.refs.length !== 1)
             {
                 throw new Error(`WGSL vertex if instruction ${ifInstruction.index} requires one unmodified scalar condition`);
             }
@@ -1447,7 +1447,7 @@ export function lowerVertexProgram(program, options = {})
             const trueBodyEnd = plan.hasElse ? plan.region.elseInstruction : plan.region.endInstruction;
             const trueWritten = cloneWritten(rangeWritten);
             const trueStatements = lowerRange(index + 1, trueBodyEnd, trueWritten, inLoop, loopExit);
-            if (trueStatements.at(-1)?.kind === "return" && plan.merges.length)
+            if (endsInReturn(trueStatements) && plan.merges.length)
             {
                 throw new Error(`WGSL vertex selection at ${index} terminates before merge assignments`);
             }
@@ -1467,7 +1467,7 @@ export function lowerVertexProgram(program, options = {})
             {
                 falseWritten = cloneWritten(rangeWritten);
                 falseStatements = lowerRange(plan.region.elseInstruction + 1, plan.region.endInstruction, falseWritten, inLoop, loopExit);
-                if (falseStatements.at(-1)?.kind === "return" && plan.merges.length)
+                if (endsInReturn(falseStatements) && plan.merges.length)
                 {
                     throw new Error(`WGSL vertex selection at ${index} terminates before merge assignments`);
                 }
@@ -1491,8 +1491,8 @@ export function lowerVertexProgram(program, options = {})
             });
             if (plan.hasElse)
             {
-                const trueReturns = trueStatements.at(-1)?.kind === "return";
-                const falseReturns = falseStatements.at(-1)?.kind === "return";
+                const trueReturns = endsInReturn(trueStatements);
+                const falseReturns = endsInReturn(falseStatements);
                 for (const [ fieldId, target ] of rangeWritten)
                 {
                     const fromTrue = trueWritten.get(fieldId) || new Set();

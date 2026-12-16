@@ -260,8 +260,8 @@ export function withEmulatedAddressing(program, semanticBindings)
 
     for (const binding of semanticBindings || [])
     {
-        const state = binding?.kind === "sampler" && (binding.registerSpace ?? 0) === 0 ? binding.carbon?.sampler : null;
-        if (!state) continue;
+        if (binding.kind !== "sampler" || !binding.carbon || (binding.registerSpace ?? 0) !== 0) continue;
+        const state = binding.carbon.sampler;
 
         const axes = [ state.addressU, state.addressV, state.addressW ];
         const overridable = binding.dynamic === true;
@@ -278,13 +278,13 @@ export function withEmulatedAddressing(program, semanticBindings)
 
     const registers = Object.keys(samplerModes).map(Number);
     const sampled = program.instructions.some((instruction) => SAMPLE_OPCODES.has(instruction.opcodeName)
-        && registers.includes(instruction.operands?.[3]?.registerIndex));
+        && registers.includes(instruction.operands[3].registerIndex));
 
     if (!sampled) return program;
 
     if (program.bindings.some((binding) => binding.resourceKind === "uniform-buffer"
-        && (binding.range?.registerSpace ?? 0) === 0
-        && (binding.range?.lowerBound ?? binding.registerIndex) === ADDRESS_MODES_REGISTER))
+        && binding.range.registerSpace === 0
+        && binding.range.lowerBound === ADDRESS_MODES_REGISTER))
     {
         throw new Error(`WGSL emulated addressing needs constant-buffer register ${ADDRESS_MODES_REGISTER}, which the shader already declares`);
     }

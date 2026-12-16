@@ -182,7 +182,7 @@ function emitStruct(lines, name, fields, invariantPosition = false)
  */
 export function computeEntryPointParameters(program)
 {
-    const inputs = program?.builtinInputs;
+    const inputs = program.builtinInputs;
     if (inputs === undefined) return "";
     if (!Array.isArray(inputs) || inputs.length === 0)
     {
@@ -248,11 +248,11 @@ function collectStatementNames(statements, names)
 {
     for (const statement of statements || [])
     {
-        if (typeof statement?.name === "string") names.add(statement.name);
-        if (Array.isArray(statement?.statements)) collectStatementNames(statement.statements, names);
-        if (Array.isArray(statement?.elseStatements)) collectStatementNames(statement.elseStatements, names);
-        if (Array.isArray(statement?.continuing)) collectStatementNames(statement.continuing, names);
-        for (const clause of statement?.clauses || [])
+        if (typeof statement.name === "string") names.add(statement.name);
+        if (Array.isArray(statement.statements)) collectStatementNames(statement.statements, names);
+        if (Array.isArray(statement.elseStatements)) collectStatementNames(statement.elseStatements, names);
+        if (Array.isArray(statement.continuing)) collectStatementNames(statement.continuing, names);
+        for (const clause of statement.clauses || [])
         {
             collectStatementNames(clause.statements, names);
         }
@@ -270,9 +270,9 @@ function collectStatementNames(statements, names)
  */
 export function computeWorkgroupVariableDeclarations(program)
 {
-    const variables = program?.workgroupVariables;
+    const variables = program.workgroupVariables;
     if (variables === undefined) return [];
-    if (program?.stage !== "compute")
+    if (program.stage !== "compute")
     {
         throw new Error("WGSL workgroupVariables metadata is compute-only");
     }
@@ -285,16 +285,16 @@ export function computeWorkgroupVariableDeclarations(program)
     if (typeof program.entryPoint === "string") occupied.add(program.entryPoint);
     for (const input of program.builtinInputs || [])
     {
-        if (typeof input?.name === "string") occupied.add(input.name);
+        if (typeof input.name === "string") occupied.add(input.name);
     }
     for (const binding of program.bindings || [])
     {
-        if (typeof binding?.generatedSymbol === "string") occupied.add(binding.generatedSymbol);
+        if (typeof binding.generatedSymbol === "string") occupied.add(binding.generatedSymbol);
     }
-    if (program.immediateConstantBuffer?.length) occupied.add("icb");
+    if (program.immediateConstantBuffer) occupied.add("icb");
     for (const table of program.constTables || [])
     {
-        if (typeof table?.symbol === "string") occupied.add(table.symbol);
+        if (typeof table.symbol === "string") occupied.add(table.symbol);
     }
     collectStatementNames(program.statements, occupied);
 
@@ -361,7 +361,7 @@ export function buildWgsl(input, options = {})
     {
         throw new TypeError("WGSL precisionPolicy is not supported; precise controls require exact lowering");
     }
-    const ir = input?.format === "CJS_SHADER_IR" ? input : lowerDxbcToIr(input, options);
+    const ir = input.format === "CJS_SHADER_IR" ? input : lowerDxbcToIr(input, options);
     let program;
     if (ir.stage === "vertex") program = lowerVertexProgram(ir, options);
     else if (ir.stage === "pixel") program = lowerFragmentProgram(ir, options);
@@ -417,15 +417,15 @@ export function buildWgsl(input, options = {})
         ? interfaceOutputs.find((field) => field.attribute.kind !== "builtin" && field.attribute.index === 0 && field.type === "vec4<f32>")
         : null;
     if (coverageTarget) lines.push(`override ${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE}: u32 = 0u;`, "");
-    if (program.immediateConstantBuffer?.length) emitImmediateConstantBuffer(lines, program.immediateConstantBuffer);
-    if (program.constTables?.length) emitConstTables(lines, program.constTables);
+    if (program.immediateConstantBuffer) emitImmediateConstantBuffer(lines, program.immediateConstantBuffer);
+    if (program.constTables) emitConstTables(lines, program.constTables);
     const workgroupDeclarations = computeWorkgroupVariableDeclarations(program);
     if (workgroupDeclarations.length) lines.push(...workgroupDeclarations, "");
     for (const binding of program.bindings || [])
     {
         lines.push(`@group(${binding.group}) @binding(${binding.binding}) ${binding.declaration} ${binding.generatedSymbol}: ${binding.type};`);
     }
-    if (program.bindings?.length) lines.push("");
+    if (program.bindings.length) lines.push("");
 
     // Reserved for the emulated-addressing helpers, spliced in at the end once
     // the body has been generated and it is known whether anything called them.
@@ -523,7 +523,7 @@ export function buildWgsl(input, options = {})
             sourceMap.push({ line, instructionIndex: statement.instructionIndex, dxbcOffset: statement.dxbcOffset });
             for (const child of statement.statements) emitStatement(child, depth + 1);
             lines.push(`${indent}}`);
-            if (statement.elseStatements?.length)
+            if (statement.elseStatements && statement.elseStatements.length)
             {
                 lines.push(`${indent}else`, `${indent}{`);
                 for (const child of statement.elseStatements) emitStatement(child, depth + 1);
@@ -544,7 +544,7 @@ export function buildWgsl(input, options = {})
             lines.push(`${indent}loop`, `${indent}{`);
             sourceMap.push({ line, instructionIndex: statement.instructionIndex, dxbcOffset: statement.dxbcOffset });
             for (const child of statement.statements) emitStatement(child, depth + 1);
-            if (statement.continuing?.length)
+            if (statement.continuing && statement.continuing.length)
             {
                 lines.push(`${indent}    continuing`, `${indent}    {`);
                 for (const child of statement.continuing) emitStatement(child, depth + 2);

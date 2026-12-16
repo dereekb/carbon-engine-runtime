@@ -90,7 +90,7 @@ export function buildWgslBindingPlan(programs, options = {})
     const programStages = new Set();
     for (const [ index, program ] of programs.entries())
     {
-        if (program?.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
+        if (program.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
         {
             throw new TypeError(`BuildWgslBindingPlan program ${index} is not CJS_SHADER_IR version 1`);
         }
@@ -113,7 +113,7 @@ export function buildWgslBindingPlan(programs, options = {})
             null,
             layoutPolicy,
             resourceTransformPlan,
-            options.semanticBindings?.[program.stage] ?? []
+            (options.semanticBindings ?? {})[program.stage] ?? []
         ))
         {
             const key = identity(binding);
@@ -181,7 +181,7 @@ export function buildWgslBindingPlan(programs, options = {})
         for (const declaration of program.declarations || [])
         {
             if (declaration.opcodeName !== "dcl_input_ps") continue;
-            if (declaration.data?.interpolationModeName === "linear_noperspective")
+            if (declaration.data.interpolationModeName === "linear_noperspective")
             {
                 varyingInterpolation[declaration.data.registerIndex] = "linear";
             }

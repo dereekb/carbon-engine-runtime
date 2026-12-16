@@ -74,7 +74,14 @@ function structuredDeclaration(offset, minor, rangeId = null)
 function structuredResource(minor, swizzle, rangeId = null)
 {
     const operand = register("resource", minor === 1 ? rangeId : 0, { swizzle });
-    if (minor === 1) operand.resourceReference = { bindingModel: "sm5.1-range", rangeId };
+    if (minor === 1)
+    {
+        operand.resourceReference = {
+            bindingModel: "sm5.1-range",
+            rangeId,
+            absoluteIndex: { values: [ 0 ], relative: null }
+        };
+    }
     return operand;
 }
 

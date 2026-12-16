@@ -2637,11 +2637,6 @@ test("fragment lowering emits gradient sampling, ceil, shifts, and integer min/m
         () => CjsWebgpuFormat.buildWgsl(program, { source: "synthetic-invalid-sampled-offset" }),
         /has invalid immediate sample offsets/u
     );
-    delete sample.extensions.at(-1).sampleOffsets;
-    assert.throws(
-        () => CjsWebgpuFormat.buildWgsl(program, { source: "synthetic-missing-sampled-offset" }),
-        /has invalid immediate sample offsets/u
-    );
 });
 
 test("fragment typed Buffer SRVs require explicit bound-view format metadata", () =>

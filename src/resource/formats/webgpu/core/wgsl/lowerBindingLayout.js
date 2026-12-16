@@ -22,14 +22,21 @@ const STAGES = [ "vertex", "fragment", "compute" ];
 const LEGACY_SHARED_STAGES = [ "vertex", "fragment" ];
 const IDENTITY_PATTERN = /^(uniform-buffer|sampled-resource|sampler|storage-resource):\d+:\d+$/u;
 
+/** A declared binding holds its register in its range; a lowered one holds it itself. */
 function bindingRegister(binding)
 {
-    return binding.range?.lowerBound ?? binding.registerIndex;
+    return binding.range ? binding.range.lowerBound : binding.registerIndex;
 }
 
 function bindingSpace(binding)
 {
-    return binding.range?.registerSpace ?? binding.registerSpace ?? 0;
+    return binding.range ? binding.range.registerSpace : binding.registerSpace;
+}
+
+/** A typed resource's four component types; a raw or structured buffer has none. */
+function returnTypeNames(binding)
+{
+    return binding.returnType ? binding.returnType.returnTypeNames : [];
 }
 
 function bindingIdentity(binding)
@@ -74,8 +81,8 @@ function uniformLayout(program, binding)
     // The emulated-addressing modes buffer has no DXBC declaration; its size
     // is the program's (withEmulatedAddressing).
     const sizeInVec4 = binding.synthetic === "emulated-addressing"
-        ? program.emulatedAddressing?.sizeInVec4
-        : declarationFor(program, binding)?.data?.sizeInVec4;
+        ? program.emulatedAddressing.sizeInVec4
+        : declarationFor(program, binding).data.sizeInVec4;
     if (!Number.isInteger(sizeInVec4) || sizeInVec4 < 1)
     {
         throw new Error(`WGSL uniform ${binding.id} has no positive vec4 size`);
@@ -126,7 +133,7 @@ function isAtomicallyAccessed(program, registerIndex)
     return program.instructions.some((instruction) =>
         !instruction.isDeclaration
         && /^(imm_)?atomic_/u.test(instruction.opcodeName)
-        && instruction.operands?.[0]?.typeName === "uav"
+        && instruction.operands[0].typeName === "uav"
         && instruction.operands[0].registerIndex === registerIndex);
 }
 
@@ -143,8 +150,8 @@ function nonFilteringSamplers(semanticBindings)
     const result = new Set();
     for (const binding of semanticBindings)
     {
-        const state = binding.kind === "sampler" ? binding.carbon?.sampler : null;
-        if (state?.isDynamic !== false || state.comparison !== false
+        const state = binding.kind === "sampler" && binding.carbon ? binding.carbon.sampler : null;
+        if (!state || state.isDynamic !== false || state.comparison !== false
             || state.minFilter !== 1 || state.magFilter !== 1
             || (state.mipFilter !== 0 && state.mipFilter !== 1)) continue;
         result.add(`sampler:${binding.registerSpace ?? 0}:${binding.registerIndex}`);
@@ -155,17 +162,17 @@ function nonFilteringSamplers(semanticBindings)
 /** Resolve SM5.1 range IDs before comparing canonical space/register identities. */
 function operandBinding(program, resourceKind, operand)
 {
-    const rangeId = operand.resourceReference?.rangeId;
+    const reference = operand.resourceReference;
+    const ranged = !!reference && Number.isInteger(reference.rangeId);
     const matches = program.bindings.filter((entry) => entry.resourceKind === resourceKind
-        && (Number.isInteger(rangeId) ? entry.range?.rangeId === rangeId
+        && (ranged ? entry.range.rangeId === reference.rangeId
             : bindingRegister(entry) === operand.registerIndex));
     if (matches.length !== 1) return null;
     const binding = matches[0];
-    const absoluteIndex = operand.resourceReference?.absoluteIndex;
-    if (operand.indices?.some((index) => index.relative)
-        || (absoluteIndex !== undefined && (absoluteIndex.relative
-            || absoluteIndex.values?.length !== 1
-            || absoluteIndex.values[0] !== bindingRegister(binding)))) return null;
+    if (operand.indices.some((index) => index.relative)
+        || (reference && (reference.absoluteIndex.relative
+            || reference.absoluteIndex.values.length !== 1
+            || reference.absoluteIndex.values[0] !== bindingRegister(binding)))) return null;
     return binding;
 }
 
@@ -176,15 +183,15 @@ function isUnfiltered(program, binding, nearest)
     for (const instruction of program.instructions)
     {
         if (instruction.isDeclaration) continue;
-        const resources = (instruction.operands ?? []).filter((operand) => operand?.typeName === "resource")
+        const resources = (instruction.operands ?? []).filter((operand) => operand.typeName === "resource")
             .map((operand) => operandBinding(program, "sampled-resource", operand));
         if (resources.some((resource) => resource === null)) return false;
         if (!resources.some((resource) => bindingIdentity(resource) === bindingIdentity(binding))) continue;
         used = true;
         if (UNFILTERED_TEXTURE_OPCODES.has(instruction.opcodeName)) continue;
         if (![ "sample", "sample_l", "sample_b", "sample_d", "gather4", "gather4_po" ].includes(instruction.opcodeName)) return false;
-        const operand = instruction.operands.find((entry) => entry?.typeName === "sampler");
-        if (!operand || operand.indices?.some((index) => index.relative)) return false;
+        const operand = instruction.operands.find((entry) => entry.typeName === "sampler");
+        if (!operand || operand.indices.some((index) => index.relative)) return false;
         const sampler = operandBinding(program, "sampler", operand);
         if (!sampler || !nearest.has(bindingIdentity(sampler))) return false;
     }
@@ -201,7 +208,7 @@ function textureUseOpcodes(program, binding)
     for (const instruction of program.instructions)
     {
         if (instruction.isDeclaration) continue;
-        const resources = (instruction.operands ?? []).filter((operand) => operand?.typeName === "resource")
+        const resources = (instruction.operands ?? []).filter((operand) => operand.typeName === "resource")
             .map((operand) => operandBinding(program, "sampled-resource", operand));
         if (resources.some((resource) => resource === null)) return null;
         if (resources.some((resource) => bindingIdentity(resource) === bindingIdentity(binding))) opcodes.add(instruction.opcodeName);
@@ -216,7 +223,7 @@ function textureLayout(program, binding, nearest)
     {
         throw new Error(`WGSL sampled resource ${binding.id} has unsupported dimension ${binding.resourceDimension}`);
     }
-    const returns = binding.returnType?.returnTypeNames || [];
+    const returns = returnTypeNames(binding);
     const uses = textureUseOpcodes(program, binding);
 
     // An integer texture (Frontier's EveSpaceSceneDynamicShadowMap is R16_UINT,
@@ -307,7 +314,7 @@ function structuredBufferLayout(binding)
 function typedBufferViewLayout(binding, format, access)
 {
     const view = TYPED_VIEW_FORMATS[format];
-    const returns = binding.returnType?.returnTypeNames || [];
+    const returns = returnTypeNames(binding);
     if (!view || returns.length !== 4 || returns.some((entry) => entry !== view.returnType))
     {
         throw new Error(`WGSL typed buffer ${binding.id} is declared ${returns.join(",") || "untyped"}, which does not match its bound ${format} view`);
@@ -354,7 +361,7 @@ function typedBufferLayout(program, binding, policy)
     }
     const format = viewFormatFor(program, policy, `sampled-resource:${bindingSpace(binding)}:${bindingRegister(binding)}`);
     if (format) return typedBufferViewLayout(binding, format, "read");
-    const returns = binding.returnType?.returnTypeNames || [];
+    const returns = returnTypeNames(binding);
     if (program.stage === "compute")
     {
         const component = returns.length === 4 && returns.every((entry) => entry === returns[0])
@@ -419,7 +426,7 @@ function uavBufferLayout(program, binding, policy)
             }
         };
     }
-    const returns = binding.returnType?.returnTypeNames || [];
+    const returns = returnTypeNames(binding);
     const storageTexture = STORAGE_TEXTURE_DIMENSIONS[binding.resourceDimension];
     if (storageTexture)
     {
@@ -526,7 +533,7 @@ function isLoadedUav(program, binding)
     const register = bindingRegister(binding);
     return program.instructions.some((instruction) => !instruction.isDeclaration
         && instruction.opcodeName === "ld_uav_typed"
-        && instruction.operands?.some((operand) => operand?.typeName === "uav" && operand.registerIndex === register));
+        && instruction.operands.some((operand) => operand.typeName === "uav" && operand.registerIndex === register));
 }
 
 function storageTextureLayout(program, binding, dimension, returns, format)
@@ -557,7 +564,7 @@ function storageTextureLayout(program, binding, dimension, returns, format)
 function samplerLayout(program, binding, nearest)
 {
     const declaration = declarationFor(program, binding);
-    const mode = declaration?.data?.samplerModeName;
+    const mode = declaration.data.samplerModeName;
     // SamplerComparisonState. Its compare function is the effect's sampler
     // state, applied by the backend's sampler descriptor.
     if (mode === "comparison")
@@ -584,7 +591,7 @@ function lowerOne(program, binding, bindingIndex, policy, nearest)
     {
         throw new Error(`WGSL binding ${binding.id} has an unresolved register identity`);
     }
-    if (binding.range?.unbounded || binding.range?.registerCount !== 1)
+    if (binding.range.unbounded || binding.range.registerCount !== 1)
     {
         throw new Error(`WGSL binding ${binding.id} requires an unsupported array or unbounded range`);
     }
@@ -611,7 +618,7 @@ function lowerOne(program, binding, bindingIndex, policy, nearest)
             : `${KIND_PREFIX[binding.resourceKind]}${registerIndex}${registerSpace ? `_space${registerSpace}` : ""}`,
         registerSpace,
         registerIndex,
-        rangeId: binding.range?.rangeId ?? null,
+        rangeId: binding.range.rangeId ?? null,
         group: 0,
         binding: bindingIndex,
         visibility,
@@ -629,7 +636,7 @@ function lowerOne(program, binding, bindingIndex, policy, nearest)
 function normalizeBindingPlan(plan, stage)
 {
     if (plan === null || plan === undefined) return null;
-    if (plan?.format !== "CJS_WGSL_BINDING_PLAN"
+    if (plan.format !== "CJS_WGSL_BINDING_PLAN"
         || ![ 1, 2, 3 ].includes(plan.formatVersion)
         || !Array.isArray(plan.bindings))
     {
@@ -791,7 +798,7 @@ function normalizeLayoutPolicy(value)
         return { signedAtomicI32Identities: new Set(), typedViews: new Map() };
     }
     const keys = value && typeof value === "object" && !Array.isArray(value) ? Object.keys(value) : null;
-    const atomics = value?.signedAtomicI32Identities ?? [];
+    const atomics = (keys && value.signedAtomicI32Identities) ?? [];
     if (!keys || keys.some((key) => key !== "signedAtomicI32Identities" && key !== "typedViews")
         || !Array.isArray(atomics)
         || atomics.some((identity) =>
@@ -848,33 +855,34 @@ export function lowerBindingLayout(
     semanticBindings = []
 )
 {
-    if (program?.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
+    if (program.format !== "CJS_SHADER_IR" || program.formatVersion !== 1)
     {
         throw new TypeError("WGSL binding lowering expects CJS_SHADER_IR version 1 input");
     }
     const policy = normalizeLayoutPolicy(layoutPolicy);
     const nearest = nonFilteringSamplers(semanticBindings);
     const planned = normalizeBindingPlan(bindingPlan, program.stage);
+    const plannedTransforms = planned ? planned.resourceTransformPlan : null;
     // A plan carries the view formats it was built with, so emitting from it
     // reads each typed buffer the way the plan declared it.
     // Signed atomic words (a table R32_SINT buffer such as ParticleCounters)
     // carry their signedness in the planned type, which the backend block
     // already stores; the typed-view enum there has no R32_SINT.
-    for (const [ identity, entry ] of planned?.bindings || [])
+    for (const [ identity, entry ] of planned ? planned.bindings : [])
     {
         // A stage-scoped plan preserves the authored sampler classification
         // when the emitter consumes it without the original effect metadata.
-        if (entry.sampler?.type === "non-filtering") nearest.add(identity);
+        if (entry.sampler && entry.sampler.type === "non-filtering") nearest.add(identity);
         if (entry.typedView) policy.typedViews.set(identity, entry.typedView);
         if (entry.type === "array<atomic<i32>>") policy.signedAtomicI32Identities.add(identity);
     }
     const explicitTransforms = normalizeResourceTransformPlan(resourceTransformPlan);
-    if (planned?.resourceTransformPlan && explicitTransforms
-        && JSON.stringify(planned.resourceTransformPlan) !== JSON.stringify(explicitTransforms))
+    if (plannedTransforms && explicitTransforms
+        && JSON.stringify(plannedTransforms) !== JSON.stringify(explicitTransforms))
     {
         throw new Error("WGSL binding plan and explicit resource transform plan disagree");
     }
-    const transforms = planned?.resourceTransformPlan || explicitTransforms;
+    const transforms = plannedTransforms || explicitTransforms;
     const sorted = transformBindings(Array.from(program.bindings).sort((left, right) =>
         bindingSpace(left) - bindingSpace(right)
         || (KIND_ORDER[left.resourceKind] ?? 99) - (KIND_ORDER[right.resourceKind] ?? 99)
@@ -904,7 +912,7 @@ export function lowerBindingLayout(
     {
         const declared = new Set(lowered.map(bindingIdentity));
         const unexpected = Array.from(planned.bindings.keys()).find((identity) => !declared.has(identity));
-        throw new Error(`WGSL binding plan contains unexpected ${lowered[0]?.visibility || STAGE_VISIBILITY[program.stage]} identity ${unexpected || "unknown"}`);
+        throw new Error(`WGSL binding plan contains unexpected ${STAGE_VISIBILITY[program.stage]} identity ${unexpected || "unknown"}`);
     }
     return lowered.map((binding) =>
     {

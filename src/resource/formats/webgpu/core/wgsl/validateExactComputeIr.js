@@ -67,12 +67,12 @@ function rejectTailTokens(entries, kind, context)
 {
     for (const entry of entries)
     {
-        if (entry?.tailTokens !== undefined
+        if (entry.tailTokens !== undefined
             && (!Array.isArray(entry.tailTokens) || entry.tailTokens.length !== 0))
         {
             const location = kind === "declaration"
-                ? `at DXBC offset ${entry?.dxbcOffset ?? "<unknown>"}`
-                : `${entry?.index ?? "<unknown>"}`;
+                ? `at DXBC offset ${entry.dxbcOffset ?? "<unknown>"}`
+                : `${entry.index ?? "<unknown>"}`;
             fail(context,
                 `has inconsistent envelope metadata: ${kind} ${location} has unconsumed tail tokens; exact compute programs must not contain trailing payload words`);
         }
@@ -81,7 +81,7 @@ function rejectTailTokens(entries, kind, context)
 
 function fixedRegisterRange(data, binding, context)
 {
-    const registerIndex = data?.registerIndex;
+    const registerIndex = data.registerIndex;
     if (!data
         || Object.hasOwn(data, "bindingModel")
         || Object.hasOwn(data, "bindingRange")
@@ -102,12 +102,12 @@ function fixedRegisterRange(data, binding, context)
 
 function finiteRange(data, binding, context)
 {
-    const range = data?.bindingRange;
+    const range = data.bindingRange;
     if (!data
         || !Object.hasOwn(data, "bindingModel")
         || !Object.hasOwn(data, "bindingRange")
         || data.bindingModel !== "sm5.1-range"
-        || range?.bindingModel !== "sm5.1-range"
+        || !range || range.bindingModel !== "sm5.1-range"
         || !Number.isInteger(range.rangeId) || range.rangeId < 0
         || !Number.isInteger(range.lowerBound) || range.lowerBound < 0
         || !Number.isInteger(range.upperBound) || range.upperBound < range.lowerBound
@@ -142,44 +142,44 @@ function validateRangeIdentity(binding, range, context)
 
 function isCanonicalIndex(index, dimension, value)
 {
-    return index?.dimension === dimension
+    return index.dimension === dimension
         && index.representation === 0
         && index.relative === null
-        && index.values?.length === 1
+        && index.values.length === 1
         && index.values[0] === value;
 }
 
 function isCanonicalFixedIndex(index, dimension, value)
 {
-    return (index?.dimension ?? dimension) === dimension
+    return (index.dimension ?? dimension) === dimension
         && (index.representation ?? 0) === 0
         && index.relative === null
-        && index.values?.length === 1
+        && index.values.length === 1
         && index.values[0] === value;
 }
 
 function validateHandleIdentity(declaration, binding, descriptor, range, context)
 {
-    const operand = declaration.operands?.[0];
+    const [ operand ] = declaration.operands;
     const ranged = range.bindingModel === "sm5.1-range";
     const handleRegister = ranged
         ? range.rangeId
         : range.lowerBound;
-    const indices = operand?.indices;
+    const indices = operand.indices;
     const validIndices = ranged
-        ? indices?.length === 3
+        ? indices.length === 3
             && isCanonicalIndex(indices[0], 0, range.rangeId)
             && isCanonicalIndex(indices[1], 1, range.lowerBound)
             && isCanonicalIndex(indices[2], 2, range.upperBound)
         : descriptor.operandType === "constant_buffer"
-            ? indices?.length === 2
+            ? indices.length === 2
                 && isCanonicalFixedIndex(indices[0], 0, range.lowerBound)
                 && isCanonicalFixedIndex(
-                    indices[1], 1, declaration.data?.sizeInVec4)
-            : indices?.length === 1
+                    indices[1], 1, declaration.data.sizeInVec4)
+            : indices.length === 1
                 && isCanonicalFixedIndex(indices[0], 0, range.lowerBound);
-    if (declaration.operands?.length !== 1
-        || operand?.typeName !== descriptor.operandType
+    if (declaration.operands.length !== 1
+        || operand.typeName !== descriptor.operandType
         || binding.operandType !== descriptor.operandType
         || operand.registerIndex !== handleRegister
         || !validIndices)
@@ -191,16 +191,16 @@ function validateHandleIdentity(declaration, binding, descriptor, range, context
 function validateBinding(program, binding, context)
 {
     const declarations = program.declarations.filter((entry) =>
-        entry?.dxbcOffset === binding?.declarationOffset);
+        entry.dxbcOffset === binding.declarationOffset);
     if (declarations.length !== 1)
     {
-        fail(context, `binding ${binding?.id || "<unknown>"} has inconsistent declaration identity`);
+        fail(context, `binding ${binding.id || "<unknown>"} has inconsistent declaration identity`);
     }
     const declaration = declarations[0];
     const descriptor = BINDING_DECLARATIONS[declaration.opcodeName];
     if (!descriptor || binding.resourceKind !== descriptor.resourceKind)
     {
-        fail(context, `binding ${binding?.id || "<unknown>"} has inconsistent declaration resource kind`);
+        fail(context, `binding ${binding.id || "<unknown>"} has inconsistent declaration resource kind`);
     }
     const range = declarationRange(declaration, binding, context);
     validateRangeIdentity(binding, range, context);
@@ -232,9 +232,9 @@ function validateBinding(program, binding, context)
  */
 export function validateExactComputeEnvelope(program, context = "WGSL exact compute")
 {
-    if (!Array.isArray(program?.declarations)
-        || !Array.isArray(program?.instructions)
-        || !Array.isArray(program?.bindings))
+    if (!Array.isArray(program.declarations)
+        || !Array.isArray(program.instructions)
+        || !Array.isArray(program.bindings))
     {
         throw new TypeError(`${context} envelope requires declaration, instruction, and binding arrays`);
     }
@@ -260,8 +260,8 @@ export function validateReturnTypeMirror(
     returnType,
     context = "WGSL exact compute return type")
 {
-    const numeric = returnType?.returnTypes;
-    const names = returnType?.returnTypeNames;
+    const numeric = returnType.returnTypes;
+    const names = returnType.returnTypeNames;
     if (!isDenseArrayOfLength(numeric, 4)
         || !isDenseArrayOfLength(names, 4)
         || numeric.some((entry, index) =>
@@ -293,9 +293,9 @@ export function validateSm50ResourceExtensions(
     expected,
     context = "WGSL exact compute instruction")
 {
-    const resourceReturnTypes = expected?.resourceReturnTypes;
-    if (!Number.isInteger(expected?.resourceDimension)
-        || !Number.isInteger(expected?.structureStride)
+    const { resourceReturnTypes } = expected;
+    if (!Number.isInteger(expected.resourceDimension)
+        || !Number.isInteger(expected.structureStride)
         || !isDenseArrayOfLength(resourceReturnTypes, 4))
     {
         throw new TypeError(`${context} requires exact expected SM5.0 resource extensions`);
@@ -313,16 +313,15 @@ export function validateSm50ResourceExtensions(
         | (resourceReturnTypes[2] << 14)
         | (resourceReturnTypes[3] << 18)
     ) >>> 0;
-    const dimension = extensions?.[0];
-    const returns = extensions?.[1];
-    if (!Array.isArray(extensions) || extensions.length !== 2
-        || dimension?.token !== dimensionToken
+    const [ dimension, returns ] = extensions ?? [];
+    if (!dimension || !returns || extensions.length !== 2
+        || dimension.token !== dimensionToken
         || dimension.type !== 2
         || dimension.typeName !== "resource_dimension"
         || dimension.resourceDimension !== expected.resourceDimension
         || dimension.resourceDimensionName !== expected.resourceDimensionName
         || dimension.structureStride !== expected.structureStride
-        || returns?.token !== returnToken
+        || returns.token !== returnToken
         || returns.type !== 3
         || returns.typeName !== "resource_return_type"
         || !isDenseArrayOfLength(returns.resourceReturnTypes, 4)

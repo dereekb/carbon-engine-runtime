@@ -21,7 +21,7 @@ export function requireRefactoringAllowed(program, stage)
         throw new Error(`WGSL ${stage} shader requires exactly one dcl_global_flags declaration`);
     }
     const data = declarations[0].data;
-    if (!Number.isInteger(data?.globalFlags) || data.globalFlags < 0
+    if (!Number.isInteger(data.globalFlags) || data.globalFlags < 0
         || typeof data.refactoringAllowed !== "boolean"
         || data.refactoringAllowed !== ((data.globalFlags & REFACTORING_ALLOWED) !== 0))
     {
@@ -58,7 +58,7 @@ export function validatePreciseInstruction(instruction, stage)
         fail(stage, instruction, `has malformed component mask ${String(mask)}`);
     }
     if (!mask) return;
-    const writes = instruction.dataflow?.writes || [];
+    const { writes } = instruction.dataflow;
     if (!writes.length
         || Array.from(mask).some((component) => !writes.some((write) => write.mask.includes(component))))
     {

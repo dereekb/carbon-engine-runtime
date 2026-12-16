@@ -21,8 +21,8 @@ function program(stage = "pixel", uses = [ [ "sample_l", 0 ] ])
         bindings: [ binding("sampled-resource", 0, 1), binding("sampler", 0, 10), binding("sampler", 1, 11) ],
         instructions: uses.map(([ opcodeName, registerIndex ]) => ({
             opcodeName, isDeclaration: false, ...DECODED, operands: [
-                { typeName: "resource", registerIndex: 0 },
-                ...(registerIndex === null ? [] : [ { typeName: "sampler", registerIndex } ])
+                { typeName: "resource", indices: [], registerIndex: 0 },
+                ...(registerIndex === null ? [] : [ { typeName: "sampler", indices: [], registerIndex } ])
             ]
         }))
     };
@@ -99,11 +99,11 @@ test("SM5.1 range IDs resolve to the correct space/register before testing filte
         binding.range = { ...binding.range, lowerBound: 7 + index, registerSpace: 2, rangeId: index === 0 ? 4 : 2 - index };
     }
     ir.instructions[0].operands[0] = {
-        typeName: "resource", registerIndex: 4,
+        typeName: "resource", indices: [], registerIndex: 4,
         resourceReference: { rangeId: 4, absoluteIndex: { relative: false, values: [ 7 ] } }
     };
     ir.instructions[0].operands[1] = {
-        typeName: "sampler", registerIndex: 1,
+        typeName: "sampler", indices: [], registerIndex: 1,
         resourceReference: { rangeId: 1, absoluteIndex: { relative: false, values: [ 8 ] } }
     };
     const point = { ...sampler(8), registerSpace: 2 };
@@ -111,7 +111,7 @@ test("SM5.1 range IDs resolve to the correct space/register before testing filte
     const plan = buildWgslBindingPlan([ ir ], { semanticBindings: { pixel: [ point, linear ] } });
     assert.equal(lowerBindingLayout(ir, plan)[0].texture.sampleType, "unfilterable-float");
     ir.instructions[0].operands[1] = {
-        typeName: "sampler", registerIndex: 0,
+        typeName: "sampler", indices: [], registerIndex: 0,
         resourceReference: { rangeId: 0, absoluteIndex: { relative: false, values: [ 9 ] } }
     };
     const mixed = buildWgslBindingPlan([ ir ], { semanticBindings: { pixel: [ point, linear ] } });
@@ -126,8 +126,8 @@ test("SM5.1 sampler range collisions across register spaces cannot select a poin
     ir.bindings[2].registerIndex = 5;
     ir.bindings[2].range = { lowerBound: 5, registerSpace: 1, registerCount: 1, unbounded: false, rangeId: 0 };
     ir.instructions[0].operands = [
-        { typeName: "resource", registerIndex: 4, resourceReference: { rangeId: 4, absoluteIndex: { relative: false, values: [ 0 ] } } },
-        { typeName: "sampler", registerIndex: 0, resourceReference: { rangeId: 0, absoluteIndex: { relative: false, values: [ 5 ] } } }
+        { typeName: "resource", indices: [], registerIndex: 4, resourceReference: { rangeId: 4, absoluteIndex: { relative: false, values: [ 0 ] } } },
+        { typeName: "sampler", indices: [], registerIndex: 0, resourceReference: { rangeId: 0, absoluteIndex: { relative: false, values: [ 5 ] } } }
     ];
     const plan = buildWgslBindingPlan([ ir ], { semanticBindings: { pixel: [
         sampler(0), { ...sampler(5, { minFilter: 2 }), registerSpace: 1 }

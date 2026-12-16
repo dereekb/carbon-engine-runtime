@@ -26,8 +26,8 @@ export function hoistEscapingValues(statements)
         {
             const statement = list[index];
             const codes = [];
-            if (statement.condition?.code) codes.push(statement.condition.code);
-            if (statement.expression?.code) codes.push(statement.expression.code);
+            if (statement.condition) codes.push(statement.condition.code);
+            if (statement.expression) codes.push(statement.expression.code);
             for (const code of codes)
             {
                 for (const name of code.match(VALUE_NAME) || [])

@@ -161,7 +161,7 @@ function validateAnalysisMetadata(program)
 function operandSignature(operand)
 {
     const index = (operand.indices || [])
-        .map((entry) => entry.values?.join(":") || "?")
+        .map((entry) => entry.values.join(":") || "?")
         .join(",");
     const immediate = (operand.immediateValues || [])
         .map((entry) => `#${entry.uint32 >>> 0}`)
@@ -188,10 +188,10 @@ function validateCanonicalIndices(operand, context)
 {
     for (const [ index, entry ] of (operand.indices || []).entries())
     {
-        if (entry?.dimension !== index
+        if (entry.dimension !== index
             || entry.representation !== 0
             || entry.relative !== null
-            || entry.values?.length !== 1
+            || entry.values.length !== 1
             || !Number.isInteger(entry.values[0])
             || entry.values[0] < 0)
         {
@@ -218,18 +218,18 @@ function validateCommonOperand(operand, context)
 
 function isCanonicalIndex(entry, dimension, value)
 {
-    return entry?.dimension === dimension
+    return entry.dimension === dimension
         && entry.representation === 0
         && entry.relative === null
-        && entry.values?.length === 1
+        && entry.values.length === 1
         && entry.values[0] === value;
 }
 
 function validateSm51Range(data, context)
 {
-    const range = data?.bindingRange;
-    if (data?.bindingModel !== "sm5.1-range"
-        || range?.bindingModel !== "sm5.1-range"
+    const range = data.bindingRange;
+    if (data.bindingModel !== "sm5.1-range"
+        || !range || range.bindingModel !== "sm5.1-range"
         || range.rangeId !== 0
         || range.lowerBound !== 0
         || range.upperBound !== 0
@@ -252,9 +252,9 @@ function validateDeclarationOperand(operand, {
         || operand.registerIndex !== registerIndex
         || operand.componentCount !== componentCount
         || (operand.mask || operand.swizzle || operand.selected || "") !== selector
-        || operand.indices?.length !== indices.length
+        || operand.indices.length !== indices.length
         || indices.some((value, index) => operand.indices[index].values[0] !== value)
-        || operand.immediateValues?.length
+        || operand.immediateValues.length
         || (operand.resourceReference !== undefined
             && operand.resourceReference !== null))
     {
@@ -270,7 +270,7 @@ function validateBuiltinDeclaration(
     selector
 )
 {
-    const operand = declaration.operands?.[0];
+    const operand = declaration.operands[0];
     validateDeclarationOperand(operand, {
         typeName,
         registerIndex: null,
@@ -278,7 +278,7 @@ function validateBuiltinDeclaration(
         selector,
         indices: []
     }, `${typeName} declaration`);
-    if (declaration.data?.registerIndex !== null
+    if (declaration.data.registerIndex !== null
         || declaration.data.operandType !== operandType
         || declaration.data.operandTypeName !== typeName
         || declaration.operands.length !== 1)
@@ -298,27 +298,27 @@ function validateBuiltinDeclaration(
  */
 export function isMergeHistogramsComputeProfile(program)
 {
-    return program?.stage === "compute"
-        && program.declarations?.length === DECLARATION_OPCODES.length
-        && program.instructions?.length === BODY_OPCODES.length
+    return program.stage === "compute"
+        && program.declarations.length === DECLARATION_OPCODES.length
+        && program.instructions.length === BODY_OPCODES.length
         && DECLARATION_OPCODES.every((opcodeName, index) =>
-            program.declarations[index]?.opcodeName === opcodeName);
+            program.declarations[index].opcodeName === opcodeName);
 }
 
 function validateTypedUintBuffer(declaration, kind, minor)
 {
     const label = kind === "resource" ? "t0" : "u0";
     const data = declaration.data;
-    if (data?.registerIndex !== 0
+    if (data.registerIndex !== 0
         || data.resourceDimension !== 1
         || data.resourceDimensionName !== "buffer"
         || (kind === "resource" && data.sampleCount !== 0)
         || (kind === "uav" && data.globallyCoherent !== false)
-        || data.returnType?.returnTypes?.length !== 4
+        || data.returnType.returnTypes.length !== 4
         || data.returnType.returnTypes.some((entry) => entry !== 4)
-        || data.returnType?.returnTypeNames?.length !== 4
+        || data.returnType.returnTypeNames.length !== 4
         || data.returnType.returnTypeNames.some((entry) => entry !== "uint")
-        || declaration.operands?.length !== 1)
+        || declaration.operands.length !== 1)
     {
         throw new Error(
             `WGSL merge-histograms compute requires typed uint Buffer ${label}`
@@ -344,11 +344,11 @@ function validateTypedUintBuffer(declaration, kind, minor)
 
 function validateDeclarations(program)
 {
-    const minor = program?.shaderModel?.minor;
-    if (program?.format !== "CJS_SHADER_IR"
+    const minor = program.shaderModel.minor;
+    if (program.format !== "CJS_SHADER_IR"
         || program.formatVersion !== 1
         || program.stage !== "compute"
-        || program.shaderModel?.major !== 5
+        || program.shaderModel.major !== 5
         || ![ 0, 1 ].includes(minor))
     {
         throw new TypeError(
@@ -361,15 +361,15 @@ function validateDeclarations(program)
             "WGSL merge-histograms compute declaration shape is not supported"
         );
     }
-    if (program.declarations.some((declaration) => declaration.tailTokens?.length))
+    if (program.declarations.some((declaration) => (declaration.tailTokens ?? []).length))
     {
         throw new Error(
             "WGSL merge-histograms compute declarations must not contain trailing payload words"
         );
     }
-    if ((program.signatures?.input || []).length
-        || (program.signatures?.output || []).length
-        || (program.signatures?.patch || []).length
+    if ((program.signatures.input || []).length
+        || (program.signatures.output || []).length
+        || (program.signatures.patch || []).length
         || program.immediateConstantBuffer
         || program.constTables)
     {
@@ -382,18 +382,18 @@ function validateDeclarations(program)
     const [
         global, constants, input, output, localId, dispatchId, temps, shared, group
     ] = program.declarations;
-    if (global.data?.globalFlags !== (1 << 11)
+    if (global.data.globalFlags !== (1 << 11)
         || global.data.refactoringAllowed !== true
-        || global.operands?.length)
+        || global.operands.length)
     {
         throw new Error(
             "WGSL merge-histograms compute requires only the refactoring-allowed global flag"
         );
     }
-    if (constants.data?.accessPattern !== "immediate_indexed"
+    if (constants.data.accessPattern !== "immediate_indexed"
         || constants.data.registerIndex !== 0
         || constants.data.sizeInVec4 !== 1
-        || constants.operands?.length !== 1)
+        || constants.operands.length !== 1)
     {
         throw new Error(
             "WGSL merge-histograms compute requires immediate one-row cb0"
@@ -421,16 +421,16 @@ function validateDeclarations(program)
         localId, "input_thread_id_in_group", 34, 4, "x"
     );
     validateBuiltinDeclaration(dispatchId, "input_thread_id", 32, 4, "x");
-    if (temps.data?.tempCount !== 4 || temps.operands?.length)
+    if (temps.data.tempCount !== 4 || temps.operands.length)
     {
         throw new Error(
             "WGSL merge-histograms compute requires exactly four temps"
         );
     }
-    if (shared.data?.registerIndex !== 0
+    if (shared.data.registerIndex !== 0
         || shared.data.structureStride !== 4
         || shared.data.structureCount !== 64
-        || shared.operands?.length !== 1)
+        || shared.operands.length !== 1)
     {
         throw new Error(
             "WGSL merge-histograms compute requires g0 with stride 4 and 64 records"
@@ -443,10 +443,10 @@ function validateDeclarations(program)
         selector: "",
         indices: [ 0 ]
     }, "g0 declaration");
-    if (group.data?.threadGroupX !== 256
-        || group.data?.threadGroupY !== 1
-        || group.data?.threadGroupZ !== 1
-        || group.operands?.length)
+    if (group.data.threadGroupX !== 256
+        || group.data.threadGroupY !== 1
+        || group.data.threadGroupZ !== 1
+        || group.operands.length)
     {
         throw new Error(
             "WGSL merge-histograms compute requires dcl_thread_group 256,1,1"
@@ -486,7 +486,7 @@ function validateBodyReference(program, instruction, operand, operandIndex)
     const reference = operand.resourceReference;
     if ([ "resource", "uav" ].includes(operand.typeName))
     {
-        if (reference?.bindingModel !== "sm5.1-range"
+        if (!reference || reference.bindingModel !== "sm5.1-range"
             || reference.rangeId !== 0
             || reference.nonUniform !== false
             || !isCanonicalIndex(reference.absoluteIndex, 1, 0)
@@ -500,7 +500,7 @@ function validateBodyReference(program, instruction, operand, operandIndex)
     }
     else if (operand.typeName === "constant_buffer")
     {
-        if (reference?.bindingModel !== "sm5.1-range"
+        if (!reference || reference.bindingModel !== "sm5.1-range"
             || reference.rangeId !== 0
             || reference.nonUniform !== false
             || reference.absoluteIndex !== null
@@ -527,16 +527,16 @@ function validExtensions(program, instruction)
     if (instruction.index === 19 && instruction.opcodeName === "ld")
     {
         return extensions.length === 2
-            && extensions[0]?.token === 2147483714
+            && extensions[0].token === 2147483714
             && extensions[0].type === 2
             && extensions[0].typeName === "resource_dimension"
             && extensions[0].resourceDimension === 1
             && extensions[0].resourceDimensionName === "buffer"
             && extensions[0].structureStride === 0
-            && extensions[1]?.token === 1118467
+            && extensions[1].token === 1118467
             && extensions[1].type === 3
             && extensions[1].typeName === "resource_return_type"
-            && extensions[1].resourceReturnTypes?.length === 4
+            && extensions[1].resourceReturnTypes.length === 4
             && extensions[1].resourceReturnTypes.every((entry) => entry === 4);
     }
     return extensions.length === 0;
@@ -547,9 +547,9 @@ function validateBody(program)
     const expectedOperands = program.shaderModel.minor === 0
         ? BODY_OPERANDS_SM50
         : BODY_OPERANDS_SM51;
-    if (program.instructions?.length !== BODY_OPCODES.length
+    if (program.instructions.length !== BODY_OPCODES.length
         || BODY_OPCODES.some((opcodeName, index) =>
-            program.instructions[index]?.opcodeName !== opcodeName
+            program.instructions[index].opcodeName !== opcodeName
             || instructionOperandSignature(program.instructions[index])
                 !== expectedOperands[index]))
     {
@@ -569,7 +569,7 @@ function validateBody(program)
             || instruction.testBoolean !== (conditional ? "nonzero" : null)
             || instruction.saturate
             || instruction.preciseMask !== ""
-            || instruction.tailTokens?.length
+            || (instruction.tailTokens ?? []).length
             || !validExtensions(program, instruction)
             || (sync
                 ? instruction.syncFlags !== 3
@@ -618,7 +618,7 @@ function validateBody(program)
     {
         for (const ref of instruction.dataflow.reads.flatMap((read) => read.refs))
         {
-            if (values.get(ref.valueId)?.origin === "undefined-register")
+            if (values.get(ref.valueId).origin === "undefined-register")
             {
                 throw new Error(
                     `WGSL merge-histograms instruction ${instruction.index} reads undefined register data`
@@ -630,7 +630,8 @@ function validateBody(program)
     const plans = buildSelectionPlans(program, "merge-histograms compute");
     if (plans.size !== 4
         || SELECTION_STARTS.some((start) =>
-            plans.get(start)?.kind !== "selection"
+            !plans.has(start)
+            || plans.get(start).kind !== "selection"
             || plans.get(start).hasElse
             || plans.get(start).merges.length))
     {
@@ -639,18 +640,18 @@ function validateBody(program)
         );
     }
     const loop = plans.get(14);
-    const merge = loop?.merges?.[0];
-    if (loop?.kind !== "loop"
+    const merge = loop && loop.kind === "loop" ? loop.merges[0] : undefined;
+    if (!merge
         || loop.preheaderBlockId !== "block4"
         || loop.backedgeBlockId !== "block8"
         || loop.merges.length !== 1
         || merge.id !== "value68"
         || merge.type !== "u32"
-        || merge.entryIncoming?.blockId !== "block4"
-        || merge.entryIncoming?.valueId !== "value25"
-        || merge.entryIncoming?.component !== "x"
-        || merge.backedgeIncoming?.valueId !== "value44"
-        || merge.backedgeIncoming?.component !== "x"
+        || merge.entryIncoming.blockId !== "block4"
+        || merge.entryIncoming.valueId !== "value25"
+        || merge.entryIncoming.component !== "x"
+        || merge.backedgeIncoming.valueId !== "value44"
+        || merge.backedgeIncoming.component !== "x"
         || loop.exitMerges.length
         || loop.exitEdges.size)
     {
@@ -682,14 +683,14 @@ function validateBindings(bindings)
         ], index) =>
         {
             const binding = bindings[index];
-            return binding?.resourceKind !== kind
+            return binding.resourceKind !== kind
                 || binding.registerIndex !== 0
                 || binding.registerSpace !== 0
                 || binding.generatedSymbol !== symbol
                 || binding.declaration !== declaration
                 || binding.type !== type
                 || (binding.structureStride ?? null) !== stride
-                || binding.buffer?.type !== bufferType
+                || binding.buffer.type !== bufferType
                 || binding.buffer.hasDynamicOffset !== false
                 || binding.buffer.minBindingSize !== minSize;
         }))
@@ -954,7 +955,7 @@ function lowerBody(program, bindings)
         if (instruction.opcodeName === "endif")
         {
             const owner = stack.pop();
-            if (owner?.kind !== "if")
+            if (!owner || owner.kind !== "if")
             {
                 throw new Error(
                     `WGSL merge-histograms endif ${instruction.index} has malformed nesting`
@@ -979,7 +980,7 @@ function lowerBody(program, bindings)
         if (instruction.opcodeName === "endloop")
         {
             const owner = stack.pop();
-            if (owner?.kind !== "loop")
+            if (!owner || owner.kind !== "loop")
             {
                 throw new Error(
                     `WGSL merge-histograms endloop ${instruction.index} has malformed nesting`

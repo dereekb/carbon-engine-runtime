@@ -18,8 +18,8 @@ export function withoutUnboundUavs(program, semanticBindings)
 
     const unbound = new Set(registers);
     const bindings = program.bindings.filter((binding) => !(binding.resourceKind === "storage-resource"
-        && (binding.range?.registerSpace ?? 0) === 0
-        && unbound.has(binding.range?.lowerBound ?? binding.registerIndex)));
+        && binding.range.registerSpace === 0
+        && unbound.has(binding.range.lowerBound)));
 
     return {
         ...program,

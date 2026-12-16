@@ -238,16 +238,17 @@ function validateAnalysis(program)
         );
     }
     const plans = buildSelectionPlans(program, "particle emit compute");
+    const [ first, loop, branch ] = [ 0, 42, 48 ].map((start) => plans.get(start));
     if (plans.size !== 3
-        || plans.get(0)?.kind !== "selection"
-        || plans.get(0).hasElse
-        || plans.get(0).merges.length
-        || plans.get(42)?.kind !== "loop"
-        || plans.get(42).merges.length !== 2
-        || plans.get(42).exitMerges.length
-        || plans.get(48)?.kind !== "selection"
-        || !plans.get(48).hasElse
-        || plans.get(48).merges.length)
+        || !first || first.kind !== "selection"
+        || first.hasElse
+        || first.merges.length
+        || !loop || loop.kind !== "loop"
+        || loop.merges.length !== 2
+        || loop.exitMerges.length
+        || !branch || branch.kind !== "selection"
+        || !branch.hasElse
+        || branch.merges.length)
     {
         throw new Error(
             "WGSL particle emit requires the exact initialization, loop, and atomic-result selection plan"
@@ -263,36 +264,36 @@ function validateAnalysis(program)
  */
 export function isParticleEmitComputeCandidate(program)
 {
-    if (program?.kind !== "shader-program"
+    if (program.kind !== "shader-program"
         || program.format !== "CJS_SHADER_IR"
         || program.formatVersion !== 1
         || program.stage !== "compute"
         || program.programType !== 5
-        || program.shaderModel?.major !== 5
+        || program.shaderModel.major !== 5
         || ![ 0, 1 ].includes(program.shaderModel.minor)
-        || program.declarations?.length !== DECLARATION_OPCODES.length
+        || program.declarations.length !== DECLARATION_OPCODES.length
         || DECLARATION_OPCODES.some((opcode, index) =>
-            program.declarations[index]?.opcodeName !== opcode))
+            program.declarations[index].opcodeName !== opcode))
     {
         return false;
     }
     const [ , constants, particle, counter, dead, flattened, groupId,
         localId, temps, shared, group ] = program.declarations;
     const familyMatches =
-        constants.data?.registerIndex === 3
-        && constants.data?.sizeInVec4 === 4096
-        && particle.data?.structureStride === 32
-        && counter.data?.resourceDimensionName === "buffer"
-        && counter.data?.returnType?.returnTypeNames?.every(
+        constants.data.registerIndex === 3
+        && constants.data.sizeInVec4 === 4096
+        && particle.data.structureStride === 32
+        && counter.data.resourceDimensionName === "buffer"
+        && counter.data.returnType.returnTypeNames.every(
             (entry) => entry === "sint")
-        && dead.data?.structureStride === 4
-        && flattened.data?.operandTypeName
+        && dead.data.structureStride === 4
+        && flattened.data.operandTypeName
             === "input_thread_id_in_group_flattened"
-        && groupId.data?.operandTypeName === "input_thread_group_id"
-        && localId.data?.operandTypeName === "input_thread_id_in_group"
-        && temps.data?.tempCount === (program.shaderModel.minor ? 11 : 14)
-        && shared.data?.byteCount === 112
-        && group.data?.threadGroupX === 16
+        && groupId.data.operandTypeName === "input_thread_group_id"
+        && localId.data.operandTypeName === "input_thread_id_in_group"
+        && temps.data.tempCount === (program.shaderModel.minor ? 11 : 14)
+        && shared.data.byteCount === 112
+        && group.data.threadGroupX === 16
         && group.data.threadGroupY === 16
         && group.data.threadGroupZ === 1;
     if (!familyMatches) return false;
@@ -336,9 +337,9 @@ function validateProgram(program)
     const expectedOpcodes = program.shaderModel.minor === 0
         ? OPCODES_SM50
         : OPCODES_SM51;
-    if (program.instructions?.length !== expectedOpcodes.length
+    if (program.instructions.length !== expectedOpcodes.length
         || expectedOpcodes.some((opcode, index) =>
-            program.instructions[index]?.opcodeName !== opcode))
+            program.instructions[index].opcodeName !== opcode))
     {
         throw new Error(
             "WGSL particle emit requires the exact backend instruction schedule"
@@ -387,7 +388,7 @@ function validateProgram(program)
     const instructions = ownData(program, "instructions");
     if (!Array.isArray(instructions) || instructions.length !== 144
         || instructions.some((instruction, index) =>
-            instruction?.kind !== "instruction"
+            instruction.kind !== "instruction"
             || !Number.isInteger(instruction.opcode)
             || instruction.opcodeName !== OPCODES_SM50[index]))
     {
@@ -414,7 +415,7 @@ function validateBindings(bindings)
         || expected.some((entry, index) =>
         {
             const binding = bindings[index];
-            return binding?.resourceKind !== entry[0]
+            return binding.resourceKind !== entry[0]
                 || binding.generatedSymbol !== entry[1]
                 || binding.registerIndex !== [ 3, 0, 1, 2 ][index]
                 || binding.registerSpace !== 0
@@ -424,7 +425,7 @@ function validateBindings(bindings)
                 || binding.visibility !== "compute"
                 || binding.declaration !== entry[2]
                 || binding.type !== entry[3]
-                || binding.buffer?.type !== entry[4]
+                || binding.buffer.type !== entry[4]
                 || binding.buffer.hasDynamicOffset !== false
                 || binding.buffer.minBindingSize !== entry[5]
                 || (binding.structureStride ?? null) !== entry[6];
@@ -478,7 +479,7 @@ function valueWidth(operand, requested)
     if (requested) return requested;
     if (operand.selected) return 1;
     if (operand.swizzle) return operand.swizzle.length;
-    if (operand.immediateValues?.length) return operand.immediateValues.length;
+    if (operand.immediateValues.length) return operand.immediateValues.length;
     return 1;
 }
 
@@ -725,7 +726,7 @@ function translateRawLoad(instruction)
 function translateInstruction(program, index, bindings)
 {
     const instruction = program.instructions[index];
-    activeMask = instruction.operands?.[0]?.mask ?? "";
+    activeMask = instruction.operands.length ? instruction.operands[0].mask : "";
     if (instruction.opcodeName === "ld_raw")
     {
         return translateRawLoad(instruction);

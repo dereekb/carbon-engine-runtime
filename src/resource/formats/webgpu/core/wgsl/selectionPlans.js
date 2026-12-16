@@ -1,4 +1,5 @@
 import { compareUtf8 } from "../../../../format/compareUtf8.js";
+import { scalarImmediate } from "../ir/sourceLanes.js";
 
 const SCALAR_TYPE_NAMES = Object.freeze({
     float32: "f32", int32: "i32", uint32: "u32", bool: "bool", bitpattern32: "u32"
@@ -73,6 +74,37 @@ export function terminatesAllPaths(statements)
     return false;
 }
 
+/**
+ * Whether a lowered statement list ends in a `return`.
+ *
+ * @param {object[]} statements Lowered statements.
+ * @returns {boolean} True when the last one returns.
+ */
+export function endsInReturn(statements)
+{
+    return statements.length > 0 && statements.at(-1).kind === "return";
+}
+
+/** The merge values a block opens with: none for a block that joins nothing, or for no block. */
+function mergeValueIds(block)
+{
+    return block && block.mergeSite ? block.mergeSite.valueIds : [];
+}
+
+/** The block an edge of one kind comes from, or null. */
+function predecessorByKind(block, kind)
+{
+    const edge = block.predecessors.find((entry) => entry.kind === kind);
+    return edge ? edge.blockId : null;
+}
+
+/** Whether one block dominates another; nothing dominates an unreachable one. */
+function dominates(dominators, blockId, targetBlockId)
+{
+    const set = dominators.get(targetBlockId);
+    return set !== undefined && set.has(blockId);
+}
+
 function buildDominators(program)
 {
     const reachable = program.blocks.filter((block) => block.reachable !== false);
@@ -112,7 +144,7 @@ function loopHeaderMergeIds(program)
     {
         if (region.kind !== "loop") continue;
         const header = blockForInstruction(program, region.startInstruction);
-        for (const id of header?.mergeSite?.valueIds || []) ids.add(id);
+        for (const id of mergeValueIds(header)) ids.add(id);
     }
     return ids;
 }
@@ -124,7 +156,7 @@ function liveMergeIds(program, values, stage, loopMergeIds)
     function visit(id)
     {
         const value = values.get(id);
-        if (value?.origin !== "control-flow-merge" || live.has(id)) return;
+        if (value.origin !== "control-flow-merge" || live.has(id)) return;
         if (visiting.has(id))
         {
             if (loopMergeIds.has(id)) return;
@@ -144,8 +176,8 @@ function liveMergeIds(program, values, stage, loopMergeIds)
 
 function definitionDominates(value, targetBlockId, targetInstruction, dominators)
 {
-    if (value?.origin === "program-input") return true;
-    if (!value?.blockId || !dominators.get(targetBlockId)?.has(value.blockId)) return false;
+    if (value.origin === "program-input") return true;
+    if (!value.blockId || !dominates(dominators, value.blockId, targetBlockId)) return false;
     return value.blockId !== targetBlockId
         || value.origin !== "instruction-write"
         || value.instructionIndex < targetInstruction;
@@ -168,8 +200,8 @@ function definitionDominates(value, targetBlockId, targetInstruction, dominators
 function armInputUsable(value, armBlockId, boundaryInstruction, dominators, live)
 {
     if (definitionDominates(value, armBlockId, boundaryInstruction, dominators)) return true;
-    if (value?.origin === "instruction-write") return true;
-    return value?.origin === "control-flow-merge" && live.has(value.id);
+    if (value.origin === "instruction-write") return true;
+    return value.origin === "control-flow-merge" && live.has(value.id);
 }
 
 /**
@@ -200,9 +232,9 @@ function reachingRef(program, blockId, register, component, dominators)
         if (!domSet.has(block.id)) continue;
         const output = (block.outputValues || []).find((entry) =>
             entry.register === register && entry.component === component);
-        const phi = output ? null : phis.get(block.id)?.find((value) =>
+        const phi = output ? undefined : (phis.get(block.id) ?? []).find((value) =>
             value.register === register && value.writeMask === component);
-        const ref = output?.ref ?? (phi ? { valueId: phi.id, component } : null);
+        const ref = output ? output.ref : phi ? { valueId: phi.id, component } : null;
         if (ref && (!best || block.startInstruction > best.block.startInstruction))
         {
             best = { block, ref };
@@ -228,7 +260,7 @@ function mergePhisByBlock(program)
     const values = program.values instanceof Map ? program.values.values() : (program.values || []);
     for (const value of values)
     {
-        if (value?.origin !== "control-flow-merge") continue;
+        if (value.origin !== "control-flow-merge") continue;
         if (!phis.has(value.blockId)) phis.set(value.blockId, []);
         phis.get(value.blockId).push(value);
     }
@@ -335,11 +367,11 @@ function validateUndefinedMergePaths(program, live, values, plans, stage)
     function hasUndefinedPath(valueId, constraints, visiting, use)
     {
         const value = values.get(valueId);
-        if (value?.origin === "undefined-register")
+        if (value.origin === "undefined-register")
         {
             return !undefinedPathMaskedByAnd(use, constraints);
         }
-        if (value?.origin !== "control-flow-merge" || !live.has(valueId)) return false;
+        if (value.origin !== "control-flow-merge" || !live.has(valueId)) return false;
         const traversalKey = undefinedTraversalKey(valueId, constraints);
         if (visiting.has(traversalKey)) return false;
         const entry = mergePlans.get(valueId);
@@ -466,13 +498,13 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
     for (const clause of clauses)
     {
         const last = program.instructions[clause.bodyEndMarker - 1];
-        if (last?.opcodeName === "break")
+        if (last.opcodeName === "break")
         {
             clause.terminator = "break";
             clause.bodyEnd = clause.bodyEndMarker - 1;
-            clause.tailBlockId = blockForInstruction(program, last.index)?.id ?? null;
+            clause.tailBlockId = blockForInstruction(program, last.index).id;
         }
-        else if (last?.opcodeName === "ret")
+        else if (last.opcodeName === "ret")
         {
             clause.terminator = "ret";
             clause.bodyEnd = clause.bodyEndMarker;
@@ -487,9 +519,8 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
             .filter((marker) => marker !== region.defaultInstruction)
             .map((marker) =>
             {
-                const operand = program.instructions[marker].operands?.[0];
-                const bits = operand?.immediateValues?.[0]?.uint32;
-                if (operand?.typeName !== "immediate32" || !Number.isInteger(bits))
+                const bits = scalarImmediate(program.instructions[marker].operands[0]);
+                if (!Number.isInteger(bits))
                 {
                     throw new Error(`WGSL ${stage} switch case at ${marker} requires an immediate selector`);
                 }
@@ -502,7 +533,7 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
                 return selector;
             });
     }
-    const mergeIds = sharedJoin ? [] : (join.mergeSite?.valueIds || []).filter((id) => live.has(id));
+    const mergeIds = sharedJoin ? [] : mergeValueIds(join).filter((id) => live.has(id));
     let merges = [];
     if (mergeIds.length)
     {
@@ -511,7 +542,7 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
             throw new Error(`WGSL ${stage} switch at ${region.startInstruction} carries merges without a default case`);
         }
         const reachableJoinPredecessors = join.predecessors.filter((edge) =>
-            program.blocks.find((block) => block.id === edge.blockId)?.reachable !== false);
+            program.blocks.find((block) => block.id === edge.blockId).reachable !== false);
         if (clauses.some((clause) => clause.terminator !== "break") || reachableJoinPredecessors.length !== clauses.length)
         {
             throw new Error(`WGSL ${stage} switch at ${region.startInstruction} has unsupported merge predecessors`);
@@ -520,7 +551,7 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
         merges = mergeIds.map((id) =>
         {
             const value = values.get(id);
-            const type = value?.componentTypes?.[value.writeMask];
+            const type = value.componentTypes[value.writeMask];
             const wgslType = scalarTypeName(type);
             if (!value || value.origin !== "control-flow-merge" || value.incoming.length > clauses.length
                 || value.writeMask.length !== 1 || !wgslType || !zeroForType(type)
@@ -537,7 +568,7 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
             if (fallback)
             {
                 const fallbackValue = values.get(fallback.valueId);
-                if (mergeIds.includes(fallback.valueId) || fallbackValue?.origin === "undefined-register"
+                if (mergeIds.includes(fallback.valueId) || fallbackValue.origin === "undefined-register"
                     || !definitionDominates(fallbackValue, header.id, region.startInstruction, dominators))
                 {
                     throw new Error(`WGSL ${stage} merge ${id} pass-through input does not dominate the switch`);
@@ -554,7 +585,7 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
                 if (incoming === fallback) return incoming;
                 const incomingValue = values.get(incoming.valueId);
                 const tailBlock = program.blocks.find((block) => block.id === clause.tailBlockId);
-                if (incomingValue?.origin === "undefined-register"
+                if (incomingValue.origin === "undefined-register"
                     || !definitionDominates(incomingValue, clause.tailBlockId, tailBlock.endInstruction + 1, dominators))
                 {
                     throw new Error(`WGSL ${stage} merge ${id} case input does not dominate its edge`);
@@ -575,17 +606,17 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
         throw new Error(`WGSL ${stage} loop at ${region.startInstruction} has malformed block boundaries`);
     }
     const backedgeBlock = blockForInstruction(program, region.endInstruction);
-    const preheaderPredecessors = header.predecessors.filter((edge) => edge.blockId !== backedgeBlock?.id);
-    if (!backedgeBlock || preheaderPredecessors.length !== 1)
+    const preheaderPredecessors = header.predecessors.filter((edge) => edge.blockId !== backedgeBlock.id);
+    if (preheaderPredecessors.length !== 1)
     {
         throw new Error(`WGSL ${stage} loop at ${region.startInstruction} has unsupported header predecessors`);
     }
     const preheaderBlockId = preheaderPredecessors[0].blockId;
-    const mergeIds = (header.mergeSite?.valueIds || []).filter((id) => live.has(id));
+    const mergeIds = mergeValueIds(header).filter((id) => live.has(id));
     const merges = mergeIds.map((id) =>
     {
         const value = values.get(id);
-        const type = value?.componentTypes?.[value.writeMask];
+        const type = value.componentTypes[value.writeMask];
         const wgslType = scalarTypeName(type);
         if (!value || value.origin !== "control-flow-merge" || value.incoming.length !== 2
             || value.writeMask.length !== 1 || !wgslType || !zeroForType(type)
@@ -604,10 +635,10 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
             throw new Error(`WGSL ${stage} merge ${id} has unsupported loop incoming edges`);
         }
         const entryValue = values.get(entryIncoming.valueId);
-        const entryIsLiveMerge = entryValue?.origin === "control-flow-merge"
+        const entryIsLiveMerge = entryValue.origin === "control-flow-merge"
             && live.has(entryIncoming.valueId);
-        if (entryValue?.origin === "undefined-register"
-            || (entryValue?.origin === "control-flow-merge" && !entryIsLiveMerge)
+        if (entryValue.origin === "undefined-register"
+            || (entryValue.origin === "control-flow-merge" && !entryIsLiveMerge)
             || !definitionDominates(entryValue, preheaderBlockId,
                 program.blocks.find((block) => block.id === preheaderBlockId).endInstruction + 1, dominators))
         {
@@ -624,7 +655,8 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
         const backedgeIncoming = reachingRef(program, backedgeBlock.id, value.register, value.writeMask, dominators);
         const backedgeValue = backedgeIncoming && values.get(backedgeIncoming.valueId);
         const backedgeIsHeaderPhi = backedgeIncoming && mergeIds.includes(backedgeIncoming.valueId);
-        const backedgeIsLiveMerge = backedgeValue?.origin === "control-flow-merge" && live.has(backedgeIncoming.valueId);
+        const backedgeIsLiveMerge = backedgeValue && backedgeValue.origin === "control-flow-merge"
+            && live.has(backedgeIncoming.valueId);
         if (!backedgeIncoming || !backedgeValue || backedgeValue.origin === "undefined-register"
             || (backedgeValue.id !== id && !backedgeIsHeaderPhi && !backedgeIsLiveMerge
                 && (backedgeValue.origin === "control-flow-merge"
@@ -643,13 +675,13 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
     // break-edge predecessor, but resolving from block state also handles inherited
     // values and avoids emitting a redundant/non-live nested merge ref.
     const exitJoin = blockForInstruction(program, region.endInstruction + 1);
-    const exitMergeIds = (exitJoin?.mergeSite?.valueIds || []).filter((id) => live.has(id));
+    const exitMergeIds = mergeValueIds(exitJoin).filter((id) => live.has(id));
     let exitMerges = [];
     const exitEdges = new Map();
     if (exitMergeIds.length)
     {
-        const breakEdges = (exitJoin.predecessors || []).filter((edge) =>
-            program.blocks.find((block) => block.id === edge.blockId)?.reachable !== false);
+        const breakEdges = exitJoin.predecessors.filter((edge) =>
+            program.blocks.find((block) => block.id === edge.blockId).reachable !== false);
         if (!breakEdges.length || breakEdges.some((edge) => edge.kind !== "break"))
         {
             throw new Error(`WGSL ${stage} loop at ${region.startInstruction} has unsupported loop-exit predecessors`);
@@ -657,7 +689,7 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
         const perMerge = exitMergeIds.map((id) =>
         {
             const value = values.get(id);
-            const type = value?.componentTypes?.[value.writeMask];
+            const type = value.componentTypes[value.writeMask];
             const wgslType = scalarTypeName(type);
             if (!value || value.origin !== "control-flow-merge" || value.writeMask.length !== 1
                 || !wgslType || !zeroForType(type)
@@ -689,7 +721,7 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
                 //       that declaration to function scope, so the cross-plan read
                 //       resolves. A non-live phi is never declared → fail closed.
                 const isLoopHeaderPhi = ref && mergeIds.includes(ref.valueId);
-                const isLiveMerge = incomingValue?.origin === "control-flow-merge" && live.has(ref.valueId);
+                const isLiveMerge = incomingValue && incomingValue.origin === "control-flow-merge" && live.has(ref.valueId);
                 if (!ref || !incomingValue || exitMergeIds.includes(ref.valueId)
                     || incomingValue.origin === "undefined-register"
                     || (!isLoopHeaderPhi && !isLiveMerge
@@ -711,14 +743,14 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
     // body with the value the register holds on that edge (its reaching
     // definition, as for break edges). The header's backedge then reads the var.
     const latchMergeIds = backedgeBlock.startInstruction === region.endInstruction
-        ? (backedgeBlock.mergeSite?.valueIds || []).filter((id) => live.has(id) && !mergeIds.includes(id))
+        ? mergeValueIds(backedgeBlock).filter((id) => live.has(id) && !mergeIds.includes(id))
         : [];
     let latchMerges = [];
     const latchEdges = new Map();
     if (latchMergeIds.length)
     {
-        const latchPredecessors = (backedgeBlock.predecessors || []).filter((edge) =>
-            program.blocks.find((block) => block.id === edge.blockId)?.reachable !== false);
+        const latchPredecessors = backedgeBlock.predecessors.filter((edge) =>
+            program.blocks.find((block) => block.id === edge.blockId).reachable !== false);
         if (!latchPredecessors.length || latchPredecessors.some((edge) => edge.kind !== "continue" && edge.kind !== "fallthrough")
             || latchPredecessors.filter((edge) => edge.kind === "fallthrough").length > 1)
         {
@@ -727,7 +759,7 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
         const perMerge = latchMergeIds.map((id) =>
         {
             const value = values.get(id);
-            const type = value?.componentTypes?.[value.writeMask];
+            const type = value.componentTypes[value.writeMask];
             const wgslType = scalarTypeName(type);
             if (!value || value.origin !== "control-flow-merge" || value.writeMask.length !== 1
                 || !wgslType || !zeroForType(type)
@@ -749,7 +781,7 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
                 const ref = reachingRef(program, edge.blockId, merge.register, merge.component, dominators);
                 const incomingValue = ref && values.get(ref.valueId);
                 const isLoopHeaderPhi = ref && mergeIds.includes(ref.valueId);
-                const isLiveMerge = incomingValue?.origin === "control-flow-merge" && live.has(ref.valueId);
+                const isLiveMerge = incomingValue && incomingValue.origin === "control-flow-merge" && live.has(ref.valueId);
                 if (!ref || !incomingValue || latchMergeIds.includes(ref.valueId)
                     || incomingValue.origin === "undefined-register"
                     || (!isLoopHeaderPhi && !isLiveMerge
@@ -831,7 +863,7 @@ export function buildSelectionPlans(program, stage)
         {
             throw new Error(`WGSL ${stage} selection at ${region.startInstruction} has malformed block boundaries`);
         }
-        const mergeIds = (join.mergeSite?.valueIds || []).filter((id) => live.has(id));
+        const mergeIds = mergeValueIds(join).filter((id) => live.has(id));
         const sharedSwitch = !hasElse ? sharedSwitchBySelection.get(region.startInstruction) : undefined;
         if (sharedSwitch)
         {
@@ -847,7 +879,7 @@ export function buildSelectionPlans(program, stage)
             if (mergeIds.length)
             {
                 const reachablePredecessors = join.predecessors.filter((edge) =>
-                    program.blocks.find((block) => block.id === edge.blockId)?.reachable !== false);
+                    program.blocks.find((block) => block.id === edge.blockId).reachable !== false);
                 if (sharedSwitch.defaultInstruction === null
                     || switchPlan.clauses.some((clause) => clause.terminator !== "break")
                     || reachablePredecessors.length !== switchPlan.clauses.length + 1)
@@ -857,7 +889,7 @@ export function buildSelectionPlans(program, stage)
                 sharedMerges = mergeIds.map((id) =>
                 {
                     const value = values.get(id);
-                    const type = value?.componentTypes?.[value.writeMask];
+                    const type = value.componentTypes[value.writeMask];
                     const wgslType = scalarTypeName(type);
                     if (!value || value.origin !== "control-flow-merge"
                         || value.incoming.length !== switchPlan.clauses.length + 1
@@ -872,7 +904,7 @@ export function buildSelectionPlans(program, stage)
                         throw new Error(`WGSL ${stage} merge ${id} has unsupported incoming edges`);
                     }
                     const falseValue = values.get(falseIncoming.valueId);
-                    if (falseValue?.origin === "undefined-register"
+                    if (falseValue.origin === "undefined-register"
                         || !definitionDominates(falseValue, header.id, region.startInstruction, dominators))
                     {
                         throw new Error(`WGSL ${stage} merge ${id} false input does not dominate its declaration`);
@@ -887,7 +919,7 @@ export function buildSelectionPlans(program, stage)
                         }
                         const incomingValue = values.get(incoming.valueId);
                         const tailBlock = program.blocks.find((block) => block.id === clause.tailBlockId);
-                        if (incomingValue?.origin === "undefined-register"
+                        if (incomingValue.origin === "undefined-register"
                             || !definitionDominates(incomingValue, clause.tailBlockId, tailBlock.endInstruction + 1, dominators))
                         {
                             throw new Error(`WGSL ${stage} merge ${id} case input does not dominate its edge`);
@@ -925,8 +957,8 @@ export function buildSelectionPlans(program, stage)
         let falseBlockId = null;
         if (hasElse)
         {
-            trueBlockId = join.predecessors.find((edge) => edge.kind === "selection-merge")?.blockId ?? null;
-            falseBlockId = join.predecessors.find((edge) => edge.kind === "fallthrough")?.blockId ?? null;
+            trueBlockId = predecessorByKind(join, "selection-merge");
+            falseBlockId = predecessorByKind(join, "fallthrough");
             if (mergeIds.length && (join.predecessors.length !== 2 || !trueBlockId || !falseBlockId))
             {
                 throw new Error(`WGSL ${stage} selection at ${region.startInstruction} has unsupported merge predecessors`);
@@ -940,7 +972,7 @@ export function buildSelectionPlans(program, stage)
             {
                 throw new Error(`WGSL ${stage} selection at ${region.startInstruction} has unsupported merge predecessors`);
             }
-            trueBlockId = truePredecessors[0]?.blockId || null;
+            trueBlockId = truePredecessors.length ? truePredecessors[0].blockId : null;
         }
         const ifInstruction = program.instructions[region.startInstruction];
         const conditionId = selectionConditionId(ifInstruction);
@@ -952,7 +984,7 @@ export function buildSelectionPlans(program, stage)
         const merges = mergeIds.map((id) =>
         {
             const value = values.get(id);
-            const type = value?.componentTypes?.[value.writeMask];
+            const type = value.componentTypes[value.writeMask];
             const wgslType = scalarTypeName(type);
             if (!value || value.origin !== "control-flow-merge" || value.incoming.length !== 2
                 || value.writeMask.length !== 1 || !wgslType || !zeroForType(type)
@@ -979,7 +1011,7 @@ export function buildSelectionPlans(program, stage)
             const trueValue = values.get(trueIncoming.valueId);
             let falseCode;
             let undefinedFallback = false;
-            if (falseValue?.origin === "undefined-register")
+            if (falseValue.origin === "undefined-register")
             {
                 falseCode = zeroForType(type);
                 undefinedFallback = true;
@@ -999,7 +1031,7 @@ export function buildSelectionPlans(program, stage)
             {
                 throw new Error(`WGSL ${stage} merge ${id} false input does not dominate its declaration`);
             }
-            if (trueValue?.origin === "undefined-register"
+            if (trueValue.origin === "undefined-register"
                 || !armInputUsable(trueValue, trueBlockId, program.blocks.find((block) => block.id === trueBlockId).endInstruction + 1, dominators, live))
             {
                 throw new Error(`WGSL ${stage} merge ${id} true input does not dominate its edge`);
@@ -1029,7 +1061,7 @@ export function buildSelectionPlans(program, stage)
         {
             if (!instruction.dataflow.reads.some((read) => read.refs.some((ref) => ref.valueId === id))) continue;
             const useBlock = blockForInstruction(program, instruction.index);
-            if (!dominators.get(useBlock.id)?.has(value.blockId))
+            if (!dominates(dominators, value.blockId, useBlock.id))
             {
                 throw new Error(`WGSL ${stage} merge ${id} does not dominate instruction ${instruction.index}`);
             }
@@ -1039,7 +1071,7 @@ export function buildSelectionPlans(program, stage)
             const downstream = values.get(downstreamId);
             for (const incoming of downstream.incoming.filter((entry) => entry.valueId === id))
             {
-                if (!dominators.get(incoming.blockId)?.has(value.blockId))
+                if (!dominates(dominators, value.blockId, incoming.blockId))
                 {
                     throw new Error(`WGSL ${stage} merge ${id} does not dominate downstream edge ${incoming.blockId}`);
                 }

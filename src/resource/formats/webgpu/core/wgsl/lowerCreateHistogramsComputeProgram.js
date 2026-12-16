@@ -646,16 +646,16 @@ function selector(operand)
 
 function isCanonicalIndex(entry, dimension, value)
 {
-    return entry?.dimension === dimension
+    return entry.dimension === dimension
         && entry.representation === 0
         && entry.relative === null
-        && entry.values?.length === 1
+        && entry.values.length === 1
         && entry.values[0] === value;
 }
 
 function validateCanonicalIndices(operand, expected, context)
 {
-    if (operand.indices?.length !== expected.length
+    if (operand.indices.length !== expected.length
         || expected.some((value, dimension) =>
             !isCanonicalIndex(operand.indices[dimension], dimension, value)))
     {
@@ -667,9 +667,9 @@ function validateCanonicalIndices(operand, expected, context)
 
 function validateSm51Range(data, context)
 {
-    const range = data?.bindingRange;
-    if (data?.bindingModel !== "sm5.1-range"
-        || range?.bindingModel !== "sm5.1-range"
+    const range = data.bindingRange;
+    if (data.bindingModel !== "sm5.1-range"
+        || !range || range.bindingModel !== "sm5.1-range"
         || range.rangeId !== 0
         || range.lowerBound !== 0
         || range.upperBound !== 0
@@ -708,7 +708,7 @@ function validateSm51Reference(operand, context)
     const reference = operand.resourceReference;
     if ([ "resource", "uav" ].includes(operand.typeName))
     {
-        if (reference?.bindingModel !== "sm5.1-range"
+        if (!reference || reference.bindingModel !== "sm5.1-range"
             || reference.rangeId !== 0
             || reference.nonUniform !== false
             || !isCanonicalIndex(reference.absoluteIndex, 1, 0)
@@ -722,7 +722,7 @@ function validateSm51Reference(operand, context)
     }
     else if (operand.typeName === "constant_buffer")
     {
-        if (reference?.bindingModel !== "sm5.1-range"
+        if (!reference || reference.bindingModel !== "sm5.1-range"
             || reference.rangeId !== 0
             || reference.nonUniform !== false
             || reference.absoluteIndex !== null
@@ -759,9 +759,9 @@ function validateOperand(
         || operand.modifierName !== expected.modifierName
         || operand.minPrecisionName !== "default"
         || operand.nonUniform !== false
-        || operand.immediateValues?.length !== expected.immediateValues.length
+        || operand.immediateValues.length !== expected.immediateValues.length
         || expected.immediateValues.some((value, index) =>
-            operand.immediateValues[index]?.uint32 !== value))
+            operand.immediateValues[index].uint32 !== value))
     {
         throw new Error(
             `WGSL create-histograms ${context} does not match the exact operand`
@@ -809,11 +809,11 @@ function validateOperand(
  */
 export function isCreateHistogramsComputeProfile(program)
 {
-    return program?.stage === "compute"
-        && program.declarations?.length === DECLARATION_OPCODES.length
-        && program.instructions?.length === 49
+    return program.stage === "compute"
+        && program.declarations.length === DECLARATION_OPCODES.length
+        && program.instructions.length === 49
         && DECLARATION_OPCODES.every((opcodeName, index) =>
-            program.declarations[index]?.opcodeName === opcodeName);
+            program.declarations[index].opcodeName === opcodeName);
 }
 
 function validateDeclarationOperand(
@@ -833,10 +833,10 @@ function validateBuiltinDeclaration(
     minor
 )
 {
-    if (declaration.data?.registerIndex !== null
+    if (declaration.data.registerIndex !== null
         || declaration.data.operandType !== operandType
         || declaration.data.operandTypeName !== typeName
-        || declaration.operands?.length !== 1)
+        || declaration.operands.length !== 1)
     {
         throw new Error(
             `WGSL create-histograms compute requires exactly ${typeName}.xy`
@@ -852,11 +852,11 @@ function validateBuiltinDeclaration(
 
 function validateDeclarations(program)
 {
-    const minor = program?.shaderModel?.minor;
-    if (program?.format !== "CJS_SHADER_IR"
+    const minor = program.shaderModel.minor;
+    if (program.format !== "CJS_SHADER_IR"
         || program.formatVersion !== 1
         || program.stage !== "compute"
-        || program.shaderModel?.major !== 5
+        || program.shaderModel.major !== 5
         || ![ 0, 1 ].includes(minor))
     {
         throw new TypeError(
@@ -870,15 +870,15 @@ function validateDeclarations(program)
         );
     }
     if (program.declarations.some((declaration) =>
-        declaration.tailTokens?.length))
+        (declaration.tailTokens ?? []).length))
     {
         throw new Error(
             "WGSL create-histograms compute declarations must not contain trailing payload words"
         );
     }
-    if ((program.signatures?.input || []).length
-        || (program.signatures?.output || []).length
-        || (program.signatures?.patch || []).length
+    if ((program.signatures.input || []).length
+        || (program.signatures.output || []).length
+        || (program.signatures.patch || []).length
         || program.immediateConstantBuffer
         || program.constTables)
     {
@@ -900,18 +900,18 @@ function validateDeclarations(program)
         shared,
         group
     ] = program.declarations;
-    if (global.data?.globalFlags !== (1 << 11)
+    if (global.data.globalFlags !== (1 << 11)
         || global.data.refactoringAllowed !== true
-        || global.operands?.length)
+        || global.operands.length)
     {
         throw new Error(
             "WGSL create-histograms compute requires only the refactoring-allowed global flag"
         );
     }
-    if (constants.data?.accessPattern !== "immediate_indexed"
+    if (constants.data.accessPattern !== "immediate_indexed"
         || constants.data.registerIndex !== 0
         || constants.data.sizeInVec4 !== 1
-        || constants.operands?.length !== 1)
+        || constants.operands.length !== 1)
     {
         throw new Error(
             "WGSL create-histograms compute requires immediate one-row cb0"
@@ -923,16 +923,16 @@ function validateDeclarations(program)
         minor,
         "cb0 declaration"
     );
-    if (input.data?.registerIndex !== 0
+    if (input.data.registerIndex !== 0
         || input.data.resourceDimension !== 3
         || input.data.resourceDimensionName !== "texture2d"
         || input.data.sampleCount !== 0
-        || input.data.returnType?.returnTypes?.length !== 4
+        || input.data.returnType.returnTypes.length !== 4
         || input.data.returnType.returnTypes.some((entry) => entry !== 5)
-        || input.data.returnType?.returnTypeNames?.length !== 4
+        || input.data.returnType.returnTypeNames.length !== 4
         || input.data.returnType.returnTypeNames.some((entry) =>
             entry !== "float")
-        || input.operands?.length !== 1)
+        || input.operands.length !== 1)
     {
         throw new Error(
             "WGSL create-histograms compute requires float texture2d t0"
@@ -946,16 +946,16 @@ function validateDeclarations(program)
         minor,
         "t0 declaration"
     );
-    if (output.data?.registerIndex !== 0
+    if (output.data.registerIndex !== 0
         || output.data.resourceDimension !== 1
         || output.data.resourceDimensionName !== "buffer"
         || output.data.globallyCoherent !== false
-        || output.data.returnType?.returnTypes?.length !== 4
+        || output.data.returnType.returnTypes.length !== 4
         || output.data.returnType.returnTypes.some((entry) => entry !== 4)
-        || output.data.returnType?.returnTypeNames?.length !== 4
+        || output.data.returnType.returnTypeNames.length !== 4
         || output.data.returnType.returnTypeNames.some((entry) =>
             entry !== "uint")
-        || output.operands?.length !== 1)
+        || output.operands.length !== 1)
     {
         throw new Error(
             "WGSL create-histograms compute requires non-coherent typed uint Buffer u0"
@@ -975,17 +975,17 @@ function validateDeclarations(program)
         localId, "input_thread_id_in_group", 34, minor);
     validateBuiltinDeclaration(
         dispatchId, "input_thread_id", 32, minor);
-    if (temps.data?.tempCount !== (minor === 0 ? 3 : 4)
-        || temps.operands?.length)
+    if (temps.data.tempCount !== (minor === 0 ? 3 : 4)
+        || temps.operands.length)
     {
         throw new Error(
             `WGSL create-histograms SM5.${minor} requires exactly ${minor === 0 ? "three" : "four"} temps`
         );
     }
-    if (shared.data?.registerIndex !== 0
+    if (shared.data.registerIndex !== 0
         || shared.data.structureStride !== 4
         || shared.data.structureCount !== 64
-        || shared.operands?.length !== 1)
+        || shared.operands.length !== 1)
     {
         throw new Error(
             "WGSL create-histograms compute requires g0 with stride 4 and 64 records"
@@ -997,10 +997,10 @@ function validateDeclarations(program)
         minor,
         "g0 declaration"
     );
-    if (group.data?.threadGroupX !== 16
+    if (group.data.threadGroupX !== 16
         || group.data.threadGroupY !== 16
         || group.data.threadGroupZ !== 1
-        || group.operands?.length)
+        || group.operands.length)
     {
         throw new Error(
             "WGSL create-histograms compute requires dcl_thread_group 16,16,1"
@@ -1031,16 +1031,16 @@ function validTextureExtensions(program, instruction)
         return extensions.length === 0;
     }
     return extensions.length === 2
-        && extensions[0]?.token === 2147483842
+        && extensions[0].token === 2147483842
         && extensions[0].type === 2
         && extensions[0].typeName === "resource_dimension"
         && extensions[0].resourceDimension === 3
         && extensions[0].resourceDimensionName === "texture2d"
         && extensions[0].structureStride === 0
-        && extensions[1]?.token === 1398083
+        && extensions[1].token === 1398083
         && extensions[1].type === 3
         && extensions[1].typeName === "resource_return_type"
-        && extensions[1].resourceReturnTypes?.length === 4
+        && extensions[1].resourceReturnTypes.length === 4
         && extensions[1].resourceReturnTypes.every((entry) => entry === 5);
 }
 
@@ -1049,7 +1049,7 @@ function validateBody(program)
     const expectedBody = program.shaderModel.minor === 0
         ? BODY_SM50
         : BODY_SM51;
-    if (program.instructions?.length !== expectedBody.length)
+    if (program.instructions.length !== expectedBody.length)
     {
         throw new Error(
             "WGSL create-histograms compute requires the exact 49-instruction body"
@@ -1058,8 +1058,8 @@ function validateBody(program)
     for (const [ index, expected ] of expectedBody.entries())
     {
         const instruction = program.instructions[index];
-        if (instruction?.opcodeName !== expected.opcodeName
-            || instruction.operands?.length !== expected.operands.length)
+        if (instruction.opcodeName !== expected.opcodeName
+            || instruction.operands.length !== expected.operands.length)
         {
             throw new Error(
                 "WGSL create-histograms compute requires the exact backend opcode and operand schedule"
@@ -1085,7 +1085,7 @@ function validateBody(program)
             || instruction.testBoolean !== expected.testBoolean
             || instruction.saturate !== expected.saturate
             || instruction.preciseMask !== ""
-            || instruction.tailTokens?.length
+            || (instruction.tailTokens ?? []).length
             || instruction.resinfoReturnTypeName
                 !== expected.resinfoReturnTypeName
             || !validTextureExtensions(program, instruction)
@@ -1129,7 +1129,7 @@ function validateBody(program)
         for (const ref of instruction.dataflow.reads.flatMap((read) =>
             read.refs))
         {
-            if (values.get(ref.valueId)?.origin === "undefined-register")
+            if (values.get(ref.valueId).origin === "undefined-register")
             {
                 throw new Error(
                     `WGSL create-histograms instruction ${instruction.index} reads undefined register data`
@@ -1141,7 +1141,8 @@ function validateBody(program)
     const plans = buildSelectionPlans(program, "create-histograms compute");
     if (plans.size !== 3
         || starts.some((start) =>
-            plans.get(start)?.kind !== "selection"
+            !plans.has(start)
+            || plans.get(start).kind !== "selection"
             || plans.get(start).hasElse
             || plans.get(start).merges.length))
     {
@@ -1163,7 +1164,7 @@ function validateBindings(bindings)
         || constants.registerSpace !== 0
         || constants.declaration !== "var<uniform>"
         || constants.type !== "array<vec4<f32>, 1>"
-        || constants.buffer?.type !== "uniform"
+        || constants.buffer.type !== "uniform"
         || constants.buffer.hasDynamicOffset !== false
         || constants.buffer.minBindingSize !== 16
         || input.resourceKind !== "sampled-resource"
@@ -1173,7 +1174,7 @@ function validateBindings(bindings)
         || input.declaration !== "var"
         || input.type !== "texture_2d<f32>"
         // Only ever loaded, so the lowering declares it unfilterable.
-        || input.texture?.sampleType !== "unfilterable-float"
+        || input.texture.sampleType !== "unfilterable-float"
         || input.texture.viewDimension !== "2d"
         || input.texture.multisampled !== false
         || output.resourceKind !== "storage-resource"
@@ -1182,7 +1183,7 @@ function validateBindings(bindings)
         || output.registerSpace !== 0
         || output.declaration !== "var<storage, read_write>"
         || output.type !== "array<atomic<u32>>"
-        || output.buffer?.type !== "storage"
+        || output.buffer.type !== "storage"
         || output.buffer.hasDynamicOffset !== false
         || output.buffer.minBindingSize !== 4)
     {

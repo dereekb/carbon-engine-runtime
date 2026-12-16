@@ -43,7 +43,7 @@ export function computeVaryingValues(program)
             continue;
         }
         if (value.origin === "instruction-write"
-            && VARYING_PRODUCERS.has(instructions[value.instructionIndex]?.opcodeName))
+            && VARYING_PRODUCERS.has(instructions[value.instructionIndex].opcodeName))
         {
             varying.add(value.id);
         }
@@ -54,7 +54,7 @@ export function computeVaryingValues(program)
         if (value.origin === "instruction-write")
         {
             const instruction = instructions[value.instructionIndex];
-            return (instruction?.dataflow?.reads || [])
+            return instruction.dataflow.reads
                 .flatMap((read) => read.refs || [])
                 .map((ref) => ref.valueId);
         }
@@ -91,7 +91,7 @@ export function computeVaryingValues(program)
  */
 export function conditionIsUniform(instruction, varying)
 {
-    const conditionRead = (instruction.dataflow?.reads || [])
+    const conditionRead = instruction.dataflow.reads
         .find((read) => read.kind !== "index-read" && read.operandIndex === 0);
     if (!conditionRead) return true;
     return !(conditionRead.refs || []).some((ref) => varying.has(ref.valueId));

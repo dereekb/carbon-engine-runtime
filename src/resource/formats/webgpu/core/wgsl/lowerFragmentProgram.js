@@ -8,7 +8,7 @@ import {
     NeedsEmulation,
     ShouldEmulate
 } from "./emulatedAddressing.js";
-import { fixedSourceLanes } from "../ir/sourceLanes.js";
+import { fixedSourceLanes, inputRegisterIndex, scalarImmediate } from "../ir/sourceLanes.js";
 import {
     validateIndexableTempOperand,
     validateIndexableTempRead,
@@ -18,7 +18,7 @@ import { hoistEscapingValues } from "./hoistEscapingValues.js";
 import { lowerBindingLayout } from "./lowerBindingLayout.js";
 import { normalizeResourceTransformPlan } from "./buildResourceTransformPlan.js";
 import { requireRefactoringAllowed, validatePreciseInstruction } from "./precisionControls.js";
-import { buildSelectionPlans, cloneWritten, terminatesAllPaths } from "./selectionPlans.js";
+import { buildSelectionPlans, cloneWritten, endsInReturn, terminatesAllPaths } from "./selectionPlans.js";
 import { computeVaryingValues, conditionIsUniform } from "./uniformity.js";
 import { validateFixedHandleBinding, validateFixedHandleOperand } from "./validateHandleOperand.js";
 import { TYPED_VIEW_FORMATS, typedBufferLoad } from "./wgslTypedViews.js";
@@ -80,7 +80,7 @@ function componentsFromMask(mask)
 
 function sampleOffsetArgument(instruction, viewDimension)
 {
-    const controls = instruction.extensions?.filter((extension) => extension.typeName === "sample_controls") || [];
+    const controls = (instruction.extensions ?? []).filter((extension) => extension.typeName === "sample_controls");
     if (!controls.length) return "";
     if (controls.length !== 1)
     {
@@ -91,7 +91,7 @@ function sampleOffsetArgument(instruction, viewDimension)
         throw new Error(`WGSL fragment instruction ${instruction.index} immediate sample offsets support only 2d, 2d-array and 3d textures`);
     }
     const offsets = controls[0].sampleOffsets;
-    if (![ offsets?.u, offsets?.v, offsets?.w ].every((value) =>
+    if (![ offsets.u, offsets.v, offsets.w ].every((value) =>
         Number.isInteger(value) && value >= -8 && value <= 7))
     {
         throw new Error(`WGSL fragment instruction ${instruction.index} has invalid immediate sample offsets`);
@@ -117,14 +117,14 @@ function isDeadUntypedWrite(program, write, readValueIds, localSsaDestination)
 {
     if (!localSsaDestination || readValueIds.has(write.valueId)) return false;
     const value = program.values.find((entry) => entry.id === write.valueId);
-    return Array.from(write.mask).some((component) => !scalarTypeName(value?.componentTypes?.[component]));
+    return Array.from(write.mask).some((component) => !scalarTypeName(value.componentTypes[component]));
 }
 
 function mixedImmediateTypes(program, write)
 {
     const value = program.values.find((entry) => entry.id === write.valueId);
     if (!value || write.mask.length < 2) return null;
-    const types = Array.from(write.mask).map((component) => value.componentTypes?.[component]);
+    const types = Array.from(write.mask).map((component) => value.componentTypes[component]);
     if (types.some((type) => !scalarTypeName(type)) || new Set(types).size === 1) return null;
     return types;
 }
@@ -133,7 +133,7 @@ function mixedImmediateTypes(program, write)
 function valueType(program, write)
 {
     const value = program.values.find((entry) => entry.id === write.valueId);
-    const types = Array.from(write.mask).map((component) => value?.componentTypes?.[component]);
+    const types = Array.from(write.mask).map((component) => value.componentTypes[component]);
     if (!types.length || types.some((type) => !scalarTypeName(type)) || new Set(types).size !== 1)
     {
         throw new Error(`WGSL fragment value ${write.valueId} has an unresolved or mixed result type that is not supported`);
@@ -183,7 +183,8 @@ function interfaceField(rows, direction)
     {
         throw new Error(`WGSL fragment ${direction} register ${registerIndex} packs mixed component types`);
     }
-    const scalarType = builtin?.scalarType || componentTypeName;
+    const builtinType = builtin ? builtin.scalarType : undefined;
+    const scalarType = builtinType || componentTypeName;
     return {
         kind: "interface-field",
         id: `${direction}:r${registerIndex}`,
@@ -193,8 +194,8 @@ function interfaceField(rows, direction)
         semanticIndex: rows[0].semanticIndex,
         components,
         scalarType,
-        type: builtin?.scalarType ? builtin.scalarType : fieldType(componentTypeName, components.length),
-        name: builtin?.name || `${direction}${registerIndex}`,
+        type: builtinType || fieldType(componentTypeName, components.length),
+        name: builtin ? builtin.name : `${direction}${registerIndex}`,
         attribute: builtin
             ? { kind: "builtin", name: builtin.name }
             : { kind: "location", index: direction === "output" ? rows[0].semanticIndex : registerIndex }
@@ -228,12 +229,12 @@ function liveInputRegisters(program)
         for (const ref of instruction.dataflow.reads.flatMap((read) => read.refs))
         {
             const value = values.get(ref.valueId);
-            if (value?.origin === "undefined-register")
+            if (value.origin === "undefined-register")
             {
                 throw new Error(`WGSL fragment instruction ${instruction.index} reads undefined ${value.register}.${ref.component}`);
             }
-            const match = value?.origin === "program-input" && /^input\[(\d+)\]$/.exec(value.register);
-            if (match) registers.add(Number(match[1]));
+            const register = value.origin === "program-input" ? inputRegisterIndex(value) : null;
+            if (register !== null) registers.add(register);
         }
     }
     return registers;
@@ -251,8 +252,8 @@ function validateInterpolation(program, input)
     // "linear_noperspective" maps exactly to `@interpolate(linear)` (center
     // sampling on both sides). Everything else fails closed.
     const declarations = program.declarations.filter((entry) =>
-        entry.opcodeName === "dcl_input_ps" && entry.data?.registerIndex === input.registerIndex);
-    const modes = new Set(declarations.map((entry) => entry.data?.interpolationModeName).filter(Boolean));
+        entry.opcodeName === "dcl_input_ps" && entry.data.registerIndex === input.registerIndex);
+    const modes = new Set(declarations.map((entry) => entry.data.interpolationModeName).filter(Boolean));
     if (modes.size > 1)
     {
         throw new Error(`WGSL fragment input r${input.registerIndex} packs mixed interpolation modes`);
@@ -300,13 +301,13 @@ function valueReference(program, ref, inputs)
     if (value.origin === "program-input" && COMPUTE_BUILTINS[value.register])
     {
         const builtin = COMPUTE_BUILTINS[value.register];
-        const target = value.componentTypes?.[ref.component];
+        const target = value.componentTypes[ref.component];
         const code = builtin.type === "u32" ? builtin.name : `${builtin.name}.${ref.component}`;
         return reinterpretCode(code, "uint32", target, 1, `${value.register}.${ref.component}`);
     }
     if (value.origin === "program-input")
     {
-        const registerIndex = Number(/^input\[(\d+)\]$/.exec(value.register)?.[1]);
+        const registerIndex = inputRegisterIndex(value);
         const field = inputs.find((entry) => entry.registerIndex === registerIndex);
         if (!field) throw new Error(`WGSL fragment has no live input field for ${value.register}`);
         const packed = packedComponent(field.components.join(""), ref.component);
@@ -322,7 +323,7 @@ function valueReference(program, ref, inputs)
             // operand swizzles/modifiers then consume the D3D component value.
             code = `(1.0 / ${code})`;
         }
-        const target = value.componentTypes?.[ref.component];
+        const target = value.componentTypes[ref.component];
         if (field.scalarType === "bool")
         {
             // SV_IsFrontFace: DXBC reads a 0xFFFFFFFF/0 mask, WGSL's
@@ -336,7 +337,7 @@ function valueReference(program, ref, inputs)
     }
     if (value.origin === "instruction-write" && value.writeMask.length > 1)
     {
-        const componentTypes = Array.from(value.writeMask).map((component) => value.componentTypes?.[component]);
+        const componentTypes = Array.from(value.writeMask).map((component) => value.componentTypes[component]);
         if (new Set(componentTypes).size > 1) return `${value.id}_${ref.component}`;
     }
     const packed = packedComponent(value.writeMask, ref.component);
@@ -359,7 +360,7 @@ function immediateRawBits(operand, destinationMask, count, activeComponents = nu
     return components.map((component, index) =>
     {
         const sourceIndex = values.length === 1 ? 0 : COMPONENTS.indexOf(component);
-        const bits = values[sourceIndex]?.uint32 ?? values[index]?.uint32;
+        const bits = (values[sourceIndex] ?? values[index]).uint32;
         if (!Number.isInteger(bits)) throw new Error("WGSL fragment immediate has no raw uint32 bits");
         return bits >>> 0;
     });
@@ -379,7 +380,7 @@ function immediateParts(operand, destinationMask, count, expectedType, activeCom
 function validateRcpImmediate(program, instruction, write)
 {
     const operand = instruction.operands[1];
-    if (operand?.typeName !== "immediate32") return;
+    if (operand.typeName !== "immediate32") return;
     const activeComponents = fixedSourceLanes(instruction, 1, program);
     const bits = immediateRawBits(operand, write.mask, write.mask.length, activeComponents);
     if (bits.some((value) =>
@@ -392,9 +393,15 @@ function validateRcpImmediate(program, instruction, write)
     }
 }
 
+/** A texture binding's view dimension; a buffer bound as a resource has none. */
+function viewDimensionOf(binding)
+{
+    return binding.texture ? binding.texture.viewDimension : null;
+}
+
 function bindingForOperand(bindings, resourceKind, operand)
 {
-    const rangeId = operand.resourceReference?.rangeId;
+    const rangeId = operand.resourceReference ? operand.resourceReference.rangeId : null;
     if (Number.isInteger(rangeId))
     {
         const matches = bindings.filter((entry) => entry.resourceKind === resourceKind && entry.rangeId === rangeId);
@@ -416,29 +423,26 @@ function bindingForOperand(bindings, resourceKind, operand)
 
 function originalBindingForOperand(program, resourceKind, operand)
 {
-    const rangeId = operand.resourceReference?.rangeId;
+    const reference = operand.resourceReference;
     const candidates = program.bindings.filter((entry) =>
         entry.resourceKind === resourceKind);
-    const matches = Number.isInteger(rangeId)
-        ? candidates.filter((entry) => entry.range?.rangeId === rangeId)
-        : candidates.filter((entry) =>
-            (entry.range?.lowerBound ?? entry.registerIndex) === operand.registerIndex);
+    const matches = reference && Number.isInteger(reference.rangeId)
+        ? candidates.filter((entry) => entry.range.rangeId === reference.rangeId)
+        : candidates.filter((entry) => entry.range.lowerBound === operand.registerIndex);
     if (matches.length > 1)
     {
         throw new Error(`WGSL fragment ${resourceKind} source identity is ambiguous`);
     }
     const binding = matches[0] || null;
     if (!binding) return null;
-    const absoluteIndex = operand.resourceReference?.absoluteIndex;
-    const registerIndex = binding.range?.lowerBound ?? binding.registerIndex;
-    if (absoluteIndex !== undefined
-        && (absoluteIndex?.relative
-            || absoluteIndex?.values?.length !== 1
-            || absoluteIndex.values[0] !== registerIndex))
+    const { lowerBound: registerIndex, registerSpace } = binding.range;
+    if (reference
+        && (reference.absoluteIndex.relative
+            || reference.absoluteIndex.values.length !== 1
+            || reference.absoluteIndex.values[0] !== registerIndex))
     {
         throw new Error(`WGSL fragment ${resourceKind} source identity is out of range`);
     }
-    const registerSpace = binding.range?.registerSpace ?? 0;
     return {
         binding,
         identity: `${resourceKind}:${registerSpace}:${registerIndex}`
@@ -447,7 +451,7 @@ function originalBindingForOperand(program, resourceKind, operand)
 
 function transformedSampleForOperand(program, operand, bindings, context)
 {
-    if (!context?.transformedInputs?.size) return null;
+    if (!context.transformedInputs.size) return null;
     const original = originalBindingForOperand(program, "sampled-resource", operand);
     const input = original ? context.transformedInputs.get(original.identity) : null;
     if (!input) return null;
@@ -470,13 +474,13 @@ function cbufferVectorIndex(program, instruction, operandIndex, operand, inputs)
         if (indices[dimension].relative) throw new Error("WGSL fragment does not support dynamic cbuffer register selection");
     }
     const last = indices.at(-1);
-    const base = last?.values?.length ? last.values[0] : (last?.relative ? 0 : undefined);
+    const base = last.values.length ? last.values[0] : (last.relative ? 0 : undefined);
     if (!Number.isInteger(base) || base < 0) throw new Error("WGSL fragment cbuffer operand has no immediate vector index");
     if (!last.relative) return `${base}`;
     const read = instruction.dataflow.reads.find((entry) => entry.kind === "index-read"
         && entry.operandIndex === operandIndex && entry.dimension === indices.length - 1);
     if (!read || read.refs.length !== 1) throw new Error("WGSL fragment dynamic cbuffer index has no resolved register");
-    if (last.relative?.typeName === "indexable_temp")
+    if (last.relative.typeName === "indexable_temp")
     {
         validateIndexableTempRead(program, last.relative, read, rawSelectedComponents(last.relative, "x", 1));
     }
@@ -506,7 +510,7 @@ function cbufferParts(program, instruction, operandIndex, operand, destinationMa
 
 function icbParts(program, instruction, operandIndex, operand, destinationMask, count, expectedType, inputs, activeComponents = null)
 {
-    if (!program.immediateConstantBuffer?.length)
+    if (!program.immediateConstantBuffer)
     {
         throw new Error(`WGSL fragment instruction ${instruction.index} has no immediate constant buffer`);
     }
@@ -528,7 +532,7 @@ function constTableParts(program, instruction, operandIndex, operand, destinatio
     {
         throw new Error(`WGSL fragment instruction ${instruction.index} fixed indexable temp has no resolved SSA read`);
     }
-    const registerIndex = operand.indices?.[0]?.values?.[0];
+    const registerIndex = operand.indices[0].values[0];
     const table = (program.constTables || []).find((entry) => entry.registerIndex === registerIndex);
     if (!table)
     {
@@ -602,12 +606,12 @@ function applyModifier(parts, operand, expected, storageTypes, instruction, oper
     {
         return parts.map((part) => modifierOnStorage(part, "bitpattern32", modifier));
     }
-    if (expected === "unknown" && storageTypes?.length === parts.length
+    if (expected === "unknown" && storageTypes && storageTypes.length === parts.length
         && storageTypes.every((storage) => MODIFIER_STORAGE_TYPES.has(storage)))
     {
         return parts.map((part, index) => modifierOnStorage(part, storageTypes[index], modifier));
     }
-    throw new Error(`WGSL fragment instruction ${instruction?.index} operand ${operandIndex} uses an unsupported ${modifier} modifier for ${expected}`);
+    throw new Error(`WGSL fragment instruction ${instruction.index} operand ${operandIndex} uses an unsupported ${modifier} modifier for ${expected}`);
 }
 
 
@@ -746,13 +750,13 @@ function operandExpression(program, instruction, operandIndex, destinationMask, 
 
 function expectedType(instruction, operandIndex)
 {
-    return instruction.typeInfo.operandTypes.find((entry) => entry.operandIndex === operandIndex)?.expectedType || "unknown";
+    return instruction.typeInfo.operandTypes[operandIndex].expectedType;
 }
 
 function valueStorageType(program, ref)
 {
     const value = program.values.find((entry) => entry.id === ref.valueId);
-    return value?.componentTypes?.[ref.component] || "unknown";
+    return value.componentTypes[ref.component] || "unknown";
 }
 
 function bitcastKey(entry)
@@ -868,16 +872,15 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
     // A literal structure index (`ld_structured r0.y, l(1), l(0), g0.x`) is as
     // scalar as a selected register component; occludermanagement's
     // CopyCounters reads its four group-shared words that way.
-    const immediateAddress = addressOperand?.typeName === "immediate32" && addressOperand.immediateValues?.length === 1;
-    if ((!immediateAddress && !COMPONENTS.includes(addressOperand?.selected)) || (addressOperand.modifierName || "none") !== "none")
+    const immediateAddress = scalarImmediate(addressOperand) !== null;
+    if ((!immediateAddress && !COMPONENTS.includes(addressOperand.selected)) || (addressOperand.modifierName || "none") !== "none")
     {
         throw new Error(`WGSL fragment structured load ${instruction.index} requires one unmodified scalar address`);
     }
     const address = operandExpression(program, instruction, 1, write.mask, 1, "uint32", inputs, bindings);
     const byteOffsetOperand = instruction.operands[2];
-    const byteOffset = byteOffsetOperand?.immediateValues?.[0]?.uint32;
-    if (byteOffsetOperand?.typeName !== "immediate32" || byteOffsetOperand.immediateValues?.length !== 1
-        || (byteOffsetOperand.modifierName || "none") !== "none"
+    const byteOffset = scalarImmediate(byteOffsetOperand);
+    if ((byteOffsetOperand.modifierName || "none") !== "none"
         || !Number.isInteger(byteOffset) || byteOffset % 4 !== 0)
     {
         throw new Error(`WGSL fragment structured load ${instruction.index} requires an immediate DWORD byte offset`);
@@ -886,7 +889,7 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
     let strideBytes;
     let symbol;
     let wordCount;
-    if (instruction.operands[3]?.typeName === "thread_group_shared_memory")
+    if (instruction.operands[3].typeName === "thread_group_shared_memory")
     {
         // Group-shared memory: a fixed-size workgroup array, so its length is
         // a constant rather than arrayLength.
@@ -901,10 +904,10 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
         // A structured SRV, or a structured UAV read back in place (the
         // particle update reads and rewrites its particle buffer); both bind
         // as u32 words with the stride recorded.
-        const uav = instruction.operands[3]?.typeName === "uav";
+        const uav = instruction.operands[3].typeName === "uav";
         resource = validateFixedHandleOperand(instruction, 3, uav ? "uav" : "resource", "fragment");
         const binding = bindingForOperand(bindings, uav ? "storage-resource" : "sampled-resource", resource);
-        if (!binding?.buffer || !Number.isInteger(binding.structureStride))
+        if (!binding || !binding.buffer || !Number.isInteger(binding.structureStride))
         {
             throw new Error(`WGSL fragment structured load ${instruction.index} has no structured buffer binding`);
         }
@@ -975,7 +978,7 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
  *   ties to even and clamps, as WGSL `round` and sampling do. `sample_d`
  *   gradients use xy for 2d/2d-array and xyz otherwise.
  */
-function expressionFor(program, instruction, write, inputs, bindings, context = null)
+function expressionFor(program, instruction, write, inputs, bindings, context)
 {
     const mask = write.mask;
     const count = mask.length;
@@ -1052,10 +1055,10 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
     if (op === "udiv")
     {
         const divisor = instruction.operands[3];
-        const lanes = (divisor?.immediateValues || []).map((value) => value.uint32);
+        const lanes = (divisor.immediateValues || []).map((value) => value.uint32);
         const operator = write.operandIndex === 0 ? "/" : write.operandIndex === 1 ? "%" : null;
         if (!operator) throw new Error(`WGSL fragment udiv instruction ${instruction.index} has an unexpected destination operand`);
-        if (divisor?.typeName === "immediate32" && (divisor.modifierName ?? "none") === "none" && lanes.length
+        if (divisor.typeName === "immediate32" && (divisor.modifierName ?? "none") === "none" && lanes.length
             && lanes.every((value) => Number.isInteger(value) && value !== 0))
         {
             return `(${source(2)} ${operator} ${source(3)})`;
@@ -1102,7 +1105,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
     {
         const conversion = instruction.typeInfo.conversion;
         const [ from, to ] = NUMERIC_CONVERSIONS[op];
-        if (conversion?.from !== from || conversion?.to !== to)
+        if (!conversion || conversion.from !== from || conversion.to !== to)
         {
             throw new Error(`WGSL fragment instruction ${instruction.index} has invalid ${op} conversion metadata`);
         }
@@ -1126,15 +1129,14 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
         const resource = validateFixedHandleOperand(instruction, 2, "resource", "fragment");
         const textureBinding = bindingForOperand(bindings, "sampled-resource", resource);
         if (!textureBinding) throw new Error(`WGSL fragment instruction ${instruction.index} has an unresolved resinfo resource`);
-        const viewDimension = textureBinding.texture?.viewDimension;
+        const viewDimension = viewDimensionOf(textureBinding);
         if (viewDimension !== "2d" && viewDimension !== "3d")
         {
             throw new Error(`WGSL fragment resinfo instruction ${instruction.index} supports only 2d and 3d textures`);
         }
         const mipOperand = instruction.operands[1];
-        const mipBits = mipOperand?.immediateValues?.[0]?.uint32;
-        if (mipOperand?.typeName !== "immediate32" || mipOperand.immediateValues?.length !== 1
-            || (mipOperand.modifierName || "none") !== "none"
+        const mipBits = scalarImmediate(mipOperand);
+        if ((mipOperand.modifierName || "none") !== "none"
             || (mipOperand.minPrecisionName || "default") !== "default"
             || !Number.isInteger(mipBits))
         {
@@ -1180,7 +1182,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
         // so WGSL never forms an invalid access, then zero is selected.
         const uav = validateFixedHandleOperand(instruction, 2, "uav", "fragment");
         const binding = bindingForOperand(bindings, "storage-resource", uav);
-        const bufferView = binding?.buffer ? TYPED_VIEW_FORMATS[binding.typedView] : null;
+        const bufferView = binding && binding.buffer ? TYPED_VIEW_FORMATS[binding.typedView] : null;
         if (bufferView)
         {
             // A typed buffer of a known view: the element expanded to D3D's four
@@ -1193,7 +1195,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
             const components = rawSelectedComponents(uav, mask, count);
             return count === 4 && components.join("") === "xyzw" ? loaded : `${loaded}.${components.join("")}`;
         }
-        if (binding?.type === "array<atomic<u32>>")
+        if (binding && binding.type === "array<atomic<u32>>")
         {
             // A raw-word typed buffer UAV (lowerBindingLayout's atomic layout,
             // e.g. the lensflare FlareOcclusionBuffer in compute). WGSL reads an
@@ -1206,8 +1208,9 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
             const components = rawSelectedComponents(uav, mask, count);
             return count === 4 && components.join("") === "xyzw" ? loaded : `${loaded}.${components.join("")}`;
         }
-        const dimension = binding?.storageTexture?.viewDimension;
-        if (binding?.storageTexture?.access !== "read-write" || (dimension !== "2d" && dimension !== "3d"))
+        const storage = binding ? binding.storageTexture : undefined;
+        const dimension = storage ? storage.viewDimension : null;
+        if (!storage || storage.access !== "read-write" || (dimension !== "2d" && dimension !== "3d"))
         {
             throw new Error(`WGSL ld_uav_typed instruction ${instruction.index} requires a read-write 2d or 3d storage texture`);
         }
@@ -1249,7 +1252,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
         // which changes nothing, and the result is selected to 0.
         const uav = validateFixedHandleOperand(instruction, 1, "uav", "fragment");
         const binding = bindingForOperand(bindings, "storage-resource", uav);
-        const element = { "array<atomic<i32>>": "i32", "array<atomic<u32>>": "u32" }[binding?.type];
+        const element = binding && { "array<atomic<i32>>": "i32", "array<atomic<u32>>": "u32" }[binding.type];
         if (!element || count !== 1 || instruction.saturate)
         {
             throw new Error(`WGSL fragment atomic instruction ${instruction.index} requires a scalar result on an atomic typed-buffer UAV`);
@@ -1289,7 +1292,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
             const length = `arrayLength(&${symbol})`;
             loaded = typedBufferLoad(element, symbol, address, length);
         }
-        else if (textureBinding.texture?.viewDimension === "2d")
+        else if (viewDimensionOf(textureBinding) === "2d")
         {
             const address = source(1, 3);
             const symbol = textureBinding.generatedSymbol;
@@ -1300,7 +1303,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
             const inBounds = `${address}.z < ${mipCount} && all(${address}.xy < ${dimensions})`;
             loaded = `select(vec4<${TextureElement(textureBinding)}>(), textureLoad(${symbol}, ${safeCoordinates}, ${safeLevel}), ${inBounds})`;
         }
-        else if (textureBinding.texture?.viewDimension === "3d")
+        else if (viewDimensionOf(textureBinding) === "3d")
         {
             // D3D11 ld on a Texture3D: the address is (x, y, z, mip), and an
             // out-of-bounds texel or mip reads 0, as for 2D. The clamped load is
@@ -1334,7 +1337,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
         const textureBinding = bindingForOperand(bindings, "sampled-resource", resource);
         const samplerBinding = bindingForOperand(bindings, "sampler", sampler);
         if (!textureBinding || !samplerBinding) throw new Error(`WGSL fragment instruction ${instruction.index} has unresolved gather bindings`);
-        if (textureBinding.texture?.viewDimension !== "2d")
+        if (viewDimensionOf(textureBinding) !== "2d")
         {
             throw new Error(`WGSL gather4 instruction ${instruction.index} supports only 2d textures`);
         }
@@ -1359,11 +1362,12 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
             bindings,
             context
         );
-        const textureBinding = transformed?.textureBinding
-            || bindingForOperand(bindings, "sampled-resource", resource);
+        const textureBinding = transformed
+            ? transformed.textureBinding
+            : bindingForOperand(bindings, "sampled-resource", resource);
         const samplerBinding = bindingForOperand(bindings, "sampler", sampler);
         if (!textureBinding || !samplerBinding) throw new Error(`WGSL fragment instruction ${instruction.index} has unresolved sample bindings`);
-        const viewDimension = textureBinding.texture?.viewDimension;
+        const viewDimension = viewDimensionOf(textureBinding);
         const coordComponents = viewDimension === "2d" ? 2 : 3;
         const gradientComponents = [ "2d", "2d-array" ].includes(viewDimension) ? 2 : 3;
         let coord;
@@ -1396,16 +1400,14 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
         // is why this must happen in the emitter: the caller knows the modes
         // and not the mapping, and DXBC carries no sampler state.
         const profile = program.emulatedAddressing ?? null;
-        const declared = profile?.samplerModes?.[sampler.registerIndex] ?? null;
-        const axes = [ declared?.u, declared?.v, declared?.w ];
+        const declared = profile ? profile.samplerModes[sampler.registerIndex] ?? null : null;
         // A dynamic sampler is gated because an override can give it border
         // (withEmulatedAddressing), so its entry counts as forced.
-        const forced = profile?.textures?.find((entry) => entry.registerIndex === resource.registerIndex)
-            ?? (declared?.overridable ? declared : null);
         // Not a cube: its coordinate is a direction, where a [0, 1] border test
         // is meaningless (decalholev5 samples its interior cube through the
         // decals' bordered sampler). The WebGL2 emitter refuses it the same way.
-        const emulated = Boolean(profile) && !transformed && viewDimension !== "cube" && ShouldEmulate(axes, forced);
+        const emulated = declared !== null && !transformed && viewDimension !== "cube"
+            && ShouldEmulate([ declared.u, declared.v, declared.w ], declared.overridable);
         let modes = null;
 
         if (emulated)
@@ -1437,7 +1439,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
         // form above rather than needing a variant of each.
         const bordered = emulated
             ? `${coordComponents === 2 ? ADDRESS_BORDER_2 : ADDRESS_BORDER_3}(${sampled}, ${coord}, `
-                + `${modes}, ${BorderColorLiteral(forced?.borderColor ?? declared?.borderColor)})`
+                + `${modes}, ${BorderColorLiteral(declared.borderColor)})`
             : sampled;
         const components = rawSelectedComponents(resource, mask, count);
         return count === 4 && components.join("") === "xyzw" ? bordered : `${bordered}.${components.join("")}`;
@@ -1453,7 +1455,8 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
         const textureBinding = bindingForOperand(bindings, "sampled-resource", resource);
         const samplerBinding = bindingForOperand(bindings, "sampler", sampler);
         if (!textureBinding || !samplerBinding) throw new Error(`WGSL fragment instruction ${instruction.index} has unresolved sample bindings`);
-        if (textureBinding.texture?.sampleType !== "depth" || samplerBinding.sampler?.type !== "comparison")
+        if (!textureBinding.texture || textureBinding.texture.sampleType !== "depth"
+            || samplerBinding.sampler.type !== "comparison")
         {
             throw new Error(`WGSL fragment instruction ${instruction.index} compares through a non-depth texture or a non-comparison sampler`);
         }
@@ -1485,7 +1488,8 @@ function expressionFor(program, instruction, write, inputs, bindings, context = 
 /** The WGSL element type of a sampled texture binding: f32 unless declared integer. */
 function TextureElement(binding)
 {
-    return /<(u32|i32)>/u.exec(binding.type ?? "")?.[1] ?? "f32";
+    const match = /<(u32|i32)>/u.exec(binding.type);
+    return match ? match[1] : "f32";
 }
 
 function applyResultBitcast(instruction, write, expression, type)
@@ -1523,8 +1527,9 @@ function groupSharedAtomicRegisters(program)
     {
         const operandIndex = Object.hasOwn(GROUP_SHARED_ATOMICS, instruction.opcodeName) ? 0
             : instruction.opcodeName === "imm_atomic_exch" ? 1 : -1;
+        if (operandIndex < 0) continue;
         const operand = instruction.operands[operandIndex];
-        if (operand?.typeName === "thread_group_shared_memory") registers.add(operand.registerIndex);
+        if (operand.typeName === "thread_group_shared_memory") registers.add(operand.registerIndex);
     }
     return registers;
 }
@@ -1540,7 +1545,7 @@ function groupSharedMemory(program, registerIndex, instruction)
 {
     const raw = program.declarations.find((entry) =>
         entry.opcodeName === "dcl_thread_group_shared_memory_raw"
-        && entry.data?.registerIndex === registerIndex);
+        && entry.data.registerIndex === registerIndex);
     if (raw)
     {
         const byteCount = raw.data.byteCount;
@@ -1557,9 +1562,8 @@ function groupSharedMemory(program, registerIndex, instruction)
     }
     const declaration = program.declarations.find((entry) =>
         entry.opcodeName === "dcl_thread_group_shared_memory_structured"
-        && entry.data?.registerIndex === registerIndex);
-    const stride = declaration?.data?.structureStride;
-    const count = declaration?.data?.structureCount;
+        && entry.data.registerIndex === registerIndex);
+    const { structureStride: stride, structureCount: count } = declaration ? declaration.data : {};
     if (!Number.isInteger(stride) || stride < 4 || stride % 4 !== 0 || !Number.isInteger(count) || count < 1)
     {
         throw new Error(`WGSL instruction ${instruction.index} uses group-shared memory g${registerIndex} with no structured declaration`);
@@ -1575,7 +1579,7 @@ function structuredUavTarget(instruction, bindings)
 {
     const uav = validateFixedHandleOperand(instruction, 0, "uav", "fragment");
     const binding = bindingForOperand(bindings, "storage-resource", uav);
-    if (binding?.type !== "array<u32>" || !Number.isInteger(binding.structureStride))
+    if (!binding || binding.type !== "array<u32>" || !Number.isInteger(binding.structureStride))
     {
         throw new Error(`WGSL store_structured instruction ${instruction.index} has no structured UAV binding`);
     }
@@ -1595,10 +1599,10 @@ function computeWorkgroupVariables(program)
             || entry.opcodeName === "dcl_thread_group_shared_memory_raw")
         .map((entry) =>
         {
-            const shared = groupSharedMemory(program, entry.data?.registerIndex, entry);
-            if (!shared.raw && atomics.has(entry.data?.registerIndex))
+            const shared = groupSharedMemory(program, entry.data.registerIndex, entry);
+            if (!shared.raw && atomics.has(entry.data.registerIndex))
             {
-                throw new Error(`WGSL compute lowering supports atomics only on raw group-shared memory (g${entry.data?.registerIndex})`);
+                throw new Error(`WGSL compute lowering supports atomics only on raw group-shared memory (g${entry.data.registerIndex})`);
             }
             return { name: shared.name, elementType: shared.atomic ? "atomic<u32>" : "u32", elementCount: shared.elementCount };
         });
@@ -1621,20 +1625,20 @@ function computeWorkgroupVariables(program)
 function rawWordBase(program, instruction, operandIndex, inputs, bindings)
 {
     const operand = instruction.operands[operandIndex];
-    if ((operand?.modifierName || "none") !== "none")
+    if ((operand.modifierName || "none") !== "none")
     {
         throw new Error(`WGSL raw group-shared instruction ${instruction.index} requires an unmodified byte address`);
     }
-    if (operand?.typeName === "immediate32")
+    if (operand.typeName === "immediate32")
     {
-        const bytes = operand.immediateValues?.[0]?.uint32;
-        if (operand.immediateValues?.length !== 1 || !Number.isInteger(bytes) || bytes % 4 !== 0)
+        const bytes = scalarImmediate(operand);
+        if (!Number.isInteger(bytes) || bytes % 4 !== 0)
         {
             throw new Error(`WGSL raw group-shared instruction ${instruction.index} requires a DWORD-aligned byte address`);
         }
         return { word: bytes / 4 };
     }
-    if (!COMPONENTS.includes(operand?.selected))
+    if (!COMPONENTS.includes(operand.selected))
     {
         throw new Error(`WGSL raw group-shared instruction ${instruction.index} requires one scalar byte address`);
     }
@@ -1677,7 +1681,7 @@ function rawWordAccess(shared, base, lane, instruction)
 function rawGroupSharedOperand(program, instruction, operandIndex)
 {
     const operand = instruction.operands[operandIndex];
-    if (operand?.typeName !== "thread_group_shared_memory")
+    if (operand.typeName !== "thread_group_shared_memory")
     {
         throw new Error(`WGSL ${instruction.opcodeName} instruction ${instruction.index} supports only group-shared memory`);
     }
@@ -1800,15 +1804,15 @@ function lowerStructuredStore(program, instruction, inputs, bindings)
 {
     const target = instruction.operands[0];
     if (instruction.operands.length !== 4
-        || (target?.typeName !== "thread_group_shared_memory" && target?.typeName !== "uav"))
+        || (target.typeName !== "thread_group_shared_memory" && target.typeName !== "uav"))
     {
         throw new Error(`WGSL store_structured instruction ${instruction.index} supports only group-shared memory and structured UAVs`);
     }
     const shared = target.typeName === "uav"
         ? structuredUavTarget(instruction, bindings)
         : groupSharedMemory(program, target.registerIndex, instruction);
-    const byteOffset = instruction.operands[2]?.immediateValues?.[0]?.uint32;
-    if (instruction.operands[2]?.typeName !== "immediate32" || !Number.isInteger(byteOffset) || byteOffset % 4 !== 0)
+    const byteOffset = scalarImmediate(instruction.operands[2]);
+    if (!Number.isInteger(byteOffset) || byteOffset % 4 !== 0)
     {
         throw new Error(`WGSL store_structured instruction ${instruction.index} requires an immediate DWORD byte offset`);
     }
@@ -1870,12 +1874,12 @@ function lowerStorageTextureStore(program, instruction, inputs, bindings)
         throw new Error(`WGSL store_uav_typed instruction ${instruction.index} has an unsupported operand shape`);
     }
     // A UAV Carbon never binds (withoutUnboundUavs): D3D11 drops the write.
-    if (!Number.isInteger(uav.resourceReference?.rangeId) && program.unboundUavRegisters?.includes(uav.registerIndex))
+    if (!uav.resourceReference && (program.unboundUavRegisters ?? []).includes(uav.registerIndex))
     {
         return [];
     }
     const binding = bindingForOperand(bindings, "storage-resource", uav);
-    const bufferView = binding?.buffer ? TYPED_VIEW_FORMATS[binding.typedView] : null;
+    const bufferView = binding && binding.buffer ? TYPED_VIEW_FORMATS[binding.typedView] : null;
     if (bufferView)
     {
         // A typed buffer of a known single-channel view: D3D writes the first
@@ -1911,7 +1915,7 @@ function lowerStorageTextureStore(program, instruction, inputs, bindings)
             }
         ];
     }
-    if (binding?.type === "array<atomic<u32>>" || binding?.type === "array<atomic<i32>>")
+    if (binding && (binding.type === "array<atomic<u32>>" || binding.type === "array<atomic<i32>>"))
     {
         // A signed one (an R32_SINT table buffer: particle update's
         // ClearCounters zeroes ParticleCounters) stores the same way as i32.
@@ -1948,7 +1952,7 @@ function lowerStorageTextureStore(program, instruction, inputs, bindings)
             }
         ];
     }
-    if (!binding?.storageTexture)
+    if (!binding || !binding.storageTexture)
     {
         throw new Error(`WGSL store_uav_typed instruction ${instruction.index} requires a storage-texture UAV`);
     }
@@ -1960,10 +1964,11 @@ function lowerStorageTextureStore(program, instruction, inputs, bindings)
     // vec4<u32>); an unnamed storage texture is rgba16float.
     // 3D storage takes its scalar class from the physical binding format.
     // Keep the established 2D/array emission byte-identical.
+    const storageView = binding.typedView ? TYPED_VIEW_FORMATS[binding.typedView] : null;
     const valueType = volume
         ? (binding.storageTexture.format.endsWith("uint") ? "uint32"
             : binding.storageTexture.format.endsWith("sint") ? "int32" : "float32")
-        : (TYPED_VIEW_FORMATS[binding.typedView]?.returnType === "uint" ? "uint32" : "float32");
+        : (storageView && storageView.returnType === "uint" ? "uint32" : "float32");
     const sourceValue = operandExpression(program, instruction, 2, "xyzw", 4, valueType, inputs, bindings);
     // The bound view determines missing channels, independently of effect name
     // or dimensionality. RG8 uses physical rgba8unorm storage on core WebGPU;
@@ -2002,13 +2007,13 @@ function lowerStorageTextureStore(program, instruction, inputs, bindings)
     ];
 }
 
-function lowerInstruction(program, instruction, inputs, outputs, bindings, written, readValueIds, nonUniform = false, context = null)
+function lowerInstruction(program, instruction, inputs, outputs, bindings, written, readValueIds, nonUniform, context)
 {
     if (!SUPPORTED_OPCODES.has(instruction.opcodeName))
     {
         throw new Error(`WGSL fragment opcode ${instruction.opcodeName} at instruction ${instruction.index} is not supported`);
     }
-    const unsupportedExtension = instruction.extensions?.find((extension) =>
+    const unsupportedExtension = (instruction.extensions ?? []).find((extension) =>
         !METADATA_OPCODE_EXTENSIONS.has(extension.typeName)
         && !(extension.typeName === "sample_controls"
             && SAMPLE_OFFSET_OPCODES.has(instruction.opcodeName)));
@@ -2016,12 +2021,12 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
     {
         throw new Error(`WGSL fragment instruction ${instruction.index} opcode extension ${unsupportedExtension.typeName} is not supported`);
     }
-    if (context?.compute && REQUIRES_UNIFORM_CONTROL_FLOW.has(instruction.opcodeName))
+    if (context.compute && REQUIRES_UNIFORM_CONTROL_FLOW.has(instruction.opcodeName))
     {
         // WGSL has no derivatives in compute; D3D's compute has none either.
         throw new Error(`WGSL compute instruction ${instruction.index} (${instruction.opcodeName}) needs screen-space derivatives`);
     }
-    if (nonUniform && REQUIRES_UNIFORM_CONTROL_FLOW.has(instruction.opcodeName) && context)
+    if (nonUniform && REQUIRES_UNIFORM_CONTROL_FLOW.has(instruction.opcodeName))
     {
         // Screen-space derivative / implicit-LOD sample under non-uniform control
         // flow. Rather than reject, record that the module needs the WGSL
@@ -2058,10 +2063,10 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
         {
             throw new Error(`WGSL fragment discard instruction ${instruction.index} has no supported condition projection`);
         }
-        const scalarShape = operand?.typeName === "immediate32"
-            ? operand.immediateValues?.length === 1
-            : COMPONENTS.includes(operand?.selected);
-        if (instruction.operands.length !== 1 || !operand || !scalarShape || (read && read.refs.length !== 1))
+        const scalarShape = operand.typeName === "immediate32"
+            ? operand.immediateValues.length === 1
+            : COMPONENTS.includes(operand.selected);
+        if (instruction.operands.length !== 1 || !scalarShape || (read && read.refs.length !== 1))
         {
             throw new Error(`WGSL fragment discard instruction ${instruction.index} requires one scalar condition`);
         }
@@ -2109,9 +2114,9 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
         }));
     }
     if (Object.hasOwn(GROUP_SHARED_ATOMICS, instruction.opcodeName)
-        && instruction.operands[0]?.typeName === "thread_group_shared_memory"
+        && instruction.operands[0].typeName === "thread_group_shared_memory"
         && program.declarations.some((entry) => entry.opcodeName === "dcl_thread_group_shared_memory_raw"
-            && entry.data?.registerIndex === instruction.operands[0].registerIndex))
+            && entry.data.registerIndex === instruction.operands[0].registerIndex))
     {
         return lowerGroupSharedAtomic(program, instruction, inputs, bindings);
     }
@@ -2185,10 +2190,10 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
     const lowerWrite = (write) =>
     {
         const destination = instruction.operands[write.operandIndex];
-        const indexableAddress = destination?.typeName === "indexable_temp"
+        const indexableAddress = destination.typeName === "indexable_temp"
             ? validateIndexableTempWrite(program, destination, write)
             : null;
-        const localSsaDestination = destination?.typeName === "temp" || Boolean(indexableAddress);
+        const localSsaDestination = destination.typeName === "temp" || Boolean(indexableAddress);
         if (isDeadUntypedWrite(program, write, readValueIds, localSsaDestination)) return [];
         const mixedTypes = mixedImmediateTypes(program, write);
         if (mixedTypes)
@@ -2278,7 +2283,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
             }
             const immediateSource = instruction.operands[1];
             if (instruction.opcodeName === "mov" && localSsaDestination && !instruction.saturate
-                && immediateSource?.typeName !== "immediate32")
+                && immediateSource.typeName !== "immediate32")
             {
                 // A register mov moves bits, so each lane reads its source
                 // component as its own resolved type (a float bit pattern
@@ -2295,7 +2300,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
                     }
                 }));
             }
-            if (instruction.opcodeName === "mov" && !instruction.saturate && destination?.typeName === "output")
+            if (instruction.opcodeName === "mov" && !instruction.saturate && destination.typeName === "output")
             {
                 // The same bit-moving mov into a pixel output: each lane reads
                 // its source component as its own resolved type into a lane let
@@ -2309,7 +2314,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
                 {
                     const laneType = mixedTypes[laneIndex];
                     const laneName = `${write.valueId}_${component}`;
-                    const laneCode = immediateSource?.typeName === "immediate32"
+                    const laneCode = immediateSource.typeName === "immediate32"
                         ? immediateParts(immediateSource, component, 1, laneType)[0]
                         : operandLaneExpression(program, instruction, 1, write.mask, laneIndex, laneType, inputs, bindings, true);
                     statements.push({
@@ -2334,7 +2339,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
                 return statements;
             }
             if (instruction.opcodeName !== "mov" || instruction.saturate
-                || !localSsaDestination || immediateSource?.typeName !== "immediate32")
+                || !localSsaDestination || immediateSource.typeName !== "immediate32")
             {
                 throw new Error(`WGSL fragment value ${write.valueId} has an unresolved or mixed result type that is not supported`);
             }
@@ -2498,7 +2503,7 @@ function loopHasNonUniformExit(program, region, varying)
  */
 export function lowerFragmentProgram(program, options = {})
 {
-    if (program?.format !== "CJS_SHADER_IR") throw new TypeError("WGSL fragment lowering expects CJS_SHADER_IR input");
+    if (program.format !== "CJS_SHADER_IR") throw new TypeError("WGSL fragment lowering expects CJS_SHADER_IR input");
     if (program.stage !== "pixel") throw new Error(`WGSL fragment lowering cannot lower ${program.stage}`);
     return lowerProgramBody(program, options, false);
 }
@@ -2514,7 +2519,7 @@ export function lowerFragmentProgram(program, options = {})
  */
 export function lowerGeneralComputeProgram(program, options = {})
 {
-    if (program?.format !== "CJS_SHADER_IR") throw new TypeError("WGSL compute lowering expects CJS_SHADER_IR input");
+    if (program.format !== "CJS_SHADER_IR") throw new TypeError("WGSL compute lowering expects CJS_SHADER_IR input");
     if (program.stage !== "compute") throw new Error(`WGSL general compute lowering cannot lower ${program.stage}`);
     return lowerProgramBody(program, options, true);
 }
@@ -2522,8 +2527,9 @@ export function lowerGeneralComputeProgram(program, options = {})
 /** `dcl_thread_group` as a three-component workgroup size. */
 function computeThreadGroupSize(program)
 {
-    const group = program.declarations.find((entry) => entry.opcodeName === "dcl_thread_group")?.data;
-    const size = [ group?.threadGroupX, group?.threadGroupY, group?.threadGroupZ ];
+    const declaration = program.declarations.find((entry) => entry.opcodeName === "dcl_thread_group");
+    const { threadGroupX, threadGroupY, threadGroupZ } = declaration ? declaration.data : {};
+    const size = [ threadGroupX, threadGroupY, threadGroupZ ];
     if (size.some((value) => !Number.isSafeInteger(value) || value < 1))
     {
         throw new Error("WGSL compute lowering requires a dcl_thread_group declaration");
@@ -2557,7 +2563,7 @@ function lowerProgramBody(program, options, compute)
     const outputs = compute ? [] : program.signatures.output.map((entry) => interfaceField([ entry ], "output"));
     if (!compute && !outputs.length) throw new Error("WGSL fragment body slice requires output signatures");
     inputs.forEach((input) => validateInterpolation(program, input));
-    const planFromBinding = options.bindingPlan?.resourceTransforms === undefined
+    const planFromBinding = !options.bindingPlan || options.bindingPlan.resourceTransforms === undefined
         ? null
         : normalizeResourceTransformPlan({
             format: "CJS_WGSL_RESOURCE_TRANSFORM_PLAN",
@@ -2580,7 +2586,7 @@ function lowerProgramBody(program, options, compute)
     const plans = buildSelectionPlans(program, "fragment");
     const varying = computeVaryingValues(program);
     const transformedInputs = new Map();
-    for (const transform of resourceTransformPlan?.resourceTransforms || [])
+    for (const transform of resourceTransformPlan ? resourceTransformPlan.resourceTransforms : [])
     {
         if (transform.stage !== "fragment") continue;
         for (const input of transform.inputs)
@@ -2605,7 +2611,7 @@ function lowerProgramBody(program, options, compute)
 
     function exitMergeAssignments(loopExit, breakIndex)
     {
-        return (loopExit?.get(breakIndex) || []).map((assign) => ({
+        return ((loopExit && loopExit.get(breakIndex)) || []).map((assign) => ({
             kind: "value-assignment", name: assign.id, type: assign.type,
             expression: { code: valueReference(program, assign.ref, inputs), type: assign.type }
         }));
@@ -2644,8 +2650,8 @@ function lowerProgramBody(program, options, compute)
                     validateRegisterBitcasts(program, breakInstruction);
                     const conditionOperand = breakInstruction.operands[0];
                     const conditionRead = sourceRead(breakInstruction, 0);
-                    if (breakInstruction.saturate || (conditionOperand?.modifierName || "none") !== "none"
-                        || !COMPONENTS.includes(conditionOperand?.selected) || conditionRead?.refs.length !== 1
+                    if (breakInstruction.saturate || (conditionOperand.modifierName || "none") !== "none"
+                        || !COMPONENTS.includes(conditionOperand.selected) || !conditionRead || conditionRead.refs.length !== 1
                         || ![ "zero", "nonzero" ].includes(breakInstruction.testBoolean))
                     {
                         throw new Error(`WGSL fragment breakc instruction ${breakInstruction.index} requires one unmodified scalar condition`);
@@ -2674,8 +2680,8 @@ function lowerProgramBody(program, options, compute)
                     validateRegisterBitcasts(program, continueInstruction);
                     const conditionOperand = continueInstruction.operands[0];
                     const conditionRead = sourceRead(continueInstruction, 0);
-                    if (continueInstruction.saturate || (conditionOperand?.modifierName || "none") !== "none"
-                        || !COMPONENTS.includes(conditionOperand?.selected) || conditionRead?.refs.length !== 1
+                    if (continueInstruction.saturate || (conditionOperand.modifierName || "none") !== "none"
+                        || !COMPONENTS.includes(conditionOperand.selected) || !conditionRead || conditionRead.refs.length !== 1
                         || ![ "zero", "nonzero" ].includes(continueInstruction.testBoolean))
                     {
                         throw new Error(`WGSL fragment continuec instruction ${continueInstruction.index} requires one unmodified scalar condition`);
@@ -2697,7 +2703,7 @@ function lowerProgramBody(program, options, compute)
                 const lowered = lowerInstruction(
                     program, program.instructions[index], inputs, outputs, bindings, rangeWritten, readValueIds, flowNonUniform, context);
                 const loweredStatements = Array.isArray(lowered) ? lowered : [ lowered ];
-                if (flowNonUniform && loweredStatements.some((statement) => statement?.kind === "return")) nonUniformReturns += 1;
+                if (flowNonUniform && loweredStatements.some((statement) => statement.kind === "return")) nonUniformReturns += 1;
                 statements.push(...loweredStatements);
                 continue;
             }
@@ -2730,7 +2736,7 @@ function lowerProgramBody(program, options, compute)
                 const loopNonUniform = loopHasNonUniformExit(program, plan.region, varying);
                 const body = lowerRange(index + 1, plan.region.endInstruction, bodyWritten, true,
                     flowNonUniform || loopNonUniform, edgeAssignments);
-                if (body.at(-1)?.kind === "return")
+                if (endsInReturn(body))
                 {
                     throw new Error(`WGSL fragment loop at ${index} terminates before latch assignments`);
                 }
@@ -2759,8 +2765,8 @@ function lowerProgramBody(program, options, compute)
                 validateRegisterBitcasts(program, switchInstruction);
                 const selectorOperand = switchInstruction.operands[0];
                 const selectorRead = sourceRead(switchInstruction, 0);
-                if (switchInstruction.saturate || (selectorOperand?.modifierName || "none") !== "none"
-                    || !COMPONENTS.includes(selectorOperand?.selected) || selectorRead?.refs.length !== 1)
+                if (switchInstruction.saturate || (selectorOperand.modifierName || "none") !== "none"
+                    || !COMPONENTS.includes(selectorOperand.selected) || !selectorRead || selectorRead.refs.length !== 1)
                 {
                     throw new Error(`WGSL fragment switch instruction ${switchInstruction.index} requires one unmodified scalar selector`);
                 }
@@ -2778,11 +2784,11 @@ function lowerProgramBody(program, options, compute)
                     const clause = plan.clauses[clauseIndex];
                     const clauseWritten = cloneWritten(rangeWritten);
                     const body = lowerRange(clause.bodyStart, clause.bodyEnd, clauseWritten, false, clauseNonUniform, loopExit);
-                    if ((plan.merges.length || plan.outerMerges?.length) && containsOutputAssignment(body))
+                    if ((plan.merges.length || plan.outerMerges.length) && containsOutputAssignment(body))
                     {
                         throw new Error(`WGSL fragment switch at ${index} writes output before a live merge`);
                     }
-                    if (body.at(-1)?.kind === "return" && (plan.merges.length || plan.outerMerges?.length))
+                    if (endsInReturn(body) && (plan.merges.length || plan.outerMerges.length))
                     {
                         throw new Error(`WGSL fragment switch at ${index} terminates before merge assignments`);
                     }
@@ -2796,7 +2802,7 @@ function lowerProgramBody(program, options, compute)
                         });
                     }
                     clauses.push({ selectors: clause.selectors, isDefault: clause.isDefault, statements: body });
-                    clauseResults.push({ clauseWritten, returns: body.at(-1)?.kind === "return" });
+                    clauseResults.push({ clauseWritten, returns: endsInReturn(body) });
                 }
                 statements.push({
                     kind: "switch",
@@ -2837,8 +2843,8 @@ function lowerProgramBody(program, options, compute)
             validateRegisterBitcasts(program, ifInstruction);
             const conditionOperand = ifInstruction.operands[0];
             const conditionRead = sourceRead(ifInstruction, 0);
-            if (ifInstruction.saturate || (conditionOperand?.modifierName || "none") !== "none"
-                || !COMPONENTS.includes(conditionOperand?.selected) || conditionRead?.refs.length !== 1)
+            if (ifInstruction.saturate || (conditionOperand.modifierName || "none") !== "none"
+                || !COMPONENTS.includes(conditionOperand.selected) || !conditionRead || conditionRead.refs.length !== 1)
             {
                 throw new Error(`WGSL fragment if instruction ${ifInstruction.index} requires one unmodified scalar condition`);
             }
@@ -2861,7 +2867,7 @@ function lowerProgramBody(program, options, compute)
             const trueBodyEnd = plan.hasElse ? plan.region.elseInstruction : plan.region.endInstruction;
             const trueWritten = cloneWritten(rangeWritten);
             const trueStatements = lowerRange(index + 1, trueBodyEnd, trueWritten, inLoop, branchNonUniform, loopExit);
-            if (trueStatements.at(-1)?.kind === "return" && plan.merges.length)
+            if (endsInReturn(trueStatements) && plan.merges.length)
             {
                 throw new Error(`WGSL fragment selection at ${index} terminates before merge assignments`);
             }
@@ -2881,7 +2887,7 @@ function lowerProgramBody(program, options, compute)
             {
                 falseWritten = cloneWritten(rangeWritten);
                 falseStatements = lowerRange(plan.region.elseInstruction + 1, plan.region.endInstruction, falseWritten, inLoop, branchNonUniform, loopExit);
-                if (falseStatements.at(-1)?.kind === "return" && plan.merges.length)
+                if (endsInReturn(falseStatements) && plan.merges.length)
                 {
                     throw new Error(`WGSL fragment selection at ${index} terminates before merge assignments`);
                 }
@@ -2907,8 +2913,8 @@ function lowerProgramBody(program, options, compute)
             if (nonUniformReturns > returnsBefore) flowNonUniform = true;
             if (plan.hasElse)
             {
-                const trueReturns = trueStatements.at(-1)?.kind === "return";
-                const falseReturns = falseStatements.at(-1)?.kind === "return";
+                const trueReturns = endsInReturn(trueStatements);
+                const falseReturns = endsInReturn(falseStatements);
                 for (const [ fieldId, target ] of rangeWritten)
                 {
                     const fromTrue = trueWritten.get(fieldId) || new Set();
@@ -2987,7 +2993,7 @@ function lowerProgramBody(program, options, compute)
  */
 function authoredEmulation(program, registerIndex)
 {
-    const entry = program.emulatedAddressing?.samplerModes?.[registerIndex] ?? null;
+    const entry = program.emulatedAddressing ? program.emulatedAddressing.samplerModes[registerIndex] : undefined;
 
-    return entry !== null && NeedsEmulation([ entry.u, entry.v, entry.w ]);
+    return entry !== undefined && NeedsEmulation([ entry.u, entry.v, entry.w ]);
 }

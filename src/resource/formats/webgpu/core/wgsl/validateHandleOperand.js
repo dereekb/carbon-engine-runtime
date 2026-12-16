@@ -1,3 +1,11 @@
+/** Whether a handle's register comes from another register rather than the bytecode. */
+function hasRelativeIdentity(operand)
+{
+    const reference = operand.resourceReference;
+    return operand.indices.some((entry) => entry.relative)
+        || (!!reference && !!reference.absoluteIndex.relative);
+}
+
 /**
  * Requires one fixed, unmodified, default-precision resource-handle operand.
  * Relative identities fail closed before binding lookup because the binding
@@ -12,12 +20,10 @@
 export function validateFixedHandleOperand(instruction, operandIndex, expectedType, stage)
 {
     const operand = instruction.operands[operandIndex];
-    const hasRelativeIdentity = operand?.indices?.some((entry) => entry?.relative)
-        || operand?.resourceReference?.absoluteIndex?.relative;
-    if (operand?.typeName !== expectedType
+    if (operand.typeName !== expectedType
         || (operand.modifierName ?? "none") !== "none"
         || (operand.minPrecisionName ?? "default") !== "default"
-        || hasRelativeIdentity)
+        || hasRelativeIdentity(operand))
     {
         throw new Error(`WGSL ${stage} instruction ${instruction.index} requires a fixed, unmodified, default-precision ${expectedType} handle at operand ${operandIndex}`);
     }
@@ -34,10 +40,10 @@ export function validateFixedHandleOperand(instruction, operandIndex, expectedTy
  */
 export function validateFixedHandleBinding(operand, binding, stage)
 {
-    const absoluteIndex = operand?.resourceReference?.absoluteIndex;
-    if (!binding || absoluteIndex === undefined) return binding;
-    if (absoluteIndex?.relative
-        || absoluteIndex?.values?.length !== 1
+    if (!binding || !operand.resourceReference) return binding;
+    const { absoluteIndex } = operand.resourceReference;
+    if (absoluteIndex.relative
+        || absoluteIndex.values.length !== 1
         || absoluteIndex.values[0] !== binding.registerIndex)
     {
         throw new Error(`WGSL ${stage} handle has an out-of-range fixed handle identity`);

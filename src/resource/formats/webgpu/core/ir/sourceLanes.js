@@ -8,6 +8,31 @@ const XY = [ "x", "y" ];
 const XYZ = [ "x", "y", "z" ];
 
 /**
+ * The interface register a program-input value reads.
+ *
+ * @param {object} value Register value.
+ * @returns {number|null} The register, or null for a builtin input.
+ */
+export function inputRegisterIndex(value)
+{
+    const match = /^input\[(\d+)\]$/.exec(value.register);
+    return match ? Number(match[1]) : null;
+}
+
+/**
+ * The dword of a scalar immediate operand.
+ *
+ * @param {object} operand Instruction operand.
+ * @returns {number|null} The value, or null for any other operand.
+ */
+export function scalarImmediate(operand)
+{
+    return operand.typeName === "immediate32" && operand.immediateValues.length === 1
+        ? operand.immediateValues[0].uint32
+        : null;
+}
+
+/**
  * Finds the binding a resource or UAV operand addresses: by range id in shader
  * model 5.1, by register before it.
  *
