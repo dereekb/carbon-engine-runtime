@@ -71,7 +71,7 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
     {
         for (const inspection of inspections)
         {
-            this._AddGlobalSettings(inspection?.globalSettings);
+            this._AddGlobalSettings(inspection.globalSettings);
         }
         return this;
     }
@@ -79,7 +79,7 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
     /** Adds optional external Game Parameter names and defaults last. */
     AddEnrichment(enrichment)
     {
-        if (enrichment?.gameParameters === undefined)
+        if (!enrichment || enrichment.gameParameters === undefined)
         {
             return this;
         }
@@ -145,7 +145,8 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
             {
                 if (otherKey !== key
                     && otherKey.startsWith(`${scope}:`)
-                    && otherGroup.name?.toLowerCase()
+                    && otherGroup.name !== undefined
+                    && otherGroup.name.toLowerCase()
                         === entryName.toLowerCase())
                 {
                     throw new TypeError(
@@ -457,13 +458,14 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
             .sort((left, right) => left.id - right.id)
             .map(settings =>
             {
-                const named = this._groups.get(`state:${settings.id}`);
+                const named = this._groups.get(`state:${settings.id}`)
+                    ?? { values: new Map() };
 
                 return {
                     groupId: String(settings.id),
-                    ...(named?.name ? { group: named.name } : {}),
+                    ...(named.name ? { group: named.name } : {}),
                     defaultTransitionMs: settings.defaultTransitionMs,
-                    ...(named?.values.size
+                    ...(named.values.size
                         ? {
                             states: [ ...named.values ]
                                 .sort((left, right) => left[0] - right[0])
@@ -475,11 +477,11 @@ export class CjsAudioLibraryBuilderSfxNameCatalogAccumulator
                         : {}),
                     transitions: settings.transitions.map(transition => ({
                         fromId: String(transition.fromId),
-                        ...(named?.values.has(transition.fromId)
+                        ...(named.values.has(transition.fromId)
                             ? { from: named.values.get(transition.fromId) }
                             : {}),
                         toId: String(transition.toId),
-                        ...(named?.values.has(transition.toId)
+                        ...(named.values.has(transition.toId)
                             ? { to: named.values.get(transition.toId) }
                             : {}),
                         transitionMs: transition.transitionMs,

@@ -467,13 +467,18 @@ function HasSfxPlayActionTiming(action, includeFade)
 
 function IsPlainSfxPlayAction(action)
 {
-    const details = action?.action ?? action;
+    if (action === undefined || action.actionType !== SFX_PLAY_ACTION)
+    {
+        return false;
+    }
 
-    return action?.actionType === SFX_PLAY_ACTION
-        && details?.targetIsBus !== true
-        && (details?.targetFlags ?? 0) === 0
-        && !(details?.properties?.length)
-        && !(details?.ranges?.length)
+    // An action whose body did not parse has only its raw fields.
+    const details = action.action ?? action;
+
+    return details.targetIsBus !== true
+        && (details.targetFlags ?? 0) === 0
+        && (details.properties ?? []).length === 0
+        && (details.ranges ?? []).length === 0
         && !HasSfxPlayActionTiming(action, true);
 }
 
@@ -495,14 +500,18 @@ function IsBoundedCrossfadeLayerSiblingFallback(
     }
 
     const source = parsed.nodes.get(Number(action.targetId) >>> 0);
-    const children = source?.children ?? [];
-    const playlist = source?.playlist ?? [];
+
+    if (source === undefined || source.type !== "random")
+    {
+        return false;
+    }
+
+    const { children, playlist } = source;
     const layer = children.length === 1
         ? parsed.nodes.get(Number(children[0]) >>> 0)
-        : null;
+        : undefined;
 
-    if (source?.type !== "random"
-        || !source.continuous
+    if (!source.continuous
         || !source.global
         || source.loopCount !== 0
         || source.loopModMin !== 0
@@ -517,9 +526,10 @@ function IsBoundedCrossfadeLayerSiblingFallback(
         || !source.resetPlaylistEachPlay
         || children.length !== 1
         || playlist.length !== 1
-        || (Number(playlist[0]?.playId) >>> 0)
+        || (Number(playlist[0].playId) >>> 0)
             !== (Number(children[0]) >>> 0)
-        || layer?.type !== "layer"
+        || layer === undefined
+        || layer.type !== "layer"
         || layer.continuousValidation
         || layer.layers.length
         || !layer.children.length
@@ -527,9 +537,10 @@ function IsBoundedCrossfadeLayerSiblingFallback(
         {
             const childID32 = Number(childID) >>> 0;
             const child = parsed.nodes.get(childID32);
-            const childNodeBase = parsed.nodeBases?.get(childID32);
+            const childNodeBase = parsed.nodeBases.get(childID32);
 
-            return child?.type === "sound"
+            return child !== undefined
+                && child.type === "sound"
                 && child.pluginType === 1
                 && childNodeBase
                 && childNodeBase.loopCount !== 0;
@@ -542,21 +553,23 @@ function IsBoundedCrossfadeLayerSiblingFallback(
         (Number(candidateID) >>> 0)
             !== (Number(blockedActionID) >>> 0));
     const sibling = parsed.actions.get(Number(siblingActionID) >>> 0);
-    const siblingSource = parsed.nodes.get(
-        Number(sibling?.targetId) >>> 0,
-    );
-    const siblingNodeBase = parsed.nodeBases?.get(
-        Number(sibling?.targetId) >>> 0,
-    );
 
-    return IsPlainSfxPlayAction(sibling)
-        && siblingSource?.type === "sound"
+    if (!IsPlainSfxPlayAction(sibling))
+    {
+        return false;
+    }
+
+    const siblingTargetID = Number(sibling.targetId) >>> 0;
+    const siblingSource = parsed.nodes.get(siblingTargetID);
+    const siblingNodeBase = parsed.nodeBases.get(siblingTargetID);
+
+    return siblingSource !== undefined
+        && siblingSource.type === "sound"
         && siblingSource.pluginType === 1
         && siblingNodeBase
         && siblingNodeBase.loopCount !== 0
         && !layer.children.some(childID =>
-            (Number(childID) >>> 0)
-                === (Number(sibling.targetId) >>> 0));
+            (Number(childID) >>> 0) === siblingTargetID);
 }
 
 function ReadSfxPlayActionChild(child, action, includeFade)
@@ -636,12 +649,14 @@ function ReadSfxVoiceVolumeAction(action, parsed, buses)
         );
     }
     const targetsBus = details.targetIsBus || (targetFlags & 0x01);
+    const targetBus = buses === null ? undefined : buses.get(targetId);
 
     if (targetsBus
         && (details.actionScope !== "game-object"
             || targetFlags !== 1
             || details.targetIsBus !== true
-            || buses?.get(targetId)?.type !== "audio-bus"))
+            || targetBus === undefined
+            || targetBus.type !== "audio-bus"))
     {
         throw new Error(`unsupported bus Voice Volume action ${action.id}`);
     }
@@ -651,7 +666,7 @@ function ReadSfxVoiceVolumeAction(action, parsed, buses)
             `unsupported Voice Volume target flags ${targetFlags}`,
         );
     }
-    if (!targetsBus && !parsed.nodeBases?.has(targetId))
+    if (!targetsBus && !parsed.nodeBases.has(targetId))
     {
         return null;
     }
@@ -661,12 +676,12 @@ function ReadSfxVoiceVolumeAction(action, parsed, buses)
     if (targetsBus
         && (resetting
             || details.valueMode !== "absolute"
-            || Number(details.volumeRangeDb?.min ?? 0) !== 0
-            || Number(details.volumeRangeDb?.max ?? 0) !== 0
+            || Number(details.volumeRangeDb.min) !== 0
+            || Number(details.volumeRangeDb.max) !== 0
             || details.delayRangeMs !== undefined
             || details.transitionRangeMs !== undefined
             || details.probability !== undefined
-            || (details.exceptions?.length ?? 0) !== 0
+            || details.exceptions.length !== 0
             || !BusVoiceTargetIsOutputOnly(parsed, buses, targetId)))
     {
         throw new Error(`unsupported bus Voice Volume action ${action.id}`);
@@ -696,8 +711,8 @@ function ReadSfxVoiceVolumeAction(action, parsed, buses)
         result.valueMode = details.valueMode;
         result.volumeDb = Number(details.volumeDb);
         result.volumeRangeDb = {
-            min: Number(details.volumeRangeDb?.min ?? 0),
-            max: Number(details.volumeRangeDb?.max ?? 0),
+            min: Number(details.volumeRangeDb.min),
+            max: Number(details.volumeRangeDb.max),
         };
     }
 
@@ -731,19 +746,21 @@ function BusVoiceTargetIsOutputOnly(parsed, buses, targetId)
 {
     let used = false;
     const ancestry = new CjsAudioLibraryBuilderWwiseNodeBaseAncestry(
-        id => parsed.nodeBases?.get(id),
+        id => parsed.nodeBases.get(id),
     );
 
-    for (const [ nodeId, node ] of parsed.nodes ?? [])
+    for (const [ nodeId, node ] of parsed.nodes)
     {
         if (node.type !== "sound") continue;
-        const path = CjsAudioLibraryBuilderUtils.createSfxBusRouting(
+        const routing = CjsAudioLibraryBuilderUtils.createSfxBusRouting(
             ancestry,
             nodeId,
             buses,
-        )?.busPathIds ?? [];
+        );
 
-        if (!path.includes(String(targetId))) continue;
+        if (routing === null || !routing.busPathIds.includes(String(targetId))) continue;
+        const path = routing.busPathIds;
+
         used = true;
         if (path[0] !== String(targetId)) return false;
         const nodeAux = CjsAudioLibraryBuilderUtils.createEffectiveNodeAuxRouting(
@@ -751,17 +768,15 @@ function BusVoiceTargetIsOutputOnly(parsed, buses, targetId)
             ancestry,
         );
 
-        if (nodeAux.userAuxSends?.length || nodeAux.reflectionsAuxSend)
+        if (nodeAux.userAuxSends || nodeAux.reflectionsAuxSend)
         {
             return false;
         }
         for (const busId of path)
         {
-            const aux = buses.get(Number(busId))?.aux;
+            const { aux } = buses.get(Number(busId));
 
-            if (aux?.hasAux
-                || aux?.auxIds?.some(id => Number(id) !== 0)
-                || Number(aux?.reflectionsAuxBusId ?? 0) !== 0)
+            if (aux.hasAux || Number(aux.reflectionsAuxBusId) !== 0)
             {
                 return false;
             }
@@ -810,7 +825,7 @@ function ReadSfxVoicePitchAction(action, parsed)
             `unsupported Voice Pitch target flags ${targetFlags}`,
         );
     }
-    if (!parsed.nodeBases?.has(targetId))
+    if (!parsed.nodeBases.has(targetId))
     {
         return null;
     }
@@ -839,8 +854,8 @@ function ReadSfxVoicePitchAction(action, parsed)
         result.valueMode = details.valueMode;
         result.pitchCents = Number(details.pitchCents);
         result.pitchRangeCents = {
-            min: Number(details.pitchRangeCents?.min ?? 0),
-            max: Number(details.pitchRangeCents?.max ?? 0),
+            min: Number(details.pitchRangeCents.min),
+            max: Number(details.pitchRangeCents.max),
         };
     }
 
@@ -875,9 +890,6 @@ function ReadSfxBusVolumeAction(action)
     const details = action.action;
     const actionType = Number(action.actionType) >>> 0;
     const form = SFX_BUS_VOLUME_ACTION_FORMS.get(actionType);
-    const kind = form?.setting
-        ? "set-bus-volume"
-        : "reset-bus-volume";
 
     if (!details)
     {
@@ -887,6 +899,11 @@ function ReadSfxBusVolumeAction(action)
     {
         throw new Error(`unsupported Bus Volume alias ${action.id}`);
     }
+
+    const kind = form.setting
+        ? "set-bus-volume"
+        : "reset-bus-volume";
+
     if (details.actionName !== kind)
     {
         throw new Error(`untyped Bus Volume action ${action.id}`);
@@ -912,7 +929,7 @@ function ReadSfxBusVolumeAction(action)
             continue;
         }
         const ids = Array.isArray(details[field])
-            ? details[field].map(value => Number(value?.id))
+            ? details[field].map(value => Number(value.id))
             : null;
 
         if (!ids
@@ -998,8 +1015,8 @@ function ReadSfxBusVolumeAction(action)
         result.valueMode = details.valueMode;
         result.busVolumeDb = Number(details.busVolumeDb);
         result.busVolumeRangeDb = {
-            min: Number(details.busVolumeRangeDb?.min ?? 0),
-            max: Number(details.busVolumeRangeDb?.max ?? 0),
+            min: Number(details.busVolumeRangeDb.min),
+            max: Number(details.busVolumeRangeDb.max),
         };
     }
     else if (details.valueMode !== undefined
@@ -1090,7 +1107,7 @@ function ReadSfxVoiceFilterAction(action, parsed)
             continue;
         }
         const ids = Array.isArray(details[field])
-            ? details[field].map(value => Number(value?.id))
+            ? details[field].map(value => Number(value.id))
             : null;
 
         if (!ids
@@ -1156,7 +1173,7 @@ function ReadSfxVoiceFilterAction(action, parsed)
             `unexpected Voice Filter exceptions ${action.id}`,
         );
     }
-    if (mode === "element" && !parsed.nodeBases?.has(targetId))
+    if (mode === "element" && !parsed.nodeBases.has(targetId))
     {
         return null;
     }
@@ -1210,8 +1227,8 @@ function ReadSfxVoiceFilterAction(action, parsed)
         result.valueMode = details.valueMode;
         result[property] = Number(details[property]);
         result[rangeField] = {
-            min: Number(details[rangeField]?.min ?? 0),
-            max: Number(details[rangeField]?.max ?? 0),
+            min: Number(details[rangeField].min),
+            max: Number(details[rangeField].max),
         };
     }
     else if (details.valueMode !== undefined
@@ -1349,8 +1366,8 @@ function ReadSfxGameParameterAction(action, names)
             );
         }
         const value = Number(details.gameParameterValue);
-        const min = Number(details.gameParameterRange?.min);
-        const max = Number(details.gameParameterRange?.max);
+        const min = Number(details.gameParameterRange.min);
+        const max = Number(details.gameParameterRange.max);
 
         if (!Number.isFinite(value)
             || !Number.isFinite(min)
@@ -1406,7 +1423,7 @@ function HasExactSfxGameParameterProperties(values)
     {
         return false;
     }
-    const ids = values.map(value => Number(value?.id));
+    const ids = values.map(value => Number(value.id));
 
     return ids.every(id => id === 0x39 || id === 0x3a)
         && new Set(ids).size === ids.length;
@@ -1425,12 +1442,14 @@ function ReadSfxSetterAction(action, names)
         `${scope} setter action ${action.id}`,
     );
     const group = names.groups.get(`${scope}:${groupID}`);
-    const value = group?.values.get(valueID);
 
-    if (!group?.name)
+    if (group === undefined || !group.name)
     {
         throw new Error(`unnamed ${scope} group ${groupID}`);
     }
+
+    const value = group.values.get(valueID);
+
     if (!value)
     {
         throw new Error(`unnamed ${scope} value ${valueID}`);
@@ -1471,7 +1490,7 @@ function IsRetainedMusicSfxAction(action)
             && action.mode === "all"
             && action.targetId === "0"
             && Number(action.targetFlags) === 0
-            && !action.exceptions?.length);
+            && !action.exceptions.length);
 }
 
 meta.define("CjsAudioLibraryBuilderSfxEventLoweringSession")(CjsAudioLibraryBuilderSfxEventLoweringSession);

@@ -10040,6 +10040,7 @@ test("SFX Bus-target Voice Volume preserves the bounded output-Bus form", () =>
     const global = action(302, -6, { actionScope: "global" });
     const relative = action(303, -3, { valueMode: "relative" });
     const ancestor = action(304, -9, { targetId: 1 });
+    const noAux = { hasAux: false, auxIds: [], reflectionsAuxBusId: 0 };
     const play = {
         type: 3,
         id: 399,
@@ -10123,11 +10124,13 @@ test("SFX Bus-target Voice Volume preserves the bounded output-Bus form", () =>
                 type: "audio-bus",
                 overrideBusId: 1,
                 busVolume: null,
+                aux: noAux,
             } ],
             [ 1, {
                 type: "audio-bus",
                 overrideBusId: 0,
                 busVolume: null,
+                aux: noAux,
             } ],
         ]),
     });
