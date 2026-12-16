@@ -466,7 +466,7 @@ export class Tr2RenderStateSetup
   static fromPass(pass)
   {
     const authored = new Map();
-    for (const entry of pass?.renderStateValues ?? [])
+    for (const entry of pass.renderStateValues ?? [])
     {
       authored.set(Number(entry.state), Number(entry.value));
     }
@@ -718,7 +718,7 @@ export class Tr2RenderStateSetup
           : {})
       },
       // Set only when the setup authored one; the caller applies it per render pass.
-      blendConstant: this.blend?.constant ?? null,
+      blendConstant: this.blend ? this.blend.constant ?? null : null,
       alphaTest: this.alphaTest,
       unhandled: this.unhandled
     };

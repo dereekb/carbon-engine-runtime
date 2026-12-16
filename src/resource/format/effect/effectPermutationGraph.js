@@ -406,8 +406,7 @@ function normalizeSourceRecord(record, permutationIndex, sourceByteLength, versi
 
 function validateGraphSourceRecord(record, permutationIndex, sourceByteLength)
 {
-    const offset = record?.offset;
-    const byteLength = record?.byteLength;
+    const { offset, byteLength } = record ?? {};
     const end = offset + byteLength;
     if (!record || typeof record !== "object" || Array.isArray(record)
         || !Number.isSafeInteger(offset) || offset < 0 || offset > UINT32_MAX

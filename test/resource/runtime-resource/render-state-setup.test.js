@@ -57,9 +57,9 @@ test("a pass that authors nothing inherits the D3D defaults", () =>
   assert.deepEqual(block.unhandled, []);
 });
 
-test("a missing pass is treated as authoring nothing", () =>
+test("a pass that authors no states takes the defaults", () =>
 {
-  assert.equal(Tr2RenderStateSetup.fromPass(null).cull, "ccw");
+  assert.equal(Tr2RenderStateSetup.fromPass({}).cull, "ccw");
   assert.equal(Tr2RenderStateSetup.fromPass({}).depth.compare, "lessEqual");
 });
 

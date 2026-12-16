@@ -369,8 +369,8 @@ export class CjsFormat
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
         metadata: null,
-        reason: error?.message || "Input was not recognized.",
-        errors: [ error?.message || "Input was not recognized." ]
+        reason: error.message || "Input was not recognized.",
+        errors: [ error.message || "Input was not recognized." ]
       };
     }
   }
@@ -402,8 +402,8 @@ export class CjsFormat
         format: this.getID(),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
-        reason: error?.message || "Support probe failed.",
-        errors: [ error?.message || "Support probe failed." ]
+        reason: error.message || "Support probe failed.",
+        errors: [ error.message || "Support probe failed." ]
       };
     }
     return normalizeSupportReport(this, report, values);
@@ -818,15 +818,16 @@ function normalizeSupportReport(Format, rawReport, options)
     const supported = variant
       ? variant.supported === true
       : recognized && (legacyVariants.length === 0 ? raw.supported !== false && raw.supported !== "none" : false);
+    const { codec, reason, requires } = variant ?? {};
     return {
       ...entry,
       supported,
       verified: false,
-      codec: variant?.codec || "",
-      reason: variant?.reason
+      codec: codec || "",
+      reason: reason
         || raw.reason
         || (supported ? "Output appears usable from structural evidence." : "Output was not supported by the structural probe."),
-      requires: [ ...(variant?.requires || entry.requires) ]
+      requires: [ ...(requires || entry.requires) ]
     };
   });
 
@@ -840,11 +841,10 @@ function normalizeSupportReport(Format, rawReport, options)
   // (webp, gif) otherwise resolved to whichever happened to be declared first.
   // An explicit `raw.preferredOutput` still wins, because that is the probe
   // reporting a per-input decision rather than a standing preference.
-  const preferredOutput = resolvePreferredOutput(raw.preferredOutput, outputs)
-    || outputs.find(entry => entry.supported && entry.role === OUTPUT_ROLE_RUNTIME)?.output
-    || outputs.find(entry => entry.supported && entry.default)?.output
-    || outputs.find(entry => entry.supported)?.output
-    || "";
+  const usable = outputs.find(entry => entry.supported && entry.role === OUTPUT_ROLE_RUNTIME)
+    || outputs.find(entry => entry.supported && entry.default)
+    || outputs.find(entry => entry.supported);
+  const preferredOutput = resolvePreferredOutput(raw.preferredOutput, outputs) || (usable ? usable.output : "");
 
   const format = Format.getID();
 
@@ -852,11 +852,11 @@ function normalizeSupportReport(Format, rawReport, options)
     format,
     source: raw.source || options.source || "buffer",
     recognized,
-    output: capability?.output || (requested == null ? "" : String(requested)),
-    supported: selected?.supported === true,
+    output: capability ? capability.output : requested === null ? "" : String(requested),
+    supported: selected !== null && selected.supported,
     verified: false,
     preferredOutput,
-    reason: selected?.reason || raw.reason || (recognized ? "Input recognized." : "Input not recognized."),
+    reason: (selected !== null && selected.reason) || raw.reason || (recognized ? "Input recognized." : "Input not recognized."),
     metadata: raw.metadata ?? null,
     capability: selected,
     outputs: outputs,
@@ -882,15 +882,15 @@ function findLegacyVariant(capability, variants)
   const probes = new Set(capability.probes.map(value => value.toLowerCase()));
   const matches = variants.filter(variant =>
   {
-    for (const value of [ variant?.output, variant?.kind ])
+    for (const value of [ variant.output, variant.kind ])
     {
       if (value != null && probes.has(String(value).toLowerCase())) return true;
     }
     return false;
   });
   const output = capability.output.toLowerCase();
-  return matches.find(variant => String(variant?.output || "").toLowerCase() === output)
-    || matches.find(variant => String(variant?.kind || "").toLowerCase() === output)
+  return matches.find(variant => String(variant.output || "").toLowerCase() === output)
+    || matches.find(variant => String(variant.kind || "").toLowerCase() === output)
     || matches.find(variant => variant.supported === true)
     || matches[0]
     || null;
@@ -901,7 +901,7 @@ function resolvePreferredOutput(preferredOutput, outputs)
   if (!preferredOutput) return "";
   const normalized = String(preferredOutput).toLowerCase();
   const direct = outputs.find(entry => entry.output.toLowerCase() === normalized);
-  return direct?.output || "";
+  return direct ? direct.output : "";
 }
 
 function createVerification(report, capability, supported, error)
@@ -931,17 +931,17 @@ function createVerification(report, capability, supported, error)
 function serializeError(error)
 {
   const details = {};
-  for (const [ key, value ] of Object.entries(error || {}))
+  for (const [ key, value ] of Object.entries(error))
   {
     if ([ "name", "code", "message", "cause" ].includes(key)) continue;
     details[key] = value;
   }
   return {
-    name: error?.name || "Error",
-    code: error?.code || "CJS_FORMAT_VERIFY_FAILED",
-    message: error?.message || String(error),
+    name: error.name || "Error",
+    code: error.code || "CJS_FORMAT_VERIFY_FAILED",
+    message: error.message || String(error),
     details: details,
-    cause: error?.cause
+    cause: error.cause
       ? {
         name: error.cause.name || "Error",
         code: error.cause.code || "",

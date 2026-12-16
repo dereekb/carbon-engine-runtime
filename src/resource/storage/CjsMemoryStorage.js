@@ -84,7 +84,8 @@ export class CjsMemoryStorage extends CjsStorageBackend
             const record = structuredClone(source);
             const recordEstimatedSize = estimateStorageSize(record);
 
-            estimatedSize -= next.get(key)?.estimatedSize ?? 0;
+            const replaced = next.get(key);
+            if (replaced) estimatedSize -= replaced.estimatedSize;
             next.delete(key);
             next.set(key, { record, estimatedSize: recordEstimatedSize });
             incoming.add(key);

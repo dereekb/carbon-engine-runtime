@@ -120,7 +120,7 @@ export class Tr2EffectStageInput
 
     for (const constant of this.constants)
     {
-      size = Math.max(size, (constant?.offset ?? 0) + (constant?.size ?? 0));
+      size = Math.max(size, constant.offset + constant.size);
     }
 
     return Math.max(size, this.constantValueSize);
@@ -268,6 +268,7 @@ export class Tr2EffectStageInput
   {
     const signature = this.signature ?? {};
     const program = this.sourceProgram ?? {};
+    const threadGroupSize = signature.threadGroupSize ?? {};
     return {
       type: this.stageType,
       shaderData: toRecordBlob(
@@ -276,9 +277,9 @@ export class Tr2EffectStageInput
         program.unsetOffset
       ),
       threadGroupSize: [
-        signature.threadGroupSize?.x ?? 0,
-        signature.threadGroupSize?.y ?? 0,
-        signature.threadGroupSize?.z ?? 0
+        threadGroupSize.x ?? 0,
+        threadGroupSize.y ?? 0,
+        threadGroupSize.z ?? 0
       ],
       pipelineInputs: (signature.pipelineInputs ?? []).map(entry => ({
         usage: entry.usage,

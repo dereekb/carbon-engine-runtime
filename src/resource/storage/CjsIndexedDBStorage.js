@@ -145,7 +145,7 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
         return this._Run("readonly", (store, result) =>
         {
             const request = store.get(key);
-            request.onsuccess = () => result(request.result?.record ?? null);
+            request.onsuccess = () => result(request.result ? request.result.record : null);
         });
     }
 

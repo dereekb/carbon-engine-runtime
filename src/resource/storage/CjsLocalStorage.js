@@ -125,7 +125,7 @@ export class CjsLocalStorage extends CjsStorageBackend
         if (text === null) return new Map();
 
         const document = decodeJson(text);
-        if (document?.format !== "cjs.localstorage" || document.version !== 1 || !Array.isArray(document.records))
+        if (document === null || document.format !== "cjs.localstorage" || document.version !== 1 || !Array.isArray(document.records))
             throw new TypeError("Unsupported or corrupt localStorage document");
 
         const records = new Map();

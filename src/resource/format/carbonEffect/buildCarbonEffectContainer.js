@@ -119,7 +119,7 @@ function registersFromBytecode(bytecode, source)
         const registerType = REGISTER_TYPE_BY_DECLARATION[instruction.opcodeName];
         if (!registerType) continue;
         const declaration = instruction.declaration;
-        const registerCount = declaration.bindingRange?.registerCount ?? 1;
+        const registerCount = declaration.bindingRange ? declaration.bindingRange.registerCount ?? 1 : 1;
         registers.push({
             registerType: registerType(declaration.resourceDimensionName),
             registerIndex: declaration.registerIndex ?? declaration.bindingRange.lowerBound,
@@ -181,9 +181,9 @@ function describeBody(reader, permutationIndex, passUnits, backend)
                 if (!stage.exists) continue;
 
                 const stageName = shaderStageNames[stage.stageType];
-                const shader = unit?.shaders.find(
-                    (entry) => entry.key === `${passKey}.${stageName}`
-                );
+                const shader = unit
+                    ? unit.shaders.find((entry) => entry.key === `${passKey}.${stageName}`)
+                    : undefined;
                 // Below v9 a stage carries no register signature (Carbon reads
                 // one only above v8, Tr2EffectDescription.cpp:542-545), and a
                 // backend that builds its resource layout from the signature
@@ -282,14 +282,6 @@ export function buildCarbonEffectContainer(
     options = {}
 )
 {
-    if (typeof backend?.encodeProgram !== "function"
-        || typeof backend?.encodeBackendBlock !== "function")
-    {
-        throw new CjsFormatWriteError(
-            "buildCarbonEffectContainer requires a backend with encodeProgram and encodeBackendBlock"
-        );
-    }
-
     // Header projection reuses the same retained reader.
     const header = effectHeader(reader);
     const unitsByKey = new Map(backendBodySet.passUnits.map((unit) => [ unit.key, unit ]));
@@ -322,8 +314,8 @@ export function buildCarbonEffectContainer(
             const body = bodyByKey.get(variant.bodyKey);
             description = describeBody(
                 reader,
-                body?.representativePermutationIndex ?? permutationIndex,
-                body?.status === "translated" ? unitsByPassKey(body, unitsByKey) : null,
+                body ? body.representativePermutationIndex ?? permutationIndex : permutationIndex,
+                body && body.status === "translated" ? unitsByPassKey(body, unitsByKey) : null,
                 backend
             );
             describedByBodyKey.set(variant.bodyKey, description);

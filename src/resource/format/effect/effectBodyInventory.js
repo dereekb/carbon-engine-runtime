@@ -27,7 +27,7 @@ const UINT32_MAX = 0xffffffff;
  */
 function normalizeBodySourceRecord(record, permutationIndex, sourceByteLength)
 {
-    const end = record?.offset + record?.size;
+    const end = record ? record.offset + record.size : NaN;
     if (!record || record.index !== permutationIndex
         || !Number.isSafeInteger(record.offset) || record.offset < 0
         || record.offset > UINT32_MAX

@@ -157,14 +157,15 @@ const TRANSFORM_DEFAULTS_BY_FAMILY = {
  */
 function assertRestoredFieldsAgree(transform, family, defaults)
 {
+    const { output = {} } = transform;
     const restored = [
         [ "version", transform.version, defaults.version ],
         [ "kind", transform.kind, defaults.kind ],
         [ "stage", transform.stage, defaults.stage ],
         [ "representation", transform.representation, defaults.representation ],
         [ "missingLayer", transform.missingLayer, defaults.missingLayer ],
-        [ "output.name", transform.output?.name, defaults.outputName ],
-        [ "output.viewDimension", transform.output?.viewDimension, defaults.viewDimension ]
+        [ "output.name", output.name, defaults.outputName ],
+        [ "output.viewDimension", output.viewDimension, defaults.viewDimension ]
     ];
 
     for (const [ field, actual, expected ] of restored)
@@ -183,7 +184,7 @@ function assertRestoredFieldsAgree(transform, family, defaults)
     // Layer count is positional on the wire: the reader counts the inputs it
     // read. A document claiming a different count is claiming something the
     // bytes cannot carry.
-    const layerCount = transform.output?.layerCount;
+    const { layerCount } = output;
 
     if (layerCount !== undefined && layerCount !== null && layerCount !== transform.inputs.length)
     {
@@ -337,8 +338,8 @@ export function readTransformSection(reader, layoutKey)
                 name: defaults.outputName,
                 viewDimension: defaults.viewDimension,
                 layerCount: inputs.length,
-                identity: inputs[0]?.identity ?? null,
-                scopeIdentity: inputs[0]?.scopeIdentity ?? null
+                identity: inputs.length ? inputs[0].identity : null,
+                scopeIdentity: inputs.length ? inputs[0].scopeIdentity : null
             }
         });
     }

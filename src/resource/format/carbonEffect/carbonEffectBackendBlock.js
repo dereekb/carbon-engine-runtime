@@ -170,6 +170,19 @@ function packVisibility(visibility)
 }
 
 /**
+ * The name a block's enum byte stands for.
+ *
+ * @param {string} name The enum, under `resource.carbonEffect`.
+ * @param {number} index The byte read.
+ * @returns {string|undefined} The member's name, or undefined for a byte the enum does not hold.
+ */
+function enumName(name, index)
+{
+    const member = blueEnums.GetEnumInfo(`resource.carbonEffect.${name}`).members[index];
+    return member === undefined ? undefined : member.name;
+}
+
+/**
  * Decodes a visibility bit mask, in the canonical stage order.
  *
  * @param {number} mask Bit mask.
@@ -180,7 +193,7 @@ function unpackVisibility(mask)
     const stages = [];
     for (let bit = 0; bit < blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_VISIBILITY").members.length; bit += 1)
     {
-        if (mask & (1 << bit)) stages.push(blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_VISIBILITY").members[bit]?.name);
+        if (mask & (1 << bit)) stages.push(blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_VISIBILITY").members[bit].name);
     }
     return stages;
 }
@@ -219,8 +232,8 @@ function deriveBindingDescriptor(binding)
 
     if (binding.resourceKind === "uniform-buffer")
     {
-        const vec4Count = /^array<vec4<f32>, (\d+)>$/u.exec(binding.type)?.[1];
-        if (!vec4Count)
+        const match = /^array<vec4<f32>, (\d+)>$/u.exec(binding.type);
+        if (match === null)
         {
             throw new CjsFormatReadError(
                 `Backend block uniform binding has untranslatable type "${binding.type}"`,
@@ -231,7 +244,7 @@ function deriveBindingDescriptor(binding)
             buffer: {
                 type: "uniform",
                 hasDynamicOffset: false,
-                minBindingSize: Number(vec4Count) * 16
+                minBindingSize: Number(match[1]) * 16
             }
         };
     }
@@ -395,7 +408,8 @@ export function writeBackendBlock(block)
             writer.u8(binding.arrayLayerCount ?? 0);
             const isSampler = binding.resourceKind === "sampler";
             const types = isSampler ? CARBON_BACKEND_SAMPLER_BINDING_TYPE : CARBON_BACKEND_TEXTURE_SAMPLE_TYPE;
-            const value = isSampler ? binding.sampler?.type ?? "filtering" : binding.texture?.sampleType ?? "float";
+            const { sampler = {}, texture = {} } = binding;
+            const value = isSampler ? sampler.type ?? "filtering" : texture.sampleType ?? "float";
             const sampleType = typeof value === "string" && Object.hasOwn(types, value) ? types[value] : -1;
             if (sampleType < 0)
             {
@@ -448,7 +462,7 @@ export function readBackendBlock(bytes, options = {})
         const bindingCount = reader.ReadUint8();
         for (let index = 0; index < bindingCount; index += 1)
         {
-            const resourceKind = blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_RESOURCE_KIND").members[reader.ReadUint8()]?.name;
+            const resourceKind = enumName("CARBON_BACKEND_RESOURCE_KIND", reader.ReadUint8());
             const registerSpace = reader.ReadUint8();
             const binding = reader.ReadUint8();
             const visibility = unpackVisibility(reader.ReadUint8());
@@ -456,8 +470,8 @@ export function readBackendBlock(bytes, options = {})
             const structureStride = reader.ReadUint32();
             const arrayLayerCount = reader.ReadUint8();
             const sampleType = reader.ReadUint8();
-            const textureSampleType = blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_TEXTURE_SAMPLE_TYPE").members[sampleType]?.name;
-            const samplerBindingType = blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_SAMPLER_BINDING_TYPE").members[sampleType]?.name;
+            const textureSampleType = enumName("CARBON_BACKEND_TEXTURE_SAMPLE_TYPE", sampleType);
+            const samplerBindingType = enumName("CARBON_BACKEND_SAMPLER_BINDING_TYPE", sampleType);
             const isSampler = resourceKind === "sampler";
             if (!(isSampler ? samplerBindingType : textureSampleType))
             {

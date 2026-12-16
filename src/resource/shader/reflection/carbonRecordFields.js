@@ -27,7 +27,7 @@ import { float32FromBits, float32ToBits, readU32LE } from "#utils/bytes";
  */
 export function recordText(ref)
 {
-  return String(ref?.value ?? "");
+  return ref ? String(ref.value ?? "") : "";
 }
 
 /**
@@ -151,6 +151,5 @@ export function toRecordBlob(bytes, declaredSize, unsetOffset = 0xffffffff)
  */
 export function recordBytes(ref)
 {
-  const bytes = ref?.bytes;
-  return bytes instanceof Uint8Array ? bytes : new Uint8Array(0);
+  return ref && ref.bytes instanceof Uint8Array ? ref.bytes : new Uint8Array(0);
 }

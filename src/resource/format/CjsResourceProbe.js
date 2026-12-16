@@ -98,7 +98,7 @@ export class CjsResourceProbe
    */
   canUseSelected(options = null)
   {
-    return this.supported === true && (!options?.verified || this.verified === true);
+    return this.supported === true && (options === null || !options.verified || this.verified === true);
   }
 
   /**
@@ -113,9 +113,9 @@ export class CjsResourceProbe
   {
     const normalized = String(output || "").toLowerCase();
     const capability = this.outputs.find(entry =>
-      String(entry?.output || "").toLowerCase() === normalized);
-    return capability?.supported === true
-      && (!options?.verified || capability.verified === true);
+      String(entry.output || "").toLowerCase() === normalized);
+    return capability !== undefined && capability.supported === true
+      && (options === null || !options.verified || capability.verified === true);
   }
 }
 

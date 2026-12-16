@@ -145,7 +145,7 @@ export class CjsStorage
 
         // Memory first, then the backend.
         let entry = await this.memory.Read(address);
-        let persisted = entry?.persisted === true;
+        let persisted = entry !== null && entry.persisted === true;
         if (!entry && this.backend)
         {
             try
@@ -442,7 +442,7 @@ export class CjsStorage
                 {
                     const key = storageKey(record.address);
                     const previous = records.get(key);
-                    records.set(key, { address: record.address, saved: record.kind === "saved" || previous?.saved === true });
+                    records.set(key, { address: record.address, saved: record.kind === "saved" || (previous !== undefined && previous.saved) });
                 }
             }
 

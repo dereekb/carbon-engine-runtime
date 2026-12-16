@@ -59,7 +59,7 @@ export function validateResolvedPermutation(requested, selectedOptions)
 
     for (const entry of selectedOptions)
     {
-        if (typeof entry?.name !== "string" || !entry.name || selectedByName.has(entry.name))
+        if (typeof entry.name !== "string" || !entry.name || selectedByName.has(entry.name))
         {
             throw new Error("Effect selectedOptions are malformed or duplicated");
         }
@@ -69,7 +69,7 @@ export function validateResolvedPermutation(requested, selectedOptions)
 
     for (const entry of requested)
     {
-        if (typeof entry?.name !== "string" || !entry.name
+        if (typeof entry.name !== "string" || !entry.name
             || typeof entry.value !== "string" || !entry.value)
         {
             throw new Error("Requested effect permutation is malformed");

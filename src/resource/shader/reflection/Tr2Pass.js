@@ -138,7 +138,7 @@ export class Tr2Pass
     {
       for (const stage of pass.stageInputs)
       {
-        if (stage?.exists && stage.signature) stage.signature.backendBlock = pass.backendBlock;
+        if (stage.exists && stage.signature) stage.signature.backendBlock = pass.backendBlock;
       }
     }
 
@@ -183,7 +183,7 @@ export class Tr2Pass
 
     const engine = peekBackendEngineId(backendBlock.bytes);
     let transforms;
-    let registerOf;
+    let bindingOf;
 
     if (engine === CARBON_BACKEND_ENGINE_ID.webgpu)
     {
@@ -191,15 +191,15 @@ export class Tr2Pass
       const bindings = block.bindGroups.flatMap(group => group.bindings);
 
       transforms = block.transforms;
-      registerOf = transform => bindings.find(binding => binding.transformId === transform.id)?.registerIndex;
+      bindingOf = transform => bindings.find(binding => binding.transformId === transform.id);
     }
     else if (engine === CARBON_BACKEND_ENGINE_ID.webgl2)
     {
       const block = readGlslBackendBlock(backendBlock.bytes, { source: "Tr2Pass.backendBlock" });
-      const bindings = block.stages.pixel?.bindings ?? [];
+      const bindings = block.stages.pixel ? block.stages.pixel.bindings : [];
 
       transforms = block.transforms;
-      registerOf = transform => bindings.find(binding => binding.kind === "resource" && binding.name === `s${transform.output.name}`)?.registerIndex;
+      bindingOf = transform => bindings.find(binding => binding.kind === "resource" && binding.name === `s${transform.output.name}`);
     }
     else
     {
@@ -212,12 +212,12 @@ export class Tr2Pass
     {
       if (transform.kind !== "texture-2d-array" && transform.kind !== "texture-2d-packed") continue;
 
-      const register = registerOf(transform);
+      const binding = bindingOf(transform);
 
-      if (register === undefined) continue;
+      if (binding === undefined) continue;
 
       merges.push({
-        register,
+        register: binding.registerIndex,
         arrayLayers: transform.inputs.map(input => input.parameter),
         packed: transform.kind === "texture-2d-packed"
       });
@@ -236,7 +236,7 @@ export class Tr2Pass
    */
   _orderedStages()
   {
-    const present = this.stageInputs.filter(stage => stage?.exists);
+    const present = this.stageInputs.filter(stage => stage.exists);
     const ordered = [];
     for (const stageType of this.stageOrder)
     {

@@ -1171,7 +1171,8 @@ export class CjsFxOutputWGSL
         if (this._constantOffset !== null)
         {
             const kind = node.GetNodeType();
-            const token = node.GetToken()?.type;
+            const nodeToken = node.GetToken();
+            const token = nodeToken ? nodeToken.type : undefined;
             if ((kind === N.NT_FUNCTION_CALL && node.GetSymbol() !== null)
                 || (kind === N.NT_PREFIX_EXPRESSION && ![T.OP_PLUS, T.OP_DASH, T.OP_BANG, T.OP_TILDE].includes(token))
                 || (kind === N.NT_POSTFIX_EXPRESSION && token !== T.OP_ID && token !== T.OP_LEFT_BRACKET))
@@ -1186,7 +1187,7 @@ export class CjsFxOutputWGSL
                 const symbol = node.GetSymbol();
                 if (this._constantOffset !== null)
                 {
-                    const initializer = symbol.definition?.GetChildOrNull(1);
+                    const initializer = symbol.definition ? symbol.definition.GetChildOrNull(1) : null;
                     if (symbol.type.modifier !== T.OP_CONST || !initializer || this._constantOffset.has(symbol))
                     {
                         throw new Error("CjsFxOutputWGSL: texture offset must be constant; runtime or recursive offsets are not supported yet");

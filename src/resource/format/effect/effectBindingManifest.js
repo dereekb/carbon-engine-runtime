@@ -69,7 +69,7 @@ export function buildEffectBindingManifest(effectDescription, context = {})
 function buildPasses(effectDescription)
 {
     const passes = [];
-    for (const technique of effectDescription?.techniques || [])
+    for (const technique of effectDescription.techniques)
     {
         for (let passIndex = 0; passIndex < technique.passes.length; passIndex += 1)
         {
@@ -97,7 +97,7 @@ function buildPasses(effectDescription)
 function buildStages(effectDescription, context)
 {
     const stages = [];
-    for (const technique of effectDescription?.techniques || [])
+    for (const technique of effectDescription.techniques)
     {
         for (let passIndex = 0; passIndex < technique.passes.length; passIndex += 1)
         {
@@ -105,7 +105,7 @@ function buildStages(effectDescription, context)
             for (let stageType = 0; stageType < pass.stageInputs.length; stageType += 1)
             {
                 const stage = pass.stageInputs[stageType];
-                if (!stage?.exists) continue;
+                if (!stage.exists) continue;
                 stages.push(buildStage(effectDescription, technique.name, passIndex, pass, stageType, stage, context));
             }
         }
@@ -128,8 +128,9 @@ function buildStage(effectDescription, techniqueName, passIndex, pass, stageType
 {
     const bindings = [];
     const seen = new Set();
+    const signature = stage.signature ?? {};
 
-    for (const register of stage.signature?.registers || [])
+    for (const register of signature.registers || [])
     {
         const binding = buildRegisterBinding(effectDescription, pass, stageType, stage, projectRegister(register, stageType, context));
         if (!binding) continue;
@@ -152,8 +153,8 @@ function buildStage(effectDescription, techniqueName, passIndex, pass, stageType
         stageName: shaderStageName(stageType),
         shaderHandle: stage.shader,
         shaderBytecode: projectProgram(stage.sourceProgram, stageType, context),
-        pipelineInputs: (stage.signature?.pipelineInputs || []).map(projectPipelineInput),
-        threadGroupSize: cloneJson(stage.signature?.threadGroupSize || null),
+        pipelineInputs: (signature.pipelineInputs || []).map(projectPipelineInput),
+        threadGroupSize: cloneJson(signature.threadGroupSize || null),
         bindings
     };
 }
@@ -172,7 +173,8 @@ function buildStage(effectDescription, techniqueName, passIndex, pass, stageType
  */
 function addSignatureSamplerBindings(effectDescription, pass, stageType, stage, bindings, seen)
 {
-    for (const entry of stage.signature?.staticSamplers || [])
+    const { staticSamplers } = stage.signature ?? {};
+    for (const entry of staticSamplers || [])
     {
         const sampler = projectStaticSampler(entry);
         if (!Number.isInteger(sampler.registerIndex)) continue;
@@ -189,10 +191,10 @@ function addSignatureSamplerBindings(effectDescription, pass, stageType, stage, 
             registerSpace,
             registerCount: 1,
             arrayCount: 1,
-            dynamic: Boolean(mapMetadata?.isDynamic),
+            dynamic: mapMetadata ? Boolean(mapMetadata.isDynamic) : false,
             metadataName: name,
             carbon: {
-                name: mapMetadata?.isDynamic ? mapMetadata.name : null,
+                name: mapMetadata && mapMetadata.isDynamic ? mapMetadata.name : null,
                 sampler: cloneJson(sampler.sampler)
             },
             annotations: annotationsFor(effectDescription, name),
@@ -237,7 +239,7 @@ function buildRegisterBinding(effectDescription, pass, stageType, stage, registe
         // flag, so the same sampler disagreed across backends for no reason
         // other than which code path declared it.
         dynamic: classification.kind === "sampler"
-            ? Boolean(metadata?.isDynamic)
+            ? metadata !== null && Boolean(metadata.isDynamic)
             : Boolean(register.dynamic),
         metadataName: metadataName(classification.kind, metadata, stage, register.registerIndex),
         carbon: carbonPayload(classification.kind, metadata, stage, register.registerIndex),
@@ -279,8 +281,8 @@ function addMapBindings(effectDescription, pass, stageType, stage, bindings, see
             registerIndex,
             registerType: null,
             registerSpace,
-            registerCount: metadata?.arrayElements || 1,
-            arrayCount: metadata?.arrayElements || 1,
+            registerCount: metadata.arrayElements || 1,
+            arrayCount: metadata.arrayElements || 1,
             dynamic: true,
             metadataName: metadataName(kind, metadata, stage, registerIndex),
             carbon: carbonPayload(kind, metadata, stage, registerIndex),
@@ -347,8 +349,8 @@ function metadataForBinding(stage, kind, registerIndex)
  */
 function metadataName(kind, metadata, stage, registerIndex)
 {
-    if (kind === "sampler") return metadata?.isDynamic ? metadata.name || null : null;
-    if (metadata?.name) return metadata.name;
+    if (kind === "sampler") return metadata !== null && metadata.isDynamic ? metadata.name || null : null;
+    if (metadata !== null && metadata.name) return metadata.name;
     if (kind === "constantBuffer" && registerIndex === 0 && stage.constants.length) return "$LocalConstants";
     return null;
 }
@@ -395,7 +397,7 @@ function carbonPayload(kind, metadata, stage, registerIndex)
 function annotationsFor(effectDescription, name)
 {
     if (!name) return [];
-    const annotations = effectDescription.annotations?.get(name) || [];
+    const annotations = (effectDescription.annotations && effectDescription.annotations.get(name)) || [];
     return annotations.map(projectAnnotation);
 }
 

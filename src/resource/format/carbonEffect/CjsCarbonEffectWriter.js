@@ -188,7 +188,7 @@ export function writeCarbonEffectFile(parts)
     {
         const key = hashBytes(body.bytes);
         const candidates = byContent.get(key);
-        const existing = candidates?.find((candidate) => bytesEqual(candidate.bytes, body.bytes));
+        const existing = candidates ? candidates.find((candidate) => bytesEqual(candidate.bytes, body.bytes)) : undefined;
         if (existing)
         {
             records.push({ index: body.index, offset: existing.offset, size: existing.size });

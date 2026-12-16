@@ -64,7 +64,7 @@ export class CjsTableData
      */
     static readRows(document, name)
     {
-        if (document?.format !== "cjstables" || document.version !== 2 || !Array.isArray(document.tables))
+        if (document.format !== "cjstables" || document.version !== 2 || !Array.isArray(document.tables))
             throw new TypeError("Expected column-oriented cjstables version 2");
         const source = document.tables.find(table => table.name === name);
         if (!source) throw new Error(`Unknown table ${name}`);
@@ -197,7 +197,7 @@ export class CjsTableData
      */
     Append(document)
     {
-        if (document?.format !== "cjstables" || document.version !== 1 || !Array.isArray(document.tables))
+        if (document.format !== "cjstables" || document.version !== 1 || !Array.isArray(document.tables))
             throw new TypeError("Expected cjstables version 1");
         const pending = new CjsTableData();
         for (const source of document.tables)
