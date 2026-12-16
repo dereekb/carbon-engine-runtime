@@ -1,3 +1,4 @@
+import { immediateConstantBufferRow } from "./immediateConstantBuffer.js";
 import {
     ADDRESS_BORDER_2,
     ADDRESS_BORDER_3,
@@ -516,7 +517,7 @@ function icbParts(program, instruction, operandIndex, operand, destinationMask, 
     }
     const vectorIndex = cbufferVectorIndex(program, instruction, operandIndex, operand, inputs);
     const parts = rawSelectedComponents(operand, destinationMask, count, activeComponents)
-        .map((component) => `icb[${vectorIndex}].${component}`);
+        .map((component) => `${immediateConstantBufferRow(program.immediateConstantBuffer.length, vectorIndex)}.${component}`);
     if (expectedType === "float32") return parts;
     if (![ "int32", "uint32", "bitpattern32" ].includes(expectedType))
     {

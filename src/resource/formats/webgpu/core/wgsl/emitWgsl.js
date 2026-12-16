@@ -1,6 +1,7 @@
 import { EmulatedAddressingHelpers } from "./emulatedAddressing.js";
 import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_UNORM_TARGET_OVERRIDE } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
 import { lowerDxbcToIr } from "../ir/lowerDxbcToIr.js";
+import { immediateConstantBufferLines, immediateConstantBufferNames } from "./immediateConstantBuffer.js";
 import { lowerComputeProgram } from "./lowerComputeProgram.js";
 import { lowerFragmentProgram } from "./lowerFragmentProgram.js";
 import { lowerVertexProgram } from "./lowerVertexProgram.js";
@@ -152,7 +153,7 @@ function f32Literal(value)
 function emitImmediateConstantBuffer(lines, rows)
 {
     const vectors = rows.map((row) => `vec4<f32>(${row.map(f32Literal).join(", ")})`);
-    lines.push(`const icb = array<vec4<f32>, ${rows.length}>(${vectors.join(", ")});`, "");
+    lines.push(...immediateConstantBufferLines(vectors), "");
 }
 
 function emitConstTables(lines, tables)
@@ -291,7 +292,7 @@ export function computeWorkgroupVariableDeclarations(program)
     {
         if (typeof binding.generatedSymbol === "string") occupied.add(binding.generatedSymbol);
     }
-    if (program.immediateConstantBuffer) occupied.add("icb");
+    if (program.immediateConstantBuffer) for (const name of immediateConstantBufferNames(program.immediateConstantBuffer.length)) occupied.add(name);
     for (const table of program.constTables || [])
     {
         if (typeof table.symbol === "string") occupied.add(table.symbol);
