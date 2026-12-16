@@ -107,7 +107,7 @@ function formatIndices(operand)
 
     return indices.map((index) =>
     {
-        const literal = index.values?.[0] ?? 0;
+        const literal = index.values ? index.values[0] ?? 0 : 0;
 
         if (index.relative)
         {
@@ -251,7 +251,7 @@ const CLOSES_BLOCK = new Set([ "endif", "else", "endloop", "endswitch", "case", 
  */
 export function disassembleInstructions(decoder, options = {})
 {
-    const instructions = decoder?.instructions ?? [];
+    const { instructions } = decoder;
     const showDeclarations = options.declarations !== false;
     const showNumbers = options.numbers !== false;
     const indentBodies = options.indent !== false;

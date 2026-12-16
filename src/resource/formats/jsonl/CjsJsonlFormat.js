@@ -373,9 +373,9 @@ function NormalizeText(input)
  * @param {string} [options.source] Source name; "input" when absent.
  * @returns {string} The full message.
  */
-function FormatMessage(claim, options)
+function FormatMessage(claim, options = {})
 {
-    const source = typeof options?.source === "string" && options.source
+    const source = typeof options.source === "string" && options.source
         ? ` ${options.source}`
         : " input";
 

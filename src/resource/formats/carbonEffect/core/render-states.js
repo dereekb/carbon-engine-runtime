@@ -301,7 +301,7 @@ export function emitRenderState(entry)
     };
 
     const valueNames = VALUE_NAME_BY_STATE.get(key);
-    if (valueNames?.[value] !== undefined)
+    if (valueNames && valueNames[value] !== undefined)
     {
         out.valueName = valueNames[value];
     }
@@ -339,5 +339,5 @@ export function emitRenderState(entry)
  */
 export function emitRenderStates(setup)
 {
-    return (setup?.entries || []).map(emitRenderState);
+    return setup && setup.entries ? setup.entries.map(emitRenderState) : [];
 }

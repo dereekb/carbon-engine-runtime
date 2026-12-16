@@ -253,7 +253,20 @@ const DECLARATION_RANGES = [
  */
 export function dxbcOpcodeName(opcode)
 {
-    return blueEnums.GetEnumInfo("resource.dxbc.DxbcOpcodeNames").members[opcode]?.name || `opcode_${opcode}`;
+    return dxbcEnumName("DxbcOpcodeNames", opcode) || `opcode_${opcode}`;
+}
+
+/**
+ * The name of a value in one of the DXBC name tables.
+ *
+ * @param {string} table Table name, under `resource.dxbc`.
+ * @param {number} value Value read from the token stream.
+ * @returns {string|undefined} The name, or undefined for a value the table does not hold.
+ */
+export function dxbcEnumName(table, value)
+{
+    const member = blueEnums.GetEnumInfo(`resource.dxbc.${table}`).members[value];
+    return member === undefined ? undefined : member.name;
 }
 
 /**

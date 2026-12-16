@@ -178,12 +178,12 @@ function normalizeCompression(value)
 
 function validate(payload, options = {})
 {
-    const width = Number(payload?.width) | 0;
-    const height = Number(payload?.height) | 0;
+    const width = Number(payload.width) | 0;
+    const height = Number(payload.height) | 0;
 
     normalizeCompression(options.compression);
 
-    if (!width || !height || !payload?.data)
+    if (!width || !height || !payload.data)
     {
         throw new Error("png: encoding needs a payload with width, height and data");
     }

@@ -193,8 +193,8 @@ export function recogniseTextureArrayFamily(definition, resources, options = {})
 
     for (const resource of resources ?? [])
     {
-        const value = resource?.toJSON?.() ?? resource;
-        const name = value?.name ?? value?.parameter;
+        const value = resource.toJSON ? resource.toJSON() : resource;
+        const name = value.name ?? value.parameter;
 
         if (typeof name !== "string" || !definition.parameters.includes(name)) continue;
 

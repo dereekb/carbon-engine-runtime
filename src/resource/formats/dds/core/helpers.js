@@ -346,7 +346,7 @@ export function probeSupportWithValues(input, values = DEFAULT_VALUES, expectedT
             source: values.source || "buffer",
             supported: metadata.sourceFormat ? (variants.some(v => v.supported && v.kind !== "raw") ? "full" : (variants.some(v => v.supported) ? "partial" : "none")) : "none",
             confidence: metadata.sourceFormat ? 1 : 0,
-            preferredOutput: preferredVariant?.kind || "",
+            preferredOutput: preferredVariant ? preferredVariant.kind : "",
             reason: metadata.sourceFormat ? "Container/header recognized." : "Unrecognized image format.",
             metadata,
             variants,

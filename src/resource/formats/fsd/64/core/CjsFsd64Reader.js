@@ -122,8 +122,8 @@ export class CjsFsd64Reader
             throw error;
         }
 
-        // Host feature check: the FSD reader is supplied by the host application.
-        if (typeof reader.ReadJSON !== "function")
+        // The host supplies the FSD reader, and may leave ReadJSON out.
+        if (!reader.ReadJSON)
         {
             const error = new Error(`FSD reader does not expose JSON decoding: ${path}`);
             error.code = "CJS_FSD_JSON_READER_INVALID";
@@ -163,21 +163,12 @@ function NormalizeReaderKey(value)
  *
  * @param {unknown} value Reader object or Read function.
  * @returns {{Read: Function, ReadJSON?: Function}} The reader object.
- * @throws {TypeError} When value has no Read function.
  */
 function NormalizeReader(value)
 {
     if (typeof value === "function")
     {
         return { Read: value };
-    }
-
-    // Host feature check: the FSD reader is supplied by the host application.
-    if (!value || typeof value.Read !== "function")
-    {
-        const error = new TypeError("FSD reader must be a function or expose Read(bytes, context).");
-        error.code = "CJS_FSD_READER_INVALID";
-        throw error;
     }
 
     return value;

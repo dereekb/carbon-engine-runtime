@@ -483,9 +483,9 @@ function writeSegment(writer, marker, payload)
  */
 export function encodeJpeg(payload, options = {})
 {
-    const width = Number(payload?.width) | 0;
-    const height = Number(payload?.height) | 0;
-    const data = payload?.data;
+    const width = Number(payload.width) | 0;
+    const height = Number(payload.height) | 0;
+    const { data } = payload;
 
     if (!width || !height || !data)
     {

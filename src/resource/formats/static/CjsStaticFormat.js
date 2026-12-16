@@ -55,7 +55,7 @@ export class CjsStaticFormat extends CjsFormat
     const detected = this.describe(input);
     return {
       format: this.getID(),
-      source: options?.source || "buffer",
+      source: (options ?? {}).source || "buffer",
       recognized: detected.family !== CJS_STATIC_FAMILIES.UNKNOWN,
       supported: false,
       reason: detected.reason ?? `Recognized a ${detected.family} container.`,

@@ -156,13 +156,14 @@ export function probeSupportWithValues(input, values = DEFAULT_VALUES, expectedT
                 { kind: "rgba", codec: "rgba8unorm", supported: false, reason: `${metadata.sourceFormat.toUpperCase()} RGBA decode is not implemented yet.`}
             ];
         }
+        const preferred = variants.find(v => v.supported);
 
         return {
             format: metadata.sourceFormat,
             source: values.source || "buffer",
             supported: metadata.sourceFormat ? (variants.some(v => v.supported && v.kind === "rgba") ? "full" : "partial") : "none",
             confidence: metadata.sourceFormat ? 1 : 0,
-            preferredOutput: variants.find(v => v.supported)?.kind || "",
+            preferredOutput: preferred ? preferred.kind : "",
             reason: metadata.sourceFormat ? "Container/header recognized." : "Unrecognized image format.",
             metadata,
             variants,

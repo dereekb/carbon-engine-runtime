@@ -335,7 +335,8 @@ function decodeFrames(bytes, metadata)
 
     for (const frame of metadata.frames)
     {
-        const restore = frame.graphicsControl?.disposalMethod === 3 ? canvas.slice() : null;
+        const { disposalMethod = 0, delayCentiseconds = 0, transparent = false, transparentIndex = 0 } = frame.graphicsControl ?? {};
+        const restore = disposalMethod === 3 ? canvas.slice() : null;
         const palette = frame.localPalette || globalPalette;
         const indices = decodeLzw(frame.compressed, frame.lzwMinCodeSize, frame.width * frame.height);
         const rows = frame.interlaced ? interlacedRows(frame.height) : Array.from({ length: frame.height }, (_, row) => row);
@@ -348,7 +349,7 @@ function decodeFrames(bytes, metadata)
                 const targetX = frame.left + x;
                 const targetY = frame.top + targetRow;
                 if (targetX >= metadata.width || targetY >= metadata.height) continue;
-                if (frame.graphicsControl?.transparent && index === frame.graphicsControl.transparentIndex) continue;
+                if (transparent && index === transparentIndex) continue;
                 const target = (targetY * metadata.width + targetX) * 4;
                 const color = palette[index] || [ 0, 0, 0 ];
                 canvas[target] = color[0];
@@ -360,13 +361,12 @@ function decodeFrames(bytes, metadata)
 
         frames.push({
             index: frames.length,
-            delayCentiseconds: frame.graphicsControl?.delayCentiseconds || 0,
-            disposalMethod: frame.graphicsControl?.disposalMethod || 0,
+            delayCentiseconds,
+            disposalMethod,
             data: canvas.slice()
         });
-        const disposal = frame.graphicsControl?.disposalMethod || 0;
-        if (disposal === 2) canvas.fill(0);
-        else if (disposal === 3 && restore) canvas.set(restore);
+        if (disposalMethod === 2) canvas.fill(0);
+        else if (restore) canvas.set(restore);
     }
 
     const data = frames[0].data;

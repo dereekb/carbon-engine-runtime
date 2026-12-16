@@ -130,8 +130,8 @@ export function effectNodesFromBanks(inspections)
 
     for (const inspection of banks)
     {
-        const bank = inspection?.source || "";
-        const bankVersion = Number(inspection?.bankVersion) >>> 0;
+        const bank = inspection.source || "";
+        const bankVersion = Number(inspection.bankVersion) >>> 0;
 
         if (bankVersion !== SUPPORTED_VERSION)
         {
@@ -139,7 +139,7 @@ export function effectNodesFromBanks(inspections)
             continue;
         }
 
-        for (const entry of inspection?.hirc ?? [])
+        for (const entry of inspection.hirc ?? [])
         {
             if (entry.type !== FX_SHARE_SET_TYPE
                 && entry.type !== FX_CUSTOM_TYPE)

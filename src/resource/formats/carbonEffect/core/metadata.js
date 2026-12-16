@@ -34,8 +34,8 @@ function normalizeOptionSelections(options, source)
         return [];
     }
     return options.map((entry) => ({
-        name: entry?.name || "",
-        value: entry?.value || "",
+        name: entry.name || "",
+        value: entry.value || "",
         source
     }));
 }

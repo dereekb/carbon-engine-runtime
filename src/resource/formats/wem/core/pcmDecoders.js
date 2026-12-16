@@ -32,10 +32,6 @@ export function registerPcmDecoder(codec, decoder)
     {
         throw new TypeError("wem: PCM decoder codec must be a non-empty string");
     }
-    if (typeof decoder?.decode !== "function")
-    {
-        throw new TypeError(`wem: PCM decoder for ${codec} must have a decode function`);
-    }
     decoders.set(codec, decoder);
 }
 

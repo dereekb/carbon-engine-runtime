@@ -151,7 +151,7 @@ export function sfxNodesFromBanks(inspections)
 
     for (const inspection of banks)
     {
-        for (const entry of inspection?.hirc ?? [])
+        for (const entry of inspection.hirc ?? [])
         {
             if (knownObjects.has(entry.id))
             {
@@ -183,8 +183,8 @@ export function sfxNodesFromBanks(inspections)
 
     for (const inspection of banks)
     {
-        const version = Number(inspection?.bankVersion) >>> 0;
-        const bank = inspection?.source || "";
+        const version = Number(inspection.bankVersion) >>> 0;
+        const bank = inspection.source || "";
 
         if (version !== SUPPORTED_VERSION)
         {
@@ -192,7 +192,7 @@ export function sfxNodesFromBanks(inspections)
             continue;
         }
 
-        for (const entry of inspection?.hirc ?? [])
+        for (const entry of inspection.hirc ?? [])
         {
             if (entry.type === 4)
             {
@@ -441,7 +441,7 @@ function ReadEntryNodeBase(entry, result, bankVersion)
  */
 function SoundNodeBaseOffset(entry)
 {
-    const payload = entry?.payload;
+    const { payload } = entry;
 
     if (!(payload instanceof Uint8Array) || payload.byteLength < 14)
     {
@@ -1037,7 +1037,7 @@ function NormalizeKnownObjects(value)
         {
             map.set(entry, { type: 2 });
         }
-        else if (entry?.id !== undefined)
+        else if (entry.id !== undefined)
         {
             map.set(Number(entry.id) >>> 0, entry);
         }
@@ -1053,5 +1053,5 @@ function NormalizeKnownObjects(value)
  */
 function KnownType(value)
 {
-    return typeof value === "number" ? value : value?.type;
+    return typeof value === "number" || value === undefined ? value : value.type;
 }

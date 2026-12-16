@@ -1,6 +1,7 @@
 import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
 import { DxbcReader } from "./DxbcReader.js";
 import { DxbcReadError } from "./DxbcReadError.js";
+import { dxbcEnumName } from "./opcodes.js";
 
 const SIGNATURE_TABLE_HEADER_SIZE = 8;
 
@@ -120,7 +121,7 @@ export class DxbcSignatureChunk
                 semanticIndex,
                 systemValueType,
                 componentType,
-                componentTypeName: blueEnums.GetEnumInfo("resource.dxbc.DxbcComponentTypeNames").members[componentType]?.name || "unknown",
+                componentTypeName: dxbcEnumName("DxbcComponentTypeNames", componentType) || "unknown",
                 registerIndex,
                 mask,
                 readWriteMask,

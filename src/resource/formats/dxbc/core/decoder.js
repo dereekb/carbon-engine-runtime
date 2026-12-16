@@ -4,6 +4,7 @@ import {
     DXBC_OPCODE_CUSTOMDATA,
     DxbcBooleanTestOpcodeNames,
     DxbcOpcodeNames,
+    dxbcEnumName,
     dxbcIsDeclarationOpcode,
     dxbcOpcodeName
 } from "./opcodes.js";
@@ -185,7 +186,7 @@ function decodeOpcodeExtension(token)
     {
         out.typeName = "resource_dimension";
         out.resourceDimension = (token >>> 6) & 0x1f;
-        out.resourceDimensionName = blueEnums.GetEnumInfo("resource.dxbc.DxbcResourceDimensionNames").members[out.resourceDimension]?.name || "unknown";
+        out.resourceDimensionName = dxbcEnumName("DxbcResourceDimensionNames", out.resourceDimension) || "unknown";
         out.structureStride = (token >>> 11) & 0xfff;
     }
     else if (type === 3)
@@ -212,7 +213,7 @@ function decodeReturnTypeToken(token)
     return {
         token,
         returnTypes,
-        returnTypeNames: returnTypes.map((value) => blueEnums.GetEnumInfo("resource.dxbc.DxbcResourceReturnTypeNames").members[value]?.name || `return_type_${value}`)
+        returnTypeNames: returnTypes.map((value) => dxbcEnumName("DxbcResourceReturnTypeNames", value) || `return_type_${value}`)
     };
 }
 
@@ -268,6 +269,18 @@ function decodeSm51BindingRange(operand, registerSpace, fail)
 }
 
 /**
+ * The literal one of an operand's indices holds.
+ *
+ * @param {object} operand Decoded instruction operand.
+ * @param {number} at Which index.
+ * @returns {number|null} The literal, or null when the operand has no such index or it is relative only.
+ */
+function indexValue(operand, at)
+{
+    return at < operand.indices.length ? operand.indices[at].values[0] ?? null : null;
+}
+
+/**
  * Describes an SM5.1 resource operand's range id and index operands.
  *
  * @param {object} operand Decoded instruction operand.
@@ -282,7 +295,7 @@ function decodeSm51ResourceReference(operand)
 
     const reference = {
         bindingModel: "sm5.1-range",
-        rangeId: operand.indices[0]?.values[0] ?? null,
+        rangeId: indexValue(operand, 0),
         nonUniform: operand.nonUniform,
         absoluteIndex: null,
         bufferIndex: null,
@@ -822,8 +835,8 @@ export class DxbcInstructionDecoder
                 }
                 else
                 {
-                    declaration.registerIndex = operand.indices[0]?.values[0] ?? null;
-                    declaration.sizeInVec4 = operand.indices[1]?.values[0] ?? null;
+                    declaration.registerIndex = indexValue(operand, 0);
+                    declaration.sizeInVec4 = indexValue(operand, 1);
                 }
                 break;
             }
@@ -839,7 +852,7 @@ export class DxbcInstructionDecoder
             case "dcl_resource": {
                 const dimension = (token0 >>> 11) & 0x1f;
                 declaration.resourceDimension = dimension;
-                declaration.resourceDimensionName = blueEnums.GetEnumInfo("resource.dxbc.DxbcResourceDimensionNames").members[dimension]?.name || `dimension_${dimension}`;
+                declaration.resourceDimensionName = dxbcEnumName("DxbcResourceDimensionNames", dimension) || `dimension_${dimension}`;
                 declaration.sampleCount = (token0 >>> 16) & 0x7f;
                 const operand = takeOperand();
                 declaration.returnType = decodeReturnTypeToken(takeToken());
@@ -859,7 +872,7 @@ export class DxbcInstructionDecoder
                 // (48 for BoneTransforms float4x3 rows, 4 for uint index lists). The
                 // extended-opcode RESOURCE_DIM stride is a fork-added fallback only.
                 const extensionStride = instruction.extensions.find((ext) => ext.typeName === "resource_dimension");
-                declaration.structureStride = cursor < end ? takeToken() : (extensionStride?.structureStride ?? null);
+                declaration.structureStride = cursor < end ? takeToken() : extensionStride ? extensionStride.structureStride : null;
                 if (isSm51) applyBindingRange(operand, takeToken());
                 else declaration.registerIndex = operand.registerIndex;
                 break;
@@ -890,7 +903,7 @@ export class DxbcInstructionDecoder
                 // the globally-coherent access flag here rather than an MS sample count.
                 const dimension = (token0 >>> 11) & 0x1f;
                 declaration.resourceDimension = dimension;
-                declaration.resourceDimensionName = blueEnums.GetEnumInfo("resource.dxbc.DxbcResourceDimensionNames").members[dimension]?.name || `dimension_${dimension}`;
+                declaration.resourceDimensionName = dxbcEnumName("DxbcResourceDimensionNames", dimension) || `dimension_${dimension}`;
                 declaration.globallyCoherent = (token0 & 0x00010000) !== 0;
                 const operand = takeOperand();
                 declaration.returnType = decodeReturnTypeToken(takeToken());
@@ -952,7 +965,7 @@ export class DxbcInstructionDecoder
                 declaration.registerIndex = takeOperand().registerIndex;
                 const nameToken = takeToken();
                 declaration.systemValue = nameToken & 0xffff;
-                declaration.systemValueName = blueEnums.GetEnumInfo("resource.dxbc.DxbcSystemValueNames").members[declaration.systemValue]?.name || `name_${declaration.systemValue}`;
+                declaration.systemValueName = dxbcEnumName("DxbcSystemValueNames", declaration.systemValue) || `name_${declaration.systemValue}`;
                 break;
             }
             case "dcl_index_range":
@@ -1036,7 +1049,7 @@ export class DxbcInstructionDecoder
         const operand = {
             token,
             type,
-            typeName: blueEnums.GetEnumInfo("resource.dxbc.DxbcOperandTypeNames").members[type]?.name || `operand_type_${type}`,
+            typeName: dxbcEnumName("DxbcOperandTypeNames", type) || `operand_type_${type}`,
             componentCount: componentCountMode === 0 ? 0 : (componentCountMode === 1 ? 1 : 4),
             selectionModeName: "none",
             mask: "",
@@ -1089,7 +1102,7 @@ export class DxbcInstructionDecoder
             {
                 const modifier = (chainToken >>> 6) & 0xff;
                 const minPrecision = (chainToken >>> 14) & 0x7;
-                operand.modifierName = blueEnums.GetEnumInfo("resource.dxbc.DxbcOperandModifierNames").members[modifier]?.name || `modifier_${modifier}`;
+                operand.modifierName = dxbcEnumName("DxbcOperandModifierNames", modifier) || `modifier_${modifier}`;
                 operand.minPrecisionName = MIN_PRECISION_NAMES[minPrecision] || `min_precision_${minPrecision}`;
                 operand.nonUniform = ((chainToken >>> 17) & 1) !== 0;
             }

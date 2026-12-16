@@ -24,10 +24,10 @@ const TOP_LEFT_ORIGIN = 0x20;
 
 function validate(payload)
 {
-    const width = Number(payload?.width) | 0;
-    const height = Number(payload?.height) | 0;
+    const width = Number(payload.width) | 0;
+    const height = Number(payload.height) | 0;
 
-    if (!width || !height || !payload?.data)
+    if (!width || !height || !payload.data)
     {
         throw new Error("tga: encoding needs a payload with width, height and data");
     }

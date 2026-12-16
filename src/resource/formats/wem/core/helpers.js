@@ -359,7 +359,7 @@ function getOggSupport(metadata)
         };
     }
 
-    const vorbSize = metadata.vorbis?.vorbSize;
+    const vorbSize = metadata.vorbis ? metadata.vorbis.vorbSize : 0;
     if (vorbSize === 0x28 || vorbSize === 0x2c)
     {
         return {

@@ -93,9 +93,12 @@ function UpdateNode(document, node, value, assigned, options)
     }
     const replacement = document.createNode(value);
     assigned.set(replacement, value);
-    if (node?.anchor) replacement.anchor = node.anchor;
-    if (node?.comment) replacement.comment = node.comment;
-    if (node?.commentBefore) replacement.commentBefore = node.commentBefore;
+    if (node)
+    {
+        if (node.anchor) replacement.anchor = node.anchor;
+        if (node.comment) replacement.comment = node.comment;
+        if (node.commentBefore) replacement.commentBefore = node.commentBefore;
+    }
     return replacement;
 }
 
@@ -148,9 +151,10 @@ export function equalYamlValues(left, right, seen = new Map())
     if (Object.is(left, right)) return true;
     if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
     if (Array.isArray(left) !== Array.isArray(right)) return false;
-    if (seen.get(left)?.has(right)) return true;
-    if (!seen.has(left)) seen.set(left, new Set());
-    seen.get(left).add(right);
+    let compared = seen.get(left);
+    if (!compared) seen.set(left, compared = new Set());
+    if (compared.has(right)) return true;
+    compared.add(right);
     const a = left instanceof Map ? [...left] : Object.entries(left);
     const b = right instanceof Map ? [...right] : Object.entries(right);
     if (a.length !== b.length) return false;

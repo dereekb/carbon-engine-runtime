@@ -117,12 +117,14 @@ export function probeSupportWithValues(input, values = DEFAULT_VALUES, expectedT
             },
             { kind: "pcm", codec: "pcm", supported: false, reason: "MP3 PCM decode/output is not implemented yet." }
         ];
+        const preferred = variants.find((variant) => variant.supported);
+
         return {
             format: metadata.sourceFormat,
             source: values.source || "buffer",
             supported: metadata.sourceFormat ? "partial" : "none",
             confidence: metadata.sourceFormat ? 1 : 0,
-            preferredOutput: variants.find((variant) => variant.supported)?.kind || "",
+            preferredOutput: preferred ? preferred.kind : "",
             reason: metadata.sourceFormat ? "Container/header recognized." : "Unrecognized audio format.",
             metadata,
             variants,
@@ -250,22 +252,23 @@ function inspectMP3(bytes)
 {
     const frame = readMp3FrameHeader(bytes, findMp3FrameOffset(bytes));
     const id3 = readId3Header(bytes);
+    const tag = id3 ?? {}, first = frame ?? {};
     const info = {
         sourceFormat: "mp3",
         audioFormat: "mp3",
         hasId3: !!id3,
-        id3Version: id3?.version || 0,
-        id3Revision: id3?.revision || 0,
-        id3Flags: id3?.flags || 0,
-        id3Size: id3?.size || 0,
-        firstFrameOffset: frame?.offset || 0,
-        version: frame?.version || "",
-        layer: frame?.layer || "",
-        bitrateKbps: frame?.bitrateKbps || 0,
-        sampleRate: frame?.sampleRate || 0,
-        channels: frame?.channels || 0,
-        samplesPerFrame: frame?.samplesPerFrame || 0,
-        frameLength: frame?.frameLength || 0,
+        id3Version: tag.version || 0,
+        id3Revision: tag.revision || 0,
+        id3Flags: tag.flags || 0,
+        id3Size: tag.size || 0,
+        firstFrameOffset: first.offset || 0,
+        version: first.version || "",
+        layer: first.layer || "",
+        bitrateKbps: first.bitrateKbps || 0,
+        sampleRate: first.sampleRate || 0,
+        channels: first.channels || 0,
+        samplesPerFrame: first.samplesPerFrame || 0,
+        frameLength: first.frameLength || 0,
         frameCount: 0,
         durationSeconds: 0,
         declaredFrameCount: 0,

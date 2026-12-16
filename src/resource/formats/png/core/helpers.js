@@ -158,19 +158,20 @@ export function probeSupportWithValues(input, values = DEFAULT_VALUES, expectedT
             {
                 kind: "rgba",
                 codec: "rgba8unorm",
-                supported: pngSupport?.supported === true,
-                reason: pngSupport?.reason || `${metadata.sourceFormat.toUpperCase()} RGBA decode is not implemented yet.`,
+                supported: pngSupport !== null && pngSupport.supported === true,
+                reason: (pngSupport !== null && pngSupport.reason) || `${metadata.sourceFormat.toUpperCase()} RGBA decode is not implemented yet.`,
                 meta: { async: true }
             },
             CjsImageFormat.rawVariant(metadata)
         ];
+        const preferred = variants.find(v => v.supported);
 
         return {
             format: metadata.sourceFormat,
             source: values.source || "buffer",
             supported: metadata.sourceFormat ? (variants.some((variant) => variant.kind === "rgba" && variant.supported) ? "full" : "partial") : "none",
             confidence: metadata.sourceFormat ? 1 : 0,
-            preferredOutput: variants.find(v => v.supported)?.kind || "",
+            preferredOutput: preferred ? preferred.kind : "",
             reason: metadata.sourceFormat ? "Container/header recognized." : "Unrecognized image format.",
             metadata,
             variants,
@@ -562,7 +563,7 @@ function decodePngRow(rows, rowOffset, output, outputOffset, metadata, rowWidth,
             output[out] = palette[index * 3] || 0;
             output[out + 1] = palette[index * 3 + 1] || 0;
             output[out + 2] = palette[index * 3 + 2] || 0;
-            output[out + 3] = metadata.__pngTransparency?.[index] ?? 255;
+            output[out + 3] = metadata.__pngTransparency ? metadata.__pngTransparency[index] ?? 255 : 255;
         }
         else if (metadata.colorType === 4)
         {

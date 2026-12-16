@@ -120,9 +120,11 @@ export function parseBusNode(
 
         if (cursor.remaining !== 0) return null;
 
-        const gainValue = id => properties.find(
-            property => property.id === id,
-        )?.floatValue ?? null;
+        const gainValue = id =>
+        {
+            const gain = properties.find(property => property.id === id);
+            return gain ? gain.floatValue : null;
+        };
 
         return {
             overrideBusId,
@@ -287,8 +289,8 @@ export function busNodesFromBanks(inspections)
 
     for (const inspection of banks)
     {
-        const bank = inspection?.source || "";
-        const bankVersion = Number(inspection?.bankVersion) >>> 0;
+        const bank = inspection.source || "";
+        const bankVersion = Number(inspection.bankVersion) >>> 0;
 
         if (bankVersion !== SUPPORTED_VERSION)
         {
@@ -296,7 +298,7 @@ export function busNodesFromBanks(inspections)
             continue;
         }
 
-        for (const entry of inspection?.hirc ?? [])
+        for (const entry of inspection.hirc ?? [])
         {
             if (entry.type !== AUDIO_BUS_TYPE
                 && entry.type !== AUXILIARY_BUS_TYPE)

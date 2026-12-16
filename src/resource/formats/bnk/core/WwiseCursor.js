@@ -91,7 +91,7 @@ export class WwiseCursor
      * @param {number} [end=bytes.byteLength] Exclusive ending offset.
      * @throws {TypeError} When the bytes are not a Uint8Array or the range is invalid.
      */
-    constructor(bytes, offset = 0, end = bytes?.byteLength)
+    constructor(bytes, offset = 0, end = bytes.byteLength)
     {
         if (!(bytes instanceof Uint8Array)
             || !Number.isSafeInteger(offset)

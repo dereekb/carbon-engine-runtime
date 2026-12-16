@@ -67,7 +67,7 @@ export class CjsSqliteFormat extends CjsFormat {
     const recognized = this.is(null, input);
     return {
       format: this.getID(),
-      source: options?.source || "buffer",
+      source: (options ?? {}).source || "buffer",
       recognized,
       supported: recognized,
       preferredOutput: recognized ? OUTPUT_JSON : "",

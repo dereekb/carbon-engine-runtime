@@ -48,7 +48,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
    */
   static is(_filename, input, options = null) {
     try {
-      return ROOT_TYPES.has(this.schema(options?.schema ?? input).type);
+      return ROOT_TYPES.has(this.schema((options ?? {}).schema ?? input).type);
     } catch {
       return false;
     }
@@ -67,7 +67,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
     const usable = this.is(null, input, options);
     return {
       format: this.getID(),
-      source: options?.source || "buffer",
+      source: (options ?? {}).source || "buffer",
       recognized: usable,
       supported: usable,
       preferredOutput: usable ? OUTPUT_JSON : "",
@@ -95,13 +95,14 @@ export class CjsSchemaBoundFormat extends CjsFormat {
    * @returns {object} Family, root type, decodability and payload byte length (null without a payload).
    */
   static inspect(input, options = null) {
-    const schema = this.schema(options?.schema ?? input);
+    const given = (options ?? {}).schema;
+    const schema = this.schema(given ?? input);
     return {
       family: this.getID(),
       rootType: schema.type,
       requiresSchema: true,
       decodable: ROOT_TYPES.has(schema.type),
-      byteLength: options?.schema === undefined ? null : Normalize(input).byteLength
+      byteLength: given === undefined ? null : Normalize(input).byteLength
     };
   }
 

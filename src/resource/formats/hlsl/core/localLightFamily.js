@@ -51,8 +51,8 @@ export function recogniseLocalLightFamily(resources)
 
     for (const resource of resources ?? [])
     {
-        const value = resource?.toJSON?.() ?? resource;
-        const name = value?.name;
+        const value = resource.toJSON ? resource.toJSON() : resource;
+        const { name } = value;
         if (typeof name !== "string" || !LOCAL_LIGHT_RESOURCE_NAMES.includes(name)) continue;
         if (byName.has(name)) return null;
         byName.set(name, value);
@@ -78,8 +78,8 @@ export function recogniseLocalLightFamily(resources)
     return {
         indexRegister: index.registerIndex,
         dataRegister: data.registerIndex,
-        profileRegister: Number.isInteger(profile?.registerIndex) ? profile.registerIndex : null,
-        registers: [ index.registerIndex, data.registerIndex, profile?.registerIndex ]
+        profileRegister: profile && Number.isInteger(profile.registerIndex) ? profile.registerIndex : null,
+        registers: [ index.registerIndex, data.registerIndex, profile ? profile.registerIndex : null ]
                 .filter((register) => Number.isInteger(register))
                 .sort((a, b) => a - b)
     };
@@ -99,12 +99,12 @@ export function recogniseLocalLightFamily(resources)
  */
 export function stripLocalLightBindings(manifestJson)
 {
-    for (const stage of manifestJson?.stages ?? [])
+    for (const stage of manifestJson.stages)
     {
         stage.bindings = (stage.bindings ?? []).filter((binding) =>
         {
-            if (binding?.kind !== "resource") return true;
-            const name = binding.metadataName || binding.carbon?.name;
+            if (binding.kind !== "resource") return true;
+            const name = binding.metadataName || (binding.carbon && binding.carbon.name);
             return !LOCAL_LIGHT_RESOURCE_NAMES.includes(name);
         });
     }
@@ -133,7 +133,7 @@ export const LOCAL_LIGHT_PROFILE_NEUTRAL_FAMILY = "local-light-profile-neutral";
  */
 export function localLightProfileNeutralTransformFor(plan, layoutKey)
 {
-    if (!Number.isInteger(plan?.profileRegister)) return null;
+    if (!plan || !Number.isInteger(plan.profileRegister)) return null;
 
     const registerSpace = plan.registerSpace ?? 0;
     return {

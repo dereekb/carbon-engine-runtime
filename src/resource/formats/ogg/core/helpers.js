@@ -318,8 +318,8 @@ function inspectOgg(bytes)
         sourceFormat: "ogg",
         pageCount,
         streamCount: tracks.length,
-        codec: primary?.codec || "ogg",
-        streamType: primary?.streamType || 0,
+        codec: (primary && primary.codec) || "ogg",
+        streamType: primary ? primary.streamType : 0,
         tracks
     };
 }

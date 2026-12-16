@@ -73,7 +73,7 @@ test("dispatches JSON decoding only to schema-backed readers", async () =>
     );
 });
 
-test("rejects missing, duplicate, and invalid readers deterministically", async () =>
+test("rejects missing and duplicate readers deterministically", async () =>
 {
     const fsd = new CjsFsd64Reader();
 
@@ -82,10 +82,6 @@ test("rejects missing, duplicate, and invalid readers deterministically", async 
     assert.throws(
         () => fsd.Register("EXAMPLE", () => null),
         error => error.code === "CJS_FSD_READER_EXISTS",
-    );
-    assert.throws(
-        () => fsd.Register("other", {}),
-        error => error.code === "CJS_FSD_READER_INVALID",
     );
     await assert.rejects(
         () => fsd.Read(new Uint8Array(), { path: "missing" }),

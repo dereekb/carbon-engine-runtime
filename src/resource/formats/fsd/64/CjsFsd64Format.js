@@ -103,9 +103,9 @@ export class CjsFsd64Format extends CjsFormat
         {
             const metadata = this.describe(input, options);
             const reader = options.reader ?? options.registry;
-            // Host feature check: the FSD reader is supplied by the host application.
-            const canReadPayload = Boolean(options.schema) || typeof reader?.Read === "function";
-            const canReadJson = Boolean(options.schema) || typeof reader?.ReadJSON === "function";
+            // The host supplies the FSD reader, and may leave either method out.
+            const canReadPayload = Boolean(options.schema || (reader && reader.Read));
+            const canReadJson = Boolean(options.schema || (reader && reader.ReadJSON));
 
             return {
                 format: VARIANT,
@@ -131,7 +131,7 @@ export class CjsFsd64Format extends CjsFormat
                 source: typeof input === "string" ? "path" : "buffer",
                 recognized: false,
                 supported: false,
-                reason: error?.message ?? "The input is not a modern cFSD container.",
+                reason: error.message,
                 variants: [
                     { kind: OUTPUT_PAYLOAD, supported: false },
                     { kind: OUTPUT_JSON, supported: false }
@@ -228,8 +228,9 @@ export class CjsFsd64Format extends CjsFormat
      */
     static *readBatches(input, options)
     {
-        const { schema, name = schema?.name ?? "records", metadata = {}, batchSize = 256 } = options;
+        const { schema, metadata = {}, batchSize = 256 } = options;
         if (!schema) throw new TypeError("FSD table output requires an inert options.schema");
+        const name = options.name ?? schema.name ?? "records";
         if (!Number.isSafeInteger(batchSize) || batchSize < 1) throw new RangeError("Batch size must be positive");
         let batch = new CjsTableData(metadata).AddTable(name);
         let count = 0;

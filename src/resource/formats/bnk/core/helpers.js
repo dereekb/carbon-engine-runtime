@@ -479,8 +479,8 @@ function decodeHircFields(entry, bankVersion)
         const decoded = bankVersion > 122
             ? readWwiseVar(body, 0)
             : { value: body[0], nextOffset: 1 };
-        const actionCount = decoded?.value ?? 0;
-        const actionOffset = decoded?.nextOffset ?? body.byteLength;
+        const actionCount = decoded === null ? 0 : decoded.value;
+        const actionOffset = decoded === null ? body.byteLength : decoded.nextOffset;
 
         for (let i = 0;
             i < actionCount

@@ -85,7 +85,7 @@ export class CjsBmpFormat extends CjsImageFormat
     static read(input, options = null)
     {
         const bytes = asUint8Array(input, "BMP input");
-        const metadata = this.inspect(bytes), emit = options?.emit ?? "raw";
+        const metadata = this.inspect(bytes), { emit = "raw" } = options ?? {};
         if (emit === "raw") return { sourceFormat: "bmp", mimeType: "image/bmp", metadata, bytes };
         if (emit !== "rgba" && emit !== "image") throw new TypeError(`CjsBmpFormat: unknown emit value ${JSON.stringify(emit)}`);
         const bitmap = new HostBitmap();

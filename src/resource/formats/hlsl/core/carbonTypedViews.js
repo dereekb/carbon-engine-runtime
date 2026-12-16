@@ -86,6 +86,17 @@ export const CARBON_UNBOUND_UAVS = new Set(
 );
 
 /**
+ * The parameter a binding stands for.
+ *
+ * @param {object} binding An effect-description binding.
+ * @returns {string|null|undefined} Its metadata name, else its Carbon name.
+ */
+function parameterNameOf(binding)
+{
+    return binding.metadataName ?? (binding.carbon ? binding.carbon.name : null);
+}
+
+/**
  * The registers of one stage's never-bound UAVs (`CARBON_UNBOUND_UAVS`), in
  * register space 0, ascending.
  *
@@ -95,8 +106,8 @@ export const CARBON_UNBOUND_UAVS = new Set(
 export function unboundUavRegistersFor(semanticBindings)
 {
     return (semanticBindings || [])
-        .filter((binding) => binding?.kind === "uav" && (binding.registerSpace ?? 0) === 0
-            && CARBON_UNBOUND_UAVS.has(binding.metadataName ?? binding.carbon?.name))
+        .filter((binding) => binding.kind === "uav" && (binding.registerSpace ?? 0) === 0
+            && CARBON_UNBOUND_UAVS.has(parameterNameOf(binding)))
         .map((binding) => binding.registerIndex)
         .sort((left, right) => left - right);
 }
@@ -135,7 +146,7 @@ const STRING_ANNOTATION = 3;
 export function annotatedViewFormat(annotations)
 {
     const entry = (annotations || []).find((annotation) =>
-        annotation?.name === CARBON_VIEW_FORMAT_ANNOTATION && annotation.type === STRING_ANNOTATION);
+        annotation.name === CARBON_VIEW_FORMAT_ANNOTATION && annotation.type === STRING_ANNOTATION);
     return entry && CARBON_VIEW_FORMATS[entry.stringValue] ? entry.stringValue : null;
 }
 
@@ -169,8 +180,8 @@ export function typedViewsFor(semanticBindings)
     const views = {};
     for (const binding of semanticBindings || [])
     {
-        const kind = SEMANTIC_KIND[binding?.kind];
-        const name = binding?.metadataName ?? binding?.carbon?.name;
+        const kind = SEMANTIC_KIND[binding.kind];
+        const name = parameterNameOf(binding);
         const format = kind && typeof name === "string"
             ? viewFormatForParameter(name, binding.annotations)
             : null;

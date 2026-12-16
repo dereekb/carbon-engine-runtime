@@ -1,5 +1,6 @@
 import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
 import { DxbcReadError } from "./DxbcReadError.js";
+import { dxbcEnumName } from "./opcodes.js";
 
 /**
  * Program type names indexed by the SM4/SM5 version-token program-type field.
@@ -100,7 +101,7 @@ export class DxbcShaderProgram
         this.minorVersion = versionToken & 0xf;
         this.majorVersion = (versionToken >>> 4) & 0xf;
         this.programType = (versionToken >>> 16) & 0xffff;
-        this.programTypeName = blueEnums.GetEnumInfo("resource.dxbc.DxbcProgramTypeNames").members[this.programType]?.name || "unknown";
+        this.programTypeName = dxbcEnumName("DxbcProgramTypeNames", this.programType) || "unknown";
         this.lengthDwords = view.getUint32(4, true);
         if (this.lengthDwords < 2 || this.lengthDwords * 4 > bytes.length)
         {

@@ -410,7 +410,7 @@ function ReadInitialProperties(cursor)
         throw new RangeError("duplicate v150 Wwise loop-count property");
     }
 
-    const loopCount = loopCountProperties[0]?.value ?? null;
+    const loopCount = loopCountProperties.length ? loopCountProperties[0].value : null;
 
     if (loopCount !== null && loopCount > 32767)
     {
@@ -420,7 +420,7 @@ function ReadInitialProperties(cursor)
     return {
         properties,
         ranges,
-        attenuationId: attenuationProperties[0]?.value ?? null,
+        attenuationId: attenuationProperties.length ? attenuationProperties[0].value : null,
         // Wwise serializes this property only when looping is enabled.
         // Zero means infinite; positive values are finite authored repeats.
         loopCount,

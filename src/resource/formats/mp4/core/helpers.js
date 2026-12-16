@@ -301,15 +301,18 @@ function inspectMp4Track(bytes, trak)
         id: tkhd ? readMp4TrackId(bytes, tkhd) : 0,
         type: handler === "vide" ? "video" : handler === "soun" ? "audio" : handler || "unknown",
         handler,
-        codec: sample?.codec || "",
+        codec: sample ? sample.codec : "",
         duration: timing.duration,
         durationTimescale: timing.durationTimescale,
         language: mdhd ? readMp4Language(bytes, mdhd) : "und"
     };
-    if (sample?.width) track.width = sample.width;
-    if (sample?.height) track.height = sample.height;
-    if (sample?.channels) track.channels = sample.channels;
-    if (sample?.sampleRate) track.sampleRate = sample.sampleRate;
+    if (sample)
+    {
+        if (sample.width) track.width = sample.width;
+        if (sample.height) track.height = sample.height;
+        if (sample.channels) track.channels = sample.channels;
+        if (sample.sampleRate) track.sampleRate = sample.sampleRate;
+    }
     if (sampleTable) track.sampleTable = sampleTable;
     return track;
 }
