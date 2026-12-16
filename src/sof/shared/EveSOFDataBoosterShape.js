@@ -139,7 +139,7 @@ export class EveSOFDataBoosterShape extends IRoot
  */
 function selectValue(base, overrides, name)
 {
-  const value = overrides?.[name];
+  const value = overrides ? overrides[name] : null;
   return value !== null && value !== undefined && value !== "" ? value : base[name];
 }
 

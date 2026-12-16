@@ -74,10 +74,11 @@ export class EveSOFDataRaceDamage extends IRoot
   {
     out ??= new this();
     base ??= new this();
-    EveSOFDataTexture.combineArrays(base.armorImpactTextures, overrides?.armorImpactTextures, out.armorImpactTextures);
-    EveSOFDataTexture.combineArrays(base.shieldImpactTextures, overrides?.shieldImpactTextures, out.shieldImpactTextures);
-    EveSOFDataParameter.combineArrays(base.armorImpactParameters, overrides?.armorImpactParameters, out.armorImpactParameters);
-    EveSOFDataParameter.combineArrays(base.shieldImpactParameters, overrides?.shieldImpactParameters, out.shieldImpactParameters);
+    overrides ??= new this();
+    EveSOFDataTexture.combineArrays(base.armorImpactTextures, overrides.armorImpactTextures, out.armorImpactTextures);
+    EveSOFDataTexture.combineArrays(base.shieldImpactTextures, overrides.shieldImpactTextures, out.shieldImpactTextures);
+    EveSOFDataParameter.combineArrays(base.armorImpactParameters, overrides.armorImpactParameters, out.armorImpactParameters);
+    EveSOFDataParameter.combineArrays(base.shieldImpactParameters, overrides.shieldImpactParameters, out.shieldImpactParameters);
     return out;
   }
 

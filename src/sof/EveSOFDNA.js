@@ -290,12 +290,12 @@ export class EveSOFDNA extends IRoot
   GetBuildClass()
   {
     const args = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_CLASS);
-    if (args?.length)
+    if (args !== null && args.length)
     {
       const index = BUILD_CLASSES.indexOf(args[0]);
       if (index !== -1) return index;
     }
-    return this.hullDatas[0]?.buildClass ?? 0;
+    return this.hullDatas[0].buildClass;
   }
 
   /**
@@ -353,7 +353,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullDecalSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.hullDecalSets ?? [];
+    return this.hullDatas[hullIndex].hullDecalSets;
   }
 
   /**
@@ -365,7 +365,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullLightSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.hullLightSets ?? [];
+    return this.hullDatas[hullIndex].hullLightSets;
   }
 
   /**
@@ -377,7 +377,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullSpriteSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.spriteSets ?? [];
+    return this.hullDatas[hullIndex].spriteSets;
   }
 
   /**
@@ -389,7 +389,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullSpotlightSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.spotlightSets ?? [];
+    return this.hullDatas[hullIndex].spotlightSets;
   }
 
   /**
@@ -402,7 +402,7 @@ export class EveSOFDNA extends IRoot
   GetFactionSpotlightSetData(groupIndex)
   {
     if (Number(groupIndex) === -1) return null;
-    return this.factionData?.spotlightSetsColors?.get(Number(groupIndex)) ?? null;
+    return this.factionData.spotlightSetsColors.get(Number(groupIndex)) ?? null;
   }
 
   /**
@@ -414,7 +414,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullPlaneSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.planeSets ?? [];
+    return this.hullDatas[hullIndex].planeSets;
   }
 
   /**
@@ -427,7 +427,7 @@ export class EveSOFDNA extends IRoot
   GetFactionPlaneSetData(groupIndex)
   {
     if (Number(groupIndex) === -1) return null;
-    return this.factionData?.planeSetsColors?.get(Number(groupIndex)) ?? null;
+    return this.factionData.planeSetsColors.get(Number(groupIndex)) ?? null;
   }
 
   /**
@@ -439,7 +439,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullSpriteLineSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.spriteLineSets ?? [];
+    return this.hullDatas[hullIndex].spriteLineSets;
   }
 
   /**
@@ -451,7 +451,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullHazeSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.hazeSets ?? [];
+    return this.hullDatas[hullIndex].hazeSets;
   }
 
   /**
@@ -463,7 +463,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullBanners(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.banners ?? [];
+    return this.hullDatas[hullIndex].banners;
   }
 
   /**
@@ -475,7 +475,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullBannerSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.bannerSets ?? [];
+    return this.hullDatas[hullIndex].bannerSets;
   }
 
   /**
@@ -486,7 +486,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullChildren()
   {
-    return this.hullDatas[0]?.children ?? [];
+    return this.hullDatas[0].children;
   }
 
   /**
@@ -497,7 +497,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullChildSets()
   {
-    return this.hullDatas[0]?.childSets ?? [];
+    return this.hullDatas[0].childSets;
   }
 
   /**
@@ -508,7 +508,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullInstancedMeshes()
   {
-    return this.hullDatas[0]?.instancedMeshes ?? [];
+    return this.hullDatas[0].instancedMeshes;
   }
 
   /**
@@ -519,7 +519,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullAnimations()
   {
-    return this.hullDatas[0]?.animations ?? [];
+    return this.hullDatas[0].animations;
   }
 
   /**
@@ -531,7 +531,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullSoundEmitters()
   {
-    return this.hullDatas[0]?.soundEmitters ?? [];
+    return this.hullDatas[0].soundEmitters;
   }
 
   /**
@@ -543,7 +543,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullControllers()
   {
-    return this.hullDatas[0]?.controllers ?? [];
+    return this.hullDatas[0].controllers;
   }
 
   /**
@@ -554,7 +554,7 @@ export class EveSOFDNA extends IRoot
    */
   GetModelRotationCurvePath()
   {
-    return this.hullDatas[0]?.modelRotationCurvePath || null;
+    return this.hullDatas[0].modelRotationCurvePath || null;
   }
 
   /**
@@ -565,7 +565,7 @@ export class EveSOFDNA extends IRoot
    */
   GetModelTranslationCurvePath()
   {
-    return this.hullDatas[0]?.modelTranslationCurvePath || null;
+    return this.hullDatas[0].modelTranslationCurvePath || null;
   }
 
   /**
@@ -578,7 +578,7 @@ export class EveSOFDNA extends IRoot
   {
     const index = Number(groupIndex);
     if (index === -1) return null;
-    return this.factionData?.factionChildren?.get(index) ?? null;
+    return this.factionData.factionChildren.get(index) ?? null;
   }
 
   /**
@@ -589,7 +589,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericBannerShaderData()
   {
-    return this.genericData?.bannerShader ?? null;
+    return this.genericData.bannerShader;
   }
 
   /**
@@ -600,7 +600,7 @@ export class EveSOFDNA extends IRoot
    */
   GetDecalMinScreenSize(usage)
   {
-    return this.genericData?.decalMinScreenSize?.[Number(usage)];
+    return this.genericData.decalMinScreenSize[Number(usage)];
   }
 
   /**
@@ -630,7 +630,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullTurretLocators(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.locatorTurrets ?? [];
+    return this.hullDatas[hullIndex].locatorTurrets;
   }
 
   /**
@@ -641,7 +641,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullLocatorSetNames(hullIndex = 0)
   {
-    const locatorSets = this.hullDatas[hullIndex]?.locatorSets;
+    const locatorSets = this.hullDatas[hullIndex].locatorSets;
     return locatorSets instanceof Map ? [...locatorSets.keys()].sort() : [];
   }
 
@@ -654,7 +654,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullLocators(setName, hullIndex = 0)
   {
-    const locatorSets = this.hullDatas[hullIndex]?.locatorSets;
+    const locatorSets = this.hullDatas[hullIndex].locatorSets;
     return locatorSets instanceof Map ? locatorSets.get(String(setName)) ?? null : null;
   }
 
@@ -704,7 +704,8 @@ export class EveSOFDNA extends IRoot
     let count = 0;
     for (let hullIndex = 0; hullIndex < this.hullDatas.length; hullIndex++)
     {
-      count += this.GetHullLocators(setName, hullIndex)?.length ?? 0;
+      const locators = this.GetHullLocators(setName, hullIndex);
+      if (locators !== null) count += locators.length;
     }
     return count;
   }
@@ -718,7 +719,8 @@ export class EveSOFDNA extends IRoot
    */
   GetHullNextSubsystemOffset(hullIndex = 0)
   {
-    return this.GetHullLocators("next_subsystem", hullIndex)?.[0]?.position ?? null;
+    const locators = this.GetHullLocators("next_subsystem", hullIndex);
+    return locators !== null ? locators[0].position : null;
   }
 
   /**
@@ -731,7 +733,7 @@ export class EveSOFDNA extends IRoot
   GetHullAudioPosition(hullIndex = 0)
   {
     if (hullIndex + 1 !== this.hullDatas.length) return null;
-    return this.hullDatas[hullIndex]?.audioPosition ?? null;
+    return this.hullDatas[hullIndex].audioPosition;
   }
 
   /**
@@ -743,7 +745,7 @@ export class EveSOFDNA extends IRoot
    */
   GetAreaShaderLocationResPath()
   {
-    return this.genericData?.areaShaderLocation ?? "";
+    return this.genericData.areaShaderLocation ?? "";
   }
 
   /**
@@ -755,7 +757,7 @@ export class EveSOFDNA extends IRoot
    */
   GetDecalShaderLocationResPath()
   {
-    return this.genericData?.decalShaderLocation ?? "";
+    return this.genericData.decalShaderLocation ?? "";
   }
 
   /**
@@ -777,7 +779,7 @@ export class EveSOFDNA extends IRoot
    */
   IsHullUsingDecalSets()
   {
-    return this.hullDatas[0]?.isUsingDecalSets === true;
+    return this.hullDatas[0].isUsingDecalSets === true;
   }
 
   /**
@@ -789,7 +791,7 @@ export class EveSOFDNA extends IRoot
    */
   GetShaderPrefix(isAnimated)
   {
-    return isAnimated ? this.genericData?.shaderPrefixAnimated ?? "" : this.genericData?.shaderPrefix ?? "";
+    return (isAnimated ? this.genericData.shaderPrefixAnimated : this.genericData.shaderPrefix) ?? "";
   }
 
   /**
@@ -817,7 +819,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericAreaShaderData(shaderName)
   {
-    return this.genericData?.areaShaderData?.get(String(shaderName)) ?? null;
+    return this.genericData.areaShaderData.get(String(shaderName)) ?? null;
   }
 
   /**
@@ -829,7 +831,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericDecalShaderData(shaderName)
   {
-    return this.genericData?.decalShaderData?.get(String(shaderName)) ?? null;
+    return this.genericData.decalShaderData.get(String(shaderName)) ?? null;
   }
 
   /**
@@ -841,9 +843,9 @@ export class EveSOFDNA extends IRoot
   GetHullTextureWithMeshIndex(textureName, meshIndex, hullIndex = 0, resourceExists = null, cache = null)
   {
     const hull = this.hullDatas[hullIndex];
-    const areaIndex = hull?.meshIndexToOpaqueAreaLookup?.get(Number(meshIndex));
+    const areaIndex = hull.meshIndexToOpaqueAreaLookup.get(Number(meshIndex));
     if (areaIndex === undefined) return null;
-    const texture = hull.opaqueAreas?.[areaIndex]?.textures?.get(String(textureName));
+    const texture = hull.opaqueAreas[areaIndex].textures.get(String(textureName));
     if (!texture) return null;
     return this.ModifyTextureResPath(texture.resFilePath, resourceExists, cache);
   }
@@ -856,7 +858,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericDamageData()
   {
-    return this.genericData?.damage ?? null;
+    return this.genericData.damage;
   }
 
   /**
@@ -867,7 +869,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericHullDamageData()
   {
-    return this.genericData?.hullDamage ?? null;
+    return this.genericData.hullDamage;
   }
 
   /**
@@ -878,7 +880,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericSwarmProperties()
   {
-    return this.genericData?.swarmBehavior ?? null;
+    return this.genericData.swarmBehavior;
   }
 
   /**
@@ -889,7 +891,7 @@ export class EveSOFDNA extends IRoot
    */
   GetRaceDamageData()
   {
-    return this.raceData?.damage ?? null;
+    return this.raceData.damage;
   }
 
   /**
@@ -900,7 +902,7 @@ export class EveSOFDNA extends IRoot
    */
   GetRaceBoosterData()
   {
-    return this.raceData?.boosters ?? null;
+    return this.raceData.boosters;
   }
 
   /**
@@ -911,7 +913,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullBoosterData(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex]?.boosters ?? null;
+    return this.hullDatas[hullIndex].boosters;
   }
 
   /**
@@ -923,10 +925,7 @@ export class EveSOFDNA extends IRoot
    */
   GetHullBoosterCount()
   {
-    return this.hullDatas.reduce(
-      (count, hull) => count + (Array.isArray(hull?.boosters?.items) ? hull.boosters.items.length : 0),
-      0
-    );
+    return this.hullDatas.reduce((count, hull) => count + hull.boosters.items.length, 0);
   }
 
   /**
@@ -938,7 +937,7 @@ export class EveSOFDNA extends IRoot
    */
   GetImpactEffectType()
   {
-    return Number(this.hullDatas[0]?.impactEffectType ?? EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_NONE);
+    return this.hullDatas[0].impactEffectType;
   }
 
   /**
@@ -968,9 +967,9 @@ export class EveSOFDNA extends IRoot
    */
   ModifyTextureResPath(resourcePath, resourceExists = null, cache = null)
   {
-    let insert = this.factionData?.resPathInsert || null;
+    let insert = this.factionData.resPathInsert || null;
     const args = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_RESPATHINSERT);
-    if (args?.length === 1) insert = args[0] === "none" ? null : args[0];
+    if (args !== null && args.length === 1) insert = args[0] === "none" ? null : args[0];
     if (!insert || typeof resourceExists !== "function") return resourcePath;
 
     // insert sub folder (EveSOFDNA.cpp:980-985); a path with no folder takes none
@@ -982,7 +981,7 @@ export class EveSOFDNA extends IRoot
     const candidate = StringUtils.stringInsertStubBefore(withFolder, "_", `_${insert}`);
     if (candidate === null) return resourcePath;
 
-    if (cache?.has(candidate)) return cache.get(candidate) ? candidate : resourcePath;
+    if (cache && cache.has(candidate)) return cache.get(candidate) ? candidate : resourcePath;
     const exists = resourceExists(candidate) === true;
     if (cache) cache.set(candidate, exists);
     return exists ? candidate : resourcePath;
@@ -996,7 +995,7 @@ export class EveSOFDNA extends IRoot
    */
   GetColorSet()
   {
-    return this.factionData?.colorData?.colors ?? [];
+    return this.factionData.colorData.colors;
   }
 
   /**
@@ -1008,7 +1007,7 @@ export class EveSOFDNA extends IRoot
    */
   GetLogo(index)
   {
-    return this.factionData?.logoSetData?.logos?.[Number(index)] ?? null;
+    return this.factionData.logoSetData.logos[Number(index)] ?? null;
   }
 
   /**
@@ -1020,7 +1019,8 @@ export class EveSOFDNA extends IRoot
    */
   HasLogoSet(index)
   {
-    return (this.GetLogo(index)?.textures?.size ?? 0) > 0;
+    const logo = this.GetLogo(index);
+    return logo !== null && logo.textures.size > 0;
   }
 
   /**
@@ -1032,7 +1032,7 @@ export class EveSOFDNA extends IRoot
    */
   IsInVisibilityData(hash)
   {
-    return this.factionData?.visibilityData?.has(Number(hash) >>> 0) === true;
+    return this.factionData.visibilityData.has(Number(hash) >>> 0);
   }
 
   /**
@@ -1110,7 +1110,7 @@ export class EveSOFDNA extends IRoot
       value = findAreaMaterialParameter(this.dataMgr, this.GetColorSet(), this.factionData.areaMaterials, areaType, info);
       if (value) return value;
 
-      return hullParameters?.get(String(parameterName)) ?? null;
+      return hullParameters ? hullParameters.get(String(parameterName)) ?? null : null;
     }
     finally
     {
@@ -1127,19 +1127,19 @@ export class EveSOFDNA extends IRoot
   GetFactionTurretParameters(parameterName)
   {
     const info = new EveSOFUtilsParameterName(
-      this.genericData?.materialPrefixes ?? [],
+      this.genericData.materialPrefixes,
       parameterName
     );
     if (info.IsMaterialIdxValid())
     {
       const materialIndex = info.GetMaterialIdx();
       const usageIndex = Number(
-        this.factionData?.materialUsageList?.[materialIndex] ?? materialIndex
+        this.factionData.materialUsageList[materialIndex] ?? materialIndex
       );
       info.ChangeMaterialIdx(this.genericData, usageIndex);
     }
     return this.GetMeshAreaParameter(
-      Number(this.genericData?.turretAreaType ?? EveSOFDataArea.AreaType.TYPE_PRIMARY),
+      Number(this.genericData.turretAreaType ?? EveSOFDataArea.AreaType.TYPE_PRIMARY),
       info.GetFullName()
     );
   }
@@ -1159,13 +1159,15 @@ export class EveSOFDNA extends IRoot
   {
     if (this.patternData)
     {
-      return this.GetHullPatternApplicationData()?.layerAndProjection.length ?? 0;
+      const application = this.GetHullPatternApplicationData();
+      return application !== null ? application.layerAndProjection.length : 0;
     }
     if (this.UsingSof6())
     {
-      return this.GetFactionalPatternApplicationData()?.layerAndProjection.length ?? 0;
+      const application = this.GetFactionalPatternApplicationData();
+      return application !== null ? application.layerAndProjection.length : 0;
     }
-    return this.hullDatas[0]?.defaultPattern?.enabled === true ? 1 : 0;
+    return this.hullDatas[0].defaultPattern.enabled ? 1 : 0;
   }
 
   /**
@@ -1177,8 +1179,8 @@ export class EveSOFDNA extends IRoot
    */
   GetFactionalPatternApplicationData()
   {
-    const pattern = this.dataMgr.GetPatternData(this.factionData?.defaultPatternName ?? "");
-    return pattern?.applicationData?.get(this.hullNames[0]) ?? null;
+    const pattern = this.dataMgr.GetPatternData(this.factionData.defaultPatternName);
+    return pattern !== null ? pattern.applicationData.get(this.hullNames[0]) ?? null : null;
   }
 
   /**
@@ -1194,7 +1196,7 @@ export class EveSOFDNA extends IRoot
     const applications = this.patternData.sof6
       ? this.patternData.applicationData
       : this.patternData.oldApplicationData;
-    return applications?.get(this.hullNames[0]) ?? null;
+    return applications.get(this.hullNames[0]) ?? null;
   }
 
   /**
@@ -1209,9 +1211,7 @@ export class EveSOFDNA extends IRoot
     if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN))
     {
       if (this.UsingSof6()) return this.GetFactionalPatternApplicationData();
-      const layer = this.factionData?.defaultPatternInfo;
-      const projection = this.hullDatas[0]?.defaultPattern;
-      return layer && projection ? { layerAndProjection: [{ layer, projection }] } : null;
+      return { layerAndProjection: [{ layer: this.factionData.defaultPatternInfo, projection: this.hullDatas[0].defaultPattern }] };
     }
     return this.GetHullPatternApplicationData();
   }
@@ -1227,7 +1227,8 @@ export class EveSOFDNA extends IRoot
   {
     if (!application || !Number.isInteger(layer) || layer < 0) return null;
     if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.UsingSof6() && layer > 0) return null;
-    return application.layerAndProjection?.[layer]?.projection ?? null;
+    const entry = application.layerAndProjection[layer];
+    return entry ? entry.projection : null;
   }
 
   /**
@@ -1241,7 +1242,8 @@ export class EveSOFDNA extends IRoot
   {
     if (!application || !Number.isInteger(layer) || layer < 0) return null;
     if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN) && !this.UsingSof6() && layer > 0) return null;
-    return application.layerAndProjection?.[layer]?.layer ?? null;
+    const entry = application.layerAndProjection[layer];
+    return entry ? entry.layer : null;
   }
 
   /**
@@ -1253,7 +1255,7 @@ export class EveSOFDNA extends IRoot
    */
   GetMaterialTargets(layerData)
   {
-    return layerData?.materialTargets?.slice() ?? null;
+    return layerData ? layerData.materialTargets.slice() : null;
   }
 
   /**
@@ -1265,7 +1267,7 @@ export class EveSOFDNA extends IRoot
    */
   IsPatternLayerApplicableToArea(layerData, areaType)
   {
-    return layerData?.applicableAreas?.get(Number(areaType)) === true;
+    return layerData ? layerData.applicableAreas.get(Number(areaType)) === true : false;
   }
 
   /**
@@ -1277,9 +1279,9 @@ export class EveSOFDNA extends IRoot
    */
   GetReflectionMode()
   {
-    const category = this.hullDatas[0]?.category ?? "";
-    const categories = this.genericData?.categoryData;
-    if (categories?.size)
+    const category = this.hullDatas[0].category ?? "";
+    const categories = this.genericData.categoryData;
+    if (categories.size)
     {
       return categories.get(category) ?? ReflectionMode.REFLECT_NEVER;
     }
@@ -1304,8 +1306,8 @@ export class EveSOFDNA extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < this.hullDatas.length; hullIndex++)
     {
-      const source = this.hullDatas[hullIndex]?.boundingSphere;
-      if (source?.length >= 4)
+      const source = this.hullDatas[hullIndex].boundingSphere;
+      if (source.length >= 4)
       {
         result = includeSphere(result, [
           Number(source[0] ?? 0) + hullOffset[0],
@@ -1444,7 +1446,7 @@ export class EveSOFDNA extends IRoot
    */
   DynamicBoundingSphereEnabled()
   {
-    return this.hullDatas.length > 1 || this.hullDatas[0]?.enableDynamicBoundingSphere === true;
+    return this.hullDatas.length > 1 || this.hullDatas[0].enableDynamicBoundingSphere === true;
   }
 
   /**
@@ -1457,7 +1459,7 @@ export class EveSOFDNA extends IRoot
   {
     // EveSOFDataHull defaults m_castShadow to true (EveSOFData.cpp:347), and a
     // .black record omits a field at its default: absent means true.
-    return this.hullDatas[0]?.castShadow !== false;
+    return this.hullDatas[0].castShadow !== false;
   }
 
   /**
@@ -1629,7 +1631,7 @@ export class EveSOFDNA extends IRoot
     }
 
     const pattern = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
-    if (pattern?.length) this.patternData = dataMgr.GetPatternData(pattern[0]);
+    if (pattern !== null && pattern.length) this.patternData = dataMgr.GetPatternData(pattern[0]);
     const layouts = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_LAYOUT);
     if (layouts) this.layoutData = dataMgr.GetLayoutData__Vector(layouts);
     this.genericData = dataMgr.GetGenericData();
@@ -1637,7 +1639,7 @@ export class EveSOFDNA extends IRoot
     if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_VARIANT)) this._SetupCustomData();
     this.parentBoundingSphere = this.GetHullBoundingSphere();
     this.parentHullShapeEllipsoid = EveSOFDNA._CopyEllipsoid(this.GetHullShapeEllipsoid());
-    this.isSkinned = this.hullDatas[0]?.isSkinned === true;
+    this.isSkinned = this.hullDatas[0].isSkinned === true;
   }
 
   /**
@@ -1728,7 +1730,7 @@ export class EveSOFDNA extends IRoot
     }
     this.parentBoundingSphere = parent.GetParentBoundingSphere();
     this.parentHullShapeEllipsoid = EveSOFDNA._CopyEllipsoid(parent.GetParentHullShapeEllipsoid());
-    this.isSkinned = this.hullDatas[0]?.isSkinned === true;
+    this.isSkinned = this.hullDatas[0].isSkinned === true;
   }
 
   /**
@@ -1750,8 +1752,8 @@ export class EveSOFDNA extends IRoot
   _SetupCustomData()
   {
     const args = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_VARIANT);
-    if (!args?.length) return;
-    const variant = this.genericData?.variants?.get(args[0]) ?? null;
+    if (!args.length) return;
+    const variant = this.genericData.variants.get(args[0]) ?? null;
 
     this.customHullData = this.hullDatas.map(hull => createCustomHullData(hull, variant));
     this.hullDatas = this.customHullData;
@@ -1788,29 +1790,29 @@ export class EveSOFDNA extends IRoot
 function createCustomHullData(source, variant)
 {
   const shapeCenter = copyArrayValue(
-    source?.shapeEllipsoid?.center ?? source?.shapeEllipsoidCenter,
+    source.shapeEllipsoid.center,
     [0, 0, 0]
   );
   const shapeRadius = copyArrayValue(
-    source?.shapeEllipsoid?.radius ?? source?.shapeEllipsoidRadius,
+    source.shapeEllipsoid.radius,
     [-1, -1, -1]
   );
   const result = {
-    buildClass: Number(source?.buildClass ?? 0),
-    geometryResFilePath: String(source?.geometryResFilePath ?? ""),
-    boundingSphere: copyArrayValue(source?.boundingSphere, [0, 0, 0, 0]),
+    buildClass: Number(source.buildClass ?? 0),
+    geometryResFilePath: String(source.geometryResFilePath ?? ""),
+    boundingSphere: copyArrayValue(source.boundingSphere, [0, 0, 0, 0]),
     shapeEllipsoidCenter: shapeCenter.slice(),
     shapeEllipsoidRadius: shapeRadius.slice(),
     shapeEllipsoid: {
       center: shapeCenter,
       radius: shapeRadius
     },
-    isSkinned: source?.isSkinned === true,
+    isSkinned: source.isSkinned === true,
     isUsingDecalSets: false,
-    enableDynamicBoundingSphere: source?.enableDynamicBoundingSphere === true,
-    castShadow: source?.castShadow !== false,
+    enableDynamicBoundingSphere: source.enableDynamicBoundingSphere === true,
+    castShadow: source.castShadow !== false,
     sof6: false,
-    audioPosition: copyArrayValue(source?.audioPosition, [0, 0, 0]),
+    audioPosition: copyArrayValue(source.audioPosition, [0, 0, 0]),
     spriteSets: [],
     spotlightSets: [],
     planeSets: [],
@@ -1852,10 +1854,10 @@ function createCustomHullData(source, variant)
     category: ""
   };
 
-  if (variant?.hullAreaData)
+  if (variant !== null)
   {
     const target = variant.isTransparent ? result.transparentAreas : result.opaqueAreas;
-    for (const sourceArea of source?.opaqueAreas ?? [])
+    for (const sourceArea of source.opaqueAreas)
     {
       target.push(cloneVariantHullArea(variant.hullAreaData, sourceArea));
     }
@@ -1866,16 +1868,16 @@ function createCustomHullData(source, variant)
 function cloneVariantHullArea(value, sourceArea)
 {
   const textures = new Map();
-  if (value?.textures instanceof Map)
+  if (value.textures instanceof Map)
   {
     for (const [name, texture] of value.textures)
     {
-      textures.set(name, { resFilePath: String(texture?.resFilePath ?? "") });
+      textures.set(name, { resFilePath: String(texture.resFilePath ?? "") });
     }
   }
 
   const parameters = new Map();
-  if (value?.parameters instanceof Map)
+  if (value.parameters instanceof Map)
   {
     for (const [name, parameter] of value.parameters)
     {
@@ -1884,11 +1886,11 @@ function cloneVariantHullArea(value, sourceArea)
   }
 
   return {
-    index: Number(sourceArea?.index ?? 0),
-    count: Number(sourceArea?.count ?? 1),
-    blockedMaterials: Number(value?.blockedMaterials ?? 0),
-    shader: String(value?.shader ?? ""),
-    areaType: Number(value?.areaType ?? 0),
+    index: Number(sourceArea.index ?? 0),
+    count: Number(sourceArea.count ?? 1),
+    blockedMaterials: Number(value.blockedMaterials ?? 0),
+    shader: String(value.shader ?? ""),
+    areaType: Number(value.areaType ?? 0),
     textures,
     parameters
   };
@@ -1941,7 +1943,8 @@ function includeSphere(current, next)
 
 function findMaterialParameter(dataMgr, materialName, parameterName)
 {
-  return dataMgr.GetMaterialData(materialName)?.parameters?.get(parameterName) ?? null;
+  const material = dataMgr.GetMaterialData(materialName);
+  return material !== null ? material.parameters.get(parameterName) ?? null : null;
 }
 
 function findAreaMaterialParameter(dataMgr, colors, areaMaterials, areaType, info)

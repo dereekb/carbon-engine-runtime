@@ -91,9 +91,9 @@ export class EveSOFDataGenericShader extends IRoot
   {
     if (!key) return false;
     return this.transparencyTextureName === key
-      || this.defaultParameters.some(value => value?.name === key)
-      || this.parameters.some(value => value?.str === key)
-      || this.defaultTextures.some(value => value?.name === key);
+      || this.defaultParameters.some(value => value.name === key)
+      || this.parameters.some(value => value.str === key)
+      || this.defaultTextures.some(value => value.name === key);
   }
 
   /**
@@ -107,7 +107,7 @@ export class EveSOFDataGenericShader extends IRoot
   get hasPatternMaskMaps()
   {
     return EveSOFDataGenericShader.PatternMaskMaps.some(name =>
-      this.defaultTextures.some(value => value?.name === name)
+      this.defaultTextures.some(value => value.name === name)
     );
   }
 
@@ -144,7 +144,7 @@ export class EveSOFDataGenericShader extends IRoot
     }
     for (const value of this.parameters)
     {
-      const name = value?.str;
+      const name = value.str;
       if (!name) continue;
       if (provided && Object.hasOwn(provided, name))
       {

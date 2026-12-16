@@ -58,7 +58,7 @@ export class EveSOFDataLogo extends IRoot
   {
     out ??= new this();
     if (!base) return out;
-    EveSOFDataTexture.combineArrays(base.textures, overrides?.textures, out.textures);
+    EveSOFDataTexture.combineArrays(base.textures, overrides ? overrides.textures : null, out.textures);
     return out;
   }
 

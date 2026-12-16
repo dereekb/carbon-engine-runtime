@@ -190,7 +190,7 @@ function planDnaLayouts(dna, offsets, containerOffsets, context, depth, parentBa
     context.plan.layouts.push(layoutPlan);
     invocation.layoutKeys.push(layoutKey);
 
-    for (let placementIndex = 0; placementIndex < (layout.placements?.length ?? 0); placementIndex++)
+    for (let placementIndex = 0; placementIndex < layout.placements.length; placementIndex++)
     {
       processPlacement(
         layout.placements[placementIndex],
@@ -231,7 +231,7 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, con
       skip(context, layoutPlan, path, placement, "group-condition-failed");
       return;
     }
-    for (let index = 0; index < (placement.placements?.length ?? 0); index++)
+    for (let index = 0; index < placement.placements.length; index++)
     {
       processPlacement(
         placement.placements[index],
@@ -296,7 +296,7 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, con
     return;
   }
 
-  const batches = placement.descriptor?.layout
+  const batches = placement.descriptor.layout
     ? locators.map(locator => [locator])
     : [locators];
   for (let batchIndex = 0; batchIndex < batches.length; batchIndex++)
@@ -412,8 +412,8 @@ function graphicsConditionPasses(displayModifier, shaderModel)
 
 function distributeLocators(distribution, locators, managed, context, layoutPlan, path)
 {
-  const completeness = Number(distribution?.completeness);
-  const cap = Math.trunc(Number(distribution?.cap));
+  const completeness = Number(distribution.completeness);
+  const cap = Math.trunc(Number(distribution.cap));
   if (!Number.isFinite(completeness) || completeness < 0 || completeness > 1 || !Number.isFinite(cap) || cap < 0)
   {
     // Carbon assumes valid distribution input. Reject unsafe values rather than
@@ -658,7 +658,7 @@ function collectPlacementLocators(dna, setName, managedLocatorSets, context, pat
 function cloneLocator(value, hullIndex, hullOffset, sourceOrder, context, path)
 {
   const position = finiteVector(
-    value?.position,
+    value.position,
     3,
     [0, 0, 0],
     context.plan.diagnostics,
@@ -667,23 +667,23 @@ function cloneLocator(value, hullIndex, hullOffset, sourceOrder, context, path)
   addVector(position, hullOffset);
   return {
     hullIndex,
-    uniqueID: Number(value?.uniqueID ?? 0) | 0,
+    uniqueID: Number(value.uniqueID ?? 0) | 0,
     position,
     rotation: finiteVector(
-      value?.rotation,
+      value.rotation,
       4,
       [0, 0, 0, 1],
       context.plan.diagnostics,
       `locator:${path.join(".")}:rotation`
     ),
     scaling: finiteVector(
-      value?.scaling,
+      value.scaling,
       3,
       [1, 1, 1],
       context.plan.diagnostics,
       `locator:${path.join(".")}:scaling`
     ),
-    boneIndex: Number(value?.boneIndex ?? -1) | 0,
+    boneIndex: Number(value.boneIndex ?? -1) | 0,
     sourceOrder
   };
 }
@@ -728,16 +728,16 @@ function quaternionToYawPitchRoll(value)
 function cloneDescriptor(value)
 {
   return {
-    hull: String(value?.hull ?? ""),
-    faction: String(value?.faction ?? ""),
-    race: String(value?.race ?? ""),
-    pattern: String(value?.pattern ?? ""),
-    material1: String(value?.material1 ?? ""),
-    material2: String(value?.material2 ?? ""),
-    material3: String(value?.material3 ?? ""),
-    material4: String(value?.material4 ?? ""),
-    layout: String(value?.layout ?? ""),
-    seed: String(value?.seed ?? "")
+    hull: String(value.hull ?? ""),
+    faction: String(value.faction ?? ""),
+    race: String(value.race ?? ""),
+    pattern: String(value.pattern ?? ""),
+    material1: String(value.material1 ?? ""),
+    material2: String(value.material2 ?? ""),
+    material3: String(value.material3 ?? ""),
+    material4: String(value.material4 ?? ""),
+    layout: String(value.layout ?? ""),
+    seed: String(value.seed ?? "")
   };
 }
 
@@ -746,7 +746,7 @@ function skip(context, layoutPlan, path, placement, reason)
   const skipped = {
     layoutKey: layoutPlan.key,
     placementPath: path.slice(),
-    name: String(placement?.name ?? ""),
+    name: String(placement.name ?? ""),
     reason
   };
   context.plan.skipped.push(skipped);

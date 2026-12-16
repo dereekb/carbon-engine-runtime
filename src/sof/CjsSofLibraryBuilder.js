@@ -559,7 +559,7 @@ export class CjsSofLibraryBuilder
     }
     catch (error)
     {
-      if (!options[OPTIONAL_LAYOUT] || options.signal?.aborted || error?.name === "AbortError"
+      if (!options[OPTIONAL_LAYOUT] || (options.signal && options.signal.aborted) || error.name === "AbortError"
         || this._loadErrors.get(path) !== error) throw error;
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"),
         "SOF layout resource %s failed to load: %s", path, String(error));
@@ -656,7 +656,7 @@ export class CjsSofLibraryBuilder
     // The manager's layout, however it was installed, as the faction's dependencies read the manager's faction.
     await this._FetchNamed("layout", name, options);
     const layout = this._dataMgr.GetLayoutData(name);
-    const descriptors = collectLayoutDescriptors(layout?.placements ?? []);
+    const descriptors = layout === null ? [] : collectLayoutDescriptors(layout.placements);
     for (const descriptor of descriptors)
     {
       const factionName = optionalCatalogName(descriptor.faction) || context.faction;

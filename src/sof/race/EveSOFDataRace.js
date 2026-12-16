@@ -66,12 +66,10 @@ export class EveSOFDataRace extends IRoot
     out.name = selectValue(base, overrides, "name", out.name);
     out.hullPrimaryHeatColorType = selectValue(base, overrides, "hullPrimaryHeatColorType", out.hullPrimaryHeatColorType);
     out.hullReactorHeatColorType = selectValue(base, overrides, "hullReactorHeatColorType", out.hullReactorHeatColorType);
-    out.booster = base?.booster || overrides?.booster
-      ? EveSOFDataBooster.combine(base?.booster, overrides?.booster, out.booster)
-      : null;
-    out.damage = base?.damage || overrides?.damage
-      ? EveSOFDataRaceDamage.combine(base?.damage, overrides?.damage, out.damage)
-      : null;
+    const booster = selectRecord(base, "booster"), boosterOverrides = selectRecord(overrides, "booster");
+    out.booster = booster || boosterOverrides ? EveSOFDataBooster.combine(booster, boosterOverrides, out.booster) : null;
+    const damage = selectRecord(base, "damage"), damageOverrides = selectRecord(overrides, "damage");
+    out.damage = damage || damageOverrides ? EveSOFDataRaceDamage.combine(damage, damageOverrides, out.damage) : null;
     return out;
   }
 
@@ -79,7 +77,13 @@ export class EveSOFDataRace extends IRoot
 
 function selectValue(base, overrides, name, fallback)
 {
-  const value = overrides?.[name];
+  const value = overrides ? overrides[name] : null;
   if (value !== null && value !== undefined && value !== "") return value;
-  return base?.[name] ?? fallback;
+  return (base ? base[name] : null) ?? fallback;
+}
+
+/** A race's booster or damage record, or null where the race is missing or has none. */
+function selectRecord(race, name)
+{
+  return race ? race[name] : null;
 }

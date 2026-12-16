@@ -135,7 +135,7 @@ export class EveSOFDataFaction extends IRoot
    */
   FindPlaneSetByGroupIndex(groupIndex)
   {
-    return this.planeSets?.find(value => value?.groupIndex === groupIndex) ?? null;
+    return this.planeSets.find(value => value.groupIndex === groupIndex) ?? null;
   }
 
   /**
@@ -144,7 +144,7 @@ export class EveSOFDataFaction extends IRoot
    */
   FindSpotlightSetByGroupIndex(groupIndex)
   {
-    return this.spotlightSets?.find(value => value?.groupIndex === groupIndex) ?? null;
+    return this.spotlightSets.find(value => value.groupIndex === groupIndex) ?? null;
   }
 
 }

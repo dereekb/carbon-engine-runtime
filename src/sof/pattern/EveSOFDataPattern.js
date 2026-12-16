@@ -86,7 +86,7 @@ export class EveSOFDataPattern extends IRoot
   IndexOfProjection(hullName)
   {
     const name = String(hullName ?? "").toUpperCase();
-    return this.projections.findIndex(value => String(value?.name ?? "").toUpperCase() === name);
+    return this.projections.findIndex(value => String(value.name ?? "").toUpperCase() === name);
   }
 
   /**

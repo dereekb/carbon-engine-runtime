@@ -79,9 +79,9 @@ export class EveSOFDataGenericDecalShader extends IRoot
   HasUsage(key)
   {
     if (!key) return false;
-    return this.parameters.some(value => value?.str === key)
-      || this.defaultTextures.some(value => value?.name === key)
-      || this.parentTextures.some(value => value?.str === key);
+    return this.parameters.some(value => value.str === key)
+      || this.defaultTextures.some(value => value.name === key)
+      || this.parentTextures.some(value => value.str === key);
   }
 
   /**
@@ -113,7 +113,7 @@ export class EveSOFDataGenericDecalShader extends IRoot
   {
     for (const value of this.parameters)
     {
-      const name = value?.str;
+      const name = value.str;
       if (!name) continue;
       if (provided && Object.hasOwn(provided, name))
       {
@@ -146,7 +146,7 @@ export class EveSOFDataGenericDecalShader extends IRoot
     }
     for (const value of this.parentTextures)
     {
-      const name = value?.str;
+      const name = value.str;
       if (!name) continue;
       if (provided && Object.hasOwn(provided, name))
       {

@@ -68,8 +68,8 @@ export class EveSOFDataTexture extends IRoot
         result.name = value.name;
         out.push(result);
       }
-      const override = overrides?.find(candidate => candidate.name === value.name);
-      result.resFilePath = override?.resFilePath || value.resFilePath;
+      const override = overrides ? overrides.find(candidate => candidate.name === value.name) : undefined;
+      result.resFilePath = override && override.resFilePath ? override.resFilePath : value.resFilePath;
     }
     return out;
   }

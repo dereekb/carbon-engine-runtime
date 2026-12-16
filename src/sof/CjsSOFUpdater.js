@@ -152,8 +152,8 @@ export class CjsSOFUpdater
       race: before.GetRaceName() !== after.GetRaceName(),
       materials: changed(EveSOFDNA.DnaCommand.CMD_MATERIAL),
       respathinsert: changed(EveSOFDNA.DnaCommand.CMD_RESPATHINSERT),
-      pattern: (previousPattern?.[0] ?? null) !== (nextPattern?.[0] ?? null),
-      patternMaterials: !areEquivalent(previousPattern?.slice(1) ?? null, nextPattern?.slice(1) ?? null),
+      pattern: getPatternName(previousPattern) !== getPatternName(nextPattern),
+      patternMaterials: !areEquivalent(previousPattern !== null ? previousPattern.slice(1) : null, nextPattern !== null ? nextPattern.slice(1) : null),
       refresh: false
     };
     // Equal DNA is still a request to resolve current data, not proof that
@@ -259,7 +259,7 @@ export class CjsSOFUpdater
     const targets = new Map();
     const color = (live, key, value) =>
     {
-      if (!live || !value || value.length !== 4 || live[key]?.length !== 4 || !Array.from(value).every(Number.isFinite)) return false;
+      if (!live || !value || value.length !== 4 || live[key].length !== 4 || !Array.from(value).every(Number.isFinite)) return false;
       let values = targets.get(live);
       if (!values) { values = {}; targets.set(live, values); }
       if (Object.hasOwn(values, key) && !areEquivalent(Array.from(values[key]), Array.from(value))) return false;
@@ -304,7 +304,7 @@ export class CjsSOFUpdater
       setSignatures.add(setSignature);
       const lights = value.lights.map(item => resolve(item));
       const lightSignatures = lights.map((item, index) => JSON.stringify([
-        signature(item, live.lights[index]), signature(item.lightData, live.lights[index]?.lightData)]));
+        signature(item, live.lights[index]), signature(item.lightData, live.lights[index].lightData)]));
       if (new Set(lightSignatures).size !== lightSignatures.length) return false;
       for (let item = 0; item < value[key].length; item++)
       {
@@ -365,7 +365,9 @@ export class CjsSOFUpdater
           const kind = Number(item.usage), shaderName = shaders[kind];
           if (!shaderName || (kind === usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType))) continue;
           // Decal membership is unchanged (_CanUpdateHullFaction), so the live decals are in Carbon's build order.
-          const decal = object.decals[index++], effect = decal?.decalEffect;
+          const decal = object.decals[index++];
+          if (decal === undefined) return false;
+          const effect = decal.decalEffect;
           if (!BeClasses.DynamicCast(effect, getRegisteredConstructor("Tr2Effect")) || effects.has(effect)) return false;
           effects.add(effect);
           if (kind !== usage.USAGE_STANDARD && kind !== usage.USAGE_LOGO)
@@ -378,9 +380,9 @@ export class CjsSOFUpdater
           }
           const shader = dna.GetGenericDecalShaderData(shaderName), wanted = new Map(), logoNames = new Set();
           for (const [name, value] of item.textures) wanted.set(name, value.resFilePath);
-          for (const [name, value] of shader?.defaultTextures ?? []) if (!wanted.has(name)) wanted.set(name, value.resFilePath);
+          for (const [name, value] of shader !== null ? shader.defaultTextures : []) if (!wanted.has(name)) wanted.set(name, value.resFilePath);
           if (item.meshIndex !== -1)
-            for (const name of shader?.parentTextures ?? [])
+            for (const name of shader !== null ? shader.parentTextures : [])
             {
               if (wanted.has(name)) continue;
               const path = dna.GetHullTextureWithMeshIndex(name, item.meshIndex, hull);
@@ -394,7 +396,7 @@ export class CjsSOFUpdater
           {
             if (!BeClasses.DynamicCast(texture, getRegisteredConstructor("TriTextureParameter")) || !wanted.has(texture.name)) return false;
             const path = logoNames.has(texture.name) ? wanted.get(texture.name)
-              : plan.resolvedTextures?.get(texture) ?? texture.resourcePath;
+              : (plan.resolvedTextures ? plan.resolvedTextures.get(texture) : undefined) ?? texture.resourcePath;
             if (requests.has(texture) && requests.get(texture) !== path) return false;
             requests.set(texture, path);
             if (texture.resourcePath === path) continue;
@@ -441,7 +443,7 @@ export class CjsSOFUpdater
     const visited = new WeakMap(), owners = new WeakMap();
     const collect = (live, value) =>
     {
-      if (value?._ref !== undefined) value = anchors.get(value._ref);
+      if (value && value._ref !== undefined) value = anchors.get(value._ref);
       if (value && (!BeClasses.DynamicCast(live, getRegisteredConstructor("Tr2Effect")) || live.effectFilePath !== value.effectFilePath)) return false;
       return this._CollectChanges(live, value ?? null, anchors, visited, owners, plan.changes);
     };
@@ -503,15 +505,16 @@ export class CjsSOFUpdater
       for (let index = 0; index < dna.GetPatternLayerCount(); index++)
       {
         const layer = dna.GetPatternLayerData(application, index);
-        if (typeof layer?.textureName === "string")
+        if (layer !== null)
         {
           textures.add(layer.textureName);
           samplers.add(`${layer.textureName}Sampler`);
         }
       }
     }
-    for (const category of ["opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas"])
-      for (const area of object.mesh?.[category] ?? []) if (area.effect) effects.add(area.effect);
+    if (object.mesh !== null)
+      for (const category of ["opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas"])
+        for (const area of object.mesh[category]) if (area.effect) effects.add(area.effect);
     return { root: object, effects, textures, samplers };
   }
 
@@ -527,7 +530,7 @@ export class CjsSOFUpdater
   {
     // An absent command inherits the default pattern; an explicit empty name
     // disables it. Those selections can have different masks/resources.
-    const pattern = dna => dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN)?.[0] ?? null;
+    const pattern = dna => getPatternName(dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN));
     return pattern(before) === pattern(after)
       && !after.GetLayoutCount() && !before.GetLayoutCount()
       && !after.GetHullInstancedMeshes().length && !before.GetHullInstancedMeshes().length
@@ -547,8 +550,8 @@ export class CjsSOFUpdater
     return !before.GetLayoutCount() && !after.GetLayoutCount()
       && !before.GetHullInstancedMeshes().length && !after.GetHullInstancedMeshes().length
       && after.GetBuildClass() !== EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION
-      && (before.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN)?.[0] ?? null)
-        !== (after.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN)?.[0] ?? null);
+      && getPatternName(before.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN))
+        !== getPatternName(after.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN));
   }
 
   /**
@@ -684,8 +687,9 @@ export class CjsSOFUpdater
     const depthShader = updateDepth ? dna.GetGenericAreaShaderData("depthonlyv5.fx") : null;
     const match = (live, area, shader, indexOffset, depth = false) =>
     {
-      const effect = live?.effect;
-      if (!BeClasses.DynamicCast(live, getRegisteredConstructor("Tr2MeshArea")) || live.name !== area.name
+      if (!BeClasses.DynamicCast(live, getRegisteredConstructor("Tr2MeshArea"))) return false;
+      const effect = live.effect;
+      if (live.name !== area.name
         || live.index !== area.index + indexOffset || live.count !== area.count
         || !BeClasses.DynamicCast(effect, getRegisteredConstructor("Tr2Effect"))
         || effect.effectFilePath !== dna.GetCompleteShaderPath(depth && depthShader ? "depthonlyv5.fx" : area.shader)) return false;
@@ -743,14 +747,14 @@ export class CjsSOFUpdater
         for (const area of source)
         {
           const shader = dna.GetGenericAreaShaderData(area.shader);
-          if (!shader || !match(mesh[key]?.[positions[key]++], area, shader, offset)) return null;
+          if (!shader || !match(mesh[key][positions[key]++], area, shader, offset)) return null;
           if (updateDepth && batch === TriBatchType.TRIBATCHTYPE_TRANSPARENT && shader.doGenerateDepthArea
-            && !match(mesh.depthAreas?.[positions.depthAreas++], area, shader, offset, true)) return null;
+            && !match(mesh.depthAreas[positions.depthAreas++], area, shader, offset, true)) return null;
         }
       }
       offset += count;
     }
-    if (Object.keys(positions).some(key => mesh[key]?.length !== positions[key])) return null;
+    if (Object.keys(positions).some(key => mesh[key].length !== positions[key])) return null;
     if (textures && !this._PlanDecalTextures(object, dna, addTexture)) return null;
     if (patterns)
     {
@@ -874,8 +878,10 @@ export class CjsSOFUpdater
         {
           const name = shaders[Number(item.usage)];
           if (!name || (Number(item.usage) === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType))) continue;
-          const decal = object.decals?.[index++], effect = decal?.decalEffect;
-          if (!BeClasses.DynamicCast(decal, getRegisteredConstructor("EveSpaceObjectDecal")) || !BeClasses.DynamicCast(effect, getRegisteredConstructor("Tr2Effect"))
+          const decal = object.decals[index++];
+          if (!BeClasses.DynamicCast(decal, getRegisteredConstructor("EveSpaceObjectDecal"))) return false;
+          const effect = decal.decalEffect;
+          if (!BeClasses.DynamicCast(effect, getRegisteredConstructor("Tr2Effect"))
             || effect.effectFilePath !== `${dna.GetDecalShaderLocationResPath()}/${dna.GetShaderPrefix(false)}${name}`) return false;
           const shader = dna.GetGenericDecalShaderData(name);
           if (!shader || item.meshIndex === -1) continue;
@@ -890,7 +896,7 @@ export class CjsSOFUpdater
         }
       }
     }
-    return (object.decals?.length ?? 0) === index;
+    return object.decals.length === index;
   }
 
   /**
@@ -974,12 +980,12 @@ export class CjsSOFUpdater
     for (const [key, value] of Object.entries(desired))
     {
       if (key === "_type" || key === "_id") continue;
-      if (live === patterns?.root && key === "customMasks")
+      if (patterns !== null && live === patterns.root && key === "customMasks")
       {
         if (!this._CollectMasks(live, value, anchors, visited, owners, changes)) return false;
         continue;
       }
-      if (type === "Tr2Effect" && patterns?.effects.has(live) && (key === "resources" || key === "samplerOverrides"))
+      if (type === "Tr2Effect" && patterns !== null && patterns.effects.has(live) && (key === "resources" || key === "samplerOverrides"))
       {
         if (!this._CollectPatternBindings(live, key, value, anchors, visited, owners, changes, patch, patterns)) return false;
         continue;
@@ -1295,4 +1301,15 @@ function areEquivalent(a, b)
   if (!arrays || a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (!areEquivalent(a[i], b[i])) return false;
   return true;
+}
+
+/**
+ * The pattern a DNA's pattern command names.
+ *
+ * @param {?Array<string>} args The command's arguments, or null without the command.
+ * @returns {?string} The name, or null without the command or a name.
+ */
+function getPatternName(args)
+{
+  return args !== null ? args[0] ?? null : null;
 }

@@ -44,7 +44,7 @@ export class EveSOFDataFactionVisibilityGroupSet extends IRoot
     const normalized = visibilityGroup ? visibilityGroup.toUpperCase() : "PRIMARY";
     return this.visibilityGroups.some(value =>
     {
-      const group = typeof value === "string" ? value : value?.str;
+      const group = typeof value === "string" ? value : value.str;
       return typeof group === "string" && group.toUpperCase() === normalized;
     });
   }

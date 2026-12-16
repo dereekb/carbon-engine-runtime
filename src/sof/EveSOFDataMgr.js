@@ -621,9 +621,9 @@ function getMapValue(values, name)
 
 function getPatternApplications(pattern)
 {
-  return pattern?.sof6 === true
+  return pattern.sof6 === true
     ? pattern.applicationData
-    : pattern?.oldApplicationData;
+    : pattern.oldApplicationData;
 }
 
 function normalizeCatalogName(value)
@@ -783,13 +783,13 @@ function projectHull(value)
     modelRotationCurvePath: String(value.modelRotationCurvePath ?? ""),
     modelTranslationCurvePath: String(value.modelTranslationCurvePath ?? ""),
     locatorTurrets: (Array.isArray(value.locatorTurrets) ? value.locatorTurrets : []).map(locator => ({
-      name: String(locator?.name ?? ""),
-      transform: copyArray(locator?.transform, identityMatrix())
+      name: String(locator.name ?? ""),
+      transform: copyArray(locator.transform, identityMatrix())
     })),
     locatorSets,
     meshIndexToOpaqueAreaLookup,
     audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
-    defaultPattern: projectPatternProjection(value.defaultPattern?.transformLayer1)
+    defaultPattern: projectPatternProjection(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
   };
 }
 
@@ -866,17 +866,18 @@ function projectHullControllers(values)
 
 function projectHullBooster(value)
 {
+  if (!value) value = {};
   return {
-    alwaysOn: value?.alwaysOn === true,
-    hasTrails: value?.hasTrails !== false,
+    alwaysOn: value.alwaysOn === true,
+    hasTrails: value.hasTrails !== false,
     // Per-hull booster overrides (Carbon EveSOFDataHullBooster,
     // EveSOFData.h:1088-1092; read at EveSOFDataMgr.cpp:695-709): empty
     // strings mean the EveChildBoosterSet defaults apply.
-    driveName: String(value?.driveName ?? ""),
-    effectPath: String(value?.effectPath ?? ""),
-    parameters: projectParameterMap(value?.parameters),
-    textures: projectTextureMap(value?.textures),
-    items: (Array.isArray(value?.items) ? value.items : []).filter(Boolean).map(item => ({
+    driveName: String(value.driveName ?? ""),
+    effectPath: String(value.effectPath ?? ""),
+    parameters: projectParameterMap(value.parameters),
+    textures: projectTextureMap(value.textures),
+    items: (Array.isArray(value.items) ? value.items : []).filter(Boolean).map(item => ({
       transform: copyArray(item.transform, identityMatrix()),
       functionality: copyArray(item.functionality, [0, 1, 1, 1]),
       hasTrail: item.hasTrail !== false,
@@ -1246,8 +1247,8 @@ function projectHullLightSetItem(value)
  */
 function getHullLightType(value)
 {
-  if (Number.isInteger(value?.type)) return Number(value.type);
-  const className = getStableClassName(value) || String(value?._type ?? "");
+  if (Number.isInteger(value.type)) return Number(value.type);
+  const className = getStableClassName(value) || String(value._type ?? "");
   if (className.endsWith("TexturedPointLight")) return 1;
   if (className.endsWith("SpotLight")) return 2;
   return 0;
@@ -1255,7 +1256,8 @@ function getHullLightType(value)
 
 function getStableClassName(value)
 {
-  return String(ClassInfo.getData(value?.constructor)?.classId ?? value?._sourceClassName ?? "");
+  const info = ClassInfo.getData(value.constructor);
+  return info !== null ? info.classId : String(value._sourceClassName ?? "");
 }
 
 function projectLocatorSet(value, target, state)
@@ -1269,10 +1271,10 @@ function projectLocatorSet(value, target, state)
       if (!target.has(name)) target.set(name, []);
       const locators = target.get(name);
       locators.push({
-        position: copyArray(locator?.position, [0, 0, 0]),
-        rotation: copyArray(locator?.rotation, [0, 0, 0, 1]),
-        scaling: copyArray(locator?.scaling, [1, 1, 1]),
-        boneIndex: Number(locator?.boneIndex ?? -1),
+        position: copyArray(locator.position, [0, 0, 0]),
+        rotation: copyArray(locator.rotation, [0, 0, 0, 1]),
+        scaling: copyArray(locator.scaling, [1, 1, 1]),
+        boneIndex: Number(locator.boneIndex ?? -1),
         uniqueID: state.uniqueID++
       });
     }
@@ -1325,12 +1327,14 @@ function projectDecalIndexBuffers(values)
 
 function projectFaction(value)
 {
-  const logos = LOGO_KEYS.map((key, type) => ({
-    textures: projectTextureMap(selectNamedSlot(value.logoSet, key, "logos", type)?.textures)
-  }));
-  const visibilityGroups = (Array.isArray(value.visibilityGroupSet?.visibilityGroups)
+  const logos = LOGO_KEYS.map((key, type) =>
+  {
+    const logo = selectNamedSlot(value.logoSet, key, "logos", type);
+    return { textures: projectTextureMap(logo ? logo.textures : null) };
+  });
+  const visibilityGroups = (value.visibilityGroupSet && Array.isArray(value.visibilityGroupSet.visibilityGroups)
     ? value.visibilityGroupSet.visibilityGroups
-    : []).map(item => String(item?.str ?? ""));
+    : []).map(item => String(item.str ?? ""));
   const visibilityData = new Set(visibilityGroups.map(name => ccpHashFnv1(name)));
   const spotlightSetsColors = new Map();
   for (const set of Array.isArray(value.spotlightSets) ? value.spotlightSets : [])
@@ -1406,56 +1410,59 @@ function projectRace(value)
 
 function projectRaceBooster(value)
 {
+  if (!value) value = {};
   return {
-    scale: copyArray(value?.scale, [1, 1, 1, 1]),
-    glowScale: Number(value?.glowScale ?? 1),
-    glowColor: copyArray(value?.glowColor, [0, 0, 0, 0]),
-    warpGlowColor: copyArray(value?.warpGlowColor, [0, 0, 0, 0]),
-    symHaloScale: Number(value?.symHaloScale ?? 1),
-    haloScaleX: Number(value?.haloScaleX ?? 1),
-    haloScaleY: Number(value?.haloScaleY ?? 1),
-    haloColor: copyArray(value?.haloColor, [0, 0, 0, 0]),
-    warpHaloColor: copyArray(value?.warpHaloColor ?? value?.warpHalpColor, [0, 0, 0, 0]),
-    trailColor: copyArray(value?.trailColor, [0, 0, 0, 0]),
-    trailSize: copyArray(value?.trailSize, [0, 0, 0, 0]),
-    shape0: projectRaceBoosterShape(value?.shape0),
-    shape1: projectRaceBoosterShape(value?.shape1),
-    warpShape0: projectRaceBoosterShape(value?.warpShape0),
-    warpShape1: projectRaceBoosterShape(value?.warpShape1),
-    shapeAtlasResPath: String(value?.shapeAtlasResPath ?? ""),
-    gradient0ResPath: String(value?.gradient0ResPath ?? ""),
-    gradient1ResPath: String(value?.gradient1ResPath ?? ""),
-    shapeAtlasHeight: Number(value?.shapeAtlasHeight ?? 0) >>> 0,
-    shapeAtlasCount: Number(value?.shapeAtlasCount ?? 0) >>> 0,
-    lightOffset: Number(value?.lightOffset ?? 0),
-    lightRadius: Number(value?.lightRadius ?? 0),
-    lightWarpRadius: Number(value?.lightWarpRadius ?? 0),
-    lightFlickerAmplitude: Number(value?.lightFlickerAmplitude ?? 0),
-    lightFlickerFrequency: Number(value?.lightFlickerFrequency ?? 0),
-    lightColor: copyArray(value?.lightColor, [0, 0, 0, 0]),
-    lightWarpColor: copyArray(value?.lightWarpColor, [0, 0, 0, 0])
+    scale: copyArray(value.scale, [1, 1, 1, 1]),
+    glowScale: Number(value.glowScale ?? 1),
+    glowColor: copyArray(value.glowColor, [0, 0, 0, 0]),
+    warpGlowColor: copyArray(value.warpGlowColor, [0, 0, 0, 0]),
+    symHaloScale: Number(value.symHaloScale ?? 1),
+    haloScaleX: Number(value.haloScaleX ?? 1),
+    haloScaleY: Number(value.haloScaleY ?? 1),
+    haloColor: copyArray(value.haloColor, [0, 0, 0, 0]),
+    warpHaloColor: copyArray(value.warpHaloColor ?? value.warpHalpColor, [0, 0, 0, 0]),
+    trailColor: copyArray(value.trailColor, [0, 0, 0, 0]),
+    trailSize: copyArray(value.trailSize, [0, 0, 0, 0]),
+    shape0: projectRaceBoosterShape(value.shape0),
+    shape1: projectRaceBoosterShape(value.shape1),
+    warpShape0: projectRaceBoosterShape(value.warpShape0),
+    warpShape1: projectRaceBoosterShape(value.warpShape1),
+    shapeAtlasResPath: String(value.shapeAtlasResPath ?? ""),
+    gradient0ResPath: String(value.gradient0ResPath ?? ""),
+    gradient1ResPath: String(value.gradient1ResPath ?? ""),
+    shapeAtlasHeight: Number(value.shapeAtlasHeight ?? 0) >>> 0,
+    shapeAtlasCount: Number(value.shapeAtlasCount ?? 0) >>> 0,
+    lightOffset: Number(value.lightOffset ?? 0),
+    lightRadius: Number(value.lightRadius ?? 0),
+    lightWarpRadius: Number(value.lightWarpRadius ?? 0),
+    lightFlickerAmplitude: Number(value.lightFlickerAmplitude ?? 0),
+    lightFlickerFrequency: Number(value.lightFlickerFrequency ?? 0),
+    lightColor: copyArray(value.lightColor, [0, 0, 0, 0]),
+    lightWarpColor: copyArray(value.lightWarpColor, [0, 0, 0, 0])
   };
 }
 
 function projectRaceBoosterShape(value)
 {
+  if (!value) value = {};
   return {
-    noiseFunction: Number(value?.noiseFunction ?? 0),
-    noiseSpeed: Number(value?.noiseSpeed ?? 0),
-    noiseAmplitureStart: copyArray(value?.noiseAmplitureStart, [0, 0, 0, 0]),
-    noiseAmplitureEnd: copyArray(value?.noiseAmplitureEnd, [0, 0, 0, 0]),
-    noiseFrequency: copyArray(value?.noiseFrequency, [0, 0, 0, 0]),
-    color: copyArray(value?.color, [0, 0, 0, 0])
+    noiseFunction: Number(value.noiseFunction ?? 0),
+    noiseSpeed: Number(value.noiseSpeed ?? 0),
+    noiseAmplitureStart: copyArray(value.noiseAmplitureStart, [0, 0, 0, 0]),
+    noiseAmplitureEnd: copyArray(value.noiseAmplitureEnd, [0, 0, 0, 0]),
+    noiseFrequency: copyArray(value.noiseFrequency, [0, 0, 0, 0]),
+    color: copyArray(value.color, [0, 0, 0, 0])
   };
 }
 
 function projectRaceDamage(value)
 {
+  if (!value) value = {};
   return {
-    armorDamageParameters: projectParameterMap(value?.armorImpactParameters),
-    armorDamageTextures: projectTextureMap(value?.armorImpactTextures),
-    shieldDamageParameters: projectParameterMap(value?.shieldImpactParameters),
-    shieldDamageTextures: projectTextureMap(value?.shieldImpactTextures)
+    armorDamageParameters: projectParameterMap(value.armorImpactParameters),
+    armorDamageTextures: projectTextureMap(value.armorImpactTextures),
+    shieldDamageParameters: projectParameterMap(value.shieldImpactParameters),
+    shieldDamageTextures: projectTextureMap(value.shieldImpactTextures)
   };
 }
 
@@ -1500,33 +1507,33 @@ function projectPattern(value)
   // hull application owns an independent layer record.
   for (const hull of Array.isArray(value.projections) ? value.projections : [])
   {
-    oldApplicationData.set(String(hull?.name ?? ""), {
+    oldApplicationData.set(String(hull.name ?? ""), {
       layerAndProjection: [
-        { layer: projectPatternLayer(value.layer1, null), projection: projectPatternProjection(hull?.transformLayer1) },
-        { layer: projectPatternLayer(value.layer2, null), projection: projectPatternProjection(hull?.transformLayer2) }
+        { layer: projectPatternLayer(value.layer1, null), projection: projectPatternProjection(hull.transformLayer1) },
+        { layer: projectPatternLayer(value.layer2, null), projection: projectPatternProjection(hull.transformLayer2) }
       ]
     });
   }
   for (const group of Array.isArray(value.applicationGroups) ? value.applicationGroups : [])
   {
-    for (const hull of Array.isArray(group?.projections) ? group.projections : [])
+    for (const hull of Array.isArray(group.projections) ? group.projections : [])
     {
       const layerAndProjection = [];
-      if (value.layer1 && group.layer1Properties && hull?.transformLayer1)
+      if (value.layer1 && group.layer1Properties && hull.transformLayer1)
       {
         layerAndProjection.push({
           layer: projectPatternLayer(value.layer1, group.layer1Properties),
           projection: projectPatternProjection(hull.transformLayer1)
         });
       }
-      if (value.layer2 && group.layer2Properties && hull?.transformLayer2)
+      if (value.layer2 && group.layer2Properties && hull.transformLayer2)
       {
         layerAndProjection.push({
           layer: projectPatternLayer(value.layer2, group.layer2Properties),
           projection: projectPatternProjection(hull.transformLayer2)
         });
       }
-      applicationData.set(String(hull?.name ?? ""), { layerAndProjection });
+      applicationData.set(String(hull.name ?? ""), { layerAndProjection });
     }
   }
   return { ...value, oldApplicationData, applicationData };
@@ -1594,11 +1601,11 @@ function projectAddressMode(value)
 function projectLayout(value)
 {
   return {
-    name: String(value?.name ?? ""),
-    seed: Number(value?.seed ?? 1337) >>> 0,
-    scrambleSeed: value?.randomizeSeedOnLoad === true,
-    placements: projectExtensionPlacements(value?.placements),
-    depletionCounters: projectDepletionCounters(value?.depletionCounters)
+    name: String(value.name ?? ""),
+    seed: Number(value.seed ?? 1337) >>> 0,
+    scrambleSeed: value.randomizeSeedOnLoad === true,
+    placements: projectExtensionPlacements(value.placements),
+    depletionCounters: projectDepletionCounters(value.depletionCounters)
   };
 }
 
@@ -1653,43 +1660,45 @@ function isExtensionPlacementGroup(value)
   if (className === "EveSOFDataHullExtensionBucket") return true;
   if (className === "EveSOFDataHullExtensionPlacementGroup") return true;
   if (className === "EveSOFDataHullExtensionPlacement") return false;
-  return Array.isArray(value?.placements)
+  return Array.isArray(value.placements)
     && !Object.hasOwn(value, "descriptor")
     && !Object.hasOwn(value, "locatorSetName");
 }
 
 function projectDnaDescriptor(value)
 {
+  if (!value) value = {};
   return {
-    hull: String(value?.hull ?? ""),
-    faction: String(value?.faction ?? ""),
-    race: String(value?.race ?? ""),
-    pattern: String(value?.pattern ?? ""),
-    material1: String(value?.material1 ?? ""),
-    material2: String(value?.material2 ?? ""),
-    material3: String(value?.material3 ?? ""),
-    material4: String(value?.material4 ?? ""),
-    layout: String(value?.layout ?? ""),
-    seed: String(value?.seed ?? "")
+    hull: String(value.hull ?? ""),
+    faction: String(value.faction ?? ""),
+    race: String(value.race ?? ""),
+    pattern: String(value.pattern ?? ""),
+    material1: String(value.material1 ?? ""),
+    material2: String(value.material2 ?? ""),
+    material3: String(value.material3 ?? ""),
+    material4: String(value.material4 ?? ""),
+    layout: String(value.layout ?? ""),
+    seed: String(value.seed ?? "")
   };
 }
 
 function projectPlacementDistribution(value)
 {
+  if (!value) value = {};
   return {
-    completeness: Number(value?.completeness ?? 1),
-    placementBias: copyArray(value?.placementBias, [0, 0, 0]),
-    centerBias: Number(value?.centerBias ?? 0),
-    cap: Number(value?.cap ?? 0) | 0,
+    completeness: Number(value.completeness ?? 1),
+    placementBias: copyArray(value.placementBias, [0, 0, 0]),
+    centerBias: Number(value.centerBias ?? 0),
+    cap: Number(value.cap ?? 0) | 0,
     randomRotationStepSizeYPR: copyArray(
-      value?.randomRotationStepSizeYPR,
+      value.randomRotationStepSizeYPR,
       [0.008802, 0.0086497, 0.0086497, 0.9998864]
     ),
-    randomRotationMaxSteps: copyArray(value?.randomRotationMaxSteps, [0, 0, 0]),
-    randomScaleMin: copyArray(value?.randomScaleMin, [1, 1, 1]),
-    randomScaleMax: copyArray(value?.randomScaleMax, [1, 1, 1]),
-    uniformScaling: value?.uniformScale !== false,
-    occupyLocators: value?.occupyLocators !== false
+    randomRotationMaxSteps: copyArray(value.randomRotationMaxSteps, [0, 0, 0]),
+    randomScaleMin: copyArray(value.randomScaleMin, [1, 1, 1]),
+    randomScaleMax: copyArray(value.randomScaleMax, [1, 1, 1]),
+    uniformScaling: value.uniformScale !== false,
+    occupyLocators: value.occupyLocators !== false
   };
 }
 
@@ -1782,9 +1791,9 @@ function createGenericData(value)
   }
 
   const materialPrefixes = (Array.isArray(value.materialPrefixes) ? value.materialPrefixes : [])
-    .map(item => typeof item === "string" ? item : String(item?.str ?? ""));
+    .map(item => typeof item === "string" ? item : String(item.str ?? ""));
   const patternMaterialPrefixes = (Array.isArray(value.patternMaterialPrefixes) ? value.patternMaterialPrefixes : [])
-    .map(item => typeof item === "string" ? item : String(item?.str ?? ""));
+    .map(item => typeof item === "string" ? item : String(item.str ?? ""));
   const areaShaderData = new Map();
   for (const shader of Array.isArray(value.areaShaders) ? value.areaShaders : [])
   {
@@ -1795,17 +1804,17 @@ function createGenericData(value)
   {
     if (shader) decalShaderData.set(String(shader.shader), {
       parameters: (Array.isArray(shader.parameters) ? shader.parameters : [])
-        .map(item => typeof item === "string" ? item : String(item?.str ?? "")),
+        .map(item => typeof item === "string" ? item : String(item.str ?? "")),
       defaultTextures: projectTextureMap(shader.defaultTextures),
       parentTextures: (Array.isArray(shader.parentTextures) ? shader.parentTextures : [])
-        .map(item => typeof item === "string" ? item : String(item?.str ?? "")),
+        .map(item => typeof item === "string" ? item : String(item.str ?? "")),
       additive: shader.additive === true
     });
   }
   const variants = new Map();
   for (const variant of Array.isArray(value.variants) ? value.variants : [])
   {
-    if (!variant?.hullArea) continue;
+    if (!variant.hullArea) continue;
     variants.set(String(variant.name), {
       ...variant,
       hullAreaData: projectHullArea(variant.hullArea)
@@ -1814,7 +1823,7 @@ function createGenericData(value)
   const categoryData = new Map();
   for (const category of Array.isArray(value.hullCategoriesData) ? value.hullCategoriesData : [])
   {
-    if (category?.name) categoryData.set(String(category.name), Number(category.reflectionMode ?? 0));
+    if (category.name) categoryData.set(String(category.name), Number(category.reflectionMode ?? 0));
   }
   return {
     ...value,
@@ -1843,32 +1852,33 @@ function createGenericData(value)
 
 function projectSwarmBehavior(value)
 {
+  if (!value) value = {};
   return {
     mass: 1,
-    speedMultiplier: Number(value?.speedMultiplier ?? 1.1),
-    speedMinimum: Number(value?.speedMinimum ?? 10),
+    speedMultiplier: Number(value.speedMultiplier ?? 1.1),
+    speedMinimum: Number(value.speedMinimum ?? 10),
     agility: 2,
-    maxDistance0: Number(value?.maxDistance0 ?? 500),
-    maxDistance1: Number(value?.maxDistance1 ?? 125),
+    maxDistance0: Number(value.maxDistance0 ?? 500),
+    maxDistance1: Number(value.maxDistance1 ?? 125),
     timeMultiplier: 1,
-    maxTime: Number(value?.maxTime ?? 0.2),
-    speed0: Number(value?.speed0 ?? 700),
-    speed1: Number(value?.speed1 ?? 1000),
-    weightCohesion: Number(value?.weightCohesion ?? 0.1),
-    weightSeparation: Number(value?.weightSeparation ?? 0.1),
-    separationDistance: Number(value?.separationDistance ?? 250),
-    weightAlign: Number(value?.weightAlign ?? 50),
-    weightWander: Number(value?.weightWander ?? 0.33),
-    wanderFluctuation: Number(value?.wanderFluctuation ?? 0.05),
-    wanderDistance: Number(value?.wanderDistance ?? 100),
-    wanderRadius: Number(value?.wanderRadius ?? 80),
-    weightAnchor: Number(value?.weightAnchor ?? 0.5),
-    anchorRadius0: Number(value?.anchorRadius0 ?? 75),
-    anchorRadius1: Number(value?.anchorRadius1 ?? 250),
-    weightDecelerate: Number(value?.weightDeceleration ?? 0.1),
-    maxDeceleration: Number(value?.maxDeceleration ?? 200),
-    weightFormation: Number(value?.weightFormation ?? 1),
-    formationDistance: Number(value?.formationDistance ?? 50)
+    maxTime: Number(value.maxTime ?? 0.2),
+    speed0: Number(value.speed0 ?? 700),
+    speed1: Number(value.speed1 ?? 1000),
+    weightCohesion: Number(value.weightCohesion ?? 0.1),
+    weightSeparation: Number(value.weightSeparation ?? 0.1),
+    separationDistance: Number(value.separationDistance ?? 250),
+    weightAlign: Number(value.weightAlign ?? 50),
+    weightWander: Number(value.weightWander ?? 0.33),
+    wanderFluctuation: Number(value.wanderFluctuation ?? 0.05),
+    wanderDistance: Number(value.wanderDistance ?? 100),
+    wanderRadius: Number(value.wanderRadius ?? 80),
+    weightAnchor: Number(value.weightAnchor ?? 0.5),
+    anchorRadius0: Number(value.anchorRadius0 ?? 75),
+    anchorRadius1: Number(value.anchorRadius1 ?? 250),
+    weightDecelerate: Number(value.weightDeceleration ?? 0.1),
+    maxDeceleration: Number(value.maxDeceleration ?? 200),
+    weightFormation: Number(value.weightFormation ?? 1),
+    formationDistance: Number(value.formationDistance ?? 50)
   };
 }
 
@@ -1943,22 +1953,22 @@ function projectAreas(values)
 function projectHullArea(value)
 {
   const textures = new Map();
-  for (const texture of Array.isArray(value?.textures) ? value.textures : [])
+  for (const texture of Array.isArray(value.textures) ? value.textures : [])
   {
     if (texture) textures.set(String(texture.name), { resFilePath: String(texture.resFilePath ?? "") });
   }
   const parameters = new Map();
-  for (const parameter of Array.isArray(value?.parameters) ? value.parameters : [])
+  for (const parameter of Array.isArray(value.parameters) ? value.parameters : [])
   {
     if (parameter) parameters.set(String(parameter.name), flattenParameterValue(parameter));
   }
   return {
-    index: Number(value?.index ?? 0),
-    count: Number(value?.count ?? 1),
-    blockedMaterials: Number(value?.blockedMaterials ?? 0),
-    shader: String(value?.shader ?? ""),
-    areaType: Number(value?.areaType ?? 0),
-    name: String(value?.name ?? ""),
+    index: Number(value.index ?? 0),
+    count: Number(value.count ?? 1),
+    blockedMaterials: Number(value.blockedMaterials ?? 0),
+    shader: String(value.shader ?? ""),
+    areaType: Number(value.areaType ?? 0),
+    name: String(value.name ?? ""),
     textures,
     parameters
   };
@@ -1977,7 +1987,7 @@ function projectGenericShader(value)
     if (parameter) defaultParameters.set(String(parameter.name), flattenParameterValue(parameter));
   }
   const parameters = (Array.isArray(value.parameters) ? value.parameters : [])
-    .map(item => typeof item === "string" ? item : String(item?.str ?? ""));
+    .map(item => typeof item === "string" ? item : String(item.str ?? ""));
   return {
     shader: String(value.shader ?? ""),
     parameters,
@@ -2173,16 +2183,17 @@ function copyVector(value)
 function flattenParameterValue(parameter)
 {
   // SOF accepts plain data and real objects by design.
-  if (typeof parameter?.GetValue === "function") return Array.from(parameter.GetValue());
-  const value = parameter?.value;
+  if (parameter.GetValue) return Array.from(parameter.GetValue());
+  const value = parameter.value;
   if (typeof value === "boolean")
   {
     const scalar = value ? 1 : 0;
     return [scalar, scalar, scalar, scalar];
   }
   if (typeof value === "number") return [value, value, value, value];
-  if (value?.length === 2) return [Number(value[0]), Number(value[1]), 0, 0];
-  if (value?.length === 3) return [Number(value[0]), Number(value[1]), Number(value[2]), 0];
+  if (!value) return [0, 0, 0, 0];
+  if (value.length === 2) return [Number(value[0]), Number(value[1]), 0, 0];
+  if (value.length === 3) return [Number(value[0]), Number(value[1]), Number(value[2]), 0];
   return copyArray(value, [0, 0, 0, 0]);
 }
 

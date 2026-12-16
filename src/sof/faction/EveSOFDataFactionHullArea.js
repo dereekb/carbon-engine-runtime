@@ -38,7 +38,7 @@ export class EveSOFDataFactionHullArea extends IRoot
     const normalized = String(name ?? "").toUpperCase();
     if (!normalized) return null;
     return this.parameters.find(value =>
-      String(value?.name ?? "").toUpperCase() === normalized
+      String(value.name ?? "").toUpperCase() === normalized
     ) ?? null;
   }
 

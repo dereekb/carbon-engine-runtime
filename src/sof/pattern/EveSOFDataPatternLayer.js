@@ -155,7 +155,7 @@ export class EveSOFDataPatternLayer extends IRoot
     this.isTargetMtl3 = Boolean(targets[2]);
     this.isTargetMtl4 = Boolean(targets[3]);
     this.materialSource = Number(customMask.materialIndex ?? 0);
-    return this.SetFromTexture(customMask.parameters?.PatternMaskMap);
+    return this.SetFromTexture(customMask.parameters.PatternMaskMap);
   }
 
   /**

@@ -793,13 +793,12 @@ export class EveSOF extends IRoot
     const dna = await this.CreateDna(dnaString, options);
     if (dna === null) return null;
 
-    const declared = [...new Set(dna.factionData?.visibilityGroups ?? [])];
+    const declared = [...new Set(dna.factionData.visibilityGroups)];
     const declaredSet = new Set(declared);
     const sets = [];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      const hull = dna.hullDatas?.[hullIndex];
-      if (!hull) continue;
+      const hull = dna.hullDatas[hullIndex];
       // A gated set is any hull collection whose records carry a visibility
       // group, so this follows the catalog rather than a second list of the
       // set kinds Carbon happens to gate today.
@@ -1055,9 +1054,9 @@ export class EveSOF extends IRoot
     const document = new SofValuesBuilder();
     const rootRef = document.ImportValuesRoot(ownerValues);
     const root = document.GetNode(rootRef.$ref);
-    if (!SPACE_OBJECT_ROOT_KINDS.has(root?.kind))
+    if (!SPACE_OBJECT_ROOT_KINDS.has(root.kind))
     {
-      throw new TypeError(`EveSOF.BuildChildValues requires an EveSpaceObject2 values root, received ${root?.kind ?? "unknown"}`);
+      throw new TypeError(`EveSOF.BuildChildValues requires an EveSpaceObject2 values root, received ${root.kind}`);
     }
     document.AddRoot("default", rootRef);
     ensureSpaceObjectBuildFields(root.fields);
@@ -1067,7 +1066,7 @@ export class EveSOF extends IRoot
       dna,
       tag,
       placement,
-      options?.layout ?? options ?? {}
+      options.layout ?? options
     );
     return document.ToValues(options);
   }
@@ -1175,7 +1174,7 @@ export class EveSOF extends IRoot
       this._objectResourceResolver = loadObjects
         ? (path, context) =>
         {
-          CollectSofRequest(documentRequests, path, "values", context?.role || "object", context);
+          CollectSofRequest(documentRequests, path, "values", context.role || "object", context);
           return null;
         }
         : () => null;
@@ -1385,7 +1384,7 @@ export class EveSOF extends IRoot
     if (swarmBehavior) Object.assign(rootFields, swarmBehavior);
     if (isExtension)
     {
-      if (!this.SetupExtensionBuild(document, rootFields, dna, options?.layout ?? options ?? {})) return null;
+      if (!this.SetupExtensionBuild(document, rootFields, dna, options.layout ?? options)) return null;
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       return document.ToValues(options);
@@ -1401,7 +1400,7 @@ export class EveSOF extends IRoot
     this.SetupControllers(document, rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupModelCurves(document, rootFields, dna);
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
-    this.SetupLayout(document, rootFields, dna, options?.layout ?? options ?? {});
+    this.SetupLayout(document, rootFields, dna, options.layout ?? options);
     if (hasShipInterface) this.SetupBoosters(document, rootFields, dna);
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);
@@ -1852,7 +1851,7 @@ export class EveSOF extends IRoot
     for (let layerIndex = 0; layerIndex < layerCount; layerIndex++)
     {
       const projection = dna.GetPatternProjectionData(application, layerIndex);
-      if (!projection?.enabled) continue;
+      if (projection === null || !projection.enabled) continue;
       const layer = dna.GetPatternLayerData(application, layerIndex);
       const targetMaterials = dna.GetMaterialTargets(layer);
       if (!layer || !targetMaterials) continue;
@@ -2479,8 +2478,8 @@ export class EveSOF extends IRoot
     let meshContainer = null;
     for (const ref of rootFields.effectChildren)
     {
-      const node = document.GetNode(ref?.$ref);
-      if (node?.kind === "EveChildContainer" && node.fields?.name === "Instanced Meshes")
+      const node = document.GetNode(ref.$ref);
+      if (node.kind === "EveChildContainer" && node.fields.name === "Instanced Meshes")
       {
         meshContainer = ref;
         break;
@@ -2628,8 +2627,8 @@ export class EveSOF extends IRoot
       };
       const batches = groupLayoutPlacements(plan.placements);
       const shared = findSharedInstancedMeshes(document, rootFields);
-      let sharedRef = shared?.ref ?? null;
-      let sharedMeshes = shared?.meshes ?? null;
+      let sharedRef = shared !== null ? shared.ref : null;
+      let sharedMeshes = shared !== null ? shared.meshes : null;
       const hasPartTag = Object.hasOwn(buildContext, "partTag");
       const fixedPartTag = hasPartTag ? normalizePartTag(buildContext.partTag) : 0;
 
@@ -2691,7 +2690,7 @@ export class EveSOF extends IRoot
         }
         else if (first.isInstanced)
         {
-          const instances = occurrences.map(value => packInstanceMatrix(value.containerTransform, value.locator?.boneIndex));
+          const instances = occurrences.map(value => packInstanceMatrix(value.containerTransform, value.locator.boneIndex));
           const built = this.CreateLayoutInstancedMesh(document, extensionDna, instances);
           if (built)
           {
@@ -3394,9 +3393,9 @@ export class EveSOF extends IRoot
             const position = vec3.transformMat4(
               vec3.create(),
               [
-                Number(item.position?.[0] ?? 0) + hullOffset[0],
-                Number(item.position?.[1] ?? 0) + hullOffset[1],
-                Number(item.position?.[2] ?? 0) + hullOffset[2]
+                item.position[0] + hullOffset[0],
+                item.position[1] + hullOffset[1],
+                item.position[2] + hullOffset[2]
               ],
               arrayValue(offset, identityMatrix())
             );
@@ -3421,9 +3420,9 @@ export class EveSOF extends IRoot
                 lights.push(document.AddNode("EveSpriteLight", {
                   lightData: {
                     position: [
-                      Number(item.light.translation?.[0] ?? 0) + position[0],
-                      Number(item.light.translation?.[1] ?? 0) + position[1],
-                      Number(item.light.translation?.[2] ?? 0) + position[2]
+                      item.light.translation[0] + position[0],
+                      item.light.translation[1] + position[1],
+                      item.light.translation[2] + position[2]
                     ],
                     rotation: arrayValue(item.light.rotation, [0, 0, 0, 1]),
                     color: lightColor,
@@ -3666,8 +3665,8 @@ export class EveSOF extends IRoot
         const planeData = [
           set.usage === EveSOFDataHullPlaneSet.Usage.USAGE_HAZE ? 1 : 0,
           Number(set.atlasSize ?? 1),
-          Math.floor(Number(set.atlasAspectRatio?.[0] ?? 1)),
-          Math.floor(Number(set.atlasAspectRatio?.[1] ?? 1))
+          Math.floor(set.atlasAspectRatio[0]),
+          Math.floor(set.atlasAspectRatio[1])
         ];
         const effect = document.AddNode("Tr2Effect", {
           effectFilePath: getPlaneSetEffectPath(set.usage, skinned),
@@ -3691,9 +3690,9 @@ export class EveSOF extends IRoot
               mat4.create(),
               arrayValue(item.rotation, [0, 0, 0, 1]),
               [
-                Number(item.position?.[0] ?? 0) + hullOffset[0],
-                Number(item.position?.[1] ?? 0) + hullOffset[1],
-                Number(item.position?.[2] ?? 0) + hullOffset[2]
+                item.position[0] + hullOffset[0],
+                item.position[1] + hullOffset[1],
+                item.position[2] + hullOffset[2]
               ],
               [1, 1, 1]
             );
@@ -3846,9 +3845,9 @@ export class EveSOF extends IRoot
               mat4.create(),
               arrayValue(item.rotation, [0, 0, 0, 1]),
               [
-                Number(item.position?.[0] ?? 0) + hullOffset[0],
-                Number(item.position?.[1] ?? 0) + hullOffset[1],
-                Number(item.position?.[2] ?? 0) + hullOffset[2]
+                item.position[0] + hullOffset[0],
+                item.position[1] + hullOffset[1],
+                item.position[2] + hullOffset[2]
               ],
               [1, 1, 1]
             );
@@ -3890,9 +3889,9 @@ export class EveSOF extends IRoot
                   lights.push(document.AddNode("EveSpriteLight", {
                     lightData: {
                       position: [
-                        Number(item.light.translation?.[0] ?? 0) + positions[spriteIndex][0] + line.position[0],
-                        Number(item.light.translation?.[1] ?? 0) + positions[spriteIndex][1] + line.position[1],
-                        Number(item.light.translation?.[2] ?? 0) + positions[spriteIndex][2] + line.position[2]
+                        item.light.translation[0] + positions[spriteIndex][0] + line.position[0],
+                        item.light.translation[1] + positions[spriteIndex][1] + line.position[1],
+                        item.light.translation[2] + positions[spriteIndex][2] + line.position[2]
                       ],
                       rotation: lightRotation,
                       color: lightColor,
@@ -3994,9 +3993,9 @@ export class EveSOF extends IRoot
               mat4.create(),
               arrayValue(item.rotation, [0, 0, 0, 1]),
               [
-                Number(item.position?.[0] ?? 0) + hullOffset[0],
-                Number(item.position?.[1] ?? 0) + hullOffset[1],
-                Number(item.position?.[2] ?? 0) + hullOffset[2]
+                item.position[0] + hullOffset[0],
+                item.position[1] + hullOffset[1],
+                item.position[2] + hullOffset[2]
               ],
               [1, 1, 1]
             );
@@ -4258,9 +4257,9 @@ export class EveSOF extends IRoot
               mat4.create(),
               arrayValue(item.rotation, [0, 0, 0, 1]),
               [
-                Number(item.position?.[0] ?? 0) + hullOffset[0],
-                Number(item.position?.[1] ?? 0) + hullOffset[1],
-                Number(item.position?.[2] ?? 0) + hullOffset[2]
+                item.position[0] + hullOffset[0],
+                item.position[1] + hullOffset[1],
+                item.position[2] + hullOffset[2]
               ],
               [1, 1, 1]
             );
@@ -4417,9 +4416,9 @@ export class EveSOF extends IRoot
         {
           target.push(document.AddNode("Locator", {
             position: [
-              Number(locator.position?.[0] ?? 0) + hullOffset[0],
-              Number(locator.position?.[1] ?? 0) + hullOffset[1],
-              Number(locator.position?.[2] ?? 0) + hullOffset[2]
+              locator.position[0] + hullOffset[0],
+              locator.position[1] + hullOffset[1],
+              locator.position[2] + hullOffset[2]
             ],
             direction: arrayValue(locator.rotation, [0, 0, 0, 1]),
             scale: arrayValue(locator.scaling, [1, 1, 1]),
@@ -4464,9 +4463,9 @@ export class EveSOF extends IRoot
               mat4.create(),
               arrayValue(locator.rotation, [0, 0, 0, 1]),
               [
-                Number(locator.position?.[0] ?? 0) + hullOffset[0],
-                Number(locator.position?.[1] ?? 0) + hullOffset[1],
-                Number(locator.position?.[2] ?? 0) + hullOffset[2]
+                locator.position[0] + hullOffset[0],
+                locator.position[1] + hullOffset[1],
+                locator.position[2] + hullOffset[2]
               ],
               [1, 1, 1]
             );
@@ -4733,13 +4732,13 @@ export class EveSOF extends IRoot
 
 function findTurretFactionParameter(dataMgr, genericData, factionData, parameterName)
 {
-  const prefixes = genericData?.materialPrefixes ?? [];
+  const prefixes = genericData.materialPrefixes;
   const info = new EveSOFUtilsParameterName(prefixes, parameterName);
   if (info.IsMaterialIdxValid())
   {
     const materialIndex = info.GetMaterialIdx();
     const usageIndex = Number(
-      factionData.materialUsageList?.[materialIndex] ?? materialIndex
+      factionData.materialUsageList[materialIndex] ?? materialIndex
     );
     info.ChangeMaterialIdx(genericData, usageIndex);
   }
@@ -4747,9 +4746,9 @@ function findTurretFactionParameter(dataMgr, genericData, factionData, parameter
   // (default TYPE_PRIMARY) since trinity bc9cb374.
   return findTurretAreaParameter(
     dataMgr,
-    factionData.colorData?.colors ?? [],
+    factionData.colorData.colors,
     factionData.areaMaterials,
-    Number(genericData?.turretAreaType ?? EveSOFDataArea.AreaType.TYPE_PRIMARY),
+    Number(genericData.turretAreaType ?? EveSOFDataArea.AreaType.TYPE_PRIMARY),
     info
   );
 }
@@ -4759,15 +4758,16 @@ function findTurretAreaParameter(dataMgr, colors, areaMaterials, areaType, info)
   if (!areaMaterials) return null;
   if (info.IsMaterialIdxValid())
   {
-    const materialName = areaMaterials.materialNames?.get(
+    const materialName = areaMaterials.materialNames.get(
       `${areaType}:${info.GetMaterialIdx()}`
     );
-    const value = dataMgr.GetMaterialData(materialName)?.parameters?.get(info.GetShortName());
+    const material = dataMgr.GetMaterialData(materialName);
+    const value = material !== null ? material.parameters.get(info.GetShortName()) : undefined;
     if (value) return value;
   }
   else
   {
-    const colorType = areaMaterials.glowColor?.get(`${areaType}:${info.GetFullName()}`);
+    const colorType = areaMaterials.glowColor.get(`${areaType}:${info.GetFullName()}`);
     if (colorType !== undefined) return colors[colorType] ?? null;
   }
   return null;
@@ -4811,7 +4811,7 @@ function DeclaredPlacement(kind, fields, placement)
 {
   const info = ClassInfo.getData(kind);
   if (info === null) return placement;
-  const usesSRT = fields?.useSRT !== false;
+  const usesSRT = fields.useSRT !== false;
   const declared = {};
   for (const [ name, value ] of Object.entries(placement))
   {
@@ -4863,10 +4863,10 @@ function composeChildPlacement(source, offset)
 /** Appends a node's Tr2DynamicEmitter refs to result, once each. */
 function addDynamicEmitterRefs(document, node, seen, result)
 {
-  for (const ref of Array.isArray(node?.fields?.particleEmitters) ? node.fields.particleEmitters : [])
+  for (const ref of Array.isArray(node.fields.particleEmitters) ? node.fields.particleEmitters : [])
   {
-    const emitter = document.GetNode(Number(ref?.$ref));
-    if (emitter?.kind === "Tr2DynamicEmitter" && !seen.has(emitter.id))
+    const emitter = document.GetNode(Number(ref.$ref));
+    if (emitter.kind === "Tr2DynamicEmitter" && !seen.has(emitter.id))
     {
       seen.add(emitter.id);
       result.push({ $ref: emitter.id });
@@ -4887,14 +4887,14 @@ function RecursiveBindParticleEmitters_EveTransform(document, rootRef)
   const seen = new Set();
   const visit = ref =>
   {
-    const node = document.GetNode(Number(ref?.$ref));
+    const node = document.GetNode(Number(ref.$ref));
     if (!node || seen.has(`transform:${node.id}`)) return;
     seen.add(`transform:${node.id}`);
     addDynamicEmitterRefs(document, node, seen, result);
-    for (const childRef of Array.isArray(node.fields?.children) ? node.fields.children : [])
+    for (const childRef of Array.isArray(node.fields.children) ? node.fields.children : [])
     {
-      const child = document.GetNode(Number(childRef?.$ref));
-      if (child?.kind === "EveTransform") visit(childRef);
+      const child = document.GetNode(Number(childRef.$ref));
+      if (child.kind === "EveTransform") visit(childRef);
     }
   };
   visit(rootRef);
@@ -4913,7 +4913,7 @@ function RecursiveBindParticleEmitters_EveSpaceObjectChild(document, rootRef)
   const seen = new Set();
   const visit = ref =>
   {
-    const node = document.GetNode(Number(ref?.$ref));
+    const node = document.GetNode(Number(ref.$ref));
     if (!node || seen.has(`effect:${node.id}`)) return;
     seen.add(`effect:${node.id}`);
     if (node.kind === "EveChildParticleSystem")
@@ -4922,7 +4922,7 @@ function RecursiveBindParticleEmitters_EveSpaceObjectChild(document, rootRef)
     }
     else if (node.kind === "EveChildContainer")
     {
-      for (const childRef of Array.isArray(node.fields?.objects) ? node.fields.objects : [])
+      for (const childRef of Array.isArray(node.fields.objects) ? node.fields.objects : [])
       {
         visit(childRef);
       }
@@ -5115,9 +5115,9 @@ function addBannerItem(document, source, hullOffset, offset)
     mat4.create(),
     arrayValue(source.rotation, [0, 0, 0, 1]),
     [
-      Number(source.position?.[0] ?? 0) + hullOffset[0],
-      Number(source.position?.[1] ?? 0) + hullOffset[1],
-      Number(source.position?.[2] ?? 0) + hullOffset[2]
+      source.position[0] + hullOffset[0],
+      source.position[1] + hullOffset[1],
+      source.position[2] + hullOffset[2]
     ],
     [1, 1, 1]
   );
@@ -5155,7 +5155,7 @@ function addBannerSet(document, rootFields, dna, usage, banners, lights, usageCo
   }));
   const resources = sortedKeys(shader.defaultTextures).map(name => document.AddNode("TriTextureParameter", {
     name,
-    resourcePath: String(shader.defaultTextures.get(name)?.resFilePath ?? "")
+    resourcePath: shader.defaultTextures.get(name).resFilePath
   }));
   const imageMap = document.AddNode("TriTextureParameter", {
     name: "ImageMap",
@@ -5411,8 +5411,8 @@ function findSharedInstancedMeshes(document, rootFields)
 {
   for (const ref of rootFields.effectChildren)
   {
-    const node = document.GetNode(ref?.$ref);
-    if (node?.kind === "EveChildInstancedMeshes")
+    const node = document.GetNode(ref.$ref);
+    if (node.kind === "EveChildInstancedMeshes")
     {
       if (!Array.isArray(node.fields.meshes)) node.fields.meshes = [];
       return { ref, meshes: node.fields.meshes };
@@ -5436,7 +5436,7 @@ function ensureSharedInstancedMeshes(document, rootFields)
 
 function stampDocumentChildPartTag(document, ref, partTag, visited = new Set())
 {
-  const id = Number(ref?.$ref);
+  const id = Number(ref.$ref);
   if (!Number.isInteger(id) || visited.has(id)) return;
   visited.add(id);
   const node = document.GetNode(id);
@@ -5583,7 +5583,7 @@ function ellipsoidToBounds(centerValue, radiusValue)
 
 function transformLayoutEllipsoid(source, fallbackSphere, transform)
 {
-  const sourceBounds = ellipsoidToBounds(source?.center, source?.radius);
+  const sourceBounds = ellipsoidToBounds(source.center, source.radius);
   if (!sourceBounds)
   {
     if (!fallbackSphere) return null;
@@ -5632,12 +5632,11 @@ function groupLayoutPlacements(placements)
 
 function addEffectShaderOption(document, effectRef, name, value)
 {
-  const effect = document.GetNode(effectRef?.$ref);
-  if (!effect) return;
+  const effect = document.GetNode(effectRef.$ref);
   if (!Array.isArray(effect.fields.options)) effect.fields.options = [];
   const duplicate = effect.fields.options.some(ref => {
-    const option = document.GetNode(ref?.$ref);
-    return option?.fields?.name === name;
+    const option = document.GetNode(ref.$ref);
+    return option.fields.name === name;
   });
   if (!duplicate)
   {
@@ -5651,20 +5650,19 @@ function addMeshShaderOption(document, meshFields, name, value)
   {
     for (const areaRef of meshFields[field] ?? [])
     {
-      const area = document.GetNode(areaRef?.$ref);
-      addEffectShaderOption(document, area?.fields?.effect, name, value);
+      const area = document.GetNode(areaRef.$ref);
+      addEffectShaderOption(document, area.fields.effect, name, value);
     }
   }
 }
 
 function addChildMeshShaderOption(document, childFields, name, value)
 {
-  const mesh = document.GetNode(childFields.mesh?.$ref);
-  if (mesh) addMeshShaderOption(document, mesh.fields, name, value);
+  addMeshShaderOption(document, document.GetNode(childFields.mesh.$ref).fields, name, value);
   for (const decalRef of childFields.decals ?? [])
   {
-    const decal = document.GetNode(decalRef?.$ref);
-    addEffectShaderOption(document, decal?.fields?.decalEffect, name, value);
+    const decal = document.GetNode(decalRef.$ref);
+    addEffectShaderOption(document, decal.fields.decalEffect, name, value);
   }
 }
 
@@ -5759,9 +5757,9 @@ function translationBounds(instances)
   for (const instance of instances)
   {
     const point = [
-      Number(instance.transform0?.[3] ?? 0),
-      Number(instance.transform1?.[3] ?? 0),
-      Number(instance.transform2?.[3] ?? 0)
+      instance.transform0[3],
+      instance.transform1[3],
+      instance.transform2[3]
     ];
     for (let axis = 0; axis < 3; axis++)
     {
@@ -5910,7 +5908,7 @@ function createBoosterEffect(document, race, lodOption,
   {
     for (const [ name, record ] of textureOverrides)
     {
-      textures.set(String(name), String(record?.resFilePath ?? record ?? ""));
+      textures.set(String(name), record.resFilePath);
     }
   }
 
@@ -5933,8 +5931,8 @@ function mergeDocumentLocatorSet(document, rootFields, name, locatorRefs)
   if (locatorRefs.length === 0) return null;
   for (const ref of rootFields.locatorSets)
   {
-    const node = document.GetNode(ref?.$ref);
-    if (node?.kind === "EveLocatorSets" && node.fields?.name === name)
+    const node = document.GetNode(ref.$ref);
+    if (node.kind === "EveLocatorSets" && node.fields.name === name)
     {
       node.fields.locators.push(...locatorRefs);
       return ref;
@@ -5984,19 +5982,19 @@ function createImpactEmitter(document, values)
   const emitterData = {
     angle: Number(values.angle ?? 0),
     innerAngle: Number(values.innerAngle ?? 0),
-    minSpeed: Number(values.minMaxSpeed?.[0] ?? 0),
-    maxSpeed: Number(values.minMaxSpeed?.[1] ?? 0)
+    minSpeed: values.minMaxSpeed[0],
+    maxSpeed: values.minMaxSpeed[1]
   };
   const paramsData = {
-    minLifeTime: Number(values.minMaxLifeTime?.[0] ?? 0),
-    maxLifeTime: Number(values.minMaxLifeTime?.[1] ?? 0),
+    minLifeTime: values.minMaxLifeTime[0],
+    maxLifeTime: values.minMaxLifeTime[1],
     sizes: [
-      Number(values.sizes?.[0] ?? 0),
-      Number(values.sizes?.[1] ?? 0),
-      Number(values.sizes?.[2] ?? 0)
+      values.sizes[0],
+      values.sizes[1],
+      values.sizes[2]
     ],
-    sizeVariance: Number(values.sizes?.[3] ?? 0),
-    colors: [0, 1, 2, 3].map(index => arrayValue(values.colors?.[index], [0, 0, 0, 0])),
+    sizeVariance: values.sizes[3],
+    colors: [0, 1, 2, 3].map(index => arrayValue(values.colors[index], [0, 0, 0, 0])),
     textureIndex: Number(values.textureIndex ?? 0) >>> 0,
     velocityStretchRotation: Number(values.velocityStretchRotation ?? 0),
     drag: Number(values.drag ?? 0),

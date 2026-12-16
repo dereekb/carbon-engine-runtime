@@ -46,7 +46,7 @@ export class EveSOFDataPatternApplicationGroup extends IRoot
   FindProjection(hullName)
   {
     const name = String(hullName ?? "").toUpperCase();
-    return this.projections.find(value => String(value?.name ?? "").toUpperCase() === name) ?? null;
+    return this.projections.find(value => String(value.name ?? "").toUpperCase() === name) ?? null;
   }
 
 }

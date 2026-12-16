@@ -182,7 +182,7 @@ export class EveSOFDataGeneric extends IRoot
   HasUnpackedTextures()
   {
     return this.decalShaders.some(shader =>
-      shader?.parentTextures?.some(value => value?.str === "NormalMap")
+      shader.parentTextures.some(value => value.str === "NormalMap")
     );
   }
 
@@ -283,7 +283,7 @@ export class EveSOFDataGeneric extends IRoot
    */
   GetMaterialPrefixes()
   {
-    return this.materialPrefixes.map(value => value?.str ?? "");
+    return this.materialPrefixes.map(value => value.str);
   }
 
   /**
@@ -292,7 +292,7 @@ export class EveSOFDataGeneric extends IRoot
    */
   GetPatternMaterialPrefixes()
   {
-    return this.patternMaterialPrefixes.map(value => value?.str ?? "");
+    return this.patternMaterialPrefixes.map(value => value.str);
   }
 
   /**
@@ -322,5 +322,5 @@ export class EveSOFDataGeneric extends IRoot
 function findShader(values, name)
 {
   if (!name || !Array.isArray(values)) return null;
-  return values.find(value => value?.shader === name) || null;
+  return values.find(value => value.shader === name) || null;
 }

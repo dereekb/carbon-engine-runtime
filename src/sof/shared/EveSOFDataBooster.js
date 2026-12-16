@@ -282,10 +282,10 @@ export class EveSOFDataBooster extends IRoot
     {
       out[name] = selectValue(base, overrides, name);
     }
-    out.shape0 = EveSOFDataBoosterShape.combine(base.shape0, overrides?.shape0, out.shape0);
-    out.shape1 = EveSOFDataBoosterShape.combine(base.shape1, overrides?.shape1, out.shape1);
-    out.warpShape0 = EveSOFDataBoosterShape.combine(base.warpShape0, overrides?.warpShape0, out.warpShape0);
-    out.warpShape1 = EveSOFDataBoosterShape.combine(base.warpShape1, overrides?.warpShape1, out.warpShape1);
+    out.shape0 = EveSOFDataBoosterShape.combine(base.shape0, overrides ? overrides.shape0 : null, out.shape0);
+    out.shape1 = EveSOFDataBoosterShape.combine(base.shape1, overrides ? overrides.shape1 : null, out.shape1);
+    out.warpShape0 = EveSOFDataBoosterShape.combine(base.warpShape0, overrides ? overrides.warpShape0 : null, out.warpShape0);
+    out.warpShape1 = EveSOFDataBoosterShape.combine(base.warpShape1, overrides ? overrides.warpShape1 : null, out.warpShape1);
     return out;
   }
 
@@ -299,7 +299,7 @@ export class EveSOFDataBooster extends IRoot
  */
 function selectValue(base, overrides, name)
 {
-  const value = overrides?.[name];
+  const value = overrides ? overrides[name] : null;
   return value !== null && value !== undefined && value !== "" ? value : base[name];
 }
 

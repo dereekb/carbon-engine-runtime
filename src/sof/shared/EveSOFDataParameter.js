@@ -101,8 +101,8 @@ export class EveSOFDataParameter extends IRoot
         result.name = value.name;
         out.push(result);
       }
-      const override = overrides?.find(candidate => candidate.name === value.name);
-      vec4.copy(result.value, override?.value ?? value.value);
+      const override = overrides ? overrides.find(candidate => candidate.name === value.name) : undefined;
+      vec4.copy(result.value, override ? override.value : value.value);
     }
     return out;
   }

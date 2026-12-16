@@ -130,7 +130,7 @@ export class EveSOFDataAreaMaterial extends IRoot
 /** Selects an existing nonempty override while preserving zero-valued selectors. */
 function selectValue(base, overrides, name)
 {
-    const value = overrides?.[name];
+    const value = overrides ? overrides[name] : null;
     return value !== null && value !== undefined && value !== "" ? value : base[name];
 }
 

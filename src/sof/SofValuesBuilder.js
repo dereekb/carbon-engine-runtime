@@ -189,11 +189,8 @@ export class SofValuesBuilder
    */
   ToValues(options = {})
   {
-    const rootRef = this._roots[0]?.ref;
-    if (!IsHandle(rootRef))
-    {
-      throw new TypeError("EveSOF values output requires one root.");
-    }
+    if (this._roots.length === 0) throw new TypeError("EveSOF values output requires one root.");
+    const rootRef = this._roots[0].ref;
 
     // A node reachable more than once is shared topology and needs an identity;
     // one reachable once is ordinary nesting and needs none. Counting first
@@ -202,7 +199,7 @@ export class SofValuesBuilder
     this._CountVisits(rootRef, visits);
 
     const values = this._EmitValue(rootRef, visits, new Map(), { nextId: 1 });
-    const populateDefaults = options?.populateDefaults ?? false;
+    const populateDefaults = options.populateDefaults ?? false;
     if (typeof populateDefaults !== "boolean")
     {
       throw new TypeError("EveSOF populateDefaults option must be a boolean.");
@@ -222,7 +219,7 @@ export class SofValuesBuilder
   /** Counts how many times each node is reached from `value`. */
   _CountVisits(value, visits)
   {
-    if (value?.[VALUES_LITERAL_DOLLAR_REF])
+    if (value && value[VALUES_LITERAL_DOLLAR_REF])
     {
       for (const item of Object.values(value)) this._CountVisits(item, visits);
       return;
@@ -261,7 +258,7 @@ export class SofValuesBuilder
    */
   _EmitValue(value, visits, emitted, state)
   {
-    if (value?.[VALUES_LITERAL_DOLLAR_REF])
+    if (value && value[VALUES_LITERAL_DOLLAR_REF])
     {
       return Object.fromEntries(Object.entries(value)
         .map(([key, item]) => [key, this._EmitValue(item, visits, emitted, state)]));
