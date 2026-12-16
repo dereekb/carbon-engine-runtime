@@ -50,6 +50,17 @@ function findBindingSlot(readSlot, kind, binding)
   return null;
 }
 
+/**
+ * The depth texture a pass opened now would have attached.
+ * @param {object} renderContext The context.
+ * @returns {object|null} Its implementation, or null.
+ */
+function AttachedDepth(renderContext)
+{
+  const depth = renderContext.GetDepthStencil();
+  return depth ? depth.TrinityALImpl_GetObject() : null;
+}
+
 /** Resolves a reflected WebGPU binding through its Carbon stage and register. */
 function resolveBinding(readSlot, binding, renderContext, storage)
 {
@@ -70,8 +81,9 @@ function resolveBinding(readSlot, binding, renderContext, storage)
     const slot = findBindingSlot(readSlot, "srv", binding);
     const texture = slot !== null && slot.type === 2 ? slot.texture : null;
     const dimension = binding.texture.viewDimension ?? "2d";
-    const view = texture && texture.IsValid()
-      ? texture.TrinityALImpl_GetObject().GetDeviceTextureView(dimension, slot.colorSpace, binding.texture.sampleType)
+    const implementation = texture && texture.IsValid() ? texture.TrinityALImpl_GetObject() : null;
+    const view = implementation
+      ? implementation.GetDeviceTextureView(dimension, slot.colorSpace, binding.texture.sampleType, implementation === AttachedDepth(renderContext))
       : null;
 
     return view ?? renderContext.GetDummyTexture(dimension, binding.texture.sampleType);
@@ -187,6 +199,9 @@ export class CjsWebgpuResourceBindings
    * @type {Map<string, object>|null}
    */
   _entries = null;
+
+  /** The depth texture that was attached when `_entries` was resolved: an attached depth is read through its copy. */
+  _entriesDepth = null;
 
   /**
    * Reads the slot at a stage register of the selected program, in one register space.
@@ -454,7 +469,12 @@ export class CjsWebgpuResourceBindings
   Commit(renderContext)
   {
     if (!this._program) return ALResult.E_INVALIDCALL;
-    if (!this._entries) this._entries = resolveWebgpuBindings(this._program, this._readSlot, renderContext);
+    const depth = AttachedDepth(renderContext);
+    if (!this._entries || this._entriesDepth !== depth)
+    {
+      this._entries = resolveWebgpuBindings(this._program, this._readSlot, renderContext);
+      this._entriesDepth = depth;
+    }
     return ALResult.S_OK;
   }
 

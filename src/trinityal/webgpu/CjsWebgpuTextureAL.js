@@ -326,11 +326,11 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
       usage |= usageFlags.COPY_SRC ?? 0;
     }
 
-    // A sampled depth texture is copied into its float shadow (see _CreateDepthShadow).
-    const depthShadow = format === "depth32float" && HasFlag(gpuUsage, Tr2GpuUsage.DEPTH_STENCIL)
+    // A sampled depth texture may be read through a float copy (see _depthShadow).
+    this._sampledDepth = format === "depth32float" && HasFlag(gpuUsage, Tr2GpuUsage.DEPTH_STENCIL)
       && HasFlag(gpuUsage, Tr2GpuUsage.SHADER_RESOURCE);
 
-    if (depthShadow) usage |= usageFlags.COPY_SRC ?? 0;
+    if (this._sampledDepth) usage |= usageFlags.COPY_SRC ?? 0;
 
     this._texture = device.createTexture({
       label: this._name || "Tr2TextureAL",
@@ -353,7 +353,6 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     this._videoGeneration = null;
     this._al = al;
 
-    if (depthShadow) this._CreateDepthShadow(device, usageFlags);
     // A substitute format's data is converted as it uploads (16-bit unorm to
     // half floats; CjsWebgpuUtils.UPLOAD_CONVERSIONS).
     if (initialData)
@@ -374,8 +373,11 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     return ALResult.S_OK;
   }
 
+  /** Whether this is a depth texture shaders may read. */
+  _sampledDepth = false;
+
   /**
-   * The r32float copy a sampled depth texture is read through, or null.
+   * The r32float copy a sampled depth texture is read through, or null until a read needs it.
    *
    * D3D creates Carbon's sampled depth as R32_TYPELESS, with the depth view in
    * D32_FLOAT and the shader view in R32_FLOAT, so a shader samples depth as an
@@ -388,12 +390,16 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * which is what the shader view returns. The work queue encodes that copy
    * just before a draw or dispatch binds the shadow, and only when the depth
    * has been written since the last copy (`CjsWebgpuWorkQueue._RefreshDepthShadows`).
+   *
+   * An unfiltered read needs none of this: it takes the depth itself (GetDeviceTextureView).
    */
   _depthShadow = null;
 
   /** Makes the float shadow and the row-aligned buffer the copy passes through. */
-  _CreateDepthShadow(device, usageFlags)
+  _CreateDepthShadow()
   {
+    const device = this._webgpu.GetDevice();
+    const usageFlags = this._webgpu.GetTextureUsage();
     const width = this._desc.GetWidth();
     const height = this._desc.GetHeight();
     // copyTextureToBuffer rows are 256-byte aligned.
@@ -493,9 +499,10 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * @param {string} [viewDimension] A `GPUTextureViewDimension`; the texture type's own when omitted.
    * @param {number} [colorSpace] A `Tr2ColorSpace`; non-zero means sRGB.
    * @param {string} [sampleType] The consuming layout's `GPUTextureSampleType`.
+   * @param {boolean} [attached] Whether this is the depth the next pass has attached.
    * @returns {object|null} A `GPUTextureView`, or null before Create.
    */
-  GetDeviceTextureView(viewDimension, colorSpace = 0, sampleType)
+  GetDeviceTextureView(viewDimension, colorSpace = 0, sampleType, attached = false)
   {
     if (!this._texture) return null;
     if (viewDimension === undefined) viewDimension = VIEW_DIMENSION_OF_TYPE[this._desc.GetType()] ?? "2d";
@@ -505,9 +512,14 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     // the slot reads zero; an invalid WebGPU view would void the whole pass.
     if (!CanView(this._texture, viewDimension)) return null;
 
-    // Translated colour-texture reads use Carbon's R32_FLOAT view. An
-    // authored DepthTexture2D instead requires the native depth attachment.
-    const useShadow = this._depthShadow && sampleType !== "depth";
+    // A translated filtered read uses Carbon's R32_FLOAT view, which is the
+    // float copy. A depth comparison takes the depth itself, and so does an
+    // unfiltered read, unless the depth is attached: a pass cannot read what
+    // it may write.
+    const direct = sampleType === "depth" || (sampleType === "unfilterable-float" && !attached);
+    const useShadow = this._sampledDepth && !direct;
+    const useDepth = sampleType === "depth" || (this._sampledDepth && direct);
+    if (useShadow && !this._depthShadow) this._CreateDepthShadow();
     const source = useShadow ? this._depthShadow.texture : this._texture;
     const format = useShadow ? "r32float" : this._format;
     if (sampleType === "float" && [ "r32float", "rg32float", "rgba32float" ].includes(format)
@@ -516,7 +528,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
       throw new Error(`WebGPU filtered ${format} binding for "${this._name || "Tr2TextureAL"}" requires active float32-filterable. Enable webgpuFloat32Filterable before creating the next WebGPU device, subject to adapter support.`);
     }
     const srgb = colorSpace !== 0 && this._srgbFormat !== null;
-    const key = `${viewDimension}:${srgb ? "srgb" : "linear"}${sampleType === "depth" ? ":depth" : ""}`;
+    const key = `${viewDimension}:${srgb ? "srgb" : "linear"}${useDepth ? ":depth" : ""}`;
     let view = this._views.get(key) ?? null;
 
     if (!view)
@@ -524,7 +536,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
       view = source.createView({
         label: `${this._name || "Tr2TextureAL"} ${key}`,
         dimension: viewDimension,
-        ...(sampleType === "depth" ? { aspect: "depth-only" } : {}),
+        ...(useDepth ? { aspect: "depth-only" } : {}),
         ...(srgb ? { format: this._srgbFormat } : {})
       });
       this._views.set(key, view);

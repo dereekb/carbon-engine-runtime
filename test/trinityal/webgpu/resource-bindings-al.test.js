@@ -104,6 +104,28 @@ test("Direct binding resolves every non-uniform slot against the program, by the
   assert.equal(created.textures, 0, "nothing needed a dummy");
 });
 
+test("a texture is told whether it is the attached depth, and again when that changes within a batch", () =>
+{
+  const { al } = composed();
+  assert.equal(al.SetShaderProgram(programWith(al, BINDINGS)), ALResult.S_OK);
+  const asked = [];
+  const texture = textureWith({ GetDeviceTextureView: (dimension, colorSpace, sampleType, attached) => { asked.push(attached); return { kind: "view", attached }; } });
+  let depth = null;
+  al.GetDepthStencil = () => depth;
+
+  al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 2, texture);
+  al._resourceBindings.Commit(al);
+  al._resourceBindings.Commit(al);
+  assert.deepEqual(asked, [ false ], "resolved once while nothing changes");
+
+  depth = texture;
+  al._resourceBindings.Commit(al);
+  assert.deepEqual(asked, [ false, true ], "attached as depth, it is resolved again");
+  assert.equal(al._resourceBindings.GetEntries().get("0:1").attached, true);
+  al._resourceBindings.Discard();
+  texture.Destroy();
+});
+
 test("what the direct batch leaves empty takes a dummy of the slot's kind, and a texture without a device view too", () =>
 {
   const { al, created } = composed();

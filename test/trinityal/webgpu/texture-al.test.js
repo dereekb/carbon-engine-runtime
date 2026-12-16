@@ -358,12 +358,20 @@ test("a sampled depth texture is read through an r32float shadow copied via a ro
 
   assert.equal(depth.Create(Tr2BitmapDimensions.create__WidthHeightMipCountFormat(100, 4, 1, PixelFormat.PIXEL_FORMAT_D32_FLOAT), new Tr2MsaaDesc(), sampledDepth, Tr2CpuUsage.NONE, null, al), ALResult.S_OK);
 
-  // The attachment stays depth32float; the shader view is the shadow's.
-  const [ created, shadow ] = calls.textures.slice(-2);
+  // The attachment stays depth32float, and nothing is made for a copy until a read needs one.
+  const created = calls.textures.at(-1);
   assert.equal(created.format, "depth32float");
   assert.equal(depth.GetDeviceFormat(), "depth32float");
-  assert.equal(shadow.format, "r32float");
+  const point = depth.GetDeviceTextureView("2d", 0, "unfilterable-float");
+  assert.equal(point.textureFormat, "depth32float", "an unfiltered read takes the depth itself");
+  assert.equal(point.aspect, "depth-only");
+  assert.equal(DEPTH_SHADOW_VIEWS.has(point), false, "so it needs no copy");
+  assert.equal(calls.textures.at(-1), created);
+
+  // A filtered read, and any read of a depth the pass has attached, is the shadow's.
   const floatView = depth.GetDeviceTextureView();
+  assert.equal(calls.textures.at(-1).format, "r32float");
+  assert.equal(depth.GetDeviceTextureView("2d", 0, "unfilterable-float", true), floatView, "an attached depth cannot be read in its own pass");
   assert.equal(floatView.textureFormat, "r32float", "sampled through the shadow");
   const depthView = depth.GetDeviceTextureView("2d", 0, "depth");
   assert.equal(depthView.textureFormat, "depth32float", "authored depth binding reads the native texture");
@@ -597,7 +605,9 @@ test("float32 sampled views require the active filtering feature, including cach
     assert.throws(() => texture.GetDeviceTextureView("2d", 0, "float"), /filtered (r32float|rg32float|rgba32float) binding.*requires active float32-filterable.*webgpuFloat32Filterable/);
     assert.equal(calls.views.length, viewsBefore, "rejects even a previously cached view");
     device.features.add("float32-filterable");
-    assert.equal(texture.GetDeviceTextureView("2d", 0, "float"), point);
+    const filtered = texture.GetDeviceTextureView("2d", 0, "float");
+    if (format === PixelFormat.PIXEL_FORMAT_D32_FLOAT) assert.equal(filtered.textureFormat, "r32float", "a filtered depth read takes the copy");
+    else assert.equal(filtered, point);
     device.features.delete("float32-filterable");
     texture.Destroy();
   }

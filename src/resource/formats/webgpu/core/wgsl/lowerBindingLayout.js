@@ -1,5 +1,6 @@
 import { normalizeResourceTransformPlan } from "./buildResourceTransformPlan.js";
 import { TYPED_VIEW_FORMATS } from "./wgslTypedViews.js";
+import { IsDepthTextureRead } from "./depthTextureReads.js";
 import { ADDRESS_MODES_SYMBOL } from "./emulatedAddressing.js";
 import { requireWgslFeature } from "./wgslDeviceFeatures.js";
 
@@ -176,9 +177,14 @@ function operandBinding(program, resourceKind, operand)
     return binding;
 }
 
-/** Every executable use must be a load/query or a sample through proven nearest state. */
+/**
+ * Every executable use must be a load/query or a sample through proven nearest state. A depth texture's reads are
+ * loads once written (depthTextureReads.js).
+ */
 function isUnfiltered(program, binding, nearest)
 {
+    if (IsDepthTextureRead(program, bindingRegister(binding))) return true;
+
     let used = false;
     for (const instruction of program.instructions)
     {

@@ -1,3 +1,4 @@
+import { DepthTextureReadHelpers } from "./depthTextureReads.js";
 import { EmulatedAddressingHelpers } from "./emulatedAddressing.js";
 import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_UNORM_TARGET_OVERRIDE } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
 import { lowerDxbcToIr } from "../ir/lowerDxbcToIr.js";
@@ -597,6 +598,13 @@ export function buildWgsl(input, options = {})
     if (usedAddressHelpers.size)
     {
         lines.splice(helperInsertionPoint, 0, ...EmulatedAddressingHelpers(usedAddressHelpers));
+    }
+
+    const usedDepthHelpers = new Set(lines.flatMap((line) => line.match(/cjsDepthSample[A-Za-z]*/gu) ?? []));
+
+    if (usedDepthHelpers.size)
+    {
+        lines.splice(helperInsertionPoint, 0, ...DepthTextureReadHelpers(usedDepthHelpers));
     }
 
     return {

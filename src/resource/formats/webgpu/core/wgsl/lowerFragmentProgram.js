@@ -1,3 +1,4 @@
+import { DEPTH_SAMPLE, DEPTH_SAMPLE_LEVEL, IsDepthTextureRead } from "./depthTextureReads.js";
 import { immediateConstantBufferRow } from "./immediateConstantBuffer.js";
 import {
     ADDRESS_BORDER_2,
@@ -1394,6 +1395,19 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
         }
         const tex = `${textureBinding.generatedSymbol}, ${samplerBinding.generatedSymbol}`;
         const offsetArg = sampleOffsetArgument(instruction, viewDimension);
+
+        // A depth texture is loaded and filtered by the shader (depthTextureReads.js).
+        if (IsDepthTextureRead(program, resource.registerIndex))
+        {
+            if (viewDimension !== "2d" || offsetArg)
+            {
+                throw new Error(`WGSL fragment instruction ${instruction.index} samples a depth texture with an offset or as ${viewDimension}`);
+            }
+            const read = op === "sample"
+                ? `${DEPTH_SAMPLE}(${textureBinding.generatedSymbol}, ${coord})`
+                : `${DEPTH_SAMPLE_LEVEL}(${textureBinding.generatedSymbol}, ${coord}, ${source(4, 1)})`;
+            return `${read}.${rawSelectedComponents(resource, mask, count).join("")}`;
+        }
 
         // WebGPU has no border and no mirror-once address mode, and no feature
         // adds them, so a sampler declaring either is honoured here instead.

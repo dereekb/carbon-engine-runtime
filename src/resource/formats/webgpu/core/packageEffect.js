@@ -7,6 +7,7 @@ import { buildWgslBindingPlan } from "./wgsl/buildWgslBindingPlan.js";
 import { typedViewsFor } from "../../hlsl/core/carbonTypedViews.js";
 import { buildWgsl } from "./wgsl/emitWgsl.js";
 import { withoutUnboundUavs } from "./wgsl/wgslTypedViews.js";
+import { withDepthTextureReads } from "./wgsl/depthTextureReads.js";
 import { withEmulatedAddressing } from "./wgsl/emulatedAddressing.js";
 import { buildWgslSet } from "./wgsl/buildWgslSet.js";
 import { buildResourceTransformPlan } from "./wgsl/buildResourceTransformPlan.js";
@@ -173,7 +174,9 @@ export function buildEffectPackage(input, options = {})
     }));
     for (const entry of irEntries)
     {
-        entry.ir = withEmulatedAddressing(withoutUnboundUavs(entry.ir, entry.semanticBindings), entry.semanticBindings);
+        entry.ir = withDepthTextureReads(
+            withEmulatedAddressing(withoutUnboundUavs(entry.ir, entry.semanticBindings), entry.semanticBindings),
+            entry.semanticBindings);
     }
     const programsByPass = new Map();
 
