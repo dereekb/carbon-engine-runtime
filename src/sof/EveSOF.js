@@ -956,19 +956,21 @@ export class EveSOF extends IRoot
    * @param {object} owner Supported self-describing space-object root.
    * @param {string} dnaString Modular hull DNA.
    * @param {number} partTag Value coerced and validated as a uint32 part tag.
-   * @param {ArrayLike<number>} [transform] Placement matrix; defaults to identity.
+   * @param {ArrayLike<number>} scale The part's scale; a negative axis mirrors it.
+   * @param {ArrayLike<number>} rotation The part's rotation quaternion.
+   * @param {ArrayLike<number>} translation The part's position.
    * @param {object} [options={}] Layout and values-projection options.
    * @returns {Promise<boolean>} Whether the composed values were applied.
-   * @throws {TypeError|RangeError} If the owner, part tag or transform is invalid; downstream build and SetValues errors also propagate.
+   * @throws {TypeError|RangeError} If the owner or part tag is invalid; downstream build and SetValues errors also propagate.
    * @carbon
    */
-  async BuildChild(owner, dnaString, partTag, transform = identityMatrix(), options = {})
+  async BuildChild(owner, dnaString, partTag, scale, rotation, translation, options = {})
   {
-    transform = normalizePlacementTransform(transform);
+    const placement = createPartPlacement(scale, rotation, translation);
     if (!await this._EnsureDnaData(dnaString, options)) return false;
     return this._ResolveResources(
-      () => this._BuildChild(owner, dnaString, partTag, transform, options),
-      () => this._BuildChild(owner, dnaString, partTag, transform, options, true)
+      () => this._BuildChild(owner, dnaString, partTag, placement, options),
+      () => this._BuildChild(owner, dnaString, partTag, placement, options, true)
     );
   }
 
@@ -979,12 +981,12 @@ export class EveSOF extends IRoot
    * @adapted JS values composition replaces native in-place object assembly.
    * @carbon
    */
-  _BuildChild(owner, dnaString, partTag, transform, options, collectOnly = false)
+  _BuildChild(owner, dnaString, partTag, placement, options, collectOnly = false)
   {
     // A live object has its class's record; a values graph is a plain object, which has none.
     const isModel = owner != null && ClassInfo.getData(owner.constructor) !== null;
     const source = isModel ? owner.GetValues() : owner;
-    const values = this._BuildChildValues(source, dnaString, partTag, transform, options);
+    const values = this._BuildChildValues(source, dnaString, partTag, placement, options);
     if (!values) return false;
     if (collectOnly) return true;
 
@@ -1016,25 +1018,27 @@ export class EveSOF extends IRoot
    * and projects new mutable values for composition before hydration. It does
    * not construct Trinity objects or freeze the result. Emitted placement children
    * and shared instanced meshes carry part tags; a zero-area nonanimated mesh
-   * need not emit a mesh. Bounds are set from the part hull under the transform.
+   * need not emit a mesh. Bounds are set from the part hull under the placement.
    *
    * @param {object} ownerValues Self-describing space-object values root.
    * @param {string} dnaString Modular hull DNA.
    * @param {number} partTag Value coerced and validated as a uint32 part tag.
-   * @param {ArrayLike<number>} [transform] Sixteen finite matrix values; defaults to identity.
+   * @param {ArrayLike<number>} scale The part's scale; a negative axis mirrors it.
+   * @param {ArrayLike<number>} rotation The part's rotation quaternion.
+   * @param {ArrayLike<number>} translation The part's position.
    * @param {object} [options={}] Layout and values-projection options.
    * @returns {Promise<object|null>} New mutable values, or null for invalid DNA.
-   * @throws {TypeError|RangeError} If the owner, part tag or transform is invalid; downstream build errors also propagate.
+   * @throws {TypeError|RangeError} If the owner or part tag is invalid; downstream build errors also propagate.
    */
-  async BuildChildValues(ownerValues, dnaString, partTag, transform = identityMatrix(), options = {})
+  async BuildChildValues(ownerValues, dnaString, partTag, scale, rotation, translation, options = {})
   {
-    transform = normalizePlacementTransform(transform);
+    const placement = createPartPlacement(scale, rotation, translation);
     if (!await this._EnsureDnaData(dnaString, options)) return null;
-    return this._ResolveResources(() => this._BuildChildValues(ownerValues, dnaString, partTag, transform, options));
+    return this._ResolveResources(() => this._BuildChildValues(ownerValues, dnaString, partTag, placement, options));
   }
 
   /** Composes prepared modular hull values synchronously for both resolver passes. */
-  _BuildChildValues(ownerValues, dnaString, partTag, transform, options)
+  _BuildChildValues(ownerValues, dnaString, partTag, placement, options)
   {
     if (!ownerValues || typeof ownerValues !== "object" || Array.isArray(ownerValues))
     {
@@ -1044,7 +1048,6 @@ export class EveSOF extends IRoot
     if (!dna) return null;
 
     const tag = normalizePartTag(partTag);
-    const placementTransform = normalizePlacementTransform(transform);
     dna.SetParentBoundingSphere(null);
     dna.SetParentShapeEllipsoidInfo(null);
 
@@ -1062,7 +1065,7 @@ export class EveSOF extends IRoot
       root.fields,
       dna,
       tag,
-      placementTransform,
+      placement,
       options?.layout ?? options ?? {}
     );
     return document.ToValues(options);
@@ -1391,7 +1394,7 @@ export class EveSOF extends IRoot
     this.SetupLocatorSets(document, rootFields, dna, [identityMatrix()]);
     this.SetupAttachments(document, rootFields, dna);
     this.SetupImpactEffects(document, rootFields, dna);
-    this.SetupEffects(document, rootFields, rootFields, dna, [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
+    this.SetupEffects(document, rootFields, rootFields, dna, [identityMatrix()], [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupAudio(document, rootFields, dna, identityMatrix());
     this.SetupControllers(document, rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupModelCurves(document, rootFields, dna);
@@ -1404,8 +1407,9 @@ export class EveSOF extends IRoot
   }
 
   /** Ports Carbon's modular child construction into an existing document root. */
-  _BuildChildIntoDocument(document, rootFields, dna, partTag, transform, layoutOptions)
+  _BuildChildIntoDocument(document, rootFields, dna, partTag, placement, layoutOptions)
   {
+    const { scale, rotation, translation, transform } = placement;
     const hasChildEffects = dna.UsingSof6()
       ? dna.GetHullChildSets().length !== 0
       : dna.GetHullChildren().length !== 0;
@@ -1437,22 +1441,21 @@ export class EveSOF extends IRoot
     const buildFlags = hasAnimation
       ? EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
       : EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT;
-    const rotation = quat.create();
-    const translation = vec3.create();
-    const scaling = vec3.create();
-    mat4.decomposeCarbon(transform, rotation, translation, scaling);
 
     let placementRef = null;
     let placementFields = null;
     if (needsPlacementContainer)
     {
+      // SetupWithStaticTransform (EveChildTransform.cpp:27-57). The container places what it holds, so its contents
+      // are built at the identity (EveSOF.cpp:468, :500, :510, :520).
       placementFields = {
         ...createLayoutContainerFields(dna.GetHullNames()[0]),
         partTag,
         staticTransform: true,
-        scaling: Array.from(scaling),
-        rotation: Array.from(rotation),
-        translation: Array.from(translation)
+        scaling: scale.slice(),
+        rotation: rotation.slice(),
+        translation: translation.slice(),
+        localTransform: transform.slice()
       };
       placementRef = document.AddNode("EveChildContainer", placementFields);
       rootFields.effectChildren.push(placementRef);
@@ -1523,7 +1526,7 @@ export class EveSOF extends IRoot
       }
       if (placementFields)
       {
-        this.SetupAttachments(document, placementFields, dna, [transform], true);
+        this.SetupAttachments(document, placementFields, dna, [identityMatrix()], true);
       }
     }
 
@@ -1557,7 +1560,7 @@ export class EveSOF extends IRoot
     }
     if (placementFields)
     {
-      this.SetupAudio(document, placementFields, dna, transform);
+      this.SetupAudio(document, placementFields, dna, identityMatrix());
     }
     if (hasBoosters && placementFields)
     {
@@ -1565,7 +1568,8 @@ export class EveSOF extends IRoot
     }
     if (hasChildEffects)
     {
-      this.SetupEffects(document, rootFields, placementFields, dna, [transform], buildFlags);
+      // The container's effect children list is its `objects`.
+      this.SetupEffects(document, rootFields, { effectChildren: placementFields.objects }, dna, [transform], [identityMatrix()], buildFlags);
     }
     if (!rootFields.impactOverlay)
     {
@@ -1575,7 +1579,8 @@ export class EveSOF extends IRoot
     // the object merges them (Carbon removed the call in trinity 108ab454).
     this.SetupLayout(document, rootFields, dna, {
       ...(layoutOptions ?? {}),
-      offsets: [transform]
+      offsets: [transform],
+      containerOffsets: [identityMatrix()]
     }, placementFields, {
       partTag
     });
@@ -1648,6 +1653,7 @@ export class EveSOF extends IRoot
         rootFields,
         fakeFields,
         dna,
+        [identityMatrix()],
         [identityMatrix()],
         EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
       );
@@ -2067,17 +2073,25 @@ export class EveSOF extends IRoot
    * @adapted Selects the legacy or SOF6 branch using document field owners in place
    *   of live object interfaces.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {SofValuesBuilder} document The document being built.
+   * @param {object} objectFields The space object's fields, which take the EveTransform children.
+   * @param {object} childOwnerFields The fields that take the effect children.
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Array<ArrayLike<number>>} offsets The placements in the space object.
+   * @param {Array<ArrayLike<number>>} containerOffsets The same placements in the effect children's owner.
+   * @param {number} buildFlags An `EveSOFDataHull.BuildFilter` mask.
+   * @returns {void}
    * @carbon
    */
-  SetupEffects(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
+  SetupEffects(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
   {
     if (dna.UsingSof6())
     {
-      this.SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets, buildFlags);
+      this.SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags);
     }
     else
     {
-      this.SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets, buildFlags);
+      this.SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags);
     }
   }
 
@@ -2089,7 +2103,7 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-  SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
+  SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupChildrenAndAnimations");
     try
@@ -2106,7 +2120,8 @@ export class EveSOF extends IRoot
         // 2069); an unresolvable resource only skips the one child (2008).
         if (descriptor === WRONG_TYPE_CHILD) return;
         if (!descriptor) continue;
-        for (const offset of offsets)
+        // EveTransform children join the space object; effect children join their owner (EveSOF.cpp:2016, :2039).
+        for (const offset of descriptor.target === "children" ? offsets : containerOffsets)
         {
           const animationId = Number(child.id ?? -1);
           const ref = this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
@@ -2189,7 +2204,7 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @carbon
    */
-  SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
+  SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupEffectChildren");
     try
@@ -2205,7 +2220,8 @@ export class EveSOF extends IRoot
           // child, skipping the remaining child sets (EveSOF.cpp:2229).
           if (descriptor === WRONG_TYPE_CHILD) return;
           if (!descriptor) continue;
-          for (const offset of offsets)
+          // As SetupChildrenAndAnimations (EveSOF.cpp:2179, :2204).
+          for (const offset of descriptor.target === "children" ? offsets : containerOffsets)
           {
             this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
           }
@@ -2353,7 +2369,7 @@ export class EveSOF extends IRoot
     const ignoredScale = vec3.create();
     const parentRotation = quat.create();
     const ignoredTranslation = vec3.create();
-    mat4.decomposeCarbon(
+    mat4.decomposeMirrorAware(
       arrayValue(parentOffset, identityMatrix()),
       parentRotation,
       ignoredTranslation,
@@ -2626,6 +2642,8 @@ export class EveSOF extends IRoot
         if (!extensionDna) continue;
         if (first.isInstanced) extensionDna.DisableAnimation();
         const transforms = occurrences.map(value => arrayValue(value.transform, identityMatrix()));
+        // The same placements inside the layout container, which can carry a transform of its own (EveSOF.cpp:3958-3962).
+        const containerTransforms = occurrences.map(value => arrayValue(value.containerTransform, identityMatrix()));
         updateLayoutBounds(rootFields, extensionDna, occurrences);
         const needsPlacementContainer = extensionDna.IsHullAnimated()
           || extensionDna.GetHullControllers().length !== 0;
@@ -2678,7 +2696,7 @@ export class EveSOF extends IRoot
         }
         else if (first.isInstanced)
         {
-          const instances = occurrences.map(value => packInstanceMatrix(value.transform, value.locator?.boneIndex));
+          const instances = occurrences.map(value => packInstanceMatrix(value.containerTransform, value.locator?.boneIndex));
           const built = this.CreateLayoutInstancedMesh(document, extensionDna, instances);
           if (built)
           {
@@ -2700,7 +2718,7 @@ export class EveSOF extends IRoot
               "SPACE_OBJECT_INSTANCED_ATTACHMENT",
               "SOIA_ENABLED"
             );
-            childFields.instanceTransforms = transforms;
+            childFields.instanceTransforms = containerTransforms;
             childFields.sofDna = this.editorMode ? extensionDna.GetDnaString() : "";
             childFields.sofParentHullName = this.editorMode ? dna.GetHullNames()[0] : "";
             childFields.sofLocatorSetName = this.editorMode ? first.locatorSetName : "";
@@ -2722,7 +2740,7 @@ export class EveSOF extends IRoot
             const rotation = quat.create();
             const translation = vec3.create();
             const ignoredScale = vec3.create();
-            mat4.decomposeCarbon(occurrence.transform, rotation, translation, ignoredScale);
+            mat4.decomposeMirrorAware(occurrence.containerTransform, rotation, translation, ignoredScale);
             const childFields = {
               name: "Hull",
               ...(hasPartTag ? { partTag: fixedPartTag } : {}),
@@ -2766,7 +2784,7 @@ export class EveSOF extends IRoot
 
         if (first.isInstanced)
         {
-          this.SetupAttachments(document, layoutFields, extensionDna, transforms, true);
+          this.SetupAttachments(document, layoutFields, extensionDna, containerTransforms, true);
         }
         for (let index = 0; index < occurrences.length; index++)
         {
@@ -2775,7 +2793,7 @@ export class EveSOF extends IRoot
           {
             this.SetupControllers(document, target, extensionDna, first.buildFlags);
           }
-          this.SetupAudio(document, target, extensionDna, transforms[index]);
+          this.SetupAudio(document, target, extensionDna, containerTransforms[index]);
         }
         const hasChildEffects = extensionDna.UsingSof6()
           ? extensionDna.GetHullChildSets().length !== 0
@@ -2785,7 +2803,7 @@ export class EveSOF extends IRoot
           const fakeFields = {
             effectChildren: [],
           };
-          this.SetupEffects(document, rootFields, fakeFields, extensionDna, transforms, first.buildFlags);
+          this.SetupEffects(document, rootFields, fakeFields, extensionDna, transforms, containerTransforms, first.buildFlags);
           if (needsPlacementContainer)
           {
             fakeFields.effectChildren.forEach((ref, index) => {
@@ -3551,16 +3569,15 @@ export class EveSOF extends IRoot
                 const position = vec3.create();
                 const rotation = quat.create();
                 const scaling = vec3.create();
-                mat4.decomposeCarbon(transform, rotation, position, scaling);
+                mat4.decomposeMirrorAware(transform, rotation, position, scaling);
+                const mirrored = scaling[0] < 0;
                 const scale = Array.from(scaling, Math.abs);
                 const angle = scale[2] > 0
                   ? Math.atan(Math.max(scale[0], scale[1]) / (2 * scale[2])) * 180 / Math.PI
                   : 0;
-                const localPosition = vec3.transformQuat(
-                  vec3.create(),
-                  arrayValue(item.light.translation, [0, 0, 0]),
-                  rotation
-                );
+                const localPosition = vec3.clone(arrayValue(item.light.translation, [0, 0, 0]));
+                if (mirrored) localPosition[0] = -localPosition[0];
+                vec3.transformQuat(localPosition, localPosition, rotation);
                 vec3.add(localPosition, localPosition, position);
                 lights.push(document.AddNode("EveSpotlightLight", {
                   lightData: {
@@ -3694,7 +3711,7 @@ export class EveSOF extends IRoot
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
-            mat4.decomposeCarbon(transform, rotation, position, ignoredScale);
+            mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale);
 
             let color;
             if (dna.UsingSof6())
@@ -3849,7 +3866,7 @@ export class EveSOF extends IRoot
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
-            mat4.decomposeCarbon(transform, rotation, position, ignoredScale);
+            mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale, 1);
             const line = {
               blinkPhase: Number(item.blinkPhase ?? 0),
               blinkPhaseShift: Number(item.blinkPhaseShift ?? 0),
@@ -3997,7 +4014,7 @@ export class EveSOF extends IRoot
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
-            mat4.decomposeCarbon(transform, rotation, position, ignoredScale);
+            mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale);
             if (dna.UsingSof6()) color = saturateColor(color, item.saturation);
 
             hazes.push(document.AddNode("EveHazeSetItem", {
@@ -4261,7 +4278,7 @@ export class EveSOF extends IRoot
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
-            mat4.decomposeCarbon(transform, rotation, position, ignoredScale);
+            mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale);
 
             // Hull lights emit Carbon's Blue rows, which map into the light's
             // embedded LightData m_lightData (Tr2PointLight_Blue.cpp:18-34);
@@ -4471,7 +4488,7 @@ export class EveSOF extends IRoot
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
-            mat4.decomposeCarbon(composed, rotation, position, ignoredScale);
+            mat4.decomposeMirrorAware(composed, rotation, position, ignoredScale);
             locatorRefs.push(document.AddNode("Locator", {
               position: Array.from(position),
               direction: Array.from(rotation),
@@ -4843,7 +4860,7 @@ function composeChildPlacement(source, offset)
   const position = vec3.create();
   const rotation = quat.create();
   const ignoredScale = vec3.create();
-  mat4.decomposeCarbon(transform, rotation, position, ignoredScale);
+  mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale);
   return {
     translation: Array.from(position),
     rotation: Array.from(rotation),
@@ -5118,7 +5135,7 @@ function addBannerItem(document, source, hullOffset, offset)
   const position = vec3.create();
   const rotation = quat.create();
   const ignoredScale = vec3.create();
-  mat4.decomposeCarbon(transform, rotation, position, ignoredScale);
+  mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale);
   return {
     ref: document.AddNode("EveBannerItem", {
       bone: Number(source.bone ?? -1),
@@ -5371,18 +5388,23 @@ function normalizePartTag(value)
   return number >>> 0;
 }
 
-function normalizePlacementTransform(value)
+/**
+ * A modular part's placement, copied so the caller may reuse its arrays while the build waits for resources.
+ *
+ * @param {ArrayLike<number>} scale The part's scale.
+ * @param {ArrayLike<number>} rotation The part's rotation quaternion.
+ * @param {ArrayLike<number>} translation The part's position.
+ * @returns {{scale: number[], rotation: number[], translation: number[], transform: number[]}} The copies, and Carbon's
+ *   `TransformationMatrix( scale, rotation, translation )` (EveSOF.cpp:359).
+ */
+function createPartPlacement(scale, rotation, translation)
 {
-  if (!value || value.length !== 16)
-  {
-    throw new TypeError("EveSOF BuildChild transform must contain 16 values");
-  }
-  const result = Array.from(value, Number);
-  if (result.some(item => !Number.isFinite(item)))
-  {
-    throw new TypeError("EveSOF BuildChild transform values must be finite numbers");
-  }
-  return result;
+  return {
+    scale: Array.from(scale),
+    rotation: Array.from(rotation),
+    translation: Array.from(translation),
+    transform: Array.from(mat4.fromRotationTranslationScale(mat4.create(), rotation, translation, scale))
+  };
 }
 
 function replacePlainValues(target, values)

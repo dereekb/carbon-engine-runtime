@@ -5867,10 +5867,12 @@ test("BuildChild composes modular values with transformed bounds and part tags",
   assert.equal(sof.dataMgr.SetData(data), true);
   const owner = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const before = JSON.parse(JSON.stringify(owner));
+  // This rotation turns x to y, y to z and z to x, and every term is exact in float.
+  const scale = [2, 3, 4], rotation = [0.5, 0.5, 0.5, 0.5], translation = [10, 20, 30];
   const transform = [
     0, 2, 0, 0,
-    -3, 0, 0, 0,
-    0, 0, 4, 0,
+    0, 0, 3, 0,
+    4, 0, 0, 0,
     10, 20, 30, 1,
   ];
 
@@ -5878,10 +5880,12 @@ test("BuildChild composes modular values with transformed bounds and part tags",
     owner,
     "rifter:minmatar:minmatar",
     23,
-    transform,
+    scale,
+    rotation,
+    translation,
   ));
   assert.deepEqual(owner, before, "the immutable values helper leaves its input unchanged");
-  assert.deepEqual(composed.boundingSphereCenter, [4, 22, 42]);
+  assert.deepEqual(composed.boundingSphereCenter, [22, 22, 36]);
   assert.equal(composed.boundingSphereRadius, 16);
 
   const shared = composed.effectChildren.find(child => child._type === "EveChildInstancedMeshes");
@@ -5902,7 +5906,7 @@ test("BuildChild composes modular values with transformed bounds and part tags",
   assert.ok(shared.meshes[0].armorDamageShader, "a part with damage locators gets its own armour shader");
 
   const mutable = JSON.parse(JSON.stringify(owner));
-  assert.equal((await sof.BuildChild(mutable, "rifter:minmatar:minmatar", 23, transform)), true);
+  assert.equal((await sof.BuildChild(mutable, "rifter:minmatar:minmatar", 23, scale, rotation, translation)), true);
   assert.deepEqual(mutable, composed);
 
   const trinity = await import(trinityConsumerEntry);
@@ -5913,18 +5917,20 @@ test("BuildChild composes modular values with transformed bounds and part tags",
     liveOwner,
     "rifter:minmatar:minmatar",
     23,
-    transform,
+    scale,
+    rotation,
+    translation,
   )), true);
   const liveValues = liveOwner.GetValues();
   const liveShared = liveValues.effectChildren.find(child => child._type === "EveChildInstancedMeshes");
   assert.deepEqual(liveShared.meshes[0].partTags, [23]);
-  assert.deepEqual(liveValues.boundingSphereCenter, [4, 22, 42]);
+  assert.deepEqual(liveValues.boundingSphereCenter, [22, 22, 36]);
 
   const unchanged = JSON.parse(JSON.stringify(mutable));
-  assert.equal((await sof.BuildChild(mutable, "missing:minmatar:minmatar", 24, transform)), false);
+  assert.equal((await sof.BuildChild(mutable, "missing:minmatar:minmatar", 24, scale, rotation, translation)), false);
   assert.deepEqual(mutable, unchanged);
   (await assert.rejects(
-    async () => (await sof.BuildChildValues(owner, "rifter:minmatar:minmatar", -1, transform)),
+    async () => (await sof.BuildChildValues(owner, "rifter:minmatar:minmatar", -1, scale, rotation, translation)),
     /unsigned 32-bit integer/,
   ));
 });
@@ -5963,25 +5969,107 @@ test("BuildChild places animated and nested layout children in one modular place
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const owner = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
-  const transform = [
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    5, 6, 7, 1,
-  ];
   const composed = (await sof.BuildChildValues(
     owner,
     "rifter2:minmatar:minmatar:layout?modular",
     91,
-    transform,
+    [1, 1, 1],
+    [0, 0, 0, 1],
+    [5, 6, 7],
   ));
   const placement = composed.effectChildren.find(child => (
     child._type === "EveChildContainer" && child.name === "rifter2"
   ));
   assert.ok(placement);
+  // The container places the part, so what it holds is placed inside it (EveSOF.cpp:371, :520).
   assert.deepEqual(placement.translation, [5, 6, 7]);
+  assert.deepEqual(placement.localTransform, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1]);
   assert.equal(placement.objects.length, 2);
-  assert.deepEqual(placement.objects[1].translation, [7, 6, 7]);
+  assert.deepEqual(placement.objects[1].translation, [2, 0, 0]);
+});
+
+test("BuildChild builds a part's attachments, sounds and effects inside its placed container", async () => {
+  const data = createData();
+  Object.assign(data.hull[1], {
+    sof6: true,
+    isSkinned: false,
+    boundingSphere: [0, 0, 0, 1],
+    opaqueAreas: [],
+    planeSets: [{ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] }],
+    soundEmitters: [{ name: "hum", prefix: "", position: [0, 2, 0], rotation: [0, 0, 0, 1], attenuationScalingFactor: 1 }],
+    childSets: [{
+      visibilityGroup: "primary",
+      items: [
+        { redFilePath: "res:/effect.red", translation: [0, 0, 3], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], buildFilter: 7 },
+        { redFilePath: "res:/transform.red", translation: [0, 0, 3], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], buildFilter: 7 },
+      ],
+    }],
+  });
+  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  await sof.SetChildResourceResolver(path => path === "res:/transform.red" ? { kind: "EveTransform" } : { kind: "EveChildContainer" });
+  const owner = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
+  const composed = (await sof.BuildChildValues(
+    owner,
+    "rifter2:minmatar:minmatar",
+    91,
+    [1, 1, 1],
+    [0, 0, 0, 1],
+    [5, 6, 7],
+  ));
+  const placement = composed.effectChildren.find(child => child._type === "EveChildContainer" && child.name === "rifter2");
+  assert.deepEqual(placement.attachments[0].planes[0].position, [1, 0, 0]);
+  assert.deepEqual(placement.observers[0].position, [0, 2, 0]);
+  assert.deepEqual(placement.objects[0].translation, [0, 0, 3]);
+  // An EveTransform child joins the space object, so it takes the whole placement (EveSOF.cpp:2175-2192).
+  assert.deepEqual(composed.children[0].translation, [5, 6, 10]);
+  assert.deepEqual(composed.boundingSphereCenter, [5, 6, 7]);
+});
+
+test("a mirrored placement keeps its mirroring apart from a proper rotation", async () => {
+  const data = createData();
+  data.hull[0].locatorSets = [{
+    name: "mirrored",
+    locators: [{ position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [-1, 1, 1], boneIndex: -1 }],
+  }];
+  Object.assign(data.hull[1], {
+    sof6: true,
+    boundingSphere: [0, 0, 0, 1],
+    planeSets: [{ visibilityGroup: "primary", items: [{ position: [1, 2, 3], colorType: 0 }] }],
+    spriteLineSets: [{ visibilityGroup: "primary", items: [{ position: [1, 2, 3], scaling: [1, 1, 1], spacing: 2, colorType: 0 }] }],
+    spotlightSets: [{
+      visibilityGroup: "primary",
+      items: [{
+        colorType: 0,
+        transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        light: { translation: [2, 3, 4], innerScaleMultiplier: 1, outerScaleMultiplier: 1 },
+      }],
+    }],
+  });
+  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.layout = [{
+    name: "mirrored",
+    placements: [{ name: "part", locatorSetName: "mirrored", descriptor: { hull: "rifter2" }, isInstanced: true, isShared: false }],
+  }];
+
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const values = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?mirrored"));
+  const layouts = values.effectChildren.find(child => child._type === "EveChildContainer" && child.attachments?.length);
+  const Set = type => layouts.attachments.find(attachment => attachment._type === type);
+
+  // Axis 0 is un-mirrored, so the planes keep their rotation (EveSOF.cpp:1273).
+  // Adding zero turns a negative zero into zero.
+  assert.deepEqual(Set("EvePlaneSet").planes[0].position, [9, 2, 3]);
+  assert.deepEqual(Set("EvePlaneSet").planes[0].rotation.map(value => value + 0), [0, 0, 0, 1]);
+  // Sprite lines un-mirror axis 1 (EveSOF.cpp:1394): their x axis turns round.
+  assert.deepEqual(Set("EveSpriteLineSet").spriteLines[0].rotation.map(Math.abs), [0, 0, 1, 0]);
+  // A mirrored spotlight's light is offset the other way along x (EveSOF.cpp:1149-1152).
+  assert.deepEqual(Set("EveSpotlightSet").lights[0].lightData.position, [8, 3, 4]);
 });
 
 test("BuildValuesFromDNA emits plain model values that hydrate with shared identity", {
@@ -6575,7 +6663,7 @@ test("BuildChildValues emits the child booster set into the placement container"
     shapeEllipsoidCenter: [0, 0, 0],
     shapeEllipsoidRadius: [0, 0, 0],
   };
-  const composed = (await sof.BuildChildValues(owner, "rifter:minmatar:minmatar", 5, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
+  const composed = (await sof.BuildChildValues(owner, "rifter:minmatar:minmatar", 5, [1, 1, 1], [0, 0, 0, 1], [0, 0, 0]));
   const container = composed.effectChildren.find(child => child._type === "EveChildContainer");
   assert.ok(container, "hasBoosters forces the placement container");
   const boosterSet = container.objects.find(child => child._type === "EveChildBoosterSet");

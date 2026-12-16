@@ -154,14 +154,16 @@ export class CjsLibrarySOF
    * @param {object} owner The space object.
    * @param {string} dnaString The hull's DNA.
    * @param {number} partTag The part's tag.
-   * @param {ArrayLike<number>} [transform] The placement; the factory's default is identity.
+   * @param {ArrayLike<number>} scale The part's scale; a negative axis mirrors it.
+   * @param {ArrayLike<number>} rotation The part's rotation quaternion.
+   * @param {ArrayLike<number>} translation The part's position.
    * @param {object} [options={}] The factory's build options.
    * @returns {Promise<boolean>} Whether the hull was built in.
    */
-  async BuildChild(owner, dnaString, partTag, transform, options = {})
+  async BuildChild(owner, dnaString, partTag, scale, rotation, translation, options = {})
   {
     await this._FetchDna(dnaString);
-    return this.factory.BuildChild(owner, dnaString, partTag, transform, options);
+    return this.factory.BuildChild(owner, dnaString, partTag, scale, rotation, translation, options);
   }
 
   /**

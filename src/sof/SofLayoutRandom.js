@@ -11,6 +11,9 @@ const DEPLETION_COUNTER = 2;
 const GRAPHIC_SETTING_MAP = 3;
 const DEFAULT_SHADER_MODEL = 4;
 
+/** Module scratch for `createPlacementOccurrence`, whose matrices are copied out before it returns. */
+const scratch = { mat4_0: mat4.create(), mat4_1: mat4.create() };
+
 /** Builds a detached, deterministic CPU plan for Carbon layout placement. */
 export function planSofLayouts(dna, options = {})
 {
@@ -24,7 +27,8 @@ export function planSofLayouts(dna, options = {})
       scrambleSeedOffset: normalized.scrambleSeedOffset,
       shaderModel: normalized.shaderModel,
       maxDepth: normalized.maxDepth,
-      offsets: normalized.offsets.map(value => value.slice())
+      offsets: normalized.offsets.map(value => value.slice()),
+      containerOffsets: normalized.containerOffsets.map(value => value.slice())
     },
     invocations: [],
     layouts: [],
@@ -40,7 +44,7 @@ export function planSofLayouts(dna, options = {})
     nextInvocationId: 0,
     nextPlacementId: 0
   };
-  planDnaLayouts(dna, normalized.offsets, context, 0, null);
+  planDnaLayouts(dna, normalized.offsets, normalized.containerOffsets, context, 0, null);
   plan.finalRandomState = context.random.state;
   return plan;
 }
@@ -105,6 +109,8 @@ function normalizeOptions(options, diagnostics)
       `options.offsets[${index}]`
     ))
     : [identityMatrix()];
+  // One container offset per offset (EveSOF.cpp:3892); without them the container adds no transform of its own.
+  const containerOffsets = options.containerOffsets ?? offsets;
   let shaderModel = Number(options.shaderModel);
   if (!Number.isInteger(shaderModel))
   {
@@ -122,11 +128,12 @@ function normalizeOptions(options, diagnostics)
     initialRandomState: Number(options.initialRandomState ?? 1234) >>> 0,
     shaderModel,
     maxDepth: Number.isFinite(requestedMaxDepth) ? Math.max(0, Math.trunc(requestedMaxDepth)) : 16,
-    offsets
+    offsets,
+    containerOffsets
   };
 }
 
-function planDnaLayouts(dna, offsets, context, depth, parentBatchKey)
+function planDnaLayouts(dna, offsets, containerOffsets, context, depth, parentBatchKey)
 {
   // Carbon has no recursion guard here. Keep the explicit limit: rejecting an
   // unsafe authored cycle is preferable to an unbounded build.
@@ -192,6 +199,7 @@ function planDnaLayouts(dna, offsets, context, depth, parentBatchKey)
         layoutPlan,
         dna,
         offsets,
+        containerOffsets,
         managedLocatorSets,
         context,
         depth
@@ -209,7 +217,7 @@ function planDnaLayouts(dna, offsets, context, depth, parentBatchKey)
   return invocation;
 }
 
-function processPlacement(placement, path, layout, layoutPlan, dna, offsets, managedLocatorSets, context, depth)
+function processPlacement(placement, path, layout, layoutPlan, dna, offsets, containerOffsets, managedLocatorSets, context, depth)
 {
   if (placement.isAGroup)
   {
@@ -232,6 +240,7 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, man
         layoutPlan,
         dna,
         offsets,
+        containerOffsets,
         managedLocatorSets,
         context,
         depth
@@ -294,6 +303,7 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, man
   {
     const batchKey = `${layoutPlan.key}:${path.join(".")}:${batchIndex}`;
     const transforms = [];
+    const containerTransforms = [];
     let occurrenceIndex = 0;
     for (let offsetIndex = 0; offsetIndex < offsets.length; offsetIndex++)
     {
@@ -304,6 +314,7 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, man
           placement,
           locator,
           offsets[offsetIndex],
+          containerOffsets[offsetIndex],
           context,
           layoutPlan,
           path,
@@ -316,6 +327,7 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, man
         context.plan.placements.push(planned);
         layoutPlan.placementKeys.push(planned.key);
         transforms.push(planned.transform.slice());
+        containerTransforms.push(planned.containerTransform.slice());
       }
     }
     if (extensionDna.GetLayoutCount() > 0)
@@ -323,7 +335,7 @@ function processPlacement(placement, path, layout, layoutPlan, dna, offsets, man
       // Carbon's nested SetupLayout call takes seedOverwrite's default zero.
       // JavaScript intentionally propagates the caller's deterministic option
       // through the complete nested plan.
-      planDnaLayouts(extensionDna, transforms, context, depth + 1, batchKey);
+      planDnaLayouts(extensionDna, transforms, containerTransforms, context, depth + 1, batchKey);
     }
   }
 }
@@ -506,6 +518,7 @@ function createPlacementOccurrence(
   placement,
   locator,
   offset,
+  containerOffset,
   context,
   layoutPlan,
   path,
@@ -551,15 +564,14 @@ function createPlacementOccurrence(
     context.plan.diagnostics,
     `${layoutPlan.key}:${path.join(".")}:offset`
   );
-  const transform = mat4.fromTranslation(mat4.create(), placementOffset);
-  const locatorTransform = mat4.fromRotationTranslationScale(
-    mat4.create(),
-    rotation,
-    locator.position,
-    scaling
-  );
-  mat4.multiply(transform, locatorTransform, transform);
-  mat4.multiply(transform, offset, transform);
+  const mat4_0 = scratch.mat4_0, mat4_1 = scratch.mat4_1;
+  // Carbon (row-vector): placementOffset * locator, placementOffset first; then * offset and * containerOffset
+  // (EveSOF.cpp:3958-3962). mat4_0 is Carbon's localTransform.
+  mat4.fromTranslation(mat4_0, placementOffset);
+  mat4.fromRotationTranslationScale(mat4_1, rotation, locator.position, scaling);
+  mat4.multiply(mat4_0, mat4_1, mat4_0);
+  const transform = Array.from(mat4.multiply(mat4_1, offset, mat4_0));
+  const containerTransform = Array.from(mat4.multiply(mat4_1, containerOffset, mat4_0));
   const id = context.nextPlacementId++;
   return {
     key: `${batchKey}:${occurrenceIndex}`,
@@ -592,7 +604,8 @@ function createPlacementOccurrence(
     placementOffset,
     randomizedScaling: scaling,
     rotation,
-    transform: Array.from(transform)
+    transform,
+    containerTransform
   };
 }
 

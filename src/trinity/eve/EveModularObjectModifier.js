@@ -117,8 +117,7 @@ export class EveModularObjectModifier extends IRoot
     this._AssertReady();
     const id = this._AllocatePartId();
     const dna = `${hullName}:${factionName || this._data.faction}:${raceName || this._data.race}`;
-    const transform = mat4.fromRotationTranslationScale(mat4.create(), rotation, position, scale);
-    if (!await this._sof.BuildChild(this._object, dna, id, transform))
+    if (!await this._sof.BuildChild(this._object, dna, id, scale, rotation, position))
     {
       return EveModularObjectModifier.INVALID_PART_TAG;
     }
@@ -276,8 +275,9 @@ export class EveModularObjectModifier extends IRoot
     vec3.transformMat4(center, center, inverseOld);
     vec3.transformMat4(center, center, newTransform);
     vec3.copy(part.boundingSphere, center);
-    part.boundingSphere[3] *= Math.max(scale[0], scale[1], scale[2]) /
-      Math.max(part.scale[0], part.scale[1], part.scale[2]);
+    // The scales by magnitude: a mirrored axis is negative (EveModularObjectModifier.cpp:194-196).
+    part.boundingSphere[3] *= Math.max(Math.abs(scale[0]), Math.abs(scale[1]), Math.abs(scale[2])) /
+      Math.max(Math.abs(part.scale[0]), Math.abs(part.scale[1]), Math.abs(part.scale[2]));
 
     vec3.copy(part.position, position);
     quat.copy(part.rotation, rotation);

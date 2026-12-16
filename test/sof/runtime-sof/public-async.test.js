@@ -11,7 +11,7 @@ import "../../../npm/dist/audio/trinity/index.js";
 
 const DNA = "test:neutral:neutral";
 const BASE = "res:/dx9/model/spaceobjectfactory";
-const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const PLACEMENT = [[1, 1, 1], [0, 0, 0, 1], [0, 0, 0]];
 function data()
 {
   return {
@@ -50,8 +50,8 @@ const operations = {
   GetMaterialData: sof => sof.GetMaterialData("paint"),
   GetPatternData: sof => sof.GetPatternData("pattern"),
   GetLayoutData: sof => sof.GetLayoutData("layout"),
-  BuildChild: sof => sof.BuildChild(owner(), DNA, 7, IDENTITY),
-  BuildChildValues: sof => sof.BuildChildValues(owner(), DNA, 7, IDENTITY)
+  BuildChild: sof => sof.BuildChild(owner(), DNA, 7, ...PLACEMENT),
+  BuildChildValues: sof => sof.BuildChildValues(owner(), DNA, 7, ...PLACEMENT)
 };
 for (const mode of ["monolithic", "lazy"])
 {
@@ -123,7 +123,7 @@ test("a child dependency that fails to load is logged, adds no child, and the bu
   try
   {
     const target = owner();
-    await sof.BuildChild(target, DNA, 1, IDENTITY);
+    await sof.BuildChild(target, DNA, 1, ...PLACEMENT);
     // The part's container is built; the file that failed adds nothing to it (EveSOF.cpp:2006-2011).
     const container = target.effectChildren.find(child => child._type === "EveChildContainer");
     assert.deepEqual(container.objects, []);
