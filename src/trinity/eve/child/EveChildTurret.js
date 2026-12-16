@@ -299,8 +299,8 @@ export class EveChildTurret extends EveChildMesh
   /** @carbon */
   _cachedGeometryRes = null;
 
-  /** Counts firing-effect loads, so a superseded completion is ignored (_LoadFiringEffectFromPath). */
-  _firingEffectRequest = 0;
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
 
   /** State calls made while a firing-effect load is in flight, replayed once it installs; null when none is loading. */
   _pendingFiringEffectCalls = null;
@@ -391,20 +391,40 @@ export class EveChildTurret extends EveChildMesh
   }
 
   /**
+   * Drops a load still in flight and the calls waiting for its effect; the effect is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
+    this._pendingFiringEffectCalls = null;
+  }
+
+  /**
    * The typed LoadObject<EveTurretFiringFX> calls in Carbon cpp:56 and :69.
    *
-   * @adapted JS loads asynchronously, so superseded completions are ignored
-   *   and native forwarding/state calls resume after installation. Failure
-   *   installs null, as the native typed load does; the prior effect remains
-   *   registered until its replacement arrives.
+   * @adapted JS loads asynchronously, so an effect whose load was cancelled is
+   *   ended, a reload keeps the calls waiting for the load it replaces, and
+   *   native forwarding/state calls resume after installation. Failure installs
+   *   null, as the native typed load does; the prior effect remains registered
+   *   until its replacement arrives.
    */
   async _LoadFiringEffectFromPath()
   {
-    const request = ++this._firingEffectRequest;
+    const pending = this._pendingFiringEffectCalls ?? [];
+    this.CancelPendingLoad();
+    this._pendingFiringEffectCalls = pending;
+    const loadCbId = this._loadCbId;
     const path = this.firingEffectResPath;
-    if (!this._pendingFiringEffectCalls) this._pendingFiringEffectCalls = [];
     const object = await blue.resMan.LoadObject(path);
-    if (request !== this._firingEffectRequest) return;
+    if (loadCbId !== this._loadCbId)
+    {
+      object?.Destruct();
+      return;
+    }
     this.SetFiringEffect(BeClasses.DynamicCast(object, EveTurretFiringFX));
   }
 
@@ -1127,8 +1147,7 @@ export class EveChildTurret extends EveChildMesh
    */
   CleanUp(context = { currentTime: 0, deltaTime: 0 })
   {
-    ++this._firingEffectRequest;
-    this._pendingFiringEffectCalls = null;
+    this.CancelPendingLoad();
     if (this._hookedUpdater && this._hookedUpdater.GetPoseModifier() === this)
     {
       this._hookedUpdater.SetPoseModifier(null);
@@ -1277,9 +1296,8 @@ export class EveChildTurret extends EveChildMesh
    */
   SetFiringEffect(firingEffect)
   {
-    ++this._firingEffectRequest;
     const pending = this._pendingFiringEffectCalls;
-    this._pendingFiringEffectCalls = null;
+    this.CancelPendingLoad();
     const registry = this.GetComponentRegistry();
     // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:823, 828).
     const previous = this._firingEffect ? BeClasses.QueryThisInterface(this._firingEffect, EveEntity, this._firingEffect.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;

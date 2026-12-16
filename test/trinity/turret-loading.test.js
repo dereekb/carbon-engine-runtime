@@ -84,6 +84,41 @@ test("same-path reload, explicit setter and cleanup supersede pending child turr
   assert.equal(turret.GetFiringEffect(),explicit);
 });
 
+test("an effect whose load was cancelled is ended: turret ended, reload, explicit setter", async t =>
+{
+  const requests=pendingManager(t), ended=new EveChildTurret(), turret=new EveChildTurret();
+  ended.firingEffectResPath="res:/effect.red"; ended.Initialize();
+  ended.Destruct();
+  const orphan=new EveTurretFiringFX(); requests[0].resolve(orphan); await settle();
+  assert.equal(ended.GetFiringEffect(),null);
+  assert.equal(orphan.IsDestructed(),true);
+
+  turret.firingEffectResPath="res:/effect.red"; turret.Initialize();
+  turret.OnModified("firingEffectResPath");
+  const stale=new EveTurretFiringFX(), current=new EveTurretFiringFX();
+  requests[1].resolve(stale); requests[2].resolve(current); await settle();
+  assert.equal(turret.GetFiringEffect(),current);
+  assert.equal(stale.IsDestructed(),true);
+  assert.equal(current.IsDestructed(),false);
+
+  turret.OnModified("firingEffectResPath");
+  const explicit=new EveTurretFiringFX(), late=new EveTurretFiringFX();
+  turret.SetFiringEffect(explicit);
+  requests[3].resolve(late); await settle();
+  assert.equal(turret.GetFiringEffect(),explicit);
+  assert.equal(late.IsDestructed(),true);
+});
+
+test("a reload keeps the state calls waiting for the load it replaces", async t =>
+{
+  const requests=pendingManager(t), turret=new EveChildTurret();
+  turret.firingEffectResPath="res:/effect.red"; turret.Initialize();
+  turret.EnterStateIdle();
+  turret.OnModified("firingEffectResPath");
+  requests[0].resolve(new EveTurretFiringFX()); requests[1].resolve(new EveTurretFiringFX()); await settle();
+  assert.equal(turret.state,EveChildTurret.State.STATE_IDLE,"EveChildTurret.cpp:67-70 swaps the effect and leaves m_state");
+});
+
 test("wrong type and failed loads install null like Carbon's typed LoadObject", async t =>
 {
   const requests=pendingManager(t), turret=new EveChildTurret(), registry=new EveComponentRegistry();

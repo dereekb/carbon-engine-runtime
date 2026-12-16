@@ -17,7 +17,7 @@ test("child-turret teardown detaches its surviving updater and stops its firing 
   turret._cachedGeometryRes = new TriGeometryRes();
   turret._firingEffectMuzzlePosSet = true;
   turret._pendingFiringEffectCalls = [() => assert.fail("retired deferred call")];
-  const request = turret._firingEffectRequest;
+  const loadCbId = turret._loadCbId;
   blue.desMan.FinalDelete(turret);
   blue.desMan.FinalDelete(turret);
   assert.equal(updater.GetPoseModifier(), null);
@@ -28,7 +28,7 @@ test("child-turret teardown detaches its surviving updater and stops its firing 
   assert.equal(turret._cachedGeometryRes, null);
   assert.equal(turret._firingEffectMuzzlePosSet, false);
   assert.equal(turret._pendingFiringEffectCalls, null);
-  assert.ok(turret._firingEffectRequest > request);
+  assert.ok(turret._loadCbId > loadCbId);
   blue.desMan.FinalDelete(peer);
 });
 
