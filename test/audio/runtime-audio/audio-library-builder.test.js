@@ -1384,6 +1384,42 @@ test("music setter typed fields must agree with retained raw payloads", () =>
     );
 });
 
+test("a music setter whose action body did not parse is read from its payload", () =>
+{
+    const payload = new Uint8Array(8);
+    const view = new DataView(payload.buffer);
+
+    view.setUint32(0, 55, true);
+    view.setUint32(4, 66, true);
+
+    const { switchSetters } = CjsAudioLibraryBuilder.createMusicEventProjection({
+        inspections: [ {
+            hirc: [
+                {
+                    typeName: "event-action",
+                    id: 20,
+                    actionType: 0x1901,
+                    targetId: 66,
+                    action: null,
+                    payload,
+                },
+                { typeName: "event", id: 200, actionIds: [ 20 ] },
+            ],
+        } ],
+        metadata: { Events: { music_calm: { eventID: 200 } } },
+        nodes: {
+            "1000": {
+                type: "music-switch-container",
+                argumentGroups: [ { groupId: 55, groupType: 0 } ],
+            },
+        },
+    });
+
+    assert.deepEqual(switchSetters, {
+        music_calm: [ { kind: "switch", groupId: 55, targetId: 66 } ],
+    });
+});
+
 test("music playback controls reject unqualified Wwise action forms", () =>
 {
     const create = mutate =>

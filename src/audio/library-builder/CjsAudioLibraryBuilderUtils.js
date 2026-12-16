@@ -131,7 +131,7 @@ export class CjsAudioLibraryBuilderUtils
                 && (!Array.isArray(ranges) || ranges.length !== 0))
             || (properties !== undefined && !Array.isArray(properties))
             || (Array.isArray(properties)
-                && properties.some(property => Number(property?.id) !== 0x39));
+                && properties.some(property => Number(property.id) !== 0x39));
 
         if (unsupported)
         {
@@ -139,7 +139,7 @@ export class CjsAudioLibraryBuilderUtils
         }
         if (!delayDefined)
         {
-            if (properties?.length)
+            if (properties !== undefined && properties.length)
             {
                 throw new Error(`incomplete scheduled ${label} ${actionID}`);
             }
@@ -147,16 +147,12 @@ export class CjsAudioLibraryBuilderUtils
         }
 
         const delayMs = Number(details.delayTimeMs);
-        const property = properties?.[0];
-        const propertyValue = Number(property?.value);
-        const rawPropertyValue = Number(property?.rawValue);
 
         if (!Number.isFinite(delayMs) || delayMs < 0
-            || properties?.length !== 1
-            || !Number.isFinite(propertyValue)
-            || !Number.isFinite(rawPropertyValue)
-            || propertyValue !== delayMs
-            || rawPropertyValue !== delayMs
+            || properties === undefined
+            || properties.length !== 1
+            || Number(properties[0].value) !== delayMs
+            || Number(properties[0].rawValue) !== delayMs
             || (Number(details.actionType) >>> 0)
                 !== (Number(actionType) >>> 0)
             || details.actionName !== expectedName
@@ -319,13 +315,13 @@ export class CjsAudioLibraryBuilderUtils
             // wwiser's AkAuxList applies a root object's authored list even when
             // the override bit is clear: there is no parent to inherit from. Only
             // a non-root child with override=0 defers to its parent.
-            if (!userResolved && (nodeBase.aux?.overrideUserAux || root))
+            if (!userResolved && (nodeBase.aux.overrideUserAux || root))
             {
                 userAuxSends = CjsAudioLibraryBuilderUtils.createAuxSends(nodeBase, `Wwise NodeBase ${id}`);
                 userResolved = true;
             }
             if (!reflectionsResolved
-                && (nodeBase.aux?.overrideReflectionsAux || root))
+                && (nodeBase.aux.overrideReflectionsAux || root))
             {
                 reflectionsAuxSend = CjsAudioLibraryBuilderUtils.createReflectionsAuxSend(
                     nodeBase,
@@ -344,7 +340,7 @@ export class CjsAudioLibraryBuilderUtils
         }
 
         return {
-            ...(userAuxSends?.length ? { userAuxSends } : {}),
+            ...(userAuxSends !== undefined && userAuxSends.length ? { userAuxSends } : {}),
             ...(reflectionsAuxSend ? { reflectionsAuxSend } : {}),
         };
     }
@@ -352,12 +348,12 @@ export class CjsAudioLibraryBuilderUtils
     /** Projects authored auxiliary slots and their dynamic-control flags. */
     static createAuxSends(value, label)
     {
-        if (!value.aux?.hasAux) return [];
+        if (!value.aux.hasAux) return [];
         const result = [];
 
         for (let slotIndex = 0; slotIndex < 4; slotIndex++)
         {
-            const targetBusId = Number(value.aux.auxIds?.[slotIndex]) >>> 0;
+            const targetBusId = Number(value.aux.auxIds[slotIndex]) >>> 0;
 
             if (!targetBusId) continue;
             result.push({
@@ -394,7 +390,7 @@ export class CjsAudioLibraryBuilderUtils
     /** Projects one authored reflections auxiliary send when it has a target. */
     static createReflectionsAuxSend(value, label)
     {
-        const targetBusId = Number(value.aux?.reflectionsAuxBusId) >>> 0;
+        const targetBusId = Number(value.aux.reflectionsAuxBusId) >>> 0;
 
         if (!targetBusId) return undefined;
         return {
@@ -424,9 +420,9 @@ export class CjsAudioLibraryBuilderUtils
         ]);
 
         return (value.ranges ?? []).some(range => propertyIds.has(Number(range.id)))
-            || (value.rtpcs ?? []).some(control =>
+            || value.rtpcs.some(control =>
                 parameterIds.has(Number(control.parameterId)))
-            || (value.state?.properties ?? []).some(property =>
+            || value.state.properties.some(property =>
                 propertyIds.has(Number(property.propertyId)));
     }
 
@@ -434,9 +430,9 @@ export class CjsAudioLibraryBuilderUtils
     static reflectionsHaveDynamicControls(value)
     {
         return (value.ranges ?? []).some(range => Number(range.id) === 0x1a)
-            || (value.rtpcs ?? []).some(control =>
+            || value.rtpcs.some(control =>
                 Number(control.parameterId) === 0x2f)
-            || (value.state?.properties ?? []).some(property =>
+            || value.state.properties.some(property =>
                 Number(property.propertyId) === 0x1a);
     }
 
@@ -477,17 +473,17 @@ export class CjsAudioLibraryBuilderUtils
             pluginClassId: Number(effect.pluginClassId),
             parameterByteLength: parameterBlock.byteLength,
             parametersBase64: CjsAudioLibraryBuilderUtils.bytesToBase64(parameterBlock),
-            media: [ ...(effect.media ?? []) ]
+            media: [ ...effect.media ]
                 .map(media => ({
                     index: Number(media.index),
                     sourceId: String(Number(media.sourceId) >>> 0),
                 }))
                 .sort((left, right) => left.index - right.index),
             controls: {
-                rtpcCount: effect.rtpcs?.length ?? 0,
-                statePropertyCount: effect.state?.properties?.length ?? 0,
-                stateGroupCount: effect.state?.groups?.length ?? 0,
-                propertyValueCount: effect.propertyValues?.length ?? 0,
+                rtpcCount: effect.rtpcs.length,
+                statePropertyCount: effect.state.properties.length,
+                stateGroupCount: effect.state.groups.length,
+                propertyValueCount: effect.propertyValues.length,
             },
             bankVersion: effect.bankVersion,
         };
@@ -568,6 +564,14 @@ export class CjsAudioLibraryBuilderUtils
             }
         }
         return null;
+    }
+
+    /** Returns a parsed music node's NodeBase, or undefined for an id outside the music banks. */
+    static readMusicNodeBase(nodes, id)
+    {
+        const node = nodes.get(id);
+
+        return node === undefined ? undefined : node.nodeBase;
     }
 
     /** Resolves the first authored output bus along music ancestry. */
@@ -755,7 +759,7 @@ export class CjsAudioLibraryBuilderUtils
         const parameter = names.parameters.get(controlID);
         const defaultValue = names.parameterDefaults.get(controlID);
 
-        if (!rtpc.points?.length)
+        if (!rtpc.points.length)
         {
             throw new Error(
                 `empty ${definition.property} RTPC curve ${rtpc.curveId}`,
@@ -907,8 +911,8 @@ export class CjsAudioLibraryBuilderUtils
     /** Reads setter identifiers and rejects mismatches between typed fields and payload. */
     static readSetterActionIDs(action, rawPayload, label)
     {
-        const hasTypedGroup = action?.groupId !== undefined;
-        const hasTypedValue = action?.valueId !== undefined;
+        const hasTypedGroup = action.groupId !== undefined;
+        const hasTypedValue = action.valueId !== undefined;
 
         if (hasTypedGroup !== hasTypedValue)
         {
@@ -920,7 +924,7 @@ export class CjsAudioLibraryBuilderUtils
             : null;
         let raw = null;
 
-        if (payload?.byteLength >= 8)
+        if (payload !== null && payload.byteLength >= 8)
         {
             const view = new DataView(
                 payload.buffer,

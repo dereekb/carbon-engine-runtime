@@ -94,15 +94,14 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
             ? CjsBnkFormat.wwise.musicNodesFromBanks(this._musicInspections)
             : {
                 nodes: new Map(),
-                diagnostics: { failed: [], unsupportedVersions: [] },
+                diagnostics: { failed: [] },
             };
 
         if (this._effectsResult.diagnostics.failed.length
             || this._effectsResult.diagnostics.unsupportedVersions.length
             || this._sfxResult.diagnostics.failed.length
-            || this._sfxResult.diagnostics.unsupportedVersions?.length
-            || this._musicResult.diagnostics.failed.length
-            || this._musicResult.diagnostics.unsupportedVersions?.length)
+            || this._sfxResult.diagnostics.unsupportedVersions.length
+            || this._musicResult.diagnostics.failed.length)
         {
             throw new Error("Audio Bus graph qualification failed");
         }
@@ -110,7 +109,7 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
             id => this._sfxResult.nodeBases.get(id),
         );
         this._musicAncestry = new CjsAudioLibraryBuilderWwiseNodeBaseAncestry(
-            id => this._musicResult.nodes.get(id)?.nodeBase,
+            id => CjsAudioLibraryBuilderUtils.readMusicNodeBase(this._musicResult.nodes, id),
         );
     }
 
@@ -197,7 +196,7 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         const pending = this._routes.flatMap(route => [
             ...route.busPathIds,
             ...(route.userAuxSends ?? []).map(send => send.targetBusId),
-            route.reflectionsAuxSend?.targetBusId,
+            route.reflectionsAuxSend ? route.reflectionsAuxSend.targetBusId : 0,
         ].filter(Boolean).map(Number));
 
         while (pending.length)
@@ -223,7 +222,7 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
                 Number(bus.overrideBusId) >>> 0,
                 ...(busAux.userAuxSends ?? [])
                     .map(send => Number(send.targetBusId)),
-                Number(busAux.reflectionsAuxSend?.targetBusId) >>> 0,
+                busAux.reflectionsAuxSend ? Number(busAux.reflectionsAuxSend.targetBusId) : 0,
             );
         }
     }
@@ -251,32 +250,26 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
                     }
                     : {}),
                 channelConfig: { ...bus.channelConfig },
-                properties: [ ...(bus.properties ?? []) ]
+                properties: bus.properties
                     .map(property => ({
                         id: Number(property.id),
                         rawValue: Number(property.rawValue) >>> 0,
                     }))
                     .sort((left, right) => left.id - right.id),
                 positioning: {
-                    flags: Number(bus.positioning?.flags) || 0,
-                    overrideParent: Boolean(
-                        bus.positioning?.overrideParent,
-                    ),
-                    listenerRelative: Boolean(
-                        bus.positioning?.listenerRelative,
-                    ),
-                    pannerType: Number(bus.positioning?.pannerType) || 0,
-                    positionType: Number(bus.positioning?.positionType) || 0,
+                    flags: bus.positioning.flags,
+                    overrideParent: bus.positioning.overrideParent,
+                    listenerRelative: bus.positioning.listenerRelative,
+                    pannerType: bus.positioning.pannerType,
+                    positionType: bus.positioning.positionType,
                 },
                 hdr: {
-                    flags: Number(bus.hdr?.flags) || 0,
-                    enabled: Boolean(bus.hdr?.enabled),
-                    exponentialRelease: Boolean(
-                        bus.hdr?.exponentialRelease,
-                    ),
+                    flags: bus.hdr.flags,
+                    enabled: bus.hdr.enabled,
+                    exponentialRelease: bus.hdr.exponentialRelease,
                 },
-                auxFlags: Number(bus.aux?.flags) || 0,
-                bypassAllEffects: Boolean(bus.fx?.bypassAll),
+                auxFlags: bus.aux.flags,
+                bypassAllEffects: Boolean(bus.fx.bypassAll),
                 ...(bus.busVolume === null || bus.busVolume === undefined
                     ? {}
                     : { busVolumeDb: Number(bus.busVolume) }),
@@ -301,7 +294,7 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
     /** Projects and registers one Bus's ordered effect slots. */
     _ProjectEffectSlots(busId, bus)
     {
-        return [ ...(bus.fx?.slots ?? []) ]
+        return [ ...bus.fx.slots ]
             .sort((left, right) => left.index - right.index)
             .map(slot =>
             {
@@ -347,22 +340,24 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
         const reasons = [];
 
         if (bus.type === "auxiliary-bus") reasons.push("auxiliary-bus");
-        if (aux.userAuxSends?.length || aux.reflectionsAuxSend)
+        const userAuxSends = aux.userAuxSends ?? [];
+
+        if (userAuxSends.length || aux.reflectionsAuxSend)
         {
             reasons.push("aux-sends");
         }
-        if (aux.userAuxSends?.some(send => send.dynamic)
-            || aux.reflectionsAuxSend?.dynamic)
+        if (userAuxSends.some(send => send.dynamic)
+            || (aux.reflectionsAuxSend && aux.reflectionsAuxSend.dynamic))
         {
             reasons.push("dynamic-aux");
         }
-        if (!bus.fx?.bypassAll && slots.some(slot => !slot.bypass))
+        if (!bus.fx.bypassAll && slots.some(slot => !slot.bypass))
         {
             reasons.push("effects");
         }
-        if (bus.positioning?.listenerRelative) reasons.push("positioning");
-        if (bus.hdr?.enabled) reasons.push("hdr");
-        if (bus.rtpcs?.length)
+        if (bus.positioning.listenerRelative) reasons.push("positioning");
+        if (bus.hdr.enabled) reasons.push("hdr");
+        if (bus.rtpcs.length)
         {
             const parameterIds = bus.rtpcs.map(rtpc =>
                 Number(rtpc.parameterId));
@@ -382,11 +377,11 @@ export class CjsAudioLibraryBuilderBusGraphConstructionSession
                 reasons.push("unsupported-rtpc");
             }
         }
-        if (bus.state?.properties?.length || bus.state?.groups?.length)
+        if (bus.state.properties.length || bus.state.groups.length)
         {
             reasons.push("state");
         }
-        if (bus.ducks?.length) reasons.push("ducking");
+        if (bus.ducks.length) reasons.push("ducking");
 
         return reasons.sort();
     }
@@ -396,10 +391,10 @@ function CreateAuthoredAuxRouting(value, label)
 {
     const root = (Number(value.overrideBusId) >>> 0) === 0;
     const result = {
-        ...(value.aux?.overrideUserAux || root
+        ...(value.aux.overrideUserAux || root
             ? { userAuxSends: CjsAudioLibraryBuilderUtils.createAuxSends(value, label) }
             : {}),
-        ...(value.aux?.overrideReflectionsAux || root
+        ...(value.aux.overrideReflectionsAux || root
             ? {
                 reflectionsAuxSend: CjsAudioLibraryBuilderUtils.createReflectionsAuxSend(value, label),
             }

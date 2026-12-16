@@ -3791,9 +3791,8 @@ function MusicArgumentGroups(nodes)
 
 function ReadMusicSetterAction(fields, actionID, family, identity)
 {
-    const details = fields.action ?? {};
     const { groupID, valueID } = identity;
-    const delayMs = CjsAudioLibraryBuilderUtils.readExactSetterDelay(details, {
+    const delayMs = CjsAudioLibraryBuilderUtils.readExactSetterDelay(fields.action, {
         actionID,
         actionType: fields.actionType,
         family,
@@ -3843,7 +3842,8 @@ function actionFields(entry)
     return {
         actionType: Number(actionType) >>> 0,
         targetID: Number(targetID) >>> 0,
-        action: entry.action ?? null,
+        // An action whose body did not parse still has its payload.
+        action: entry.action ?? {},
         payload,
     };
 }
