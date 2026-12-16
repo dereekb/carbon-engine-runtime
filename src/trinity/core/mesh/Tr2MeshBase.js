@@ -546,16 +546,30 @@ export class Tr2MeshBase extends IListNotify
     switch (event & BLUELISTEVENT.BELIST_EVENTMASK)
     {
       case BLUELISTEVENT.BELIST_INSERTED:
-        BeClasses.DynamicCast(value, Tr2MeshArea)?.AddOwnerMesh(this);
+      {
+        const area = BeClasses.DynamicCast(value, Tr2MeshArea);
+        if (area !== null) area.AddOwnerMesh(this);
         break;
+      }
       case BLUELISTEVENT.BELIST_REMOVED:
-        BeClasses.DynamicCast(value, Tr2MeshArea)?.RemoveOwnerMesh(this);
+      {
+        const area = BeClasses.DynamicCast(value, Tr2MeshArea);
+        if (area !== null) area.RemoveOwnerMesh(this);
         break;
+      }
       case BLUELISTEVENT.BELIST_LOADFINISHED:
-        for (const area of list) BeClasses.DynamicCast(area, Tr2MeshArea)?.AddOwnerMesh(this);
+        for (const item of list)
+        {
+          const area = BeClasses.DynamicCast(item, Tr2MeshArea);
+          if (area !== null) area.AddOwnerMesh(this);
+        }
         break;
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const area of list) BeClasses.DynamicCast(area, Tr2MeshArea)?.RemoveOwnerMesh(this);
+        for (const item of list)
+        {
+          const area = BeClasses.DynamicCast(item, Tr2MeshArea);
+          if (area !== null) area.RemoveOwnerMesh(this);
+        }
         break;
       default:
         break;

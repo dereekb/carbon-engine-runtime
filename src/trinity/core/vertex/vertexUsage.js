@@ -144,7 +144,7 @@ export function CarbonVertexElements(elements)
 
   for (const element of elements)
   {
-    const usage = CarbonUsageFromCmf(element?.usage);
+    const usage = CarbonUsageFromCmf(element.usage);
 
     if (usage === null) continue;
 

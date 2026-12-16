@@ -336,7 +336,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
     const meshes = [], resource = this.grannyRes;
     let picking = null, vertexCount = 0, indexCount = 0;
     // Carbon's Granny branch walks the file's meshes (CreatePrimitiveFromGranny); each is decoded here.
-    const entries = granny ? (resource.GetGrannyInfo()?.Meshes ?? []).map(DecodeGrannyMesh) : null;
+    const entries = granny ? resource.GetGrannyInfo().Meshes.map(DecodeGrannyMesh) : null;
     for (let index = 0; index < (entries ? entries.length : resource.GetMeshCount()); index++)
     {
       if (entries)
@@ -348,8 +348,8 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
       }
       // The vertices are the CMF source's, as Carbon's CreatePrimitiveFromCMF reads them (GetCMFData).
       const mesh = resource.GetCMFData().meshes[index], lod = resource.GetCMFLod(index, resource.GetMeshLod__LodIndex(index, 0));
-      if (!lod || !lod.vertex?.position) throw new Error(`Tr2GrannyPrimitiveSet: mesh ${index} has no LOD-zero position stream`);
-      const count = lod.vb?.stride ? lod.vb.size / lod.vb.stride : lod.vertexCount ?? mesh.vertexCount ?? lod.vertex.position.length / 3;
+      if (!lod || !lod.vertex || !lod.vertex.position) throw new Error(`Tr2GrannyPrimitiveSet: mesh ${index} has no LOD-zero position stream`);
+      const count = lod.vb && lod.vb.stride ? lod.vb.size / lod.vb.stride : lod.vertexCount ?? mesh.vertexCount ?? lod.vertex.position.length / 3;
       const faces = ReadIndices(resource.GetCMFData(), mesh, lod);
       const entry = { mesh, lod, count, faces };
       const name = mesh.name ?? "";
@@ -715,7 +715,7 @@ function ReadIndices(payload, _mesh, lod)
     return lod.indexBuffer;
   }
   const indices = [];
-  const view = lod.ib, bytes = payload.buffers?.[view?.index]?.data;
+  const view = lod.ib, buffer = payload.buffers && view ? payload.buffers[view.index] : null, bytes = buffer ? buffer.data : null;
   if (bytes && view.size)
   {
     if (view.stride !== 2 && view.stride !== 4) throw new Error("Tr2GrannyPrimitiveSet: unsupported index stride");

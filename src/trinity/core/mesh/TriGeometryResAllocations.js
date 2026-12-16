@@ -113,12 +113,13 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
   // Carbon chooses by the reader that ran (CreateMeshesFromCMFFile or CreateMeshesFromGrannyFile, cpp:607-669).
   if (!geometry.IsUsingCMF()) return CreateLodFromGrannyMesh(geometry, lod, renderContext);
 
-  const mesh = geometry ? geometry.GetCMFData()?.meshes?.[meshIndex] : null;
+  const cmfData = geometry.GetCMFData();
+  const mesh = cmfData ? cmfData.meshes[meshIndex] : null;
 
   // Carbon indexes its CMF contents unguarded (cpp:2326); missing data is an error, not a quiet miss.
   if (!mesh) return LogLodFailure("no CMF mesh to build from", geometry, meshIndex, lod);
 
-  const lodIndex = mesh.lods?.length ? lod.originalLodIndex : 0;
+  const lodIndex = mesh.lods && mesh.lods.length ? lod.originalLodIndex : 0;
   const packed = TriGeometryRes.packLodGeometry(mesh, lodIndex);
 
   const shared = SharedGeometryBuffer(renderContext);
@@ -170,7 +171,7 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
       for (const field of [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ])
       {
         const allocation = lod[field];
-        if (allocation?._parent) allocation._parent.Free(allocation);
+        if (allocation && allocation._parent) allocation._parent.Free(allocation);
         lod[field] = null;
       }
       lod.reversedIndicesValid = false;
@@ -231,7 +232,7 @@ function GrannyIndexBytes(grannyMesh)
  */
 function CreateLodFromGrannyMesh(geometry, lod, renderContext)
 {
-  const grannyMesh = geometry.GetGrannyInfo()?.Meshes?.[lod.grannyMeshIndex];
+  const grannyMesh = geometry.GetGrannyInfo().Meshes[lod.grannyMeshIndex];
   // Carbon indexes gi->Meshes unguarded (cpp:2372); missing data is an error, not a quiet miss.
   if (!grannyMesh) return LogLodFailure("no granny mesh to build from", geometry, lod.grannyMeshIndex, lod);
   const vertices = grannyMesh.PrimaryVertexData.Vertices;
@@ -267,7 +268,7 @@ function CreateLodFromGrannyMesh(geometry, lod, renderContext)
       for (const field of [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ])
       {
         const allocation = lod[field];
-        if (allocation?._parent) allocation._parent.Free(allocation);
+        if (allocation && allocation._parent) allocation._parent.Free(allocation);
         lod[field] = null;
       }
       lod.reversedIndicesValid = false;
@@ -328,13 +329,14 @@ export function CreateLodWireframeIndices(geometry, meshIndex, lod, renderContex
   let indices;
   if (geometry.IsUsingCMF())
   {
-    const mesh = geometry.GetCMFData()?.meshes?.[meshIndex];
-    const lodIndex = mesh?.lods?.length ? lod.originalLodIndex : 0;
+    const cmfData = geometry.GetCMFData();
+    const mesh = cmfData ? cmfData.meshes[meshIndex] : null;
+    const lodIndex = mesh && mesh.lods && mesh.lods.length ? lod.originalLodIndex : 0;
     indices = mesh ? TriGeometryRes.packLodIndices(mesh, lodIndex) : null;
   }
   else
   {
-    const grannyMesh = geometry.GetGrannyInfo()?.Meshes?.[lod.grannyMeshIndex];
+    const grannyMesh = geometry.GetGrannyInfo().Meshes[lod.grannyMeshIndex];
     indices = grannyMesh ? GrannyIndexBytes(grannyMesh) : null;
   }
 
@@ -384,7 +386,7 @@ export function ResolveWireframeDraw(batch, renderContext)
 
   if (!primitiveCount) return null;
 
-  const firstIndex = TriGeometryRes.getAreaFirstIndex(lod.areas?.[index]);
+  const firstIndex = TriGeometryRes.getAreaFirstIndex(lod.areas[index]);
   const allocation = lod.wireframeIndexAllocation;
 
   return {

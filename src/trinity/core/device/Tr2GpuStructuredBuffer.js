@@ -191,7 +191,7 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
    */
   _OnPrepareResources(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
-    if (!this._buffer?.IsValid() && this.count !== 0 && this.stride !== 0)
+    if ((this._buffer === null || !this._buffer.IsValid()) && this.count !== 0 && this.stride !== 0)
     {
       return Succeeded(this.CreateBuffer(renderContext));
     }

@@ -254,7 +254,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
   {
     for (const ring of Tr2RingBuffer._instances.values())
     {
-      ring._buffer?.Destroy();
+      if (ring._buffer !== null) ring._buffer.Destroy();
       ring.Destruct();
     }
     Tr2RingBuffer._instances.clear();

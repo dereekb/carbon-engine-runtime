@@ -506,8 +506,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    */
   SetBoundingBox(bounds, maxBounds)
   {
-    const min = maxBounds === undefined ? bounds?.min ?? bounds?.minBounds : bounds;
-    const max = maxBounds === undefined ? bounds?.max ?? bounds?.maxBounds : maxBounds;
+    const min = maxBounds === undefined ? bounds.min ?? bounds.minBounds : bounds;
+    const max = maxBounds === undefined ? bounds.max ?? bounds.maxBounds : maxBounds;
     if (!min || !max)
     {
       throw new TypeError("Bounding box requires min and max vectors");
@@ -666,7 +666,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     try
     {
       const particleSystem = this.particleSystem;
-      if (!particleSystem?.isValid || !this._elements.length || !this._data)
+      if (particleSystem === null || !particleSystem.IsValid() || !this._elements.length || !this._data)
       {
         return;
       }
@@ -818,8 +818,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       const value = instances[index];
       const transform = Array.isArray(value) || ArrayBuffer.isView(value)
         ? value
-        : value?.transform;
-      const previousTransform = value?.previousTransform ?? transform;
+        : value.transform;
+      const previousTransform = value.previousTransform ?? transform;
       if (!transform || transform.length !== 16)
       {
         throw new TypeError(`Transform instance ${index} must contain 16 transform values`);
@@ -834,7 +834,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       rows.push([
         ...currentRows,
         ...previousRows,
-        Number(value?.boneIndex ?? 0) | 0
+        Number(value.boneIndex ?? 0) | 0
       ]);
 
       for (let axis = 0; axis < 3; axis++)
@@ -907,8 +907,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       const value = instances[index];
       const transform = Array.isArray(value) || ArrayBuffer.isView(value)
         ? value
-        : value?.transform;
-      const previousTransform = value?.previousTransform ?? transform;
+        : value.transform;
+      const previousTransform = value.previousTransform ?? transform;
       if (!transform || transform.length !== 16)
       {
         throw new TypeError(`Transform instance ${index} must contain 16 transform values`);
@@ -921,7 +921,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       const row = this._rows[index];
       Tr2RuntimeInstanceData._packTransformInto(transform, row, 0, index);
       Tr2RuntimeInstanceData._packTransformInto(previousTransform, row, 3, index);
-      row[6] = Number(value?.boneIndex ?? 0) | 0;
+      row[6] = Number(value.boneIndex ?? 0) | 0;
       this._writeRow(this._view, index, row);
 
       for (let axis = 0; axis < 3; axis++)
@@ -983,7 +983,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   {
     const values = Array.isArray(row)
       ? row
-      : this._elements.map(element => row?.[element.name]);
+      : this._elements.map(element => row[element.name]);
     if (values.length !== this._elements.length)
     {
       throw new TypeError(`Instance ${rowIndex} must contain ${this._elements.length} elements`);
@@ -1180,7 +1180,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     if (typeof value === "number")
     {
       dataType = value;
-      name = Object.entries(Tr2RuntimeInstanceData.DataType).find(([, code]) => code === dataType)?.[0];
+      const entry = Object.entries(Tr2RuntimeInstanceData.DataType).find(([, code]) => code === dataType);
+      name = entry ? entry[0] : undefined;
     }
     else
     {

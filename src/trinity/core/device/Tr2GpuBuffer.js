@@ -229,7 +229,7 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
    */
   _OnPrepareResources(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
-    if (!this._buffer?.IsValid() && this.format !== PixelFormat.PIXEL_FORMAT_UNKNOWN)
+    if ((this._buffer === null || !this._buffer.IsValid()) && this.format !== PixelFormat.PIXEL_FORMAT_UNKNOWN)
     {
       return Succeeded(this.CreateBuffer(renderContext));
     }

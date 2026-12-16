@@ -180,7 +180,7 @@ export class TriFrustumOrtho
    */
   SphereTestIgnoreFarPlane(sphere)
   {
-    const packed = typeof sphere?.length === "number" && sphere.length >= 4;
+    const packed = typeof sphere.length === "number" && sphere.length >= 4;
     const radius = packed ? sphere[3] : sphere.radius;
     const center = vec3.transformMat4(CENTER_SCRATCH, packed ? sphere : sphere.center, this.view);
 

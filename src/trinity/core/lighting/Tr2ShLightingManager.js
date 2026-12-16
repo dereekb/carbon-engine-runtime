@@ -80,7 +80,7 @@ function readFloat(value)
     return value;
   }
 
-  return Number(value?.[0]) || 0;
+  return value ? Number(value[0]) || 0 : 0;
 }
 
 

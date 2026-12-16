@@ -495,7 +495,7 @@ export class Tr2Renderer
   static BeginFrame()
   {
     const variable = Tr2Renderer._RenderTimeVariable();
-    const previous = variable?.GetValue() ?? [ 0, 0, 0, 0 ];
+    const previous = variable ? variable.GetValue() : [ 0, 0, 0, 0 ];
 
     const animationTime = trinity.device.GetAnimationTime();
     const time = [
@@ -505,7 +505,7 @@ export class Tr2Renderer
       previous[0] ?? 0
     ];
 
-    variable?.SetValue(time);
+    if (variable) variable.SetValue(time);
     return time;
   }
 
@@ -529,7 +529,7 @@ export class Tr2Renderer
     // type is not ported, so this is a foreign object. Asked explicitly rather
     // than hedged, because the question really is "does this thing clear".
     const debugRenderer = renderContext.GetDebugRenderer();
-    if (typeof debugRenderer?.Clear === "function") debugRenderer.Clear();
+    if (debugRenderer && debugRenderer.Clear) debugRenderer.Clear();
 
     // Carbon EndFrame's own clears (cpp:1056-1067).
     if (Tr2Renderer._debugTextRenderer)
@@ -594,7 +594,8 @@ export class Tr2Renderer
   static EndRenderContext()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
-    renderContext.GetTriPoolAllocator()?.Clear();
+    const allocator = renderContext.GetTriPoolAllocator();
+    if (allocator) allocator.Clear();
     return renderContext.EndScene();
   }
 
@@ -813,13 +814,13 @@ export class Tr2Renderer
 
     const desc = shader.GetEffectDescription();
 
-    if (!desc?.techniques?.length) return false;
+    if (!desc.techniques.length) return false;
 
     let result = false;
 
     for (const [ passIndex, pass ] of desc.techniques[techniqueIndex].passes.entries())
     {
-      if (!pass.stageInputs[ShaderType.COMPUTE_SHADER]?.exists) continue;
+      if (!pass.stageInputs[ShaderType.COMPUTE_SHADER].exists) continue;
 
       shader.ApplyAllStateForPass(techniqueIndex, passIndex, renderContext);
       effect.ApplyMaterialDataForPass(techniqueIndex, passIndex, renderContext);
@@ -858,11 +859,11 @@ export class Tr2Renderer
 
     const desc = shader.GetEffectDescription();
 
-    if (!desc?.techniques?.length) return false;
+    if (!desc.techniques.length) return false;
 
     for (const [ passIndex, pass ] of desc.techniques[0].passes.entries())
     {
-      if (!pass.stageInputs[ShaderType.COMPUTE_SHADER]?.exists) continue;
+      if (!pass.stageInputs[ShaderType.COMPUTE_SHADER].exists) continue;
 
       shader.ApplyAllStateForPass(0, passIndex, renderContext);
       effect.ApplyMaterialDataForPass(0, passIndex, renderContext);

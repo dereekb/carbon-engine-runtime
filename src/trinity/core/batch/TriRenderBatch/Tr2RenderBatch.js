@@ -552,7 +552,7 @@ export class Tr2RenderBatch
 
     // Not `area.firstIndex` directly: a CMF-shaped LOD writes the area start as
     // a first TRIANGLE, and the geometry layer owns that conversion.
-    const firstIndex = TriGeometryRes.getAreaFirstIndex(lod.areas?.[index]);
+    const firstIndex = TriGeometryRes.getAreaFirstIndex(lod.areas[index]);
 
     // The start index counts in this allocation, so the caller binds the same
     // one (GetAreaIndexRange, TriGeometryRes.cpp:202-219).

@@ -252,7 +252,7 @@ export class Tr2DynamicBinding extends INotify
    */
   Unlink()
   {
-    this.binding?.SetDestinationObject(null);
+    if (this.binding !== null) this.binding.SetDestinationObject(null);
     this.binding = null;
     this._sourceRef = null;
     this._destinationRef = null;
@@ -388,7 +388,7 @@ export class Tr2DynamicBinding extends INotify
     for (let index = 0; index < length; index++)
     {
       const element = at(index);
-      if (typeof element?.name === "string" && element.name === selector) return element;
+      if (element && typeof element.name === "string" && element.name === selector) return element;
     }
     return null;
   }

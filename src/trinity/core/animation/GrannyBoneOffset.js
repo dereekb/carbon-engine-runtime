@@ -140,7 +140,7 @@ export class GrannyBoneOffset extends IInitialize
    * @adapted
    * @carbon
    */
-  BindToRig(bones, numBones = bones?.length ?? 0)
+  BindToRig(bones, numBones)
   {
     if (!bones || !numBones) return;
     this._riggedTransforms = Array.from({ length: numBones }, (_, index) =>

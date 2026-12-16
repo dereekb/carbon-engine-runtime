@@ -133,3 +133,12 @@ test("the depth-stencil format table is Carbon's", () =>
   assert.equal(ConvertDepthStencilFormat(DepthStencilFormat.DSFMT_D15S1), PixelFormat.PIXEL_FORMAT_UNKNOWN);
   assert.equal(ConvertDepthStencilFormat(DepthStencilFormat.DSFMT_D24X4S4), PixelFormat.PIXEL_FORMAT_UNKNOWN);
 });
+
+test("without a surface the sample count is an empty texture's, one", () =>
+{
+  // Carbon reads it off a default Tr2TextureAL (Tr2DepthStencil.cpp:153-162; Tr2HalHelperStructures.h:283).
+  const ds = new Tr2DepthStencil();
+
+  assert.equal(ds.GetMsaaSamples(), 1);
+  assert.equal(ds.GetMsaaQuality(), 0);
+});

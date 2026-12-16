@@ -65,3 +65,16 @@ test("Destroy releases the texture and raises the change event; Attach reference
   assert.equal(target.Create(8, 8, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, 1, 0, ExFlag.EX_NONE, TextureType.TEX_TYPE_2D, context),
     ALResult.E_INVALIDARG, "an attached target refuses Create");
 });
+
+test("without a texture the sample count and array size are an empty texture's, one", () =>
+{
+  // Carbon reads them off a default Tr2TextureAL: Tr2MsaaDesc's one sample (Tr2HalHelperStructures.h:283), and one
+  // element (BitmapDimensions.h:90).
+  const target = new Tr2RenderTarget();
+
+  assert.equal(target.GetMsaaType(), 1);
+  assert.equal(target.GetMsaaQuality(), 0);
+  assert.equal(target.GetArraySize(), 1);
+  assert.equal(target.GetWidth(), 0);
+  assert.equal(target.GetMipCount(), 0);
+});

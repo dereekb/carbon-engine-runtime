@@ -312,13 +312,13 @@ export class Tr2VertexDefinition
    */
   static isSameDefinition(firstDefinition, secondDefinition)
   {
-    const first = firstDefinition?.items ?? firstDefinition;
-    const second = secondDefinition?.items ?? secondDefinition;
+    const first = firstDefinition.items ?? firstDefinition;
+    const second = secondDefinition.items ?? secondDefinition;
     if (first === second && firstDefinition === secondDefinition) return true;
     if (!first || !second || first.length !== second.length) return false;
 
-    const firstLedger = firstDefinition?.nextOffset;
-    const secondLedger = secondDefinition?.nextOffset;
+    const firstLedger = firstDefinition.nextOffset;
+    const secondLedger = secondDefinition.nextOffset;
     if (firstLedger && secondLedger)
     {
       for (let stream = 0; stream < 4; stream++)

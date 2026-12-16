@@ -118,7 +118,7 @@ function copySurface(source, destination, width, height, format, pitch)
  */
 async function queueCompression(payload, signal)
 {
-    if (signal?.aborted) throw new DOMException("Compression canceled", "AbortError");
+    if (signal && signal.aborted) throw new DOMException("Compression canceled", "AbortError");
 
     const id = { value: 0 };
     const cancel = () => BeCallbackMan.Cancel(id.value);
@@ -140,7 +140,7 @@ async function queueCompression(payload, signal)
             }
             throw error;
         }
-        if (signal?.aborted) throw new DOMException("Compression canceled", "AbortError");
+        if (signal && signal.aborted) throw new DOMException("Compression canceled", "AbortError");
         if (!(result.data instanceof Uint8Array)) throw new TypeError("Invalid DDS compression worker output");
         return result;
     }

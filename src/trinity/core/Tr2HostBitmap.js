@@ -433,7 +433,7 @@ export class Tr2HostBitmap extends IRoot
           height: this.GetHeight(), depth: this.GetDepth(), mipCount: this.GetMipCount(), arraySize: this.GetArraySize() },
         data: this.GetRawData(), metadata: this.metadata ?? { cutout: {}, metadata: [] }
       }, compressionFormat, { ...options, quality: qualityLevel });
-      if (options.signal?.aborted) return false;
+      if (options.signal && options.signal.aborted) return false;
       return output.CreateFromHostBitmap(createDdsBitmap(packet));
     }
     catch

@@ -165,7 +165,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   AddMarker(name)
   {
     const last = this._markers.at(-1);
-    if (last?.index === this._currentIndex)
+    if (last && last.index === this._currentIndex)
     {
       last.values.push(String(name));
       return;

@@ -243,8 +243,8 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    */
   SetBoundingBox(bounds, maxBounds)
   {
-    const min = maxBounds === undefined ? bounds?.min ?? bounds?.minBounds : bounds;
-    const max = maxBounds === undefined ? bounds?.max ?? bounds?.maxBounds : maxBounds;
+    const min = maxBounds === undefined ? bounds.min ?? bounds.minBounds : bounds;
+    const max = maxBounds === undefined ? bounds.max ?? bounds.maxBounds : maxBounds;
     if (!min || !max)
     {
       throw new TypeError("Bounding box requires min and max vectors");

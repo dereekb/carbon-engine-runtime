@@ -281,7 +281,7 @@ export class TriValueBinding extends INotify
    */
   Initialize()
   {
-    this._GetReroutableDestination()?.UnregisterBinding(this);
+    this._LeaveReroutableDestination();
     this._reroutableDestination = null;
     this._reroutedDestination = null;
     this._source = null;
@@ -583,7 +583,7 @@ export class TriValueBinding extends INotify
    */
   CreateWeakBinding(source, sourceAttribute, destination, destinationAttribute, scale = 1, offset = [0, 0, 0, 0])
   {
-    this._GetReroutableDestination()?.UnregisterBinding(this);
+    this._LeaveReroutableDestination();
     this._reroutableDestination = null;
     if (
       !TriValueBinding._isReference(source) ||
@@ -600,7 +600,7 @@ export class TriValueBinding extends INotify
     this.sourceAttribute = String(sourceAttribute ?? "");
     this.destinationAttribute = String(destinationAttribute ?? "");
     this.scale = Number(scale);
-    for (let index = 0; index < 4; index++) this.offset[index] = Number(offset?.[index] ?? 0);
+    for (let index = 0; index < 4; index++) this.offset[index] = Number(offset[index] ?? 0);
     this.Initialize();
     return this.IsValid();
   }
@@ -628,7 +628,7 @@ export class TriValueBinding extends INotify
    */
   GetCurrentSourceObject()
   {
-    return this.isWeak ? this._sourceObjectWeak?.deref?.() ?? null : this._sourceObject;
+    return this.isWeak ? (this._sourceObjectWeak ? this._sourceObjectWeak.deref() ?? null : null) : this._sourceObject;
   }
 
   /**
@@ -641,7 +641,7 @@ export class TriValueBinding extends INotify
    */
   GetCurrentDestinationObject()
   {
-    return this.isWeak ? this._destinationObjectWeak?.deref?.() ?? null : this._destinationObject;
+    return this.isWeak ? (this._destinationObjectWeak ? this._destinationObjectWeak.deref() ?? null : null) : this._destinationObject;
   }
 
   /**
@@ -703,7 +703,7 @@ export class TriValueBinding extends INotify
    */
   SetDestinationObject(destinationObject)
   {
-    this._GetReroutableDestination()?.UnregisterBinding(this);
+    this._LeaveReroutableDestination();
     this._reroutableDestination = null;
     if (this.isWeak)
     {
@@ -743,6 +743,13 @@ export class TriValueBinding extends INotify
     return this._reroutableDestination instanceof WeakRef
       ? this._reroutableDestination.deref() ?? null
       : this._reroutableDestination;
+  }
+
+  /** Takes this binding off the reroutable destination it registered with, if it has one. */
+  _LeaveReroutableDestination()
+  {
+    const destination = this._GetReroutableDestination();
+    if (destination !== null) destination.UnregisterBinding(this);
   }
 
   /**

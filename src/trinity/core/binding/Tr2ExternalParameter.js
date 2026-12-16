@@ -406,7 +406,7 @@ export class Tr2ExternalParameter extends IInitialize
         : { valid: false, message: "float value expected" };
     }
 
-    switch (destinationType?.category)
+    switch (destinationType ? destinationType.category : null)
     {
       case "boolean":
         return typeof value === "boolean"

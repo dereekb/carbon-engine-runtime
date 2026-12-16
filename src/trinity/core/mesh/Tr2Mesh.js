@@ -407,7 +407,7 @@ export class Tr2Mesh extends Tr2MeshBase
 
     const names = this.GetMorphTargetNames();
     const serializedMatches = this.serializedMorphAnimations.length === names.length
-      && names.every((name, index) => this.serializedMorphAnimations[index]?.name === name);
+      && names.every((name, index) => this.serializedMorphAnimations[index].name === name);
 
     if (!serializedMatches)
     {
@@ -427,7 +427,7 @@ export class Tr2Mesh extends Tr2MeshBase
     // Keep every serialized slot and geometry index; authored names need not be unique.
     names.forEach((name, index) =>
     {
-      const weight = Number(this.serializedMorphAnimations[index]?.weight);
+      const weight = Number(this.serializedMorphAnimations[index].weight);
 
       if (!Number.isFinite(weight))
       {
@@ -503,7 +503,8 @@ export class Tr2Mesh extends Tr2MeshBase
    */
   GetMorphTargetWeight(name)
   {
-    return this._morphAnimations.get(String(name ?? ""))?.weight ?? 0;
+    const animation = this._morphAnimations.get(String(name ?? ""));
+    return animation !== undefined ? animation.weight : 0;
   }
 
   /**

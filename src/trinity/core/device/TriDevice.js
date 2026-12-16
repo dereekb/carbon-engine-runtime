@@ -1228,7 +1228,7 @@ export class TriDevice extends ITriDevice
 
     const pp = {
       ...(this._presentParam ?? {}),
-      mode: { ...(this._presentParam?.mode ?? {}), width, height },
+      mode: { ...(this._presentParam !== null ? this._presentParam.mode : {}), width, height },
       outputWindow: hwnd,
       software: this.deviceType === TriDevice.DeviceType.DEVICE_TYPE_SOFTWARE,
       windowed: type === TriDevice.DeviceScreenType.WINDOWED,
@@ -1239,7 +1239,8 @@ export class TriDevice extends ITriDevice
     // Carbon: CreateUpscalingTechnique( adapter ) then CreateDeviceInt. No
     // backend here offers upscaling, and CreateDeviceInt is the abstraction
     // layer's CreateDevice.
-    Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL()?.CreateDevice(pp);
+    const al = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL();
+    if (al) al.CreateDevice(pp);
 
     if (!this.DeviceExists())
     {
@@ -1440,7 +1441,7 @@ export class TriDevice extends ITriDevice
       return this;
     }
 
-    this._renderJobs?.RunUpdate(realTime, simTime);
+    if (this._renderJobs !== null) this._renderJobs.RunUpdate(realTime, simTime);
 
     // Carbon's BlueCallbackMan runs one callback a tick (TriDeviceStub.cpp:23, CallbackMan.cpp:306-319).
     this._postUpdateCallbacks.Update();
@@ -1559,7 +1560,7 @@ export class TriDevice extends ITriDevice
     Tr2Renderer.BeginRenderContext();
     Tr2Renderer.ReserveQuadListIndexBuffer(0);
 
-    this._renderJobs?.Run(this.realTime, this.simTime);
+    if (this._renderJobs !== null) this._renderJobs.Run(this.realTime, this.simTime);
 
     Tr2GpuProfiler.GetProfiler().EndFrame();
 

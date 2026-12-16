@@ -113,7 +113,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
 
     if (!width || !height) return ALResult.E_INVALIDARG;
     // Host feature check: the write sink is supplied by the caller in place of Carbon's ResFile.
-    if (typeof output?.Write !== "function") return ALResult.E_FAIL;
+    if (!output || !output.Write) return ALResult.E_FAIL;
 
     // The TGA header (Tr2TgaHandler.cpp SaveHeader): idLength, colorMapType,
     // imageType, colorMap start/length/bpp, origin, size, bpp, descriptor.

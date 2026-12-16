@@ -41,7 +41,7 @@ function createLayer(name, layerWeight, defaultBoneWeight)
 
 function getName(value)
 {
-  return String(value?.name ?? value?.Name ?? "");
+  return String(value.name ?? value.Name ?? "");
 }
 
 
@@ -777,7 +777,7 @@ export class Tr2GrannyAnimation extends IInitialize
     const source = this.GetFileInfo();
     const models = this._getArray(source, "models", "Models");
     const model = models.find(item => getName(item) === this.model_) ?? models[0] ?? null;
-    const skeleton = model?.skeleton ?? model?.Skeleton ?? null;
+    const skeleton = model !== null ? model.skeleton ?? model.Skeleton ?? null : null;
     const sourceBones = this._getArray(skeleton, "bones", "Bones");
     if (!model || sourceBones.length === 0)
     {
@@ -1009,7 +1009,8 @@ export class Tr2GrannyAnimation extends IInitialize
     }
     if (!this.IsUsingCMF() && this.GetFileInfo() && this._runtimeModel)
     {
-      const position = this._runtimeModel.model.initialPlacement?.position;
+      const placement = this._runtimeModel.model.initialPlacement;
+      const position = placement ? placement.position : null;
       if (position)
       {
         vec3.add(aabbMin, aabbMin, position);
@@ -1353,7 +1354,7 @@ export class Tr2GrannyAnimation extends IInitialize
     const model = this._runtimeModel;
     if (!this._poseModifierView || this._poseModifierView.model !== model)
     {
-      const bones = model?.bones ?? [];
+      const bones = model ? model.bones : [];
       this._poseModifierView = {
         model,
         skeleton: {
@@ -2004,7 +2005,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   GetMeshBoneMatrixList()
   {
-    const bones = this._runtimeModel?.bones ?? [];
+    const bones = this._runtimeModel ? this._runtimeModel.bones : [];
     const count = this._meshBoneIndices.length;
 
     if (!this._meshBonePalette || this._meshBonePalette.length !== count * 12)
@@ -2016,7 +2017,8 @@ export class Tr2GrannyAnimation extends IInitialize
 
     for (let index = 0; index < count; index++)
     {
-      const source = bones[this._meshBoneIndices[index]]?.offsetTransform;
+      const bone = bones[this._meshBoneIndices[index]];
+      const source = bone ? bone.offsetTransform : null;
       const base = index * 12;
 
       if (!source)
@@ -2083,7 +2085,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   GetBoneWorldTransform(boneName, out)
   {
-    const index = this._runtimeModel?.boneByName.get(String(boneName ?? ""));
+    const index = this._runtimeModel ? this._runtimeModel.boneByName.get(String(boneName ?? "")) : undefined;
     if (index === undefined)
     {
       return false;
@@ -2099,7 +2101,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   GetBoneTransform(index, out)
   {
-    const bone = this._runtimeModel?.bones[Number(index)];
+    const bone = this._runtimeModel ? this._runtimeModel.bones[Number(index)] : undefined;
     if (!bone)
     {
       return false;
@@ -2130,7 +2132,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   GetAnimationTransforms()
   {
-    return this._runtimeModel?.bones.map(bone => bone.worldTransform) ?? [];
+    return this._runtimeModel ? this._runtimeModel.bones.map(bone => bone.worldTransform) : [];
   }
 
   /**
@@ -2159,7 +2161,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   GetAnimationBoneList()
   {
-    return this._runtimeModel?.bones.map(bone => bone.name) ?? [];
+    return this._runtimeModel ? this._runtimeModel.bones.map(bone => bone.name) : [];
   }
 
   /**
@@ -2284,7 +2286,7 @@ export class Tr2GrannyAnimation extends IInitialize
   _ApplyBoneOffsets()
   {
     // Carbon cpp:1727-1742: rebind when the rig changed, then apply per bone.
-    const bones = this._runtimeModel?.bones ?? [];
+    const bones = this._runtimeModel ? this._runtimeModel.bones : [];
     const offsets = this.boneOffset;
     if (offsets.NeedRebind(bones.length) && bones.length)
     {
@@ -2422,7 +2424,8 @@ export class Tr2GrannyAnimation extends IInitialize
   /** Reads a lower- or upper-case array property from decoded Granny data. */
   _getArray(value, lowerName, upperName)
   {
-    return Array.isArray(value?.[lowerName]) ? value[lowerName] : Array.isArray(value?.[upperName]) ? value[upperName] : [];
+    if (!value) return [];
+    return Array.isArray(value[lowerName]) ? value[lowerName] : Array.isArray(value[upperName]) ? value[upperName] : [];
   }
 
   /**

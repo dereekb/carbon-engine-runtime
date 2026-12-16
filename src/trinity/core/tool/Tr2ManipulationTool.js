@@ -94,7 +94,7 @@ export class Tr2ManipulationTool extends IRoot
     const vec4_0 = vec4.alloc();
     try
     {
-      const selected = this.primitives.filter(primitive => primitive?.name === axisName);
+      const selected = this.primitives.filter(primitive => primitive.name === axisName);
       if (selected.length === 0)
       {
         return false;

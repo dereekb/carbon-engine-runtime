@@ -38,10 +38,10 @@ const RESULT = { start: RAY_START, direction: RAY_DIRECTION };
  */
 export function screenToProjection(x, y, viewport = null)
 {
-  const originX = viewport?.x ?? 0;
-  const originY = viewport?.y ?? 0;
-  const width = viewport?.width ?? 1;
-  const height = viewport?.height ?? 1;
+  const originX = viewport ? viewport.x : 0;
+  const originY = viewport ? viewport.y : 0;
+  const width = viewport ? viewport.width : 1;
+  const height = viewport ? viewport.height : 1;
 
   const localX = x - originX;
   const localY = y - originY;

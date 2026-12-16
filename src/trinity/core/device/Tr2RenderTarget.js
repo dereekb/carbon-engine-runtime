@@ -284,7 +284,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   GetTexture()
   {
     const texture = this.GetRenderTarget();
-    return texture?.IsValid() && (texture.GetGpuUsage() & Tr2GpuUsage.SHADER_RESOURCE) !== 0 ? texture : null;
+    return texture !== null && texture.IsValid() && (texture.GetGpuUsage() & Tr2GpuUsage.SHADER_RESOURCE) !== 0 ? texture : null;
   }
 
   /**
@@ -369,7 +369,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   IsValid()
   {
-    return Boolean(this.GetRenderTarget()?.IsValid());
+    const texture = this.GetRenderTarget();
+    return texture !== null && texture.IsValid();
   }
 
   /**
@@ -380,7 +381,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   Destroy()
   {
-    const wasValid = Boolean(this._renderTarget?.IsValid());
+    const wasValid = this._renderTarget !== null && this._renderTarget.IsValid();
 
     if (this._renderTarget) this._renderTarget.Destroy();
     this._renderTarget = null;
@@ -421,7 +422,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   IsReadable()
   {
     const texture = this.GetRenderTarget();
-    return Boolean(texture?.IsValid()) && (texture.GetGpuUsage() & Tr2GpuUsage.SHADER_RESOURCE) !== 0;
+    return texture !== null && texture.IsValid() && (texture.GetGpuUsage() & Tr2GpuUsage.SHADER_RESOURCE) !== 0;
   }
 
   /**
@@ -480,7 +481,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   sharedHandle()
   {
-    return this._renderTarget?.GetSharedHandle() ?? null;
+    return this._renderTarget !== null ? this._renderTarget.GetSharedHandle() : null;
   }
 
   /**
@@ -491,7 +492,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetWidth()
   {
-    return this.GetRenderTarget()?.GetWidth() ?? 0;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetWidth() : 0;
   }
 
   /**
@@ -502,7 +504,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetHeight()
   {
-    return this.GetRenderTarget()?.GetHeight() ?? 0;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetHeight() : 0;
   }
 
   /**
@@ -513,7 +516,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetMipCount()
   {
-    return this.GetRenderTarget()?.GetMipCount() ?? 0;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetMipCount() : 0;
   }
 
   /**
@@ -524,7 +528,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetArraySize()
   {
-    return this.GetRenderTarget()?.GetArraySize() ?? 0;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetArraySize() : 1;
   }
 
   /**
@@ -535,7 +540,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetMsaaType()
   {
-    return this.GetRenderTarget()?.GetMsaaDesc().samples ?? 0;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetMsaaDesc().samples : 1;
   }
 
   /**
@@ -546,7 +552,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetMsaaQuality()
   {
-    return this.GetRenderTarget()?.GetMsaaDesc().quality ?? 0;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetMsaaDesc().quality : 0;
   }
 
   /**
@@ -557,7 +564,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetFormat()
   {
-    return this.GetRenderTarget()?.GetFormat() ?? PixelFormat.PIXEL_FORMAT_UNKNOWN;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetFormat() : PixelFormat.PIXEL_FORMAT_UNKNOWN;
   }
 
   /**
@@ -568,7 +576,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   GetType()
   {
-    return this.GetRenderTarget()?.GetType() ?? TextureType.TEX_TYPE_INVALID;
+    const texture = this.GetRenderTarget();
+    return texture !== null ? texture.GetType() : TextureType.TEX_TYPE_INVALID;
   }
 
   /**
@@ -580,7 +589,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   SetName(name)
   {
     this._name = name ?? "";
-    this._renderTarget?.SetName(this._name);
+    if (this._renderTarget !== null) this._renderTarget.SetName(this._name);
   }
 
   /**
@@ -744,7 +753,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    */
   ReleaseResources(storage)
   {
-    if (this._renderTarget?.IsValid() && (this._renderTarget.GetMemoryClass() & storage))
+    if (this._renderTarget !== null && this._renderTarget.IsValid() && (this._renderTarget.GetMemoryClass() & storage))
     {
       this._renderTarget.Destroy();
       this._renderTarget = null;

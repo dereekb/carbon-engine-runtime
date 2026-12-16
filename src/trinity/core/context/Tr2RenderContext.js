@@ -1092,7 +1092,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   {
     if (!this.GetCaps().BONE_BLOCK_CAPACITY) return;
 
-    this._al.SetBoneBlock(objectData?.boneBlock ?? null, objectData?.boneBlockCount ?? 0);
+    if (objectData && objectData.boneBlock) this._al.SetBoneBlock(objectData.boneBlock, objectData.boneBlockCount);
+    else this._al.SetBoneBlock(null, 0);
   }
 
   /**

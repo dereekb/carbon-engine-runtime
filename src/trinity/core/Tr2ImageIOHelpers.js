@@ -227,7 +227,7 @@ export function CreateTexture(resource, renderContext)
 export function RealizeTexture(resource, renderContext)
 {
   let texture = resource.GetTexture();
-  if (!texture && resource.videoController?.video)
+  if (!texture && resource.videoController && resource.videoController.video)
   {
     // A paused playlist has no new frame callback after device loss. Its
     // player recreates and presents the retained frame when a binding needs it.

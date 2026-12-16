@@ -134,7 +134,8 @@ export class CjsPerObjectLayouts
      */
     static ToRawLayout(struct)
     {
-        return CjsPerObjectLayouts.Get(struct)?.raw ?? null;
+        const layout = CjsPerObjectLayouts.Get(struct);
+        return layout ? layout.raw : null;
     }
 
     /** The group a struct belongs to, with its stage key, or null. */

@@ -37,7 +37,7 @@ test("bone caches stay runtime-only and retain binding invalidation and omission
   const offsets = new GrannyBoneOffset();
   assert.deepEqual(memberRows(GrannyBoneOffset), []);
   offsets.SetOffset("Head", 1, 2, 3);
-  offsets.BindToRig(["Head"]);
+  offsets.BindToRig(["Head"], 1);
   assert.equal(offsets.NeedRebind(1), false);
   const copy = new Copier().CloneTo(offsets);
   assert.equal(copy.HaveTransforms(), false);
@@ -47,11 +47,11 @@ test("bone caches stay runtime-only and retain binding invalidation and omission
   const result = mat4.create();
   offsets.BindToRig(null, 0);
   assert.equal(offsets.Apply(result, 0, mat4.create(), mat4.create()), true);
-  offsets.BindToRig(["missing"]);
+  offsets.BindToRig(["missing"], 1);
   assert.equal(offsets.Apply(result, 0, mat4.create(), mat4.create()), false);
   offsets.SetRotation("Head", 0, 0, 0, 1);
   assert.equal(offsets.NeedRebind(1), true);
-  offsets.BindToRig(["Head"]);
+  offsets.BindToRig(["Head"], 1);
   offsets.Apply(result, 0, mat4.create(), mat4.create());
   assert.deepEqual(Array.from(result.slice(12, 15)), [0, 0, 0]);
   offsets.ClearTransforms();
@@ -65,7 +65,7 @@ test("bone offset composes before animation with a rotating scaled parent", () =
   const offsetRotation = quat.setAxisAngle(quat.create(), [1, 0, 0], Math.PI / 2);
   offsets.SetRotation("Head", ...offsetRotation);
   offsets.SetOffset("Head", 1, 2, 3);
-  offsets.BindToRig(["Head"]);
+  offsets.BindToRig(["Head"], 1);
   const bone = mat4.fromRotationTranslation(mat4.create(), quat.setAxisAngle(quat.create(), [0, 1, 0], Math.PI / 2), [4, 5, 6]);
   const parent = mat4.fromRotationTranslationScale(mat4.create(), quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 2), [10, 20, 30], [2, 3, 4]);
   const out = mat4.create();

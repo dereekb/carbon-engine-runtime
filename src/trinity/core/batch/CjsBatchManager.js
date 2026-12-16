@@ -91,7 +91,7 @@ export class CjsBatchManager
 
     for (const entry of entries)
     {
-      const type = entry?.type;
+      const type = entry.type;
       if (typeof type !== "string" || !type) fail("producer entry requires a non-empty string type");
       if (this._producers.has(type)) fail(`producer type "${type}" is already registered`);
       this._producers.set(type, { Build: entry.Build, Realize: entry.Realize ?? null });
@@ -179,7 +179,7 @@ export class CjsBatchManager
     // Bind the per-object-data store from the render context (built once from
     // the engine at scene setup). GetPerObjectData Allocs pooled records from
     // it; without a store, an eager-fill renderable throws (setup error).
-    const store = renderContext?.GetTriPoolAllocator();
+    const store = renderContext ? renderContext.GetTriPoolAllocator() : null;
     if (store) batchMap.SetTriPoolAllocator(store);
 
     const collectsTransparent = this._batchTypes.includes(TRANSPARENT);
@@ -195,7 +195,7 @@ export class CjsBatchManager
         if (!renderable) continue;
 
         const producer = this._ProducerFor(renderable);
-        if (producer?.Realize) producer.Realize(renderable);
+        if (producer && producer.Realize) producer.Realize(renderable);
 
         const perObjectData = renderable.GetPerObjectData(poolAccumulator);
 
@@ -253,7 +253,7 @@ export class CjsBatchManager
   /** The accumulator for one batch type, or null when that type is not collected. */
   GetAccumulator(batchType)
   {
-    return this._batchMap?.GetAccumulator(batchType) ?? null;
+    return this._batchMap ? this._batchMap.GetAccumulator(batchType) : null;
   }
 
   /** A copy of the collected batch-type list. */

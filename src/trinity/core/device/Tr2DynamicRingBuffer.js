@@ -175,7 +175,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
     if (!this._lastPutSucceeded) return;
 
     const last = this._regions.at(-1);
-    if (last?.fence && Failed(last.fence.PutFence(renderContext)))
+    if (last && last.fence && Failed(last.fence.PutFence(renderContext)))
     {
       this.DeallocateFence(last.fence);
       last.fence = null;
@@ -249,7 +249,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
    */
   ReleaseResources(_storage)
   {
-    this._buffer?.Destroy();
+    if (this._buffer !== null) this._buffer.Destroy();
     this._buffer = null;
     this.RemoveRegions(0, this._regions.length);
     for (const fence of this._availableFences) fence.Destroy();
@@ -365,7 +365,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
    */
   IsValid()
   {
-    return Boolean(this._buffer?.IsValid());
+    return this._buffer !== null && this._buffer.IsValid();
   }
 
   /**

@@ -287,7 +287,7 @@ test("GrannyBoneOffset stores, binds, and applies Carbon bone corrections", () =
   offsets.SetOffset("Head", 1, 2, 3);
   assertEquals(offsets.HaveTransforms(), true);
   assertEquals(offsets.NeedRebind(1), true);
-  offsets.BindToRig(["Head"]);
+  offsets.BindToRig(["Head"], 1);
   assertEquals(offsets.NeedRebind(1), false);
 
   const result = mat4.create();
@@ -845,7 +845,7 @@ test("Tr2DirectInstanceData retains detached CPU bounds", t =>
   data.SetBoundingBox([-8, -7, -6], [8, 7, 6]);
   assertEquals(data.aabbMin.join(","), "-8,-7,-6");
   assertEquals(data.aabbMax.join(","), "8,7,6");
-  assert.throws(() => data.SetBoundingBox(null), /requires min and max/);
+  assert.throws(() => data.SetBoundingBox({}), /requires min and max/);
   assertEquals(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2DirectInstanceData.js", import.meta.url)), false);
 });
 

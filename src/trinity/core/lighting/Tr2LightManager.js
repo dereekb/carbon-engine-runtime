@@ -1051,8 +1051,8 @@ export class Tr2LightManager extends Tr2DeviceResource
    */
   SetVariableStore()
   {
-    this._lightBufferVariable?.SetValue(this._lightBuffer);
-    this._indexBufferVariable?.SetValue(this._indexBuffer);
+    if (this._lightBufferVariable) this._lightBufferVariable.SetValue(this._lightBuffer);
+    if (this._indexBufferVariable) this._indexBufferVariable.SetValue(this._indexBuffer);
   }
 
   /**

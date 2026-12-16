@@ -172,7 +172,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
     if ((flags & ExFlag.EX_CREATE_SHARED) !== 0) gpuUsage |= Tr2GpuUsage.SHARED;
 
     const msaa = new Tr2MsaaDesc(msaaType, msaaQuality);
-    const texture = renderContext?.CreateTexture(
+    const texture = renderContext && renderContext.CreateTexture(
       Tr2BitmapDimensions.create__WidthHeightMipCountFormat(width, height, 1, ConvertDepthStencilFormat(format)),
       { gpuUsage, msaa }
     );
@@ -211,7 +211,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   GetTexture()
   {
     const depthStencil = this.GetDepthStencil();
-    return depthStencil?.IsValid() && this.IsReadable() ? depthStencil : null;
+    return depthStencil !== null && depthStencil.IsValid() && this.IsReadable() ? depthStencil : null;
   }
 
   /**
@@ -260,7 +260,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    */
   IsValid()
   {
-    return Boolean(this._depthStencil?.IsValid());
+    return this._depthStencil !== null && this._depthStencil.IsValid();
   }
 
   /**
@@ -307,7 +307,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    */
   ReleaseResources(storage)
   {
-    if (this._depthStencil?.IsValid() && (storage & this._depthStencil.GetMemoryClass()))
+    if (this._depthStencil !== null && this._depthStencil.IsValid() && (storage & this._depthStencil.GetMemoryClass()))
     {
       this._depthStencil.Destroy();
       this._depthStencil = null;
@@ -326,7 +326,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    */
   _OnPrepareResources()
   {
-    if (!this._depthStencil?.IsValid() && this._width !== 0)
+    if ((this._depthStencil === null || !this._depthStencil.IsValid()) && this._width !== 0)
     {
       let gpuUsage = Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE;
 
@@ -359,7 +359,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    */
   GetWidth()
   {
-    return this._depthStencil?.GetWidth() ?? 0;
+    return this._depthStencil !== null ? this._depthStencil.GetWidth() : 0;
   }
 
   /**
@@ -370,7 +370,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    */
   GetHeight()
   {
-    return this._depthStencil?.GetHeight() ?? 0;
+    return this._depthStencil !== null ? this._depthStencil.GetHeight() : 0;
   }
 
   /**
@@ -381,7 +381,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    */
   GetMsaaSamples()
   {
-    return this._msaa?.samples ?? 0;
+    return this._depthStencil !== null ? this._depthStencil.GetMsaaDesc().samples : 1;
   }
 
   /**
@@ -392,7 +392,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    */
   GetMsaaQuality()
   {
-    return this._msaa?.quality ?? 0;
+    return this._depthStencil !== null ? this._depthStencil.GetMsaaDesc().quality : 0;
   }
 
   /**
@@ -426,7 +426,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   SetName(name)
   {
     this._name = name ?? "";
-    this._depthStencil?.SetName(this._name);
+    if (this._depthStencil !== null) this._depthStencil.SetName(this._name);
   }
 
   /**
