@@ -6,6 +6,8 @@ import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildCont
 import { EveChildInstanceContainer } from "../../npm/dist/trinity/eve/child/EveChildInstanceContainer.js";
 import { EveChildMesh } from "../../npm/dist/trinity/eve/child/EveChildMesh.js";
 import { EveChildTransform } from "../../npm/dist/trinity/eve/child/EveChildTransform.js";
+import { EveChildModifierSRT } from "../../npm/dist/trinity/eve/child/modifiers/EveChildModifierSRT.js";
+import { mat4 } from "../../npm/dist/global/math/mat4.js";
 
 test("instance containers expose their native EveEntity interface without mapping the shared transform base", () =>
 {
@@ -85,4 +87,54 @@ test("PopFront removes the oldest instance and leaves an empty list alone", () =
   container.instances.push(first, second);
   container.PopFront();
   assert.deepEqual(Array.from(container.instances), [ second ]);
+});
+
+// The five overrides EveSpaceObjectChild answers with nothing or false (EveChildInstanceContainer.cpp:412-498).
+test("an instance container reports its authored alwaysOn (cpp:495-498)", () =>
+{
+  const container = new EveChildInstanceContainer();
+  assert.equal(container.IsAlwaysOn(), false);
+  container.alwaysOn = true;
+  assert.equal(container.IsAlwaysOn(), true);
+});
+
+test("a transform modifier joins the container and asks for new instances (cpp:412-416)", () =>
+{
+  const container = new EveChildInstanceContainer();
+  container.reset = false;
+  const modifier = new EveChildModifierSRT();
+  container.AddTransformModifier(modifier);
+  assert.deepEqual(Array.from(container.transformModifiers), [ modifier ]);
+  assert.equal(container.reset, true);
+});
+
+test("a LOD change reaches every instance (cpp:480-483)", t =>
+{
+  const container = new EveChildInstanceContainer();
+  const instances = [ new EveChildContainer(), new EveChildMesh() ];
+  container.instances.push(...instances);
+  const calls = instances.map(instance => t.mock.method(instance, "ChangeLOD", () => {}));
+  container.ChangeLOD(2);
+  assert.deepEqual(calls.map(call => call.mock.calls.map(({ arguments: args }) => args)), [ [ [ 2 ] ], [ [ 2 ] ] ]);
+});
+
+test("the local-to-world query copies the container's world transform (cpp:450-453)", () =>
+{
+  const container = new EveChildInstanceContainer();
+  mat4.fromTranslation(container.worldTransform, [ 4, 5, 6 ]);
+  const out = mat4.create();
+  container.GetLocalToWorldTransform(out);
+  assert.deepEqual(Array.from(out), Array.from(container.worldTransform));
+  assert.notEqual(out, container.worldTransform);
+});
+
+test("SetOrigin stores the origin on the container alone (cpp:485-488)", t =>
+{
+  const container = new EveChildInstanceContainer();
+  const instance = new EveChildContainer();
+  container.instances.push(instance);
+  const forwarded = t.mock.method(instance, "SetOrigin");
+  container.SetOrigin(2);
+  assert.equal(container.origin, 2);
+  assert.equal(forwarded.mock.callCount(), 0);
 });

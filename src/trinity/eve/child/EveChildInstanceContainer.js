@@ -748,6 +748,21 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   }
 
   /**
+   * Carbon EveChildInstanceContainer::AddTransformModifier (cpp:412-416): the modifier joins the list and the
+   * instances are made again, since each takes the modifiers when it is created.
+   *
+   * @implemented
+   * @param {IEveChildTransformModifier} modifier The modifier.
+   * @returns {void}
+   * @carbon
+   */
+  AddTransformModifier(modifier)
+  {
+    this.transformModifiers.Append(modifier);
+    this.reset = true;
+  }
+
+  /**
    * Carbon EveChildInstanceContainer::UpdateAsyncronous (cpp:418-443):
    * rebuild the world transform from the parent, fan out with childParent
    * params, sample the owner's world velocity when space-object rooted, and
@@ -794,6 +809,20 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   Setup(scale, rotation, translation, lowestLodVisible)
   {
     EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildInstanceContainer::GetLocalToWorldTransform (cpp:450-453): copies the world transform into out, and
+   * returns out.
+   *
+   * @implemented
+   * @param {mat4} out Receives the transform.
+   * @returns {mat4} out
+   * @carbon
+   */
+  GetLocalToWorldTransform(out)
+  {
+    return mat4.copy(out, this.worldTransform);
   }
 
   /**
@@ -873,6 +902,44 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     this._RunOnInstances(child => child.AddQuadsToQuadRenderer(frustum, quadRenderer));
+  }
+
+  /**
+   * Carbon EveChildInstanceContainer::ChangeLOD (cpp:480-483).
+   *
+   * @implemented
+   * @param {number} lod A `Tr2Lod`.
+   * @returns {void}
+   * @carbon
+   */
+  ChangeLOD(lod)
+  {
+    this._RunOnInstances(child => child.ChangeLOD(lod));
+  }
+
+  /**
+   * Carbon EveChildInstanceContainer::SetOrigin (cpp:485-488): stored on the container; the instances keep theirs.
+   *
+   * @implemented
+   * @param {number} origin An `Origin`.
+   * @returns {void}
+   * @carbon
+   */
+  SetOrigin(origin)
+  {
+    this.origin = origin;
+  }
+
+  /**
+   * Carbon EveChildInstanceContainer::IsAlwaysOn (cpp:495-498): the authored flag.
+   *
+   * @implemented
+   * @returns {boolean} `alwaysOn`.
+   * @carbon
+   */
+  IsAlwaysOn()
+  {
+    return this.alwaysOn;
   }
 
   /**
