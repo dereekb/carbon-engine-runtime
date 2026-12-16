@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { CjsAudMan } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
 
 function CreateDocument({ direct = null, embedded = null } = {})
@@ -42,38 +43,28 @@ function CreateDocument({ direct = null, embedded = null } = {})
     return library;
 }
 
-function FakeParam(value = 0)
-{
-    return {
-        value,
-        cancelScheduledValues() {},
-        setValueAtTime() {},
-        linearRampToValueAtTime() {},
-    };
-}
-
 function FakeContext(log)
 {
     return {
         currentTime: 0,
         destination: {},
         listener: {
-            positionX: FakeParam(),
-            positionY: FakeParam(),
-            positionZ: FakeParam(),
-            forwardX: FakeParam(),
-            forwardY: FakeParam(),
-            forwardZ: FakeParam(),
-            upX: FakeParam(),
-            upY: FakeParam(),
-            upZ: FakeParam(),
+            positionX: FakeAudioParam(),
+            positionY: FakeAudioParam(),
+            positionZ: FakeAudioParam(),
+            forwardX: FakeAudioParam(),
+            forwardY: FakeAudioParam(),
+            forwardZ: FakeAudioParam(),
+            upX: FakeAudioParam(),
+            upY: FakeAudioParam(),
+            upZ: FakeAudioParam(),
         },
         createDynamicsCompressor: FakeDynamicsCompressor,
         createAnalyser: FakeAnalyser,
         createGain()
         {
             return {
-                gain: FakeParam(1),
+                gain: FakeAudioParam(1),
                 connect() {},
                 disconnect() {},
             };
@@ -81,9 +72,9 @@ function FakeContext(log)
         createPanner()
         {
             return {
-                positionX: FakeParam(),
-                positionY: FakeParam(),
-                positionZ: FakeParam(),
+                positionX: FakeAudioParam(),
+                positionY: FakeAudioParam(),
+                positionZ: FakeAudioParam(),
                 connect() {},
                 disconnect() {},
             };
@@ -153,7 +144,7 @@ function PlaybackContext(log)
         const source = {
             buffer: null,
             loop: false,
-            playbackRate: FakeParam(1),
+            playbackRate: FakeAudioParam(1),
             onended: null,
             started: false,
             stoppedAt: null,

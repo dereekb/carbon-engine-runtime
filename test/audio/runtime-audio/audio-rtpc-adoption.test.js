@@ -8,12 +8,8 @@ import {
   CjsAudioSystem
 } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
-
-function FakeParam(value = 0)
-{
-  return { value, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} };
-}
 
 function FakeContext()
 {
@@ -21,18 +17,18 @@ function FakeContext()
     currentTime: 0,
     destination: {},
     listener: {
-      positionX: FakeParam(), positionY: FakeParam(), positionZ: FakeParam(),
-      forwardX: FakeParam(), forwardY: FakeParam(), forwardZ: FakeParam(),
-      upX: FakeParam(), upY: FakeParam(), upZ: FakeParam()
+      positionX: FakeAudioParam(), positionY: FakeAudioParam(), positionZ: FakeAudioParam(),
+      forwardX: FakeAudioParam(), forwardY: FakeAudioParam(), forwardZ: FakeAudioParam(),
+      upX: FakeAudioParam(), upY: FakeAudioParam(), upZ: FakeAudioParam()
     },
     createDynamicsCompressor: FakeDynamicsCompressor,
     createAnalyser: FakeAnalyser,
-    createGain() { return { gain: FakeParam(1), connect() {}, disconnect() {} }; },
+    createGain() { return { gain: FakeAudioParam(1), connect() {}, disconnect() {} }; },
     createPanner()
     {
       return {
-        positionX: FakeParam(), positionY: FakeParam(), positionZ: FakeParam(),
-        orientationX: FakeParam(), orientationY: FakeParam(), orientationZ: FakeParam(),
+        positionX: FakeAudioParam(), positionY: FakeAudioParam(), positionZ: FakeAudioParam(),
+        orientationX: FakeAudioParam(), orientationY: FakeAudioParam(), orientationZ: FakeAudioParam(),
         connect() {}, disconnect() {}
       };
     },

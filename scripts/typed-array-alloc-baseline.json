@@ -1,14 +1,9 @@
 {
   "allocations": {
     "src/audio/CjsAudMan.js": 3,
-    "src/audio/CjsMusicEngine.js": 2,
     "src/audio/internal/CjsMusicEngineFade.js": 1,
-    "src/audio/CjsWebAudioSoundEngine.js": 10,
-    "src/audio/internal/busDuckGain.js": 1,
+    "src/audio/CjsWebAudioSoundEngine.js": 4,
     "src/audio/internal/busEffects.js": 6,
-    "src/audio/internal/busFader.js": 1,
-    "src/audio/internal/busFilter.js": 1,
-    "src/audio/internal/CjsWwiseSourceEffectRtpcLane.js": 1,
     "src/audio/internal/WwiseRoomVerbReader.js": 1,
     "src/audio/library-builder/CjsAudioLibraryBuilderUtils.js": 3,
     "src/audio/library-builder/resourceSource.js": 2,

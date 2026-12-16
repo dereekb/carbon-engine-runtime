@@ -2,13 +2,13 @@ import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart). Per-voice Web Audio
 // realization of already-qualified Wwise source-effect RTPC curves.
+import { CjsAudioParamSchedule } from "./CjsAudioParamSchedule.js";
 import { CjsWwiseFilteredControl } from "./CjsWwiseFilteredControl.js";
 import {
     evaluateWwiseRtpcCurve,
     wwiseDbRtpcValueToDb,
 } from "./wwiseRtpc.js";
 
-const AUTOMATION_SAMPLES = 33;
 const MIN_EQ_GAIN_DB = -24;
 const MAX_EQ_GAIN_DB = 24;
 const MIN_EQ_FREQUENCY_HZ = 20;
@@ -122,6 +122,7 @@ export class CjsWwiseSourceEffectRtpcLane
                 ].filter(value => Number.isFinite(value) && value > now);
 
             ScheduleBinding(
+                this._context,
                 binding,
                 at => this._ValueAt(binding, at),
                 now,
@@ -237,62 +238,17 @@ function ScaleCurveOutput(value, scaling)
     return value;
 }
 
-function ScheduleBinding(binding, evaluate, now, boundaries, smooth)
+function ScheduleBinding(context, binding, evaluate, now, boundaries, smooth)
 {
     const param = binding.param;
-    const startValue = evaluate(now);
 
-    if (param.cancelAndHoldAtTime)
+    if (smooth && binding.smooth)
     {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    if (smooth
-        && binding.smooth
-        && param.setTargetAtTime)
-    {
-        param.setTargetAtTime(startValue, now, 0.005);
+        CjsAudioParamSchedule.holdAudioParam(param, now);
+        param.setTargetAtTime(evaluate(now), now, 0.005);
         return;
     }
-    else
-    {
-        param.setValueAtTime(startValue, now);
-        if ("value" in param) param.value = startValue;
-    }
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (param.setValueCurveAtTime)
-        {
-            const values = new Float32Array(AUTOMATION_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(param, context, now, boundaries, evaluate);
 }
 
 function Clamp(value, minimum, maximum)

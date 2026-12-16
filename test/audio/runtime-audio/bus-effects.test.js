@@ -1,3 +1,4 @@
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -76,7 +77,7 @@ function Context()
         createDelay(maxDelayTime)
         {
             const node = Node({
-                delayTime: Param(0),
+                delayTime: FakeAudioParam(0),
                 maxDelayTime,
             });
             context.delays.push(node);
@@ -86,9 +87,9 @@ function Context()
         {
             const node = Node({
                 type: "",
-                frequency: Param(0),
-                Q: Param(0),
-                gain: Param(0),
+                frequency: FakeAudioParam(0),
+                Q: FakeAudioParam(0),
+                gain: FakeAudioParam(0),
             });
             context.filters.push(node);
             return node;
@@ -96,18 +97,18 @@ function Context()
         createDynamicsCompressor()
         {
             const node = Node({
-                threshold: Param(0),
-                knee: Param(30),
-                ratio: Param(12),
-                attack: Param(0.003),
-                release: Param(0.25),
+                threshold: FakeAudioParam(0),
+                knee: FakeAudioParam(30),
+                ratio: FakeAudioParam(12),
+                attack: FakeAudioParam(0.003),
+                release: FakeAudioParam(0.25),
             });
             context.compressors.push(node);
             return node;
         },
         createGain()
         {
-            const node = Node({ gain: Param(1) });
+            const node = Node({ gain: FakeAudioParam(1) });
             context.gains.push(node);
             return node;
         },
@@ -115,7 +116,7 @@ function Context()
         {
             const node = Node({
                 type: "",
-                frequency: Param(0),
+                frequency: FakeAudioParam(0),
                 starts: [],
                 stops: [],
                 periodicWave: null,
@@ -185,16 +186,6 @@ function Node(fields)
         disconnect() {},
     };
     return node;
-}
-
-function Param(value)
-{
-    const param = {
-        value,
-        cancelScheduledValues() {},
-        setValueAtTime(next) { param.value = next; },
-    };
-    return param;
 }
 
 function ParametricEqBytes({
@@ -1152,24 +1143,14 @@ test("realizes built-in-distance Flanger wet and dry mix live", () =>
     });
     const [ , dry, , , , wet ] = context.gains;
 
-    for (const param of [ dry.gain, wet.gain ])
-    {
-        param.curves = [];
-        param.setValueAtTime = value => { param.value = value; };
-        param.setTargetAtTime = (value, at, timeConstant) =>
-        {
-            param.target = [ value, at, timeConstant ];
-        };
-        param.setValueCurveAtTime = (...args) => param.curves.push(args);
-    }
     chain.sourceEffectRtpcLane.Apply();
     assert.equal(dry.gain.value, 0.5);
     assert.equal(wet.gain.value, 0.5);
 
     curveOutput = 100;
     chain.sourceEffectRtpcLane.Apply([ 1 ], true);
-    assert.deepEqual(dry.gain.target, [ 0, 0, 0.005 ]);
-    assert.deepEqual(wet.gain.target, [ 1, 0, 0.005 ]);
+    assert.deepEqual(dry.gain.targets, [ [ 0, 0, 0.005 ] ]);
+    assert.deepEqual(wet.gain.targets, [ [ 1, 0, 0.005 ] ]);
     assert.deepEqual(dry.gain.curves, []);
     assert.deepEqual(wet.gain.curves, []);
 
@@ -1480,18 +1461,7 @@ test("filters the exact EVE-v150 dynamic Tremolo control before DSP mapping", ()
     });
     const [ input, , modulation ] = context.gains;
     const [ oscillator ] = context.oscillators;
-    const params = [ input.gain, modulation.gain, oscillator.frequency ];
 
-    for (const param of params)
-    {
-        param.curves = [];
-        param.cancelAndHoldAtTime = () => {};
-        param.setValueAtTime = value => { param.value = value; };
-        param.setValueCurveAtTime = (values, start, duration) =>
-        {
-            param.curves.push([ values, start, duration ]);
-        };
-    }
     chain.sourceEffectRtpcLane.Apply();
     assert.equal(input.gain.value, 0.5);
     assert.equal(modulation.gain.value, 0.5);
@@ -1505,10 +1475,10 @@ test("filters the exact EVE-v150 dynamic Tremolo control before DSP mapping", ()
 
     assert.equal(inputCurve[1], 0);
     assert.equal(inputCurve[2], 4);
-    assert.equal(inputCurve[0].length, 33);
-    assert.ok(Math.abs(inputCurve[0][16] - 0.9975) < 1e-6);
-    assert.ok(Math.abs(modulationCurve[0][16] - 0.0025) < 1e-6);
-    assert.ok(Math.abs(frequencyCurve[0][16] - 10 ** 0.995) < 1e-5);
+    assert.equal(inputCurve[0].length, 65);
+    assert.ok(Math.abs(inputCurve[0][32] - 0.9975) < 1e-6);
+    assert.ok(Math.abs(modulationCurve[0][32] - 0.0025) < 1e-6);
+    assert.ok(Math.abs(frequencyCurve[0][32] - 10 ** 0.995) < 1e-5);
     assert.equal(inputCurve[0].at(-1), 1);
     assert.equal(modulationCurve[0].at(-1), 0);
     assert.equal(frequencyCurve[0].at(-1), 10);
@@ -1548,13 +1518,6 @@ test("filters the exact EVE-v150 dynamic Tremolo control before DSP mapping", ()
     );
     const [ singleInput, , singleModulation ] = singleContext.gains;
 
-    for (const param of [ singleInput.gain, singleModulation.gain ])
-    {
-        param.curves = [];
-        param.cancelAndHoldAtTime = () => {};
-        param.setValueAtTime = value => { param.value = value; };
-        param.setValueCurveAtTime = values => param.curves.push(values);
-    }
     singleChain.sourceEffectRtpcLane.Apply();
     assert.equal(singleInput.gain.value, 0.5);
     assert.equal(singleModulation.gain.value, 0.5);
@@ -1562,8 +1525,8 @@ test("filters the exact EVE-v150 dynamic Tremolo control before DSP mapping", ()
 
     singleControl = 2;
     singleChain.sourceEffectRtpcLane.Apply();
-    assert.equal(singleInput.gain.curves[0].at(-1), 1);
-    assert.equal(singleModulation.gain.curves[0].at(-1), 0);
+    assert.equal(singleInput.gain.curves[0][0].at(-1), 1);
+    assert.equal(singleModulation.gain.curves[0][0].at(-1), 0);
     assert.equal(singleContext.oscillators[0].frequency.value, 1);
 
     const frequencyOnly = structuredClone(dynamic);
@@ -2002,14 +1965,6 @@ test("schedules the exact EVE-v150 Guitar Distortion Drive RTPC shape", () =>
         },
     );
 
-    for (const gain of filteredContext.gains)
-    {
-        gain.gain.curves = [];
-        gain.gain.cancelAndHoldAtTime = () => {};
-        gain.gain.setValueAtTime = value => { gain.gain.value = value; };
-        gain.gain.setValueCurveAtTime = (values, start, duration) =>
-            gain.gain.curves.push([ values, start, duration ]);
-    }
     filteredChain.sourceEffectRtpcLane.Apply();
     rawControl = 0;
     filteredChain.sourceEffectRtpcLane.Apply();
@@ -2017,9 +1972,9 @@ test("schedules the exact EVE-v150 Guitar Distortion Drive RTPC shape", () =>
 
     assert.equal(inputAutomation[1], 0);
     assert.equal(inputAutomation[2], 4);
-    assert.equal(inputAutomation[0].length, 33);
+    assert.equal(inputAutomation[0].length, 65);
     assert.ok(
-        inputAutomation[0][16] < inputAutomation[0].at(-1),
+        inputAutomation[0][32] < inputAutomation[0].at(-1),
         "the authored two-second filter approaches before settling exactly",
     );
 

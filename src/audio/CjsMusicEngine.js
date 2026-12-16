@@ -7,7 +7,8 @@ import { random as carbonRandom } from "#math/random";
 // target is the bank data, not Carbon code.
 import { CjsMusicEngineScheduledSegment } from "./internal/CjsMusicEngineScheduledSegment.js";
 import { MusicInstance } from "./internal/MusicInstance.js";
-import { CjsMusicEngineFade, FADE_CURVE_SAMPLES } from "./internal/CjsMusicEngineFade.js";
+import { CjsAudioParamSchedule } from "./internal/CjsAudioParamSchedule.js";
+import { CjsMusicEngineFade } from "./internal/CjsMusicEngineFade.js";
 import { wwiseIdFromName as hashWwiseName } from "#resource/formats/bnk/wwise";
 import { evaluateWwiseInterpolation } from "./internal/wwiseCurve.js";
 import {
@@ -302,51 +303,7 @@ function ScheduleMusicBusGain(
     }
     boundaries.sort((left, right) => left - right);
 
-    const uniqueBoundaries = [ ...new Set(boundaries) ];
-    const startValue = evaluate(now);
-
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param) param.value = startValue;
-
-    let segmentStart = now;
-
-    for (const segmentEnd of uniqueBoundaries)
-    {
-        if (typeof param.setValueCurveAtTime === "function")
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(param, context, now, [ ...new Set(boundaries) ], evaluate);
 }
 
 /**
@@ -411,50 +368,8 @@ function ScheduleMusicBusFilter(
             .filter(value => Number.isFinite(value) && value > now)
             .sort((left, right) => left - right)
         : [];
-    const param = node.frequency;
-    const startValue = evaluate(now);
 
-    if (param.cancelAndHoldAtTime)
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param) param.value = startValue;
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (param.setValueCurveAtTime)
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(node.frequency, context, now, boundaries, evaluate);
 }
 
 function segmentCues(segment)
@@ -1373,7 +1288,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance.authoredOutputEnvelope = envelope;
         for (const param of this._AuthoredOutputParams(instance))
         {
-            CjsMusicEngineFade.holdAudioParam(param, now, from);
+            CjsAudioParamSchedule.holdAudioParam(param, now, from);
             CjsMusicEngineFade.scheduleFade(param, from, to, now, duration, curve);
         }
     }
@@ -1398,7 +1313,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const value = EvaluateFadeEnvelope(envelope, now);
         const end = envelope.start + envelope.duration;
 
-        CjsMusicEngineFade.holdAudioParam(param, now, value);
+        CjsAudioParamSchedule.holdAudioParam(param, now, value);
         if (end > now)
         {
             const progress = envelope.duration <= 0
@@ -4011,6 +3926,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             for (const param of this._AuthoredOutputParams(instance))
             {
+                CjsAudioParamSchedule.holdAudioParam(param, now);
                 param.linearRampToValueAtTime(0, now + fadeSeconds);
             }
         }
@@ -4018,7 +3934,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             for (const param of this._AuthoredOutputParams(instance))
             {
-                param.value = 0;
+                CjsAudioParamSchedule.holdAudioParam(param, now, 0);
             }
         }
         for (const active of instance.active)

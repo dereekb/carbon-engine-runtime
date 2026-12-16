@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsWebAudioSoundEngine, CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -12,16 +13,6 @@ function Deferred()
   let reject;
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
   return { promise, resolve, reject };
-}
-
-function Param(value = 0)
-{
-  return {
-    value,
-    setValueAtTime(next) { this.value = next; },
-    linearRampToValueAtTime() {},
-    cancelScheduledValues() {},
-  };
 }
 
 function Node(fields = {})
@@ -45,15 +36,15 @@ function Context()
     sources: [],
     createDynamicsCompressor: FakeDynamicsCompressor,
     createAnalyser: FakeAnalyser,
-    createGain: () => Node({ gain: Param(1) }),
+    createGain: () => Node({ gain: FakeAudioParam(1) }),
     createPanner: () => Node({
-      positionX: Param(), positionY: Param(), positionZ: Param(),
-      orientationX: Param(), orientationY: Param(), orientationZ: Param(),
+      positionX: FakeAudioParam(), positionY: FakeAudioParam(), positionZ: FakeAudioParam(),
+      orientationX: FakeAudioParam(), orientationY: FakeAudioParam(), orientationZ: FakeAudioParam(),
     }),
     createBufferSource()
     {
       const source = Node({
-        buffer: null, loop: false, onended: null, playbackRate: Param(1),
+        buffer: null, loop: false, onended: null, playbackRate: FakeAudioParam(1),
         starts: [], stops: [],
         start(...args) { this.starts.push(args); },
         stop(...args) { this.stops.push(args); },

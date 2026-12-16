@@ -38,9 +38,7 @@ export class CjsMusicEngineFade
             if ("value" in param) param.value = to;
             return to;
         }
-        if (!Number.isInteger(curveId)
-            || curveId === LINEAR_FADE_CURVE
-            || typeof param.setValueCurveAtTime !== "function")
+        if (!Number.isInteger(curveId) || curveId === LINEAR_FADE_CURVE)
         {
             param.setValueAtTime(startValue, when);
             param.linearRampToValueAtTime(to, when + duration);
@@ -60,21 +58,6 @@ export class CjsMusicEngineFade
         }
         param.setValueCurveAtTime(values, when, duration);
         return startValue;
-    }
-
-    /** Holds the current AudioParam value with the existing browser fallback. */
-    static holdAudioParam(param, at, value)
-    {
-        if (param.cancelAndHoldAtTime)
-        {
-            param.cancelAndHoldAtTime(at);
-        }
-        else
-        {
-            param.cancelScheduledValues(0);
-        }
-        param.setValueAtTime(value, at);
-        if ("value" in param) param.value = value;
     }
 }
 

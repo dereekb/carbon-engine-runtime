@@ -17,13 +17,9 @@ import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBus
 import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
 import { wwiseFilterPercentToHz } from "../../../npm/dist/audio/internal/wwiseFilter.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import { MusicEngineWith, GlobalReadersWith, SfxControlsWith } from "../../support/audioStub.js";
 
-
-function FakeParam()
-{
-  return { value: 0, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} };
-}
 
 function FakeContext(log)
 {
@@ -31,16 +27,16 @@ function FakeContext(log)
     currentTime: 0,
     destination: { name: "destination" },
     listener: {
-      positionX: FakeParam(), positionY: FakeParam(), positionZ: FakeParam(),
-      forwardX: FakeParam(), forwardY: FakeParam(), forwardZ: FakeParam(),
-      upX: FakeParam(), upY: FakeParam(), upZ: FakeParam()
+      positionX: FakeAudioParam(), positionY: FakeAudioParam(), positionZ: FakeAudioParam(),
+      forwardX: FakeAudioParam(), forwardY: FakeAudioParam(), forwardZ: FakeAudioParam(),
+      upX: FakeAudioParam(), upY: FakeAudioParam(), upZ: FakeAudioParam()
     },
     createDynamicsCompressor: FakeDynamicsCompressor,
     createAnalyser: FakeAnalyser,
     createGain()
     {
       const node = {
-        gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime: () => log.push("fade") },
+        gain: { ...FakeAudioParam(1), linearRampToValueAtTime: () => log.push("fade") },
         disconnected: false,
         connect: () => {},
         disconnect: () => { node.disconnected = true; },
@@ -52,8 +48,8 @@ function FakeContext(log)
     {
       const panner = {
         panningModel: "", distanceModel: "", refDistance: 1,
-        positionX: FakeParam(), positionY: FakeParam(), positionZ: FakeParam(),
-        orientationX: FakeParam(), orientationY: FakeParam(), orientationZ: FakeParam(),
+        positionX: FakeAudioParam(), positionY: FakeAudioParam(), positionZ: FakeAudioParam(),
+        orientationX: FakeAudioParam(), orientationY: FakeAudioParam(), orientationZ: FakeAudioParam(),
         connect: () => {}, disconnect: () => {}
       };
       log.push(panner);
@@ -431,26 +427,7 @@ function MixerContext()
     compressors: [],
     createGain()
     {
-      const gain = {
-        cancelScheduledValues() {},
-        value: 1,
-        holds: [],
-        sets: [],
-        curves: [],
-        cancelAndHoldAtTime(time)
-        {
-          gain.holds.push(time);
-        },
-        setValueAtTime(value, time)
-        {
-          gain.sets.push([ value, time ]);
-          gain.value = value;
-        },
-        setValueCurveAtTime(values, time, duration)
-        {
-          gain.curves.push([ Array.from(values), time, duration ]);
-        },
-      };
+      const gain = FakeAudioParam(1, () => context.currentTime);
       const node = {
         gain,
         connectedTo: null,
@@ -494,26 +471,7 @@ function MixerContext()
     },
     createBiquadFilter()
     {
-      const frequency = {
-        cancelScheduledValues() {},
-        value: 0,
-        holds: [],
-        sets: [],
-        curves: [],
-        cancelAndHoldAtTime(time)
-        {
-          frequency.holds.push(time);
-        },
-        setValueAtTime(value, time)
-        {
-          frequency.sets.push([ value, time ]);
-          frequency.value = value;
-        },
-        setValueCurveAtTime(values, time, duration)
-        {
-          frequency.curves.push([ Array.from(values), time, duration ]);
-        },
-      };
+      const frequency = FakeAudioParam(0, () => context.currentTime);
       const node = {
         type: "",
         frequency,
@@ -981,7 +939,7 @@ test("shared Bus faders own exact post-effect static, RTPC, and State gain", () 
   state = "off";
   mixer.RefreshBusFaders();
   assert.ok(Math.abs(fader.gain.value - 10 ** (-6 / 20)) < 1e-12);
-  assert.equal(fader.gain.holds.at(-1), 0.5);
+  assert.equal(fader.gain.sets.at(-1)[1], 0.5);
 
   const nodes = [ ...context.gains ];
 
@@ -1652,8 +1610,8 @@ test("shared Bus mixer realizes one exact static SFX Aux fan-out", () =>
 
   context.currentTime = 0.5;
   mixer.RefreshBusControls();
-  assert.equal(dryFilter.frequency.holds.at(-1), 0.5);
-  assert.equal(wetFilter.frequency.holds.at(-1), 0.5);
+  assert.equal(dryFilter.frequency.sets.at(-1)[1], 0.5);
+  assert.equal(wetFilter.frequency.sets.at(-1)[1], 0.5);
 
   const nodes = [ ...context.gains, ...context.filters ];
 
@@ -1771,8 +1729,8 @@ test("exact SFX Aux legs place Bus ducks after additive State filters", () =>
   context.currentTime = 11;
   controller.ScheduleActivity([ "900", "902" ], 11, 15);
   mixer.RefreshBusControls();
-  assert.equal(dryDuck.gain.holds.at(-1), 11);
-  assert.equal(wetDuck.gain.holds.at(-1), 11);
+  assert.equal(dryDuck.gain.sets.at(-1)[1], 11);
+  assert.equal(wetDuck.gain.sets.at(-1)[1], 11);
   assert.ok(dryDuck.gain.curves.length > 0);
   assert.ok(wetDuck.gain.curves.length > 0);
 
@@ -2359,6 +2317,11 @@ test("pre-backend listener placement realizes its actual stored orientation once
         current = value;
         writes++;
       },
+      // A live change is smoothed.
+      setTargetAtTime()
+      {
+        writes++;
+      },
     };
   };
   const context = FakeContext([]);
@@ -2406,7 +2369,7 @@ test("pre-backend listener placement realizes its actual stored orientation once
     assert.equal(writes, 9, "the same backend does not receive duplicate placement writes");
 
     listener.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], [ 6, 7, 8 ]);
-    assert.equal(writes, 18, "live listener changes still apply immediately");
+    assert.equal(writes, 18, "live listener changes still apply");
   }
   finally
   {

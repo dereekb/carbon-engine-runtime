@@ -6,6 +6,7 @@ import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraph
 import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
 import { wwiseFilterPercentToHz } from "../../../npm/dist/audio/internal/wwiseFilter.js";
 import { FakeDynamicsCompressor } from "../../support/webAudioNodes.js";
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import { MusicEngineWith, GlobalReadersWith } from "../../support/audioStub.js";
 
 const START_QUANTUM = 128 / 48000;
@@ -14,42 +15,10 @@ const START_QUANTUM = 128 / 48000;
 // gain node, so stop-fades, replays, and pending-load teardown on one event
 // can never change a concurrent event's gain or lifetime on the same emitter.
 
-function FakeParam(initial)
-{
-  const param = {
-    value: initial,
-    ramps: [],
-    curves: [],
-    cancellations: [],
-    sets: [],
-    targets: [],
-    cancelScheduledValues(time)
-    {
-      param.cancellations.push(time);
-    },
-    setValueAtTime(value, time)
-    {
-      param.sets.push([value, time]);
-      param.value = value;
-    },
-    linearRampToValueAtTime(value, time)
-    {
-      param.ramps.push([value, time]);
-    },
-    setTargetAtTime(value, time, timeConstant)
-    {
-      param.targets.push([value, time, timeConstant]);
-    },
-    setValueCurveAtTime(values, time, duration)
-    {
-      param.curves.push([ Array.from(values), time, duration ]);
-    }
-  };
-  return param;
-}
-
 function FakeContext()
 {
+  const FakeParam = initial => FakeAudioParam(initial, () => context.currentTime);
+
   const context = {
     currentTime: 0,
     sampleRate: 48000,
@@ -3259,8 +3228,9 @@ for (const [ mode, expected ] of [
     assert.ok(Math.abs(held[0] - expected) < 1e-6);
     assert.equal(held[1], context.currentTime);
     assert.equal(
-      context.gains[4].gain.cancellations.at(-1),
-      context.currentTime,
+      context.gains[4].gain.ValueAt(context.currentTime + 1),
+      held[0],
+      "nothing of the envelope is left to play",
     );
   });
 }
@@ -5191,7 +5161,6 @@ test("stopping one of two concurrent sources leaves the other's gain and lifetim
   backend.ExecuteActionOnPlayingID("stop", idA, 500);
 
   assert.deepEqual(stopA.gain.ramps, [[0, START_QUANTUM + 0.5]], "stopped source fades on its own envelope");
-  assert.deepEqual(stopA.gain.cancellations, [START_QUANTUM]);
   assert.deepEqual(stopA.gain.sets, [[1, START_QUANTUM]], "the fade is anchored at the current envelope");
   assert.equal(sourceA.stoppedAt, START_QUANTUM + 0.5);
   assert.equal(gainB.gain.value, 1, "sibling gain value untouched");
@@ -5453,7 +5422,7 @@ test("stop holds an in-progress Play fade before fading out", async () =>
   const stopFade = context.gains[5].gain;
   const held = actionFade.sets.at(-1);
 
-  assert.deepEqual(actionFade.cancellations, [ context.currentTime ]);
+  assert.equal(actionFade.ValueAt(context.currentTime + 1), held[0]);
   assert.equal(held[1], context.currentTime);
   assert.ok(held[0] > 0 && held[0] < 0.5);
   assert.deepEqual(liveGain.ramps, []);
@@ -7942,7 +7911,7 @@ test("Sound-local Wwise Delay realizes before live Voice filters", async () =>
   {
     const delay = {
       maxDelayTime,
-      delayTime: FakeParam(0),
+      delayTime: FakeAudioParam(0),
       connections: [],
       disconnected: false,
       connect(target) { delay.connections.push(target); },
@@ -8015,11 +7984,11 @@ test("Sound-local Wwise Compressor is dry by default and opt-in per voice", asyn
   approximate.context.createDynamicsCompressor = () =>
   {
     const node = {
-      threshold: FakeParam(0),
-      knee: FakeParam(30),
-      ratio: FakeParam(12),
-      attack: FakeParam(0.003),
-      release: FakeParam(0.25),
+      threshold: FakeAudioParam(0),
+      knee: FakeAudioParam(30),
+      ratio: FakeAudioParam(12),
+      attack: FakeAudioParam(0.003),
+      release: FakeAudioParam(0.25),
       connectedTo: null,
       disconnected: false,
       connect(target) { node.connectedTo = target; },
@@ -8090,7 +8059,7 @@ test("Sound-local Wwise Flanger starts once and stops with its physical voice", 
   {
     const delay = {
       maxDelayTime,
-      delayTime: FakeParam(0),
+      delayTime: FakeAudioParam(0),
       connections: [],
       disconnected: false,
       connect(target) { delay.connections.push(target); },
@@ -8181,7 +8150,7 @@ test("built-in Distance updates a live Flanger mix from emitter pose and scale",
   {
     const delay = {
       maxDelayTime,
-      delayTime: FakeParam(0),
+      delayTime: FakeAudioParam(0),
       connections: [],
       connect(target) { delay.connections.push(target); },
       disconnect() {},
@@ -8325,7 +8294,7 @@ test("Sound-local Matrix Reverb is opt-in and cuts its tail at source end", asyn
   {
     const delay = {
       maxDelayTime,
-      delayTime: FakeParam(0),
+      delayTime: FakeAudioParam(0),
       connectedTo: null,
       connections: [],
       disconnected: false,
@@ -8464,7 +8433,7 @@ test("Sound-local RoomVerb is opt-in, channel-aware, and voice-owned", async () 
   {
     const delay = {
       maxDelayTime,
-      delayTime: FakeParam(0),
+      delayTime: FakeAudioParam(0),
       connectedTo: null,
       disconnected: false,
       connect(target) { delay.connectedTo = target; },
@@ -10375,14 +10344,14 @@ test("overdue Voice Volume actions intersect fades at authored action time", asy
   assert.ok(Math.abs(scheduledFade[0].at(-1) - 0.1) < 1e-6);
   assert.equal(gainParam.cancellations.at(-1), 0);
 
-  gainParam.holds = [];
-  gainParam.cancelAndHoldAtTime = time => gainParam.holds.push(time);
   context.currentTime = 2;
+  const playing = gainParam.ValueAt(2);
+
   backend.SetGlobalState("unused", "refresh");
 
   const rescheduledFade = gainParam.curves.at(-1);
 
-  assert.deepEqual(gainParam.holds, [ 2 ]);
+  assert.ok(Math.abs(gainParam.ValueAt(2) - playing) < 1e-6);
   assert.equal(rescheduledFade[1], 2);
   assert.equal(rescheduledFade[2], 3);
 
@@ -10398,6 +10367,83 @@ test("overdue Voice Volume actions intersect fades at authored action time", asy
   );
   assert.ok(finished.includes(fadeID));
   assert.ok(finished.includes(relativeID));
+});
+
+test("overlapping Voice Volume fades survive refreshes while the clock moves", async () =>
+{
+  const fade = (targetId, transitionMs) => ({
+    kind: "set-voice-volume",
+    actionIndex: 0,
+    targetId,
+    targetFlags: 0,
+    scope: "game-object",
+    mode: "element",
+    valueMode: "absolute",
+    volumeDb: -10,
+    delayMs: 0,
+    transitionMs,
+    curve: 4,
+  });
+  const programs = {
+    play: [
+      {
+        kind: "play",
+        actionIndex: 0,
+        selections: [
+          {
+            actionIndex: 0,
+            leafIndex: 0,
+            matchIds: [ "200", "700" ],
+          },
+        ],
+      },
+    ],
+    short: [ fade("200", 1000) ],
+    long: [ fade("700", 4000) ],
+  };
+  const { backend, emitter, context } = Harness({
+    resolveSfxProgram: (_eventID, eventName) => programs[eventName],
+    loadBuffer: async (_eventID, _eventName, controls, program) => ({
+      voices: program.flatMap(operation =>
+        operation.kind === "play"
+          ? operation.selections.map(selection => ({
+              buffer: { duration: 20 },
+              loop: true,
+              programSlotId: "0:0",
+              matchIds: selection.matchIds,
+              getGain: () => 10 ** (
+                controls.getVoiceVolumeDb(selection.matchIds) / 20
+              ),
+              getGainAtVoiceVolumeDb: value => 10 ** (value / 20),
+            }))
+          : []),
+    }),
+  });
+
+  backend.PostEvent(1, 1, 0, emitter, "play");
+  await tick();
+
+  let now = 1;
+
+  // One audio block passes every ten times anything reads the clock.
+  Object.defineProperty(context, "currentTime", {
+    get: () => Math.floor((now += START_QUANTUM / 10) / START_QUANTUM) * START_QUANTUM,
+  });
+  backend.PostEvent(2, 1, 0, emitter, "short");
+  backend.PostEvent(3, 1, 0, emitter, "long");
+  await tick();
+
+  const param = context.sources[0].connectedTo.gain;
+
+  for (let refresh = 0; refresh < 200; refresh++)
+  {
+    backend.SetGlobalState("unused", String(refresh));
+  }
+
+  const curves = param.curves.slice(-2);
+
+  assert.ok(curves[1][1] > curves[0][1], "both fades are scheduled, one after the other");
+  assert.ok(Math.abs(param.ValueAt(6) - 10 ** (-20 / 20)) < 1e-6, "both fades arrive");
 });
 
 test("Voice Volume sums parent and child hierarchy contributions", async () =>
@@ -11871,7 +11917,7 @@ test("parallel voices and seek restarts share one sample-time anchor", async () 
     configurable: true,
     get()
     {
-      now += 0.00025;
+      now += 0.00005;
       return now;
     }
   });

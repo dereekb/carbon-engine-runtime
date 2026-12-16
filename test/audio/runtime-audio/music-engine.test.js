@@ -5,6 +5,7 @@ import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBus
 import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
 import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBusMixer.js";
 import { GlobalReadersWith } from "../../support/audioStub.js";
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 
 
 // Synthetic music graph in the extractor's emitted shape: a switch container
@@ -107,18 +108,10 @@ function fixtureGraph()
   };
 }
 
-function FakeParam(value)
-{
-  const param = {
-    value,
-    cancelScheduledValues() {},
-    setValueAtTime(next) { param.value = next; },
-  };
-  return param;
-}
-
 function FakeContext()
 {
+  const FakeParam = initial => FakeAudioParam(initial, () => context.currentTime);
+
   const context = {
     currentTime: 0,
     sampleRate: 48000,
@@ -129,30 +122,7 @@ function FakeContext()
     createGain()
     {
       const node = {
-        gain: {
-          value: 1,
-          cancelScheduledValues() {},
-          ramps: [],
-          sets: [],
-          curves: [],
-          setValueAtTime(v, t)
-          {
-            node.gain.value = v;
-            node.gain.sets.push([ v, t ]);
-          },
-          linearRampToValueAtTime(v, t)
-          {
-            node.gain.ramps.push([ v, t ]);
-          },
-          setValueCurveAtTime(values, start, duration)
-          {
-            node.gain.curves.push([
-              Array.from(values),
-              start,
-              duration,
-            ]);
-          }
-        },
+        gain: FakeParam(1),
         connectedTo: null,
         disconnected: false,
         connect(target) { node.connectedTo = target; },
@@ -1615,6 +1585,35 @@ test("authored music Pause and Resume preserve offsets, depth, and game-object s
   );
 });
 
+test("music stopped during an authored Pause fade fades out from the level it had", async () =>
+{
+  const { context, engine } = Harness(graph =>
+  {
+    graph.programs = {
+      music_authored_pause: [ {
+        kind: "pause", targetId: String(SWITCH), targetFlags: 0,
+        scope: "game-object", mode: "element", curve: 5,
+        actionFlags: 7, exceptions: [], transitionMs: 2000,
+      } ],
+    };
+  });
+
+  engine.PostEvent("music_test_play", 1301, () => {}, { gameObjID: 11 });
+  await tick();
+  engine.PostEvent("music_authored_pause", 1302, () => {}, { gameObjID: 11 });
+
+  const fading = context.gains.map(node => node.gain).filter(param => param.curves.length === 1);
+
+  assert.equal(fading.length, 1);
+  context.currentTime = 1;
+
+  const playing = fading[0].ValueAt(1);
+
+  assert.ok(playing > 0 && playing < 1);
+  engine.StopAll(500);
+  assert.equal(fading[0].ValueAt(1.5), 0);
+});
+
 test("authored Resume during a Pause fade cancels the pending freeze", async () =>
 {
   const { context, engine } = Harness(graph =>
@@ -2137,8 +2136,8 @@ test("playlist scheduling expands its lookahead for long authored fades", async 
     "the next segment is queued early enough to begin a ten-second fade",
   );
   assert.deepEqual(
-    context.sources[0].connectedTo.gain.sets,
-    [ [ 1, 2 ] ],
+    context.sources[0].connectedTo.gain.sets.at(-1),
+    [ 1, 2 ],
   );
   assert.deepEqual(
     context.sources[0].connectedTo.gain.ramps,
@@ -2481,7 +2480,7 @@ test("multi-root transport commits only after every selected layer is ready", as
   let commitClock = 4;
   Object.defineProperty(context, "currentTime", {
     configurable: true,
-    get: () => (commitClock += 0.001),
+    get: () => (commitClock += 0.0001),
   });
   delayed.resolve({ fake: 2001 });
   await tick();

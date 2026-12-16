@@ -28,10 +28,12 @@ Carbon methods for them stay on their classes with implementation metadata;
 geometry data, settings and refcounts still reach an injected backend.
 
 Web Audio baseline methods (AudioParam scheduling, node `disconnect`/`stop`)
-are called directly. Two feature checks remain because a target browser may
-ship only one side: `AudioParam.cancelAndHoldAtTime`, which is newer than
-`cancelScheduledValues` and falls back to it, and `PannerNode.setOrientation`,
-the deprecated form beside the orientation AudioParams.
+are called directly. One feature check remains because a target browser may
+ship only one side: `PannerNode.setOrientation`, the deprecated form beside
+the orientation AudioParams.
+
+A browser refuses an event inside a running value curve, so automation that can
+replace a curve goes through `internal/CjsAudioParamSchedule.js`.
 
 Playback imports the WEM format lazily, only when original WEM bytes need
 preparing.

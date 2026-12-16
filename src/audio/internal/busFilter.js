@@ -1,7 +1,6 @@
 import { evaluateBusStateProperties } from "./busState.js";
 import { wwiseFilterPercentToHz } from "./wwiseFilter.js";
-
-const CURVE_SAMPLES = 65;
+import { CjsAudioParamSchedule } from "./CjsAudioParamSchedule.js";
 
 /** Schedules one complete Audio Bus ancestry's additive State LPF or HPF. */
 export function scheduleSharedBusFilter({
@@ -32,48 +31,6 @@ export function scheduleSharedBusFilter({
             .filter(value => Number.isFinite(value) && value > now)
             .sort((left, right) => left - right)
         : [];
-    const param = node.frequency;
-    const startValue = evaluate(now);
 
-    if (param.cancelAndHoldAtTime)
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param) param.value = startValue;
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (param.setValueCurveAtTime)
-        {
-            const values = new Float32Array(CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(node.frequency, context, now, boundaries, evaluate);
 }

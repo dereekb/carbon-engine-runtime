@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { AudEmitter, AudUIPlayer, CjsAudioSystem, UI_GAME_OBJ_ID } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
+import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 
 const START_QUANTUM = 128 / 48000;
 function Deferred()
@@ -11,11 +12,6 @@ function Deferred()
   return { promise, resolve };
 }
 
-function FakeParam(value = 0)
-{
-  return { value, linearRampToValueAtTime() {} };
-}
-
 function FakeContext()
 {
   const context = {
@@ -23,21 +19,21 @@ function FakeContext()
     destination: {},
     sources: [],
     listener: {
-      positionX: FakeParam(), positionY: FakeParam(), positionZ: FakeParam(),
-      forwardX: FakeParam(), forwardY: FakeParam(), forwardZ: FakeParam(),
-      upX: FakeParam(), upY: FakeParam(), upZ: FakeParam()
+      positionX: FakeAudioParam(), positionY: FakeAudioParam(), positionZ: FakeAudioParam(),
+      forwardX: FakeAudioParam(), forwardY: FakeAudioParam(), forwardZ: FakeAudioParam(),
+      upX: FakeAudioParam(), upY: FakeAudioParam(), upZ: FakeAudioParam()
     },
     createDynamicsCompressor: FakeDynamicsCompressor,
     createAnalyser: FakeAnalyser,
     createGain()
     {
-      return { gain: FakeParam(1), connect() {}, disconnect() {} };
+      return { gain: FakeAudioParam(1), connect() {}, disconnect() {} };
     },
     createPanner()
     {
       return {
-        positionX: FakeParam(), positionY: FakeParam(), positionZ: FakeParam(),
-        orientationX: FakeParam(), orientationY: FakeParam(), orientationZ: FakeParam(),
+        positionX: FakeAudioParam(), positionY: FakeAudioParam(), positionZ: FakeAudioParam(),
+        orientationX: FakeAudioParam(), orientationY: FakeAudioParam(), orientationZ: FakeAudioParam(),
         connect() {}, disconnect() {}
       };
     },

@@ -2,16 +2,7 @@
 // AudioContext does not assert on them: the master safety compressor and the
 // per-emitter level analyser. A test that inspects either keeps its own.
 
-function Param(value)
-{
-    const param = {
-        value,
-        cancelScheduledValues() {},
-        setValueAtTime(next) { param.value = next; },
-        linearRampToValueAtTime() {},
-    };
-    return param;
-}
+import { FakeAudioParam } from "./fakeAudioParam.js";
 
 function Node(fields)
 {
@@ -29,11 +20,11 @@ function Node(fields)
 export function FakeDynamicsCompressor()
 {
     return Node({
-        threshold: Param(-24),
-        knee: Param(30),
-        ratio: Param(12),
-        attack: Param(0.003),
-        release: Param(0.25),
+        threshold: FakeAudioParam(-24),
+        knee: FakeAudioParam(30),
+        ratio: FakeAudioParam(12),
+        attack: FakeAudioParam(0.003),
+        release: FakeAudioParam(0.25),
     });
 }
 

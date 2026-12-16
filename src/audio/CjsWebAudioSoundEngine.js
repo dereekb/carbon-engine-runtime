@@ -19,6 +19,7 @@ import * as CcpLog from "../global/logging/ccpLog.js";
 import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "../global/audio/ICjsWwiseSoundEngine.js";
 import { CjsAudioBackendSfxControls } from "./internal/CjsAudioBackendSfxControls.js";
+import { CjsAudioParamSchedule } from "./internal/CjsAudioParamSchedule.js";
 import { evaluateWwiseInterpolation } from "./internal/wwiseCurve.js";
 import {
     evaluateWwiseRtpcCurve,
@@ -1235,11 +1236,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 {
                     voice.cancelledBeforeStart = true;
                     this._EndVoiceDucking(voice, actionTime, true);
-                    SetAudioParam(
-                        voice.stopGain.gain,
-                        0,
-                        this._context,
-                    );
+                    CjsAudioParamSchedule.holdAudioParam(voice.stopGain.gain, actionTime, 0);
                     voice.source.stop(actionTime);
                     continue;
                 }
@@ -1248,26 +1245,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 if (seconds > 0)
                 {
                     const param = voice.stopGain.gain;
-                    const now = actionTime;
 
-                    if (param.cancelAndHoldAtTime)
-                    {
-                        param.cancelAndHoldAtTime(now);
-                    }
-                    else
-                    {
-                        param.cancelScheduledValues(now);
-                        param.setValueAtTime(param.value, now);
-                    }
-                    param.linearRampToValueAtTime(0, now + seconds);
+                    CjsAudioParamSchedule.holdAudioParam(param, actionTime);
+                    param.linearRampToValueAtTime(0, actionTime + seconds);
                 }
                 else
                 {
-                    SetAudioParam(
-                        voice.stopGain.gain,
-                        0,
-                        this._context,
-                    );
+                    CjsAudioParamSchedule.holdAudioParam(voice.stopGain.gain, actionTime, 0);
                 }
                 const fadeStopTime = actionTime + seconds;
                 const sourceStopTime =
@@ -3558,7 +3542,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         const remaining = Math.max(0, pauseTime - currentTime);
         const param = voice.stopGain.gain;
 
-        param.cancelScheduledValues(currentTime);
+        CjsAudioParamSchedule.holdAudioParam(param, currentTime);
         ScheduleWwiseFade(
             param,
             1,
@@ -3630,7 +3614,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         voice.paused = true;
         voice.pauseContextTime = null;
         voice.pauseSource = null;
-        SetAudioParam(voice.stopGain.gain, 0, this._context);
+        // The Pause fade can still run its last blocks.
+        CjsAudioParamSchedule.holdAudioParam(voice.stopGain.gain, now, 0);
     }
 
     /** Restarts one paused logical voice at its preserved media position. */
@@ -3662,10 +3647,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             voice.source = null;
         }
 
-        ClearPauseFadeForResume(
-            voice.stopGain.gain,
-            currentTime,
-        );
+        // The replacement source fades back in from silence.
+        CjsAudioParamSchedule.holdAudioParam(voice.stopGain.gain, currentTime, 0);
 
         const repeatRemaining = voice.repeatRemainingSeconds;
 
@@ -4523,11 +4506,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 voice.cancelledBeforeStart = true;
                 this._EndVoiceDucking(voice, currentTime, true);
             }
-            SilenceAudioParamAt(
-                voice.stopGain.gain,
-                currentTime,
-                this._context,
-            );
+            CjsAudioParamSchedule.holdAudioParam(voice.stopGain.gain, currentTime, 0);
             voice.source.stop(currentTime);
             return;
         }
@@ -4549,15 +4528,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         if (remaining > 0)
         {
-            if (param.cancelAndHoldAtTime)
-            {
-                param.cancelAndHoldAtTime(currentTime);
-            }
-            else
-            {
-                param.cancelScheduledValues(currentTime);
-            }
-
+            CjsAudioParamSchedule.holdAudioParam(param, currentTime);
             ScheduleWwiseFade(
                 param,
                 Number(param.value) || 0,
@@ -4570,7 +4541,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
         else
         {
-            SetAudioParam(param, 0, this._context);
+            CjsAudioParamSchedule.holdAudioParam(param, currentTime, 0);
         }
         voice.source.stop(sourceStopTime);
     }
@@ -7393,11 +7364,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return;
         }
-        if (typeof param.cancelAndHoldAtTime === "function")
-        {
-            param.cancelAndHoldAtTime(actionTime);
-            return;
-        }
 
         const progress = (actionTime - start) / duration;
         const value = evaluateWwiseInterpolation(
@@ -7405,12 +7371,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             progress,
         );
 
-        param.cancelScheduledValues(actionTime);
-        param.setValueAtTime(value, actionTime);
-        if ("value" in param)
-        {
-            param.value = value;
-        }
+        CjsAudioParamSchedule.holdAudioParam(param, actionTime, value);
     }
 
     /** Freezes one active Crossfade envelope before applying a Stop fade. */
@@ -7430,12 +7391,6 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             return;
         }
-        if (typeof param.cancelAndHoldAtTime === "function")
-        {
-            param.cancelAndHoldAtTime(actionTime);
-            voice.transitionFadeScheduled = false;
-            return;
-        }
 
         const progress = (actionTime - start) / duration;
         const value = EvaluateCrossfadeGain(
@@ -7445,12 +7400,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             voice.transitionFadeMode,
         );
 
-        param.cancelScheduledValues(actionTime);
-        param.setValueAtTime(value, actionTime);
-        if ("value" in param)
-        {
-            param.value = value;
-        }
+        CjsAudioParamSchedule.holdAudioParam(param, actionTime, value);
         voice.transitionFadeScheduled = false;
     }
 
@@ -7790,33 +7740,7 @@ function SetSpatialAudioParam(param, value, context, smooth)
         param.value = value;
         return;
     }
-    if (typeof param.setTargetAtTime === "function")
-    {
-        param.setTargetAtTime(
-            value,
-            now,
-            SPATIAL_POSE_TIME_CONSTANT_SECONDS,
-        );
-        return;
-    }
-    if (typeof param.linearRampToValueAtTime !== "function")
-    {
-        param.value = value;
-        return;
-    }
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(now);
-        param.setValueAtTime(param.value, now);
-    }
-    param.linearRampToValueAtTime(
-        value,
-        now + SPATIAL_POSE_TIME_CONSTANT_SECONDS * 3,
-    );
+    param.setTargetAtTime(value, now, SPATIAL_POSE_TIME_CONSTANT_SECONDS);
 }
 
 function IndexStateTransitionCatalog(value)
@@ -8196,55 +8120,18 @@ function ApplyVoiceFilter(
     {
         return;
     }
-    const param = node.frequency;
     const boundaries = FutureAutomationBoundaries(
         transitionBoundaries,
         now,
     );
 
-    if (param.cancelAndHoldAtTime)
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        // A value curve is one event at its start time. Cancelling from `now`
-        // cannot remove a curve which began earlier and is still in progress.
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(cutoff, now);
-    SetAudioParam(param, cutoff, context);
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (param.setValueCurveAtTime)
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const at = segmentStart
-                    + (segmentEnd - segmentStart)
-                        * index / (values.length - 1);
-
-                values[index] = cutoffAt(at) ?? cutoff;
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                cutoffAt(segmentEnd) ?? cutoff,
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(
+        node.frequency,
+        context,
+        now,
+        boundaries,
+        at => cutoffAt(at) ?? cutoff,
+    );
 }
 
 function FutureAutomationBoundaries(value, from)
@@ -8338,44 +8225,6 @@ function CompareOrderTuples(left, right)
         }
     }
     return 0;
-}
-
-function SilenceAudioParamAt(param, time, context)
-{
-    if (param.cancelAndHoldAtTime)
-    {
-        param.cancelAndHoldAtTime(time);
-    }
-    else
-    {
-        param.cancelScheduledValues(time);
-    }
-    param.setValueAtTime(0, time);
-    SetAudioParam(param, 0, context);
-}
-
-/** Clears the Pause envelope before a replacement source fades back in. */
-function ClearPauseFadeForResume(param, time)
-{
-    if (!param)
-    {
-        return;
-    }
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(time);
-    }
-    else
-    {
-        // A value curve is one event at its start time, so cancelling from
-        // `time` cannot remove a curve that is already in progress.
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(0, time);
-    if ("value" in param)
-    {
-        param.value = 0;
-    }
 }
 
 /** Returns the current disposable source's authored/natural end time. */
@@ -9240,71 +9089,15 @@ function ScheduleVoiceVolumeGain(
             Number.isFinite(distance) ? Math.max(0, distance) : 1
         );
     };
-    const startValue = evaluate(now);
 
     if (smoothDistance && !boundaries.length)
     {
-        if (typeof param.cancelAndHoldAtTime === "function")
-        {
-            param.cancelAndHoldAtTime(now);
-        }
-        else
-        {
-            param.cancelScheduledValues(now);
-        }
-        SetSpatialAudioParam(param, startValue, context, true);
+        CjsAudioParamSchedule.holdAudioParam(param, now);
+        SetSpatialAudioParam(param, evaluate(now), context, true);
         return;
     }
 
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        // A value curve is one event at its start time, so cancelling only
-        // from `now` cannot remove a curve that is already in progress.
-        // This gain stage owns no unrelated automation; clear its timeline
-        // and immediately restore the evaluated current value instead.
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param)
-    {
-        param.value = startValue;
-    }
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (typeof param.setValueCurveAtTime === "function")
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart
-                    + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(param, context, now, boundaries, evaluate);
 }
 
 function ScheduleBusVoiceRtpcGain(
@@ -9336,53 +9129,8 @@ function ScheduleBusVoiceRtpcGain(
             at,
         ) / 20
     );
-    const startValue = evaluate(now);
 
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param)
-    {
-        param.value = startValue;
-    }
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (typeof param.setValueCurveAtTime === "function")
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart
-                    + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(param, context, now, boundaries, evaluate);
 }
 
 function ScheduleBusVoiceActionGain(param, voice, context)
@@ -9404,53 +9152,8 @@ function ScheduleBusVoiceActionGain(param, voice, context)
     const evaluate = at => 10 ** (
         EvaluateVoiceVolumeTargets(states, busPathIds, at) / 20
     );
-    const startValue = evaluate(now);
 
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param)
-    {
-        param.value = startValue;
-    }
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (typeof param.setValueCurveAtTime === "function")
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart
-                    + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(param, context, now, boundaries, evaluate);
 }
 
 function ScheduleBusVolumeGain(
@@ -9520,53 +9223,8 @@ function ScheduleBusVolumeGain(
                 voice.sharedBusDucking ? "voice-volume" : null,
             ))
     ) / 20);
-    const startValue = evaluate(now);
 
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param)
-    {
-        param.value = startValue;
-    }
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (typeof param.setValueCurveAtTime === "function")
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart
-                    + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(param, context, now, boundaries, evaluate);
 }
 
 function EvaluateVoiceVolumeTargets(states, matchIds, at)
@@ -9853,54 +9511,14 @@ function ScheduleVoicePitchPlaybackRate(param, voice, context)
 
     const now = context.currentTime;
     const boundaries = VoicePitchTransitionBoundaries(voice, now);
-    const startValue = EvaluateVoicePitchPlaybackRate(voice, now);
 
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param)
-    {
-        param.value = startValue;
-    }
-    let segmentStart = now;
-
-    for (const segmentEnd of boundaries)
-    {
-        if (typeof param.setValueCurveAtTime === "function")
-        {
-            const values = new Float32Array(FADE_CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = EvaluateVoicePitchPlaybackRate(
-                    voice,
-                    segmentStart
-                        + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                EvaluateVoicePitchPlaybackRate(voice, segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(
+        param,
+        context,
+        now,
+        boundaries,
+        at => EvaluateVoicePitchPlaybackRate(voice, at),
+    );
 }
 
 function SolveVoicePitchRepeatEnd(voice, now)
@@ -9976,8 +9594,7 @@ function ScheduleWwiseFade(
     {
         param.value = startValue;
     }
-    if (curveID === LINEAR_FADE_CURVE
-        || typeof param.setValueCurveAtTime !== "function")
+    if (curveID === LINEAR_FADE_CURVE)
     {
         param.setValueAtTime(startValue, when);
         param.linearRampToValueAtTime(to, when + duration);
@@ -10064,8 +9681,7 @@ function ScheduleCrossfadeGain(
         }
         return;
     }
-    if (mode !== "crossfade-power"
-        || typeof param.setValueCurveAtTime !== "function")
+    if (mode !== "crossfade-power")
     {
         param.setValueAtTime(from, when);
         param.linearRampToValueAtTime(to, when + duration);
@@ -10082,10 +9698,6 @@ function ScheduleCrossfadeGain(
         values[index] = incoming
             ? Math.sin(ratio * Math.PI / 2)
             : Math.cos(ratio * Math.PI / 2);
-    }
-    if ("value" in param)
-    {
-        param.value = from;
     }
     param.setValueCurveAtTime(values, when, duration);
 }

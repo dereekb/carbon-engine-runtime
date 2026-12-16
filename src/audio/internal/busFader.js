@@ -1,7 +1,6 @@
 import { evaluateBusRtpcGainDb } from "./busRtpc.js";
 import { evaluateBusStateGainDb } from "./busState.js";
-
-const CURVE_SAMPLES = 65;
+import { CjsAudioParamSchedule } from "./CjsAudioParamSchedule.js";
 
 /** Schedules one physical Audio Bus fader from its static, RTPC, and State gain. */
 export function scheduleSharedBusFader({
@@ -46,47 +45,6 @@ export function scheduleSharedBusFader({
     ].map(Number).filter(value => Number.isFinite(value) && value > now);
     const uniqueBoundaries = [ ...new Set(boundaries) ]
         .sort((left, right) => left - right);
-    const startValue = evaluate(now);
 
-    if (typeof param.cancelAndHoldAtTime === "function")
-    {
-        param.cancelAndHoldAtTime(now);
-    }
-    else
-    {
-        param.cancelScheduledValues(0);
-    }
-    param.setValueAtTime(startValue, now);
-    if ("value" in param) param.value = startValue;
-    let segmentStart = now;
-
-    for (const segmentEnd of uniqueBoundaries)
-    {
-        if (typeof param.setValueCurveAtTime === "function")
-        {
-            const values = new Float32Array(CURVE_SAMPLES);
-
-            for (let index = 0; index < values.length; index++)
-            {
-                const ratio = index / (values.length - 1);
-
-                values[index] = evaluate(
-                    segmentStart + (segmentEnd - segmentStart) * ratio,
-                );
-            }
-            param.setValueCurveAtTime(
-                values,
-                segmentStart,
-                segmentEnd - segmentStart,
-            );
-        }
-        else
-        {
-            param.linearRampToValueAtTime(
-                evaluate(segmentEnd),
-                segmentEnd,
-            );
-        }
-        segmentStart = segmentEnd;
-    }
+    CjsAudioParamSchedule.scheduleAudioParam(param, context, now, uniqueBoundaries, evaluate);
 }

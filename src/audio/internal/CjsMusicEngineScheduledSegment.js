@@ -1,6 +1,7 @@
 import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
+import { CjsAudioParamSchedule } from "./CjsAudioParamSchedule.js";
 import { CjsMusicEngineScheduledClip } from "./CjsMusicEngineScheduledClip.js";
 import { CjsMusicEngineFade, LINEAR_FADE_CURVE } from "./CjsMusicEngineFade.js";
 
@@ -120,7 +121,7 @@ export class CjsMusicEngineScheduledSegment
             const value = envelope.from + (envelope.to - envelope.from)
                 * CjsMusicEngineFade.fadeCurveValue(envelope.curve, progress);
 
-            CjsMusicEngineFade.holdAudioParam(envelope.param, pauseAt, value);
+            CjsAudioParamSchedule.holdAudioParam(envelope.param, pauseAt, value);
             envelope.paused = {
                 delay: Math.max(0, envelope.start - pauseAt),
                 duration: end - Math.max(pauseAt, envelope.start),
@@ -252,17 +253,13 @@ export class CjsMusicEngineScheduledSegment
                 0,
                 Math.min(when + duration, this.fadeEndCtx) - when,
             );
+        }
+        // A fade that starts now replaces the one still playing.
+        if (when <= this._context.currentTime)
+        {
             for (const param of this.GetGainParams())
             {
-                if (typeof param.cancelAndHoldAtTime === "function")
-                {
-                    param.cancelAndHoldAtTime(when);
-                }
-                else
-                {
-                    param.cancelScheduledValues(0);
-                    param.setValueAtTime(param.value ?? 1, when);
-                }
+                CjsAudioParamSchedule.holdAudioParam(param, when);
             }
         }
         this.fading = true;
