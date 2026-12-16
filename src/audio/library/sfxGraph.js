@@ -604,7 +604,7 @@ export function normalizeSfxGraph(graph, media = {}, embeddedMedia = {})
         nodes,
     };
 
-    if (graph.stateTransitions?.length)
+    if (graph.stateTransitions !== undefined && graph.stateTransitions.length)
     {
         result.stateTransitions = NormalizeStateTransitions(
             graph.stateTransitions,
@@ -3539,7 +3539,7 @@ function ValidateContinuousNesting(nodes)
                 id,
                 node,
             )
-            && (nodes[continuousParent]?.type !== "switch"
+            && (nodes[continuousParent].type !== "switch"
                 || node.type !== "switch"))
         {
             throw new TypeError(
@@ -3573,18 +3573,19 @@ function ValidateContinuousNesting(nodes)
 /** Recognizes the one bounded nested scheduler represented by schema v2. */
 function IsNestedContinuousDelayPair(parent, childID, child)
 {
-    const edge = parent?.children?.[0];
-
-    const common = (parent?.type === "sequence"
-            || parent?.type === "random")
-        && parent.children.length === 1
+    if (parent.type !== "sequence" && parent.type !== "random")
+    {
+        return false;
+    }
+    const edge = parent.children[0];
+    const common = parent.children.length === 1
         && (!IsRecord(edge)
             || (Object.keys(edge).length === 1
                 && edge.nodeId !== undefined))
-        && String(edge?.nodeId ?? edge) === childID
-        && parent.continuous?.loopCount === 0
+        && String(IsRecord(edge) ? edge.nodeId : edge) === childID
+        && parent.continuous.loopCount === 0
         && parent.continuous.transition === "delay"
-        && child?.type === "sequence";
+        && child.type === "sequence";
     const triggerRate = common
         && parent.type === "sequence"
         && Object.keys(child).every(key => [
@@ -3594,7 +3595,7 @@ function IsNestedContinuousDelayPair(parent, childID, child)
             "continuous",
         ].includes(key))
         && child.children.length > 0
-        && child.continuous?.loopCount === 1
+        && child.continuous.loopCount === 1
         && child.continuous.transition === "trigger-rate"
         && child.continuous.resetPlaylistEachPlay !== false;
 
@@ -3617,7 +3618,7 @@ function IsNestedContinuousDelayPair(parent, childID, child)
             "initialDelayMs",
         ].includes(key))
         && child.children.length === 2
-        && child.continuous?.loopCount === 1
+        && child.continuous.loopCount === 1
         && child.continuous.transition === "crossfade-amplitude"
         && child.continuous.resetPlaylistEachPlay === false;
 }
@@ -3685,8 +3686,9 @@ function ValidateCrossfadeDescendants(nodes)
 
     for (const [ id, node ] of Object.entries(nodes))
     {
-        if (node.continuous?.transition !== "crossfade-amplitude"
-            && node.continuous?.transition !== "crossfade-power")
+        if (node.continuous === undefined
+            || (node.continuous.transition !== "crossfade-amplitude"
+                && node.continuous.transition !== "crossfade-power"))
         {
             continue;
         }

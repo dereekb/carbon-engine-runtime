@@ -151,10 +151,8 @@ export function validateAudioLibraryDocument(value)
     ValidateBusStates(value.busStates);
     const busDucking = indexBusDuckingCatalog(value.busDucking);
     indexBusEffectCatalog(value.busEffects);
-    const usesBusVoiceVolume = Object.values(
-        normalizedSfx?.programs ?? {},
-    ).some(actions => actions.some(action =>
-        action.kind === "set-bus-voice-volume"));
+    const usesBusVoiceVolume = SfxPrograms(normalizedSfx).some(actions =>
+        actions.some(action => action.kind === "set-bus-voice-volume"));
 
     if (usesBusVoiceVolume && value.busGraph === undefined)
     {
@@ -189,23 +187,26 @@ export function validateAudioLibraryDocument(value)
 function ValidateBusGraphVoiceVolumeActionRoutes(busGraph, sfx)
 {
     const targets = new Set(
-        Object.values(sfx?.programs ?? {}).flatMap(actions => actions
+        SfxPrograms(sfx).flatMap(actions => actions
             .filter(action => action.kind === "set-bus-voice-volume")
             .map(action => String(action.targetId))),
     );
 
     for (const targetId of targets)
     {
-        if (busGraph.buses[targetId]?.type !== "audio-bus")
+        const target = busGraph.buses[targetId];
+
+        if (target === undefined || target.type !== "audio-bus")
         {
             throw new TypeError(
                 `Audio library Bus-target Voice Volume ${targetId} must target an Audio Bus`,
             );
         }
-        for (const [ nodeId, node ] of Object.entries(sfx?.nodes ?? {}))
+        for (const [ nodeId, node ] of Object.entries(sfx.nodes))
         {
-            if (node?.type !== "sound"
-                || !node.busPathIds?.map(String).includes(targetId))
+            if (node.type !== "sound"
+                || node.busPathIds === undefined
+                || !node.busPathIds.map(String).includes(targetId))
             {
                 continue;
             }
@@ -250,12 +251,12 @@ function ValidateBusGraphVolumeActionRisk(busGraph, sfx)
     const buses = busGraph.buses ?? {};
     const busIds = Object.keys(buses);
 
-    for (const actions of Object.values(sfx?.programs ?? {}))
+    for (const actions of SfxPrograms(sfx))
     {
         for (const action of actions)
         {
-            if (action?.kind !== "set-bus-volume"
-                && action?.kind !== "reset-bus-volume")
+            if (action.kind !== "set-bus-volume"
+                && action.kind !== "reset-bus-volume")
             {
                 continue;
             }
@@ -277,8 +278,9 @@ function ValidateBusGraphVolumeActionRisk(busGraph, sfx)
                     );
                 }
                 if (action.kind !== "set-bus-volume") continue;
+                const range = action.busVolumeRangeDb;
                 const maximum = Number(action.busVolumeDb)
-                    + Number(action.busVolumeRangeDb?.max ?? 0);
+                    + (range === undefined ? 0 : Number(range.max ?? 0));
                 const mayIncrease = action.valueMode === "absolute"
                     || !Number.isFinite(maximum)
                     || maximum > 0;
@@ -301,8 +303,8 @@ function ValidateBusGraphControlCatalogs(
     busDucking,
 )
 {
-    const rtpcBuses = busRtpcs?.buses ?? {};
-    const stateBuses = busStates?.buses ?? {};
+    const rtpcBuses = busRtpcs ? busRtpcs.buses : {};
+    const stateBuses = busStates ? busStates.buses : {};
 
     for (const [ busId, bus ] of Object.entries(busGraph.buses ?? {}))
     {
@@ -341,7 +343,7 @@ function ValidateBusGraphConsumers(busGraph, sfx, music)
     {
         for (const [ nodeId, node ] of Object.entries(sfx.nodes ?? {}))
         {
-            if (node?.type !== "sound" || node.outputBusId === undefined)
+            if (node.type !== "sound" || node.outputBusId === undefined)
             {
                 continue;
             }
@@ -362,7 +364,7 @@ function ValidateBusGraphConsumers(busGraph, sfx, music)
     {
         for (const [ nodeId, node ] of Object.entries(music.nodes ?? {}))
         {
-            if (node?.type !== "music-track" || node.outputBusId === undefined)
+            if (node.type !== "music-track" || node.outputBusId === undefined)
             {
                 continue;
             }
@@ -589,7 +591,7 @@ function ValidateBusStates(value)
                     usesFilters ||= field === "lowPass" || field === "highPass";
                 }
 
-                const transitionState = transitionGroup.states?.find(entry =>
+                const transitionState = (transitionGroup.states ?? []).find(entry =>
                     String(entry.stateId) === String(stateId));
 
                 if (!transitionState
@@ -784,9 +786,15 @@ function ValidateEventMetadata(events)
 function SfxEventNames(sfx)
 {
     return new Set([
-        ...Object.keys(sfx?.events ?? {}),
-        ...Object.keys(sfx?.programs ?? {}),
+        ...Object.keys(sfx.events),
+        ...Object.keys(sfx.programs ?? {}),
     ]);
+}
+
+/** Returns the action lists of a normalized SFX graph's programs: none without a graph, or in one without programs. */
+function SfxPrograms(sfx)
+{
+    return sfx === null ? [] : Object.values(sfx.programs ?? {});
 }
 
 /**
@@ -1240,9 +1248,9 @@ function ValidateMusicPrograms(
 
     for (const [ name, actions ] of Object.entries(programs))
     {
-        if (eventTargets?.[name]?.length
-            || eventStops?.[name]?.length
-            || switchSetters?.[name]?.length)
+        if ((eventTargets[name] ?? []).length
+            || (eventStops[name] ?? []).length
+            || (switchSetters[name] ?? []).length)
         {
             throw new TypeError(
                 `Audio library music programs.${name} has an ordered action mix`,

@@ -1,7 +1,5 @@
 {
   "optionalChain": {
-    "src/audio/library/audioLibraryDocument.js": 23,
-    "src/audio/library/sfxGraph.js": 13,
     "src/audio/library-builder/CjsAudioLibraryBuilder.js": 100,
     "src/audio/library-builder/CjsAudioLibraryBuilderBusGraphConstructionSession.js": 30,
     "src/audio/library-builder/CjsAudioLibraryBuilderSfxEventLoweringSession.js": 52,
