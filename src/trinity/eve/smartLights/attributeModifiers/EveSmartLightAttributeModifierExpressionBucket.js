@@ -314,7 +314,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
     this._arguments.shipSpeed = EveSmartLightAttributeModifierExpressionBucket._ShipSpeed(params.spaceObjectParent);
     this._arguments.shipMaxSpeed = params.ownerMaxSpeed;
 
-    if (this._program?.IsValid())
+    if (this._program && this._program.IsValid())
     {
       this.attributeMultiplier = Number(this._program.Evaluate(this._MakeEvaluationContext())) || 0;
     }
@@ -342,7 +342,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    */
   static _ShipSpeed(spaceObjectParent)
   {
-    if (!spaceObjectParent?.GetWorldVelocity)
+    if (!spaceObjectParent || !spaceObjectParent.GetWorldVelocity)
     {
       return 0;
     }

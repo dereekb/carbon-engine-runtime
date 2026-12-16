@@ -906,7 +906,7 @@ export class EveCamera extends INotify
     if (this.audio2Listener) this.audio2Listener.UpdatePlacement(this.viewVec, this.upVec, this.pos);
     if (failed && !this._failedLastFrame)
     {
-      this.errorHandler?.HandleEvent(null);
+      if (this.errorHandler) this.errorHandler.HandleEvent(null);
     }
     this._failedLastFrame = failed;
     return !failed;

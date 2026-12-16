@@ -332,9 +332,9 @@ export class EveStretch2 extends IEveFiringEffectElement
   StartFiring(delay = 0)
   {
     this._effectData[0][3] = carbonRandom.triFloatRandom01();
-    this.start?.PlayFrom(-delay);
-    this.loop?.PlayFrom(-delay);
-    this.end?.Stop();
+    if (this.start) this.start.PlayFrom(-delay);
+    if (this.loop) this.loop.PlayFrom(-delay);
+    if (this.end) this.end.Stop();
   }
 
   /**
@@ -345,9 +345,9 @@ export class EveStretch2 extends IEveFiringEffectElement
    */
   StopFiring()
   {
-    this.start?.Stop();
-    this.loop?.Stop();
-    this.end?.Play();
+    if (this.start) this.start.Stop();
+    if (this.loop) this.loop.Stop();
+    if (this.end) this.end.Play();
   }
 
   /**
@@ -360,7 +360,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    */
   SetFiringTransform(source, destination)
   {
-    if (source?.length === 16) mat4.getTranslation(this._source, source);
+    if (source.length === 16) mat4.getTranslation(this._source, source);
     else vec3.copy(this._source, source);
     vec3.copy(this._destination, destination);
   }
@@ -462,8 +462,8 @@ export class EveStretch2 extends IEveFiringEffectElement
       effectData[2] = this.end.GetScaledTime();
     }
     this.GetEndPointTransforms(this._sourceTransform, this._destinationTransform);
-    this.sourceObserver?.Update(this._sourceTransform);
-    this.destinationObserver?.Update(this._destinationTransform);
+    if (this.sourceObserver) this.sourceObserver.Update(this._sourceTransform);
+    if (this.destinationObserver) this.destinationObserver.Update(this._destinationTransform);
     const gpuParticleSystem = context.GetGpuParticleSystem();
     const originShift = context.GetOriginShift();
     if (this.sourceEmitter)
@@ -669,8 +669,8 @@ export class EveStretch2 extends IEveFiringEffectElement
   GetLights(lightManager)
   {
     if (!this._visible || this._intensity === 0) return;
-    this.sourceLight?.AddLight(lightManager, this._sourceTransform, 1);
-    this.destinationLight?.AddLight(lightManager, this._destinationTransform, this._currentDestinationScale);
+    if (this.sourceLight) this.sourceLight.AddLight(lightManager, this._sourceTransform, 1);
+    if (this.destinationLight) this.destinationLight.AddLight(lightManager, this._destinationTransform, this._currentDestinationScale);
   }
 
   /**

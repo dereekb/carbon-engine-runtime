@@ -122,7 +122,7 @@ export class EveEntity extends IRoot
    */
   ReRegister()
   {
-    this.registry?.ReRegister(this);
+    if (this.registry) this.registry.ReRegister(this);
   }
 
   /**

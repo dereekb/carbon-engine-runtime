@@ -655,7 +655,7 @@ export class EveStretch extends IEveFiringEffectElement
    */
   SetFiringTransform(source, destination)
   {
-    if (source?.length === 16) this.SetSourceTransform(source);
+    if (source.length === 16) this.SetSourceTransform(source);
     else this.SetSourcePosition(source);
     this.SetDestinationPosition(destination);
     this.SetIsNegZForward(true);

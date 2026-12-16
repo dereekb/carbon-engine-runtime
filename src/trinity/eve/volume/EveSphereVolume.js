@@ -203,7 +203,7 @@ export class EveSphereVolume extends IEveVolume
     }
     for (const callback of this._callbacks.values())
     {
-      callback?.();
+      callback();
     }
     return true;
   }

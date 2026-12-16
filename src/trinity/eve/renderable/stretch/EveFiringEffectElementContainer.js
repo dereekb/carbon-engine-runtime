@@ -320,7 +320,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    */
   SetFiringTransform(source, destination)
   {
-    if (source?.length === 16)
+    if (source.length === 16)
     {
       mat4.copy(this.sourceTransform, source);
       this.useSourceTransform = true;

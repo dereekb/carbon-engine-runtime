@@ -97,7 +97,7 @@ function FindOrInsert(meshInstances, key)
  */
 function MeshLods(meshData)
 {
-  return meshData.lods?.length ? meshData.lods : [ meshData ];
+  return meshData.lods && meshData.lods.length ? meshData.lods : [ meshData ];
 }
 
 /** SCREEN_SIZE_THRESHOLD (cpp:20): an instance smaller than this many pixels is not drawn. */

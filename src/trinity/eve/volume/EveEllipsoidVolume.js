@@ -385,7 +385,7 @@ export class EveEllipsoidVolume extends IEveVolume
 
     for (const callback of this._callbacks.values())
     {
-      callback?.();
+      callback();
     }
   }
 }

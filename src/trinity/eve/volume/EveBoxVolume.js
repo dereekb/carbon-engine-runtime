@@ -369,7 +369,7 @@ export class EveBoxVolume extends IEveVolume
     if (["position", "scaling", "rotation", "innerScaling"].some(name => IsMatch(propertyName, name))) this.Setup();
     for (const callback of this._callbacks.values())
     {
-      callback?.();
+      callback();
     }
     return true;
   }

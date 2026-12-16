@@ -141,7 +141,7 @@ export class AudioGameObject extends IWorldPosition
    */
   SetEmitterName(name)
   {
-    this.audioEmitter?.SetName(String(name));
+    if (this.audioEmitter !== null) this.audioEmitter.SetName(String(name));
   }
 
   /**
@@ -166,7 +166,11 @@ export class AudioGameObject extends IWorldPosition
   {
     if (IsMatch(value, "mute"))
     {
-      this.audioEmitter?.[this.mute ? "Mute" : "Unmute"]();
+      if (this.audioEmitter !== null)
+      {
+        if (this.mute) this.audioEmitter.Mute();
+        else this.audioEmitter.Unmute();
+      }
     }
     if (IsMatch(value, "name"))
     {

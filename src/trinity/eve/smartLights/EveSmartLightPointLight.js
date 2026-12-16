@@ -269,8 +269,8 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    */
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
-    this._activationStrength = params?.activationStrength ?? 1;
-    mat4.copy(this._worldTransform, params?.localToWorldTransform ?? EveSmartLightPointLight._identity);
+    this._activationStrength = params.activationStrength;
+    mat4.copy(this._worldTransform, params.localToWorldTransform);
 
     for (const attributeModifier of this.attributeModifiers)
     {

@@ -198,7 +198,7 @@ export class EveVirtualCameraSystem extends IInitialize
     {
       camera.Update(deltaTime);
     }
-    this.externalCamera?.Update(deltaTime);
+    if (this.externalCamera) this.externalCamera.Update(deltaTime);
     if (this.transition)
     {
       this.transition.Update(deltaTime);

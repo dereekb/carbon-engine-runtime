@@ -90,7 +90,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
     {
       this.transitionCamera.CopyTransform(this.sourceCamera);
     }
-    this.targetCamera?.Reset();
+    if (this.targetCamera) this.targetCamera.Reset();
     this.transitionCamera.Play();
   }
 
@@ -103,9 +103,9 @@ export class EveVirtualCameraTransitionBase extends IRoot
    */
   Stop()
   {
-    this.targetCamera?.Play();
-    this.sourceCamera?.Pause();
-    this.transitionCamera?.Pause();
+    if (this.targetCamera) this.targetCamera.Play();
+    if (this.sourceCamera) this.sourceCamera.Pause();
+    if (this.transitionCamera) this.transitionCamera.Pause();
   }
 
   /**
@@ -117,7 +117,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    */
   Update(deltaTime)
   {
-    this.transitionCamera?.Update(deltaTime);
+    if (this.transitionCamera) this.transitionCamera.Update(deltaTime);
     if (this.IsComplete())
     {
       this.Stop();

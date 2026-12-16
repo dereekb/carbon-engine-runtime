@@ -185,7 +185,7 @@ export class EveMeshOverlayEffect extends IInitialize
   {
     for (const controller of this.controllers)
     {
-      if (!controller?.IsLinked()) controller?.Link(this);
+      if (!controller.IsLinked()) controller.Link(this);
     }
     return true;
   }
@@ -206,13 +206,13 @@ export class EveMeshOverlayEffect extends IInitialize
     switch (event & BLUELISTEVENT.BELIST_EVENTMASK)
     {
       case BLUELISTEVENT.BELIST_INSERTED:
-        value?.Link(this);
+        value.Link(this);
         break;
       case BLUELISTEVENT.BELIST_REMOVED:
-        value?.Unlink();
+        value.Unlink();
         break;
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const controller of this.controllers) controller?.Unlink();
+        for (const controller of this.controllers) controller.Unlink();
         break;
     }
   }
@@ -225,7 +225,7 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   SetControllerVariable(name, value)
   {
-    for (const controller of this.controllers) controller?.SetVariable(name, value);
+    for (const controller of this.controllers) controller.SetVariable(name, value);
   }
 
   /**
@@ -236,7 +236,7 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   HandleControllerEvent(name)
   {
-    for (const controller of this.controllers) controller?.HandleEvent(name);
+    for (const controller of this.controllers) controller.HandleEvent(name);
   }
 
   /**
@@ -247,7 +247,7 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   StartControllers()
   {
-    for (const controller of this.controllers) controller?.Start();
+    for (const controller of this.controllers) controller.Start();
   }
 
   /**
@@ -279,7 +279,8 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   StopCurveSet(name)
   {
-    this._matchingCurveSet(name)?.Stop();
+    const curveSet = this._matchingCurveSet(name);
+    if (curveSet !== null) curveSet.Stop();
   }
 
   /**
@@ -322,7 +323,7 @@ export class EveMeshOverlayEffect extends IInitialize
   {
     if (!this.update || !this.curveSet) return;
     this.curveSet.Update__RealTimeSimTime(realTime, simTime);
-    for (const controller of this.controllers) controller?.Update(0.5);
+    for (const controller of this.controllers) controller.Update(0.5);
   }
 
   /**
@@ -347,7 +348,7 @@ export class EveMeshOverlayEffect extends IInitialize
   _matchingCurveSet(name)
   {
     const curveSet = this.curveSet;
-    return curveSet?.GetName() === name ? curveSet : null;
+    return curveSet !== null && curveSet.GetName() === name ? curveSet : null;
   }
 
   // Carbon's free functions declared in EveMeshOverlayEffect.h:107-133, as statics on their owner.

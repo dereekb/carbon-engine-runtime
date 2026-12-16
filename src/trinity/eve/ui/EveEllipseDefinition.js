@@ -63,7 +63,7 @@ export class EveEllipseDefinition extends INotify
    */
   _OnNotifyMember(_value = null)
   {
-    this._dirtyFlag?.();
+    if (this._dirtyFlag) this._dirtyFlag();
     return true;
   }
 
