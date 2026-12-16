@@ -1740,7 +1740,8 @@ export class EveTurretSet extends IInitialize
     {
       // A Granny file binds its skinned mesh through model 0, whose skeleton is skeleton 0.
       const shared = this.geometryResource.GetGrannySharedInfo();
-      const meshIndex = shared?.models?.[0]?.meshBindings?.[0] ?? -1;
+      const model = shared !== null && shared.models.length ? shared.models[0] : null;
+      const meshIndex = model !== null && model.meshBindings ? model.meshBindings[0] ?? -1 : -1;
       bindings = meshIndex >= 0 ? shared.meshes[meshIndex].boneBindings : null;
     }
     if (!bindings || !bindings.length) return;

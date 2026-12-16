@@ -380,7 +380,7 @@ test("EveSpaceObjectDecal keeps Carbon graph state and private SOF indices CPU-o
   const optionCalls = [];
   const effect = { SetOption: (...args) => optionCalls.push(args) || true };
   decal.SetEffect(effect);
-  assertEquals(decal.SetShaderOption("SKINNED", "1"), true);
+  decal.SetShaderOption("SKINNED", "1");
   assertEquals(optionCalls[0].join(","), "SKINNED,1");
 
   const clone = new EveSpaceObjectDecal();

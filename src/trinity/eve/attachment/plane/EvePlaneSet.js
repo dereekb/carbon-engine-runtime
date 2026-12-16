@@ -811,7 +811,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * bounds. Any non-zero channel, alpha included, counts. */
   static _IsFullyTransparent(item)
   {
-    const color = item?.color;
+    const color = item.color;
     return !!color && !color[0] && !color[1] && !color[2] && !color[3];
   }
 

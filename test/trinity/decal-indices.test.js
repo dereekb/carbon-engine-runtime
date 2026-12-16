@@ -162,7 +162,6 @@ test("a volume already built is reused rather than reselected", () =>
   assert.equal(FindCachedDecalGeometry([ entry ], inverse), entry);
   assert.equal(FindCachedDecalGeometry([ entry ], other), null);
   assert.equal(FindCachedDecalGeometry([], inverse), null);
-  assert.equal(FindCachedDecalGeometry(null, inverse), null);
 });
 
 test("the static path concatenates the SOF's own index lists", () =>

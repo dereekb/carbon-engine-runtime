@@ -91,9 +91,10 @@ export function DecalWorldBounds(decalMatrix)
  */
 function PositionComponents(decl)
 {
-    for (const element of decl ?? [])
+    if (decl === null) return null;
+    for (const element of decl)
     {
-        if (element?.usage === "Position" && (element.usageIndex ?? 0) === 0)
+        if (element.usage === "Position" && (element.usageIndex ?? 0) === 0)
         {
             return element.elementCount ?? null;
         }
@@ -111,10 +112,10 @@ function PositionComponents(decl)
  */
 function lodIndices(lod)
 {
-    if (lod?.indexBuffer) return lod.indexBuffer;
+    if (lod.indexBuffer) return lod.indexBuffer;
     const flat = [];
 
-    for (const group of lod?.indices ?? [])
+    for (const group of lod.indices ?? [])
     {
         for (const index of group.faces ?? []) flat.push(index);
     }
@@ -135,7 +136,7 @@ function lodIndices(lod)
  */
 export function SelectDecalTriangles(lod, decalMatrix, inverseDecalMatrix, bounds = null, decl = null)
 {
-    const positions = lod?.vertex?.position;
+    const positions = lod.vertex ? lod.vertex.position : null;
 
     // No positions is not a failure. Carbon returns from a dozen conditions in
     // this function and commits no batch, and a decal on geometry that has not
@@ -192,11 +193,11 @@ export function BuildDecalGeometry(mesh, decalMatrix, inverseDecalMatrix)
 
     // The declaration belongs to the MESH, not a LOD: a LOD varies which
     // triangles it draws, not what a vertex is.
-    const decl = mesh?.decl ?? mesh?.vertexElements ?? null;
+    const decl = mesh.decl ?? mesh.vertexElements ?? null;
     const lods = [];
     const all = [];
 
-    for (const lod of mesh?.lods ?? [])
+    for (const lod of mesh.lods)
     {
         const selected = SelectDecalTriangles(lod, decalMatrix, inverseDecalMatrix, bounds, decl);
 
@@ -230,9 +231,9 @@ export function BuildDecalGeometry(mesh, decalMatrix, inverseDecalMatrix)
  */
 export function FindCachedDecalGeometry(cached, inverseDecalMatrix)
 {
-    for (const entry of cached ?? [])
+    for (const entry of cached)
     {
-        if (entry?.inverseDecalMatrix && mat4.exactEquals(entry.inverseDecalMatrix, inverseDecalMatrix))
+        if (mat4.exactEquals(entry.inverseDecalMatrix, inverseDecalMatrix))
         {
             return entry;
         }
@@ -273,11 +274,11 @@ export function BuildStaticDecalGeometry(mesh, staticIndexBuffers)
 
     let position = 0;
 
-    for (const lod of mesh?.lods ?? [])
+    for (const lod of mesh.lods)
     {
         // A decoded CMF payload carries its LODs as authored, so the position
         // IS the original index unless something upstream says otherwise.
-        const originalIndex = lod?.originalLodIndex ?? position;
+        const originalIndex = lod.originalLodIndex ?? position;
 
         if (originalIndex >= buffers.length) break;
 

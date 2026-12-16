@@ -549,9 +549,7 @@ export class EveSpaceObjectDecal extends IInitialize
    */
   SetShaderOption(name, value)
   {
-    if (!this.decalEffect?.SetOption) return false;
-    this.decalEffect.SetOption(name, value);
-    return true;
+    if (this.decalEffect !== null) this.decalEffect.SetOption(name, value);
   }
 
   /**

@@ -211,7 +211,7 @@ export class EveTrailsSet extends IInitialize
   RebuildCachedData(resource)
   {
     // Carbon's notify target is told only of a successful load.
-    if (resource !== this.geometryResource || !resource?.IsGood() || !resource.GetMeshCount()) return;
+    if (resource !== this.geometryResource || !resource.IsGood() || !resource.GetMeshCount()) return;
 
     const elements = CarbonVertexElements(resource.GetMeshVertexElements(0));
     if (!elements.length) return;
@@ -415,7 +415,7 @@ export class EveTrailsSet extends IInitialize
     batch.SetPerObjectData(perObjectData);
     batch.SetGeometry__AllocationSecondStream(this._vertexDeclHandle, vertices, instances, lod.indexAllocation);
     batch.SetDrawIndexedInstanced(
-      TriGeometryRes.getPrimitiveCount(lod, 0, lod.areas?.length ?? 0) * 3,
+      TriGeometryRes.getPrimitiveCount(lod, 0, lod.areas.length) * 3,
       this.trailData.length,
       lod.indexAllocation.GetStartIndex(),
       vertices.GetOffset() / vertices.GetStride(),

@@ -474,7 +474,7 @@ export class EveBoosterSet2 extends IInitialize
     this.RebuildInstanceData(Tr2RenderContext_GetMainThreadRenderContext());
 
     // cpp:945-948
-    this.trails?.PrepareResources();
+    if (this.trails !== null) this.trails.PrepareResources();
     return true;
   }
 
@@ -668,8 +668,8 @@ export class EveBoosterSet2 extends IInitialize
   Clear()
   {
     this._singleBoosters.length = 0;
-    this.glows?.Clear();
-    this.trails?.Clear();
+    if (this.glows !== null) this.glows.Clear();
+    if (this.trails !== null) this.trails.Clear();
     vec4.set(this._boosterBoundingSphere, 0, 0, 0, 0);
     this.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
   }
@@ -945,11 +945,8 @@ export class EveBoosterSet2 extends IInitialize
     sph3.empty(out);
     for (const renderable of this.instances)
     {
-      if (renderable?.GetBoundingSphere)
-      {
-        renderable.GetBoundingSphere(EveBoosterSet2._sphereScratch);
-        sph3.union(out, out, EveBoosterSet2._sphereScratch);
-      }
+      renderable.GetBoundingSphere(EveBoosterSet2._sphereScratch);
+      sph3.union(out, out, EveBoosterSet2._sphereScratch);
     }
     return out;
   }

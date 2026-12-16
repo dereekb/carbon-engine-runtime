@@ -222,12 +222,11 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    */
   Update(deltaTime, _time, parentMatrix, parentSpeed, parentAcceleration, parentRotation)
   {
-    const boosterSet = this._boosterSet;
-    if (boosterSet?.destinyUpdate)
+    if (this._boosterSet.destinyUpdate)
     {
       this.parentSpeed = Number(parentSpeed) || 0;
     }
-    else if (deltaTime && parentMatrix?.length === 16)
+    else if (deltaTime)
     {
       const dx = parentMatrix[12] - this._parentTransform[12];
       const dy = parentMatrix[13] - this._parentTransform[13];
@@ -235,14 +234,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
       this.parentSpeed = Math.hypot(dx, dy, dz) / Number(deltaTime);
     }
 
-    if (parentMatrix?.length === 16)
-    {
-      mat4.copy(this._parentTransform, parentMatrix);
-    }
-    if (parentRotation?.length === 4)
-    {
-      quat.copy(this.parentRotation, parentRotation);
-    }
+    mat4.copy(this._parentTransform, parentMatrix);
+    quat.copy(this.parentRotation, parentRotation);
     this.overallIntensity = this.CalculateIntensity(parentAcceleration);
     return this.overallIntensity;
   }
@@ -459,11 +452,11 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
     vs.SetAndTranspose("shipMatrix", this._parentTransform);
     vs.Set("boosterIntensity", [this.overallIntensity]);
     vs.Set("shipSpeed", [this.parentSpeed]);
-    vs.Set("maxBoosterSize", [this._boosterSet?.maxSize ?? 0]);
+    vs.Set("maxBoosterSize", [this._boosterSet.maxSize]);
 
     ps.Set("boosterIntensity", [this.overallIntensity]);
     ps.Set("trailIntensity", [this.trailIntensity]);
-    ps.Set("warpIntensity", [this._boosterSet?.warpIntensity ?? 0]);
+    ps.Set("warpIntensity", [this._boosterSet.warpIntensity]);
 
     for (let index = 0; index < this._trailsControlPositions.length; index++)
     {
@@ -502,7 +495,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    */
   UpdateVisibility(updateContext)
   {
-    const frustum = updateContext?.GetFrustum();
+    const frustum = updateContext.GetFrustum();
     if (!frustum || !this._boosterSet)
     {
       return false;

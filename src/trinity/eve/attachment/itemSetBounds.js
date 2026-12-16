@@ -34,25 +34,25 @@ const BONE_BOUNDS = box3.create();
  */
 function ReadItemBounds(out, item)
 {
-  if (!item?.GetBounds)
+  const bounds = item.GetBounds(out);
+
+  if (!bounds)
   {
     return null;
   }
 
-  const bounds = item.GetBounds(out);
-
-  if (bounds?.length === 6)
+  if (bounds.length === 6)
   {
     return bounds === out ? out : box3.copy(out, bounds);
   }
 
-  if (bounds?.length === 4)
+  if (bounds.length === 4)
   {
     return box3.fromPositionRadius(out, bounds, sph3.radius(bounds));
   }
 
   // The pre-box3 duck shape ({ min, max }) some sets still return.
-  if (bounds?.min && bounds?.max)
+  if (bounds.min && bounds.max)
   {
     return box3.fromBounds(out, bounds.min, bounds.max);
   }
