@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { blue, BlueResMan, IBlueResource, ICacheable } from "../../../npm/dist/blue/index.js";
 
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { TriTextureRes, Tr2ImageRes } from "../../../npm/dist/trinity/resources/texture/index.js";
 import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
 import { DefaultConfiguration } from "../../../npm/dist/core/configuration.js";
@@ -68,6 +69,32 @@ test("unregistered suffix fails without reading or adding a generic resource", a
   assert.equal(manager.Lookup("res:/profile.dds", { ex: "missing" }), null);
   assert.deepEqual(paths, []);
   await assert.rejects(manager.FetchResource("res:/profile.dds", { ex: "missing" }), /No resource factory/);
+});
+
+test("a path whose extension is empty says so; one without a dot has no factory", () =>
+{
+  // BlueResMan.cpp:247-274: with no dot the whole path is taken as the extension.
+  const { manager, paths } = managerWithSource(profileBytes());
+  const messages = [];
+  const echo = (channel, type, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  try
+  {
+    assert.equal(manager.GetResource("res:/texture/fx/profile."), null);
+    assert.equal(manager.GetResource("res:/texture/fx/profile.?a.b", { ex: "lp" }), null);
+    assert.equal(manager.GetResource("res:/texture/fx/profile"), null);
+  }
+  finally
+  {
+    CcpLog.UnregisterLogEcho(echo);
+  }
+
+  assert.deepEqual(messages, [
+    "Must have an extension to map to a factory (res:/texture/fx/profile., )",
+    "Must have an extension to map to a factory (res:/texture/fx/profile.?a.b, lp)",
+    "No factory found for extension (res:/texture/fx/profile, )"
+  ]);
+  assert.equal(paths.length, 0);
 });
 
 test("factory lookup folds case but suffix and query remain part of identity", async () =>

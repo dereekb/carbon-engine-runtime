@@ -1515,6 +1515,8 @@ export class BlueResMan extends IBlueResMan
    *   Only a Res class registered for the extension (plus `ex`) is served; for
    *   anything else - an object file, plain data - it logs "No factory found for
    *   extension" and returns null, as Carbon's does (BlueResMan.cpp:267-274).
+   *   A path that ends in a dot logs "Must have an extension to map to a
+   *   factory" instead (:253-258).
    * @param {string} path Carbon-style source resource path.
    * @param {object} [options={}] Factory suffix, source provenance and explicit reload settings.
    * @param {string} [options.ex=""] Carbon factory suffix, appended to the source extension.
@@ -1598,6 +1600,13 @@ export class BlueResMan extends IBlueResMan
         return existing;
       }
       if (BlueResMan._isDynamicResourcePath(key)) return this._CreateDynamicResource(key, cacheKey, notifications);
+
+      // Carbon: with no dot at all the whole path is the extension, so only a path ending in a dot has none (BlueResMan.cpp:247-258).
+      if (!options.ext && /^[^?]*\.(\?|$)/u.test(key))
+      {
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Must have an extension to map to a factory (%s, %s)", path, ex);
+        return null;
+      }
 
       const ext = normalizeResourceExtension((options.ext || getResourceExtension(key)) + ex);
       const route = this.GetExtensionRoute(ext);
