@@ -1098,9 +1098,9 @@ export class EveSpaceObject2 extends IInitialize
 
     for (const controller of this.controllers)
     {
-      if (!controller?.IsLinked())
+      if (!controller.IsLinked())
       {
-        controller?.Link(this);
+        controller.Link(this);
       }
     }
     // Authored inherit properties propagate as part of the lifecycle so a
@@ -1451,7 +1451,7 @@ export class EveSpaceObject2 extends IInitialize
     const target = String(name ?? "");
     for (const child of this.effectChildren)
     {
-      if (child?.GetName() === target)
+      if (child.GetName() === target)
       {
         return child;
       }
@@ -1601,25 +1601,25 @@ export class EveSpaceObject2 extends IInitialize
     const decals = this.decals;
     if (masked === BLUELISTEVENT.BELIST_INSERTED && key === decals.length)
     {
-      decals[decals.length - 1]?.SetPriority(decals.length - 1);
+      decals[decals.length - 1].SetPriority(decals.length - 1);
       return;
     }
     if (masked === BLUELISTEVENT.BELIST_INSERTED || masked === BLUELISTEVENT.BELIST_REMOVED)
     {
-      for (let index = key; index < decals.length; index++) decals[index]?.SetPriority(index);
+      for (let index = key; index < decals.length; index++) decals[index].SetPriority(index);
       return;
     }
     if (masked === BLUELISTEVENT.BELIST_SWAPPED)
     {
-      decals[key]?.SetPriority(key);
-      decals[key2]?.SetPriority(key2);
+      decals[key].SetPriority(key);
+      decals[key2].SetPriority(key2);
       return;
     }
     if (masked === BLUELISTEVENT.BELIST_MOVED)
     {
       const low = Math.min(key, key2);
       const high = Math.max(key, key2);
-      for (let index = low; index <= high && index < decals.length; index++) decals[index]?.SetPriority(index);
+      for (let index = low; index <= high && index < decals.length; index++) decals[index].SetPriority(index);
     }
   }
 
@@ -2374,8 +2374,8 @@ export class EveSpaceObject2 extends IInitialize
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const child of this.effectChildren) child?.RegisterWithQuadRenderer(quadRenderer);
-    for (const attachment of this.attachments) attachment?.RegisterWithQuadRenderer(quadRenderer);
+    for (const child of this.effectChildren) child.RegisterWithQuadRenderer(quadRenderer);
+    for (const attachment of this.attachments) attachment.RegisterWithQuadRenderer(quadRenderer);
   }
 
   /**
@@ -2397,7 +2397,7 @@ export class EveSpaceObject2 extends IInitialize
 
     for (const attachment of this.attachments)
     {
-      attachment?.AddToQuadRenderer(quadRenderer, this.worldTransform, this.spaceObjectShipData[1], this.spaceObjectShipData[0], bones, boneCount);
+      attachment.AddToQuadRenderer(quadRenderer, this.worldTransform, this.spaceObjectShipData[1], this.spaceObjectShipData[0], bones, boneCount);
     }
 
     const displayChildren = this.DisplayChildren();
@@ -2542,11 +2542,11 @@ export class EveSpaceObject2 extends IInitialize
   {
     if (this.DisplayChildren())
     {
-      for (const child of this.children) child?.GetRenderables(out);
+      for (const child of this.children) child.GetRenderables(out);
     }
     for (const child of this.effectChildren)
     {
-      if (this.DisplayChildren() || child?.IsAlwaysOn()) child?.GetRenderables(out);
+      if (this.DisplayChildren() || child.IsAlwaysOn()) child.GetRenderables(out);
     }
     if (this.mesh && this._isMeshVisible)
     {
@@ -2643,7 +2643,7 @@ export class EveSpaceObject2 extends IInitialize
     // returns early when there is none. This port keeps collecting so a
     // GPU-free graph still produces batches; the LOD only supplies draw
     // arguments.
-    const lod = geometry?.GetMeshLod__ScreenSize(meshIndex, this._meshScreenSize) ?? null;
+    const lod = geometry !== null ? geometry.GetMeshLod__ScreenSize(meshIndex, this._meshScreenSize) : null;
 
     const sorted = [];
     for (const area of areas)
@@ -2651,7 +2651,7 @@ export class EveSpaceObject2 extends IInitialize
       if (!area || area.GetDisplay() === false) continue;
 
       vec3.set(TRANSPARENT_CENTER, 0, 0, 0);
-      if (geometry?.GetAreaBoundingBox(meshIndex, area.GetIndex(), TRANSPARENT_AABB_MIN, TRANSPARENT_AABB_MAX))
+      if (geometry !== null && geometry.GetAreaBoundingBox(meshIndex, area.GetIndex(), TRANSPARENT_AABB_MIN, TRANSPARENT_AABB_MAX))
       {
         vec3.add(TRANSPARENT_CENTER, TRANSPARENT_AABB_MIN, TRANSPARENT_AABB_MAX);
         vec3.scale(TRANSPARENT_CENTER, TRANSPARENT_CENTER, 0.5);
@@ -2882,7 +2882,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   GetBatchesFromOverlayVector(batches, perObjectData, batchType, mesh)
   {
-    const impactEffect = this.impactOverlay?.GetArmorDamageShader(batchType) ?? null;
+    const impactEffect = this.impactOverlay !== null ? this.impactOverlay.GetArmorDamageShader(batchType) : null;
     if (!impactEffect && !this.overlayEffects.length) return false;
     if (!mesh) return false;
 
@@ -2919,11 +2919,11 @@ export class EveSpaceObject2 extends IInitialize
   HasTransparentBatches()
   {
     if (!this.mesh) return false;
-    if ((this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT)?.length ?? 0) > 0) return true;
+    if (this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).length > 0) return true;
 
     for (const overlay of this.overlayEffects)
     {
-      if (overlay?.HasTransparentArea()) return true;
+      if (overlay.HasTransparentArea()) return true;
     }
     return false;
   }
@@ -3023,8 +3023,8 @@ export class EveSpaceObject2 extends IInitialize
 
     for (const light of this.lights)
     {
-      light?.AddLight(lightManager, this.worldTransform, 1, bones, boneCount);
-      light?.SetBrightnessMultiplier(this.activationStrength);
+      light.AddLight(lightManager, this.worldTransform, 1, bones, boneCount);
+      light.SetBrightnessMultiplier(this.activationStrength);
     }
   }
 
@@ -3106,12 +3106,14 @@ export class EveSpaceObject2 extends IInitialize
 
       for (const child of this.effectChildren)
       {
-        BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
+        const entity = BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.Register(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
+        const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.Register(registry);
       }
     }
   }
@@ -3135,12 +3137,14 @@ export class EveSpaceObject2 extends IInitialize
     {
       for (const child of this.effectChildren)
       {
-        BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
+        const entity = BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.UnRegister(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
+        const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.UnRegister(registry);
       }
     }
   }
@@ -3322,11 +3326,11 @@ export class EveSpaceObject2 extends IInitialize
     this.mute = !!mute;
     for (const child of this.effectChildren)
     {
-      child?.SetMute(this.mute);
+      child.SetMute(this.mute);
     }
     for (const observer of this.observers)
     {
-      observer?.SetMute(this.mute);
+      observer.SetMute(this.mute);
     }
   }
 
@@ -3353,7 +3357,8 @@ export class EveSpaceObject2 extends IInitialize
   {
     const min = vec3.fromValues(Infinity, Infinity, Infinity);
     const max = vec3.fromValues(-Infinity, -Infinity, -Infinity);
-    if (this.dynamicBoundingSphereEnabled && this.mesh?.GetGeometryResource()?.IsUsingCMF())
+    const geometry = this.mesh !== null ? this.mesh.GetGeometryResource() : null;
+    if (this.dynamicBoundingSphereEnabled && geometry && geometry.IsUsingCMF())
     {
       const { min: localMin, max: localMax } = this.GetLocalBoundingBox();
       const corner = vec3.create();
@@ -3382,7 +3387,8 @@ export class EveSpaceObject2 extends IInitialize
    */
   CalculateSkinnedBoundingSphere(out)
   {
-    if (this.dynamicBoundingSphereEnabled && this.mesh?.GetGeometryResource()?.IsUsingCMF())
+    const geometry = this.mesh !== null ? this.mesh.GetGeometryResource() : null;
+    if (this.dynamicBoundingSphereEnabled && geometry && geometry.IsUsingCMF())
     {
       const center = this.GetBoundingSphereCenter(BOUNDING_CENTER_SCRATCH);
       return vec4.set(out, center[0], center[1], center[2], this.GetBoundingSphereRadius());
@@ -3677,7 +3683,7 @@ export class EveSpaceObject2 extends IInitialize
       }
 
       const damageLocators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
-      if (!damageLocators?.length)
+      if (!damageLocators || !damageLocators.length)
       {
         this._damageLocatorEnabled.length = 0;
         this._ReleaseDamageFilterSessions();
@@ -3746,7 +3752,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   ClearAnimations()
   {
-    this.animationUpdater?.ClearAnimations();
+    if (this.animationUpdater !== null) this.animationUpdater.ClearAnimations();
   }
 
   /**
@@ -3814,7 +3820,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   EndAnimation()
   {
-    this.animationUpdater?.EndAnimation();
+    if (this.animationUpdater !== null) this.animationUpdater.EndAnimation();
   }
 
   /**
@@ -3828,7 +3834,7 @@ export class EveSpaceObject2 extends IInitialize
     this._allowLodSelection = false;
     for (const decal of this.decals)
     {
-      decal?.SetHighDetailDecalState(true);
+      decal.SetHighDetailDecalState(true);
     }
   }
 
@@ -3888,7 +3894,8 @@ export class EveSpaceObject2 extends IInitialize
    */
   GetLocatorCount(locatorSetName)
   {
-    return this.GetLocatorsForSet(locatorSetName)?.length ?? 0;
+    const locators = this.GetLocatorsForSet(locatorSetName);
+    return locators ? locators.length : 0;
   }
 
   /**
@@ -4226,7 +4233,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   HasImpactConfigurationShield()
   {
-    return !!this.impactOverlay?.HasShieldEllipsoid()
+    return this.impactOverlay !== null && this.impactOverlay.HasShieldEllipsoid()
       && this.GetImpactConfiguration() === ImpactConfiguration.IMPACT_SHIELD;
   }
 
@@ -4546,15 +4553,15 @@ export class EveSpaceObject2 extends IInitialize
     const eventName = String(name ?? "");
     for (const controller of this.controllers)
     {
-      controller?.HandleEvent(eventName);
+      controller.HandleEvent(eventName);
     }
     for (const child of this.effectChildren)
     {
-      child?.HandleControllerEvent(eventName);
+      child.HandleControllerEvent(eventName);
     }
     for (const overlay of this.overlayEffects)
     {
-      overlay?.HandleControllerEvent(eventName);
+      overlay.HandleControllerEvent(eventName);
     }
   }
 
@@ -4602,7 +4609,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   _PlayAnimation(animName, replace, loopCount, delay, speed, clearWhenDone)
   {
-    this.animationUpdater?.PlayAnimation(String(animName ?? ""), replace, loopCount, delay, speed, clearWhenDone);
+    if (this.animationUpdater !== null) this.animationUpdater.PlayAnimation(String(animName ?? ""), replace, loopCount, delay, speed, clearWhenDone);
   }
 
   /**
@@ -4640,7 +4647,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   SetBoundingSphereInformation(sphere)
   {
-    if (sphere?.center)
+    if (sphere.center)
     {
       vec3.copy(this.boundingSphereCenter, sphere.center);
       this.boundingSphereRadius = Number(sphere.radius);
@@ -4671,10 +4678,10 @@ export class EveSpaceObject2 extends IInitialize
    */
   GetLastUsedMeshLod()
   {
-    const geometryResource = this.mesh?.GetGeometryResource();
+    const geometryResource = this.mesh !== null ? this.mesh.GetGeometryResource() : null;
     if (!geometryResource) return -1;
     if (!this._allowLodSelection) return 0;
-    return geometryResource.GetLodIndexForScreenSize(this.mesh?.GetMeshIndex() ?? 0, this._meshScreenSize);
+    return geometryResource.GetLodIndexForScreenSize(this.mesh.GetMeshIndex(), this._meshScreenSize);
   }
 
   /**
@@ -5224,7 +5231,7 @@ export class EveSpaceObject2 extends IInitialize
       this.SetControllerVariable("ClipSphereFactor2", this.clipSphereFactor2);
     }
     if (IsMatch(propertyName, "reflectionMode") || IsMatch(propertyName, "display") || IsMatch(propertyName, "castShadow")) this.ReRegister();
-    if (IsMatch(propertyName, "name")) this.impactOverlay?.SetSeed(ccpHashFnv1(this.name));
+    if (IsMatch(propertyName, "name") && this.impactOverlay !== null) this.impactOverlay.SetSeed(ccpHashFnv1(this.name));
     if (IsMatch(propertyName, "mute")) this.SetMute(this.mute);
     if (IsMatch(propertyName, "damageLocatorAutoFilterEnabled") && this._damageFilterState === 0) this._damageFilterState = 1;
     return true;
@@ -5239,7 +5246,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   SetShaderOption(name, value)
   {
-    this.mesh?.SetShaderOption(name, value);
+    if (this.mesh !== null) this.mesh.SetShaderOption(name, value);
     for (const overlay of this.overlayEffects) overlay.SetShaderOption(name, value);
     for (const decal of this.decals) decal.SetShaderOption(name, value);
     for (const attachment of this.attachments) attachment.SetShaderOption(name, value);
@@ -5260,15 +5267,15 @@ export class EveSpaceObject2 extends IInitialize
     this._controllerVariables.set(key, next);
     for (const controller of this.controllers)
     {
-      controller?.SetVariable(key, next);
+      controller.SetVariable(key, next);
     }
     for (const child of this.effectChildren)
     {
-      child?.SetControllerVariable(key, next);
+      child.SetControllerVariable(key, next);
     }
     for (const overlay of this.overlayEffects)
     {
-      overlay?.SetControllerVariable(key, next);
+      overlay.SetControllerVariable(key, next);
     }
   }
 
@@ -5282,7 +5289,7 @@ export class EveSpaceObject2 extends IInitialize
   {
     for (const child of this.effectChildren)
     {
-      child?.SetProceduralContainerVariable(name, value);
+      child.SetProceduralContainerVariable(name, value);
     }
   }
 
@@ -5296,15 +5303,15 @@ export class EveSpaceObject2 extends IInitialize
   {
     for (const controller of this.controllers)
     {
-      controller?.Start();
+      controller.Start();
     }
     for (const child of this.effectChildren)
     {
-      child?.StartControllers();
+      child.StartControllers();
     }
     for (const overlay of this.overlayEffects)
     {
-      overlay?.StartControllers();
+      overlay.StartControllers();
     }
   }
 
@@ -5325,7 +5332,7 @@ export class EveSpaceObject2 extends IInitialize
     {
       const record = Array.isArray(locator)
         ? { position: locator[0], rotation: locator[1], boneIndex: locator[2] }
-        : { position: locator?.position, rotation: locator?.direction ?? locator?.rotation, boneIndex: locator?.boneIndex };
+        : { position: locator.position, rotation: locator.direction ?? locator.rotation, boneIndex: locator.boneIndex };
       const position = vec3.clone(record.position ?? EveSpaceObject2._zero);
       const rotation = quat.clone(record.rotation ?? EveSpaceObject2._identityRotation);
       const boneIndex = Number(record.boneIndex ?? 0);
@@ -5375,7 +5382,7 @@ export class EveSpaceObject2 extends IInitialize
   _TransformLocator(position, rotation, boneIndex)
   {
     const updater = this.animationUpdater;
-    if (boneIndex <= 0 || !updater?.IsInitialized())
+    if (boneIndex <= 0 || updater === null || !updater.IsInitialized())
     {
       return;
     }
@@ -5626,14 +5633,9 @@ export class EveSpaceObject2 extends IInitialize
    */
   static _ApplyControllerVariables(target, variables, methodName)
   {
-    const setter = target?.[methodName];
-    if (typeof setter !== "function")
-    {
-      return;
-    }
     for (const [name, value] of variables)
     {
-      setter.call(target, name, value);
+      target[methodName](name, value);
     }
   }
 

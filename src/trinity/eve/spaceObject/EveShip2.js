@@ -69,7 +69,7 @@ export class EveShip2 extends EveMobile
 
   /** m_speed (TriFloatPtr) [READ] */
   @type.object.ref("TriFloat")
-  speed = null;
+  speed = new TriFloat();
 
   /**
    * m_audioSpeedParameter (IRootPtr, private, h:76) - the audio value holder.
@@ -135,10 +135,6 @@ export class EveShip2 extends EveMobile
     const time = updateContext.GetTime();
     if (this.translationCurve)
     {
-      if (!this.speed)
-      {
-        this.speed = new TriFloat();
-      }
       this.speed.value = vec3.length(this.worldVelocity);
     }
     this.UpdateShipSpeedForAudio();
@@ -189,7 +185,7 @@ export class EveShip2 extends EveMobile
       deltaT,
       time,
       this.worldTransform,
-      this.speed?.value ?? 0,
+      this.speed.value,
       this._acceleration,
       this.worldRotation
     );

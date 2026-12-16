@@ -151,7 +151,7 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
    */
   UpdateAsyncronous(_updateContext, params)
   {
-    const parent = params?.spaceObjectParent;
+    const parent = params.spaceObjectParent;
     if (!parent)
     {
       return;
@@ -170,30 +170,22 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
     }
 
     vec4.set(BOUNDING_SPHERE, 0, 0, 0, 0);
-    const sphereResult = parent.GetBoundingSphere(BOUNDING_SPHERE);
-    const sphere = sphereResult?.length >= 4 ? sphereResult : BOUNDING_SPHERE;
+    parent.GetBoundingSphere(BOUNDING_SPHERE);
 
     vec3.set(OBJECT_POSITION, 0, 0, 0);
-    const positionResult = parent.GetModelCenterWorldPosition(OBJECT_POSITION);
-    if (positionResult?.length >= 3)
-    {
-      vec3.copy(OBJECT_POSITION, positionResult);
-    }
+    parent.GetModelCenterWorldPosition(OBJECT_POSITION);
 
     mat4.identity(PARENT_TRANSFORM);
-    const transformResult = parent.GetLocalToWorldTransform(PARENT_TRANSFORM);
-    const parentTransform = transformResult?.length === 16
-      ? transformResult
-      : PARENT_TRANSFORM;
+    parent.GetLocalToWorldTransform(PARENT_TRANSFORM);
 
     vec3.copy(this.parentWorldTranslation, OBJECT_POSITION);
-    RotationQuaternion(this.parentWorldRotation, parentTransform);
-    this.activationStrength = Number(params?.activationStrength ?? 1);
+    RotationQuaternion(this.parentWorldRotation, PARENT_TRANSFORM);
+    this.activationStrength = params.activationStrength;
 
     // Carbon computes distance before replacing the cached radius.
     this.ship = vec3.length(OBJECT_POSITION) - this.boundingSphereRadius;
 
-    this.boundingSphereRadius = sphere[3];
+    this.boundingSphereRadius = BOUNDING_SPHERE[3];
 
     if (parent instanceof EveShip2)
     {

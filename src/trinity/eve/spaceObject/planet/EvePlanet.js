@@ -153,7 +153,8 @@ export class EvePlanet extends EveEffectRoot2
    */
   UpdateZOnlyVisibility(updateContext)
   {
-    this.zOnlyModel?.UpdateVisibility(
+    if (this.zOnlyModel === null) return;
+    this.zOnlyModel.UpdateVisibility(
       updateContext,
       this.GetWorldTransform(EvePlanet._worldTransformScratch),
       this.lodLevel

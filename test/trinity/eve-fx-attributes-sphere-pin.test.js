@@ -61,7 +61,7 @@ test("EveCameraFxAttributes uses Carbon matrix slots and child-parent precedence
       },
     },
     childParent: {
-      GetLocalToWorldTransform: () => childTransform,
+      GetLocalToWorldTransform: out => mat4.copy(out, childTransform),
     },
     localToWorldTransform: objectTransform,
   };
@@ -142,9 +142,9 @@ class TestShip extends EveShip2
     vec3.copy(out, this.testCenter);
   }
 
-  GetLocalToWorldTransform()
+  GetLocalToWorldTransform(out)
   {
-    return this.testTransform;
+    return mat4.copy(out, this.testTransform);
   }
 
   GetActiveTurretCount()

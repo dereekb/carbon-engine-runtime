@@ -11,7 +11,6 @@ const OBJECT_POSITION = vec3.create();
 const VECTOR_TO_OBJECT = vec3.create();
 const VIEW_LOOK_AT = vec3.create();
 const CHILD_TRANSFORM = mat4.create();
-const IDENTITY_TRANSFORM = mat4.create();
 
 /**
  * A named bag of camera-relative values - distance to camera, look angle to the
@@ -74,22 +73,18 @@ export class EveCameraFxAttributes extends IEveFxAttribute
     const objectPosition = OBJECT_POSITION;
     vec3.set(objectPosition, 0, 0, 0);
 
-    const spaceObjectParent = params?.spaceObjectParent;
+    const spaceObjectParent = params.spaceObjectParent;
     if (spaceObjectParent)
     {
-      const result = spaceObjectParent.GetModelCenterWorldPosition(objectPosition);
-      if (result?.length >= 3)
-      {
-        vec3.copy(objectPosition, result);
-      }
+      spaceObjectParent.GetModelCenterWorldPosition(objectPosition);
     }
 
-    const childParent = params?.childParent;
+    const childParent = params.childParent;
     if (childParent)
     {
       mat4.identity(CHILD_TRANSFORM);
-      const result = childParent.GetLocalToWorldTransform(CHILD_TRANSFORM);
-      const transform = result?.length === 16 ? result : CHILD_TRANSFORM;
+      const transform = CHILD_TRANSFORM;
+      childParent.GetLocalToWorldTransform(transform);
       vec3.set(this.rotationWithChildTransform, transform[2], transform[6], transform[10]);
       vec3.set(objectPosition, transform[12], transform[13], transform[14]);
     }
@@ -101,7 +96,7 @@ export class EveCameraFxAttributes extends IEveFxAttribute
     this.distanceToCamera = vec3.length(VECTOR_TO_OBJECT);
     this.lookAngleToObject = -(vec3.dot(Tr2Renderer.GetViewLookAt(VIEW_LOOK_AT), VECTOR_TO_OBJECT) / this.distanceToCamera);
 
-    const objectTransform = params?.localToWorldTransform ?? IDENTITY_TRANSFORM;
+    const objectTransform = params.localToWorldTransform;
     vec3.set(this.objectRotation, objectTransform[2], objectTransform[6], objectTransform[10]);
     vec3.set(this.cameraRotation, view[2], view[6], view[10]);
   }
