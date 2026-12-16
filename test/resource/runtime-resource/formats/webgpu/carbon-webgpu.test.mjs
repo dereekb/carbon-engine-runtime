@@ -641,7 +641,7 @@ test("buildEffectAnalysis normalizes manifest stages and decodes DXBC", () =>
     assert.equal(withIr.stages[0].irError, null);
 });
 
-test("buildEffectAnalysis validates transient raw stage identity and bytes", () =>
+test("buildEffectAnalysis decodes a stage's bytes from a view into a larger buffer", () =>
 {
     const dxbc = buildMinimalVertexDxbc();
     const padded = new Uint8Array(dxbc.length + 4);
@@ -684,61 +684,6 @@ test("buildEffectAnalysis validates transient raw stage identity and bytes", () 
 
     const analysis = buildEffectAnalysis(resolved, { decodeInstructions: false });
     assert.equal(analysis.stages[0].dxbc.program.programTypeName, "vertex");
-
-    const mismatchedType = {
-        ...resolved,
-        stageBytecodeByKey: new Map([ [
-            "Main.pass0.vertex",
-            { stageType: 1, stageName: "vertex", bytes: activeBytes }
-        ] ])
-    };
-    assert.throws(
-        () => buildEffectAnalysis(mismatchedType),
-        /manifest and raw stage metadata disagree/
-    );
-
-    const mismatchedName = {
-        ...resolved,
-        stageBytecodeByKey: new Map([ [
-            "Main.pass0.pixel",
-            {
-                techniqueName: "Main",
-                passIndex: 0,
-                stageType: 0,
-                stageName: "pixel",
-                bytes: activeBytes
-            }
-        ] ])
-    };
-    assert.throws(
-        () => buildEffectAnalysis(mismatchedName),
-        /manifest and raw stage metadata disagree/
-    );
-
-    const invalidInnerType = {
-        ...resolved,
-        bindingManifest: {
-            toJSON()
-            {
-                return {
-                    effectName: "fixture",
-                    version: 8,
-                    passes: [],
-                    stages: [ {
-                        ...manifestStage,
-                        shaderBytecode: {
-                            ...manifestStage.shaderBytecode,
-                            stageType: "0"
-                        }
-                    } ]
-                };
-            }
-        }
-    };
-    assert.throws(
-        () => buildEffectAnalysis(invalidInnerType),
-        /manifest stage bytecode type is invalid/
-    );
 });
 
 

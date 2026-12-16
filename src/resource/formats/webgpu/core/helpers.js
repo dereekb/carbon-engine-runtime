@@ -261,48 +261,6 @@ function dxbcSource(source, key)
     return source ? `${source}#${key}` : key;
 }
 
-function resolvedStageBytecode(stage, key, bytecodeByKey)
-{
-    if (!Number.isInteger(stage.stageType)
-        || !Number.isInteger(stage.passIndex)
-        || typeof stage.techniqueName !== "string"
-        || !stage.techniqueName
-        || typeof stage.stageName !== "string"
-        || !stage.stageName)
-    {
-        throw new Error(`${key} manifest stage identity is invalid`);
-    }
-
-    // A stage without a program has no bytecode record.
-    const { stageType: innerStageType, stageName: innerStageName } = stage.shaderBytecode ?? {};
-    if (innerStageType !== undefined && !Number.isInteger(innerStageType))
-    {
-        throw new Error(`${key} manifest stage bytecode type is invalid`);
-    }
-
-    let raw = bytecodeByKey ? bytecodeByKey.get(key) : undefined;
-    if (!raw && bytecodeByKey)
-    {
-        raw = Array.from(bytecodeByKey.values()).find((entry) =>
-            entry.techniqueName === stage.techniqueName
-            && entry.passIndex === stage.passIndex
-            && entry.stageType === stage.stageType
-        );
-    }
-    if (!raw) return null;
-
-    if (!Number.isInteger(raw.stageType)
-        || stage.stageType !== raw.stageType
-        || (innerStageType !== undefined && innerStageType !== raw.stageType)
-        || stage.stageName !== raw.stageName
-        || (innerStageName !== undefined && innerStageName !== raw.stageName))
-    {
-        throw new Error(`${key} manifest and raw stage metadata disagree`);
-    }
-
-    return raw.bytes;
-}
-
 function analyzeStage(stage, options)
 {
     const key = `${stage.techniqueName}.pass${stage.passIndex}.${stage.stageName}`;
@@ -374,18 +332,17 @@ export function buildEffectAnalysis(resolved, options = {})
     const decodeBytecode = options.decodeBytecode !== undefined ? !!options.decodeBytecode : true;
     const decodeInstructions = options.decodeInstructions !== undefined ? !!options.decodeInstructions : true;
     const manifest = resolved.bindingManifest.toJSON();
-    const bytecodeByKey = resolved.stageBytecodeByKey instanceof Map
-        ? resolved.stageBytecodeByKey
-        : null;
+    // A reopened WebGPU package has no DXBC to index.
+    const bytecodeByKey = resolved.stageBytecodeByKey ?? new Map();
     const stages = manifest.stages.map((stage) =>
     {
-        const key = `${stage.techniqueName}.pass${stage.passIndex}.${stage.stageName}`;
+        const entry = bytecodeByKey.get(`${stage.techniqueName}.pass${stage.passIndex}.${stage.stageName}`);
 
         return analyzeStage(stage, {
             source,
             decodeBytecode,
             decodeInstructions,
-            bytecodeBytes: resolvedStageBytecode(stage, key, bytecodeByKey)
+            bytecodeBytes: entry ? entry.bytes : null
         });
     });
 
