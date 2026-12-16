@@ -223,9 +223,8 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
     _LowerSound(id, source, summary)
     {
         const mediaID = String(source.sourceId >>> 0);
-        const loopCount = this._parsed.nodeBases
-            ?.get(Number(id))
-            ?.loopCount;
+        const nodeBase = this._parsed.nodeBases.get(Number(id));
+        const loopCount = nodeBase === undefined ? null : nodeBase.loopCount;
         const matchIds = CreateSfxMatchIds(this._ancestry, id);
         const routing = CjsAudioLibraryBuilderUtils.createSfxBusRouting(
             this._ancestry,
@@ -393,8 +392,7 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
             && source.transitionMode === 0
             && summary.childContainsContinuous
             && children.every(child =>
-                this._projections.get(String(child.nodeId))
-                    ?.neverCompletes === true);
+                this._projections.get(String(child.nodeId)).neverCompletes);
         const nestedChild = children.length === 1
             ? this._nodes[String(children[0].nodeId)]
             : null;
@@ -407,19 +405,20 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
             && source.loopCount === 0
             && source.transitionMode === 3
             && Object.keys(children[0]).length === 1
-            && nestedChild?.type === "sequence"
+            && nestedChild !== null
+            && nestedChild.type === "sequence"
             && Object.keys(nestedChild).every(key => [
                 "type",
                 "scope",
                 "children",
                 "continuous",
             ].includes(key))
-            && nestedChild.continuous?.loopCount === 1
+            && nestedChild.continuous !== undefined
+            && nestedChild.continuous.loopCount === 1
             && nestedChild.continuous.transition === "trigger-rate"
             && nestedChild.continuous.resetPlaylistEachPlay !== false
             && nestedChild.children.every(child =>
-                !this._projections.get(String(child.nodeId))
-                    ?.containsContinuous);
+                !this._projections.get(String(child.nodeId)).containsContinuous);
         // Jita's level-three incidental branch uses the second bounded form:
         // an infinite single-child Random/Delay around a two-choice amplitude
         // Crossfade Sequence. Dynamic inner terms remain unsupported.
@@ -431,7 +430,8 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
             && source.randomMode === 0
             && source.resetPlaylistEachPlay
             && Object.keys(children[0]).length === 1
-            && nestedChild?.type === "sequence"
+            && nestedChild !== null
+            && nestedChild.type === "sequence"
             && Object.keys(nestedChild).every(key => [
                 "type",
                 "scope",
@@ -444,12 +444,12 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
                 "initialDelayMs",
             ].includes(key))
             && nestedChild.children.length === 2
-            && nestedChild.continuous?.loopCount === 1
+            && nestedChild.continuous !== undefined
+            && nestedChild.continuous.loopCount === 1
             && nestedChild.continuous.transition === "crossfade-amplitude"
             && nestedChild.continuous.resetPlaylistEachPlay === false
             && nestedChild.children.every(child =>
-                !this._projections.get(String(child.nodeId))
-                    ?.containsContinuous);
+                !this._projections.get(String(child.nodeId)).containsContinuous);
 
         if (source.continuous
             && summary.childContainsContinuous
@@ -566,7 +566,7 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
             `${scope}:${source.groupId}`,
         );
 
-        if (!group?.name)
+        if (group === undefined || !group.name)
         {
             throw new Error(
                 `unnamed ${scope} group ${source.groupId}`,
@@ -692,9 +692,9 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
 
         const finiteChildren = associatedContinuous
             ? source.children.filter(childID =>
-                this._projections.get(
+                !this._projections.get(
                     String(Number(childID) >>> 0),
-                )?.neverCompletes !== true)
+                ).neverCompletes)
             : [];
 
         if (finiteChildren.length)
@@ -902,16 +902,17 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
                     `nested continuous container ${id}`,
                 );
             }
-            if (source.type === "sound"
-                && this._parsed.nodeBases?.get(id)?.loopCount === 0)
-            {
-                throw new Error(
-                    `crossfade container ${containerID} reaches `
-                    + `infinite sound ${id}`,
-                );
-            }
             if (source.type === "sound")
             {
+                const nodeBase = this._parsed.nodeBases.get(id);
+
+                if (nodeBase !== undefined && nodeBase.loopCount === 0)
+                {
+                    throw new Error(
+                        `crossfade container ${containerID} reaches `
+                        + `infinite sound ${id}`,
+                    );
+                }
                 qualifiedSounds.add(String(id));
             }
             for (const childID of source.children ?? [])
@@ -922,10 +923,13 @@ export class CjsAudioLibraryBuilderSfxNodeLoweringSession
         for (const key of qualifiedSounds)
         {
             this._crossfadeFiniteSounds.add(key);
-            if (this._nodes[key]?.type === "sound"
-                && this._nodes[key].loop === undefined)
+            const node = this._nodes[key];
+
+            if (node !== undefined
+                && node.type === "sound"
+                && node.loop === undefined)
             {
-                this._nodes[key].loop = false;
+                node.loop = false;
             }
         }
     }
@@ -976,11 +980,11 @@ function ProjectSourceEffectControlTransition(names, controlID, ownerLabel)
 function ParseDynamicParametricEq(ownerLabel, slot, effect, names)
 {
     if (Number(effect.bankVersion) !== 150
-        || effect.media?.length
-        || !effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+        || effect.media.length
+        || !effect.rtpcs.length
+        || effect.state.properties.length
+        || effect.state.groups.length
+        || effect.propertyValues.length)
     {
         throw new Error(
             `Wwise Parametric EQ ${effect.id} on ${ownerLabel} has unsupported controls`,
@@ -1020,7 +1024,7 @@ function ParseDynamicParametricEq(ownerLabel, slot, effect, names)
             || !enabledBands.has(definition.bandIndex)
             || targets.has(target)
             || !parameter
-            || !rtpc.points?.length)
+            || !rtpc.points.length)
         {
             throw new Error(
                 `Wwise Parametric EQ ${effect.id} on ${ownerLabel} has unsupported RTPC ${rtpc.curveId}`,
@@ -1131,11 +1135,11 @@ function ParseStaticWwiseFlanger(ownerLabel, slot, effect)
 function ParseDynamicWwiseFlanger(ownerLabel, slot, effect, names)
 {
     if (Number(effect.bankVersion) !== 150
-        || effect.media?.length
-        || effect.rtpcs?.length !== 1
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length !== 1)
+        || effect.media.length
+        || effect.rtpcs.length !== 1
+        || effect.state.properties.length
+        || effect.state.groups.length
+        || effect.propertyValues.length !== 1)
     {
         throw new Error(
             `Wwise Flanger ${effect.id} on ${ownerLabel} has unsupported controls`,
@@ -1159,7 +1163,8 @@ function ParseDynamicWwiseFlanger(ownerLabel, slot, effect, names)
     // Modulator, makes ship_Distance a voice-local built-in distance source.
     if (parameter !== "ship_Distance"
         || defaultValue !== 0
-        || transition?.rampType !== 0
+        || transition === undefined
+        || transition.rampType !== 0
         || transition.rampUpSeconds !== 0
         || transition.rampDownSeconds !== 0
         || builtInParameter !== 1
@@ -1167,7 +1172,7 @@ function ParseDynamicWwiseFlanger(ownerLabel, slot, effect, names)
         || Number(rtpc.parameterId) !== 1
         || Number(rtpc.accumulation) !== SFX_ADDITIVE_ACCUMULATION
         || Number(rtpc.scaling) !== 0
-        || !rtpc.points?.length
+        || !rtpc.points.length
         || Number(property.propertyId) !== 1
         || Number(property.accumulation) !== SFX_ADDITIVE_ACCUMULATION
         || Number(property.value) !== parsed.wetDryMixPercent)
@@ -1232,11 +1237,11 @@ function ParseStaticWwiseTremolo(ownerLabel, slot, effect)
 function ParseDynamicWwiseTremolo(ownerLabel, slot, effect, names)
 {
     if (Number(effect.bankVersion) !== 150
-        || effect.media?.length
-        || (effect.rtpcs?.length !== 1 && effect.rtpcs?.length !== 2)
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length !== 1)
+        || effect.media.length
+        || (effect.rtpcs.length !== 1 && effect.rtpcs.length !== 2)
+        || effect.state.properties.length
+        || effect.state.groups.length
+        || effect.propertyValues.length !== 1)
     {
         throw new Error(
             `Wwise Tremolo ${effect.id} on ${ownerLabel} has unsupported controls`,
@@ -1274,7 +1279,8 @@ function ParseDynamicWwiseTremolo(ownerLabel, slot, effect, names)
     if (controlIds.size !== 1
         || parameter !== "booster_intensity"
         || defaultValue !== 0
-        || transition?.rampType !== WWISE_FILTERING_OVER_TIME_RAMP
+        || transition === undefined
+        || transition.rampType !== WWISE_FILTERING_OVER_TIME_RAMP
         || transition.rampUpSeconds !== 2
         || transition.rampDownSeconds !== 2
         || parsed.waveform !== "sine"
@@ -1301,7 +1307,7 @@ function ParseDynamicWwiseTremolo(ownerLabel, slot, effect, names)
             || Number(rtpc.controlType) !== 0
             || Number(rtpc.accumulation) !== target.accumulation
             || Number(rtpc.scaling) !== target.scaling
-            || !rtpc.points?.length)
+            || !rtpc.points.length)
         {
             throw new Error(
                 `Wwise Tremolo ${effect.id} on ${ownerLabel} has unsupported RTPC`,
@@ -1382,11 +1388,11 @@ function ParseStaticWwiseGuitarDistortion(ownerLabel, slot, effect)
 function ParseDynamicWwiseGuitarDistortion(ownerLabel, slot, effect, names)
 {
     if (Number(effect.bankVersion) !== 150
-        || effect.media?.length
-        || effect.rtpcs?.length !== 1
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length !== 1)
+        || effect.media.length
+        || effect.rtpcs.length !== 1
+        || effect.state.properties.length
+        || effect.state.groups.length
+        || effect.propertyValues.length !== 1)
     {
         throw new Error(
             `Wwise Guitar Distortion ${effect.id} on ${ownerLabel} has unsupported controls`,
@@ -1416,7 +1422,7 @@ function ParseDynamicWwiseGuitarDistortion(ownerLabel, slot, effect, names)
         || Number(property.accumulation) !== SFX_ADDITIVE_ACCUMULATION
         || Number(property.value) !== parsed.drivePercent
         || !parameter
-        || !rtpc.points?.length)
+        || !rtpc.points.length)
     {
         throw new Error(
             `Wwise Guitar Distortion ${effect.id} on ${ownerLabel} has unsupported Drive RTPC`,
@@ -1505,7 +1511,7 @@ function ParseStaticWwiseRoomVerb(ownerLabel, slot, effect)
 function ParseStaticWwiseSilenceDuration(effects, source, rawId)
 {
     const soundId = Number(rawId) >>> 0;
-    const effect = effects?.get(Number(source.sourceId) >>> 0);
+    const effect = effects.get(Number(source.sourceId) >>> 0);
 
     if (!effect
         || effect.type !== "effect-custom"
@@ -1607,7 +1613,7 @@ function CreateSfxSoundEffectProjection(ancestry, effects, names, rawId)
             }
             seen.add(slotIndex);
             if (slot.bypass || slot.rendered) continue;
-            const effect = effects?.get(slot.fxId);
+            const effect = effects.get(slot.fxId);
 
             if (!effect
                 || slot.shareSet !== (effect.type === "effect-share-set"))
@@ -1618,7 +1624,7 @@ function CreateSfxSoundEffectProjection(ancestry, effects, names, rawId)
             {
                 const ownerLabel = `NodeBase ${ownerId} inherited by Sound ${soundId}`;
 
-                chain.push(effect.rtpcs?.length
+                chain.push(effect.rtpcs.length
                     ? ParseDynamicParametricEq(
                         ownerLabel,
                         slot,
@@ -1660,7 +1666,7 @@ function CreateSfxSoundEffectProjection(ancestry, effects, names, rawId)
             {
                 const ownerLabel = `NodeBase ${ownerId} inherited by Sound ${soundId}`;
 
-                chain.push(effect.rtpcs?.length
+                chain.push(effect.rtpcs.length
                     ? ParseDynamicWwiseFlanger(
                         ownerLabel,
                         slot,
@@ -1677,7 +1683,7 @@ function CreateSfxSoundEffectProjection(ancestry, effects, names, rawId)
             {
                 const ownerLabel = `NodeBase ${ownerId} inherited by Sound ${soundId}`;
 
-                chain.push(effect.rtpcs?.length
+                chain.push(effect.rtpcs.length
                     ? ParseDynamicWwiseTremolo(
                         ownerLabel,
                         slot,
@@ -1694,7 +1700,7 @@ function CreateSfxSoundEffectProjection(ancestry, effects, names, rawId)
             {
                 const ownerLabel = `NodeBase ${ownerId} inherited by Sound ${soundId}`;
 
-                chain.push(effect.rtpcs?.length
+                chain.push(effect.rtpcs.length
                     ? ParseDynamicWwiseGuitarDistortion(
                         ownerLabel,
                         slot,
@@ -1752,25 +1758,22 @@ function CreateSfxSoundVoiceLimitProjection(ancestry, rawID, buses)
 {
     const id = Number(rawID) >>> 0;
     const trace = ancestry.Trace(id);
-    const nodeBase = trace.entries[0]?.nodeBase;
-    const advanced = nodeBase?.advanced;
+    const chain = trace.entries.map(entry => entry.nodeBase);
 
-    if (!nodeBase
-        || advanced?.flags !== 0x09
-        || advanced.maxInstances !== 1
+    if (!chain.length
+        || chain[0].advanced.flags !== 0x09
+        || chain[0].advanced.maxInstances !== 1
         || !(buses instanceof Map)
         || trace.terminal !== "root")
     {
         return {};
     }
 
-    const chain = trace.entries.map(entry => entry.nodeBase);
-
     const virtualOwner = chain.find(value =>
-        value.advanced?.overrideVirtualVoiceBehavior)
+        value.advanced.overrideVirtualVoiceBehavior)
         ?? chain.at(-1);
 
-    if (virtualOwner?.advanced?.belowThresholdBehavior !== 0)
+    if (virtualOwner.advanced.belowThresholdBehavior !== 0)
     {
         return {};
     }
@@ -1780,19 +1783,19 @@ function CreateSfxSoundVoiceLimitProjection(ancestry, rawID, buses)
     for (const current of chain)
     {
         priorityPath.push(current);
-        if (current.priority?.overrideParent)
+        if (current.priority.overrideParent)
         {
             break;
         }
     }
     if (priorityPath.some(current =>
-        (current.ranges ?? []).some(range =>
+        current.ranges.some(range =>
             Number(range.id) === WWISE_PRIORITY_PROPERTY)
-        || (current.rtpcs ?? []).some(rtpc =>
+        || current.rtpcs.some(rtpc =>
             Number(rtpc.parameterId) === WWISE_PRIORITY_PROPERTY)
-        || (current.state?.groups ?? []).some(group =>
-            (group.states ?? []).some(state =>
-                (state.values ?? []).some(value =>
+        || current.state.groups.some(group =>
+            group.states.some(state =>
+                state.values.some(value =>
                     Number(value.propertyId) === WWISE_PRIORITY_PROPERTY)))))
     {
         return {};
@@ -1800,14 +1803,14 @@ function CreateSfxSoundVoiceLimitProjection(ancestry, rawID, buses)
 
     const routing = CjsAudioLibraryBuilderUtils.createSfxBusRouting(ancestry, id, buses);
 
-    if (!routing?.busPathIds?.length
+    if (routing === null
         || routing.busPathIds.some(rawBusID =>
         {
             const bus = buses.get(Number(rawBusID) >>> 0);
 
             return !bus
-                || Number(bus.policy?.maxInstances) > 0
-                || (bus.rtpcs ?? []).some(rtpc =>
+                || Number(bus.policy.maxInstances) > 0
+                || bus.rtpcs.some(rtpc =>
                     Number(rtpc.parameterId)
                         === BUS_MAX_NUM_INSTANCES_RTPC_PROPERTY);
         }))
@@ -1935,10 +1938,10 @@ function CreateSfxNodeBasePlaybackProjection(
             }
         }
 
-        for (const group of nodeBase.state?.groups ?? [])
+        for (const group of nodeBase.state.groups)
         {
-            const activeStates = group.states?.filter(state =>
-                state.values?.length) ?? [];
+            const activeStates = group.states.filter(state =>
+                state.values.length);
 
             if (!activeStates.length)
             {
@@ -1949,7 +1952,7 @@ function CreateSfxNodeBasePlaybackProjection(
                 `state:${Number(group.groupId) >>> 0}`,
             );
             const definitions = new Map(
-                (nodeBase.state?.properties ?? []).map(property => [
+                nodeBase.state.properties.map(property => [
                     Number(property.propertyId),
                     property,
                 ]),
@@ -1957,7 +1960,8 @@ function CreateSfxNodeBasePlaybackProjection(
             const cases = {};
 
             if (group.syncType !== SFX_IMMEDIATE_STATE_SYNC
-                || !namedGroup?.name)
+                || namedGroup === undefined
+                || !namedGroup.name)
             {
                 throw new Error(
                     group.syncType !== SFX_IMMEDIATE_STATE_SYNC
