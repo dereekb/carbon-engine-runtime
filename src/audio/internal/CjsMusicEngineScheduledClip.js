@@ -129,7 +129,7 @@ export class CjsMusicEngineScheduledClip
         }
         let when = this.startCtx;
         let offset = this._offsetSeconds;
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
         const stopAt = this._getStopAt();
         const carrierStopAt = [ stopAt, this._scheduledPauseAt ]
             .filter(value => value !== null)
@@ -167,7 +167,7 @@ export class CjsMusicEngineScheduledClip
         source.connect(this._destination);
         source.onended = () =>
         {
-            const endedAt = Number(this._context?.currentTime)
+            const endedAt = Number(this._context.currentTime)
                 || this.endCtx;
             const authoredStopAt = this._getStopAt();
 
@@ -182,15 +182,7 @@ export class CjsMusicEngineScheduledClip
                 return;
             }
 
-            if (endedAt <= this.startCtx)
-            {
-                this.duckActivity?.Cancel(endedAt);
-            }
-            else
-            {
-                this.duckActivity?.End(endedAt);
-            }
-            this.duckActivity = null;
+            this._SettleDuck(endedAt);
             this.ended = true;
             source.onended = null;
             source.disconnect();
@@ -308,7 +300,7 @@ export class CjsMusicEngineScheduledClip
                 this.source.disconnect();
                 this.source = null;
             }
-            this.duckActivity?.End(effectiveEnd);
+            if (this.duckActivity !== null) this.duckActivity.End(effectiveEnd);
             this.duckActivity = null;
             this.ended = true;
             return;
@@ -336,14 +328,15 @@ export class CjsMusicEngineScheduledClip
             source.disconnect();
             this.source = null;
         }
-        if (pauseAt <= this.startCtx)
-        {
-            this.duckActivity?.Cancel(pauseAt);
-        }
-        else
-        {
-            this.duckActivity?.End(pauseAt);
-        }
+        this._SettleDuck(pauseAt);
+    }
+
+    /** Ends the clip's ducking at one time, or cancels it when the clip had not started by then. */
+    _SettleDuck(at)
+    {
+        if (this.duckActivity === null) return;
+        if (at <= this.startCtx) this.duckActivity.Cancel(at);
+        else this.duckActivity.End(at);
         this.duckActivity = null;
     }
 
@@ -376,17 +369,9 @@ export class CjsMusicEngineScheduledClip
     Dispose()
     {
         this.cancelled = true;
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
 
-        if (now <= this.startCtx)
-        {
-            this.duckActivity?.Cancel(now);
-        }
-        else
-        {
-            this.duckActivity?.End(now);
-        }
-        this.duckActivity = null;
+        this._SettleDuck(now);
         if (this.source)
         {
             this.source.onended = null;

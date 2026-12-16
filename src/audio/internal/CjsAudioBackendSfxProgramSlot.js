@@ -87,8 +87,8 @@ export class CjsAudioBackendSfxProgramSlot
     /** Aborts this slot and all per-selection controllers idempotently. */
     Abort()
     {
-        this.controller?.abort();
-        for (const controller of this.selectionControllers?.values() ?? [])
+        this.controller.abort();
+        for (const controller of this.selectionControllers.values())
         {
             controller.abort();
         }

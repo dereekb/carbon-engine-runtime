@@ -19,7 +19,7 @@ export function scheduleSharedBusFader({
 {
     if (!param) return;
     const id = String(busId);
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const evaluate = at => 10 ** ((
         (Number(staticGainDb) || 0)
         + evaluateBusRtpcGainDb(
@@ -35,9 +35,14 @@ export function scheduleSharedBusFader({
             at,
         )
     ) / 20);
+    // A mixer without global readers has none to follow.
     const boundaries = [
-        ...(readGlobalRtpcTransitionBoundaries?.(now) ?? []),
-        ...(readGlobalStateTransitionBoundaries?.(now) ?? []),
+        ...(readGlobalRtpcTransitionBoundaries === null
+            ? []
+            : readGlobalRtpcTransitionBoundaries(now)),
+        ...(readGlobalStateTransitionBoundaries === null
+            ? []
+            : readGlobalStateTransitionBoundaries(now)),
     ].map(Number).filter(value => Number.isFinite(value) && value > now);
     const uniqueBoundaries = [ ...new Set(boundaries) ]
         .sort((left, right) => left - right);

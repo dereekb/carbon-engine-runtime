@@ -10,19 +10,15 @@ export function scheduleSharedBusDuckGain({
 {
     if (!param) return;
     const path = (busPathIds ?? []).map(String);
-    const now = Number(context?.currentTime) || 0;
-    const evaluate = at => 10 ** ((
-        busDuckingController?.EvaluateGainDb(
-            path,
-            at,
-            "bus-volume",
-        ) ?? 0
-    ) / 20);
-    const boundaries = busDuckingController?.TransitionBoundaries(
+    const now = context.currentTime;
+    const evaluate = at => 10 ** (
+        busDuckingController.EvaluateGainDb(path, at, "bus-volume") / 20
+    );
+    const boundaries = busDuckingController.TransitionBoundaries(
         path,
         now,
         "bus-volume",
-    ) ?? [];
+    );
     const startValue = evaluate(now);
 
     if (typeof param.cancelAndHoldAtTime === "function")

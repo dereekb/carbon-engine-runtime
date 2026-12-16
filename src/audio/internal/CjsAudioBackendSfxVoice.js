@@ -24,10 +24,11 @@ export class CjsAudioBackendSfxVoice
         this.gameObjID = gameObjID;
         this.busGraphRoute = busGraphRoute;
         this.emitterRouteBranch = emitterRouteBranch;
-        this.sharedBusFaders = emitterRouteBranch?.sharedBusFaders === true;
+        this.sharedBusFaders = emitterRouteBranch !== null
+            && emitterRouteBranch.sharedBusFaders === true;
         this.sharedBusFilters = sharedBusFilters;
-        this.sharedBusDucking =
-            emitterRouteBranch?.sharedBusDucking === true;
+        this.sharedBusDucking = emitterRouteBranch !== null
+            && emitterRouteBranch.sharedBusDucking === true;
         this.buffer = descriptor.buffer;
         this.silenceDurationSeconds = descriptor.silenceDurationSeconds;
         this.loop = descriptor.loop;
@@ -132,8 +133,7 @@ export class CjsAudioBackendSfxVoice
     StartSourceEffects(at)
     {
         if (this.sourceEffectsStarted) return;
-        const sources = this.sourceEffectNodes.filter(node =>
-            typeof node?.start === "function");
+        const sources = this.sourceEffectNodes.filter(node => node.start);
 
         if (!sources.length) return;
         // Mark first so partial start failure remains safely disposable.
@@ -148,11 +148,7 @@ export class CjsAudioBackendSfxVoice
         this.sourceEffectsStopped = true;
         for (const node of this.sourceEffectNodes)
         {
-            if (typeof node?.start !== "function"
-                || typeof node?.stop !== "function")
-            {
-                continue;
-            }
+            if (!node.start) continue;
             try
             {
                 node.stop();
@@ -168,7 +164,7 @@ export class CjsAudioBackendSfxVoice
     DisconnectSourceEffects()
     {
         this.StopSourceEffects();
-        this.sourceEffectRtpcLane?.Dispose();
+        if (this.sourceEffectRtpcLane !== null) this.sourceEffectRtpcLane.Dispose();
         this.sourceEffectRtpcLane = null;
         for (const node of this.sourceEffectNodes ?? [])
         {
@@ -181,20 +177,20 @@ export class CjsAudioBackendSfxVoice
     DisconnectNodes()
     {
         this.DisconnectSourceEffects();
-        this.source?.disconnect();
-        this.lowPassFilter?.disconnect();
-        this.highPassFilter?.disconnect();
-        this.gain?.disconnect();
-        this.busVoiceActionGain?.disconnect();
-        this.busVoiceGain?.disconnect();
-        this.fadeGain?.disconnect();
-        this.transitionGain?.disconnect();
-        this.busGain?.disconnect();
+        if (this.source !== null) this.source.disconnect();
+        if (this.lowPassFilter !== null) this.lowPassFilter.disconnect();
+        if (this.highPassFilter !== null) this.highPassFilter.disconnect();
+        this.gain.disconnect();
+        if (this.busVoiceActionGain !== null) this.busVoiceActionGain.disconnect();
+        if (this.busVoiceGain !== null) this.busVoiceGain.disconnect();
+        if (this.fadeGain !== null) this.fadeGain.disconnect();
+        if (this.transitionGain !== null) this.transitionGain.disconnect();
+        if (this.busGain !== null) this.busGain.disconnect();
         for (const node of this.busEffectNodes ?? [])
         {
             node.disconnect();
         }
-        this.stopGain?.disconnect();
+        this.stopGain.disconnect();
     }
 }
 

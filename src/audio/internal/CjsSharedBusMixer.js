@@ -183,7 +183,7 @@ export class CjsSharedBusMixer
      */
     GetInput(handle, kind, { allowAudibleAux = true } = {})
     {
-        if (this._disposed || !this._runtime?.OwnsRouteHandle(handle))
+        if (this._disposed || !this._runtime.OwnsRouteHandle(handle))
         {
             return null;
         }
@@ -199,7 +199,7 @@ export class CjsSharedBusMixer
         if (category === "music"
             && busRtpcPathUses(
                 this._busRtpcs,
-                handle.route?.busPathIds,
+                handle.route.busPathIds,
                 "voice-volume",
             ))
         {
@@ -236,12 +236,10 @@ export class CjsSharedBusMixer
             );
             const dryInput = this._GetBusInput(handle.route.outputBusId);
 
-            entry.connect(dryFilters?.input ?? dryDuck?.node ?? dryInput);
-            dryFilters?.output.connect(dryDuck?.node ?? dryInput);
-            dryDuck?.node.connect(dryInput);
+            ConnectRouteLeg(entry, dryFilters, dryDuck, dryInput);
             const sendGains = [];
-            const filterRecords = [ ...(dryFilters?.records ?? []) ];
-            const duckRecords = [ ...(dryDuck ? [ dryDuck ] : []) ];
+            const filterRecords = dryFilters === null ? [] : [ ...dryFilters.records ];
+            const duckRecords = dryDuck === null ? [] : [ dryDuck ];
 
             for (const send of auxSends)
             {
@@ -252,12 +250,10 @@ export class CjsSharedBusMixer
 
                 SetParam(sendGain.gain, 10 ** (send.gainDb / 20));
                 entry.connect(sendGain);
-                sendGain.connect(wetFilters?.input ?? wetDuck?.node ?? wetInput);
-                wetFilters?.output.connect(wetDuck?.node ?? wetInput);
-                wetDuck?.node.connect(wetInput);
+                ConnectRouteLeg(sendGain, wetFilters, wetDuck, wetInput);
                 sendGains.push(sendGain);
-                filterRecords.push(...(wetFilters?.records ?? []));
-                if (wetDuck) duckRecords.push(wetDuck);
+                if (wetFilters !== null) filterRecords.push(...wetFilters.records);
+                if (wetDuck !== null) duckRecords.push(wetDuck);
             }
             if (sendGains.length) this._auxSendGains.set(key, sendGains);
             if (filterRecords.length) this._routeFilters.set(key, filterRecords);
@@ -271,9 +267,9 @@ export class CjsSharedBusMixer
     OwnsRouteStateFilters(handle)
     {
         return !this._disposed
-            && this._runtime?.OwnsRouteHandle(handle)
+            && this._runtime.OwnsRouteHandle(handle)
             && this._IsRouteQualified(handle)
-            && (this._routeAuxSends.get(handle)?.length ?? 0) > 0;
+            && this._routeAuxSends.get(handle).length > 0;
     }
 
     /** Updates existing and future category entries without merging routes. */
@@ -345,7 +341,7 @@ export class CjsSharedBusMixer
         for (const bus of this._buses.values())
         {
             bus.input.disconnect();
-            bus.busGain?.disconnect();
+            if (bus.busGain !== null) bus.busGain.disconnect();
             for (const node of bus.effectNodes) node.disconnect();
         }
         this._entries.clear();
@@ -379,13 +375,12 @@ export class CjsSharedBusMixer
             return this._qualification.get(handle);
         }
         const route = handle.route;
-        let qualified = Array.isArray(route?.busPathIds)
+        let qualified = Array.isArray(route.busPathIds)
             && route.busPathIds.length > 0
             && route.outputBusId === route.busPathIds[0];
         const pathIds = new Set();
-        const hasIncomingDuckTarget = Boolean(
-            this._busDuckingController?.PathHasTarget(route.busPathIds),
-        );
+        const hasIncomingDuckTarget = this._busDuckingController !== null
+            && this._busDuckingController.PathHasTarget(route.busPathIds);
         const routeControlIndexes = [];
         let hasAudibleEffect = false;
         let firstAudibleEffectIndex = Infinity;
@@ -395,7 +390,7 @@ export class CjsSharedBusMixer
         for (let index = 0; qualified && index < route.busPathIds.length; index++)
         {
             const busId = route.busPathIds[index];
-            const bus = this._catalog.buses?.[busId];
+            const bus = this._catalog.buses[busId];
             const parentBusId = index + 1 < route.busPathIds.length
                 ? route.busPathIds[index + 1]
                 : undefined;
@@ -405,7 +400,7 @@ export class CjsSharedBusMixer
                 || !bus
                 || bus.parentBusId !== parentBusId
                 || bus.type !== "audio-bus"
-                || bus.channelConfig?.raw !== 0
+                || bus.channelConfig.raw !== 0
                 || !IsNeutralPositioning(bus.positioning)
                 || !IsDisabledHdr(bus.hdr)
                 || !this._HasOnlySilentUserAuxSends(bus)
@@ -505,7 +500,7 @@ export class CjsSharedBusMixer
             && (!usesState
                 || (this._readGlobalStateWeights
                     && this._readGlobalStateTransitionBoundaries))
-            && Number.isFinite(Number(bus?.busVolumeDb ?? 0));
+            && Number.isFinite(Number(bus.busVolumeDb ?? 0));
     }
 
     /** Decodes one Bus's complete active effect sequence, or returns null. */
@@ -521,12 +516,12 @@ export class CjsSharedBusMixer
 
         try
         {
-            const activeSlots = bus?.bypassAllEffects
+            const activeSlots = bus.bypassAllEffects
                 ? []
-                : [ ...(bus?.effects ?? []) ]
+                : bus.effects
                     .filter(slot => !slot.bypass)
                     .sort((left, right) => left.slotIndex - right.slotIndex);
-            const reasons = bus?.requiresProcessing ?? [];
+            const reasons = bus.requiresProcessing;
             const slotIndices = new Set();
             const reasonSet = new Set(reasons);
             const allowedReasons = new Set(DISTRIBUTED_CONTROL_REASONS);
@@ -537,11 +532,11 @@ export class CjsSharedBusMixer
             }
 
             if (activeSlots.length) allowedReasons.add("effects");
-            if (bus?.type === "auxiliary-bus")
+            if (bus.type === "auxiliary-bus")
             {
                 allowedReasons.add("auxiliary-bus");
             }
-            if (bus?.userAuxSends?.length
+            if (bus.userAuxSends.length
                 && this._HasOnlySilentUserAuxSends(bus))
             {
                 allowedReasons.add("aux-sends");
@@ -564,8 +559,8 @@ export class CjsSharedBusMixer
                     throw new TypeError("Audio Bus effect slot is unsupported");
                 }
                 slotIndices.add(slot.slotIndex);
-                const graphEffect = this._catalog.effects?.[slot.effectId];
-                const shareSet = graphEffect?.type === "effect-share-set";
+                const graphEffect = this._catalog.effects[slot.effectId];
+                const shareSet = graphEffect.type === "effect-share-set";
 
                 if (slot.shareSet !== shareSet)
                 {
@@ -584,7 +579,8 @@ export class CjsSharedBusMixer
             if ((reasonSet.has("rtpc") && !this._busRtpcs.has(id))
                 || (reasonSet.has("state") && !this._busStates.has(id))
                 || (reasonSet.has("ducking")
-                    && !this._busDuckingController?.HasSource(id)))
+                    && (this._busDuckingController === null
+                        || !this._busDuckingController.HasSource(id))))
             {
                 throw new TypeError(
                     "Audio Bus distributed control catalog is incomplete",
@@ -645,7 +641,7 @@ export class CjsSharedBusMixer
             if (active.has(current)) return null;
             active.add(current);
             wetExclusive.push(current);
-            current = String(this._catalog.buses?.[current]?.parentBusId ?? "");
+            current = String(this._catalog.buses[current].parentBusId ?? "");
         }
         if (!joinBusId || !wetExclusive.length) return null;
         const dryPath = [ ...dryPathIds ];
@@ -660,10 +656,11 @@ export class CjsSharedBusMixer
         if (!this._CanSplitDuckingProperties(combined)
             || !this._CanRealizeRouteFilters(dryPath)
             || !this._CanRealizeRouteFilters(wetPath)
-            || this._busDuckingController?.PathHasTarget(
-                wetExclusive,
-                "voice-volume",
-            ))
+            || (this._busDuckingController !== null
+                && this._busDuckingController.PathHasTarget(
+                    wetExclusive,
+                    "voice-volume",
+                )))
         {
             return null;
         }
@@ -671,7 +668,7 @@ export class CjsSharedBusMixer
         for (let index = 0; index < combined.length; index++)
         {
             const busId = combined[index];
-            const bus = this._catalog.buses?.[busId];
+            const bus = this._catalog.buses[busId];
             const effects = this._GetQualifiedBusEffects(busId, bus);
             const wetIndex = wetExclusive.indexOf(busId);
             const expectedType = wetIndex === 0
@@ -681,10 +678,10 @@ export class CjsSharedBusMixer
             if (!bus
                 || (wetIndex >= 0 && bus.type !== expectedType)
                 || (wetIndex < 0 && bus.type !== "audio-bus")
-                || bus.channelConfig?.raw !== 0
+                || bus.channelConfig.raw !== 0
                 || !IsNeutralPositioning(bus.positioning)
                 || !IsDisabledHdr(bus.hdr)
-                || bus.userAuxSends?.length !== 0
+                || bus.userAuxSends.length !== 0
                 || bus.reflectionsAuxSend !== undefined
                 || bus.busVolumeActionControlled === true
                 || bus.busVolumeMayIncrease === true
@@ -703,7 +700,8 @@ export class CjsSharedBusMixer
 
             if (busStatePathUses(this._busStates, [ busId ], "pitchCents")
                 || (wetOnly
-                    && this._busDuckingController?.HasSource(busId))
+                    && this._busDuckingController !== null
+                    && this._busDuckingController.HasSource(busId))
                 || (wetExclusive.includes(busId)
                     && busRtpcPathUses(
                         this._busRtpcs,
@@ -799,14 +797,14 @@ export class CjsSharedBusMixer
             }
             active.add(current);
             path.push(current);
-            const bus = this._catalog.buses?.[current];
-            const reasons = bus?.requiresProcessing;
+            const bus = this._catalog.buses[current];
+            const reasons = bus.requiresProcessing;
             const first = path.length === 1;
 
             if (!bus
                 || (first && bus.type !== "auxiliary-bus")
                 || (bus.type !== "audio-bus" && bus.type !== "auxiliary-bus")
-                || bus.channelConfig?.raw !== 0
+                || bus.channelConfig.raw !== 0
                 || !IsNeutralPositioning(bus.positioning)
                 || !IsDisabledHdr(bus.hdr)
                 || !Array.isArray(bus.userAuxSends)
@@ -847,7 +845,8 @@ export class CjsSharedBusMixer
                 : String(bus.parentBusId);
         }
         if (valid
-            && this._busDuckingController?.PathHasTarget(path))
+            && this._busDuckingController !== null
+            && this._busDuckingController.PathHasTarget(path))
         {
             valid = false;
         }
@@ -864,16 +863,15 @@ export class CjsSharedBusMixer
     {
         for (const slot of bus.effects)
         {
-            if ((!bus.bypassAllEffects && slot?.bypass !== true)
-                || slot?.rendered !== false)
+            if ((!bus.bypassAllEffects && slot.bypass !== true)
+                || slot.rendered !== false)
             {
                 return false;
             }
-            const effect = this._catalog.effects?.[slot.effectId];
-            const controls = effect?.controls;
+            const effect = this._catalog.effects[slot.effectId];
+            const controls = effect.controls;
 
-            if (!effect
-                || !Array.isArray(effect.media)
+            if (!Array.isArray(effect.media)
                 || effect.media.length !== 0
                 || !controls
                 || controls.rtpcCount !== 0
@@ -903,7 +901,7 @@ export class CjsSharedBusMixer
         }
         for (const curve of curves)
         {
-            if (!Array.isArray(curve?.points) || curve.points.length === 0)
+            if (!Array.isArray(curve.points) || curve.points.length === 0)
             {
                 return false;
             }
@@ -911,7 +909,7 @@ export class CjsSharedBusMixer
 
             for (const point of curve.points)
             {
-                const raw = Number(point?.value);
+                const raw = Number(point.value);
 
                 if (!Number.isFinite(raw) || raw < -1 || raw > 1)
                 {
@@ -930,10 +928,10 @@ export class CjsSharedBusMixer
         }
         for (const group of groups)
         {
-            if (!(group?.states instanceof Map)) return false;
+            if (!(group.states instanceof Map)) return false;
             for (const state of new Set(group.states.values()))
             {
-                const value = state?.gainDb === undefined
+                const value = state.gainDb === undefined
                     ? 0
                     : Number(state.gainDb);
 
@@ -969,7 +967,7 @@ export class CjsSharedBusMixer
 
         realized = {
             input,
-            effectNodes: effectChain?.nodes ?? [],
+            effectNodes: effectChain === null ? [] : effectChain.nodes,
             busGain,
         };
         this._buses.set(id, realized);
@@ -977,10 +975,15 @@ export class CjsSharedBusMixer
             ? this._GetBusInput(bus.parentBusId)
             : this._destination;
 
-        input.connect(effectChain?.input ?? busGain ?? destination);
-        effectChain?.output?.connect(busGain ?? destination);
-        busGain?.connect(destination);
-        if (busGain) this._ScheduleBusFader(id, busGain.gain);
+        const afterEffects = busGain ?? destination;
+
+        input.connect(effectChain === null ? afterEffects : effectChain.input);
+        if (effectChain !== null) effectChain.output.connect(afterEffects);
+        if (busGain !== null)
+        {
+            busGain.connect(destination);
+            this._ScheduleBusFader(id, busGain.gain);
+        }
         return input;
     }
 
@@ -989,7 +992,7 @@ export class CjsSharedBusMixer
     {
         const path = [ String(busId) ];
 
-        return (Number(bus?.busVolumeDb) || 0) !== 0
+        return (Number(bus.busVolumeDb) || 0) !== 0
             || busRtpcPathUses(this._busRtpcs, path, "bus-volume")
             || busStatePathUses(this._busStates, path, "gainDb");
     }
@@ -1000,7 +1003,7 @@ export class CjsSharedBusMixer
         scheduleSharedBusFader({
             param,
             busId,
-            staticGainDb: this._catalog.buses?.[busId]?.busVolumeDb,
+            staticGainDb: this._catalog.buses[busId].busVolumeDb,
             context: this._context,
             busRtpcs: this._busRtpcs,
             readGlobalRtpc: this._readGlobalRtpc,
@@ -1082,10 +1085,8 @@ export class CjsSharedBusMixer
     /** Creates one whole-route Bus-target duck gain when the path needs it. */
     _CreateRouteDuckGain(busPathIds)
     {
-        if (!this._busDuckingController?.PathHasTarget(
-            busPathIds,
-            "bus-volume",
-        ))
+        if (this._busDuckingController === null
+            || !this._busDuckingController.PathHasTarget(busPathIds, "bus-volume"))
         {
             return null;
         }
@@ -1110,6 +1111,16 @@ export class CjsSharedBusMixer
     }
 }
 
+/** Connects one dry or wet leg of a route: its State filters, then its duck gain, then the Bus input. */
+function ConnectRouteLeg(source, filters, duck, busInput)
+{
+    const afterFilters = duck === null ? busInput : duck.node;
+
+    source.connect(filters === null ? afterFilters : filters.input);
+    if (filters !== null) filters.output.connect(afterFilters);
+    if (duck !== null) duck.node.connect(busInput);
+}
+
 function SetParam(param, value)
 {
     if (param && typeof param === "object" && "value" in param)
@@ -1120,22 +1131,16 @@ function SetParam(param, value)
 
 function IsNeutralPositioning(value)
 {
-    const flags = Number(value?.flags);
-    const overrideParent = Boolean(value?.overrideParent);
-
-    return flags === (overrideParent ? 1 : 0)
-        && value?.listenerRelative === false
-        && Number(value?.pannerType) === 0
-        && Number(value?.positionType) === 0;
+    return value.flags === (value.overrideParent ? 1 : 0)
+        && value.listenerRelative === false
+        && value.pannerType === 0
+        && value.positionType === 0;
 }
 
 function IsDisabledHdr(value)
 {
-    const flags = Number(value?.flags);
-    const exponentialRelease = Boolean(value?.exponentialRelease);
-
-    return flags === (exponentialRelease ? 2 : 0)
-        && value?.enabled === false;
+    return value.flags === (value.exponentialRelease ? 2 : 0)
+        && value.enabled === false;
 }
 
 meta.define("CjsSharedBusMixer")(CjsSharedBusMixer);

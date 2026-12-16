@@ -1437,9 +1437,9 @@ export function createWwiseEffectChain(
     {
         return null;
     }
-    if ((sourceEqualizers.some(effect => effect.rtpcCurves?.length)
+    if ((sourceEqualizers.some(HasRtpcCurves)
         || sourceFlangers.some(effect => effect.wetDryMixRtpcCurve)
-        || sourceTremolos.some(effect => effect.rtpcCurves?.length)
+        || sourceTremolos.some(HasRtpcCurves)
         || sourceDistortions.some(effect => effect.driveRtpcCurve))
         && typeof readSourceEffectRtpc !== "function")
     {
@@ -1803,11 +1803,17 @@ function CreateWwiseGuitarDistortionApproximation(context, effect)
         input,
         output,
         nodes,
-        driveInputGain: driveInputGain?.gain ?? null,
-        driveOutputGain: driveOutputGain?.gain ?? null,
+        driveInputGain: driveInputGain === null ? null : driveInputGain.gain,
+        driveOutputGain: driveOutputGain === null ? null : driveOutputGain.gain,
         driveDivisor,
         maximumDrive,
     };
+}
+
+/** Whether an effect record was authored with live curves; static records leave the field out. */
+function HasRtpcCurves(effect)
+{
+    return effect.rtpcCurves !== undefined && effect.rtpcCurves.length > 0;
 }
 
 function CreateBiquadFilter(context, band)
@@ -1934,7 +1940,7 @@ function CreateWwiseTremoloApproximation(context, effect)
     let modulationGain = null;
     let oscillatorFrequency = null;
 
-    if (depth > 0 || effect.rtpcCurves?.length)
+    if (depth > 0 || HasRtpcCurves(effect))
     {
         const modulation = context.createGain();
         const oscillator = context.createOscillator();
@@ -3063,7 +3069,7 @@ export function parseGraphSharedBusEffect(
         wwiseMeterFeedback,
     );
 
-    switch (effect?.pluginId)
+    switch (effect.pluginId)
     {
         case PARAMETRIC_EQ_PLUGIN_ID:
             return parseGraphStaticParametricEq(effect, effectId, slotIndex);
@@ -3134,10 +3140,9 @@ function RequireApproximateDynamics(effect, type)
 
 function RequireStaticGraphEffect(effect, pluginId, byteLength, label, kind)
 {
-    const controls = effect?.controls;
+    const controls = effect.controls;
 
-    if (!effect
-        || (effect.type !== "effect-custom"
+    if ((effect.type !== "effect-custom"
             && effect.type !== "effect-share-set")
         || effect.pluginId !== pluginId
         || effect.parameterByteLength !== byteLength

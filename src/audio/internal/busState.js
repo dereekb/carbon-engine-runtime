@@ -8,7 +8,8 @@ export function indexBusStateCatalog(catalog)
 {
     const result = new Map();
 
-    for (const [ busId, groups ] of Object.entries(catalog?.buses ?? {}))
+    if (!catalog) return result;
+    for (const [ busId, groups ] of Object.entries(catalog.buses ?? {}))
     {
         result.set(String(busId), groups.map(group =>
         {
@@ -44,7 +45,7 @@ export function busStatePathUses(catalog, busPathIds, property)
         {
             for (const state of group.states.values())
             {
-                if (Number.isFinite(Number(state?.[property]))) return true;
+                if (Number.isFinite(Number(state[property]))) return true;
             }
         }
     }
@@ -95,8 +96,8 @@ export function evaluateBusStateProperties(
 
             for (const entry of Array.isArray(weights) ? weights : [])
             {
-                const weight = Number(entry?.weight);
-                const state = group.states.get(NormalizeIdentity(entry?.state));
+                const weight = Number(entry.weight);
+                const state = group.states.get(NormalizeIdentity(entry.state));
 
                 if (!state || !Number.isFinite(weight) || weight <= 0)
                 {

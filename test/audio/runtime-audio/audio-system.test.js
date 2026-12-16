@@ -423,6 +423,7 @@ function MixerContext()
 {
   const context = {
     sampleRate: 48000,
+    currentTime: 0,
     destination: { name: "destination" },
     delays: [],
     gains: [],

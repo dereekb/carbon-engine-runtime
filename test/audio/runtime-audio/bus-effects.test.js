@@ -63,6 +63,7 @@ function Context()
 {
     const context = {
         sampleRate: 48000,
+        currentTime: 0,
         delays: [],
         compressors: [],
         filters: [],
@@ -1144,7 +1145,6 @@ test("realizes built-in-distance Flanger wet and dry mix live", () =>
         wwiseModulation: "approximate-web-audio",
     }), null, "a missing built-in reader keeps the complete chain dry");
     const context = Context();
-    context.currentTime = 0;
     let curveOutput = 25;
     const chain = createWwiseEffectChain(context, dynamic, {
         wwiseModulation: "approximate-web-audio",

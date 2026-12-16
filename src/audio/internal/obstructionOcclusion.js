@@ -85,7 +85,8 @@ export function applyWwiseObstructionOcclusionStage(
 /** Disconnects every node owned by one optional approximation stage. */
 export function disconnectWwiseObstructionOcclusionStage(stage)
 {
-    for (const node of stage?.nodes ?? [])
+    if (stage === null) return;
+    for (const node of stage.nodes)
     {
         node.disconnect();
     }
@@ -100,7 +101,7 @@ function ClampUnit(value)
 
 function GetClearCutoffHz(context)
 {
-    const nyquistHz = Number(context?.sampleRate) / 2;
+    const nyquistHz = Number(context.sampleRate) / 2;
 
     return Number.isFinite(nyquistHz) && nyquistHz > MINIMUM_CUTOFF_HZ
         ? Math.min(CLEAR_CUTOFF_HZ, nyquistHz)
@@ -115,7 +116,7 @@ function SetParam(parameter, value)
 function SmoothParam(parameter, value, context)
 {
     if (!parameter) return;
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
 
     if (typeof parameter.setTargetAtTime === "function")
     {

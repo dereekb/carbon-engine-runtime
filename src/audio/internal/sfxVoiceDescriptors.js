@@ -44,9 +44,7 @@ export function buildSfxVoiceDescriptors(selections, buffers, engine, controls, 
                 busVoiceVolumeActionControlled:
                     selection.busVoiceVolumeActionControlled,
                 sourceEffects: selection.sourceEffects,
-                ...(selection.sourceEffects?.some(effect =>
-                    effect.rtpcCurves?.length
-                    || effect.driveRtpcCurve)
+                ...(HasSourceEffectRtpc(selection.sourceEffects)
                     ? {
                         getSourceEffectRtpc: (
                             curve,
@@ -165,4 +163,12 @@ export function buildSfxVoiceDescriptors(selections, buffers, engine, controls, 
                     }),
             } ]
             : []);
+}
+
+/** Whether a selection's source effects, when it has any, hold a live curve the voice must follow. */
+function HasSourceEffectRtpc(sourceEffects)
+{
+    return sourceEffects !== undefined && sourceEffects.some(effect =>
+        (effect.rtpcCurves !== undefined && effect.rtpcCurves.length > 0)
+        || effect.driveRtpcCurve);
 }

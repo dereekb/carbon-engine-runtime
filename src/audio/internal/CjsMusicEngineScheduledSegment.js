@@ -175,15 +175,11 @@ export class CjsMusicEngineScheduledSegment
     /** Returns each gain parameter participating in synchronized fades. */
     GetGainParams()
     {
-        const params = [];
-        const legacy = this.gain?.gain;
+        const params = [ this.gain.gain ];
 
-        if (legacy) params.push(legacy);
         for (const route of this.routeGains.values())
         {
-            const param = route.transitionGain?.gain;
-
-            if (param) params.push(param);
+            if (route.transitionGain !== null) params.push(route.transitionGain.gain);
         }
         return params;
     }
@@ -294,18 +290,21 @@ export class CjsMusicEngineScheduledSegment
             {
                 const stopAt = when + duration;
 
-                if (stopAt <= entry.startCtx)
+                if (entry.duckActivity !== null)
                 {
-                    entry.duckActivity?.Cancel(stopAt);
-                    entry.duckActivity = null;
-                }
-                else
-                {
-                    entry.duckActivity?.End(stopAt);
+                    if (stopAt <= entry.startCtx)
+                    {
+                        entry.duckActivity.Cancel(stopAt);
+                        entry.duckActivity = null;
+                    }
+                    else
+                    {
+                        entry.duckActivity.End(stopAt);
+                    }
                 }
                 entry.ScheduleStopAt(stopAt);
             }
-            else if (when + duration <= (this._context?.currentTime ?? 0))
+            else if (when + duration <= this._context.currentTime)
             {
                 entry.cancelled = true;
             }
@@ -323,17 +322,17 @@ export class CjsMusicEngineScheduledSegment
         }
         for (const route of this.routeGains.values())
         {
-            route.lowPassFilter?.disconnect();
-            route.highPassFilter?.disconnect();
-            route.gain?.disconnect();
-            route.transitionGain?.disconnect();
+            if (route.lowPassFilter !== null) route.lowPassFilter.disconnect();
+            if (route.highPassFilter !== null) route.highPassFilter.disconnect();
+            route.gain.disconnect();
+            if (route.transitionGain !== null) route.transitionGain.disconnect();
             for (const node of route.busEffectNodes ?? [])
             {
                 node.disconnect();
             }
         }
         this.routeGains.clear();
-        this.gain?.disconnect();
+        this.gain.disconnect();
     }
 }
 

@@ -80,7 +80,7 @@ export class CjsAudManSharedAcquisition
                     return;
                 }
                 settled = true;
-                signal?.removeEventListener("abort", onCallerAbort);
+                if (signal) signal.removeEventListener("abort", onCallerAbort);
                 sharedSignal.removeEventListener("abort", onSharedAbort);
                 this._Release(value);
                 callback(value);
@@ -90,17 +90,16 @@ export class CjsAudManSharedAcquisition
             const onSharedAbort = () =>
                 finish(reject, AbortReason(sharedSignal));
 
-            signal?.addEventListener(
-                "abort",
-                onCallerAbort,
-                { once: true },
-            );
+            if (signal)
+            {
+                signal.addEventListener("abort", onCallerAbort, { once: true });
+            }
             sharedSignal.addEventListener(
                 "abort",
                 onSharedAbort,
                 { once: true },
             );
-            if (signal?.aborted)
+            if (signal && signal.aborted)
             {
                 onCallerAbort();
                 return;
@@ -148,7 +147,7 @@ export class CjsAudManSharedAcquisition
 
 function AbortReason(signal)
 {
-    return signal?.reason instanceof Error
+    return signal.reason instanceof Error
         ? signal.reason
         : new DOMException("Audio media load aborted", "AbortError");
 }

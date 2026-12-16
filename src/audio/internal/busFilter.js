@@ -16,7 +16,7 @@ export function scheduleSharedBusFilter({
 } = {})
 {
     if (!node) return;
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const evaluate = at => wwiseFilterPercentToHz(
         evaluateBusStateProperties(
             busStates,
@@ -35,21 +35,21 @@ export function scheduleSharedBusFilter({
     const param = node.frequency;
     const startValue = evaluate(now);
 
-    if (typeof param?.cancelAndHoldAtTime === "function")
+    if (param.cancelAndHoldAtTime)
     {
         param.cancelAndHoldAtTime(now);
     }
     else
     {
-        param?.cancelScheduledValues(0);
+        param.cancelScheduledValues(0);
     }
-    param?.setValueAtTime(startValue, now);
-    if (param && "value" in param) param.value = startValue;
+    param.setValueAtTime(startValue, now);
+    if ("value" in param) param.value = startValue;
     let segmentStart = now;
 
     for (const segmentEnd of boundaries)
     {
-        if (typeof param?.setValueCurveAtTime === "function")
+        if (param.setValueCurveAtTime)
         {
             const values = new Float32Array(CURVE_SAMPLES);
 
@@ -69,7 +69,7 @@ export function scheduleSharedBusFilter({
         }
         else
         {
-            param?.linearRampToValueAtTime(
+            param.linearRampToValueAtTime(
                 evaluate(segmentEnd),
                 segmentEnd,
             );

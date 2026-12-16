@@ -11,11 +11,14 @@ export class CjsAudioBackendSfxProgramBatch
     {
         const selections = overrides.selections ?? slot.selections;
         const serial = Number(slot.batchSerial) || 0;
+        const selectedBatchId = selections.length
+            ? selections[0].programBatchId
+            : undefined;
 
         slot.batchSerial = serial + 1;
         this.id = String(
             overrides.id
-            ?? selections?.[0]?.programBatchId
+            ?? selectedBatchId
             ?? `${slot.id}:b${serial}`,
         );
         this.actionTime = overrides.actionTime ?? slot.actionTime;
@@ -40,10 +43,10 @@ export class CjsAudioBackendSfxProgramBatch
     /** Rolls back speculative selection and aborts every batch controller. */
     Abort()
     {
-        this.transaction?.rollback?.();
+        if (this.transaction !== null) this.transaction.rollback();
         this.transaction = null;
-        this.controller?.abort();
-        for (const controller of this.selectionControllers?.values() ?? [])
+        this.controller.abort();
+        for (const controller of this.selectionControllers.values())
         {
             controller.abort();
         }

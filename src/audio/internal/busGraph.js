@@ -554,7 +554,7 @@ function ValidateRequiredProcessing(bus, busId)
     if (bus.type === "auxiliary-bus") required.add("auxiliary-bus");
     if (bus.userAuxSends.length || bus.reflectionsAuxSend) required.add("aux-sends");
     if (bus.userAuxSends.some(send => send.dynamic)
-        || bus.reflectionsAuxSend?.dynamic)
+        || (bus.reflectionsAuxSend !== undefined && bus.reflectionsAuxSend.dynamic))
     {
         required.add("dynamic-aux");
     }
@@ -681,14 +681,22 @@ function ValidateReferencedRoutes(routes, sfxRoutes, musicRoutes)
     }
 }
 
+/** The buses one bus or route sends to: its user sends, then its reflections send when it has one. */
+function AuxTargetIds(owner)
+{
+    const ids = owner.userAuxSends.map(send => send.targetBusId);
+
+    if (owner.reflectionsAuxSend !== undefined) ids.push(owner.reflectionsAuxSend.targetBusId);
+    return ids;
+}
+
 function ValidateBusReferences(buses)
 {
     for (const [ busId, bus ] of Object.entries(buses))
     {
         for (const targetId of [
             bus.parentBusId,
-            ...bus.userAuxSends.map(send => send.targetBusId),
-            bus.reflectionsAuxSend?.targetBusId,
+            ...AuxTargetIds(bus),
         ].filter(Boolean))
         {
             if (!buses[targetId])
@@ -703,7 +711,9 @@ function ValidateAuxTargets(buses, routes)
 {
     const validate = (send, label) =>
     {
-        if (buses[send.targetBusId]?.type !== "auxiliary-bus")
+        const target = buses[send.targetBusId];
+
+        if (target === undefined || target.type !== "auxiliary-bus")
         {
             throw new TypeError(`${label} must target an auxiliary bus`);
         }
@@ -757,9 +767,8 @@ function ValidateReachableClosure(buses, routes)
     const reachable = new Set();
     const pending = routes.flatMap(route => [
         route.outputBusId,
-        ...route.userAuxSends.map(send => send.targetBusId),
-        route.reflectionsAuxSend?.targetBusId,
-    ].filter(Boolean));
+        ...AuxTargetIds(route),
+    ]);
 
     while (pending.length)
     {
@@ -772,8 +781,7 @@ function ValidateReachableClosure(buses, routes)
         reachable.add(busId);
         pending.push(...[
             bus.parentBusId,
-            ...bus.userAuxSends.map(send => send.targetBusId),
-            bus.reflectionsAuxSend?.targetBusId,
+            ...AuxTargetIds(bus),
         ].filter(Boolean));
     }
     for (const busId of Object.keys(buses))

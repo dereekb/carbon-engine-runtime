@@ -42,7 +42,7 @@ export class CjsAudioBackendSfxControls extends ICjsSfxControls
     /** The backend's AudioContext time, or `at` when given. */
     _Now(at)
     {
-        return at ?? (Number(this._backend._context?.currentTime) || 0);
+        return at ?? this._backend._context.currentTime;
     }
 
     /**

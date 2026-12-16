@@ -387,7 +387,7 @@ export class CjsBusDuckingController
         {
             const records = this._activities.get(source.sourceBusId);
 
-            if (!records?.size) continue;
+            if (!records.size) continue;
             const values = [ ...records.values() ];
 
             if (values.some(record => !Number.isFinite(record.end))) continue;
@@ -519,7 +519,7 @@ export class CjsBusDuckingController
         {
             for (const sourceBusId of record.sourceBusIds)
             {
-                this._activities.get(sourceBusId)?.delete(record.id);
+                this._activities.get(sourceBusId).delete(record.id);
             }
             record.cancelled = true;
         }
@@ -531,7 +531,7 @@ export class CjsBusDuckingController
             {
                 for (const sourceBusId of record.sourceBusIds)
                 {
-                    this._activities.get(sourceBusId)?.delete(record.id);
+                    this._activities.get(sourceBusId).delete(record.id);
                 }
                 record.cancelled = true;
                 this._Notify();

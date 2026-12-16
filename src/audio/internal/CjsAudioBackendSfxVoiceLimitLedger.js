@@ -99,8 +99,8 @@ export class CjsAudioBackendSfxVoiceLimitLedger
         }
         const ownerReservations = this._ownerReservations.get(owner);
 
-        ownerReservations?.delete(id);
-        if (ownerReservations?.size === 0)
+        ownerReservations.delete(id);
+        if (ownerReservations.size === 0)
         {
             this._ownerReservations.delete(owner);
         }
@@ -116,7 +116,8 @@ export class CjsAudioBackendSfxVoiceLimitLedger
             const reservation = this._reservations.get(Number(id));
 
             if (id !== undefined
-                && reservation?.owner === owner
+                && reservation !== undefined
+                && reservation.owner === owner
                 && !reservation.voice)
             {
                 this.Release(owner, id);

@@ -11,7 +11,8 @@ export function indexBusRtpcCatalog(catalog)
 {
     const result = new Map();
 
-    for (const [ busId, curves ] of Object.entries(catalog?.buses ?? {}))
+    if (!catalog) return result;
+    for (const [ busId, curves ] of Object.entries(catalog.buses ?? {}))
     {
         result.set(String(busId), curves);
     }
@@ -132,7 +133,7 @@ function EvaluateBusRtpcPropertyGainDb(
 function CurveProperty(curve)
 {
     // Version 1 catalogs predate property tagging and contain only Bus Volume.
-    return curve?.property === undefined
+    return curve.property === undefined
         ? BUS_VOLUME_PROPERTY
         : String(curve.property);
 }

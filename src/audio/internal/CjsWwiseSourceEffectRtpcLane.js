@@ -65,7 +65,7 @@ export class CjsWwiseSourceEffectRtpcLane
     Apply(boundaries = [], smooth = false)
     {
         if (typeof this._readCurve !== "function") return;
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
         const ends = [ ...new Set(boundaries
             .map(Number)
             .filter(value => Number.isFinite(value) && value > now)) ]
@@ -107,18 +107,19 @@ export class CjsWwiseSourceEffectRtpcLane
 
         for (const binding of this._bindings)
         {
-            const transition = binding.curve.controlTransition;
-            const bindingEnds = transition
-                ? [
+            // Absent until the control first reads as a finite number.
+            const filtered = binding.curve.controlTransition
+                ? this._filteredControls.get(FilteredControlKey(binding.curve))
+                : undefined;
+            const bindingEnds = filtered === undefined
+                ? ends
+                : [
                     ...ends,
                     // Wwise specifies 99.5% at the authored time. Continue
                     // the same exponential for one more authored interval,
                     // where only 0.0025% remains, before settling exactly.
-                    this._filteredControls.get(
-                        FilteredControlKey(binding.curve),
-                    )?.GetSettleTime(),
-                ].filter(value => Number.isFinite(value) && value > now)
-                : ends;
+                    filtered.GetSettleTime(),
+                ].filter(value => Number.isFinite(value) && value > now);
 
             ScheduleBinding(
                 binding,
@@ -202,7 +203,7 @@ export class CjsWwiseSourceEffectRtpcLane
                 ? 1 - mix
                 : mix;
         }
-        const nyquist = Number(this._context?.sampleRate) / 2;
+        const nyquist = Number(this._context.sampleRate) / 2;
         const maximum = Number.isFinite(nyquist) && nyquist > 0
             ? Math.min(MAX_EQ_FREQUENCY_HZ, nyquist)
             : MAX_EQ_FREQUENCY_HZ;
@@ -223,7 +224,7 @@ export function createWwiseSourceEffectRtpcLane(
     readCurve,
 )
 {
-    return bindings?.length && typeof readCurve === "function"
+    return bindings.length && typeof readCurve === "function"
         ? new CjsWwiseSourceEffectRtpcLane(context, bindings, readCurve)
         : null;
 }
@@ -241,31 +242,31 @@ function ScheduleBinding(binding, evaluate, now, boundaries, smooth)
     const param = binding.param;
     const startValue = evaluate(now);
 
-    if (typeof param?.cancelAndHoldAtTime === "function")
+    if (param.cancelAndHoldAtTime)
     {
         param.cancelAndHoldAtTime(now);
     }
     else
     {
-        param?.cancelScheduledValues(0);
+        param.cancelScheduledValues(0);
     }
     if (smooth
         && binding.smooth
-        && typeof param?.setTargetAtTime === "function")
+        && param.setTargetAtTime)
     {
         param.setTargetAtTime(startValue, now, 0.005);
         return;
     }
     else
     {
-        param?.setValueAtTime(startValue, now);
-        if (param && "value" in param) param.value = startValue;
+        param.setValueAtTime(startValue, now);
+        if ("value" in param) param.value = startValue;
     }
     let segmentStart = now;
 
     for (const segmentEnd of boundaries)
     {
-        if (typeof param?.setValueCurveAtTime === "function")
+        if (param.setValueCurveAtTime)
         {
             const values = new Float32Array(AUTOMATION_SAMPLES);
 
@@ -285,7 +286,7 @@ function ScheduleBinding(binding, evaluate, now, boundaries, smooth)
         }
         else
         {
-            param?.linearRampToValueAtTime(
+            param.linearRampToValueAtTime(
                 evaluate(segmentEnd),
                 segmentEnd,
             );

@@ -161,7 +161,10 @@ export class CjsSfxEngineSelectionTransactionLedger
     /** Records one mergeable selection effect for speculative commit. */
     RecordOperation(operation)
     {
-        this._activeTransaction?.operations.push(operation);
+        if (this._activeTransaction !== null)
+        {
+            this._activeTransaction.operations.push(operation);
+        }
     }
 
     /** Returns speculative random children reserved on one state key. */
@@ -240,8 +243,9 @@ export class CjsSfxEngineSelectionTransactionLedger
     {
         for (const { key, reservation } of transaction.reservations)
         {
-            const reservations = this._selectionReservations.get(key)
-                ?.filter(value => value !== reservation) ?? [];
+            // Reset clears the reservations of transactions not yet settled.
+            const reservations = (this._selectionReservations.get(key) ?? [])
+                .filter(value => value !== reservation);
 
             if (reservations.length)
             {
@@ -275,7 +279,7 @@ export class CjsSfxEngineSelectionTransactionLedger
                 {
                     let pool = this._shufflePools.get(operation.key);
 
-                    if (!pool?.length)
+                    if (pool === undefined || !pool.length)
                     {
                         pool = operation.children.map(
                             (child, index) => ({ child, index }),
