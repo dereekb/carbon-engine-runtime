@@ -741,16 +741,15 @@ export class Tr2SkinnedObject extends IRoot
       this._hasDynamicBounds = false;
 
       const model = this.visualModel;
-      const skeleton = model?.GetSkeleton();
+      if (!model) return;
 
-      if (!model || !skeleton)
-      {
-        return;
-      }
+      const skeleton = model.GetSkeleton();
+      if (!skeleton) return;
 
-      const renderJoints = ReadRenderJoints(skeleton);
-      const updaterBoneList = this.animationUpdater?.GetAnimationBoneList();
-      const usesAnimationRig = Array.isArray(updaterBoneList);
+      // cpp:147-158: an updater not set up yet has no bones (Carbon's null list), so the model's own skeleton is used.
+      const renderJoints = skeleton.joints;
+      const updaterBoneList = this.animationUpdater ? this.animationUpdater.GetAnimationBoneList() : [];
+      const usesAnimationRig = updaterBoneList.length !== 0;
       let boneNames;
 
       if (usesAnimationRig)
@@ -796,8 +795,8 @@ export class Tr2SkinnedObject extends IRoot
         model.ResetBindings();
       }
 
-      const animationTransforms = this.animationUpdater ? this.animationUpdater.GetAnimationTransforms() : null;
-      if (animationTransforms)
+      const animationTransforms = this.animationUpdater ? this.animationUpdater.GetAnimationTransforms() : [];
+      if (animationTransforms.length !== 0)
       {
         this._hasDynamicBounds = model.GetDynamicBoundingBox(animationTransforms, this._minDynamicBounds, this._maxDynamicBounds);
       }
@@ -830,13 +829,10 @@ export class Tr2SkinnedObject extends IRoot
    */
   GetBoneIndex(boneName)
   {
-    const bones = this.animationUpdater?.GetAnimationBoneList();
+    if (!this.animationUpdater) return 0xffffffff;
 
-    if (!Array.isArray(bones)
-      || (this.skinningMatrixCount > 0 && bones.length !== this.skinningMatrixCount))
-    {
-      return 0xffffffff;
-    }
+    const bones = this.animationUpdater.GetAnimationBoneList();
+    if (this.skinningMatrixCount > 0 && bones.length !== this.skinningMatrixCount) return 0xffffffff;
 
     const index = bones.indexOf(String(boneName));
     return index === -1 ? 0xffffffff : index;
@@ -869,12 +865,13 @@ export class Tr2SkinnedObject extends IRoot
    */
   GetBoneTransform(joint)
   {
+    if (!this.animationUpdater) return null;
+
     const index = Number(joint);
-    const transforms = this.animationUpdater?.GetAnimationTransforms();
+    const transforms = this.animationUpdater.GetAnimationTransforms();
 
     if (!Number.isInteger(index)
       || index < 0
-      || !Array.isArray(transforms)
       || index >= transforms.length
       || (this.skinningMatrixCount > 0 && index >= this.skinningMatrixCount))
     {
@@ -953,53 +950,6 @@ export class Tr2SkinnedObject extends IRoot
     mat4.decomposeCarbon(this.transform, result, Tr2SkinnedObject.scratch.vec3_3, Tr2SkinnedObject.scratch.vec3_2);
     return result;
   }
-}
-
-function ReadRenderJoints(skeleton)
-{
-  const joints = skeleton?.joints ?? skeleton?.m_joints;
-
-  if (Array.isArray(joints))
-  {
-    return joints.map((joint, index) => ReadRenderJoint(
-      joint?.name ?? joint?.m_name,
-      joint?.inverseWorldTransform ?? joint?.m_inverseWorldTransform,
-      index
-    ));
-  }
-
-  const bones = skeleton?.bones;
-
-  if (!Array.isArray(bones))
-  {
-    throw new TypeError("Tr2SkinnedObject render skeleton must expose joints or bones");
-  }
-
-  const inverseTransforms = skeleton?.invBindTransforms;
-  return bones.map((bone, index) => ReadRenderJoint(
-    typeof bone === "string" ? bone : bone?.name,
-    inverseTransforms?.[index]
-      ?? bone?.inverseWorldTransform
-      ?? bone?.invBindTransform,
-    index
-  ));
-}
-
-function ReadRenderJoint(name, inverseWorldTransform, index)
-{
-  if (typeof name !== "string" || !name)
-  {
-    throw new TypeError(`Tr2SkinnedObject render joint ${index} requires a name`);
-  }
-
-  if (!inverseWorldTransform || inverseWorldTransform.length !== 16)
-  {
-    throw new TypeError(
-      `Tr2SkinnedObject render joint "${name}" requires a 16-component inverse world transform`
-    );
-  }
-
-  return { name, inverseWorldTransform };
 }
 
 function ReadBoneNames(values, label)

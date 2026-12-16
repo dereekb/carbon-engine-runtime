@@ -35,6 +35,7 @@ import {
   WodBakingScene
 } from "../../../npm/dist/character/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
+import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 const NO_PARENT = 0xffffffff;
@@ -463,6 +464,26 @@ test("Tr2SkinnedObject rebuilds immediate CPU rig mappings and skinning palettes
   assert.equal(MarkerTag("Tr2SkinnedObject", "UpdateBones"), "adapted");
   assert.equal(MarkerTag("Tr2SkinnedObject", "GetSkinningMatrices"),
     "adapted");
+});
+
+test("with an animation not set up yet, the model's own skeleton is bound in the bind pose (Tr2SkinnedObject.cpp:147-193)", () =>
+{
+  const identity = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ];
+  const skeleton = { name: "Hero", bones: [ "Root", "Head" ], parents: Uint32Array.of(NO_PARENT, 0), invBindTransforms: [ identity, identity ] };
+  const model = new Tr2SkinnedModel();
+  model.geometryRes = SkeletonGeometry([ skeleton ]);
+  model.skeletonName = "Hero";
+  blue.resMan.notify.Add(model, model.geometryRes);
+  model.RebuildCachedData(model.geometryRes);
+
+  const object = new Tr2SkinnedObject();
+  object.visualModel = model;
+  object.animationUpdater = new Tr2GrannyAnimation();
+  assert.deepEqual(object.animationUpdater.GetAnimationBoneList(), []);
+  object.UpdateBones(1, null);
+  assert.equal(object.renderRigBoneCount, 2);
+  assert.equal(object.skinningMatrixCount, 2);
+  assert.deepEqual(Array.from(object.GetSkinningMatrices().slice(12, 24)), identity.slice(0, 12));
 });
 
 test("whole-model LOD swaps rebuild valid rig mappings but ignore missing skeletons", () =>
