@@ -46,7 +46,8 @@ function collectStageBytecodeByKey(effectDescription)
 {
     const bytecodeByKey = new Map();
 
-    for (const technique of effectDescription?.techniques ?? [])
+    // An effect description that cannot be read has no stages.
+    for (const technique of effectDescription ? effectDescription.techniques : [])
     {
         for (let passIndex = 0; passIndex < technique.passes.length; passIndex++)
         {
@@ -54,13 +55,12 @@ function collectStageBytecodeByKey(effectDescription)
             for (let stageType = 0; stageType < stageInputs.length; stageType++)
             {
                 const stage = stageInputs[stageType];
-                if (!stage?.exists) continue;
+                if (!stage.exists) continue;
 
                 const stageName = shaderStageName(stageType);
                 const bytecodeStageType = stage.stageType;
-                const value = stage.sourceProgram?.bytes;
 
-                if (!stageName || value === undefined || value === null) continue;
+                if (!stageName || !stage.sourceProgram) continue;
                 if (!Number.isInteger(bytecodeStageType) || bytecodeStageType !== stageType)
                 {
                     throw new Error(
@@ -74,8 +74,8 @@ function collectStageBytecodeByKey(effectDescription)
                     throw new Error(`Resolved effect contains duplicate stage bytecode ${key}`);
                 }
 
-                const bytes = normalizeBytecodeBytes(value, `${key} stage bytecode`);
-                if (!bytes?.length)
+                const bytes = normalizeBytecodeBytes(stage.sourceProgram.bytes, `${key} stage bytecode`);
+                if (!bytes || !bytes.length)
                 {
                     throw new TypeError(`${key} stage bytecode must be a non-empty byte view`);
                 }

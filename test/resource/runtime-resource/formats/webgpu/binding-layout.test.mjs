@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/index.js";
 import { lowerComputeBindingLayout } from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerComputeProgram.js";
 import { lowerBindingLayout } from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerBindingLayout.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function range(minor, registerSpace = 0)
 {
@@ -25,7 +26,7 @@ function declaration(offset, opcodeName, operandType, data, minor)
         offset,
         opcode: 0,
         opcodeName,
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: {
             ...data,
             registerIndex: 0,
@@ -49,7 +50,7 @@ function copyblitPixelBindings(minor)
                 accessPattern: "immediate_indexed",
                 sizeInVec4: 3
             }, minor),
-            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     };
 }
@@ -74,11 +75,11 @@ function constantBuffers(stageName, entries)
                 offset: 2 + index * 3,
                 opcode: 0,
                 opcodeName: "dcl_constant_buffer",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex, accessPattern: "immediate_indexed", sizeInVec4 },
                 operands: [ { typeName: "constant_buffer", registerIndex } ]
             })),
-            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     };
 }
@@ -99,7 +100,7 @@ function structuredVertexBinding(minor, stride = 48)
         program: { programType: 1, programTypeName: "vertex", majorVersion: 5, minorVersion: minor },
         instructions: [
             declaration(3, "dcl_resource_structured", "resource", { structureStride: stride }, minor),
-            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     };
 }
@@ -121,7 +122,7 @@ function typedRenderBuffer(stage, returnTypeName)
                     ]
                 }
             }, 0),
-            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     };
 }
@@ -157,7 +158,7 @@ function computeTypedBuffers()
         instructions: [
             resource,
             uav,
-            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     };
 }
@@ -186,7 +187,7 @@ function computeStructuredUav(stride = 4, {
         program: { programType, programTypeName: stage, majorVersion: 5, minorVersion: 0 },
         instructions: [
             entry,
-            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 20, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     };
 }

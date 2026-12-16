@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/index.js";
 import { buildMinimalVertexDxbc } from "./synthetic.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 test("BuildShaderIr lowers SM5.0 DXBC into immutable front-end records", () =>
 {
@@ -43,7 +44,7 @@ test("BuildShaderIr preserves SM5.1 binding ranges and resource references", () 
             offset: 2,
             opcode: 88,
             opcodeName: "dcl_resource",
-            isDeclaration: true,
+            isDeclaration: true, ...DECODED,
             declaration: {
                 registerIndex: 8,
                 bindingRange,
@@ -54,7 +55,7 @@ test("BuildShaderIr preserves SM5.1 binding ranges and resource references", () 
             offset: 9,
             opcode: 69,
             opcodeName: "sample",
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             operands: [ {
                 typeName: "resource",
                 resourceReference: {
@@ -68,7 +69,7 @@ test("BuildShaderIr preserves SM5.1 binding ranges and resource references", () 
             offset: 13,
             opcode: 62,
             opcodeName: "ret",
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             operands: []
         } ]
     }, { source: "synthetic-ps51" });
@@ -95,7 +96,7 @@ test("BuildShaderIr preserves compute shared-memory declarations and sync contro
             offset: 2,
             opcode: 160,
             opcodeName: "dcl_thread_group_shared_memory_structured",
-            isDeclaration: true,
+            isDeclaration: true, ...DECODED,
             declaration: {
                 registerIndex: 0,
                 structureStride: 4,
@@ -116,7 +117,7 @@ test("BuildShaderIr preserves compute shared-memory declarations and sync contro
             offset: 8,
             opcode: 190,
             opcodeName: "sync",
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             syncFlags: 3,
             syncFlagNames: [ "threads_in_group", "thread_group_shared_memory" ],
             operands: [],
@@ -125,7 +126,7 @@ test("BuildShaderIr preserves compute shared-memory declarations and sync contro
             offset: 9,
             opcode: 62,
             opcodeName: "ret",
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             operands: []
         } ]
     }, { source: "synthetic-cs51-shared" });
@@ -153,7 +154,7 @@ test("BuildShaderIr partitions structured control boundaries deterministically",
         offset: 2 + index,
         opcode: index,
         opcodeName,
-        isDeclaration: false,
+        isDeclaration: false, ...DECODED,
         operands: []
     }));
     const ir = CjsWebgpuFormat.buildShaderIr({
@@ -182,7 +183,7 @@ test("control-flow analysis routes an empty true arm directly to its merge", () 
             offset: 2 + index,
             opcode: index,
             opcodeName,
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             operands: []
         }))
     });
@@ -202,10 +203,26 @@ test("control-flow analysis rejects crossing structured regions", () =>
             offset: 2 + index,
             opcode: index,
             opcodeName,
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             operands: []
         }))
     }), /mismatched endif/i);
+});
+
+test("BuildShaderIr reads the signatures of the DXBC reader's JSON result", () =>
+{
+    const position = { semanticName: "POSITION", registerIndex: 0, mask: 15, componentTypeName: "float32" };
+    const ir = CjsWebgpuFormat.buildShaderIr({
+        program: { programTypeName: "vertex", majorVersion: 5, minorVersion: 0 },
+        inputSignature: [ position ],
+        outputSignature: [ { ...position, semanticName: "SV_Position" } ],
+        patchSignature: null,
+        instructions: [ { offset: 2, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] } ]
+    });
+
+    assert.deepEqual(ir.signatures.input, [ position ]);
+    assert.equal(ir.signatures.output[0].semanticName, "SV_Position");
+    assert.deepEqual(ir.signatures.patch, []);
 });
 
 test("BuildShaderIr rejects malformed decoded inputs", () =>
@@ -214,8 +231,8 @@ test("BuildShaderIr rejects malformed decoded inputs", () =>
     assert.throws(() => CjsWebgpuFormat.buildShaderIr({
         program: { programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
         instructions: [
-            { offset: 3, opcodeName: "mov", isDeclaration: false },
-            { offset: 2, opcodeName: "ret", isDeclaration: false }
+            { offset: 3, opcodeName: "mov", isDeclaration: false, ...DECODED },
+            { offset: 2, opcodeName: "ret", isDeclaration: false, ...DECODED }
         ]
     }), /strictly increasing/i);
 });
@@ -241,10 +258,10 @@ test("register analysis versions full and partial writes", () =>
     const ir = CjsWebgpuFormat.buildShaderIr({
         program: { programType: 1, programTypeName: "vertex", majorVersion: 5, minorVersion: 0 },
         instructions: [
-            { offset: 2, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ register(), input() ] },
-            { offset: 5, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ register("xy"), input("zwzw") ] },
-            { offset: 8, opcode: 0, opcodeName: "add", isDeclaration: false, operands: [ register(), register("", "xyzw"), input() ] },
-            { offset: 12, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 2, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ register(), input() ] },
+            { offset: 5, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ register("xy"), input("zwzw") ] },
+            { offset: 8, opcode: 0, opcodeName: "add", isDeclaration: false, ...DECODED, operands: [ register(), register("", "xyzw"), input() ] },
+            { offset: 12, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -274,13 +291,13 @@ test("register analysis resolves branch inputs and materializes live selection m
     const ir = CjsWebgpuFormat.buildShaderIr({
         program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
         instructions: [
-            { offset: 2, opcode: 31, opcodeName: "if", isDeclaration: false, operands: [ temp ] },
-            { offset: 4, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ temp, temp ] },
-            { offset: 7, opcode: 18, opcodeName: "else", isDeclaration: false, operands: [] },
-            { offset: 8, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ temp, temp ] },
-            { offset: 11, opcode: 21, opcodeName: "endif", isDeclaration: false, operands: [] },
-            { offset: 12, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ temp, temp ] },
-            { offset: 15, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 2, opcode: 31, opcodeName: "if", isDeclaration: false, ...DECODED, operands: [ temp ] },
+            { offset: 4, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ temp, temp ] },
+            { offset: 7, opcode: 18, opcodeName: "else", isDeclaration: false, ...DECODED, operands: [] },
+            { offset: 8, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ temp, temp ] },
+            { offset: 11, opcode: 21, opcodeName: "endif", isDeclaration: false, ...DECODED, operands: [] },
+            { offset: 12, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ temp, temp ] },
+            { offset: 15, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -304,7 +321,7 @@ test("control-flow analysis records loop backedges and conditional exits", () =>
         offset: 2 + index,
         opcode: index,
         opcodeName,
-        isDeclaration: false,
+        isDeclaration: false, ...DECODED,
         operands: []
     }));
     const ir = CjsWebgpuFormat.buildShaderIr({
@@ -341,12 +358,12 @@ test("register analysis materializes entry and backedge values at loop headers",
     const ir = CjsWebgpuFormat.buildShaderIr({
         program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
         instructions: [
-            { offset: 2, opcode: 47, opcodeName: "loop", isDeclaration: false, operands: [] },
-            { offset: 3, opcode: 0, opcodeName: "add", isDeclaration: false, operands: [ temp, temp, input ] },
-            { offset: 7, opcode: 3, opcodeName: "breakc", isDeclaration: false, operands: [ temp ] },
-            { offset: 9, opcode: 22, opcodeName: "endloop", isDeclaration: false, operands: [] },
-            { offset: 10, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ temp, temp ] },
-            { offset: 13, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 2, opcode: 47, opcodeName: "loop", isDeclaration: false, ...DECODED, operands: [] },
+            { offset: 3, opcode: 0, opcodeName: "add", isDeclaration: false, ...DECODED, operands: [ temp, temp, input ] },
+            { offset: 7, opcode: 3, opcodeName: "breakc", isDeclaration: false, ...DECODED, operands: [ temp ] },
+            { offset: 9, opcode: 22, opcodeName: "endloop", isDeclaration: false, ...DECODED, operands: [] },
+            { offset: 10, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ temp, temp ] },
+            { offset: 13, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -380,13 +397,13 @@ test("register analysis preserves partial-write lanes through a split loop heade
             output: [ { registerIndex: 0, mask: 15, componentTypeName: "float32" } ]
         },
         instructions: [
-            { offset: 2, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ temp(), input() ] },
-            { offset: 5, opcode: 47, opcodeName: "loop", isDeclaration: false, operands: [] },
-            { offset: 6, opcode: 3, opcodeName: "breakc", isDeclaration: false, operands: [ input({ selected: "x" }) ] },
-            { offset: 8, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ temp({ mask: "xyz" }), input() ] },
-            { offset: 11, opcode: 22, opcodeName: "endloop", isDeclaration: false, operands: [] },
-            { offset: 12, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ output(), temp() ] },
-            { offset: 15, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 2, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ temp(), input() ] },
+            { offset: 5, opcode: 47, opcodeName: "loop", isDeclaration: false, ...DECODED, operands: [] },
+            { offset: 6, opcode: 3, opcodeName: "breakc", isDeclaration: false, ...DECODED, operands: [ input({ selected: "x" }) ] },
+            { offset: 8, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ temp({ mask: "xyz" }), input() ] },
+            { offset: 11, opcode: 22, opcodeName: "endloop", isDeclaration: false, ...DECODED, operands: [] },
+            { offset: 12, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ output(), temp() ] },
+            { offset: 15, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -419,7 +436,7 @@ test("register analysis removes trivial joins and marks unreachable blocks", () 
             offset: 2 + index * 2,
             opcode: index,
             opcodeName,
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             operands: opcodeName === "if" ? [ temp ] : opcodeName === "mov" ? [ temp, temp ] : []
         }))
     });
@@ -447,8 +464,8 @@ test("type inference propagates signature types through moves", () =>
         program: { programType: 1, programTypeName: "vertex", majorVersion: 5, minorVersion: 0 },
         signatures: { input: [ signature(0) ], output: [ signature(0) ] },
         instructions: [
-            { offset: 2, opcode: 54, opcodeName: "mov", isDeclaration: false, operands: [ register("output", 0), register("input", 0) ] },
-            { offset: 5, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 2, opcode: 54, opcodeName: "mov", isDeclaration: false, ...DECODED, operands: [ register("output", 0), register("input", 0) ] },
+            { offset: 5, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -473,11 +490,11 @@ test("type inference records comparison masks, control projection, and conversio
         program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
         signatures: { input: [ { registerIndex: 0, mask: 15, componentTypeName: "float32" } ] },
         instructions: [
-            { offset: 2, opcode: 48, opcodeName: "lt", isDeclaration: false, operands: [ register("temp", 0), register("input", 0), register("input", 0) ] },
-            { offset: 6, opcode: 31, opcodeName: "if", isDeclaration: false, operands: [ register("temp", 0) ] },
-            { offset: 8, opcode: 21, opcodeName: "endif", isDeclaration: false, operands: [] },
-            { offset: 9, opcode: 27, opcodeName: "ftoi", isDeclaration: false, operands: [ register("temp", 1), register("input", 0) ] },
-            { offset: 12, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 2, opcode: 48, opcodeName: "lt", isDeclaration: false, ...DECODED, operands: [ register("temp", 0), register("input", 0), register("input", 0) ] },
+            { offset: 6, opcode: 31, opcodeName: "if", isDeclaration: false, ...DECODED, operands: [ register("temp", 0) ] },
+            { offset: 8, opcode: 21, opcodeName: "endif", isDeclaration: false, ...DECODED, operands: [] },
+            { offset: 9, opcode: 27, opcodeName: "ftoi", isDeclaration: false, ...DECODED, operands: [ register("temp", 1), register("input", 0) ] },
+            { offset: 12, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -512,9 +529,9 @@ test("type inference materializes reinterpretation only for conflicting typeless
         program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
         signatures: { input: [ { registerIndex: 0, mask: 15, componentTypeName: "float32" } ] },
         instructions: [
-            { offset: 2, opcode: 0, opcodeName: "add", isDeclaration: false, operands: [ register("temp", 0), register("input", 0), immediate ] },
-            { offset: 7, opcode: 1, opcodeName: "and", isDeclaration: false, operands: [ register("temp", 1), register("temp", 0), immediate ] },
-            { offset: 12, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 2, opcode: 0, opcodeName: "add", isDeclaration: false, ...DECODED, operands: [ register("temp", 0), register("input", 0), immediate ] },
+            { offset: 7, opcode: 1, opcodeName: "and", isDeclaration: false, ...DECODED, operands: [ register("temp", 1), register("temp", 0), immediate ] },
+            { offset: 12, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -543,7 +560,7 @@ test("type inference derives sampled values from resource return types", () =>
                 offset: 2,
                 opcode: 88,
                 opcodeName: "dcl_resource",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: {
                     registerIndex: 0,
                     resourceDimensionName: "texture2d",
@@ -555,10 +572,10 @@ test("type inference derives sampled values from resource return types", () =>
                 offset: 7,
                 opcode: 69,
                 opcodeName: "sample",
-                isDeclaration: false,
+                isDeclaration: false, ...DECODED,
                 operands: [ register("temp", 0), register("input", 0), register("resource", 0), register("sampler", 0) ]
             },
-            { offset: 13, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] }
+            { offset: 13, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] }
         ]
     });
 
@@ -602,7 +619,7 @@ test("type inference types ubfe and structured-store addressing without widening
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_temps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { tempCount: 3 },
                 operands: []
             },
@@ -610,7 +627,7 @@ test("type inference types ubfe and structured-store addressing without widening
                 offset: 4,
                 opcode: 0,
                 opcodeName: "mov",
-                isDeclaration: false,
+                isDeclaration: false, ...DECODED,
                 operands: [
                     register("temp", 0, { mask: "xy" }),
                     immediate([ 17, 3, 0, 0 ])
@@ -620,7 +637,7 @@ test("type inference types ubfe and structured-store addressing without widening
                 offset: 8,
                 opcode: 0,
                 opcodeName: "ubfe",
-                isDeclaration: false,
+                isDeclaration: false, ...DECODED,
                 operands: [
                     register("temp", 1, { mask: "x" }),
                     immediate([ 8, 0, 0, 0 ]),
@@ -632,7 +649,7 @@ test("type inference types ubfe and structured-store addressing without widening
                 offset: 13,
                 opcode: 0,
                 opcodeName: "utof",
-                isDeclaration: false,
+                isDeclaration: false, ...DECODED,
                 operands: [
                     register("temp", 2, { mask: "x" }),
                     register("temp", 1, { swizzle: "xxxx" })
@@ -642,7 +659,7 @@ test("type inference types ubfe and structured-store addressing without widening
                 offset: 17,
                 opcode: 0,
                 opcodeName: "store_structured",
-                isDeclaration: false,
+                isDeclaration: false, ...DECODED,
                 operands: [
                     register("uav", 0, { mask: "x" }),
                     register("temp", 0, { swizzle: "yyyy" }),
@@ -654,7 +671,7 @@ test("type inference types ubfe and structured-store addressing without widening
                 offset: 22,
                 opcode: 0,
                 opcodeName: "ret",
-                isDeclaration: false,
+                isDeclaration: false, ...DECODED,
                 operands: []
             }
         ]

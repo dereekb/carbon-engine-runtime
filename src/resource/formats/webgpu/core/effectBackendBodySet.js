@@ -46,7 +46,7 @@ function collectBodyStageBytecode(effectDescription)
 {
     const bytecodeByKey = new Map();
 
-    for (const technique of effectDescription?.techniques ?? [])
+    for (const technique of effectDescription.techniques)
     {
         for (let passIndex = 0; passIndex < technique.passes.length; passIndex++)
         {
@@ -55,16 +55,15 @@ function collectBodyStageBytecode(effectDescription)
             for (let stageType = 0; stageType < stageInputs.length; stageType++)
             {
                 const stage = stageInputs[stageType];
-                if (!stage?.exists) continue;
+                if (!stage.exists) continue;
 
                 const stageName = shaderStageName(stageType);
-                const value = stage.sourceProgram?.bytes;
-                if (!stageName || value === undefined || value === null) continue;
+                if (!stageName || !stage.sourceProgram) continue;
 
                 const key = `${technique.name}.pass${passIndex}.${stageName}`;
-                const bytes = normalizeBytecodeBytes(value, `${key} stage bytecode`);
+                const bytes = normalizeBytecodeBytes(stage.sourceProgram.bytes, `${key} stage bytecode`);
 
-                if (!bytes?.length)
+                if (!bytes || !bytes.length)
                 {
                     throw new TypeError(`${key} stage bytecode must be a non-empty byte view`);
                 }
@@ -135,9 +134,9 @@ function buildPassEntries(analysis, resolved, selection)
             passes.set(passKey, { passKey, stages: [] });
         }
 
-        const bytecode = resolved.stageBytecodeByKey.get(stage.key)?.bytes;
+        const bytecode = resolved.stageBytecodeByKey.get(stage.key);
 
-        if (!bytecode?.length)
+        if (!bytecode)
         {
             throw new Error(`${stage.key} has no shader bytecode`);
         }
@@ -146,11 +145,8 @@ function buildPassEntries(analysis, resolved, selection)
             key: stage.key,
             stageName: stage.stageName,
             bytecodeKey: stage.key,
-            bytecodeDigest: sha256Bytes(bytecode),
-            semanticBindings: analysis.stages.find((candidate) =>
-                candidate.techniqueName === stage.techniqueName
-                && candidate.passIndex === stage.passIndex
-                && candidate.stageName === stage.stageName)?.bindings || []
+            bytecodeDigest: sha256Bytes(bytecode.bytes),
+            semanticBindings: stage.bindings
         });
     }
 
@@ -265,14 +261,8 @@ export function buildEffectBackendBodySet(reader, permutationGraph, options = {}
             {
                 if (programsByKey.has(key)) return programsByKey.get(key);
 
-                const bytecode = resolvedBody.resolved.stageBytecodeByKey.get(key)?.bytes;
-
-                if (!bytecode?.length)
-                {
-                    throw new Error(`${key} has no shader bytecode`);
-                }
-
-                const program = lowerDxbcToIr(bytecode, { source: `${source}#${key}` });
+                const { bytes } = resolvedBody.resolved.stageBytecodeByKey.get(key);
+                const program = lowerDxbcToIr(bytes, { source: `${source}#${key}` });
                 programsByKey.set(key, program);
                 return program;
             };
@@ -291,7 +281,7 @@ export function buildEffectBackendBodySet(reader, permutationGraph, options = {}
                 bodyKey: graphBody.key,
                 representativePermutationIndex: group.permutationIndex,
                 status: "unsupported",
-                error: String(error?.message ?? error),
+                error: error.message,
                 passCount: 0,
                 passes: []
             });
@@ -321,7 +311,7 @@ export function buildEffectBackendBodySet(reader, permutationGraph, options = {}
                 }
                 catch (error)
                 {
-                    failure = String(error?.message ?? error);
+                    failure = error.message;
                     break;
                 }
 

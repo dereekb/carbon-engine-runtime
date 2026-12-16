@@ -4,6 +4,7 @@ import { lowerBindingLayout } from "../../../../../src/resource/formats/webgpu/c
 import { buildWgslBindingPlan } from "../../../../../src/resource/formats/webgpu/core/wgsl/buildWgslBindingPlan.js";
 
 import { readBackendBlock, writeBackendBlock } from "../../../../../src/resource/format/carbonEffect/carbonEffectBackendBlock.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function program(stage = "pixel", uses = [ [ "sample_l", 0 ] ])
 {
@@ -19,7 +20,7 @@ function program(stage = "pixel", uses = [ [ "sample_l", 0 ] ])
         declarations: [ 0, 1 ].map((registerIndex) => ({ dxbcOffset: registerIndex + 10, data: { samplerModeName: "default" } })),
         bindings: [ binding("sampled-resource", 0, 1), binding("sampler", 0, 10), binding("sampler", 1, 11) ],
         instructions: uses.map(([ opcodeName, registerIndex ]) => ({
-            opcodeName, isDeclaration: false, operands: [
+            opcodeName, isDeclaration: false, ...DECODED, operands: [
                 { typeName: "resource", registerIndex: 0 },
                 ...(registerIndex === null ? [] : [ { typeName: "sampler", registerIndex } ])
             ]

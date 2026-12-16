@@ -139,7 +139,7 @@ export function buildEffectPackage(input, options = {})
         );
     }
 
-    validateResolvedPermutation(permutation, resolved.selection?.selectedOptions ?? []);
+    validateResolvedPermutation(permutation, resolved.selection.selectedOptions);
 
     const analysis = buildEffectAnalysis(resolved, {
         source,
@@ -152,14 +152,14 @@ export function buildEffectPackage(input, options = {})
     const programForKey = (key) =>
     {
         if (programsByKey.has(key)) return programsByKey.get(key);
-        const bytecode = bytecodeByKey.get(key)?.bytes;
+        const bytecode = bytecodeByKey.get(key);
 
-        if (!bytecode?.length)
+        if (!bytecode)
         {
             throw new Error(`${key} has no shader bytecode`);
         }
         const program = lowerDxbcToIr(
-            bytecode,
+            bytecode.bytes,
             { source: `${source}#${key}` }
         );
         programsByKey.set(key, program);
@@ -169,10 +169,7 @@ export function buildEffectPackage(input, options = {})
         key: stage.key,
         passKey: `${stage.techniqueName}.pass${stage.passIndex}`,
         ir: programForKey(stage.key),
-        semanticBindings: analysis.stages.find((candidate) =>
-            candidate.techniqueName === stage.techniqueName
-            && candidate.passIndex === stage.passIndex
-            && candidate.stageName === stage.stageName)?.bindings || []
+        semanticBindings: stage.bindings
     }));
     for (const entry of irEntries)
     {
@@ -390,10 +387,8 @@ export function buildEffectPackage(input, options = {})
  */
 function selectedModeBodySet(permutationGraph, wgsl, bodyIndex)
 {
-    const selectedBodyKey = permutationGraph.variants
-        .find((variant) => variant.permutationIndex === bodyIndex)?.bodyKey
-        ?? permutationGraph.variants[0]?.bodyKey
-        ?? null;
+    const { bodyKey: selectedBodyKey } = permutationGraph.variants
+        .find((variant) => variant.permutationIndex === bodyIndex);
 
     const shadersByPass = new Map();
     for (const shader of wgsl.shaders)
@@ -432,7 +427,7 @@ function selectedModeBodySet(permutationGraph, wgsl, bodyIndex)
         : {
             bodyKey: body.key,
             representativePermutationIndex: permutationGraph.variants
-                .find((variant) => variant.bodyKey === body.key)?.permutationIndex ?? 0,
+                .find((variant) => variant.bodyKey === body.key).permutationIndex,
             status: "unsupported",
             error: "not translated in selected mode",
             passCount: 0,
@@ -538,8 +533,8 @@ function normalizeSelection(value)
 
 function normalizeSourceIdentity(value, source, input)
 {
-    if (value !== undefined && value !== null
-        && (!value || typeof value !== "object" || Array.isArray(value)))
+    const identity = value ?? {};
+    if (typeof identity !== "object" || Array.isArray(identity))
     {
         throw new TypeError("Effect sourceIdentity must be an object");
     }
@@ -558,8 +553,8 @@ function normalizeSourceIdentity(value, source, input)
     }
 
     const sha256 = sha256Bytes(bytes);
-    if (value?.sha256 !== undefined && value?.sha256 !== null
-        && value.sha256 !== sha256)
+    if (identity.sha256 !== undefined && identity.sha256 !== null
+        && identity.sha256 !== sha256)
     {
         throw new Error(
             "Effect sourceIdentity.sha256 does not match the exact effect input bytes"
@@ -567,12 +562,12 @@ function normalizeSourceIdentity(value, source, input)
     }
 
     return {
-        logicalPath: value?.logicalPath ?? source,
-        game: value?.game ?? null,
-        client: value?.client ?? null,
-        build: value?.build === undefined || value?.build === null ? null : String(value.build),
+        logicalPath: identity.logicalPath ?? source,
+        game: identity.game ?? null,
+        client: identity.client ?? null,
+        build: identity.build === undefined || identity.build === null ? null : String(identity.build),
         byteLength: bytes.byteLength,
-        md5: value?.md5 ?? null,
+        md5: identity.md5 ?? null,
         sha256
     };
 }

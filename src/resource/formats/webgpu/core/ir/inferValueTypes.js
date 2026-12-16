@@ -1,4 +1,5 @@
 import { compareUtf8 } from "../../../../format/compareUtf8.js";
+import { bindingForOperand } from "./sourceLanes.js";
 
 const COMPONENTS = [ "x", "y", "z", "w" ];
 const COMPONENT_INDEX = new Map(COMPONENTS.map((component, index) => [ component, index ]));
@@ -30,12 +31,10 @@ const SAMPLE_OPS = new Set([
 function bindingResultType(program, instruction, operandTypeName, resourceKind)
 {
     const resource = instruction.operands.find((operand) => operand.typeName === operandTypeName);
-    const reference = resource?.resourceReference;
-    const binding = program.bindings.find((entry) => entry.resourceKind === resourceKind
-        && (reference?.rangeId !== null && reference?.rangeId !== undefined
-            ? entry.range.rangeId === reference.rangeId
-            : entry.registerIndex === resource?.registerIndex));
-    const mapped = (binding?.returnType?.returnTypeNames || []).map((type) => ({
+    const binding = bindingForOperand(program, resourceKind, resource);
+    // A raw or structured buffer has no return type.
+    if (!binding || !binding.returnType) return null;
+    const mapped = binding.returnType.returnTypeNames.map((type) => ({
         unorm: "float32",
         snorm: "float32",
         float: "float32",
@@ -45,6 +44,12 @@ function bindingResultType(program, instruction, operandTypeName, resourceKind)
     const concrete = mapped.filter((type) => type !== "unknown");
     if (!concrete.length) return null;
     return new Set(concrete).size === 1 ? concrete[0] : "bitpattern32";
+}
+
+/** The type a rule gives one operand by its position, or null. */
+function operandRuleType(rule, operandIndex)
+{
+    return rule.sourceByOperand ? rule.sourceByOperand[operandIndex] ?? null : null;
 }
 
 function sampleResultType(program, instruction)
@@ -77,7 +82,7 @@ function ruleFor(opcodeName, program, instruction)
     {
         return {
             name: "resource-info",
-            destination: instruction?.resinfoReturnTypeName === "uint" ? "uint32" : "float32"
+            destination: instruction.resinfoReturnTypeName === "uint" ? "uint32" : "float32"
         };
     }
     if (opcodeName === "f16tof32") return { name: "half-unpack", destination: "float32", sourceByOperand: { 1: "uint32" } };
@@ -210,7 +215,7 @@ function signatureType(program, register, component)
     if ([ "output_depth", "output_depth_greater_equal", "output_depth_less_equal" ].includes(register)) return "float32";
     const match = /^(input|output)\[(\d+)/.exec(register);
     if (!match) return null;
-    const elements = program.signatures?.[match[1]] || [];
+    const elements = program.signatures[match[1]];
     const componentBit = 1 << COMPONENT_INDEX.get(component);
     const element = elements.find((entry) => entry.registerIndex === Number(match[2]) && (entry.mask & componentBit));
     return element && SCALAR_TYPES.includes(element.componentTypeName) ? element.componentTypeName : null;
@@ -322,7 +327,7 @@ export function inferValueTypes(program)
         for (const read of instruction.dataflow.reads)
         {
             if (read.kind === "index-read") continue;
-            const expected = rule.sourceByOperand?.[read.operandIndex] ?? rule.sources ?? null;
+            const expected = operandRuleType(rule, read.operandIndex) ?? rule.sources ?? null;
             for (const ref of read.refs) constrain(ref, expected);
         }
     }
@@ -380,12 +385,12 @@ export function inferValueTypes(program)
         const rule = ruleFor(instruction.opcodeName, program, instruction);
         const writes = instruction.dataflow.writes;
         const destinationTypes = writes.flatMap((write) => Array.from(write.mask)
-            .map((component) => program.values.find((value) => value.id === write.valueId)?.componentTypes[component]))
+            .map((component) => program.values.find((value) => value.id === write.valueId).componentTypes[component]))
             .filter(Boolean);
         const moveType = destinationTypes.length && new Set(destinationTypes).size === 1 ? destinationTypes[0] : null;
         const operandTypes = instruction.operands.map((operand, operandIndex) =>
         {
-            let expectedType = rule.sourceByOperand?.[operandIndex] ?? null;
+            let expectedType = operandRuleType(rule, operandIndex);
             if (!expectedType && rule.sources && operandIndex > 0) expectedType = rule.sources;
             if (!expectedType && (rule.equalitySources || []).includes(operandIndex)) expectedType = moveType;
             if (instruction.dataflow.writes.some((write) => write.operandIndex === operandIndex)) expectedType = rule.destination ?? moveType;
@@ -404,7 +409,7 @@ export function inferValueTypes(program)
         for (const read of instruction.dataflow.reads)
         {
             if (read.kind === "index-read") continue;
-            let expected = rule.sourceByOperand?.[read.operandIndex] ?? rule.sources ?? null;
+            let expected = operandRuleType(rule, read.operandIndex) ?? rule.sources ?? null;
             if (!expected && (rule.equalitySources || []).includes(read.operandIndex)) expected = moveType;
             if (!expected || expected === "unknown") continue;
             read.refs.forEach((ref, componentIndex) =>

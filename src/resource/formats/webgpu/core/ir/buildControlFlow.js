@@ -147,7 +147,7 @@ export function buildControlFlow(program)
 
         if (opcode === "if")
         {
-            const trueTarget = region.elseInstruction === next?.startInstruction
+            const trueTarget = region.elseInstruction === next.startInstruction
                 ? blockAtInstruction.get(region.endInstruction)
                 : next;
             addEdge(block, trueTarget, "selection-true");
@@ -229,7 +229,7 @@ export function buildControlFlow(program)
     {
         const predecessorBlockIds = Array.from(new Set(block.predecessors.map((edge) => edge.blockId)))
             .filter((id) => block.reachable && blockById.get(id).reachable);
-        const includesEntry = block.id === blocks[0]?.id;
+        const includesEntry = block === blocks[0];
         if (predecessorBlockIds.length > 1 || (includesEntry && predecessorBlockIds.length > 0))
         {
             block.mergeSite = {
@@ -244,7 +244,7 @@ export function buildControlFlow(program)
 
     program.controlFlow = {
         kind: "control-flow-graph",
-        entryBlockId: blocks[0]?.id || null,
+        entryBlockId: blocks.length ? blocks[0].id : null,
         edgeCount: blocks.reduce((total, block) => total + block.successors.length, 0),
         reachableBlockIds: blocks.filter((block) => block.reachable).map((block) => block.id),
         unreachableBlockIds: blocks.filter((block) => !block.reachable).map((block) => block.id),

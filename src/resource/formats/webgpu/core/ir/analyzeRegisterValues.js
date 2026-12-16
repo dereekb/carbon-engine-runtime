@@ -58,11 +58,12 @@ function registerKey(program, operand, role)
     if (!REGISTER_FILES.has(operand.typeName)) return null;
     if (operand.typeName === "indexable_temp")
     {
-        return validateIndexableTempOperand(program, operand, role)?.key || null;
+        const address = validateIndexableTempOperand(program, operand, role);
+        return address ? address.key : null;
     }
     const indices = (operand.indices || []).map((index) =>
     {
-        const immediate = index.values?.join(":") || "";
+        const immediate = index.values.join(":");
         return index.relative ? `${immediate}+relative` : immediate;
     });
     return `${operand.typeName}[${indices.join(",")}]`;
@@ -153,7 +154,7 @@ function analyzeBlock(program, block, values)
             for (const ref of refs)
             {
                 const value = values.find((entry) => entry.id === ref.valueId);
-                if (value?.origin === "block-input") inputIds.add(value.id);
+                if (value.origin === "block-input") inputIds.add(value.id);
             }
             reads.push({ kind: "register-read", operandIndex, register, components, refs });
         }
@@ -174,7 +175,7 @@ function analyzeBlock(program, block, values)
                 for (const ref of refs)
                 {
                     const value = values.find((entry) => entry.id === ref.valueId);
-                    if (value?.origin === "block-input") inputIds.add(value.id);
+                    if (value.origin === "block-input") inputIds.add(value.id);
                 }
                 reads.push({ kind: "index-read", operandIndex, dimension, register, components, refs });
             }

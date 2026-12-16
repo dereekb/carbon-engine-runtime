@@ -16,6 +16,7 @@ import {
 } from "../../../../../src/resource/formats/webgpu/core/wgsl/particleEmitSemanticDigest.js";
 import { sha256Bytes } from "../../../../../src/resource/format/effect/sha256.js";
 import { withoutUnboundUavs } from "../../../../../src/resource/formats/webgpu/core/wgsl/wgslTypedViews.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function register(typeName, registerIndex, {
     componentCount = 4,
@@ -60,7 +61,7 @@ function declaration(offset, opcodeName, data, operand = null)
         offset,
         opcode: 0,
         opcodeName,
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: data,
         operands: operand ? [ operand ] : []
     };
@@ -72,7 +73,7 @@ function instruction(offset, opcodeName, operands, values = {})
         offset,
         opcode: 0,
         opcodeName,
-        isDeclaration: false,
+        isDeclaration: false, ...DECODED,
         operands,
         ...values
     };
@@ -645,7 +646,7 @@ function mergeHistogramsFixture(minorVersion)
     {
         const result = sortInstruction(
             minorVersion, offset, opcodeName, operands, values);
-        if (opcodeName === "ld_structured") delete result.extensions;
+        if (opcodeName === "ld_structured") result.extensions = [];
         offset += 10;
         return result;
     };

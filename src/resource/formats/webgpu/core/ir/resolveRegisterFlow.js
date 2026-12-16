@@ -207,8 +207,8 @@ export function resolveRegisterFlow(program)
     for (const block of program.blocks)
     {
         block.inputValueIds = Array.from(new Set(block.inputValueIds
-            .map((id) => replacements.get(id)?.valueId)
-            .filter(Boolean)));
+            .filter((id) => replacements.has(id))
+            .map((id) => replacements.get(id).valueId)));
         for (const output of block.outputValues) output.ref = resolveRef(output.ref);
         const concreteMerges = Array.from(mergeValues.values())
             .filter((value) => value.blockId === block.id && !aliases.has(value.id))

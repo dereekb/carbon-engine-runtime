@@ -273,14 +273,15 @@ function resolvedStageBytecode(stage, key, bytecodeByKey)
         throw new Error(`${key} manifest stage identity is invalid`);
     }
 
-    const innerStageType = stage.shaderBytecode?.stageType;
+    // A stage without a program has no bytecode record.
+    const { stageType: innerStageType, stageName: innerStageName, bytes: innerBytes } = stage.shaderBytecode ?? {};
     if (innerStageType !== undefined && !Number.isInteger(innerStageType))
     {
         throw new Error(`${key} manifest stage bytecode type is invalid`);
     }
 
-    let raw = bytecodeByKey?.get(key);
-    if (!raw && bytecodeByKey instanceof Map)
+    let raw = bytecodeByKey ? bytecodeByKey.get(key) : undefined;
+    if (!raw && bytecodeByKey)
     {
         raw = Array.from(bytecodeByKey.values()).find((entry) =>
             entry.techniqueName === stage.techniqueName
@@ -288,22 +289,21 @@ function resolvedStageBytecode(stage, key, bytecodeByKey)
             && entry.stageType === stage.stageType
         );
     }
-    if (!raw) return stage.shaderBytecode?.bytes;
+    if (!raw) return innerBytes;
 
     if (!Number.isInteger(raw.stageType)
         || stage.stageType !== raw.stageType
         || (innerStageType !== undefined && innerStageType !== raw.stageType)
         || stage.stageName !== raw.stageName
-        || (stage.shaderBytecode?.stageName !== undefined
-            && stage.shaderBytecode.stageName !== raw.stageName))
+        || (innerStageName !== undefined && innerStageName !== raw.stageName))
     {
         throw new Error(`${key} manifest and raw stage metadata disagree`);
     }
 
-    if (stage.shaderBytecode?.bytes !== undefined)
+    if (innerBytes !== undefined)
     {
         const manifestBytes = normalizeBytecodeBytes(
-            stage.shaderBytecode.bytes,
+            innerBytes,
             `${key} manifest stage bytecode`
         );
         if (!manifestBytes
@@ -342,11 +342,8 @@ function analyzeStage(stage, options)
         return out;
     }
 
-    const bytecodeBytes = normalizeBytecodeBytes(
-        options.bytecodeBytes ?? stage.shaderBytecode?.bytes,
-        `${key} stage bytecode`
-    );
-    if (!bytecodeBytes?.length)
+    const bytecodeBytes = normalizeBytecodeBytes(options.bytecodeBytes, `${key} stage bytecode`);
+    if (!bytecodeBytes || !bytecodeBytes.length)
     {
         return out;
     }
@@ -398,11 +395,14 @@ export function buildEffectAnalysis(resolved, options = {})
     const source = options.source || resolved.reader.source || "memory";
     const decodeBytecode = options.decodeBytecode !== undefined ? !!options.decodeBytecode : true;
     const decodeInstructions = options.decodeInstructions !== undefined ? !!options.decodeInstructions : true;
-    const manifest = resolved.bindingManifest?.toJSON?.() ?? null;
+    // An effect description that cannot be read has no manifest.
+    const manifest = resolved.bindingManifest
+        ? resolved.bindingManifest.toJSON()
+        : { version: null, effectName: null, passes: [], stages: [] };
     const bytecodeByKey = resolved.stageBytecodeByKey instanceof Map
         ? resolved.stageBytecodeByKey
         : null;
-    const stages = (manifest?.stages || []).map((stage) =>
+    const stages = manifest.stages.map((stage) =>
     {
         const key = `${stage.techniqueName}.pass${stage.passIndex}.${stage.stageName}`;
 
@@ -418,12 +418,12 @@ export function buildEffectAnalysis(resolved, options = {})
         format: CARBON_WEBGPU_ANALYSIS_FORMAT,
         formatVersion: CARBON_WEBGPU_ANALYSIS_VERSION,
         source,
-        effectVersion: manifest?.version ?? resolved.header?.version ?? null,
-        compilerVersion: resolved.header?.compilerVersion ?? null,
-        effectName: manifest?.effectName || resolved.effectDescription?.effectName || null,
-        bodyIndex: resolved.selection?.bodyIndex ?? 0,
-        selectedOptions: resolved.selection?.selectedOptions ?? [],
-        passes: manifest?.passes || [],
+        effectVersion: manifest.version ?? resolved.header.version ?? null,
+        compilerVersion: resolved.header.compilerVersion ?? null,
+        effectName: manifest.effectName || null,
+        bodyIndex: resolved.selection.bodyIndex,
+        selectedOptions: resolved.selection.selectedOptions,
+        passes: manifest.passes,
         stages
     });
 }
@@ -446,7 +446,7 @@ export function analyzeEffectWithValues(input, values)
     });
     validateResolvedPermutation(
         permutation,
-        resolved.selection?.selectedOptions ?? []
+        resolved.selection.selectedOptions
     );
 
     return buildEffectAnalysis(resolved, {

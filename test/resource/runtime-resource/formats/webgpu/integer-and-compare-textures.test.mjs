@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/index.js";
 import { lowerBindingLayout } from "../../../../../src/resource/formats/webgpu/core/wgsl/lowerBindingLayout.js";
 import { releaseDevice, wgslErrors } from "../../../../shadercompiler/support/dawn.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function register(typeName, registerIndex, { mask = "", swizzle = "", selected = "", modifierName = "none" } = {})
 {
@@ -54,7 +55,7 @@ function declaration(offset, opcodeName, operandType, data)
         offset,
         opcode: 0,
         opcodeName,
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: { registerIndex: 0, ...data },
         operands: [ register(operandType, 0) ]
     };
@@ -62,7 +63,7 @@ function declaration(offset, opcodeName, operandType, data)
 
 function instruction(offset, opcodeName, operands)
 {
-    return { offset, opcode: 0, opcodeName, isDeclaration: false, operands };
+    return { offset, opcode: 0, opcodeName, isDeclaration: false, ...DECODED, operands };
 }
 
 function pixelProgram(declarations, body)
@@ -75,12 +76,12 @@ function pixelProgram(declarations, body)
         },
         instructions: [
             {
-                offset: 0, opcode: 0, opcodeName: "dcl_global_flags", isDeclaration: true,
+                offset: 0, opcode: 0, opcodeName: "dcl_global_flags", isDeclaration: true, ...DECODED,
                 declaration: { globalFlags: 1 << 11, refactoringAllowed: true }, operands: []
             },
             ...declarations,
             {
-                offset: 9, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 9, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" }, operands: [ register("input", 1) ]
             },
             ...body,

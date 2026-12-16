@@ -44,11 +44,11 @@ export function validateEffectContainer(container, options = {})
 {
     const source = options.source || container.sourcePath || "memory";
 
-    if (!container?.IsGood())
+    if (!container.IsGood())
     {
         throw new WebgpuReadError("Carbon WebGPU container is not readable", {
             source,
-            cause: container?.readError ?? null
+            cause: container.readError ?? null
         });
     }
 

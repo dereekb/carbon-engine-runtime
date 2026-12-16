@@ -30,38 +30,50 @@ function readDecoded(input, options)
 {
     if (input instanceof Uint8Array || input instanceof ArrayBuffer || ArrayBuffer.isView(input))
     {
-        const raw = CjsDxbcFormat.read(input, {
+        return readRawDecoded(CjsDxbcFormat.read(input, {
             emit: "raw",
             source: options.source || "memory",
             decodeInstructions: true
-        });
-        return {
-            program: raw.program,
-            instructions: raw.decoder?.instructions || [],
-            signatures: {
-                input: raw.inputSignature?.elements || [],
-                output: raw.outputSignature?.elements || [],
-                patch: raw.patchSignature?.elements || []
-            }
-        };
+        }));
     }
-    if (input?.program && input?.decoder)
+    if (input && input.program && input.decoder) return readRawDecoded(input);
+    if (input && input.program && Array.isArray(input.instructions))
     {
+        // The DXBC reader's JSON holds each signature's elements; shader IR groups them.
+        const {
+            signatures = { input: input.inputSignature, output: input.outputSignature, patch: input.patchSignature }
+        } = input;
         return {
             program: input.program,
-            instructions: input.decoder.instructions || [],
+            instructions: input.instructions,
             signatures: {
-                input: input.inputSignature?.elements || input.signatures?.input || [],
-                output: input.outputSignature?.elements || input.signatures?.output || [],
-                patch: input.patchSignature?.elements || input.signatures?.patch || []
+                input: signatures.input ?? [],
+                output: signatures.output ?? [],
+                patch: signatures.patch ?? []
             }
         };
     }
-    if (input?.program && Array.isArray(input.instructions))
-    {
-        return { program: input.program, instructions: input.instructions, signatures: input.signatures || {} };
-    }
     throw new TypeError("CjsWebgpuFormat.BuildShaderIr: expected DXBC bytes or decoded program/instructions");
+}
+
+/**
+ * Reads the DXBC reader's raw result. A container without a shader chunk has
+ * no program or decoder, and may leave any signature out.
+ *
+ * @param {object} raw Raw DXBC result.
+ * @returns {{program: object|null, instructions: object[], signatures: object}} Decoded program.
+ */
+function readRawDecoded(raw)
+{
+    return {
+        program: raw.program,
+        instructions: raw.decoder ? raw.decoder.instructions : [],
+        signatures: {
+            input: raw.inputSignature ? raw.inputSignature.elements : [],
+            output: raw.outputSignature ? raw.outputSignature.elements : [],
+            patch: raw.patchSignature ? raw.patchSignature.elements : []
+        }
+    };
 }
 
 function normalizedRange(declaration)
@@ -89,7 +101,7 @@ function buildBinding(instruction)
         kind: "binding",
         id: `${resourceKind}:space${range.registerSpace}:range${range.rangeId ?? range.lowerBound}`,
         resourceKind,
-        operandType: instruction.operands?.[0]?.typeName || null,
+        operandType: instruction.operands[0].typeName,
         declarationOffset: instruction.offset,
         registerIndex: declaration.registerIndex ?? range.lowerBound,
         range,
@@ -114,7 +126,7 @@ const FLOAT_VIEW = new DataView(new ArrayBuffer(4));
 
 function immediateRecord(value)
 {
-    const bits = (value?.uint32 ?? 0) >>> 0;
+    const bits = value.uint32 >>> 0;
     FLOAT_VIEW.setUint32(0, bits);
     return { uint32: bits, float32: FLOAT_VIEW.getFloat32(0) };
 }
@@ -172,17 +184,17 @@ function extractConstTables(declarationInstructions, executable)
         operandRoles(instruction).forEach(({ operand, role }, operandIndex) =>
         {
             if (operand.typeName !== "indexable_temp") return;
-            const indices = operand.indices || [];
-            const registerIndex = indices[0]?.values?.[0];
+            const { indices } = operand;
+            const registerIndex = indices[0].values[0];
             const entry = entryFor(registerIndex);
-            if (indices.length !== 2 || indices[0]?.relative
-                || indices[0]?.values?.length !== 1
+            if (indices.length !== 2 || indices[0].relative
+                || indices[0].values.length !== 1
                 || !Number.isInteger(registerIndex) || registerIndex < 0
                 || operand.registerIndex !== registerIndex)
             {
                 return invalidate(entry, "requires one consistent fixed register identity and [register][slot] addressing");
             }
-            if (indices[1]?.relative) entry.hasRelative = true;
+            if (indices[1].relative) entry.hasRelative = true;
 
             if (role === "source")
             {
@@ -198,8 +210,8 @@ function extractConstTables(declarationInstructions, executable)
 
             // Destination use: only straight-line immediate table initializers
             // are representable; anything else is a mutable indexable temp.
-            const source = instruction.operands?.[1];
-            const slot = indices[1]?.values?.[0];
+            const source = instruction.operands[1];
+            const slot = indices[1].values[0];
             if (instruction.opcodeName !== "mov" || instruction.saturate)
             {
                 return invalidate(entry, "is only writable by non-saturating mov initializers");
@@ -208,20 +220,20 @@ function extractConstTables(declarationInstructions, executable)
             {
                 return invalidate(entry, "initializers must precede all control flow");
             }
-            if (indices[1]?.relative || indices[1]?.values?.length !== 1
+            if (indices[1].relative || indices[1].values.length !== 1
                 || !Number.isInteger(slot) || slot < 0)
             {
                 return invalidate(entry, "initializers require an immediate slot index");
             }
-            if (source?.typeName !== "immediate32" || (source.modifierName || "none") !== "none"
-                || ![ 1, 4 ].includes(source.immediateValues?.length ?? 0))
+            if (source.typeName !== "immediate32" || (source.modifierName || "none") !== "none"
+                || ![ 1, 4 ].includes(source.immediateValues.length))
             {
                 return invalidate(entry, "initializers require immediate32 sources");
             }
             if ((operand.modifierName || "none") !== "none"
                 || (operand.minPrecisionName || "default") !== "default"
                 || (source.minPrecisionName || "default") !== "default"
-                || instruction.extensions?.length)
+                || instruction.extensions.length)
             {
                 return invalidate(entry, "initializers require canonical default-precision mov operands");
             }
@@ -237,7 +249,7 @@ function extractConstTables(declarationInstructions, executable)
             for (const lane of operand.mask)
             {
                 const destinationLane = COMPONENT_ORDER.indexOf(lane);
-                const sourceLane = source.selected || source.swizzle?.[destinationLane] || lane;
+                const sourceLane = source.selected || (source.swizzle ? source.swizzle[destinationLane] : lane);
                 const sourceLaneIndex = COMPONENT_ORDER.indexOf(sourceLane);
                 const value = source.immediateValues.length === 1
                     ? source.immediateValues[0]
@@ -279,8 +291,8 @@ function extractConstTables(declarationInstructions, executable)
             throw describe("all initializers must precede every read");
         }
 
-        const laneMask = entry.writes[0]?.mask;
-        if (Array.from(laneMask || "").some((lane) =>
+        const laneMask = entry.writes.length ? entry.writes[0].mask : "";
+        if (Array.from(laneMask).some((lane) =>
             COMPONENT_ORDER.indexOf(lane) >= declaration.componentCount))
         {
             throw describe("an initializer writes outside the declared component range");
@@ -304,7 +316,7 @@ function extractConstTables(declarationInstructions, executable)
         }
         for (const [ slot, row ] of rows.entries())
         {
-            for (const lane of laneMask || "")
+            for (const lane of laneMask)
             {
                 if (row[COMPONENT_ORDER.indexOf(lane)] === null)
                 {
@@ -314,7 +326,7 @@ function extractConstTables(declarationInstructions, executable)
         }
         for (const read of entry.reads || [])
         {
-            if (read.lanes.some((lane) => !(laneMask || "").includes(lane)))
+            if (read.lanes.some((lane) => !laneMask.includes(lane)))
             {
                 throw describe("a read selects lanes the table never writes");
             }
@@ -325,7 +337,7 @@ function extractConstTables(declarationInstructions, executable)
             registerIndex,
             symbol: `xt${registerIndex}`,
             slotCount: declaration.slotCount,
-            laneMask: laneMask || "",
+            laneMask,
             rows: rows.map((row) => row.map((value) => value ?? { uint32: 0, float32: 0 }))
         });
     }
@@ -358,10 +370,10 @@ function buildInstruction(instruction, index)
                     : null
             }
             : {}),
-        ...(instruction.extensions?.length
+        ...(instruction.extensions.length
             ? { extensions: clonePlain(instruction.extensions) }
             : {}),
-        ...(instruction.tailTokens?.length
+        ...(instruction.tailTokens.length
             ? { tailTokens: clonePlain(instruction.tailTokens) }
             : {}),
         operands: clonePlain(instruction.operands || [])
@@ -450,7 +462,7 @@ function validateProgram(program)
         {
             throw new Error("Shader IR block output references an unknown value");
         }
-        if (block.mergeSite?.valueIds?.some((id) =>
+        if (block.mergeSite && block.mergeSite.valueIds.some((id) =>
             !valueIds.has(id)
             || valuesById.get(id).origin !== "control-flow-merge"
             || valuesById.get(id).blockId !== block.id))
@@ -532,7 +544,8 @@ export function lowerDxbcToIr(input, options = {})
         executable = executable.filter((_, index) => !constTableExtraction.removed.has(index));
     }
     const instructions = executable.map(buildInstruction);
-    const icbInstruction = declarationInstructions.find((instruction) => instruction.customData?.immediateConstantBuffer);
+    const icbInstruction = declarationInstructions.find((instruction) =>
+        instruction.customData && instruction.customData.immediateConstantBuffer);
     const immediateConstantBuffer = icbInstruction
         ? clonePlain(icbInstruction.customData.immediateConstantBuffer)
         : null;
@@ -547,18 +560,14 @@ export function lowerDxbcToIr(input, options = {})
             major: decoded.program.majorVersion,
             minor: decoded.program.minorVersion
         },
-        signatures: {
-            input: clonePlain(decoded.signatures?.input || []),
-            output: clonePlain(decoded.signatures?.output || []),
-            patch: clonePlain(decoded.signatures?.patch || [])
-        },
+        signatures: clonePlain(decoded.signatures),
         declarations: declarationInstructions.map((instruction) => ({
             kind: "declaration",
             dxbcOffset: instruction.offset,
             opcodeName: instruction.opcodeName,
             data: clonePlain(instruction.declaration),
             operands: clonePlain(instruction.operands || []),
-            ...(instruction.tailTokens?.length
+            ...(instruction.tailTokens.length
                 ? { tailTokens: clonePlain(instruction.tailTokens) }
                 : {})
         })),

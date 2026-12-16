@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/index.js";
 import { buildDxbcContainer, buildMinimalStagedEffectBytes, opcodeToken, versionToken } from "./synthetic.js";
 import { readContainer } from "./support/readContainer.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function register(typeName, registerIndex, { mask = "", swizzle = "", selected = "", modifierName = "none" } = {})
 {
@@ -50,7 +51,7 @@ function declaration(offset, opcodeName, operandType, data)
         offset,
         opcode: 0,
         opcodeName,
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: { registerIndex: 0, ...data },
         operands: [ register(operandType, 0) ]
     };
@@ -58,7 +59,7 @@ function declaration(offset, opcodeName, operandType, data)
 
 function instruction(offset, opcodeName, operands)
 {
-    return { offset, opcode: 0, opcodeName, isDeclaration: false, operands };
+    return { offset, opcode: 0, opcodeName, isDeclaration: false, ...DECODED, operands };
 }
 
 function globalFlagsDeclaration(refactoringAllowed = true)
@@ -67,7 +68,7 @@ function globalFlagsDeclaration(refactoringAllowed = true)
         offset: 0,
         opcode: 0,
         opcodeName: "dcl_global_flags",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: {
             globalFlags: refactoringAllowed ? 1 << 11 : 0,
             refactoringAllowed
@@ -82,7 +83,7 @@ function indexableTempDeclaration(offset, registerIndex, registerCount)
         offset,
         opcode: 0,
         opcodeName: "dcl_indexable_temp",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: { registerIndex, registerCount, componentCount: 4 },
         operands: []
     };
@@ -121,7 +122,7 @@ function fragmentFixture(minor = 0)
                 offset: 9,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -175,7 +176,7 @@ function inputlessFragmentFixture()
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -210,7 +211,7 @@ function integerDiscardFragmentFixture(minor = 0, { projection = "nonzero", expl
             offset: 2,
             opcode: 0,
             opcodeName: "dcl_input_ps",
-            isDeclaration: true,
+            isDeclaration: true, ...DECODED,
             declaration: { registerIndex: 0, interpolationModeName: "linear" },
             operands: [ register("input", 0) ]
         },
@@ -282,7 +283,7 @@ function bitpatternInputFragmentFixture()
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -309,7 +310,7 @@ function bitpatternOutputFragmentFixture()
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -348,7 +349,7 @@ function outputReadFragmentFixture(bitpattern = false)
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -378,7 +379,7 @@ function threeLaneDotFragmentFixture(selected = false)
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -415,7 +416,7 @@ function scalarMergeFixture()
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -451,7 +452,7 @@ function undefinedMergeChainFixture(secondTestBoolean = "zero", secondConditionC
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -495,7 +496,7 @@ function undefinedAndMaskFixture({
             offset: 2,
             opcode: 0,
             opcodeName: "dcl_input_ps",
-            isDeclaration: true,
+            isDeclaration: true, ...DECODED,
             declaration: { registerIndex: 0, interpolationModeName: "linear" },
             operands: [ register("input", 0) ]
         },
@@ -1283,12 +1284,12 @@ test("SM5.1 undefined AND masking remains per-use and fail-closed on malformed s
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_constant_buffer", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_constant_buffer", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 3, accessPattern: "dynamic_indexed", sizeInVec4: 4 },
                 operands: [ register("constant_buffer", 3) ]
             },
             {
-                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -1331,12 +1332,12 @@ test("fragment lowering emits a dynamic constant-buffer index", () =>
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_constant_buffer", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_constant_buffer", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 3, accessPattern: "dynamic_indexed", sizeInVec4: 64 },
                 operands: [ register("constant_buffer", 3) ]
             },
             {
-                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1356,7 +1357,7 @@ test("fragment lowering emits both sincos destinations and min", () =>
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1387,7 +1388,7 @@ test("fragment sincos excludes a null destination from active source lanes", () 
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1426,7 +1427,7 @@ function fragmentRcpProgram(sourceOperand, { mask = "xyzw", saturate = false } =
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1518,7 +1519,7 @@ function udivProgram(quotientOperand, divisorOperand)
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1556,7 +1557,7 @@ test("fragment noperspective inputs emit @interpolate(linear)", () =>
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear_noperspective" },
                 operands: [ register("input", 1) ]
             },
@@ -1579,7 +1580,7 @@ test("fragment rejects centroid and constant interpolation modes", () =>
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear_centroid" },
                 operands: [ register("input", 1) ]
             },
@@ -1637,7 +1638,7 @@ test("fragment udiv excludes null destinations from active source lanes", () =>
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -1699,7 +1700,7 @@ test("fragment lowering samples a cube texture with a three-component coordinate
                 returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
             }),
             {
-                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1741,7 +1742,7 @@ test("fragment lowering samples a 2d-array texture with a split coordinate and a
                 returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
             }),
             {
-                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1795,7 +1796,7 @@ test("fragment sample_d keeps three spatial gradients for 3d textures", () =>
                 returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
             }),
             {
-                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -1824,7 +1825,7 @@ test("fragment lowering emits an if/else selection with a scalar float merge", (
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -2222,7 +2223,7 @@ test("fragment loop headers reject carried entry values with indirect undefined 
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -2278,7 +2279,7 @@ test("fragment loop backedges and exits reject indirect undefined ancestry", () 
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_input_ps",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, interpolationModeName: "linear" },
                 operands: [ register("input", 0) ]
             },
@@ -2381,7 +2382,7 @@ test("fragment lowering splits a mixed-lane movc into per-component selects", ()
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -2449,7 +2450,7 @@ test("fragment lowering treats a fully-returning if/else as terminal and ignores
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -2486,14 +2487,14 @@ test("fragment lowering reads a dynamically indexed immediate constant buffer", 
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "customdata", isDeclaration: true, operands: [],
+                offset: 2, opcode: 0, opcodeName: "customdata", isDeclaration: true, ...DECODED, operands: [],
                 customData: { immediateConstantBuffer: [
                     [ { uint32: 0x3f800000, float32: 1 }, { uint32: 0x80000000, float32: -0 }, { uint32: 0, float32: 0 }, { uint32: 0, float32: 0 } ],
                     [ { uint32: 0, float32: 0 }, { uint32: 0x40000000, float32: 2 }, { uint32: 0, float32: 0 }, { uint32: 0, float32: 0 } ]
                 ] }
             },
             {
-                offset: 4, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 4, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -2520,7 +2521,7 @@ test("fragment lowering gathers the sampler-selected channel with textureGather"
                 returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
             }),
             {
-                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -2545,7 +2546,7 @@ test("fragment lowering emits bfi and ubfe with D3D's five-bit width and offset"
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },
@@ -2584,7 +2585,7 @@ test("fragment lowering emits gradient sampling, ceil, shifts, and integer min/m
                 returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
             }),
             {
-                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true,
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 1, interpolationModeName: "linear" },
                 operands: [ register("input", 1) ]
             },

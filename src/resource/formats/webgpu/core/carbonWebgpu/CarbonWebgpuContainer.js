@@ -376,7 +376,7 @@ export class CarbonWebgpuContainer
                             bindGroups: block.bindGroups
                         } ]
                         : [],
-                    ...(block?.transforms?.length
+                    ...(block && block.transforms.length
                         ? { resourceTransforms: block.transforms }
                         : {})
                 });

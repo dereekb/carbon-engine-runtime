@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/index.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function register(typeName, registerIndex, mask = "", swizzle = "")
 {
@@ -40,7 +41,7 @@ function globalFlagsDeclaration(refactoringAllowed = true)
         offset: 0,
         opcode: 0,
         opcodeName: "dcl_global_flags",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: {
             globalFlags: refactoringAllowed ? 1 << 11 : 0,
             refactoringAllowed
@@ -55,7 +56,7 @@ function copyblitVertex(minor = 0, includeTexcoordMove = true)
         offset: 16,
         opcode: 54,
         opcodeName: "mov",
-        isDeclaration: false,
+        isDeclaration: false, ...DECODED,
         operands: [ register("output", 0, "xyzw"), register("input", 0, "", "xyzw") ]
     } ];
     if (includeTexcoordMove)
@@ -64,11 +65,11 @@ function copyblitVertex(minor = 0, includeTexcoordMove = true)
             offset: 21,
             opcode: 54,
             opcodeName: "mov",
-            isDeclaration: false,
+            isDeclaration: false, ...DECODED,
             operands: [ register("output", 1, "xy"), register("input", 1, "", "xyxx") ]
         });
     }
-    instructions.push({ offset: 26, opcode: 62, opcodeName: "ret", isDeclaration: false, operands: [] });
+    instructions.push({ offset: 26, opcode: 62, opcodeName: "ret", isDeclaration: false, ...DECODED, operands: [] });
     return {
         program: { programType: 1, programTypeName: "vertex", majorVersion: 5, minorVersion: minor },
         signatures: {

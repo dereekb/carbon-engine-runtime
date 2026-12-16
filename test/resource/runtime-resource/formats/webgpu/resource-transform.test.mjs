@@ -5,6 +5,7 @@ import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/inde
 import {
     buildResourceTransformPlan
 } from "../../../../../src/resource/formats/webgpu/core/wgsl/buildResourceTransformPlan.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function register(typeName, registerIndex, options = {})
 {
@@ -49,7 +50,7 @@ function signature(semanticName, registerIndex, mask)
 
 function instruction(offset, opcodeName, operands)
 {
-    return { offset, opcode: 0, opcodeName, isDeclaration: false, operands };
+    return { offset, opcode: 0, opcodeName, isDeclaration: false, ...DECODED, operands };
 }
 
 function declaration(offset, opcodeName, operandType, registerIndex, data)
@@ -58,7 +59,7 @@ function declaration(offset, opcodeName, operandType, registerIndex, data)
         offset,
         opcode: 0,
         opcodeName,
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: { registerIndex, ...data },
         operands: [ register(operandType, registerIndex) ]
     };
@@ -72,7 +73,7 @@ function detailFixture(layerCount, duplicateDetail2Sample = false)
             offset: 0,
             opcode: 0,
             opcodeName: "dcl_global_flags",
-            isDeclaration: true,
+            isDeclaration: true, ...DECODED,
             declaration: { globalFlags: 1 << 11, refactoringAllowed: true },
             operands: []
         },
@@ -86,7 +87,7 @@ function detailFixture(layerCount, duplicateDetail2Sample = false)
             offset: 12,
             opcode: 0,
             opcodeName: "dcl_input_ps",
-            isDeclaration: true,
+            isDeclaration: true, ...DECODED,
             declaration: { registerIndex: 1, interpolationModeName: "linear" },
             operands: [ register("input", 1) ]
         }

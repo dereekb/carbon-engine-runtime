@@ -81,8 +81,7 @@ function describeRuntime(container, permutationIndex, source)
 /**
  * Names the option each axis carries for one permutation.
  *
- * The variant's `optionIndices` are the authority; an axis default is only the
- * fallback for an axis the variant does not pin. Shared by the analysis and
+ * The variant's `optionIndices` are the authority. Shared by the analysis and
  * metadata views so the two cannot describe the same permutation differently.
  *
  * @param {object} container Loaded container.
@@ -91,11 +90,11 @@ function describeRuntime(container, permutationIndex, source)
  */
 function SelectedOptions(container, permutationIndex)
 {
-    const variant = container.permutationGraph?.variants?.[permutationIndex];
+    const { optionIndices } = container.permutationGraph.variants[permutationIndex];
 
     return container.carbon.permutations.map((axis, axisIndex) =>
     {
-        const optionIndex = variant?.optionIndices?.[axisIndex] ?? axis.defaultOption;
+        const optionIndex = optionIndices[axisIndex];
 
         // `optionIndex`, `defaultOption` and `defaultValue` are derived, not
         // stored: the axis carries its options and its default, and the variant
@@ -113,10 +112,10 @@ function SelectedOptions(container, permutationIndex)
         // this view already refuses to do for `bodyMode` and `completeness`.
         return {
             name: axis.name.value,
-            value: axis.options[optionIndex]?.value ?? null,
+            value: axis.options[optionIndex].value,
             optionIndex,
             defaultOption: axis.defaultOption,
-            defaultValue: axis.options[axis.defaultOption]?.value ?? null
+            defaultValue: axis.options[axis.defaultOption].value
         };
     });
 }
@@ -176,7 +175,7 @@ export function deriveWgsl(container, options = {})
     const layouts = [];
     const resourceTransforms = [];
 
-    for (const pass of body?.passes ?? [])
+    for (const pass of body.passes)
     {
         for (const shader of pass.shaders)
         {
@@ -237,13 +236,13 @@ export function deriveBackendBodySet(container)
         const bodyKey = bodyKeys.get(offset);
         const body = container.GetBackendBodyPrograms(index);
 
-        if (!body || body.status !== "translated")
+        if (body.status !== "translated")
         {
             bodies.push({
                 bodyKey,
                 representativePermutationIndex: index,
                 status: "unsupported",
-                error: body?.error ?? "body carries no translated programs",
+                error: body.error,
                 passCount: 0,
                 passes: []
             });
@@ -258,7 +257,7 @@ export function deriveBackendBodySet(container)
                 wgslSetVersion: WGSL_SET_VERSION,
                 shaders: pass.shaders,
                 layouts: pass.layouts,
-                ...(pass.resourceTransforms?.length
+                ...(pass.resourceTransforms
                     ? { resourceTransforms: pass.resourceTransforms }
                     : {})
             };
@@ -322,7 +321,7 @@ export function resolvedPermutationIndex(container)
         seen.add(offset);
 
         const body = container.GetBackendBodyPrograms(index);
-        if (body?.status === "translated") translated.push(index);
+        if (body.status === "translated") translated.push(index);
         if (translated.length > 1) return defaultPermutationIndex(container);
     }
 
@@ -352,9 +351,9 @@ export function deriveMetadata(container, options = {})
     const selectedOptions = SelectedOptions(container, permutationIndex);
 
     const body = container.GetBackendBodyPrograms(permutationIndex);
-    const selectedStageKeys = (body?.passes ?? [])
+    const selectedStageKeys = body.passes
         .flatMap((pass) => pass.shaders.map((shader) => shader.key));
-    const passKeys = (body?.passes ?? []).map((pass) => pass.passKey);
+    const passKeys = body.passes.map((pass) => pass.passKey);
 
     return {
         effectName: source,
@@ -367,9 +366,9 @@ export function deriveMetadata(container, options = {})
                     mode: "explicit",
                     completePasses: true,
                     techniqueName: passKeys[0].slice(0, passKeys[0].lastIndexOf(".pass")),
-                    passIndex: Number(/\.pass([0-9]+)$/u.exec(passKeys[0])?.[1] ?? 0),
+                    passIndex: Number(/\.pass([0-9]+)$/u.exec(passKeys[0])[1]),
                     requestedStageNames: Array.from(new Set(
-                        (body?.passes ?? []).flatMap((pass) => pass.shaders.map((shader) => shader.stageName))
+                        body.passes.flatMap((pass) => pass.shaders.map((shader) => shader.stageName))
                     )),
                     selectedStageKeys
                 }

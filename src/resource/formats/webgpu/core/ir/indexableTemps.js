@@ -53,7 +53,7 @@ function validateComponents(operand, role, componentCount)
  */
 export function validateIndexableTempOperand(program, operand, role)
 {
-    if (operand?.typeName !== "indexable_temp") return null;
+    if (operand.typeName !== "indexable_temp") return null;
     if (![ "source", "destination" ].includes(role)) throw new TypeError("Invalid indexable-temp operand role");
 
     const indices = operand.indices;
@@ -62,8 +62,8 @@ export function validateIndexableTempOperand(program, operand, role)
         fail("an operand requires exactly [register][slot] indices");
     }
     const registerIndex = indices[0];
-    if (registerIndex?.relative
-        || !Array.isArray(registerIndex?.values)
+    if (registerIndex.relative
+        || !Array.isArray(registerIndex.values)
         || registerIndex.values.length !== 1
         || !Number.isInteger(registerIndex.values[0])
         || registerIndex.values[0] < 0)
@@ -78,7 +78,7 @@ export function validateIndexableTempOperand(program, operand, role)
 
     const declarations = (program.declarations || []).filter((declaration) =>
         declaration.opcodeName === "dcl_indexable_temp"
-        && declaration.data?.registerIndex === register);
+        && declaration.data.registerIndex === register);
     if (declarations.length !== 1)
     {
         fail(declarations.length ? `x${register} has duplicate declarations` : `x${register} is undeclared`);
@@ -104,7 +104,7 @@ export function validateIndexableTempOperand(program, operand, role)
     if (tables.length && role === "destination") fail(`x${register} aliases an immutable constant table`);
 
     const slotIndex = indices[1];
-    if (slotIndex?.relative)
+    if (slotIndex.relative)
     {
         if (!Array.isArray(slotIndex.values) || slotIndex.values.length > 1
             || (slotIndex.values.length === 1
@@ -115,7 +115,7 @@ export function validateIndexableTempOperand(program, operand, role)
         if (tables.length && role === "source") return null;
         fail(`x${register} uses relative ${role} addressing`);
     }
-    if (!Array.isArray(slotIndex?.values)
+    if (!Array.isArray(slotIndex.values)
         || slotIndex.values.length !== 1
         || !Number.isInteger(slotIndex.values[0])
         || slotIndex.values[0] < 0)
@@ -146,9 +146,9 @@ export function validateIndexableTempOperand(program, operand, role)
  */
 export function validateIndexableTempRead(program, operand, read, expectedComponents)
 {
-    if (operand?.typeName !== "indexable_temp") return null;
+    if (operand.typeName !== "indexable_temp") return null;
     const address = validateIndexableTempOperand(program, operand, "source");
-    if (!address || read?.register !== address.key || !Array.isArray(read.refs) || !read.refs.length
+    if (!address || !read || read.register !== address.key || !Array.isArray(read.refs) || !read.refs.length
         || !Array.isArray(expectedComponents) || expectedComponents.length !== read.refs.length
         || read.refs.some((ref, index) => ref.component !== expectedComponents[index])
         || (Array.isArray(read.components)
@@ -179,8 +179,8 @@ export function validateIndexableTempRead(program, operand, read, expectedCompon
 export function validateIndexableTempWrite(program, operand, write)
 {
     const address = validateIndexableTempOperand(program, operand, "destination");
-    const value = program.values.find((entry) => entry.id === write?.valueId);
-    if (!address || write?.register !== address.key || write.mask !== operand.mask
+    const value = write ? program.values.find((entry) => entry.id === write.valueId) : null;
+    if (!address || !write || write.register !== address.key || write.mask !== operand.mask
         || !value || value.register !== address.key || value.writeMask !== write.mask)
     {
         fail("a fixed destination has inconsistent indexable-temp dataflow");

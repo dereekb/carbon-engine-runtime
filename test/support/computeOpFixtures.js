@@ -9,6 +9,7 @@
 // atomic changes no memory, and a returning atomic then yields 0.
 import { CjsWebgpuFormat } from "../../src/resource/formats/webgpu/index.js";
 import { buildWgslBindingPlan } from "../../src/resource/formats/webgpu/core/wgsl/buildWgslBindingPlan.js";
+import { DECODED } from "./decodedInstruction.js";
 
 function register(typeName, registerIndex, { componentCount = 4, mask = "", swizzle = "", selected = "" } = {})
 {
@@ -40,13 +41,13 @@ let offset = 0;
 function declaration(opcodeName, data, operand = null)
 {
     offset += 4;
-    return { offset, opcode: 0, opcodeName, isDeclaration: true, declaration: data, operands: operand ? [ operand ] : [] };
+    return { offset, opcode: 0, opcodeName, isDeclaration: true, ...DECODED, declaration: data, operands: operand ? [ operand ] : [] };
 }
 
 function op(opcodeName, operands)
 {
     offset += 4;
-    return { offset, opcode: 0, opcodeName, isDeclaration: false, operands };
+    return { offset, opcode: 0, opcodeName, isDeclaration: false, ...DECODED, operands };
 }
 
 function typedReturn(typeName)

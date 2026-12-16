@@ -17,9 +17,9 @@ function validateStageRecords(stages)
 
     for (const [ index, stage ] of stages.entries())
     {
-        const expected = `${stage?.techniqueName}.pass${stage?.passIndex}.${stage?.stageName}`;
+        const expected = `${stage.techniqueName}.pass${stage.passIndex}.${stage.stageName}`;
 
-        if (!stage || typeof stage.techniqueName !== "string" || !stage.techniqueName
+        if (typeof stage.techniqueName !== "string" || !stage.techniqueName
             || !Number.isInteger(stage.passIndex) || stage.passIndex < 0
             || stage.key !== expected)
         {
@@ -138,7 +138,7 @@ export function buildWgslSelectionMetadata(selection, selectedStages)
         completePasses: true,
         techniqueName: selection.techniqueName,
         passIndex: selection.passIndex ?? null,
-        requestedStageNames: selection.stageNames?.length ? selectedStageNames : [],
+        requestedStageNames: selection.stageNames.length ? selectedStageNames : [],
         selectedStageKeys: selectedStages.map((stage) => stage.key)
     };
 }

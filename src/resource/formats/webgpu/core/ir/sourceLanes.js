@@ -7,16 +7,27 @@ const DOT_LANES = {
 const XY = [ "x", "y" ];
 const XYZ = [ "x", "y", "z" ];
 
+/**
+ * Finds the binding a resource or UAV operand addresses: by range id in shader
+ * model 5.1, by register before it.
+ *
+ * @param {object} program Shader IR.
+ * @param {string} resourceKind "sampled-resource" or "storage-resource".
+ * @param {object} operand Resource operand.
+ * @returns {object|undefined} The binding, or undefined when none is declared.
+ */
+export function bindingForOperand(program, resourceKind, operand)
+{
+    const reference = operand.resourceReference;
+    const ranged = !!reference && reference.rangeId !== null;
+    return program.bindings.find((entry) => entry.resourceKind === resourceKind
+        && (ranged ? entry.range.rangeId === reference.rangeId : entry.registerIndex === operand.registerIndex));
+}
+
 function sampledResourceDimension(instruction, program)
 {
-    const resource = instruction.operands?.[2];
-    if (!program || !resource) return null;
-    const reference = resource.resourceReference;
-    const binding = (program.bindings || []).find((entry) => entry.resourceKind === "sampled-resource"
-        && (reference?.rangeId !== null && reference?.rangeId !== undefined
-            ? entry.range?.rangeId === reference.rangeId
-            : entry.registerIndex === resource.registerIndex));
-    return binding?.resourceDimension || null;
+    const binding = bindingForOperand(program, "sampled-resource", instruction.operands[2]);
+    return binding ? binding.resourceDimension : null;
 }
 
 function sampleCoordinateLanes(instruction, program)
@@ -41,13 +52,8 @@ function sampleGradientLanes(instruction, program)
  */
 function storeAddressLanes(instruction, program, uavOperandIndex = 0)
 {
-    const uav = instruction.operands?.[uavOperandIndex];
-    const reference = uav?.resourceReference;
-    const binding = (program?.bindings || []).find((entry) => entry.resourceKind === "storage-resource"
-        && (reference?.rangeId !== null && reference?.rangeId !== undefined
-            ? entry.range?.rangeId === reference.rangeId
-            : entry.registerIndex === uav?.registerIndex));
-    const dimension = binding?.resourceDimension;
+    const binding = bindingForOperand(program, "storage-resource", instruction.operands[uavOperandIndex]);
+    const dimension = binding ? binding.resourceDimension : null;
     if (dimension === "texture2d") return XY;
     if (dimension === "texture2darray" || dimension === "texture3d") return XYZ;
     return [ "x" ];
@@ -67,10 +73,10 @@ function loadAddressLanes(instruction, program)
  *
  * @param {object} instruction Decoded/IR instruction.
  * @param {number} operandIndex Operand index within the instruction.
- * @param {object} [program] Shader IR, used to resolve sampled-resource dimension.
+ * @param {object} program Shader IR, used to resolve a resource's dimension.
  * @returns {Array<string>|null} Fixed x/y/z/w positions, when applicable.
  */
-export function fixedSourceLanes(instruction, operandIndex, program = null)
+export function fixedSourceLanes(instruction, operandIndex, program)
 {
     const dot = DOT_LANES[instruction.opcodeName];
     if (dot && operandIndex > 0) return dot;
@@ -84,7 +90,7 @@ export function fixedSourceLanes(instruction, operandIndex, program = null)
         if ([ 1, 2 ].includes(operandIndex)) return [ "x" ];
         if (operandIndex === 3)
         {
-            const mask = Array.from(instruction.operands?.[0]?.mask || "");
+            const mask = Array.from(instruction.operands[0].mask || "");
             return mask.length ? mask : null;
         }
     }

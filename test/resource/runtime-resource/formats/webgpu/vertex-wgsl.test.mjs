@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { CjsWebgpuFormat } from "../../../../../src/resource/formats/webgpu/index.js";
+import { DECODED } from "../../../../support/decodedInstruction.js";
 
 function register(typeName, registerIndex, { mask = "", swizzle = "", selected = "", modifierName = "none" } = {})
 {
@@ -64,7 +65,7 @@ function structuredDeclaration(offset, minor, rangeId = null)
         offset,
         opcode: 0,
         opcodeName: "dcl_resource_structured",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration,
         operands: [ operand ]
     };
@@ -98,7 +99,7 @@ function cbufferDeclaration(offset, registerIndex, sizeInVec4, rangeId = null)
         offset,
         opcode: 0,
         opcodeName: "dcl_constant_buffer",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration,
         operands: [ operand ]
     };
@@ -123,7 +124,7 @@ function cbuffer(registerIndex, vectorIndex, swizzle, rangeId = null)
 
 function instruction(offset, opcodeName, operands, values = {})
 {
-    return { offset, opcode: 0, opcodeName, isDeclaration: false, operands, ...values };
+    return { offset, opcode: 0, opcodeName, isDeclaration: false, ...DECODED, operands, ...values };
 }
 
 function globalFlagsDeclaration(refactoringAllowed = true)
@@ -132,7 +133,7 @@ function globalFlagsDeclaration(refactoringAllowed = true)
         offset: 0,
         opcode: 0,
         opcodeName: "dcl_global_flags",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: {
             globalFlags: refactoringAllowed ? 1 << 11 : 0,
             refactoringAllowed
@@ -1116,7 +1117,7 @@ function indexableTempDeclaration(offset, registerIndex, registerCount)
         offset,
         opcode: 0,
         opcodeName: "dcl_indexable_temp",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: { registerIndex, registerCount, componentCount: 4 },
         operands: []
     };
@@ -1586,12 +1587,12 @@ test("vertex lowering samples a texture with an explicit level of detail", () =>
         instructions: [
             globalFlagsDeclaration(),
             {
-                offset: 2, opcode: 0, opcodeName: "dcl_sampler", isDeclaration: true,
+                offset: 2, opcode: 0, opcodeName: "dcl_sampler", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, samplerModeName: "default" },
                 operands: [ register("sampler", 0) ]
             },
             {
-                offset: 4, opcode: 0, opcodeName: "dcl_resource", isDeclaration: true,
+                offset: 4, opcode: 0, opcodeName: "dcl_resource", isDeclaration: true, ...DECODED,
                 declaration: { registerIndex: 0, resourceDimensionName: "texture2d", returnType: { returnTypeNames: [ "float", "float", "float", "float" ] } },
                 operands: [ register("resource", 0) ]
             },
@@ -1684,7 +1685,7 @@ function typedBufferDeclaration(offset, returnTypeName)
         offset,
         opcode: 0,
         opcodeName: "dcl_resource",
-        isDeclaration: true,
+        isDeclaration: true, ...DECODED,
         declaration: {
             registerIndex: 0,
             resourceDimensionName: "buffer",
@@ -1736,7 +1737,7 @@ test("vertex lowering fails closed on ld from texture resources", () =>
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_resource",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: {
                     registerIndex: 0,
                     resourceDimensionName: "texture2d",
@@ -1773,7 +1774,7 @@ test("vertex lowering fails closed on storage-resource UAV bindings", () =>
                 offset: 2,
                 opcode: 0,
                 opcodeName: "dcl_unordered_access_view_typed",
-                isDeclaration: true,
+                isDeclaration: true, ...DECODED,
                 declaration: {
                     registerIndex: 0,
                     resourceDimensionName: "buffer",
