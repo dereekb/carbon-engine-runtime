@@ -4735,7 +4735,7 @@ test("EveSOF extension builds continue when a placed hull shader is missing", as
   );
 });
 
-test("EveSOF placement routing preserves root transform children without a Solo container", async () => {
+test("EveSOF gives the root its transform children and an extension's effects a Solo container", async () => {
   const data = createData();
   data.hull[0].buildClass = EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION;
   data.hull[0].children = [{
@@ -4763,10 +4763,10 @@ test("EveSOF placement routing preserves root transform children without a Solo 
   const extension = referencedNode(document, root.effectChildren.at(-1));
   assert.equal(root.children.length, 1);
   assert.deepEqual(referencedNode(document, root.children[0]).translation, [7, 8, 9]);
-  assert.equal(extension.objects.length, 1);
-  assert.equal(referencedNode(document, extension.objects[0]).name, "Hull");
-  assert.equal(extension.objects.some(ref => referencedNode(document, ref).name === "unowned-effect"), false);
-  assert.equal(valueModels(document).some(node => node?.name === "unowned-effect"), false);
+  // Carbon trinity f55e70f2: the placement's container joins as soon as it holds something (EveSOF.cpp:4200-4206).
+  assert.deepEqual(extension.objects.map(ref => referencedNode(document, ref).name), ["Hull", "Solo Placement"]);
+  const solo = referencedNode(document, extension.objects[1]);
+  assert.deepEqual(solo.objects.map(ref => referencedNode(document, ref).name), ["unowned-effect"]);
 });
 
 test("EveSOF routes animated extension children through Solo Placement", {
@@ -6070,6 +6070,59 @@ test("a mirrored placement keeps its mirroring apart from a proper rotation", as
   assert.deepEqual(Set("EveSpriteLineSet").spriteLines[0].rotation.map(Math.abs), [0, 0, 1, 0]);
   // A mirrored spotlight's light is offset the other way along x (EveSOF.cpp:1149-1152).
   assert.deepEqual(Set("EveSpotlightSet").lights[0].lightData.position, [8, 3, 4]);
+});
+
+/** Data whose second hull carries one effect child and nothing that moves, so its placements need no container otherwise. */
+function createEffectLayoutData()
+{
+  const data = createData();
+  data.hull[0].locatorSets = [{
+    name: "pads",
+    locators: [
+      { position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 },
+      { position: [20, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 },
+    ],
+  }];
+  Object.assign(data.hull[1], {
+    isSkinned: false,
+    sof6: false,
+    boundingSphere: [0, 0, 0, 1],
+    children: [{ redFilePath: "res:/effect.red", translation: [0, 0, 3], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], buildFilter: 7, groupIndex: -1, id: -1 }],
+  });
+  return data;
+}
+
+test("a layout placement keeps its effects when nothing else needs its container", async () => {
+  // Carbon trinity f55e70f2: every placement container that holds something joins the layout (EveSOF.cpp:4200-4206).
+  for (const placement of [{ isInstanced: false, isShared: false }, { isInstanced: true, isShared: true }])
+  {
+    const data = createEffectLayoutData();
+    data.layout = [{ name: "effects", placements: [{ name: "pad", locatorSetName: "pads", descriptor: { hull: "rifter2" }, ...placement }] }];
+    const sof = new EveSOF();
+    assert.equal(sof.dataMgr.SetData(data), true);
+    await sof.SetChildResourceResolver(() => ({ kind: "EveChildParticleSystem" }));
+
+    const values = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?effects"));
+
+    const layouts = values.effectChildren.find(child => child.name === "layouts");
+    const containers = layouts.objects.filter(child => child._type === "EveChildContainer");
+    assert.deepEqual(containers.map(container => container.name), ["pad", "pad"]);
+    assert.deepEqual(containers.map(container => container.objects.map(child => child.translation)), [[[10, 0, 3]], [[20, 0, 3]]]);
+  }
+});
+
+test("an extension root keeps its effects when nothing else needs its container", async () => {
+  const data = createEffectLayoutData();
+  data.hull[1].buildClass = EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION;
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  await sof.SetChildResourceResolver(() => ({ kind: "EveChildParticleSystem" }));
+
+  const values = (await sof.BuildValuesFromDNA("rifter2:minmatar:minmatar"));
+
+  const extension = values.effectChildren.find(child => child.name === "Extension Container");
+  assert.deepEqual(extension.objects.map(child => child.name), ["Hull", "Solo Placement"]);
+  assert.deepEqual(extension.objects[1].objects[0].translation, [0, 0, 3]);
 });
 
 test("BuildValuesFromDNA emits plain model values that hydrate with shared identity", {

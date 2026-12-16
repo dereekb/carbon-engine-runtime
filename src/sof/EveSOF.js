@@ -1606,9 +1606,9 @@ export class EveSOF extends IRoot
       origin: 1
     };
     const needsPlacementContainer = dna.IsHullAnimated() || dna.GetHullControllers().length !== 0;
-    const placementFields = needsPlacementContainer
-      ? createLayoutContainerFields("Solo Placement")
-      : extensionFields;
+    const placementFields = createLayoutContainerFields("Solo Placement");
+    // Without animation or controllers the placement's container holds only the effects (EveSOF.cpp:3964-3967, :4071).
+    const hullOwnerFields = needsPlacementContainer ? placementFields : extensionFields;
     const childFields = {
       name: "Hull",
       mesh: this.CreateMesh(dna, document),
@@ -1628,7 +1628,7 @@ export class EveSOF extends IRoot
     this.SetupDecalSets(document, childFields, dna);
     this.SetupAttachments(document, childFields, dna, [identityMatrix()], false);
     const child = document.AddNode("EveChildMesh", childFields);
-    placementFields.objects.push(child);
+    hullOwnerFields.objects.push(child);
 
     if (needsPlacementContainer)
     {
@@ -1639,27 +1639,23 @@ export class EveSOF extends IRoot
         EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
       );
     }
-    this.SetupAudio(document, placementFields, dna, identityMatrix());
+    this.SetupAudio(document, hullOwnerFields, dna, identityMatrix());
     const hasChildEffects = dna.UsingSof6()
       ? dna.GetHullChildSets().length !== 0
       : dna.GetHullChildren().length !== 0;
     if (hasChildEffects)
     {
-      const fakeFields = {
-        effectChildren: [],
-      };
       this.SetupEffects(
         document,
         rootFields,
-        fakeFields,
+        { effectChildren: placementFields.objects },
         dna,
         [identityMatrix()],
         [identityMatrix()],
         EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
       );
-      if (needsPlacementContainer) placementFields.objects.push(...fakeFields.effectChildren);
     }
-    if (needsPlacementContainer)
+    if (!layoutContainerIsEmpty(placementFields))
     {
       placementFields.animationOwner = dna.IsHullAnimated() ? child : null;
       extensionFields.objects.push(document.AddNode("EveChildContainer", placementFields));
@@ -2647,12 +2643,9 @@ export class EveSOF extends IRoot
         updateLayoutBounds(rootFields, extensionDna, occurrences);
         const needsPlacementContainer = extensionDna.IsHullAnimated()
           || extensionDna.GetHullControllers().length !== 0;
-        const placementFields = needsPlacementContainer
-          ? occurrences.map(() => createLayoutContainerFields(first.name))
-          : [];
-        const placementAnimationOwners = needsPlacementContainer
-          ? occurrences.map(() => null)
-          : [];
+        // One container per placement. Without animation or controllers it holds only the effects (EveSOF.cpp:3964-3967).
+        const placementFields = occurrences.map(() => createLayoutContainerFields(first.name));
+        const placementAnimationOwners = occurrences.map(() => null);
 
         if (first.isInstanced && first.isShared)
         {
@@ -2804,24 +2797,19 @@ export class EveSOF extends IRoot
             effectChildren: [],
           };
           this.SetupEffects(document, rootFields, fakeFields, extensionDna, transforms, containerTransforms, first.buildFlags);
-          if (needsPlacementContainer)
-          {
-            fakeFields.effectChildren.forEach((ref, index) => {
-              placementFields[index % placementFields.length].objects.push(ref);
-            });
-          }
+          fakeFields.effectChildren.forEach((ref, index) => {
+            placementFields[index % placementFields.length].objects.push(ref);
+          });
         }
-        if (needsPlacementContainer)
+        // Every container that holds something joins the layout (EveSOF.cpp:4200-4206).
+        for (let index = 0; index < placementFields.length; index++)
         {
-          for (let index = 0; index < placementFields.length; index++)
+          const fields = placementFields[index];
+          if (!layoutContainerIsEmpty(fields))
           {
-            const fields = placementFields[index];
-            if (!layoutContainerIsEmpty(fields))
-            {
-              const owner = placementAnimationOwners[index];
-              if (owner) fields.animationOwner = owner;
-              layoutFields.objects.push(document.AddNode("EveChildContainer", fields));
-            }
+            const owner = placementAnimationOwners[index];
+            if (owner) fields.animationOwner = owner;
+            layoutFields.objects.push(document.AddNode("EveChildContainer", fields));
           }
         }
         this.SetupInstancedMeshes(document, rootFields, extensionDna, transforms);
