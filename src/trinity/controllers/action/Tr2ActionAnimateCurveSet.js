@@ -4,6 +4,7 @@
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { IsMatch, blue, INotify } from "#blue";
+import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
 import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpressionProgram.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
@@ -211,10 +212,18 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Evaluates an arbitrary expression.
    *
    * @adapted retains the existing AST convenience return of zero for invalid
-   *   syntax and permits unlinked evaluation, unlike native BlueStdResult errors.
+   *   syntax, unlike native BlueStdResult errors.
+   * @param {string} expression Source text.
+   * @returns {number} The value.
+   * @throws {CjsControllerExpressionEvaluateError} If no controller is linked.
    */
   EvaluateExpression(expression)
   {
+    const controller = this._runtime.controller;
+    if (controller === null)
+    {
+      throw new CjsControllerExpressionEvaluateError({ expression, reason: "controller needs to be running when evaluating expressions" });
+    }
     const state = {
       program: null,
       source: ""
@@ -224,7 +233,6 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
     {
       return 0;
     }
-    const controller = this._runtime.controller;
     return Number(program.Evaluate(CjsControllerExpressionProgram.makeActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, {
       action: this
     }))) || 0;

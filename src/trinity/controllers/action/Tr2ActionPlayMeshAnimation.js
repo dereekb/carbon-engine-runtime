@@ -313,7 +313,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
   {
     if (this.destinationType === DestinationType.OWNER)
     {
-      return ITr2ControllerAction.getOwner(controller);
+      return controller !== null ? controller.GetOwner() : null;
     }
     if (!this._resolvedDestination || this.HasDelayedBinding())
     {
