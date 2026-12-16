@@ -190,6 +190,8 @@ export class CjsMusicEngineScheduledSegment
     {
         for (const param of this.GetGainParams())
         {
+            // Silent until the fade starts.
+            param.value = 0;
             this._ScheduleEnvelope({
                 param,
                 from: 0,
@@ -272,7 +274,8 @@ export class CjsMusicEngineScheduledSegment
 
                 this._ScheduleEnvelope({
                     param,
-                    from: authored ? 1 : (param.value ?? 1),
+                    // A later fade-out starts once any fade-in has arrived.
+                    from: authored || when > this._context.currentTime ? 1 : param.value,
                     to: 0,
                     start: when,
                     duration,

@@ -130,15 +130,33 @@ test("a hold keeps the level of a running curve and lets the next event in", () 
 });
 
 /** One music segment fading in over two seconds along a curve. */
-function FadingSegment()
+function FadingSegment(curve = 8)
 {
     const context = { currentTime: 0 };
     const gain = { gain: FakeAudioParam(1, () => context.currentTime) };
     const segment = new CjsMusicEngineScheduledSegment({ context, gain, startCtx: 0, endCtx: 10 });
 
-    segment.FadeIn({ when: 0, duration: 2, curve: 8 });
+    segment.FadeIn({ when: 0, duration: 2, curve });
     return { context, gain: gain.gain, segment };
 }
+
+test("a fade-out scheduled for later leaves a running fade-in alone", () =>
+{
+    for (const curve of [ 4, 8 ])
+    {
+        const { context, gain, segment } = FadingSegment(curve);
+
+        context.currentTime = 1;
+
+        const playing = gain.ValueAt(1.2);
+
+        segment.FadeOut({ when: 5, duration: 1 });
+        assert.equal(gain.ValueAt(1.2), playing, `curve ${curve}`);
+        assert.equal(gain.ValueAt(5), 1);
+        assert.equal(gain.ValueAt(5.5), 0.5);
+        assert.equal(gain.ValueAt(6), 0);
+    }
+});
 
 test("a music segment stopped while it fades in fades out from the level it had", () =>
 {

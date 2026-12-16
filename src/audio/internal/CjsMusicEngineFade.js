@@ -31,11 +31,9 @@ export class CjsMusicEngineFade
         const startValue = from
             + (to - from) * CjsMusicEngineFade.fadeCurveValue(curveId, startProgress);
 
-        if ("value" in param) param.value = startValue;
         if (!(duration > 0))
         {
             param.setValueAtTime(to, when);
-            if ("value" in param) param.value = to;
             return to;
         }
         if (!Number.isInteger(curveId) || curveId === LINEAR_FADE_CURVE)
