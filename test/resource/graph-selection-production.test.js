@@ -14,6 +14,8 @@ import { AllReferences, BlueResMan, MotherLode, blue } from "../../npm/dist/blue
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot } from "../../npm/dist/character/index.js";
+// Registers the audio classes the explosions and hangars name (AudEmitter, AudEventCurve).
+import "../../npm/dist/audio/index.js";
 import "../support/frameLoop.js";
 import { clientResources } from "../support/clientResources.js";
 

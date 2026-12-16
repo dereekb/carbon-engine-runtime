@@ -1,7 +1,8 @@
 // CjsBlackFormat reads a Black file's authored records as plain data; objects load through resMan (GetReaderForStream).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
+// Composes Blue: a pointer member claims the object it takes through the desMan.
+import { IRoot } from "../../../../../npm/dist/blue/index.js";
 import { meta, type } from "../../../../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../../../../npm/dist/global/blueexposure/be.js";
 import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index.js";
@@ -11,14 +12,14 @@ import { blackBuilder, readBlack } from "../../../../support/blackReader.js";
 import { Fixture, f32 } from "../../../../support/blackFixture.js";
 
 let constructed = 0;
-class Child { name = ""; weight = 0; constructor() { constructed++; } }
+class Child extends IRoot { name = ""; weight = 0; constructor() { super(); constructed++; } }
 meta.decorateField(Child, "name", type.string);
 meta.decorateField(Child, "weight", type.float32);
 meta.define(Child, { name: "BlackFormatApiChild", members: [
     [ be.ATTR, "name", be.PERSIST ],
     [ be.ATTR, "weight", be.PERSIST ]
 ] });
-class Parent { first = null; second = null; constructor() { constructed++; } }
+class Parent extends IRoot { first = null; second = null; constructor() { super(); constructed++; } }
 meta.decorateField(Parent, "first", type.rootRef());
 meta.decorateField(Parent, "second", type.rootRef());
 meta.define(Parent, { name: "BlackFormatApiParent", members: [

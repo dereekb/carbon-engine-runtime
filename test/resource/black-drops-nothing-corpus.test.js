@@ -27,10 +27,20 @@ const SAMPLE = 1200;
 
 /**
  * What a read may report and still pass, each with its proof: the message, with file names taken out.
- * Empty: nothing is dropped.
+ *
+ * The build still carries files of the old captain's quarters. Carbon removed that code in June 2017 (trinity 24d033fa,
+ * 71329945, a198e5da), so its own reader refuses these files too.
  * @type {Object<string, string>}
  */
-const DROPS = {};
+const DROPS = {
+  "Failed to create an instance of Tr2InteriorStatic": "Carbon has no such class since trinity 24d033fa.",
+  "Failed to create an instance of Tr2InteriorFlare": "Carbon has no such class since trinity 71329945.",
+  "Failed to create an instance of Tr2ShaderMaterial": "Carbon has no such class since trinity a198e5da.",
+  "visualModel: meshes: depthAreas: effect: Failed to create an instance of Tr2ShaderMaterial": "The same class, inside a placeable.",
+  "Failed to create an instance of Tr2HighLevelShader": "Carbon has no such class since trinity a198e5da.",
+  "Invalid attribute: affectTransparentObjects": "Carbon's Tr2InteriorLightSource does not expose it since trinity 24d033fa.",
+  "Failed to create an instance of Tr2MaterialRes": "Carbon has the class; ours is dropped (src/trinity/dropped/README.md)."
+};
 
 /**
  * Log lines that say nothing about a file's content. Some Carbon constructors load an effect (Tr2LineSet, the
