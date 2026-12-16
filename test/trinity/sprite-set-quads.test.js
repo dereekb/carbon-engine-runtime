@@ -1,6 +1,7 @@
 ﻿import test from "node:test";
 import assert from "node:assert/strict";
-import { EveSpriteSet, EveSpriteSetItem } from "../../npm/dist/trinity/index.js";
+import { EveSpriteSet, EveSpriteSetItem, Tr2Effect } from "../../npm/dist/trinity/index.js";
+import { Tr2QuadRenderer } from "../../npm/dist/trinity/core/Tr2QuadRenderer/Tr2QuadRenderer.js";
 import { num } from "../../npm/dist/global/math/num.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 
@@ -153,4 +154,27 @@ test("the booster path carries the world Z axis and gain alphas destructively", 
     assert.equal(bytes[31], 255, "warp alpha byte clamps at 255");
     // RGB bytes survive the alpha overwrite.
     assert.deepEqual([ ...bytes.slice(24, 27) ], [ 255, 128, 0 ]);
+});
+
+test("a shader option changes the set's key and registers it again (EveSpriteSet.cpp:430-438)", () =>
+{
+    const set = makeSet();
+    set.SetEffect(new Tr2Effect());
+    set.Rebuild();
+    const before = set.effect.GetHashValue() >>> 0;
+
+    set.SetShaderOption("SPRITE_OPTION", "ON");
+
+    const after = set.effect.GetHashValue() >>> 0;
+    assert.notEqual(after, before, "the option is part of the effect's hash");
+    assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(after)?.effect, set.effect);
+    const renderer = makeRenderer();
+    set.AddToQuadRenderer(renderer, mat4.create(), 1, 0);
+    assert.equal(renderer.calls.quads[0].key, after, "the quads are submitted under the new key");
+});
+
+test("a shader option on a set without an effect does nothing", () =>
+{
+    const set = new EveSpriteSet();
+    assert.doesNotThrow(() => set.SetShaderOption("SPRITE_OPTION", "ON"));
 });

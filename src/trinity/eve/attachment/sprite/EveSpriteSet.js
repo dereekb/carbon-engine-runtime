@@ -21,6 +21,7 @@ import { CreateLightRecord, MatrixCopyFrom3x4, ReleaseLightRecord } from "../../
 import { LightFeatures } from "../../lights/LightFeatures.js";
 import { TriBatchType } from "#consts/graphics";
 import { num } from "#math/num";
+import { Tr2QuadRenderer } from "../../../core/Tr2QuadRenderer/index.js";
 import { Tr2VertexDefinition } from "../../../core/vertex/Tr2VertexDefinition/index.js";
 import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
@@ -380,11 +381,30 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   }
 
   /**
+   * Carbon EveSpriteSet::SetShaderOption (EveSpriteSet.cpp:430-438): the option changes the effect's permutation and
+   * so its hash, and the set registers again under it. Does nothing without an effect.
+   *
+   * @implemented
+   * @param {string} name Shader option name.
+   * @param {string} value Shader option value.
+   * @returns {void}
+   * @carbon
+   */
+  SetShaderOption(name, value)
+  {
+    if (this.effect)
+    {
+      this.effect.SetOption(name, value);
+      this._effectKey = Number(this.effect.GetHashValue()) >>> 0;
+      this.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
+    }
+  }
+
+  /**
    * Carbon RegisterWithQuadRenderer (cpp:168-171): one additive-batch
    * registration keyed by the effect hash. RegisterEffect is
-   * idempotent-by-key, so an effect-option change needs the key refreshed
-   * (Rebuild does) and this called again - exactly Carbon's SetShaderOption
-   * flow (cpp:430-438), whose singleton reach is not ported yet here.
+   * idempotent-by-key, so an effect-option change registers again under the
+   * new key (SetShaderOption).
    *
    * @implemented
    * @carbon
