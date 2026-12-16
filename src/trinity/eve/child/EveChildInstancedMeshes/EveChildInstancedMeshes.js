@@ -1033,6 +1033,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       const seenMesh = this.meshes.find(m => m !== mesh && m.GetGeometryResource() === geometry);
       if (seenMesh)
       {
+        // Bug (EveChildInstancedMeshes.cpp:640-648; Carbon known defect CE-377): the declaration is the first mesh's
+        // whatever its meshIndex, so with a geometry already loaded a mesh of another index keeps the wrong one.
         mesh.combinedVertexDeclaration = seenMesh.combinedVertexDeclaration;
       }
       else
