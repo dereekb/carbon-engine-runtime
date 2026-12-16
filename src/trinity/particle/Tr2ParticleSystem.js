@@ -1,3 +1,4 @@
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -32,6 +33,9 @@ import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemet
 
 // RenderDebugInfo scratch (debug drawing is single-threaded).
 const DEBUG_AABB = box3.create();
+
+/** USAGE_INDEX_COUNT (Tr2ParticleSystem.cpp:1172). */
+const USAGE_INDEX_COUNT = 8;
 
 /** Owns a particle system's element declaration, CPU-side attribute buffers, and per-frame simulation of aging, forces, movement, constraints and bounds. */
 @be.define({
@@ -688,24 +692,46 @@ export class Tr2ParticleSystem extends IInitialize
       const key = elementType === Tr2ParticleElementDeclaration.Type.CUSTOM ? `custom:${customName}` : `semantic:${elementType}`;
       if (semantics.has(key))
       {
+        if (elementType !== Tr2ParticleElementDeclaration.Type.CUSTOM)
+        {
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Duplicate semantics %s in a particle system", source.GetName());
+        }
         return false;
       }
       semantics.add(key);
       const usageIndex = Math.max(0, Math.trunc(Number(source.usageIndex) || 0));
       if (elementType === Tr2ParticleElementDeclaration.Type.CUSTOM && source.usedByGPU)
       {
-        if (usageIndex >= 8 || gpuUsages.has(usageIndex))
+        if (usageIndex >= USAGE_INDEX_COUNT)
         {
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"),
+            "Particle declaration element %s usage index %u is out of range (needs to be less than %u)",
+            source.GetName(), usageIndex, USAGE_INDEX_COUNT);
+          return false;
+        }
+        if (gpuUsages.has(usageIndex))
+        {
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"),
+            "Duplicate usage index %u for particle declaration element %s", usageIndex, source.GetName());
           return false;
         }
         gpuUsages.add(usageIndex);
       }
+    }
+
+    for (const source of this.elements)
+    {
+      const elementType = Math.trunc(Number(source.elementType));
+      const customName = String(source.customName ?? "");
+      const key = elementType === Tr2ParticleElementDeclaration.Type.CUSTOM ? `custom:${customName}` : `semantic:${elementType}`;
+      const usageIndex = Math.max(0, Math.trunc(Number(source.usageIndex) || 0));
       const bufferIndex = source.usedByGPU ? 0 : 1;
       const dimension = source.GetSize();
       const element = {
         key,
         elementType,
         customName,
+        name: source.GetName(),
         dimension,
         usageIndex,
         usedByGPU: !!source.usedByGPU,

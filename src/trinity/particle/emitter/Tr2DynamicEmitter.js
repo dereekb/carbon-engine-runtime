@@ -1,9 +1,10 @@
 // Source: trinity/trinity/Particle/Tr2DynamicEmitter.h
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { IsMatch, IInitialize, INotify, CcpTime, BlueList } from "#blue";
-import { hasUnboundParticleElements } from "../element/particleElementBinding.js";
+import { findUnboundParticleElement } from "../element/particleElementBinding.js";
 import { ITr2GenericEmitterUpdateArguments, ITr2GenericEmitter } from "../ITr2GenericEmitter/index.js";
 import { ITr2AttributeGenerator } from "../attribute/ITr2AttributeGenerator.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
@@ -100,7 +101,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
     this._emittedParticles = 0;
     this._accumulatedRate = 0;
     this.isValid = false;
-    if (this.particleSystem === null || !this.particleSystem.IsValid())
+    if (this.particleSystem === null)
     {
       return false;
     }
@@ -112,8 +113,10 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
         return false;
       }
     }
-    if (hasUnboundParticleElements(this.particleSystem, boundElements))
+    const unbound = findUnboundParticleElement(this.particleSystem, boundElements);
+    if (unbound !== null)
     {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Unbound particle element %s in a particle emitter", unbound.name);
       return false;
     }
     this._declarationHash = this.particleSystem.GetElementDeclarationHash();

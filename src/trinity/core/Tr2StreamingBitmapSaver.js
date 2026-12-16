@@ -1,3 +1,4 @@
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2StreamingBitmapSaver.h
@@ -111,9 +112,17 @@ export class Tr2StreamingBitmapSaver extends IRoot
       if (ended !== ALResult.S_OK) return ended;
     }
 
-    if (!width || !height) return ALResult.E_INVALIDARG;
+    if (!width || !height)
+    {
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Tr2StreamingBitmapSaver::StartSaving invalid image dimensions (%u x %u)", width, height);
+      return ALResult.E_INVALIDARG;
+    }
     // Host feature check: the write sink is supplied by the caller in place of Carbon's ResFile.
-    if (!output || !output.Write) return ALResult.E_FAIL;
+    if (!output || !output.Write)
+    {
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Tr2StreamingBitmapSaver::StartSaving failed to open Blue stream");
+      return ALResult.E_FAIL;
+    }
 
     // The TGA header (Tr2TgaHandler.cpp SaveHeader): idLength, colorMapType,
     // imageType, colorMap start/length/bpp, origin, size, bpp, descriptor.
@@ -124,7 +133,9 @@ export class Tr2StreamingBitmapSaver extends IRoot
       case PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM: imageType = IMAGE_TYPE_RAW_RGB; bpp = 24; break;
       case PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM: imageType = IMAGE_TYPE_RAW_RGB; bpp = 32; break;
       case PixelFormat.PIXEL_FORMAT_R8_UNORM: imageType = IMAGE_TYPE_RAW_GREYSCALE; bpp = 8; break;
-      default: return ALResult.E_FAIL;
+      default:
+        CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Tr2StreamingBitmapSaver::StartSaving failed to write TGA header");
+        return ALResult.E_FAIL;
     }
 
     const header = new Uint8Array(18);
@@ -134,7 +145,11 @@ export class Tr2StreamingBitmapSaver extends IRoot
     view.setUint16(14, height & 0xFFFF, true);
     view.setUint8(16, bpp);
 
-    if (output.Write(header) !== header.length) return ALResult.E_FAIL;
+    if (output.Write(header) !== header.length)
+    {
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Tr2StreamingBitmapSaver::StartSaving failed to write TGA header");
+      return ALResult.E_FAIL;
+    }
 
     this._output = output;
     this.width = width;

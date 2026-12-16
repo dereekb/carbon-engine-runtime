@@ -1,6 +1,7 @@
 // Source: trinity/trinity/Tr2Mesh.h
 // Source: trinity/trinity/Tr2Mesh.cpp
 // Source: trinity/trinity/Tr2Mesh_Blue.cpp
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { IsMatch, blue, BlueList, IInitialize, INotify } from "#blue";
@@ -487,6 +488,7 @@ export class Tr2Mesh extends Tr2MeshBase
 
     if (!animation)
     {
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Tr2Mesh::SetMorphTargetWeight cannot find %s", key);
       return false;
     }
 
@@ -503,8 +505,12 @@ export class Tr2Mesh extends Tr2MeshBase
    */
   GetMorphTargetWeight(name)
   {
-    const animation = this._morphAnimations.get(String(name ?? ""));
-    return animation !== undefined ? animation.weight : 0;
+    const key = String(name ?? "");
+    const animation = this._morphAnimations.get(key);
+    if (animation !== undefined) return animation.weight;
+
+    CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Tr2Mesh::GetMorphTargetWeight cannot find %s", key);
+    return 0;
   }
 
   /**

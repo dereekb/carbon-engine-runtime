@@ -1,3 +1,4 @@
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildParticleSphere.h
@@ -13,7 +14,7 @@ import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { ITr2GenericEmitterUpdateArguments } from "../../particle/ITr2GenericEmitter/index.js";
 import {
   bindParticleElement,
-  hasUnboundParticleElements
+  findUnboundParticleElement
 } from "../../particle/element/particleElementBinding.js";
 import { Tr2ParticleElementDeclaration } from "../../particle/element/Tr2ParticleElementDeclaration.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
@@ -198,8 +199,10 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
       boundElements
     );
 
-    if (hasUnboundParticleElements(this.particleSystem, boundElements))
+    const unbound = findUnboundParticleElement(this.particleSystem, boundElements);
+    if (unbound !== null)
     {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Unbound particle element %s in a near field", unbound.name);
       this._bindStatus = BIND_INVALID;
       return false;
     }

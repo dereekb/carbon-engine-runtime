@@ -18,19 +18,14 @@ export function bindParticleElement(particleSystem, type, boundElements)
 }
 
 /**
- * Reports whether any element in the particle system's CPU declaration has not
- * yet been claimed in the shared bound-elements set, which means some consumer
- * would read uninitialised data.
+ * The first element of the particle system's CPU declaration not yet claimed in the shared bound-elements set, or null:
+ * something would read it uninitialised.
  */
-export function hasUnboundParticleElements(particleSystem, boundElements)
+export function findUnboundParticleElement(particleSystem, boundElements)
 {
-  const declaration = particleSystem.GetElementDeclaration();
-  for (const key of declaration.keys())
+  for (const [ key, element ] of particleSystem.GetElementDeclaration())
   {
-    if (!boundElements.has(key))
-    {
-      return true;
-    }
+    if (!boundElements.has(key)) return element;
   }
-  return false;
+  return null;
 }

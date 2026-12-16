@@ -1,3 +1,4 @@
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Font/Tr2FontManager.h
@@ -484,9 +485,6 @@ export class Tr2FontManager extends IRoot
    * uses TR2_FONT_FALLBACK, and a glyph index of 0 or less retries the
    * character in TR2_FONT_FALLBACK.
    *
-   * Carbon logs "trinity.fontMan.LookupGlyphIndex - no font given, using
-   * fallback font" for the empty name; there is no log here.
-   *
    * @implemented
    * @param {string} faceName Font name, or "" for the fallback font.
    * @param {number} charCode Unicode code point.
@@ -494,7 +492,12 @@ export class Tr2FontManager extends IRoot
    */
   LookupFaceIDAndGlyphIndex(faceName, charCode)
   {
-    const faceNameUsed = faceName === "" ? TR2_FONT_FALLBACK : faceName;
+    let faceNameUsed = faceName;
+    if (faceName === "")
+    {
+      faceNameUsed = TR2_FONT_FALLBACK;
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "trinity.fontMan.LookupGlyphIndex - no font given, using fallback font");
+    }
 
     let faceID = trinity.fontManager.GetFaceID(faceNameUsed);
     let glyphIndex = trinity.fontManager.LookupGlyphIndex(faceID, charCode);
@@ -967,7 +970,7 @@ export class Tr2FontManager extends IRoot
    * grayscale coverage once as `0x00ffffff | gray << 24`, plus one transparent
    * row for the drop shadow.
    *
-   * @adapted one WeakMap of WeakRefs replaces Carbon's in-use/cached map pair,
+   * @adapted one Map of WeakRefs replaces Carbon's in-use/cached map pair,
    *   since JS cannot resurrect a dying texture; the mono `format == 1` branch is
    *   absent because browser sbits are always 8-bit. Returns the texture or null
    *   instead of bool plus out pointer.
@@ -1133,7 +1136,8 @@ export class Tr2FontManager extends IRoot
   /**
    * Carbon `GetCmCache` (Tr2FontManager.h:75-78): FreeType's charmap cache.
    *
-   * Not implemented: no FreeType; LookupGlyphIndex answers from the code point.
+   * Not implemented: no FreeType; LookupGlyphIndex answers from the parsed face, or
+   * from the code point for a CSS face.
    *
    * @notImplemented
    * @throws {Error} Always.

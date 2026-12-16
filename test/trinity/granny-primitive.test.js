@@ -1,3 +1,4 @@
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { prepareResourceFixture, purgeResourceFixture, failResourceFixture, pendingResourceFixture } from "../support/resourceFixtures.js";
 import assert from 'node:assert/strict';
@@ -185,4 +186,14 @@ test('Granny primitives upload the complete authored stream, including ungrouped
  assert.deepEqual([...p._triangleIndices],[0,1,2,2,1,0]);
  assert.deepEqual([...indices.at(-2)],[0,1,2,2,1,0]);
  assert.equal(p._lineIndices.length,12);
+});
+
+test("a mesh without positions is logged and left out, and the others are still built (Tr2GrannyPrimitiveSet.cpp:316-320)",t=>{
+ const r=geometry([mesh("a"),mesh("b",10)]);setup(t,()=>r);
+ delete r.GetCMFLod(0,0).vertex.position;
+ const messages=[],sink=(...args)=>messages.push(args.join(" "));CcpLog.RegisterLogEcho(sink);t.after(()=>CcpLog.UnregisterLogEcho(sink));
+ const p=make();
+ assert.ok(messages.some(message=>message.includes("mesh has no Position element")));
+ assert.equal(p._primitiveCount,2,"counted before the positions are asked for (cpp:309)");
+ assert.deepEqual([...p._triangleIndices],[0,1,2]);assert.equal(p._points.length,30);assert.equal(p._points[0],10);
 });

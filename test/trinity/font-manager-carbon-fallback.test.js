@@ -1,3 +1,4 @@
+import * as CcpLog from '../../npm/dist/global/logging/ccpLog.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tr2FontManager, Tr2FontMeasurer, Tr2SBitWrapper, TR2_FONT_FALLBACK } from '../../npm/dist/trinity/index.js';
@@ -94,8 +95,13 @@ test('LookupFaceIDAndGlyphIndex follows Carbon\'s fallback chain', t =>
   const own = manager.GetFaceID('evefont');
   const fallback = manager.GetFaceID(TR2_FONT_FALLBACK);
 
-  // cpp:710-713: an empty name uses TR2_FONT_FALLBACK.
+  // cpp:710-713: an empty name uses TR2_FONT_FALLBACK and says so.
+  const messages = [];
+  const sink = (...args) => messages.push(args.join(' '));
+  CcpLog.RegisterLogEcho(sink);
   assert.deepEqual(manager.LookupFaceIDAndGlyphIndex('', 65), [ fallback, 65 ]);
+  CcpLog.UnregisterLogEcho(sink);
+  assert.ok(messages.some(message => message.includes('no font given, using fallback font')));
 
   // cpp:720-722: a found glyph stays in the named face.
   assert.deepEqual(manager.LookupFaceIDAndGlyphIndex('evefont', 65), [ own, 65 ]);

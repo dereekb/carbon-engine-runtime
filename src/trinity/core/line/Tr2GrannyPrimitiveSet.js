@@ -1,3 +1,4 @@
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2GrannyPrimitiveSet.h
 // Source: trinity/trinity/Tr2GrannyPrimitiveSet.cpp
@@ -348,8 +349,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
       }
       // The vertices are the CMF source's, as Carbon's CreatePrimitiveFromCMF reads them (GetCMFData).
       const mesh = resource.GetCMFData().meshes[index], lod = resource.GetCMFLod(index, resource.GetMeshLod__LodIndex(index, 0));
-      if (!lod || !lod.vertex || !lod.vertex.position) throw new Error(`Tr2GrannyPrimitiveSet: mesh ${index} has no LOD-zero position stream`);
-      const count = lod.vb && lod.vb.stride ? lod.vb.size / lod.vb.stride : lod.vertexCount ?? mesh.vertexCount ?? lod.vertex.position.length / 3;
+      const count = lod.vb && lod.vb.stride ? lod.vb.size / lod.vb.stride : lod.vertexCount ?? mesh.vertexCount ?? (lod.vertex.position ? lod.vertex.position.length / 3 : 0);
       const faces = ReadIndices(resource.GetCMFData(), mesh, lod);
       const entry = { mesh, lod, count, faces };
       const name = mesh.name ?? "";
@@ -359,13 +359,26 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
     this._pickingIndexOffset = picking ? indexCount : 0;
     this._pickingPrimitiveCount = picking ? picking.faces.length / 3 : 0;
     if (picking) { meshes.push(picking); indexCount += picking.faces.length; }
-    for (const entry of meshes) vertexCount += entry.count;
+    this._primitiveCount = indexCount / 3;
+
+    // cpp:316-320: a mesh with no positions stays counted above and adds no points or indices.
+    const drawn = meshes.filter(({ lod }) =>
+    {
+      if (lod.vertex.position) return true;
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Tr2GrannyPrimitiveSet::CreatePrimitiveFromCMF: mesh has no Position element");
+      return false;
+    });
+    indexCount = 0;
+    for (const entry of drawn)
+    {
+      vertexCount += entry.count;
+      indexCount += entry.faces.length;
+    }
     this._points = new Float32Array(vertexCount * 10); // alloc: retained 40-byte TriangleVertex records.
     this._triangleIndices = new Uint32Array(indexCount); // alloc: retained native uint32 triangles.
     this._lineIndices = new Uint32Array(indexCount * 2); // alloc: retained edge indices.
-    this._primitiveCount = indexCount / 3;
     let vertexOffset = 0, indexOffset = 0, lineOffset = 0;
-    for (const { lod, count, faces } of meshes)
+    for (const { lod, count, faces } of drawn)
     {
       if (count === 0) continue;
       const vertex = lod.vertex, width = vertex.position.length / count;
