@@ -1482,7 +1482,14 @@ export class Tr2ParticleSystem
    * gl-matrix returns null for a singular inverse, so NaNs explicitly retain
    * invalid coordinates instead of reusing a stale inverse.
    *
-   * @adapted
+   * @adapted Carbon writes the mapped memory in place and unmaps. WebGPU can
+   *   only upload named bytes, and a whole unmap uploads the buffer sized for
+   *   `maxParticleCount` on every dirty frame whatever is alive (a firework's
+   *   trails: ~0.5 MB a frame). Both branches below write exactly the live
+   *   prefix `[0, aliveCount * stride)` floats, and the draw reads only
+   *   `aliveCount` records (GetInstanceData), so the unmap names that range
+   *   (`UnmapForWriting__WrittenRange`, ours; on a discarding map the other
+   *   bytes are undefined, as under DX11's WRITE_DISCARD).
    * @carbon
    */
   SortParticles()
@@ -1506,6 +1513,7 @@ export class Tr2ParticleSystem
         for (let index = 0; index < this.aliveCount; index++) this._indexes[index] = index;
         this._indexes.sort((a, b) => this.CompareParticles(a, b) ? -1 : this.CompareParticles(b, a) ? 1 : 0);
       }
+      const stride = this._strides[0];
       const mapping = this._vertexBuffer.MapForWriting(context);
       if (Failed(mapping.result)) return;
       try
@@ -1517,7 +1525,6 @@ export class Tr2ParticleSystem
         }
         const data = this._mappedData;
         const source = this._buffers[0];
-        const stride = this._strides[0];
         if (sorted)
         {
           for (let index = 0; index < this.aliveCount; index++)
@@ -1533,7 +1540,7 @@ export class Tr2ParticleSystem
       }
       finally
       {
-        this._vertexBuffer.UnmapForWriting(context);
+        this._vertexBuffer.UnmapForWriting__WrittenRange(0, this.aliveCount * stride * 4, context);
       }
     }
     this._bufferDirty = false;

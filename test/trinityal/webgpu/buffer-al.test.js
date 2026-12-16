@@ -437,16 +437,19 @@ test("the ranged unmap uploads only the written range, widened to four-byte boun
   assert.deepEqual([ ...uploaded[0][3] ], [ 0, 9, 8, 7 ]);
 });
 
-test("the ranged unmap of a discarding map uploads whole, because its storage is fresh", () =>
+test("the ranged unmap of a discarding map uploads only the range: its other bytes are undefined, as under WRITE_DISCARD", () =>
 {
   const { fake, context } = deviceAndContext();
   const buffer = new CjsWebgpuBufferAL();
   buffer.Create(quadDescription(), null, context);
+  const whole = CjsWebgpuDevice.bufferWholeUploads;
 
   buffer.MapForWriting(context).data[4] = 5;
   buffer.UnmapForWriting__WrittenRange(4, 1, context);
 
   const uploaded = writes(fake.calls);
   assert.equal(uploaded.length, 1);
-  assert.equal(uploaded[0][3].length, 96);
+  assert.equal(uploaded[0][2], 4);
+  assert.equal(uploaded[0][3].length, 4);
+  assert.equal(CjsWebgpuDevice.bufferWholeUploads, whole, "Tr2ParticleSystem.SortParticles: no whole upload of a maxParticleCount buffer");
 });

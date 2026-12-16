@@ -311,6 +311,24 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   }
 
   /**
+   * Orphans every allocation with a size-only `bufferData` (a discarding map's
+   * fresh storage, no bytes copied); `_Upload` then writes the range.
+   *
+   * @adapted WebGL2 orphans both allocations of combined vertex/index buffers.
+   */
+  _Orphan()
+  {
+    const gl = this._gl;
+    const count = this._indexBuffer ? 2 : 1;
+    for (let index = 0; index < count; index++)
+    {
+      gl.bindBuffer(gl.COPY_WRITE_BUFFER, index === 0 ? this._buffer : this._indexBuffer);
+      gl.bufferData(gl.COPY_WRITE_BUFFER, this._writeLockMemory.byteLength, gl.DYNAMIC_DRAW);
+    }
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
+  }
+
+  /**
    * Carbon's impl `Destroy`, before the registry is left.
    * @adapted Releases both allocations of a combined vertex/index buffer.
    */
@@ -548,9 +566,10 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    * Ends a write mapping by uploading only `size` bytes at `offset`.
    *
    * A discarding map (`WRITE_OFTEN` without `NON_SYNCRONIZED_WRITE`) orphans
-   * the storage with `bufferData`, which needs every byte, so it is
-   * `UnmapForWriting`. Otherwise the old storage stays and `bufferSubData`
-   * writes the range from the retained shadow.
+   * the storage with a size-only `bufferData`, then writes the range: as
+   * under DX11's WRITE_DISCARD the other bytes are undefined after the map, so
+   * the caller reads only what it wrote. Otherwise the old storage stays and
+   * `bufferSubData` writes the range from the retained shadow.
    *
    * See Tr2BufferAL.UnmapForWriting__WrittenRange.
    *
@@ -562,15 +581,11 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   UnmapForWriting__WrittenRange(offset, size, renderContext)
   {
     const cpu = this._desc.cpuUsage;
-    if (HasFlag(cpu, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(cpu, Tr2CpuUsage.NON_SYNCRONIZED_WRITE))
-    {
-      this.UnmapForWriting(renderContext);
-      return;
-    }
-
     const al = RenderContextALOf(renderContext);
     if (!al || !al.IsValid() || !this.IsValid()) return;
 
+    const discard = HasFlag(cpu, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(cpu, Tr2CpuUsage.NON_SYNCRONIZED_WRITE);
+    if (discard) this._Orphan();
     this._Upload(offset, size, 0);
   }
 

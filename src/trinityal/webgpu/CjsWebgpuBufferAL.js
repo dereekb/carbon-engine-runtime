@@ -361,11 +361,15 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * Closes the map and uploads only `size` bytes at `offset`, the range the
    * caller wrote.
    *
-   * A renamed (discarding) map moved to fresh storage that holds none of the
-   * shadow's other bytes, so it uploads the whole shadow as `UnmapForWriting`
-   * does. Otherwise the storage is the one already on the device and only the
-   * range changed. Widened outward to four-byte bounds for `writeBuffer`, as
-   * `UpdateBuffer` does; the extra bytes are the retained shadow's own.
+   * A renamed (discarding) map moved to storage that holds none of the
+   * shadow's other bytes; as under DX11's WRITE_DISCARD
+   * (`Tr2BufferALDx11.cpp:419-429`) those bytes are undefined after the map,
+   * so the caller promises to read only what it wrote and only the range is
+   * uploaded (the particle system's live prefix, which was the whole
+   * `maxParticleCount` buffer every dirty frame). Otherwise the storage is the
+   * one already on the device and only the range changed. Widened outward to
+   * four-byte bounds for `writeBuffer`, as `UpdateBuffer` does; the extra
+   * bytes are the retained shadow's own.
    *
    * Carbon's AL has no ranged unmap: its backends write mapped memory in place, so the range never needs naming. WebGPU's only write is `queue.writeBuffer` of named bytes, and a map cannot say which bytes were written. The nearest precedent is D3D12's own `ID3D12Resource::Unmap(subresource, pWrittenRange)`. Registered in non-carbon-extensions.md.
    *
@@ -376,11 +380,6 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   UnmapForWriting__WrittenRange(offset, size, _renderContext)
   {
     if (!this._mapped) return;
-    if (HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.NON_SYNCRONIZED_WRITE))
-    {
-      this.UnmapForWriting();
-      return;
-    }
 
     this._mapped = false;
     const start = offset & ~3;
