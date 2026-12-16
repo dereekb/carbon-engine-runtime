@@ -160,6 +160,10 @@ test("the pump runs the whole frame: update, present, then the frame body", () =
     // run first, then the PREVIOUS frame is presented, then Render draws the
     // new one - which is why Run comes last.
     assert.deepEqual(order, [ "RunUpdate", "postUpdate", "Run" ]);
+
+    // A callback runs once (TriDevice.cpp:1192 queues it on a BlueCallbackMan).
+    blue.os.PumpOS();
+    assert.deepEqual(order.slice(3), [ "RunUpdate", "Run" ]);
   });
 });
 

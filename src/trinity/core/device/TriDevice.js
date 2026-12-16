@@ -12,7 +12,7 @@ import {
   convertProjectionCoordToWorldPickRay,
   screenToProjection
 } from "../view/pickRay.js";
-import { blue, BlueScriptCallback, EnumRegistrationType, IBlueEvents, ISimTimeRebaseNotify, BlueList } from "#blue";
+import { blue, BlueCallbackMan, BlueScriptCallback, EnumRegistrationType, IBlueEvents, ISimTimeRebaseNotify, BlueList } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
 import { DestroyDeviceResources } from "../../../trinityal/Tr2DeviceResourceAL/Tr2BaseDeviceResourceAL.js";
@@ -809,7 +809,7 @@ export class TriDevice extends ITriDevice
    *
    * @carbon
    */
-  _postUpdateCallbacks = [];
+  _postUpdateCallbacks = new BlueCallbackMan();
 
   /**
    * Whether a device exists at all (`TriDeviceStub.cpp:31-37`).
@@ -1340,17 +1340,15 @@ export class TriDevice extends ITriDevice
    * Registers a callback to run after the update, before the frame
    * (`TriDevice.cpp:1189-1192`).
    *
-   * @adapted Carbon delegates to an IBlueCallbackMan, which carries flags and a comparison
-   *   function neither of which has a caller here; this is the list itself.
-   * @param {Function} callback The callback.
+   * @implemented
+   * @param {Function} callback The callback, run once.
    * @param {*} [context] Passed back to it.
-   * @returns {TriDevice} This device.
+   * @returns {void}
    * @carbon
    */
   AddPostUpdateCallback(callback, context = null)
   {
-    if (typeof callback === "function") this._postUpdateCallbacks.push({ callback, context });
-    return this;
+    this._postUpdateCallbacks.Add(callback, context);
   }
 
   // ==========================================================================
@@ -1444,10 +1442,8 @@ export class TriDevice extends ITriDevice
 
     this._renderJobs?.RunUpdate(realTime, simTime);
 
-    for (const { callback, context } of [ ...this._postUpdateCallbacks ])
-    {
-      callback(context);
-    }
+    // Carbon's BlueCallbackMan runs one callback a tick (TriDeviceStub.cpp:23, CallbackMan.cpp:306-319).
+    this._postUpdateCallbacks.Update();
 
     // TriDevice12.cpp:358-362.
     const presentZone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_presentTime.GetName());

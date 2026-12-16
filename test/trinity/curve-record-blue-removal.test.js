@@ -17,6 +17,10 @@ import { Tr2BoneMatrixCurve } from "../../npm/dist/trinity/curves/curve/Tr2BoneM
 import { Tr2ScalarExprKeyCurve } from "../../npm/dist/trinity/curves/curve/Tr2ScalarExprKeyCurve.js";
 import { TriEventCurve } from "../../npm/dist/trinity/curves/curve/TriEventCurve.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { InitializeTrinityStub } from "../support/trinityStub.js";
+
+// The event curve queues callables on trinity.device (TriEventCurve.cpp:92).
+const device = InitializeTrinityStub();
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 test("three key classes construct through Blue without inherited model state", () =>
@@ -143,8 +147,6 @@ test("event read and Copier separate wide event text from runtime callables", ()
 
 test("actual event owner delivers named events and queues callable record arguments", t =>
 {
-  TriEventCurve.clearPostUpdateCallbacks();
-  t.after(() => TriEventCurve.clearPostUpdateCallbacks());
   const curve = new TriEventCurve(), events = [], calls = [];
   curve.eventListener = {HandleEvent(value) {events.push(value);}};
   curve.AddKey(1, "発射🚀");
@@ -154,7 +156,6 @@ test("actual event owner delivers named events and queues callable record argume
   curve.UpdateValue(2);
   assert.deepEqual(events, ["発射🚀"]);
   assert.deepEqual(calls, []);
-  assert.equal(TriEventCurve.getPostUpdateCallbackCount(), 1);
-  assert.equal(TriEventCurve.runNextPostUpdateCallback(), true);
+  device.HandleRenderTick(0, 0);
   assert.deepEqual(calls, ["impact"]);
 });

@@ -17,6 +17,10 @@ import { TriEventKey } from "../../npm/dist/trinity/curves/key/TriEventKey.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { listHolders } from "../support/listMembers.js";
+import { InitializeTrinityStub } from "../support/trinityStub.js";
+
+// The event curve queues callables on trinity.device (TriEventCurve.cpp:92).
+const device = InitializeTrinityStub();
 
 const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
 const { fieldRow } = classRows(ClassInfo);
@@ -59,14 +63,13 @@ test("event factory hydration initializes owned typed keys while borrowed reads 
 });
 
 test("event named and callable dispatch remain distinct and require present listeners",t=>{
-    TriEventCurve.clearPostUpdateCallbacks();t.after(()=>TriEventCurve.clearPostUpdateCallbacks());
     const curve=new TriEventCurve(),events=[],calls=[];
     curve.eventListener={HandleEvent(name){events.push(name);}};
     curve.AddKey(1,"launch");curve.AddCallableKey(2,value=>calls.push(value),["impact"]);
     curve.keys[1].value="must-not-reach-listener";
     const keys=curve.keys;curve.UpdateValue(2);
     assert.equal(curve.keys,keys);assert.deepEqual(events,["launch"]);assert.deepEqual(calls,[]);
-    assert.equal(TriEventCurve.getPostUpdateCallbackCount(),1);assert.equal(TriEventCurve.runNextPostUpdateCallback(),true);assert.deepEqual(calls,["impact"]);
+    device.HandleRenderTick(0,0);assert.deepEqual(calls,["impact"]);
     const malformed=new TriEventCurve();malformed.AddKey(1,"bad");malformed.eventListener={};assert.throws(()=>malformed.UpdateValue(1),TypeError);
     const nullable=new TriEventCurve();nullable.AddKey(1,"allowed");assert.equal(nullable.UpdateValue(1),undefined);
 });

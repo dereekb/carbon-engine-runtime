@@ -26,6 +26,10 @@ import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { InitializeTrinityStub } from "../support/trinityStub.js";
+
+// The event curve queues callables on trinity.device (TriEventCurve.cpp:92).
+const device = InitializeTrinityStub();
 const { fieldRow, memberRows, methodRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -1395,14 +1399,13 @@ test("TriEventCurve sorts keys, fires forward events, and cycles", () =>
   {
     callableArgs.push(...args);
   }, ["a", "b"]);
-  TriEventCurve.clearPostUpdateCallbacks();
+  // TriEventCurve.cpp:92: the callable runs after the device's update, once.
   callableCurve.UpdateValue(1);
   assertEquals(callableArgs.join(","), "");
-  assertEquals(TriEventCurve.getPostUpdateCallbackCount(), 1);
-  assertEquals(TriEventCurve.runNextPostUpdateCallback(), true);
+  device.HandleRenderTick(0, 0);
   assertEquals(callableArgs.join(","), "a,b");
-  assertEquals(TriEventCurve.runNextPostUpdateCallback(), false);
-  assertEquals(TriEventCurve.flushPostUpdateCallbacks(), 0);
+  device.HandleRenderTick(0, 0);
+  assertEquals(callableArgs.join(","), "a,b");
   const cycling = new TriEventCurve();
   const cycleEvents = [];
   cycling.eventListener = {

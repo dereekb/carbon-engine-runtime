@@ -6,12 +6,14 @@ import { ITriFunction, IInitialize, ITriCurveLength, BlueList } from "#blue";
 import { type } from "#schema";
 import { TRIEXTRAPOLATION } from "#consts/graphics";
 import { TriEventKey } from "../key/TriEventKey.js";
+import { trinity } from "../../CjsTrinity.js";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 import "#consts/graphics/trinityEnums";
 
 
 /**
  * Time-keyed event track that fires each key once as the playhead passes it,
- * dispatching either a named event to a listener or a queued callable, and
+ * sending a named event to a listener or queueing a callable on the device, and
  * restarting the key cursor when time rewinds or a cycle wraps.
  */
 @be.define({
@@ -49,68 +51,16 @@ import "#consts/graphics/trinityEnums";
 export class TriEventCurve extends ITriFunction
 {
   /**
-   * Class-local JavaScript FIFO of queued callable-key callbacks, drained by the explicit queue
-   * helpers.
-   * @type {Array<Function>}
-   */
-  static _postUpdateCallbacks = [];
-
-  /**
-   * Queues work in the retained class-local JavaScript post-update queue.
-   * @param {Function} callback Work to run.
+   * Calls a key's function with its arguments.
+   * Carbon: EventKeyCallback (trinity/trinity/Curves/TriEventCurve.cpp:10-27).
+   *
+   * @adapted the queue holds the key, where Carbon adds and drops a reference; a throw is logged by the queue.
+   * @param {TriEventKey} key The key that fired.
    * @returns {void}
    */
-  static queuePostUpdateCallback(callback)
+  static eventKeyCallback(key)
   {
-    this._postUpdateCallbacks.push(callback);
-  }
-
-  /**
-   * Runs one class-local callback in JavaScript.
-   * @returns {boolean} Whether one ran.
-   */
-  static runNextPostUpdateCallback()
-  {
-    const callback = this._postUpdateCallbacks.shift();
-    if (!callback)
-    {
-      return false;
-    }
-    callback();
-    return true;
-  }
-
-  /**
-   * Flushes class-local callbacks up to a JavaScript limit.
-   * @param {number} limit Maximum callbacks.
-   * @returns {number} Callbacks run.
-   */
-  static flushPostUpdateCallbacks(limit = Number.POSITIVE_INFINITY)
-  {
-    let count = 0;
-    while (count < limit && this.runNextPostUpdateCallback())
-    {
-      count++;
-    }
-    return count;
-  }
-
-  /**
-   * Returns the class-local callback count.
-   * @returns {number}
-   */
-  static getPostUpdateCallbackCount()
-  {
-    return this._postUpdateCallbacks.length;
-  }
-
-  /**
-   * Clears the class-local JavaScript callback queue.
-   * @returns {void}
-   */
-  static clearPostUpdateCallbacks()
-  {
-    this._postUpdateCallbacks.length = 0;
+    key.callable(...TriEventCurve._normalizeCallableArgs(key.callableArgs));
   }
 
   /**
@@ -181,10 +131,9 @@ export class TriEventCurve extends ITriFunction
   _currentKeyIndex = 0;
 
   /**
-   * Advances event time, preserving the existing JavaScript callback-queue adaptation.
-   * JavaScript retains numeric seconds, cursor indices and the class-local post-update queue; native uses device callbacks and key lifetimes.
+   * Advances event time and fires each key the playhead passes.
    *
-   * @adapted
+   * @adapted an index stands in for Carbon's list iterator.
    * @param {number} time Time in seconds.
    * @returns {void}
    * @carbon
@@ -427,22 +376,29 @@ export class TriEventCurve extends ITriFunction
   }
 
   /**
-   * Dispatches the named event or queues a JavaScript callable.
-   * Extracted helper retains capture-at-queue-time and existing invalid-callable handling; native device-queue/key-lifetime behavior is not reworked.
+   * Fires one key: a callable runs after the device's update, a name goes to the listener.
+   * Carbon: the key loop of TriEventCurve::UpdateValue (trinity/trinity/Curves/TriEventCurve.cpp:80-108).
+   *
+   * @adapted a method of its own.
    * @param {TriEventKey} key Event key.
    * @returns {void}
    */
   FireKey(key)
   {
     this.value = key.value || "";
-    if (typeof key.callable === "function")
+    if (key.callable)
     {
-      const callable = key.callable;
-      const args = TriEventCurve._normalizeCallableArgs(key.callableArgs);
-      TriEventCurve.queuePostUpdateCallback(() => callable(...args));
-      return;
+      // Carbon's PyCallable_Check (cpp:89).
+      if (typeof key.callable === "function")
+      {
+        trinity.device.AddPostUpdateCallback(TriEventCurve.eventKeyCallback, key);
+      }
+      else
+      {
+        CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "TriEventCurve: Key does not hold a callable object");
+      }
     }
-    if (this.eventListener && this.value)
+    else if (this.eventListener && this.value)
     {
       this.eventListener.HandleEvent(this.value);
     }
