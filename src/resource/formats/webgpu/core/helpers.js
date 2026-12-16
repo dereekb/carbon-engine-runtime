@@ -274,7 +274,7 @@ function resolvedStageBytecode(stage, key, bytecodeByKey)
     }
 
     // A stage without a program has no bytecode record.
-    const { stageType: innerStageType, stageName: innerStageName, bytes: innerBytes } = stage.shaderBytecode ?? {};
+    const { stageType: innerStageType, stageName: innerStageName } = stage.shaderBytecode ?? {};
     if (innerStageType !== undefined && !Number.isInteger(innerStageType))
     {
         throw new Error(`${key} manifest stage bytecode type is invalid`);
@@ -289,7 +289,7 @@ function resolvedStageBytecode(stage, key, bytecodeByKey)
             && entry.stageType === stage.stageType
         );
     }
-    if (!raw) return innerBytes;
+    if (!raw) return null;
 
     if (!Number.isInteger(raw.stageType)
         || stage.stageType !== raw.stageType
@@ -300,36 +300,14 @@ function resolvedStageBytecode(stage, key, bytecodeByKey)
         throw new Error(`${key} manifest and raw stage metadata disagree`);
     }
 
-    if (innerBytes !== undefined)
-    {
-        const manifestBytes = normalizeBytecodeBytes(
-            innerBytes,
-            `${key} manifest stage bytecode`
-        );
-        if (!manifestBytes
-            || manifestBytes.length !== raw.bytes.length
-            || manifestBytes.some((value, index) => value !== raw.bytes[index]))
-        {
-            throw new Error(`${key} manifest and raw stage bytecode disagree`);
-        }
-    }
-
     return raw.bytes;
 }
 
 function analyzeStage(stage, options)
 {
     const key = `${stage.techniqueName}.pass${stage.passIndex}.${stage.stageName}`;
-    const shaderBytecode = stage.shaderBytecode && typeof stage.shaderBytecode === "object"
-        ? { ...stage.shaderBytecode }
-        : stage.shaderBytecode;
-    if (shaderBytecode && typeof shaderBytecode === "object")
-    {
-        delete shaderBytecode.bytes;
-    }
     const out = {
         ...stage,
-        shaderBytecode,
         key,
         dxbc: null,
         dxbcError: null,
@@ -395,10 +373,7 @@ export function buildEffectAnalysis(resolved, options = {})
     const source = options.source || resolved.reader.source || "memory";
     const decodeBytecode = options.decodeBytecode !== undefined ? !!options.decodeBytecode : true;
     const decodeInstructions = options.decodeInstructions !== undefined ? !!options.decodeInstructions : true;
-    // An effect description that cannot be read has no manifest.
-    const manifest = resolved.bindingManifest
-        ? resolved.bindingManifest.toJSON()
-        : { version: null, effectName: null, passes: [], stages: [] };
+    const manifest = resolved.bindingManifest.toJSON();
     const bytecodeByKey = resolved.stageBytecodeByKey instanceof Map
         ? resolved.stageBytecodeByKey
         : null;
@@ -418,7 +393,7 @@ export function buildEffectAnalysis(resolved, options = {})
         format: CARBON_WEBGPU_ANALYSIS_FORMAT,
         formatVersion: CARBON_WEBGPU_ANALYSIS_VERSION,
         source,
-        effectVersion: manifest.version ?? resolved.header.version ?? null,
+        effectVersion: manifest.version,
         compilerVersion: resolved.header.compilerVersion ?? null,
         effectName: manifest.effectName || null,
         bodyIndex: resolved.selection.bodyIndex,

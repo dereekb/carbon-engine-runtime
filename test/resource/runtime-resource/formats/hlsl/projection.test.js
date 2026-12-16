@@ -189,12 +189,12 @@ test("canonical construction rejects duplicate stages and non-record inputs", ()
 
 for (let version = 8; version <= 15; version++)
 {
-    test(`format header and malformed body handling retain version ${version}`, () =>
+    test(`the header, an empty body and an unknown version read as before at version ${version}`, () =>
     {
         const bytes = buildEffectBytes({ version });
         const raw = CjsCarbonEffectFormat.read(bytes, { emit: "raw" });
         assert.equal(effectHeader(raw).version, version);
-        assert.equal(CjsCarbonEffectFormat.read(bytes).effect, null);
+        assert.deepEqual(CjsCarbonEffectFormat.read(bytes).effect.techniques, []);
         const bad = bytes.slice();
         new DataView(bad.buffer).setUint32(0, 99, true);
         assert.throws(() => CjsCarbonEffectFormat.read(bad), /version/i);

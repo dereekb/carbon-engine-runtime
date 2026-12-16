@@ -26,7 +26,7 @@ test("json emit is the documented plain effect graph", () =>
         } ],
         // One row per permutation: the shared reader enforces the dense,
         // positionally indexed offset table every shipped file has.
-        bodies: [ { size: 1 }, { size: 1 } ]
+        bodies: [ { size: 3 }, { size: 3 } ]
     });
     const result = CjsCarbonEffectFormat.read(bytes, { source: "synthetic" });
 
@@ -35,12 +35,25 @@ test("json emit is the documented plain effect graph", () =>
     assert.equal(result.loadError, null);
     assert.deepEqual(result.permutations.map((entry) => entry.name), [ "BLEND_MODE" ]);
     assert.deepEqual(result.permutations[0].options, [ "OPAQUE", "TRANSPARENT" ]);
-    // The synthetic body is one garbage byte, so the default permutation
-    // cannot be decoded into an effect description; the graph reports that
-    // plainly.
-    assert.equal(result.effect, null);
+    assert.deepEqual(result.effect.techniques, []);
     // JSON-compatible end to end
     assert.equal(typeof JSON.stringify(result), "string");
+});
+
+test("a body that cannot be decoded throws its own error from every projection", () =>
+{
+    const bytes = buildEffectBytes({ bodies: [ { size: 1 } ] });
+    const options = { source: "broken.sm_hi" };
+
+    for (const read of [
+        () => CjsCarbonEffectFormat.read(bytes, options),
+        () => CjsCarbonEffectFormat.read(bytes, { ...options, emit: "metadata" }),
+        () => CjsCarbonEffectFormat.inspect(bytes, options),
+        () => readEffectAnalysis(bytes, options)
+    ])
+    {
+        assert.throws(read, error => error.message.includes("broken.sm_hi") || error.details.source === "broken.sm_hi");
+    }
 });
 
 test("raw emit retains a reader without resource lifecycle", () =>
@@ -60,10 +73,8 @@ test("Inspect summarizes the default permutation without a full JSON conversion"
     assert.equal(summary.isGood, true);
     assert.equal(summary.permutationCount, 0);
     assert.equal(summary.bodyCount, 1);
-    // The synthetic body is one garbage byte, so the default permutation
-    // cannot be decoded into a Tr2Shader; Inspect reports that gracefully.
     assert.deepEqual(summary.techniques, []);
-    assert.equal(summary.effectName, null);
+    assert.equal(summary.effectName, "synthetic");
 });
 
 test("metadata emit reports selected permutation options without shader bytecode", () =>
@@ -83,7 +94,7 @@ test("metadata emit reports selected permutation options without shader bytecode
                 options: [ "LOW", "HIGH" ]
             }
         ],
-        bodies: [ { size: 1 }, { size: 1 }, { size: 1 }, { size: 1 } ]
+        bodies: [ { size: 3 }, { size: 3 }, { size: 3 }, { size: 3 } ]
     });
 
     const defaults = CjsCarbonEffectFormat.read(bytes, {
@@ -96,7 +107,7 @@ test("metadata emit reports selected permutation options without shader bytecode
         [ "BLEND_MODE", "TRANSPARENT", "default" ],
         [ "QUALITY", "LOW", "default" ]
     ]);
-    assert.equal(defaults.effect, null);
+    assert.deepEqual(defaults.effect.techniques, []);
 
     const selected = new CjsCarbonEffectFormat({
         emit: "metadata",
@@ -131,7 +142,7 @@ test("readEffectAnalysis resolves one permutation without changing stable emits"
                 options: [ "LOW", "HIGH" ]
             }
         ],
-        bodies: [ { size: 1 }, { size: 1 }, { size: 1 }, { size: 1 } ]
+        bodies: [ { size: 3 }, { size: 3 }, { size: 3 }, { size: 3 } ]
     });
 
     const analysis = readEffectAnalysis(bytes, {
@@ -144,8 +155,8 @@ test("readEffectAnalysis resolves one permutation without changing stable emits"
 
     assert.equal(analysis.reader.constructor, CjsCarbonEffectReader);
     assert.equal("shader" in analysis, false);
-    assert.equal(analysis.effectDescription, null);
-    assert.equal(analysis.bindingManifest, null);
+    assert.deepEqual(analysis.effectDescription.techniques, []);
+    assert.deepEqual(analysis.bindingManifest.toJSON().stages, []);
     assert.equal(analysis.selection.bodyIndex, 2);
     assert.deepEqual(analysis.selection.selectedOptions.map((entry) => [ entry.name, entry.value, entry.source ]), [
         [ "BLEND_MODE", "OPAQUE", "local" ],

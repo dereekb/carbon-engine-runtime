@@ -46,8 +46,7 @@ function collectStageBytecodeByKey(effectDescription)
 {
     const bytecodeByKey = new Map();
 
-    // An effect description that cannot be read has no stages.
-    for (const technique of effectDescription ? effectDescription.techniques : [])
+    for (const technique of effectDescription.techniques)
     {
         for (let passIndex = 0; passIndex < technique.passes.length; passIndex++)
         {

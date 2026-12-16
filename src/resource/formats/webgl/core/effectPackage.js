@@ -106,21 +106,6 @@ export function buildEffectPackage(input, options = {})
         }
 
         const effectDescription = CjsCarbonEffectFormat.readDescription(reader, variant.permutationIndex);
-
-        if (!effectDescription)
-        {
-            bodyMap.set(variant.bodyKey, {
-                key: variant.bodyKey,
-                bodyOffset: variant.bodyOffset,
-                bodySize: variant.bodySize,
-                firstVariantKey: variant.key,
-                error: "Effect description is unavailable",
-                manifest: null,
-                stages: []
-            });
-            continue;
-        }
-
         const manifest = buildEffectBindingManifest(effectDescription, { version: effectHeader(reader).version, effectName: values.source });
         const collection = collectStages(effectDescription, values.selection);
         const body = {

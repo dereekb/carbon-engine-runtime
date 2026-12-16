@@ -250,7 +250,7 @@ function emitEffectDescription(description, context)
  *
  * ```text
  * Root: version, compilerVersion, sourcePath, bodyCount, loadError,
- *       permutations: Permutation[], effect: EffectDescription | null
+ *       permutations: Permutation[], effect: EffectDescription
  * Permutation: name, options, defaultOption, description, type
  * EffectDescription: version, effectName, techniques: Technique[],
  *       annotations: { name, annotations[] }[], readError
@@ -275,8 +275,8 @@ function emitEffectDescription(description, context)
  * canonical global effect options take precedence over both.
  * `stageInputs` is indexed by stage type; an absent stage is `null`. Bytecode
  * bytes are opaque; the `dxbc` format decodes them. `loadError` and
- * `readError` are `{ name, message }` when the container or the selected body
- * failed to decode, otherwise `null`.
+ * `readError` are always `null`: a container or body that cannot be decoded
+ * throws.
  *
  * @typedef {object} HlslEffectJson
  */
@@ -285,7 +285,7 @@ function emitEffectDescription(description, context)
  * Convert a container reader and its selected description into the documented plain JSON shape.
  *
  * @param {object} effect Container reader.
- * @param {object|null} description Decoded effect description, or null.
+ * @param {object} description Decoded effect description.
  * @returns {object} Plain JSON-compatible effect graph.
  */
 export function emitEffectJson(effect, description)
@@ -299,7 +299,7 @@ export function emitEffectJson(effect, description)
         sourcePath: effect.source,
         bodyCount: header.records.length,
         permutations: header.permutations.map((permutation) => emitPermutation(permutation)),
-        effect: description ? emitEffectDescription(description, context) : null,
+        effect: emitEffectDescription(description, context),
         loadError: null
     };
 }

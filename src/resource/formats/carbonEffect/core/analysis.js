@@ -15,9 +15,7 @@ export function analyzeEffectWithValues(input, values)
     const header = effectHeader(reader);
     const selection = resolveSelectedOptions(reader, values.permutation || []);
     const effectDescription = resolveDescription(reader, values);
-    const bindingManifest = effectDescription
-        ? buildEffectBindingManifest(effectDescription, { version: header.version, effectName: values.source })
-        : null;
+    const bindingManifest = buildEffectBindingManifest(effectDescription, { version: header.version, effectName: values.source });
     return { reader, header, selection, effectDescription, bindingManifest };
 }
 

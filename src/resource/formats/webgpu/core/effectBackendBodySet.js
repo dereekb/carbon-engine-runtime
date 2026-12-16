@@ -85,22 +85,6 @@ function collectBodyStageBytecode(effectDescription)
 function resolveBody(reader, permutationIndex, source)
 {
     const effectDescription = CjsCarbonEffectFormat.readDescription(reader, permutationIndex);
-
-    if (!effectDescription)
-    {
-        throw new Error(
-            `Effect body at permutation ${permutationIndex} could not be decoded`
-        );
-    }
-
-
-    if (!effectDescription)
-    {
-        throw new Error(
-            `Effect body at permutation ${permutationIndex} has no effect description`
-        );
-    }
-
     const resolved = {
         reader,
         header: effectHeader(reader),

@@ -476,7 +476,7 @@ test("the backend layer rejects a program WebGPU cannot express", () =>
     validateEffectContainer(container, { source: "synthetic.sm_hi" });
 });
 
-test("AnalyzeEffect resolves exact permutation assertions even when the body cannot decode", () =>
+test("AnalyzeEffect resolves exact permutation assertions", () =>
 {
     const bytes = buildEffectBytes({
         permutations: [
@@ -487,7 +487,8 @@ test("AnalyzeEffect resolves exact permutation assertions even when the body can
                 options: [ "LOW", "HIGH" ]
             }
         ],
-        bodies: [ { size: 1 }, { size: 1 } ]
+        // An effect description with no techniques and no annotations.
+        bodies: [ { size: 3 }, { size: 3 } ]
     });
 
     const analysis = CjsWebgpuFormat.analyzeEffect(bytes, {
@@ -585,8 +586,7 @@ test("buildEffectAnalysis normalizes manifest stages and decodes DXBC", () =>
                             stageName: "vertex",
                             shaderSize: dxbc.length,
                             stringTableOffset: 0,
-                            effectName: "fixture",
-                            bytes: Array.from(dxbc)
+                            effectName: "fixture"
                         },
                         pipelineInputs: [ { usage: "POSITION", registerIndex: 0 } ],
                         threadGroupSize: null,
@@ -594,7 +594,8 @@ test("buildEffectAnalysis normalizes manifest stages and decodes DXBC", () =>
                     } ]
                 };
             }
-        }
+        },
+        stageBytecodeByKey: new Map([ [ "Main.pass0.vertex", { stageType: 0, stageName: "vertex", bytes: dxbc } ] ])
     }, {
         source: "synthetic.sm_hi",
         decodeInstructions: false
@@ -605,7 +606,6 @@ test("buildEffectAnalysis normalizes manifest stages and decodes DXBC", () =>
     assert.equal(analysis.passes.length, 1);
     assert.equal(analysis.stages.length, 1);
     assert.equal(analysis.stages[0].key, "Main.pass0.vertex");
-    assert.equal(analysis.stages[0].shaderBytecode.bytes, undefined);
     assert.equal(analysis.stages[0].dxbc.program.programTypeName, "vertex");
     assert.equal(analysis.stages[0].dxbc.instructions, null);
     assert.equal(analysis.stages[0].dxbcError, null);
@@ -628,14 +628,14 @@ test("buildEffectAnalysis normalizes manifest stages and decodes DXBC", () =>
                         passIndex: 0,
                         stageType: 0,
                         stageName: "vertex",
-                        shaderBytecode: { bytes: Array.from(dxbc) },
+                        shaderBytecode: { stageType: 0, stageName: "vertex" },
                         bindings: []
                     } ]
                 };
             }
-        }
+        },
+        stageBytecodeByKey: new Map([ [ "Main.pass0.vertex", { stageType: 0, stageName: "vertex", bytes: dxbc } ] ])
     }, { source: "synthetic.sm_hi", decodeInstructions: true });
-    assert.equal(withIr.stages[0].shaderBytecode.bytes, undefined);
     assert.equal(withIr.stages[0].ir.format, "CJS_SHADER_IR");
     assert.equal(withIr.stages[0].ir.stage, "vertex");
     assert.equal(withIr.stages[0].irError, null);
@@ -684,7 +684,6 @@ test("buildEffectAnalysis validates transient raw stage identity and bytes", () 
 
     const analysis = buildEffectAnalysis(resolved, { decodeInstructions: false });
     assert.equal(analysis.stages[0].dxbc.program.programTypeName, "vertex");
-    assert.equal(analysis.stages[0].shaderBytecode.bytes, undefined);
 
     const mismatchedType = {
         ...resolved,
@@ -739,86 +738,6 @@ test("buildEffectAnalysis validates transient raw stage identity and bytes", () 
     assert.throws(
         () => buildEffectAnalysis(invalidInnerType),
         /manifest stage bytecode type is invalid/
-    );
-
-    const conflictingBytes = {
-        ...resolved,
-        bindingManifest: {
-            toJSON()
-            {
-                return {
-                    effectName: "fixture",
-                    version: 8,
-                    passes: [],
-                    stages: [ {
-                        ...manifestStage,
-                        shaderBytecode: {
-                            ...manifestStage.shaderBytecode,
-                            bytes: [ ...dxbc.slice(0, -1), dxbc.at(-1) ^ 0xff ]
-                        }
-                    } ]
-                };
-            }
-        }
-    };
-    assert.throws(
-        () => buildEffectAnalysis(conflictingBytes),
-        /manifest and raw stage bytecode disagree/
-    );
-
-    const compactManifestOnly = {
-        ...resolved,
-        stageBytecodeByKey: null,
-        bindingManifest: {
-            toJSON()
-            {
-                return {
-                    effectName: "fixture",
-                    version: 8,
-                    passes: [],
-                    stages: [ {
-                        ...manifestStage,
-                        shaderBytecode: {
-                            ...manifestStage.shaderBytecode,
-                            bytes: Array.from(dxbc)
-                        }
-                    } ]
-                };
-            }
-        }
-    };
-    const compact = buildEffectAnalysis(compactManifestOnly, {
-        decodeBytecode: false,
-        decodeInstructions: false
-    });
-    assert.equal(compact.stages[0].shaderBytecode.bytes, undefined);
-    assert.equal(compact.stages[0].dxbc, null);
-    assert.equal(compact.stages[0].ir, null);
-
-    const invalidManifestBytes = {
-        ...resolved,
-        stageBytecodeByKey: null,
-        bindingManifest: {
-            toJSON()
-            {
-                return {
-                    effectName: "fixture",
-                    version: 8,
-                    passes: [],
-                    stages: [ {
-                        ...manifestStage,
-                        shaderBytecode: {
-                            ...manifestStage.shaderBytecode,
-                            bytes: [ 0, 256 ]
-                        }
-                    } ]
-                };
-            }
-        }
-    };
-    assert.throws(
-        () => buildEffectAnalysis(invalidManifestBytes),
-        /must contain only byte values/
     );
 });
 

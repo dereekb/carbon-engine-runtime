@@ -98,21 +98,14 @@ export function readDescription(reader, index, options = {})
 }
 
 /**
- * Resolve a description for inspection, reporting an undecodable body as null.
+ * Decode the body the permutation choices select.
  * @param {CjsCarbonEffectReader} reader Container reader.
  * @param {object} values Explicit permutation choices.
- * @returns {Tr2EffectDescription|null} Decoded description or null.
+ * @returns {Tr2EffectDescription} Decoded description.
  */
 export function resolveDescription(reader, values)
 {
-    try
-    {
-        return readDescription(reader, resolveSelectedOptions(reader, values.permutation || []).bodyIndex);
-    }
-    catch
-    {
-        return null;
-    }
+    return readDescription(reader, resolveSelectedOptions(reader, values.permutation || []).bodyIndex);
 }
 
 /**
@@ -151,12 +144,12 @@ export function inspectWithValues(input, values)
         isGood: true,
         permutationCount: header.permutations.length,
         bodyCount: header.records.length,
-        effectName: description ? reader.source : null,
-        techniques: description ? description.techniques.map(technique => ({
+        effectName: reader.source,
+        techniques: description.techniques.map(technique => ({
             name: technique.name,
             passCount: technique.passes.length,
-            stageCounts: technique.passes.map(pass => pass.stageInputs.filter(stage => stage && stage.exists).length)
-        })) : []
+            stageCounts: technique.passes.map(pass => pass.stageInputs.filter(stage => stage.exists).length)
+        }))
     };
 }
 

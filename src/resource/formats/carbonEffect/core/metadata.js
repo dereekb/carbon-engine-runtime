@@ -318,7 +318,7 @@ function emitHeader(effect)
  * ```text
  * MetadataRoot: version, compilerVersion, sourcePath, bodyCount, loadError,
  *       permutations (each also carries defaultValue), bodyIndex,
- *       selectedOptions, effect: MetadataEffect | null
+ *       selectedOptions, effect: MetadataEffect
  * MetadataEffect: version, effectName, annotations, readError,
  *       techniques: { name, shaderTypeMask, passes, libraries }[]
  * Pass: shaderTypeMask, renderStates: RenderState[],
@@ -340,7 +340,7 @@ function emitHeader(effect)
  * Emit metadata for one resolved permutation body.
  *
  * @param {object} effect Container reader.
- * @param {object|null} description Decoded effect description, if available.
+ * @param {object} description Decoded effect description.
  * @param {{bodyIndex: number, selectedOptions: object[]}} selection Resolved option selection.
  * @returns {object} Plain metadata.
  */
@@ -350,6 +350,6 @@ export function emitEffectMetadata(effect, description, selection)
         ...emitHeader(effect),
         bodyIndex: selection.bodyIndex,
         selectedOptions: selection.selectedOptions,
-        effect: description ? emitEffectDescription(description, { version: effectHeader(effect).version, effectName: effect.source }) : null
+        effect: emitEffectDescription(description, { version: effectHeader(effect).version, effectName: effect.source })
     };
 }
