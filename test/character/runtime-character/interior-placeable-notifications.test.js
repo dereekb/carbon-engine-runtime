@@ -87,6 +87,21 @@ test("path edit clears the old resource immediately and rejects late older publi
   first.resolve(a); await tick(); assert.equal(value.placeableRes, b);
 });
 
+test("a resource arriving after its placeable ended is ended, not installed", async t =>
+{
+  const request = deferred(), result = new WodPlaceableRes();
+  setup(t, () => request.promise);
+  const value = new Tr2InteriorPlaceable();
+  value.SetPlaceableResPath("res:/a.black");
+
+  value.Destruct();
+  request.resolve(result);
+  await tick();
+
+  assert.equal(value.placeableRes, null);
+  assert.equal(result.IsDestructed(), true);
+});
+
 test("uniqueness clones current authored edits and graph topology, with a fresh runtime bounds cache", async t =>
 {
   const replacement = new WodPlaceableRes();

@@ -127,8 +127,8 @@ export class Tr2InteriorPlaceable extends IRoot
   @type.boolean
   isStatic = false;
 
-  /** Monotonic request identity prevents superseded asynchronous publication. */
-  _loadRequest = 0;
+  /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
+  _loadCbId = 0;
 
   /**
    * m_cellReflectionMaps[2] (TriTextureResPtr): the current and previous per-cell reflection maps (Tr2InteriorPlaceable.h).
@@ -383,7 +383,7 @@ export class Tr2InteriorPlaceable extends IRoot
     {
       if (this.placeableRes && this.isUnique)
       {
-        ++this._loadRequest;
+        this.CancelPendingLoad();
         const copy = blue.classes.CloneTo(this.placeableRes, null);
         this.placeableRes = copy ? blue.classes.QueryThisInterface(copy, WodPlaceableRes, copy.constructor) : null;
       }
@@ -396,22 +396,39 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /**
+   * Drops a load still in flight; what it built is ended when it arrives.
+   * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
+   *
+   * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
+   * @returns {void}
+   */
+  CancelPendingLoad()
+  {
+    this._loadCbId++;
+  }
+
+  /**
    * Releases the previous object and requests a fresh typed placeable graph.
    *
    * @adapted LoadObject is asynchronous in JavaScript. Request identity and path
-   *   checks prevent old completions from replacing newer edits; current errors
+   *   checks end the resource of a load that was cancelled; current errors
    *   are logged and leave the resource empty, matching failed native loads.
    * @returns {Promise<WodPlaceableRes|null>} The current accepted resource.
    * @carbon
    */
   async LoadPlaceableRes()
   {
+    this.CancelPendingLoad();
+    const loadCbId = this._loadCbId;
     const path = this.placeableResPath;
-    const request = ++this._loadRequest;
     this.placeableRes = null;
     if (!path) return null;
     const object = await blue.resMan.LoadObject(path);
-    if (request !== this._loadRequest || path !== this.placeableResPath) return null;
+    if (loadCbId !== this._loadCbId || path !== this.placeableResPath)
+    {
+      object?.Destruct();
+      return null;
+    }
     if (!object || blue.classes.QueryThisInterface(object, WodPlaceableRes, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Resource ${path} is not a WodPlaceableRes.`);
@@ -461,11 +478,11 @@ export class Tr2InteriorPlaceable extends IRoot
    * pending JavaScript load so a retired owner cannot publish its result.
    *
    * Carbon: ~Tr2InteriorPlaceable (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:59-62).
-   * @adapted Preserves the existing browser load-generation fence; native destruction only updates statistics.
+   * @adapted cancels a load still in flight and releases the resource; native destruction only updates statistics.
    */
   _Destructor()
   {
-    ++this._loadRequest;
+    this.CancelPendingLoad();
     this.placeableRes = null;
   }
 
