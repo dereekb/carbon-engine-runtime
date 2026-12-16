@@ -293,7 +293,7 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    */
   static CreateDeclarationMap(mesh, elements, path)
   {
-    const channels = mesh.lods?.[0]?.vertex ?? mesh.vertex ?? {};
+    const channels = Tr2StaticEmitter._getChannels(mesh);
     const name = new Tr2ParticleElementDeclarationName();
     const mappings = [];
     for (const element of elements.values())
@@ -374,6 +374,18 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
   }
 
   /**
+   * A decoded mesh's vertex channels: its first LOD's, or its own where the LOD carries none.
+   *
+   * @param {object} mesh The decoded mesh.
+   * @returns {Object<string, ArrayLike<number>>} The channels by name.
+   */
+  static _getChannels(mesh)
+  {
+    const lod = mesh.lods && mesh.lods.length ? mesh.lods[0] : null;
+    return (lod ? lod.vertex : null) ?? mesh.vertex ?? {};
+  }
+
+  /**
    * The decoded channel carrying a vertex usage.
    *
    * @param {Object<string, ArrayLike<number>>} channels Decoded vertex channels by name.
@@ -386,7 +398,7 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
     for (const [ key, channel ] of Object.entries(channels))
     {
       const pair = CarbonUsageFromChannel(key);
-      if (pair && pair.usage === usage && pair.usageIndex === usageIndex && channel?.length) return channel;
+      if (pair && pair.usage === usage && pair.usageIndex === usageIndex && channel && channel.length) return channel;
     }
     return null;
   }
@@ -400,7 +412,7 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    */
   static GetVertexCount(mesh)
   {
-    const channels = mesh.lods?.[0]?.vertex ?? mesh.vertex ?? {};
+    const channels = Tr2StaticEmitter._getChannels(mesh);
     for (const item of mesh.decl ?? [])
     {
       const channel = Tr2StaticEmitter.FindChannel(channels, CarbonUsageFromCmf(item.usage), item.usageIndex ?? 0);

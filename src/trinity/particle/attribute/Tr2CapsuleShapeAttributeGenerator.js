@@ -183,7 +183,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
       for (let component = 0; component < 3; component++)
       {
         this._velocityElement.buffer[offset + component] = direction[component] * speed
-          + (parentVelocity?.[component] ?? 0) * this.parentVelocityFactor;
+          + (parentVelocity ? parentVelocity[component] : 0) * this.parentVelocityFactor;
       }
     }
 
@@ -199,7 +199,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
     {
       this._positionElement.buffer[offset + component] = direction[component] * radius
         + position[component]
-        + (parentPosition?.[component] ?? 0);
+        + (parentPosition ? parentPosition[component] : 0);
     }
   }
 

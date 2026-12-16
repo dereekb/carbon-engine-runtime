@@ -179,7 +179,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
       for (let component = 0; component < 3; component++)
       {
         this._velocityElement.buffer[offset + component] = direction[component] * speed
-          + (parentVelocity?.[component] ?? 0) * this.parentVelocityFactor;
+          + (parentVelocity ? parentVelocity[component] : 0) * this.parentVelocityFactor;
       }
     }
     if (this._positionElement)
@@ -193,7 +193,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
       {
         this._positionElement.buffer[offset + component] = direction[component] * radius
           + this.position[component]
-          + (parentPosition?.[component] ?? 0);
+          + (parentPosition ? parentPosition[component] : 0);
       }
     }
   }

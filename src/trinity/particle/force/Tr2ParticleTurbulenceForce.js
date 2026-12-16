@@ -62,9 +62,9 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
     {
       return out;
     }
-    let x = (position?.[0] ?? 0) * this.frequency[0];
-    let y = (position?.[1] ?? 0) * this.frequency[1];
-    let z = (position?.[2] ?? 0) * this.frequency[2];
+    let x = position[0] * this.frequency[0];
+    let y = position[1] * this.frequency[1];
+    let z = position[2] * this.frequency[2];
     let w = this._time * this.frequency[3];
     let sum = 0;
     let power = 0.5;

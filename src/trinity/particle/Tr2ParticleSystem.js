@@ -679,20 +679,20 @@ export class Tr2ParticleSystem extends IInitialize
     const gpuUsages = new Set();
     for (const source of this.elements)
     {
-      const elementType = Math.trunc(Number(source?.elementType));
+      const elementType = Math.trunc(Number(source.elementType));
       if (elementType < 0 || elementType > Tr2ParticleElementDeclaration.Type.CUSTOM)
       {
         return false;
       }
-      const customName = String(source?.customName ?? "");
+      const customName = String(source.customName ?? "");
       const key = elementType === Tr2ParticleElementDeclaration.Type.CUSTOM ? `custom:${customName}` : `semantic:${elementType}`;
       if (semantics.has(key))
       {
         return false;
       }
       semantics.add(key);
-      const usageIndex = Math.max(0, Math.trunc(Number(source?.usageIndex) || 0));
-      if (elementType === Tr2ParticleElementDeclaration.Type.CUSTOM && source?.usedByGPU)
+      const usageIndex = Math.max(0, Math.trunc(Number(source.usageIndex) || 0));
+      if (elementType === Tr2ParticleElementDeclaration.Type.CUSTOM && source.usedByGPU)
       {
         if (usageIndex >= 8 || gpuUsages.has(usageIndex))
         {
@@ -700,7 +700,7 @@ export class Tr2ParticleSystem extends IInitialize
         }
         gpuUsages.add(usageIndex);
       }
-      const bufferIndex = source?.usedByGPU ? 0 : 1;
+      const bufferIndex = source.usedByGPU ? 0 : 1;
       const dimension = source.GetSize();
       const element = {
         key,
@@ -708,7 +708,7 @@ export class Tr2ParticleSystem extends IInitialize
         customName,
         dimension,
         usageIndex,
-        usedByGPU: !!source?.usedByGPU,
+        usedByGPU: !!source.usedByGPU,
         bufferIndex,
         startOffset: this._strides[bufferIndex],
         instanceStride: 0,
@@ -995,7 +995,7 @@ export class Tr2ParticleSystem extends IInitialize
     if (this._generation !== this._registeredGeneration) Tr2ParticleSystem.getAllSystems().delete(this);
 
     this._declaration = Tr2EffectStateManager.Unknown;
-    this._vertexBuffer?.Destroy();
+    if (this._vertexBuffer) this._vertexBuffer.Destroy();
     this._vertexBuffer = null;
     this._mappedData = null;
     this._bufferDirty = true;
@@ -1027,7 +1027,7 @@ export class Tr2ParticleSystem extends IInitialize
     if (this._maxParticleCount > 0 && this._strides[0] > 0)
     {
       const context = Tr2RenderContext_GetMainThreadRenderContext();
-      this._vertexBuffer?.Destroy();
+      if (this._vertexBuffer) this._vertexBuffer.Destroy();
       this._mappedData = null;
       this._vertexBuffer = context.CreateBuffer(Tr2BufferDescriptionAL.create__Stride(
         this._strides[0] * 4, this._maxParticleCount,
@@ -1360,7 +1360,7 @@ export class Tr2ParticleSystem extends IInitialize
     {
       const name = element.elementType === Tr2ParticleElementDeclaration.Type.CUSTOM
         ? element.customName
-        : Object.keys(Tr2ParticleElementDeclaration.Type).find(key => Tr2ParticleElementDeclaration.Type[key] === element.elementType)?.toLowerCase();
+        : Object.keys(Tr2ParticleElementDeclaration.Type).find(key => Tr2ParticleElementDeclaration.Type[key] === element.elementType).toLowerCase();
       const value = values[element.key] ?? values[name];
       if (value !== undefined)
       {
@@ -1393,7 +1393,7 @@ export class Tr2ParticleSystem extends IInitialize
     {
       for (let component = 0; component < element.dimension; component++)
       {
-        element.buffer[offset + component] = Number(value?.[component]) || 0;
+        element.buffer[offset + component] = Number(value[component]) || 0;
       }
     }
     this._bufferDirty = true;

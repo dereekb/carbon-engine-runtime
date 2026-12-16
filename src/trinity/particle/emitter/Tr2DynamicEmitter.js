@@ -100,7 +100,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
     this._emittedParticles = 0;
     this._accumulatedRate = 0;
     this.isValid = false;
-    if (!this.particleSystem?.isValid)
+    if (this.particleSystem === null || !this.particleSystem.IsValid())
     {
       return false;
     }
