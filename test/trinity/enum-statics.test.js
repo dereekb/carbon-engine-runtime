@@ -32,16 +32,6 @@ test("every @type.enum field resolves a registered or class-static member map", 
     const Ctor = trinity[name];
     if (typeof Ctor !== "function" || !Ctor.prototype || seen.has(Ctor)) continue;
     seen.add(Ctor);
-    let instance = null;
-    try
-    {
-      instance = new Ctor();
-    }
-    catch
-    {
-      continue;
-    }
-    void instance;
     if (!hasRecord(Ctor)) continue;
     for (const field of rowsOf(Ctor))
     {

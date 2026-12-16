@@ -20,8 +20,15 @@ test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resi
     const al = new Tr2RenderContextALWebgl2({ gl });
     const library = cjs;
     // Selection and realization stand in for the browser: WebGL2 is chosen and its AL is the fake context's.
+    const unclaimed = { status: "not-claimed", maximumError: null, tolerance: null };
+    const evidence = {
+        capabilities: {}, adapter: null, limits: { MAX_VERTEX_TEXTURE_IMAGE_UNITS: 16, MAX_TEXTURE_IMAGE_UNITS: 16 },
+        contextAttributes: { alpha: false, antialias: false, depth: false, stencil: false }, enabledFeatures: [], enabledExtensions: [],
+        formatClaims: { "bc1-rgba-unorm": { sample: false, filter: false, render: false, texture3D: false } },
+        formatProofs: { "bc1-rgba-unorm": { sample: unclaimed, filter: unclaimed, render: unclaimed, texture3D: unclaimed } }
+    };
     const report = { effective: Backend.WEBGL2, committed: false,
-        candidates: [ { name: Backend.WEBGL2, evidence: null, configuration: { textureUnitBudget: { vertex: 16, pixel: 16 } } } ] };
+        candidates: [ { name: Backend.WEBGL2, evidence, configuration: { textureUnitBudget: { vertex: 16, pixel: 16 } } } ] };
     t.mock.method(library.backend, "Select", async ({ configuration }) =>
     {
         library.backend._decision = report;
