@@ -118,6 +118,7 @@ function pooledGeometry({ reversedIndicesValid = true } = {})
 {
   const lod = {
     primitiveCount: 30,
+    allocationsValid: true,
     reversedIndicesValid,
     areas: [
       { firstIndex: 0,  primitiveCount: 10 },

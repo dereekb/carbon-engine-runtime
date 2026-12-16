@@ -202,6 +202,9 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** @carbon */
   _isVisible = false;
 
+  /** m_reverseWinding (EveChildMesh.h:288): the world transform mirrors, so triangle winding flips. @carbon */
+  _reverseWinding = false;
+
   /** @carbon */
   _instancesVisible = false;
 
@@ -832,11 +835,11 @@ export class EveChildMesh extends EveSpaceObjectChild
       return;
     }
 
-    const { bones, boneCount } = this.GetBoneTransforms();
+    const bones = this.GetBoneTransforms();
 
-    for (const attachment of this.attachments)
+    for (let i = 0; i < this.attachments.length; i++)
     {
-      attachment.AddToQuadRenderer(quadRenderer, this.worldTransform, this._activationStrength, 0, bones, boneCount);
+      this.attachments[i].AddToQuadRenderer(quadRenderer, this.worldTransform, this._activationStrength, 0, bones.bones, bones.boneCount);
     }
   }
 
@@ -1157,6 +1160,9 @@ export class EveChildMesh extends EveSpaceObjectChild
     this.UpdateTransform(params.localToWorldTransform);
 
     applyTransformModifiers(this, params.boneCount, params.bones);
+
+    // cpp:990. Carbon IsMirrored (Utilities/MatrixUtils.cpp:28-31): Determinant( m ) < 0; a transpose keeps it.
+    this._reverseWinding = mat4.determinant(this.worldTransform) < 0;
 
     // Carbon cpp:995-1025: inherit the hull's per-object values, rebase the clip
     // data by this child's translation, then stamp our own transforms.
@@ -1603,12 +1609,9 @@ export class EveChildMesh extends EveSpaceObjectChild
   /**
    * Carbon EveChildMesh::GetBatches (cpp:669-688): the mesh delegates per
    * batch type and activated attachments recurse, at
-   * min(currentInstanceScreenSize, currentScreenSize) and with a reverse-winding
-   * flag from Determinant(m_worldTransform) < 0 - a negative determinant means
-   * the transform mirrors, which flips triangle facing. A determinant is
-   * transpose-invariant, so the row-vector/column-vector difference does not
-   * apply to this test. Returns whether any batch was committed (JS addition;
-   * Carbon returns void).
+   * min(currentInstanceScreenSize, currentScreenSize) and with the winding
+   * reversed when the world transform mirrors. Returns whether any batch was
+   * committed (JS addition; Carbon returns void).
    *
    * @implemented
    * @carbon
@@ -1629,7 +1632,7 @@ export class EveChildMesh extends EveSpaceObjectChild
         this.mesh.GetAreas(batchType),
         perObjectData,
         Math.min(this.currentInstanceScreenSize, this.currentScreenSize),
-        mat4.determinant(this.worldTransform) < 0) === true;
+        this._reverseWinding) === true;
     }
 
     if (this._activationStrength !== 0)
@@ -1685,19 +1688,19 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (damageEffect)
     {
       committed = EveMeshOverlayEffect.emitDamageOverlayBatches(
-        batches, perObjectData, damageEffect, this._overlayAreaBlocks, geometry, meshIndex, lod) || committed;
+        batches, perObjectData, damageEffect, this._overlayAreaBlocks, geometry, meshIndex, lod, this._reverseWinding) || committed;
     }
     if (this.overlayEffects.length)
     {
       committed = EveMeshOverlayEffect.emitOverlayBatches(
         batches, perObjectData, batchType, this.overlayEffects,
-        this._overlayAreaBlocks, geometry, meshIndex, lod) || committed;
+        this._overlayAreaBlocks, geometry, meshIndex, lod, this._reverseWinding) || committed;
     }
     if (parentOverlays?.length)
     {
       committed = EveMeshOverlayEffect.emitOverlayBatches(
         batches, perObjectData, batchType, parentOverlays,
-        this._overlayAreaBlocks, geometry, meshIndex, lod) || committed;
+        this._overlayAreaBlocks, geometry, meshIndex, lod, this._reverseWinding) || committed;
     }
     return committed;
   }
@@ -1720,7 +1723,7 @@ export class EveChildMesh extends EveSpaceObjectChild
         this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_OPAQUE),
         perObjectData,
         shadowPixelSize,
-        mat4.determinant(this.worldTransform) < 0) === true;
+        this._reverseWinding) === true;
     }
     return false;
   }

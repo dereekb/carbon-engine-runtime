@@ -384,7 +384,8 @@ export class EveMeshOverlayEffect extends IInitialize
     areaBlocks,
     geometry,
     meshIndex,
-    lod = null)
+    lod = null,
+    reverseWinding = false)
   {
     let committed = false;
 
@@ -401,7 +402,7 @@ export class EveMeshOverlayEffect extends IInitialize
         for (const block of blocks)
         {
           committed = EveMeshOverlayEffect._commitOverlayBlock(
-            accumulator, perObjectData, effect, geometry, meshIndex, block, lod, 0) || committed;
+            accumulator, perObjectData, effect, geometry, meshIndex, block, lod, 0, reverseWinding) || committed;
         }
       }
     }
@@ -417,7 +418,8 @@ export class EveMeshOverlayEffect extends IInitialize
     areaBlocks,
     geometry,
     meshIndex,
-    lod = null)
+    lod = null,
+    reverseWinding = false)
   {
     // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
     if (!effect.IsGood()) return false;
@@ -425,7 +427,7 @@ export class EveMeshOverlayEffect extends IInitialize
     for (const block of areaBlocks[EveMeshOverlayEffect.OverlayType.TYPE_ALL])
     {
       committed = EveMeshOverlayEffect._commitOverlayBlock(
-        accumulator, perObjectData, effect, geometry, meshIndex, block, lod, 0xffffffff) || committed;
+        accumulator, perObjectData, effect, geometry, meshIndex, block, lod, 0xffffffff, reverseWinding) || committed;
     }
     return committed;
   }
@@ -445,13 +447,14 @@ export class EveMeshOverlayEffect extends IInitialize
     meshIndex,
     block,
     lod,
-    priority)
+    priority,
+    reverseWinding)
   {
     const batch = new Tr2RenderBatch();
     batch.SetMaterial(material);
     if (!batch.IsValid()) return false;
 
-    batch.SetGeometrySource(geometry, meshIndex, block.startIndex, block.count, false, lod);
+    batch.SetGeometrySource(geometry, meshIndex, block.startIndex, block.count, reverseWinding, lod);
 
     const elements = CarbonVertexElements(geometry.GetMeshVertexElements(meshIndex));
     if (elements.length)
@@ -463,7 +466,7 @@ export class EveMeshOverlayEffect extends IInitialize
     if (priority !== 0) batch.SetPriority(priority);
 
     const draw = Tr2RenderBatch.resolveDrawArguments(
-      lod, block.startIndex, block.count, false);
+      lod, block.startIndex, block.count, reverseWinding);
     if (!draw) return false;
 
     batch.SetDrawIndexedInstanced(

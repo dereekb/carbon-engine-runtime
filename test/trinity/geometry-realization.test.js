@@ -150,6 +150,16 @@ test("a LOD's allocations are made once, with a reversed index copy, and the bat
   reversed.SetGeometrySource(geometry, 0, 0, 1, true, lod);
   RealizeBatchGeometry(reversed, renderContext);
   assert.equal(reversed.startIndexLocation, lod.reversedIndexAllocation.GetStartIndex() + 6 - 0 - 6);
+
+  // The buffer grows by blocks, so the reversed indices can be in another one; the draw binds that one
+  // (GetAreaIndexRange, TriGeometryRes.cpp:202-219).
+  const otherBlock = new Tr2SuballocatedBuffer("other", Tr2GpuUsage.INDEX_BUFFER, 256, 1024);
+  lod.reversedIndexAllocation = otherBlock.Allocate(2, 6, new Uint8Array(12), renderContext);
+  const mirrored = new Tr2RenderBatch();
+  mirrored.SetGeometrySource(geometry, 0, 0, 1, true, lod);
+  RealizeBatchGeometry(mirrored, renderContext);
+  assert.equal(mirrored.indexBuffer, lod.reversedIndexAllocation.GetBuffer());
+  assert.notEqual(mirrored.indexBuffer, lod.indexAllocation.GetBuffer());
 });
 
 test("SubmitGeometry realizes a descriptor batch through the submitting context and draws it", () =>

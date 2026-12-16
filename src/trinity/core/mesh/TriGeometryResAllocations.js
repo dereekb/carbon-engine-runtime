@@ -427,7 +427,9 @@ export function RealizeBatchGeometry(batch, renderContext)
   // finding streams and drawing zero.
   if (!draw) return false;
 
-  batch.SetGeometry__Allocation(batch.vertexDeclaration, lod.vertexAllocation, lod.indexAllocation);
+  // A reversed draw binds the reversed indices its start index counts in (GetAreaIndexRange, TriGeometryRes.cpp:202-219).
+  batch.SetGeometry__Allocation(batch.vertexDeclaration, lod.vertexAllocation,
+    source.reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
 
   batch.SetDrawIndexedInstanced(
     draw.indexCountPerInstance,

@@ -1110,16 +1110,14 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Decomposes a matrix into the authored local SRT fields.
+   * Decomposes a matrix into the authored local SRT fields (EveEffectRoot2.cpp:723-726).
    *
    * @implemented
    * @carbon
    */
   SetTransform(transform)
   {
-    mat4.getScaling(this.scaling, transform);
-    mat4.getRotation(this.rotation, transform);
-    mat4.getTranslation(this.translation, transform);
+    mat4.decomposeMirrorAware(transform, this.rotation, this.translation, this.scaling);
   }
 
   /**

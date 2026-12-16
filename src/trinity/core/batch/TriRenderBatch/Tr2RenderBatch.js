@@ -547,16 +547,15 @@ export class Tr2RenderBatch
 
     if (!primitiveCount) return null;
 
-    if (reversed && lod.reversedIndicesValid === false) return null;
+    // A LOD not uploaded yet has no reversed indices either: the submit uploads both and resolves the draw again.
+    if (reversed && lod.allocationsValid && !lod.reversedIndicesValid) return null;
 
     // Not `area.firstIndex` directly: a CMF-shaped LOD writes the area start as
     // a first TRIANGLE, and the geometry layer owns that conversion.
     const firstIndex = TriGeometryRes.getAreaFirstIndex(lod.areas?.[index]);
 
-    // Carbon binds the FORWARD index allocation on both paths and only reads
-    // the reversed allocation for the start index (Tr2MeshBase.cpp:371/375).
-    // That works because both live in one pool at one stride; an engine that
-    // separates them must bind the one this start index belongs to.
+    // The start index counts in this allocation, so the caller binds the same
+    // one (GetAreaIndexRange, TriGeometryRes.cpp:202-219).
     const indices = reversed ? lod.reversedIndexAllocation : lod.indexAllocation;
 
     const startIndexLocation = reversed

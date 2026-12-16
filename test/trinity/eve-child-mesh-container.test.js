@@ -507,17 +507,18 @@ test("EveChildMesh passes Carbon's LOD screen size and mirrored-winding flag", (
   assert.deepEqual(seen.at(-1), { screenSize: 12, reverseWinding: false },
     "the smaller of the two screen sizes, unmirrored");
 
-  // A negative-determinant world transform mirrors, which flips triangle facing.
-  mat4.scale(child.worldTransform, child.worldTransform, [ -1, 1, 1 ]);
-  child.GetBatches({}, TRIBATCHTYPE_OPAQUE, null);
-  assert.equal(seen.at(-1).reverseWinding, true, "mirrored transform reverses winding");
-
   assert.equal(child.GetShadowBatches({}, null, 256), false,
     "a child that has never updated casts no shadow batches");
 
-  child.UpdateAsyncronous(null, new EveChildUpdateParams());
+  // A negative-determinant world transform mirrors, which flips triangle facing; the update finds it.
+  const params = new EveChildUpdateParams();
+  mat4.scale(params.localToWorldTransform, params.localToWorldTransform, [ -1, 1, 1 ]);
+  child.UpdateAsyncronous(null, params);
+  child.GetBatches({}, TRIBATCHTYPE_OPAQUE, null);
+  assert.equal(seen.at(-1).reverseWinding, true, "mirrored transform reverses winding");
+
   child.GetShadowBatches({}, null, 256);
-  assert.equal(seen.at(-1).screenSize, 256,
+  assert.deepEqual(seen.at(-1), { screenSize: 256, reverseWinding: true },
     "shadow batches use the caller's shadow pixel size, not the child's own");
 });
 

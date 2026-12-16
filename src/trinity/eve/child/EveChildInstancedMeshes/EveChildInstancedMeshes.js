@@ -1623,6 +1623,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
           ? this._lastCameraFrustum.GetPixelSizeAccrossEst__CenterRadius(sphere.center, sphere.radius) * this._lastInvLodFactor
           : Infinity;
         const lod = geometry.GetMeshLod__ScreenSize(mesh.meshIndex, screenSize);
+        const reverseWinding = mesh.instances[index].mirrored;
 
         // Carbon cpp:1490-1501: the part's damage pass comes first, under
         // its own and the inherited overlays.
@@ -1633,20 +1634,20 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
           {
             committed = EveMeshOverlayEffect.emitDamageOverlayBatches(
               batches, pod.framePod, damageShader,
-              mesh.overlayAreaBlocks, geometry, mesh.meshIndex, lod) || committed;
+              mesh.overlayAreaBlocks, geometry, mesh.meshIndex, lod, reverseWinding) || committed;
           }
         }
         if (mesh.ownOverlayEffects.length)
         {
           committed = EveMeshOverlayEffect.emitOverlayBatches(
             batches, pod.framePod, batchType, mesh.ownOverlayEffects,
-            mesh.overlayAreaBlocks, geometry, mesh.meshIndex, lod) || committed;
+            mesh.overlayAreaBlocks, geometry, mesh.meshIndex, lod, reverseWinding) || committed;
         }
         if (inherited?.length)
         {
           committed = EveMeshOverlayEffect.emitOverlayBatches(
             batches, pod.framePod, batchType, inherited,
-            mesh.overlayAreaBlocks, geometry, mesh.meshIndex, lod) || committed;
+            mesh.overlayAreaBlocks, geometry, mesh.meshIndex, lod, reverseWinding) || committed;
         }
       }
     }
