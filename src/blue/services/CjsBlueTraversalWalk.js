@@ -90,7 +90,8 @@ function Admits(value, member)
 function NotAssignable(value, member)
 {
   const { row } = member;
-  const held = typeof value !== "object" ? typeof value : ExposedInfo(value.constructor)?.classId ?? value.constructor.name;
+  const info = typeof value !== "object" ? null : ExposedInfo(value.constructor);
+  const held = typeof value !== "object" ? typeof value : info === null ? value.constructor.name : info.classId;
   const declared = row.edgeType.length === 0 ? "an exposed class" : member.plainInfo.classId;
   return new TypeError(`${held} in ${row.owner.classId}.${row.name} is not assignable to ${declared}`);
 }

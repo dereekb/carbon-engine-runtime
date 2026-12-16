@@ -314,7 +314,7 @@ export class MotherLode extends IMotherLode
       }
       this._entries.set(key, record);
 
-      return MotherLode._createInsertResult(key, resource, true, Boolean(existing), existing?.resource || null);
+      return MotherLode._createInsertResult(key, resource, true, Boolean(existing), existing === null ? null : existing.resource);
     }
     finally
     {
@@ -351,9 +351,9 @@ export class MotherLode extends IMotherLode
   {
     // BLUE_STATS_ZONE (MotherLode.cpp:129).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "MotherLode::Lookup");
-    const resource = this._entries.get(MotherLode._normalizeLookupKey(key, variant))?.resource || null;
+    const record = this._entries.get(MotherLode._normalizeLookupKey(key, variant));
     TelemetryZone.end(zone);
-    return resource;
+    return record === undefined ? null : record.resource;
   }
 
   /**
@@ -1049,10 +1049,11 @@ export class MotherLode extends IMotherLode
       if (record.lockCount > 0) locked += 1;
       if (MotherLode._hasOwnedPayload(record.resource)) payloads += 1;
 
-      const path = MotherLode._CastResource(record.resource)?.GetPath() || MotherLode._getKeyPath(record.key);
+      const resource = MotherLode._CastResource(record.resource);
+      const path = (resource !== null && resource.GetPath()) || MotherLode._getKeyPath(record.key);
       if (path) paths.add(path);
 
-      const state = MotherLode._CastResource(record.resource) ? blueService.resMan.GetResourceStatus(record.resource).phase : "unknown";
+      const state = resource === null ? "unknown" : blueService.resMan.GetResourceStatus(resource).phase;
       states[state] = (states[state] || 0) + 1;
     }
 

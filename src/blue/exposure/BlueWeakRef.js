@@ -156,9 +156,11 @@ export class BlueWeakRef
 
     this._pointer = null;
 
-    if (p !== null && p.__cjs?.state !== CjsGraphState.State.DESTRUCTED)
+    if (p === null) return;
+
+    const state = p.__cjs ??= new CjsGraphState();
+    if (state.state !== CjsGraphState.State.DESTRUCTED)
     {
-      const state = p.__cjs ??= new CjsGraphState();
       (state.weak ??= new BlueWeakHelper()).WeakRefRegister(this);
       this._pointer = p;
     }

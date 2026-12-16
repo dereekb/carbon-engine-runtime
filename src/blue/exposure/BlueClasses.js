@@ -142,7 +142,8 @@ export class BlueClasses extends IBlueClasses
    */
   FindClsid(name)
   {
-    return getClassRegistration(name)?.name ?? null;
+    const registration = getClassRegistration(name);
+    return registration === null ? null : registration.name;
   }
 
   /**
@@ -216,13 +217,13 @@ export class BlueClasses extends IBlueClasses
    */
   QueryThisInterface(self, riid, type, options = BlueClasses.BLUEQIOPT.BEQI_NONE)
   {
-    const info = ClassInfo.getData(riid);
-    if (typeof type === "function" && info !== null && ClassInfo.getData(info.classId) === info
-      && ClassInfo.findNearest(type)?.compiled.interfaces.has(info.classId)) return self;
+    const info = ClassInfo.getData(riid), typeInfo = ClassInfo.findNearest(type);
+    if (typeInfo !== null && info !== null && ClassInfo.getData(info.classId) === info
+      && typeInfo.compiled.interfaces.has(info.classId)) return self;
     if (type && (options & BlueClasses.BLUEQIOPT.BEQI_SILENT) === 0)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Interface %s not found on class %s",
-        info === null ? null : info.classId, ClassInfo.findNearest(type)?.classId ?? null);
+        info === null ? null : info.classId, typeInfo === null ? null : typeInfo.classId);
     }
     return null;
   }
@@ -248,7 +249,8 @@ export class BlueClasses extends IBlueClasses
     // The JavaScript chain is the first C++ base's.
     if (value instanceof Contract) return value;
 
-    return ClassInfo.findNearest(value.constructor)?.compiled.bases.includes(Contract) ? value : null;
+    const info = ClassInfo.findNearest(value.constructor);
+    return info !== null && info.compiled.bases.includes(Contract) ? value : null;
   }
 
   /**

@@ -61,7 +61,8 @@ const BRIDGES = {
   [STREAM]: {
     [BYTES]: async stream => new Uint8Array(await new Response(stream).arrayBuffer()), // alloc: view over the read stream; does not copy
     [TEXT]: stream => new Response(stream).text()
-  }
+  },
+  [VALUE]: {}
 };
 
 /** `BluePaths::BeforeOrAfter` (BluePaths.h:24-28) - where `RegisterFileSystem` places a file system. */
@@ -464,7 +465,7 @@ export class BluePaths extends IBluePaths
     {
       for (const produced of produces)
       {
-        const convert = BRIDGES[produced]?.[form];
+        const convert = BRIDGES[produced][form];
         if (convert) return { produce: produced, bridge: { to: form, convert } };
       }
     }

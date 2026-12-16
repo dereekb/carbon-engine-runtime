@@ -115,7 +115,10 @@ export class CjsBlueResManNotify
    */
   Remove(owner, resource)
   {
-    const entry = this._targetsByOwner.get(owner)?.get(resource);
+    const resources = this._targetsByOwner.get(owner);
+    if (!resources) return;
+
+    const entry = resources.get(resource);
     if (entry)
     {
       this._RemoveLink(entry);
@@ -134,7 +137,10 @@ export class CjsBlueResManNotify
    */
   KeepAlive(owner, resource)
   {
-    const entry = this._targetsByOwner.get(owner)?.get(resource);
+    const resources = this._targetsByOwner.get(owner);
+    if (!resources) return false;
+
+    const entry = resources.get(resource);
     if (!entry)
     {
       return false;

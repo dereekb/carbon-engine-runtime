@@ -27,7 +27,7 @@ export class CjsLongAnimationFrames
    */
   Initialize(view = globalThis)
   {
-    if (!view.PerformanceObserver?.supportedEntryTypes?.includes("long-animation-frame")) return;
+    if (!view.PerformanceObserver.supportedEntryTypes.includes("long-animation-frame")) return;
 
     this._observer = new view.PerformanceObserver(list => this._OnEntries(list.getEntries()));
     this._observer.observe({ type: "long-animation-frame" });

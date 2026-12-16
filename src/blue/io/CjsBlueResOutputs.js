@@ -69,8 +69,9 @@ export class CjsBlueResOutputs
    */
   async Write(path, bytes)
   {
-    const protocol = BlueFileUtil.getResProtocol(path)?.toLowerCase();
-    const output = this._outputs.find(candidate => candidate.constructor.protocols.includes(protocol));
+    const protocol = BlueFileUtil.getResProtocol(path);
+    const output = protocol === null ? undefined
+      : this._outputs.find(candidate => candidate.constructor.protocols.includes(protocol.toLowerCase()));
     if (output === undefined)
     {
       const error = new Error(`CjsBlueResOutputs: no output takes "${path}".`);

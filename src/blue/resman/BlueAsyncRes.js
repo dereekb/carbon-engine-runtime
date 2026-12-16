@@ -503,7 +503,7 @@ export class BlueAsyncRes extends IBlueResource
     attempt.request = read.options;
     const data = await blue.resMan.ReadResource(this.GetFilePath(), read.options);
     blue.resMan._AssertResourceLoad(this, attempt);
-    blue.resMan._LogResourceEvent(this, "read", "Read %s (%d bytes)", this.GetPath(), data?.byteLength ?? 0);
+    blue.resMan._LogResourceEvent(this, "read", "Read %s (%d bytes)", this.GetPath(), data === null ? 0 : data.byteLength ?? 0);
     this._dataStream = data === null ? null : { form: "bytes", data };
     return this._dataStream !== null;
   }
@@ -572,7 +572,8 @@ export class BlueAsyncRes extends IBlueResource
         if (await this._DoOpenStream())
         {
           blue.resMan._AssertResourceLoad(this, attempt);
-          this._reservedMemory = this._dataStream?.data?.byteLength || 0;
+          // A class that opens its own source holds no stream here.
+          this._reservedMemory = this._dataStream === null ? 0 : this._dataStream.data.byteLength || 0;
           blue.resMan.ReserveBackgroundLoadMemory(this._reservedMemory);
           result = await this._DoLoad();
           blue.resMan._AssertResourceLoad(this, attempt);

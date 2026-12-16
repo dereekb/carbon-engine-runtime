@@ -323,7 +323,7 @@ export class CjsFormatStore
   {
     let candidates = this._byExtension.get(normalizeResourceExtension(extension)) || [];
 
-    const output = options?.output || null;
+    const output = options === null ? null : options.output || null;
     if (output)
     {
       candidates = candidates.filter(route => route.output === output

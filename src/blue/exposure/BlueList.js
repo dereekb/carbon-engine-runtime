@@ -691,8 +691,10 @@ export class BlueList extends Array
     if (BlueList._AcceptsItem(list, value)) return true;
     if (list._itemType === null) throw new TypeError("BlueList: a list no member holds needs its item type.");
 
+    const itemInfo = ClassInfo.findNearest(list._itemType);
+    const valueInfo = value === null || value === undefined ? null : ClassInfo.findNearest(value.constructor);
     CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "BlueList of %s refused %s",
-      ClassInfo.findNearest(list._itemType)?.classId ?? list._itemType.name, ClassInfo.findNearest(value?.constructor)?.classId ?? String(value));
+      itemInfo === null ? list._itemType.name : itemInfo.classId, valueInfo === null ? String(value) : valueInfo.classId);
     return false;
   }
 

@@ -270,7 +270,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
 
     for (let attempt = 0; ; attempt++)
     {
-      signal?.throwIfAborted();
+      if (signal !== null) signal.throwIfAborted();
 
       let failure;
       try
@@ -280,7 +280,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
       catch (error)
       {
         // The caller's abort ends the read at once; anything else may be retried.
-        if (signal?.aborted) throw signal.reason;
+        if (signal !== null && signal.aborted) throw signal.reason;
         failure = error;
       }
 
@@ -295,7 +295,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
    * @param {string} path Logical resource path.
    * @param {string} url Resolved fetch URL.
    * @param {string} form Requested file result form.
-   * @param {AbortSignal} [signal] Caller cancellation signal.
+   * @param {?AbortSignal} signal Caller cancellation signal, or null.
    * @param {object} request Existing filesystem request, including optional byte bounds.
    * @returns {Promise<import("../interfaces/IBlueResFileSystem.js").BlueResFileSystemResult|null>} The file, or `null` when absent.
    * @throws {Error} `CJS_RESOURCE_FETCH_FAILED`, with `retryable` set when another attempt may succeed.
@@ -305,7 +305,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
     const controller = new AbortController();
     const abort = reason => controller.abort(reason);
     const onCallerAbort = () => abort(signal.reason);
-    signal?.addEventListener("abort", onCallerAbort, { once: true });
+    if (signal !== null) signal.addEventListener("abort", onCallerAbort, { once: true });
 
     const timer = this.timeoutMilliseconds > 0
       ? setTimeout(() => abort(CjsBlueResFileSystemFetch._fetchError(path, url, `timed out after ${this.timeoutMilliseconds} ms`, { retryable: true })), this.timeoutMilliseconds)
@@ -332,9 +332,9 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
       }
       catch (error)
       {
-        throw controller.signal.aborted && controller.signal.reason?.code === "CJS_RESOURCE_FETCH_FAILED"
+        throw controller.signal.aborted && controller.signal.reason.code === "CJS_RESOURCE_FETCH_FAILED"
           ? controller.signal.reason
-          : CjsBlueResFileSystemFetch._fetchError(path, url, error?.message ?? String(error), { retryable: true, cause: error });
+          : CjsBlueResFileSystemFetch._fetchError(path, url, error.message ?? String(error), { retryable: true, cause: error });
       }
 
       // Status.
@@ -385,7 +385,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
     finally
     {
       clearTimeout(timer);
-      signal?.removeEventListener("abort", onCallerAbort);
+      if (signal !== null) signal.removeEventListener("abort", onCallerAbort);
     }
   }
 
@@ -438,9 +438,9 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
         }
         catch (error)
         {
-          throw controller.signal.aborted && controller.signal.reason?.code === "CJS_RESOURCE_FETCH_FAILED"
+          throw controller.signal.aborted && controller.signal.reason.code === "CJS_RESOURCE_FETCH_FAILED"
             ? controller.signal.reason
-            : CjsBlueResFileSystemFetch._fetchError(path, url, error?.message ?? String(error), { retryable: true, cause: error });
+            : CjsBlueResFileSystemFetch._fetchError(path, url, error.message ?? String(error), { retryable: true, cause: error });
         }
         if (chunk.done) break;
         chunks.push(chunk.value);
@@ -500,7 +500,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
     {
       const timer = setTimeout(() =>
       {
-        signal?.removeEventListener("abort", onAbort);
+        if (signal !== null) signal.removeEventListener("abort", onAbort);
         resolve();
       }, milliseconds);
       const onAbort = () =>
@@ -508,7 +508,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
         clearTimeout(timer);
         reject(signal.reason);
       };
-      signal?.addEventListener("abort", onAbort, { once: true });
+      if (signal !== null) signal.addEventListener("abort", onAbort, { once: true });
     });
   }
 }

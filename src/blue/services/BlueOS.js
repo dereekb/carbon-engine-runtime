@@ -487,19 +487,15 @@ export class BlueOS extends IBlueOS
 
 
   /**
-   * Reads host milliseconds, preferring performance.now over Date.now.
-   *
-   * The Date.now fallback follows wallclock adjustments and is not monotonic.
-   * The performance global must be defined, even when its now method is absent.
+   * Reads host milliseconds from performance.now, which every browser and Node have.
    *
    * Browser host-clock adapter for native timing consumers.
    *
-   * @returns {number} Host milliseconds; the origin depends on the clock used.
-   * @throws {ReferenceError} If the performance global is absent.
+   * @returns {number} Host milliseconds since the page or process started.
    */
   static monotonic()
   {
-    return typeof performance?.now === "function" ? performance.now() : Date.now();
+    return performance.now();
   }
 
 
