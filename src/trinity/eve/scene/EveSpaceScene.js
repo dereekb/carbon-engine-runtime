@@ -1003,11 +1003,11 @@ export class EveSpaceScene extends ITr2Scene
       const updateBackgroundObjectsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateBackgroundObjects");
       for (const object of this.backgroundObjects)
       {
-        object?.UpdateSyncronous(context);
+        object.UpdateSyncronous(context);
       }
       for (const object of this.backgroundObjects)
       {
-        object?.UpdateAsyncronous(context);
+        object.UpdateAsyncronous(context);
       }
       TelemetryZone.end(updateBackgroundObjectsZone);
 
@@ -1023,22 +1023,22 @@ export class EveSpaceScene extends ITr2Scene
 
       for (const staticParticles of this.staticParticles)
       {
-        staticParticles?.Update(context);
+        staticParticles.Update(context);
       }
 
-      this.dataTextureMgr?.Update(context);
+      if (this.dataTextureMgr !== null) this.dataTextureMgr.Update(context);
 
       for (const distanceField of this.distanceFields)
       {
-        distanceField?.Update(context);
+        distanceField.Update(context);
       }
 
       for (const lensflare of this.lensflares)
       {
-        lensflare?.Update(realTime, simTime);
+        lensflare.Update(realTime, simTime);
       }
 
-      this.virtualCameraSystem?.Update(realTime);
+      if (this.virtualCameraSystem !== null) this.virtualCameraSystem.Update(realTime);
 
       for (const curveSet of this.curveSets)
       {
@@ -1048,22 +1048,22 @@ export class EveSpaceScene extends ITr2Scene
       const updateSyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateSyncronous");
       for (const object of this.objects)
       {
-        object?.UpdateSyncronous(context);
+        object.UpdateSyncronous(context);
       }
       for (const object of this.uiObjects)
       {
-        object?.UpdateSyncronous(context);
+        object.UpdateSyncronous(context);
       }
       TelemetryZone.end(updateSyncronousZone);
 
       const updateAsyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateAsyncronous");
       for (const object of this.objects)
       {
-        object?.UpdateAsyncronous(context);
+        object.UpdateAsyncronous(context);
       }
       for (const object of this.uiObjects)
       {
-        object?.UpdateAsyncronous(context);
+        object.UpdateAsyncronous(context);
       }
       TelemetryZone.end(updateAsyncronousZone);
 
@@ -1303,22 +1303,42 @@ export class EveSpaceScene extends ITr2Scene
     if (this._shLightingManager === manager) return;
     if (this._shLightingManager)
     {
-      for (const planet of this.planets)
-        BeClasses.DynamicCast(planet, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
-      for (const object of this.objects)
-      {
-        BeClasses.DynamicCast(object, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
-        BeClasses.DynamicCast(object, ITr2ShLightingReceiver)?.ClearShLighting();
-      }
+      for (const planet of this.planets) this._LeaveShLighting(planet);
+      for (const object of this.objects) this._LeaveShLighting(object);
     }
     this._shLightingManager = manager;
     if (manager)
     {
-      for (const planet of this.planets)
-        BeClasses.DynamicCast(planet, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(manager);
-      for (const object of this.objects)
-        BeClasses.DynamicCast(object, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(manager);
+      for (const planet of this.planets) this._JoinShLighting(planet);
+      for (const object of this.objects) this._JoinShLighting(object);
     }
+  }
+
+  /**
+   * Registers an object as a secondary light with the SH lighting manager, if it is one (Carbon's BlueCastPtr loops,
+   * EveSpaceScene::SetShLightingManager and OnListModified).
+   *
+   * @param {object} object The object.
+   * @returns {void}
+   */
+  _JoinShLighting(object)
+  {
+    const lightSource = BeClasses.DynamicCast(object, ITr2SecondaryLightSource);
+    if (lightSource) lightSource.RegisterSecondaryLightSource(this._shLightingManager);
+  }
+
+  /**
+   * Takes an object out of the SH lighting manager, if it is a secondary light, and clears the lighting it received.
+   *
+   * @param {object} object The object.
+   * @returns {void}
+   */
+  _LeaveShLighting(object)
+  {
+    const lightSource = BeClasses.DynamicCast(object, ITr2SecondaryLightSource);
+    if (lightSource) lightSource.UnregisterSecondaryLightSource(this._shLightingManager);
+    const receiver = BeClasses.DynamicCast(object, ITr2ShLightingReceiver);
+    if (receiver) receiver.ClearShLighting();
   }
 
   /**
@@ -1758,7 +1778,7 @@ export class EveSpaceScene extends ITr2Scene
     // lensflares we just do it in a list" (cpp:1462-1466).
     for (const lensflare of this.lensflares)
     {
-      lensflare?.UpdateVisibility(this.updateContext);
+      lensflare.UpdateVisibility(this.updateContext);
     }
   }
 
@@ -1797,8 +1817,8 @@ export class EveSpaceScene extends ITr2Scene
       impostors = this.impostorManager;
     }
 
-    for (const object of this.objects) object?.GetRenderables__Impostors(out, this.impostorManager);
-    this.cameraAttachmentParent?.GetRenderables__Impostors(out, this.impostorManager);
+    for (const object of this.objects) object.GetRenderables__Impostors(out, this.impostorManager);
+    this.cameraAttachmentParent.GetRenderables__Impostors(out, this.impostorManager);
 
     // Carbon GatherSceneObjectRenderables (EveSpaceScene.cpp:1639-1645): collected here
     // rather than through their owners, so a culled or impostored owner doesn't hide them.
@@ -1818,7 +1838,7 @@ export class EveSpaceScene extends ITr2Scene
 
     for (const staticParticles of this.staticParticles)
     {
-      staticParticles?.GetRenderables(this.updateContext.GetFrustum(), out);
+      staticParticles.GetRenderables(this.updateContext.GetFrustum(), out);
     }
     return out;
   }
@@ -2443,7 +2463,8 @@ export class EveSpaceScene extends ITr2Scene
     const quadRenderer = Tr2QuadRenderer.Instance();
     for (const object of this.objects)
     {
-      BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(this.componentRegistry);
+      const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.Register(this.componentRegistry);
       object.RegisterWithQuadRenderer(quadRenderer);
     }
     this.cameraAttachmentParent.Register(this.componentRegistry);
@@ -2647,7 +2668,7 @@ export class EveSpaceScene extends ITr2Scene
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::UpdateQuadRenderer");
     const quadRenderer = Tr2QuadRenderer.Instance();
 
-    for (const object of objects) object?.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    for (const object of objects) object.AddQuadsToQuadRenderer(frustum, quadRenderer);
 
     quadRenderer.BeginRendering(renderContext);
     TelemetryZone.end(zone);
@@ -5059,37 +5080,35 @@ export class EveSpaceScene extends ITr2Scene
       case BLUELISTEVENT.BELIST_UNLOADSTART:
         if (this._shLightingManager)
         {
-          for (const item of list)
-          {
-            BeClasses.DynamicCast(item, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
-            BeClasses.DynamicCast(item, ITr2ShLightingReceiver)?.ClearShLighting();
-          }
+          for (const item of list) this._LeaveShLighting(item);
         }
         if (entityList && this.componentRegistry)
         {
-          for (const item of list) BeClasses.QueryThisInterface(item, EveEntity, item.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(this.componentRegistry);
+          for (const item of list)
+          {
+            const entity = BeClasses.QueryThisInterface(item, EveEntity, item.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+            if (entity) entity.UnRegister(this.componentRegistry);
+          }
         }
         break;
       case BLUELISTEVENT.BELIST_INSERTED:
-        if (this._shLightingManager)
-        {
-          BeClasses.DynamicCast(value, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(this._shLightingManager);
-        }
-        BeClasses.DynamicCast(value, IEveSpaceObject2)?.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
+      {
+        if (this._shLightingManager) this._JoinShLighting(value);
+        const spaceObject = BeClasses.DynamicCast(value, IEveSpaceObject2);
+        if (spaceObject) spaceObject.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
         if (entityList && this.componentRegistry)
         {
-          BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(this.componentRegistry);
+          const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+          if (entity) entity.Register(this.componentRegistry);
         }
         break;
+      }
       case BLUELISTEVENT.BELIST_REMOVED:
-        if (this._shLightingManager)
-        {
-          BeClasses.DynamicCast(value, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
-          BeClasses.DynamicCast(value, ITr2ShLightingReceiver)?.ClearShLighting();
-        }
+        if (this._shLightingManager) this._LeaveShLighting(value);
         if (entityList && this.componentRegistry)
         {
-          BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(this.componentRegistry);
+          const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+          if (entity) entity.UnRegister(this.componentRegistry);
         }
         break;
       default:
@@ -5119,7 +5138,8 @@ export class EveSpaceScene extends ITr2Scene
       for (const object of collection)
       {
         // Carbon casts to IEveSpaceObject2 (BlueCastPtr, cpp:3425).
-        BeClasses.DynamicCast(object, IEveSpaceObject2)?.RegisterWithQuadRenderer(quadRenderer);
+        const spaceObject = BeClasses.DynamicCast(object, IEveSpaceObject2);
+        if (spaceObject) spaceObject.RegisterWithQuadRenderer(quadRenderer);
         // Carbon's BlueCastPtr<EveEntity>, a silent QueryInterface (cpp:4070, 4077, 4085).
         if (BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
         {
@@ -5144,7 +5164,7 @@ export class EveSpaceScene extends ITr2Scene
    */
   ClearComponentRegistry()
   {
-    this.componentRegistry?.Clear();
+    if (this.componentRegistry) this.componentRegistry.Clear();
     this.componentRegistry = null;
   }
 

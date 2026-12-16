@@ -254,11 +254,11 @@ export class EveComponentRegistry extends IRoot
     {
       for (const method of EveComponentRequiredMethods[componentName])
       {
-        if (typeof entity?.[method] !== "function")
+        if (!entity[method])
         {
           throw new TypeError(
             `EveComponentRegistry.RegisterComponent("${componentName}"): entity `
-            + `${entity?.constructor?.name ?? typeof entity} is missing required method ${method}().`);
+            + `${entity.constructor.name} is missing required method ${method}().`);
         }
       }
     }
@@ -373,7 +373,8 @@ export class EveComponentRegistry extends IRoot
    */
   GetComponents(componentName)
   {
-    return this.GetComponentCollection(componentName)?.collection ?? [];
+    const collection = this.GetComponentCollection(componentName);
+    return collection ? collection.collection : [];
   }
 
   /**
@@ -385,7 +386,8 @@ export class EveComponentRegistry extends IRoot
    */
   ComponentCount(componentName)
   {
-    return this.GetComponentCollection(componentName)?.Size() ?? 0;
+    const collection = this.GetComponentCollection(componentName);
+    return collection ? collection.Size() : 0;
   }
 
   /**

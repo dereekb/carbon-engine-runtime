@@ -137,7 +137,7 @@ export class TriShadowOrthoFrustum extends IEveShadowFrustum
     let orthoResult = this.shadow.SphereTestIgnoreFarPlane(sphere);
     if (orthoResult !== TriFrustumTestResult.Outside)
     {
-      const packed = typeof sphere?.length === "number" && sphere.length >= 4;
+      const packed = typeof sphere.length === "number" && sphere.length >= 4;
       const center = packed ? sphere : sphere.center;
       const radius = packed ? sphere[3] : sphere.radius;
       const planes = camera.planes;
