@@ -1406,6 +1406,12 @@ test("TriEventCurve sorts keys, fires forward events, and cycles", () =>
   assertEquals(callableArgs.join(","), "a,b");
   device.HandleRenderTick(0, 0);
   assertEquals(callableArgs.join(","), "a,b");
+
+  // A callable that throws does not stop the tick (TriEventCurve.cpp:14-23).
+  const throwing = new TriEventCurve();
+  throwing.AddCallableKey(1, () => { throw new Error("from the key"); });
+  throwing.UpdateValue(1);
+  device.HandleRenderTick(0, 0);
   const cycling = new TriEventCurve();
   const cycleEvents = [];
   cycling.eventListener = {

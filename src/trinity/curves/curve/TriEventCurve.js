@@ -54,13 +54,21 @@ export class TriEventCurve extends ITriFunction
    * Calls a key's function with its arguments.
    * Carbon: EventKeyCallback (trinity/trinity/Curves/TriEventCurve.cpp:10-27).
    *
-   * @adapted the queue holds the key, where Carbon adds and drops a reference; a throw is logged by the queue.
+   * @adapted the queue holds the key, where Carbon adds and drops a reference. A throw is logged and the tick goes on;
+   *   Carbon goes on too, leaving the error unhandled (cpp:20-23).
    * @param {TriEventKey} key The key that fired.
    * @returns {void}
    */
   static eventKeyCallback(key)
   {
-    key.callable(...TriEventCurve._normalizeCallableArgs(key.callableArgs));
+    try
+    {
+      key.callable(...TriEventCurve._normalizeCallableArgs(key.callableArgs));
+    }
+    catch (error)
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "TriEventCurve: a key's callable threw: %s", error);
+    }
   }
 
   /**
