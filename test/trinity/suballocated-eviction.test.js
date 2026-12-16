@@ -215,6 +215,7 @@ test("failed LOD index uploads unwind before retry or resource eviction", () =>
       const buffer = SharedGeometryBuffer(renderContext);
       const geometry = new TriGeometryRes();
       geometry.ReadCMFFile({ meshes: [ mesh() ] });
+      geometry._SetGood(true);
       const lod = geometry.GetMeshLod__LodIndex(0, 0);
       const seed = buffer.Allocate(4, 1, null, renderContext);
       const block = seed.GetBuffer();

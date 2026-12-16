@@ -387,6 +387,7 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
     animations: []
   };
   geometry.ReadCMFFile(geometryPayload);
+  geometry._SetGood(true);
 
   assert.equal(texture.GetPath(), "res:/texture/ship.dds");
   assert.equal(texture.width, 4);
@@ -936,6 +937,7 @@ test("TriGeometryRes selects a LOD by screen size, lowest quality first", () => 
       ]
     } ]
   });
+  geometry._SetGood(true);
 
   assert.equal(geometry.GetLodIndexForScreenSize(0, 20), 2, "the cheapest LOD that still covers it");
   assert.equal(geometry.GetLodIndexForScreenSize(0, 150), 1);
@@ -961,6 +963,7 @@ test("TriGeometryRes treats a flattened single-LOD mesh as its own LOD", () => {
     sourceFormat: "cmf",
     meshes: [ { name: "rock", areas: [ { firstIndex: 0, primitiveCount: 12 } ] } ]
   });
+  geometry._SetGood(true);
 
   assert.equal(geometry.GetMeshLod__ScreenSize(0, 100)?.name, "rock");
   assert.equal(geometry.GetMeshLod__LodIndex(0, 1), null, "there is only one");
@@ -995,6 +998,7 @@ test("GetMeshVertexElements reads the element list the readers actually emit", (
       areas: [ { firstIndex: 0, primitiveCount: 4 } ]
     } ]
   });
+  geometry._SetGood(true);
 
   const elements = geometry.GetMeshVertexElements(0);
   assert.equal(elements.length, 2, "an empty list here means nothing can bind geometry");

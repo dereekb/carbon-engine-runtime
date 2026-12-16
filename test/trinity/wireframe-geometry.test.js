@@ -51,6 +51,7 @@ test("the edge list holds each triangle's three lines and is built once", () =>
   const renderContext = context();
   const geometry = new TriGeometryRes();
   geometry.ReadCMFFile(payload());
+  geometry._SetGood(true);
   const lod = geometry.GetMeshLod__LodIndex(0, 0);
 
   // A filler allocation so the edge start index is not zero by accident.
@@ -76,6 +77,7 @@ test("with the ESM wireframe flag on, a mesh batch draws TOP_LINES over the edge
   const al = renderContext.GetRenderContextAL();
   const geometry = new TriGeometryRes();
   geometry.ReadCMFFile(payload());
+  geometry._SetGood(true);
   const lod = geometry.GetMeshLod__LodIndex(0, 0);
   const calls = record(renderContext);
 

@@ -27,6 +27,7 @@ function Geometry()
       areas: [ { firstElement: 0, elementCount: 2 } ]
     } ]
   });
+  geometry._SetGood(true);
   return geometry;
 }
 

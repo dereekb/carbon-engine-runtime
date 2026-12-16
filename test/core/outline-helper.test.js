@@ -49,6 +49,7 @@ function hull(name, draws, skinned = false)
     vertex: { position: [0, 0, 0, 1, 0, 0, 0, 1, 0] },
     indices: [{ faces: [0, 1, 2] }], areas: [{ firstElement: 0, elementCount: 1 }]
   }] });
+  geometry._SetGood(true);
   return {
     mesh: { opaqueAreas: [{ effect: { effectFilePath: skinned ? "res:/skinned_quadv5.fx" : "res:/quadv5.fx" } }] },
     GetPerObjectData() { return null; },
@@ -57,7 +58,7 @@ function hull(name, draws, skinned = false)
       if (type !== TriBatchType.TRIBATCHTYPE_OPAQUE) return;
       draws.push(name);
       const batch = new Tr2RenderBatch();
-      batch.shader = {};
+      batch.SetMaterial({ GetShaderStateInterface: () => ({}), CompatibleWithGdr: () => false });
       batch.renderingMode = RenderingMode.RM_ANY;
       batch.topology = Topology.TOP_TRIANGLES;
       batch.instanceCount = 1;

@@ -96,6 +96,7 @@ test("a LOD's allocations are made once, with a reversed index copy, and the bat
   const geometry = new TriGeometryRes();
 
   geometry.ReadCMFFile(meshPayload());
+  geometry._SetGood(true);
 
   const lod = geometry.GetMeshLod__LodIndex(0, 0);
 
@@ -169,6 +170,7 @@ test("SubmitGeometry realizes a descriptor batch through the submitting context 
   const geometry = new TriGeometryRes();
 
   geometry.ReadCMFFile(meshPayload());
+  geometry._SetGood(true);
 
   const batch = new Tr2RenderBatch();
 
@@ -217,6 +219,7 @@ test("a descriptor batch whose area has no primitives is not realized or drawn",
   let draws = 0;
 
   geometry.ReadCMFFile(meshPayload());
+  geometry._SetGood(true);
   renderContext.DrawInstanced = () => { draws += 1; return ALResult.S_OK; };
   renderContext.DrawIndexedInstanced = () => { draws += 1; return ALResult.S_OK; };
   al.BeginScene();

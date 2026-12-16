@@ -40,6 +40,7 @@ class TestGeometry extends TriGeometryRes
   {
     this.ReadCMFFile({ meshes: [ MESH ] });
     this.ready = true;
+    this._SetGood(true);
     for (const { owner } of blue.resMan.notify.GetByResource(this)) owner.RebuildCachedData(this);
   }
 }

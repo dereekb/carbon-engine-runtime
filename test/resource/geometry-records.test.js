@@ -67,6 +67,7 @@ test("a CMF written from the real hull builds the same records through ReadCMFFi
   const bytes = CjsCmfFormat.writeShared(shared);
   const geometry = new TriGeometryRes();
   assert.equal(geometry.ReadCMFFile(bytes), true);
+  geometry._SetGood(true);
   assert.equal(geometry.IsUsingCMF(), true);
   assert.ok(geometry._meshes.length > 0);
   assertRecordsMatchPayload(geometry);
@@ -80,6 +81,7 @@ test("a flattened single-LOD payload is its own only LOD record", () =>
     areas: [ { name: "a", firstElement: 2, elementCount: 4, affectedByBones: true } ],
     vertex: { position: new Float32Array(9) }
   } ] });
+  geometry._SetGood(true);
   const [ mesh ] = geometry._meshes;
   assert.equal(mesh.lods.length, 1);
   const [ area ] = mesh.lods[0].areas;
@@ -96,11 +98,27 @@ test("the bare SetupMeshes refuses a granny file info until the Granny overload 
   assert.throws(() => new TriGeometryRes().SetupMeshes({ grannyFileFormatRevision: 7, meshes: [] }), /granny_file_info/);
 });
 
+test("a geometry answers for its meshes only while it is good (TriGeometryRes.cpp:304-312)", () =>
+{
+  const geometry = new TriGeometryRes();
+  geometry.SetupMeshes({ meshes: [ { name: "m", areas: [ { name: "a" } ], lods: [ { areas: [ { firstElement: 0, elementCount: 1 } ], vertex: { position: new Float32Array(9) } } ] } ] });
+  assert.equal(geometry.GetMeshCount(), 1);
+  assert.equal(geometry.GetMeshData(0), null);
+  assert.equal(geometry.GetMeshLod__LodIndex(0, 0), null);
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 1), -1);
+  assert.equal(geometry.GetBoundingBox(0), null);
+
+  geometry._SetGood(true);
+  assert.equal(geometry.GetMeshData(0).name, "m");
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 1), 0);
+});
+
 test("a CMF LOD's threshold is its max screen size, so LOD selection follows it (cpp:905, 294-319)", () =>
 {
   const geometry = new TriGeometryRes();
   const lod = threshold => ({ threshold, areas: [ { firstElement: 0, elementCount: 1 } ], vertex: { position: new Float32Array(9) } });
   geometry.ReadCMFFile({ meshes: [ { name: "m", areas: [ { name: "a" } ], lods: [ lod(1000), lod(100), lod(10) ] } ] });
+  geometry._SetGood(true);
   assert.deepEqual(geometry.GetMeshData(0).lods.map(record => record.maxScreenSize), [ 1000, 100, 10 ]);
   assert.equal(geometry.GetLodIndexForScreenSize(0, 500), 0);
   assert.equal(geometry.GetLodIndexForScreenSize(0, 50), 1);

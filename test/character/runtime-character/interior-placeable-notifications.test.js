@@ -205,7 +205,7 @@ test("strict model bounds require all meshes, while the public local-space query
   const min = new Float32Array([9, 9, 9]), max = new Float32Array([8, 8, 8]);
   assert.equal(model.IsLoading(), true); assert.equal(model.GetBoundingBox(min, max), false);
   assert.deepEqual([...min], [9, 9, 9]); assert.deepEqual([...max], [8, 8, 8]);
-  assert.deepEqual(model.GetBoundingBoxInLocalSpace().map(v => [...v]), [[-10, -1, -1], [6, 1, 1]]);
+  assert.deepEqual(model.GetBoundingBoxInLocalSpace().map(v => [...v]), [[4, -1, -1], [6, 1, 1]]);
   prepareResourceFixture(resource); await Promise.resolve(); assert.equal(model.IsLoading(), false);
   assert.equal(model.GetBoundingBox(min, max), true); assert.deepEqual([...min], [-10, -1, -1]);
   pending.SetMeshResPath("");

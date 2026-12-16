@@ -15,6 +15,7 @@ function CreateGeometry(names, baked = names.map(() => false), { loading = false
   // loading, which it finishes later with MarkPrepared().
   const resource = new TriGeometryRes();
   resource.SetupMeshes({ meshes: [ { lods: [ {} ] } ] });
+  resource._SetGood(true);
   const lod = resource.GetMeshLod__LodIndex(0, 0);
   lod.morphTargetNames = names.slice();
   lod.isBakedMorphTarget = baked.slice();

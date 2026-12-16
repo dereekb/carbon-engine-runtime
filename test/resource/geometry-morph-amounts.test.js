@@ -26,6 +26,7 @@ test("every LOD carries one deformation amount per morph target, Carbon's larges
 {
   const geometry = new TriGeometryRes();
   geometry.ReadCMFFile(await AsCmf(HEAD));
+  geometry._SetGood(true);
   const meshes = geometry.GetCMFData().meshes;
   const meshIndex = meshes.findIndex(mesh => mesh.morphTargets?.targets?.length);
   assert.ok(meshIndex >= 0, "the head has facial morph targets");

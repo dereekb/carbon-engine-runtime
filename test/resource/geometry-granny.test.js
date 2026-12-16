@@ -17,6 +17,7 @@ async function hull()
   const view = await new CjsGr2Format().ReadDataAsync(await client.Read(HULL), { grannyFileInfo: true });
   const geometry = new TriGeometryRes();
   assert.equal(geometry.ReadGrannyFile(view), true);
+  geometry._SetGood(true);
   return { geometry, gi: view.grannyFileInfo };
 }
 
@@ -69,6 +70,7 @@ test("the animation count is the Granny file's (TriGeometryRes.cpp:287-294)", { 
   const view = await new CjsGr2Format().ReadDataAsync(await client.Read("res:/dx9/model/ship/amarr/carrier/aca1/aca1_t1.gr2"), { grannyFileInfo: true });
   const geometry = new TriGeometryRes();
   assert.equal(geometry.ReadGrannyFile(view), true);
+  geometry._SetGood(true);
   assert.equal(view.grannyFileInfo.Animations.length, 8);
   assert.equal(geometry.GetAnimationCount(), 8);
 });

@@ -1368,22 +1368,22 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetMeshAreaCount(meshIndex = 0)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
     return mesh ? mesh.lods[0].areas.length : 0;
   }
 
   /**
-   * Carbon GetMeshData (TriGeometryRes.cpp:300-308): the mesh record, or null
-   * when the index is absent.
+   * Carbon GetMeshData (TriGeometryRes.cpp:304-312): the mesh record, or null
+   * while the geometry is not good or when the index is absent.
    *
    * @implemented
    * @param {number} meshIndex Mesh index.
-   * @returns {TriGeometryResMeshData|null} Mesh record, or null when absent.
+   * @returns {TriGeometryResMeshData|null} Mesh record, or null.
    * @carbon
    */
   GetMeshData(meshIndex = 0)
   {
-    return this._meshes[meshIndex] ?? null;
+    return this._isGood ? this._meshes[meshIndex] ?? null : null;
   }
 
   /**
@@ -1506,7 +1506,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetLodIndexForScreenSize(meshIndex = 0, screenSize = Infinity)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
 
     if (!mesh) return -1;
 
@@ -1560,7 +1560,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetMeshLod__LodIndex(meshIndex, lodIndex)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
 
     if (!mesh || lodIndex < 0) return null;
 
@@ -1576,7 +1576,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetMeshName(meshIndex = 0)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
     return mesh ? mesh.name : "";
   }
 
@@ -1590,7 +1590,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetMeshAreaName(meshIndex = 0, areaIndex = 0)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
     const area = mesh ? mesh.lods[0].areas[areaIndex] : undefined;
     return area ? area.name : "";
   }
@@ -1686,7 +1686,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetAreaBoundingBox(meshIndex = 0, areaIndex = 0, outMin = null, outMax = null)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
     const area = mesh ? mesh.lods[0].areas[areaIndex] : undefined;
     const bounds = area ? { min: area.minBounds, max: area.maxBounds } : null;
     return TriGeometryRes.copyBounds(bounds, outMin, outMax);
@@ -1705,7 +1705,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetBoundingBox(meshIndex = 0, outMin = null, outMax = null)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
     const bounds = mesh ? { min: mesh.minBounds, max: mesh.maxBounds } : null;
     return TriGeometryRes.copyBounds(bounds, outMin, outMax);
   }
@@ -1723,7 +1723,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetBoundingSphere(meshIndex = 0, out = null)
   {
-    const mesh = this._meshes[meshIndex];
+    const mesh = this.GetMeshData(meshIndex);
     const sphere = mesh ? mesh.boundingSphere : null;
     if (!out) return sphere;
     if (!sphere) return false;
@@ -2150,7 +2150,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetInstanceBufferVertexDeclaration(bufferIndex = 0)
   {
-    const mesh = this.GetMeshData(bufferIndex);
+    const mesh = this._meshes[bufferIndex];
     return mesh ? mesh.vertexDeclarationHandle : 0xFFFFFFFF;
   }
 
