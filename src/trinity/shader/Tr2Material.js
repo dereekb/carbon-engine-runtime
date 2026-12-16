@@ -421,8 +421,6 @@ export class Tr2Material extends IRoot
   {
     for (const value of this.lodTextureParameters)
     {
-      // Unhedged: the list is FILTERED ON ENTRY by exactly this method
-      // (`Tr2Effect.js:725`), so every member has it by construction.
       value.UsedWithScreenSize(screenSize, worldRadius, uvDensities);
     }
   }

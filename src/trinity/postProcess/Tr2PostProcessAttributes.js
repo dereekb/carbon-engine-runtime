@@ -1360,7 +1360,7 @@ export class Tr2PostProcessAttributes extends IRoot
       },
       Influence(attributes, weight)
       {
-        if (current) current.influencers.push({ attributes, weight });
+        current.influencers.push({ attributes, weight });
       },
       EndAttribute(value)
       {
