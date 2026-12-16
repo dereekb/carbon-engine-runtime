@@ -117,7 +117,8 @@ export function ConvertDataToVector3(elementType, view, offset, out)
  */
 export function GetVertexPositionOffsetAndType(grannyMesh)
 {
-  const members = grannyMesh?.PrimaryVertexData?.Vertices?.type;
+  const vertexData = grannyMesh.PrimaryVertexData;
+  const members = vertexData && vertexData.Vertices ? vertexData.Vertices.type : null;
   if (!members) return { positionOffset: 0, positionType: "DT_UNKNOWN_TYPE" };
   let positionOffset = 0;
   for (const member of members)

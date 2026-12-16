@@ -512,7 +512,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
    */
   GetTranslation()
   {
-    return this._transformStack.at(-1)?.translation ?? [0, 0];
+    const top = this._transformStack.at(-1);
+    return top ? top.translation : [0, 0];
   }
 
   /**
@@ -631,7 +632,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
     rect.right = x + width;
     rect.bottom = y + height;
 
-    if (parent?.isTranslationOnly)
+    if (parent && parent.isTranslationOnly)
     {
       rect.left += parent.translation[0];
       rect.right += parent.translation[0];
@@ -743,7 +744,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
     const parent = this._transformStack.at(-1);
     const a = [start[0], start[1]], b = [end[0], end[1]];
-    if (parent?.isTranslationOnly)
+    if (parent && parent.isTranslationOnly)
     {
       a[0] += parent.translation[0]; a[1] += parent.translation[1];
       b[0] += parent.translation[0]; b[1] += parent.translation[1];
@@ -2365,7 +2366,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
     }
 
     const top = this._transformStack.at(-1), clip = this._clipStack.at(-1);
-    const translation = top?.isTranslationOnly ? top.translation : [0, 0];
+    const translation = top && top.isTranslationOnly ? top.translation : [0, 0];
     let transformIndex = 0;
     if (top && !top.isTranslationOnly)
     {

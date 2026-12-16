@@ -309,7 +309,7 @@ export class Tr2FontManager extends IRoot
    */
   async LoadFont(family, source)
   {
-    const fonts = globalThis.document?.fonts ?? globalThis.fonts;
+    const fonts = (globalThis.document ? globalThis.document.fonts : null) ?? globalThis.fonts;
     if (!fonts || !globalThis.FontFace) throw new Error("Browser FontFace loading is unavailable.");
 
     const parsed = typeof source !== "string" && CjsOpenTypeFormat.is(family, source) ? CjsOpenTypeFormat.read(source, { source: family }) : null;
@@ -977,7 +977,8 @@ export class Tr2FontManager extends IRoot
    */
   GetAtlasTextureForSbit(sbit)
   {
-    const existing = this._sbitToTextureMap.get(sbit.key)?.deref();
+    const reference = this._sbitToTextureMap.get(sbit.key);
+    const existing = reference ? reference.deref() : null;
     if (existing) return existing;
 
     const atlas = g_textureAtlasMan.FindAtlas(PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);

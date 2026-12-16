@@ -84,7 +84,7 @@ export function validateResourcePayload(className, payload, validator) {
   try {
     return validator(payload);
   } catch (cause) {
-    if (cause?.code === "CJS_RESOURCE_PAYLOAD_INVALID") throw cause;
-    throw resourcePayloadError(className, cause?.message || "Validation failed.", "", cause);
+    if (cause.code === "CJS_RESOURCE_PAYLOAD_INVALID") throw cause;
+    throw resourcePayloadError(className, cause.message || "Validation failed.", "", cause);
   }
 }

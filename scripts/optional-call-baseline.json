@@ -9,13 +9,7 @@
     "src/character/incarna/emulator/CjsIncarnaEmulator.js": 1,
     "src/character/incarna/shader/Tr2ShaderMaterial.js": 2,
     "src/character/incarna/test-archive/test/global/graph-destruct-owners.test.js": 3,
-    "src/character/incarna/test-archive/test/global/graph-material-compatibility.test.js": 1,
-    "src/trinity/font/Tr2FontManager.js": 2,
-    "src/trinity/font/Tr2FontMeasurer.js": 1,
-    "src/trinity/resources/resourceBoundary.js": 2,
-    "src/trinity/resources/texture/TriTextureRes.js": 5,
-    "src/trinity/sprite2d/Tr2Sprite2dScene.js": 4,
-    "src/trinity/utilities/geometryUtils.js": 3
+    "src/character/incarna/test-archive/test/global/graph-material-compatibility.test.js": 1
   },
   "typeofMethod": {
     "src/audio/library-builder/CjsAudioLibraryBuilder.js": 2,

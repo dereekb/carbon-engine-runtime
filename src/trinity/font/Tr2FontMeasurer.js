@@ -1145,7 +1145,7 @@ export class Tr2FontMeasurer extends IRoot
    */
   SubmitSprites(renderer)
   {
-    if (!this._indices?.length) return;
+    if (!this._indices || !this._indices.length) return;
     const limit = renderer.IsCapturing() ? 0xffffffff : Math.floor(renderer.GetMaxVertexCountPerDrawCall() / 4);
     if (limit < 1) throw new RangeError("Sprite renderer cannot fit one glyph quad.");
     for (const entry of this._drawCalls)

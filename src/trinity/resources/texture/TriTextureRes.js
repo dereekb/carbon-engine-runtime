@@ -336,7 +336,7 @@ export class TriTextureRes extends BlueAsyncRes
       }
       catch (error)
       {
-        if (signal?.aborted) throw error;
+        if (signal && signal.aborted) throw error;
         diagnostic.reason = `worker-failed: ${error.message}`;
         CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "On-load compression of '%S' failed: %s", path, error.message);
       }
@@ -527,7 +527,7 @@ export class TriTextureRes extends BlueAsyncRes
     this.KeepAlive();
 
     // Carbon (cpp:396-401): a wrapped render target that became valid after it was wrapped supplies the texture now.
-    if (this.wrappedRenderTarget && (!this.texture || !this.texture.IsValid()) && this.wrappedRenderTarget.GetRenderTarget()?.IsValid())
+    if (this.wrappedRenderTarget && (!this.texture || !this.texture.IsValid()) && this.wrappedRenderTarget.IsValid())
     {
       this.SetTexture(this.wrappedRenderTarget.GetRenderTarget());
     }
@@ -618,7 +618,7 @@ export class TriTextureRes extends BlueAsyncRes
     const inputs = new Map();
 
     for (const [ path, image ] of images) {
-      inputs.set(path, image?.IsGood() ? image.GetBitmap() : null);
+      inputs.set(path, image && image.IsGood() ? image.GetBitmap() : null);
     }
 
     let result = new HostBitmap();
@@ -797,7 +797,7 @@ export class TriTextureRes extends BlueAsyncRes
     this.compression = bitmap.compression ?? null;
     const average = bitmap.GetAverageColor();
     if (average) this.SetAverageColor(average.r, average.g, average.b, average.a);
-    if (bitmap.metadata?.cutout) this.SetCutout(bitmap.metadata.cutout);
+    if (bitmap.metadata && bitmap.metadata.cutout) this.SetCutout(bitmap.metadata.cutout);
     this._isGood = this._isPrepared = true;
     this._isLoading = false;
     this._onTextureChange.Broadcast();
@@ -830,7 +830,8 @@ export class TriTextureRes extends BlueAsyncRes
    */
   GetMipCount()
   {
-    return this.GetBitmap()?.mipCount || this.cpuMip || 0;
+    const bitmap = this.GetBitmap();
+    return (bitmap ? bitmap.mipCount : 0) || this.cpuMip || 0;
   }
 
   /**
