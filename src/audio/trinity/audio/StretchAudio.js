@@ -106,9 +106,9 @@ export class StretchAudio extends IStretchAudio
    */
   Start()
   {
-    this.sourceEmitter?.SendEvent(this.outburstEvent);
-    this.destinationEmitter?.SendEvent(this.impactEvent);
-    if (this.stretchEmitter)
+    if (this.sourceEmitter !== null) this.sourceEmitter.SendEvent(this.outburstEvent);
+    if (this.destinationEmitter !== null) this.destinationEmitter.SendEvent(this.impactEvent);
+    if (this.stretchEmitter !== null)
     {
       if (this._shotMissed)
       {
@@ -126,9 +126,9 @@ export class StretchAudio extends IStretchAudio
    */
   Stop()
   {
-    this.sourceEmitter?.StopAll();
-    this.destinationEmitter?.StopAll();
-    this.stretchEmitter?.StopAll();
+    if (this.sourceEmitter !== null) this.sourceEmitter.StopAll();
+    if (this.destinationEmitter !== null) this.destinationEmitter.StopAll();
+    if (this.stretchEmitter !== null) this.stretchEmitter.StopAll();
   }
 
   /**
@@ -139,14 +139,14 @@ export class StretchAudio extends IStretchAudio
    */
   Update(sourcePosition, destPosition)
   {
-    if (!AudGameObjResource.manager?.enabled)
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled)
     {
       return;
     }
     StretchAudio.GetStretchOrientation(sourcePosition, destPosition, this._front, this._top);
-    this.sourceEmitter?.SetPosition(this._front, this._top, sourcePosition);
-    this.destinationEmitter?.SetPosition(this._front, this._top, destPosition);
-    if (this.stretchEmitter)
+    if (this.sourceEmitter !== null) this.sourceEmitter.SetPosition(this._front, this._top, sourcePosition);
+    if (this.destinationEmitter !== null) this.destinationEmitter.SetPosition(this._front, this._top, destPosition);
+    if (this.stretchEmitter !== null)
     {
       this.stretchEmitter.SetPosition(
         this._front,
@@ -212,7 +212,7 @@ export class StretchAudio extends IStretchAudio
   {
     if (!this._listener)
     {
-      this._listener = AudGameObjResource.manager?.GetListener() ?? null;
+      this._listener = AudGameObjResource.manager.GetListener();
       if (!this._listener)
       {
         return [0, 0, 0];

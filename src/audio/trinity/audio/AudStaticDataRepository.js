@@ -67,26 +67,26 @@ export class AudStaticDataRepository extends IRoot
     {
       this._events.set(String(eventName), {
         eventName: String(eventName),
-        eventID: ToUint(record?.eventID),
-        maxAttenuationRadius: Number(record?.maxRadiusAttenuation) || 0,
-        isLoop: !!record?.isLoop,
-        is2D: !!record?.is2D,
-        isVital: !!record?.isVital,
-        eventsStoppedBy: ToStringArray(record?.eventsStoppedBy),
-        soundbanks: ToStringArray(record?.soundbanks)
+        eventID: ToUint(record.eventID),
+        maxAttenuationRadius: Number(record.maxRadiusAttenuation) || 0,
+        isLoop: !!record.isLoop,
+        is2D: !!record.is2D,
+        isVital: !!record.isVital,
+        eventsStoppedBy: ToStringArray(record.eventsStoppedBy),
+        soundbanks: ToStringArray(record.soundbanks)
       });
     }
 
     const soundBanks = SectionEntries(audioMetadata.SoundBanks, "SoundBanks");
     for (const [soundBankName, record] of soundBanks)
     {
-      this._soundBanks.set(String(soundBankName), { isEssentialSoundBank: !!record?.EssentialSoundBank });
+      this._soundBanks.set(String(soundBankName), { isEssentialSoundBank: !!record.EssentialSoundBank });
     }
 
     const sources = SectionEntries(audioMetadata.WemFileIDs, "WemFileIDs");
     for (const [sourceID, record] of sources)
     {
-      this._sources.set(String(sourceID), { isEssential: !!record?.IsEssential });
+      this._sources.set(String(sourceID), { isEssential: !!record.IsEssential });
     }
 
     this._initialized = true;

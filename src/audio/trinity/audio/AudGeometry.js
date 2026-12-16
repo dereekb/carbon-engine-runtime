@@ -138,8 +138,8 @@ export class AudGeometry extends ITr2AudGeometry
   {
     const manager = AudGameObjResource.manager;
     const backend = AudGameObjResource.backend;
-    if (!geometryData?.vertices?.length || !geometryData?.indices?.length
-      || !manager?.GetSpatialAudioGeometryEnabled())
+    if (!geometryData.vertices.length || !geometryData.indices.length
+      || manager === null || !manager.GetSpatialAudioGeometryEnabled())
     {
       return;
     }
@@ -180,7 +180,7 @@ export class AudGeometry extends ITr2AudGeometry
   {
     const manager = AudGameObjResource.manager;
     const backend = AudGameObjResource.backend;
-    if (!manager?.GetSpatialAudioGeometryEnabled()
+    if (manager === null || !manager.GetSpatialAudioGeometryEnabled()
       || !geometrySets.has(geometrySetId))
     {
       return;

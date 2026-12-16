@@ -471,7 +471,7 @@ export class AudGameObjResource extends IInitialize
    */
   StopSound(playingID, fadeOutDuration = 1000)
   {
-    if (AudGameObjResource.manager?.enabled)
+    if (AudGameObjResource.manager !== null && AudGameObjResource.manager.enabled)
     {
       this.MarkPlayingIDStoppedByRequest(playingID);
       this.ExecuteActionOnPlayingID(playingID, "stop", fadeOutDuration);
@@ -486,7 +486,7 @@ export class AudGameObjResource extends IInitialize
    */
   BreakSound(playingID, fadeOutDuration = 1000)
   {
-    if (AudGameObjResource.manager?.enabled)
+    if (AudGameObjResource.manager !== null && AudGameObjResource.manager.enabled)
     {
       this.MarkPlayingIDStoppedByRequest(playingID);
       this.ExecuteActionOnPlayingID(playingID, "break", fadeOutDuration);
@@ -500,7 +500,7 @@ export class AudGameObjResource extends IInitialize
    */
   SeekOnEventPercent(playingID, percentToSeek)
   {
-    if (!AudGameObjResource.manager?.enabled || !this._playingEvents.has(playingID))
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled || !this._playingEvents.has(playingID))
     {
       return false;
     }
@@ -514,7 +514,7 @@ export class AudGameObjResource extends IInitialize
    */
   SeekOnEventMs(playingID, msToSeek)
   {
-    if (!AudGameObjResource.manager?.enabled || !this._playingEvents.has(playingID))
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled || !this._playingEvents.has(playingID))
     {
       return false;
     }
@@ -528,7 +528,7 @@ export class AudGameObjResource extends IInitialize
    */
   StopAll()
   {
-    if (AudGameObjResource.manager?.enabled)
+    if (AudGameObjResource.manager !== null && AudGameObjResource.manager.enabled)
     {
       for (const playingID of this._playingEvents.keys())
       {
@@ -545,13 +545,13 @@ export class AudGameObjResource extends IInitialize
    */
   ExecuteActionOnPlayingID(playingID, action, fadeOutDuration = 1000)
   {
-    if (!AudGameObjResource.manager?.enabled || !this._playingEvents.has(playingID))
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled || !this._playingEvents.has(playingID))
     {
       return false;
     }
     AudGameObjResource.backend.ExecuteActionOnPlayingID(action, playingID, fadeOutDuration);
     const actionName = String(action).toLowerCase() === "break" ? "Break" : "Stop";
-    AudGameObjResource.manager?.LogExecuteActionOnPlayingID(this.ID, playingID, actionName);
+    AudGameObjResource.manager.LogExecuteActionOnPlayingID(this.ID, playingID, actionName);
     return true;
   }
 
@@ -593,7 +593,7 @@ export class AudGameObjResource extends IInitialize
   SetRTPC(rtpcName, rtpcValue)
   {
     this._rtpcValues.set(String(rtpcName), Number(rtpcValue));
-    if (!AudGameObjResource.manager?.enabled)
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled)
     {
       return false;
     }
@@ -603,7 +603,7 @@ export class AudGameObjResource extends IInitialize
       {
         return false;
       }
-      AudGameObjResource.manager?.LogSetRTPC(this.ID, rtpcName, rtpcValue);
+      AudGameObjResource.manager.LogSetRTPC(this.ID, rtpcName, rtpcValue);
       return true;
     }
     return false;
@@ -617,7 +617,7 @@ export class AudGameObjResource extends IInitialize
   SetSwitch(switchGroup, switchState)
   {
     this._switchValues.set(String(switchGroup), String(switchState));
-    if (!AudGameObjResource.manager?.enabled)
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled)
     {
       return false;
     }
@@ -627,7 +627,7 @@ export class AudGameObjResource extends IInitialize
       {
         return false;
       }
-      AudGameObjResource.manager?.LogSetSwitch(this.ID, switchGroup, switchState);
+      AudGameObjResource.manager.LogSetSwitch(this.ID, switchGroup, switchState);
       return true;
     }
     return false;
@@ -640,7 +640,8 @@ export class AudGameObjResource extends IInitialize
    */
   Wake()
   {
-    if (!AudGameObjResource.manager?.enabled || this.forceCullingState || this._muted || !this._hasReceivedPosition)
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled
+      || this.forceCullingState || this._muted || !this._hasReceivedPosition)
     {
       return;
     }
@@ -685,14 +686,14 @@ export class AudGameObjResource extends IInitialize
    */
   Cull()
   {
-    if (!AudGameObjResource.manager?.enabled || this.forceCullingState)
+    if (AudGameObjResource.manager === null || !AudGameObjResource.manager.enabled || this.forceCullingState)
     {
       return;
     }
     const repository = AudGameObjResource.staticDataRepository;
     for (const [playingID, playing] of this._playingEvents)
     {
-      if (repository?.EventIsLoop(playing))
+      if (repository.EventIsLoop(playing))
       {
         if (!this._pendingStoppedPlayingIDs.has(playingID) && this.ExecuteActionOnPlayingID(playingID, "stop", 3000))
         {
@@ -849,7 +850,7 @@ export class AudGameObjResource extends IInitialize
       this._normalizedTop,
       this._cross);
     vec3.copy(this.position, positionValue);
-    if (AudGameObjResource.manager?.enabled && this._gameObjRegistered)
+    if (AudGameObjResource.manager !== null && AudGameObjResource.manager.enabled && this._gameObjRegistered)
     {
       AudGameObjResource.backend.SetPosition(
         this.ID,
@@ -930,7 +931,7 @@ export class AudGameObjResource extends IInitialize
    */
   SetAttenuationScalingFactor(value)
   {
-    if (AudGameObjResource.manager?.enabled && this._gameObjRegistered)
+    if (AudGameObjResource.manager !== null && AudGameObjResource.manager.enabled && this._gameObjRegistered)
     {
       if (AudGameObjResource.backend.SetScalingFactor(this.ID, value) === false)
       {
@@ -1027,7 +1028,7 @@ export class AudGameObjResource extends IInitialize
    */
   RegisterWwiseObject()
   {
-    if (AudGameObjResource.manager?.enabled && !this._gameObjRegistered)
+    if (AudGameObjResource.manager !== null && AudGameObjResource.manager.enabled && !this._gameObjRegistered)
     {
       AudGameObjResource.backend.RegisterGameObj(this.ID, this.name);
       this._gameObjRegistered = true;
@@ -1192,11 +1193,7 @@ export class AudGameObjResource extends IInitialize
    */
   CalculateCullingWeight(now = NowMs())
   {
-    const prioritization = AudGameObjResource.manager?.soundPrioritization;
-    if (!prioritization)
-    {
-      return;
-    }
+    const prioritization = AudGameObjResource.manager.soundPrioritization;
     if (!this._muted)
     {
       // Carbon AudGameObjResource.cpp:741 compares the squared distance

@@ -203,7 +203,8 @@ export class AudObstructionOcclusion
    */
   GetEmitterOcclusion(emitterID)
   {
-    return this._emitters.get(emitterID)?.occlusion.currentValue ?? 0;
+    const state = this._emitters.get(emitterID);
+    return state === undefined ? 0 : state.occlusion.currentValue;
   }
 
   /**

@@ -44,7 +44,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    */
   TriggerOutburstEvent()
   {
-    return this.sourceEmitter?.SendEvent(this.outburstEvent) ?? 0;
+    return this.sourceEmitter !== null ? this.sourceEmitter.SendEvent(this.outburstEvent) : 0;
   }
 
   /**
@@ -55,7 +55,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    */
   TriggerImpactEvent()
   {
-    return this.destinationEmitter?.SendEvent(this.impactEvent) ?? 0;
+    return this.destinationEmitter !== null ? this.destinationEmitter.SendEvent(this.impactEvent) : 0;
   }
 
   /**
@@ -66,7 +66,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    */
   TriggerStretchEvent()
   {
-    return this.stretchEmitter?.SendEvent(this.stretchEvent) ?? 0;
+    return this.stretchEmitter !== null ? this.stretchEmitter.SendEvent(this.stretchEvent) : 0;
   }
 
 }

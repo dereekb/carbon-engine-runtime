@@ -376,9 +376,11 @@ export class AudManager extends IRoot
       waitingEventsAfterLoad: [],
       operation
     });
-    AudGameObjResource.backend?.LoadBank(String(name), loaded =>
+    AudGameObjResource.backend.LoadBank(String(name), loaded =>
     {
-      if (this._soundBankInfoMap.get(key)?.operation !== operation) return;
+      // A load overtaken by an unload, a newer load or ClearBanks finds another entry, or none.
+      const info = this._soundBankInfoMap.get(key);
+      if (info === undefined || info.operation !== operation) return;
 
       // LoadBankCallback (AudManager.cpp:827-843): a failed load is logged and the bank is no longer tracked.
       if (loaded)
@@ -415,9 +417,10 @@ export class AudManager extends IRoot
 
     info.operation = operation;
     this.UpdateSoundBankStatus(key, AudManager.SoundBankStatus.UNLOADING);
-    AudGameObjResource.backend?.UnloadBank(String(name), () =>
+    AudGameObjResource.backend.UnloadBank(String(name), () =>
     {
-      if (this._soundBankInfoMap.get(key)?.operation === operation)
+      const tracked = this._soundBankInfoMap.get(key);
+      if (tracked !== undefined && tracked.operation === operation)
       {
         this.StopTrackingSoundBank(key);
       }
@@ -433,7 +436,7 @@ export class AudManager extends IRoot
   {
     if (this._state !== "uninitialized")
     {
-      AudGameObjResource.backend?.ClearBanks();
+      AudGameObjResource.backend.ClearBanks();
       this._soundBankInfoMap.clear();
     }
   }
@@ -473,7 +476,7 @@ export class AudManager extends IRoot
     {
       for (const [emitter, eventName] of info.waitingEventsAfterLoad)
       {
-        emitter?.PostEvent(eventName, true);
+        if (emitter !== null) emitter.PostEvent(eventName, true);
       }
       info.waitingEventsAfterLoad.length = 0;
     }
@@ -548,7 +551,7 @@ export class AudManager extends IRoot
     {
       return false;
     }
-    if (AudGameObjResource.backend?.SetGlobalRTPCValue(rtpcName, value) === false)
+    if (AudGameObjResource.backend.SetGlobalRTPCValue(rtpcName, value) === false)
     {
       return false;
     }
@@ -567,7 +570,7 @@ export class AudManager extends IRoot
     {
       return false;
     }
-    AudGameObjResource.backend?.SetGlobalState(stateGroup, stateName);
+    AudGameObjResource.backend.SetGlobalState(stateGroup, stateName);
     this.LogSetState(stateGroup, stateName);
     return true;
   }
@@ -1942,7 +1945,7 @@ export class AudManager extends IRoot
     for (const info of this._soundBankInfoMap.values())
     {
       info.waitingEventsAfterLoad = info.waitingEventsAfterLoad.filter(
-        ([ emitter ]) => emitter?.ID !== gameObjID
+        ([ emitter ]) => emitter.ID !== gameObjID
       );
     }
     if (this.onGameObjectUnregistered !== null) this.onGameObjectUnregistered(gameObjID);
@@ -2067,7 +2070,7 @@ export class AudManager extends IRoot
   {
     for (const [name, entry] of this._monitoredParameters)
     {
-      const value = AudGameObjResource.backend?.GetGlobalRTPCValue(name);
+      const value = AudGameObjResource.backend.GetGlobalRTPCValue(name);
       entry.parameterExists = value !== undefined && value !== null;
       entry.parameterValue = entry.parameterExists ? Number(value) : 0;
     }
@@ -2117,7 +2120,7 @@ export class AudManager extends IRoot
       this._obstructionOcclusion.Update(
         AudGameObjResource.backend,
       );
-      AudGameObjResource.backend?.RenderAudio();
+      AudGameObjResource.backend.RenderAudio();
       // Carbon refreshes monitored values from its end-render callback. The
       // portable backend has no Wwise callback thread, so Process owns the
       // equivalent post-render refresh.

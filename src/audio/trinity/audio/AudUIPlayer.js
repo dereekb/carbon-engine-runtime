@@ -76,19 +76,19 @@ export class AudUIPlayer extends AudEmitter
    * Returns the backend play position in milliseconds, or -1 when unavailable.
    *
    * @adapted The injected backend returns the position directly instead of Wwise's
-   *   result code and output parameter (audio/src/AudUIPlayer.cpp:76-89). A disabled
-   *   manager or absent backend also returns -1.
+   *   result code and output parameter (audio/src/AudUIPlayer.cpp:76-89). An absent
+   *   or disabled manager also returns -1.
    * @param {number} playingID Event playing identifier.
    * @returns {number} Elapsed milliseconds, or -1.
    */
   GetEventPlayPosition(playingID)
   {
-    if (!this.constructor.manager?.enabled)
+    const manager = this.constructor.manager;
+    if (manager === null || !manager.enabled)
     {
       return -1;
     }
-    const backend = this.constructor.backend;
-    return backend ? backend.GetSourcePlayPosition(playingID) : -1;
+    return this.constructor.backend.GetSourcePlayPosition(playingID);
   }
 
   /**
@@ -98,7 +98,8 @@ export class AudUIPlayer extends AudEmitter
    */
   PostDialogueEvent(eventName)
   {
-    return this.constructor.manager?.enabled ? this.PostEvent(eventName, false, 0) : 0;
+    const manager = this.constructor.manager;
+    return manager !== null && manager.enabled ? this.PostEvent(eventName, false, 0) : 0;
   }
 
   /**
@@ -116,7 +117,8 @@ export class AudUIPlayer extends AudEmitter
    */
   SendEventWithCallback(name)
   {
-    if (this.constructor.manager?.enabled)
+    const manager = this.constructor.manager;
+    if (manager !== null && manager.enabled)
     {
       this._callbackEventName = this.PrepareEvent(name, false);
       if (this._eventSenderCallback)

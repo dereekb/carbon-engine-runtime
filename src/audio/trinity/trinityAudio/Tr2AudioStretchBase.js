@@ -90,14 +90,20 @@ export class Tr2AudioStretchBase extends IInitialize
   Update(sourcePosition, destPosition)
   {
     StretchAudio.GetStretchOrientation(sourcePosition, destPosition, this._front, this._top);
-    this.sourceEmitter?.SetPosition(this._front, this._top, sourcePosition);
-    this.destinationEmitter?.SetPosition(this._front, this._top, destPosition);
-    const listener = AudGameObjResource.manager?.GetListener();
-    const listenerPosition = listener ? listener.GetPosition() : sourcePosition;
-    this.stretchEmitter?.SetPosition(
-      this._front,
-      this._top,
-      Tr2AudioStretchBase._ProjectOntoSegment(listenerPosition, sourcePosition, destPosition));
+    if (this.sourceEmitter !== null) this.sourceEmitter.SetPosition(this._front, this._top, sourcePosition);
+    if (this.destinationEmitter !== null) this.destinationEmitter.SetPosition(this._front, this._top, destPosition);
+
+    if (this.stretchEmitter !== null)
+    {
+      const manager = AudGameObjResource.manager;
+      const listener = manager === null ? null : manager.GetListener();
+      const listenerPosition = listener === null ? sourcePosition : listener.GetPosition();
+
+      this.stretchEmitter.SetPosition(
+        this._front,
+        this._top,
+        Tr2AudioStretchBase._ProjectOntoSegment(listenerPosition, sourcePosition, destPosition));
+    }
   }
 
   /**
