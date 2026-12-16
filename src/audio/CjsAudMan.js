@@ -1,6 +1,6 @@
 import { buildSfxVoiceDescriptors } from "./internal/sfxVoiceDescriptors.js";
 import { random as carbonRandom } from "#math/random";
-import { meta, SettingCategory } from "#schema";
+import { meta } from "#schema";
 
 import { coerceNonNegativeInteger, coercePositiveInteger } from "#utils/validation";
 import { throwIfAborted } from "#utils/errors";
@@ -34,7 +34,10 @@ import {
     normalizeWwiseObstructionOcclusionMode,
 } from "./internal/obstructionOcclusion.js";
 
+/** The events a user gesture is heard by. */
+const GESTURES = [ "pointerdown", "keydown" ];
 const DELIVERY_MODES = new Set([ "auto", "individual", "whole", "range" ]);
+const PROVIDER_RESULT_ERROR = "Audio provider results must contain bytes or an AudioBuffer";
 const ORIGINAL_MEDIA_TYPES = new Set([
     "",
     "application/octet-stream",
@@ -141,22 +144,13 @@ export class CjsAudMan
     /** The random source the engines use, given at construction. */
     _random = null;
 
-    /**
-     * Whether the application wants audio. Ours, with no Carbon counterpart.
-     * Available in a browser with Web Audio; while it is on, this manager is
-     * enabled at the first user gesture once it has a library installed (an
-     * AudioContext needs a gesture), and disabled when it goes off.
-     */
-    @meta.setting({
-        name: "audioEnabled",
-        category: SettingCategory.AUDIO
-    })
-    static audioEnabled = false;
+    /** The value of `audioEnabled`. */
+    _audioEnabled = false;
 
     /** The last failure enabling audio, until `audioEnabled` goes off; null when none. */
     _enableFailure = null;
 
-    /** The gesture listeners Initialize installs and Shutdown removes; null when none. */
+    /** The gesture listener Initialize installs, with the windows it is on; null when none. Shutdown removes it. */
     _gesture = null;
 
     /**
@@ -296,6 +290,26 @@ export class CjsAudMan
         }
     }
 
+    /**
+     * Whether the application wants audio: the library's `audioEnabled` setting, for the manager it holds. Ours, with
+     * no Carbon counterpart. Available in a browser with Web Audio. While it is on, this manager is enabled once it
+     * has a library installed and the page has had a user gesture (an AudioContext needs one); turning it off disables
+     * it. Each of the three is followed when it happens: a change here, the gesture, and `InstallLibrary`.
+     *
+     * @type {boolean}
+     */
+    get audioEnabled()
+    {
+        return this._audioEnabled;
+    }
+
+    /** Stores the value and starts or stops audio to follow it. */
+    set audioEnabled(value)
+    {
+        this._audioEnabled = value;
+        this.ApplyAudioEnabled(false);
+    }
+
     /** Returns the installed immutable audio-library document. */
     get library()
     {
@@ -311,13 +325,13 @@ export class CjsAudMan
     /** Returns the Carbon audio manager, when a library is installed. */
     get manager()
     {
-        return this._system?.manager ?? null;
+        return this._system === null ? null : this._system.manager;
     }
 
     /** Returns the installed static-data repository. */
     get repository()
     {
-        return this._system?.repository ?? null;
+        return this._system === null ? null : this._system.repository;
     }
 
     /** Returns the manager-owned fixed Carbon listener. */
@@ -335,13 +349,13 @@ export class CjsAudMan
     /** Returns the realized Web Audio backend after successful enablement. */
     get backend()
     {
-        return this._system?.backend ?? null;
+        return this._system === null ? null : this._system.backend;
     }
 
     /** Returns the active built-in or injected music engine. */
     get musicEngine()
     {
-        return this._system?.musicEngine ?? null;
+        return this._system === null ? null : this._system.musicEngine;
     }
 
     /** Returns the optional neutral playlist player. */
@@ -383,7 +397,7 @@ export class CjsAudMan
      */
     InstallLibrary(library)
     {
-        if (this._system?.manager?.enabled)
+        if (this._system !== null && this._system.manager.enabled)
         {
             throw new Error(
                 "CjsAudMan cannot replace its library while enabled",
@@ -393,15 +407,15 @@ export class CjsAudMan
         this._installGeneration += 1;
         const installed = installAudioLibraryDocument(library);
         const stateTransitions = MergeStateTransitions(
-            installed.sfx?.stateTransitions,
-            installed.busStates?.stateTransitions,
+            installed.sfx ? installed.sfx.stateTransitions : null,
+            installed.busStates ? installed.busStates.stateTransitions : null,
         );
 
-        this._jukebox?.Detach();
-        this._system?.Dispose();
+        if (this._jukebox !== null) this._jukebox.Detach();
+        if (this._system !== null) this._system.Dispose();
         this._listener = null;
         this._musicPlayer = null;
-        this._sfxEngine?.Reset();
+        if (this._sfxEngine !== null) this._sfxEngine.Reset();
         this._InvalidateAcquisitions(
             "Audio library replaced during media acquisition",
         );
@@ -441,35 +455,33 @@ export class CjsAudMan
                     resolvedProgram,
                 ),
             resolveSfxProgram: (_eventID, eventName, controls) =>
-                this._sfxEngine?.HandlesEvent(eventName)
+                this._HandlesSfxEvent(eventName)
                     ? this._sfxEngine.ResolveProgram(
                         eventName,
                         controls,
                     ) ?? []
                     : null,
             continueSfxProgram: (token, controls) =>
-                this._sfxEngine?.ContinueProgram(
-                    token,
-                    controls,
-                ) ?? [],
+                this._sfxEngine === null
+                    ? []
+                    : this._sfxEngine.ContinueProgram(token, controls),
             prepareSfxProgram: (token, controls) =>
-                this._sfxEngine?.PrepareProgram(
-                    token,
-                    controls,
-                ) ?? {
-                    program: [],
-                    commit() {},
-                    rollback() {},
-                },
+                this._sfxEngine === null
+                    ? { program: [], commit() {}, rollback() {} }
+                    : this._sfxEngine.PrepareProgram(token, controls),
             stateTransitions,
             hasEventStops: eventName =>
-                this._sfxEngine?.HasStopAction(eventName) === true,
+                this._sfxEngine !== null
+                && this._sfxEngine.HasStopAction(eventName),
             hasSfxEvent: eventName =>
-                this._sfxEngine?.HandlesEvent(eventName) === true
-                || Array.isArray(installed.eventMedia?.[eventName]),
+                this._HandlesSfxEvent(eventName)
+                || (installed.eventMedia !== undefined
+                    && Array.isArray(installed.eventMedia[eventName])),
             loadMedia: sourceID => this.LoadMedia(sourceID),
             releaseGameObj: gameObjID =>
-                this._sfxEngine?.ReleaseGameObj(gameObjID),
+            {
+                if (this._sfxEngine !== null) this._sfxEngine.ReleaseGameObj(gameObjID);
+            },
         });
         this._listener = new AudListener();
         this._listener.SetPosition(
@@ -489,6 +501,8 @@ export class CjsAudMan
                 : [];
         }
 
+        // Audio asked for before its library was here starts now.
+        this.ApplyAudioEnabled(false);
         return installed;
     }
 
@@ -601,8 +615,7 @@ export class CjsAudMan
             || options.read !== undefined;
         const generation = ++this._installGeneration;
         const library = await CjsAudioLibraryBuilder.buildFromResources(
-            // Host feature check: the media provider is supplied by the host application.
-            !hasSource && provider && typeof provider.Read === "function"
+            !hasSource && provider !== null && provider.Read
                 ? {
                     ...options,
                     source: (path, context = {}) =>
@@ -626,7 +639,7 @@ export class CjsAudMan
         this._jukebox ??= new CjsJukebox();
         const installed = this._jukebox.InstallLibrary(library);
 
-        if (this._context && this._system?.backend?.masterGain)
+        if (this._context !== null && this._system.backend !== null)
         {
             this._jukebox.Attach(
                 this._context,
@@ -701,16 +714,14 @@ export class CjsAudMan
      */
     SetMediaProvider(provider)
     {
-        if (!provider
-            // Host feature check: the media provider is supplied by the host application.
-            || (typeof provider.Read !== "function"
-                && typeof provider.ReadRange !== "function"))
+        // The provider is the host's, and may leave out either method.
+        if (!provider || (!provider.Read && !provider.ReadRange))
         {
             throw new TypeError(
                 "CjsAudMan mediaProvider must provide Read or ReadRange",
             );
         }
-        if (this._system?.manager?.enabled)
+        if (this._system !== null && this._system.manager.enabled)
         {
             throw new Error(
                 "CjsAudMan cannot replace its media provider while enabled",
@@ -720,7 +731,7 @@ export class CjsAudMan
         this._InvalidateAcquisitions(
             "Audio media provider replaced during acquisition",
         );
-        this._system?.ClearMusicMedia();
+        if (this._system !== null) this._system.ClearMusicMedia();
         this._mediaProvider = provider;
         return this;
     }
@@ -741,7 +752,7 @@ export class CjsAudMan
         {
             this._delivery = value;
             this._decodedMedia.clear();
-            this._system?.ClearMusicMedia();
+            if (this._system !== null) this._system.ClearMusicMedia();
         }
         return this;
     }
@@ -759,7 +770,7 @@ export class CjsAudMan
         {
             this._languages = values;
             this._decodedMedia.clear();
-            this._system?.ClearMusicMedia();
+            if (this._system !== null) this._system.ClearMusicMedia();
         }
         return this;
     }
@@ -889,7 +900,7 @@ export class CjsAudMan
             }
         }
 
-        this._system?.ReleaseMusicMedia(id);
+        if (this._system !== null) this._system.ReleaseMusicMedia(id);
         return count;
     }
 
@@ -899,7 +910,7 @@ export class CjsAudMan
         const count = this._decodedMedia.size;
 
         this._decodedMedia.clear();
-        this._system?.ClearMusicMedia();
+        if (this._system !== null) this._system.ClearMusicMedia();
         return count;
     }
 
@@ -995,10 +1006,10 @@ export class CjsAudMan
 
         if (enabled)
         {
-            this._jukebox?.Attach(
-                this._context,
-                system.backend?.masterGain ?? this._context?.destination,
-            );
+            if (this._jukebox !== null)
+            {
+                this._jukebox.Attach(this._context, system.backend.masterGain);
+            }
             this._banksWaitingToLoad.clear();
         }
         else if (!enabled)
@@ -1019,29 +1030,35 @@ export class CjsAudMan
      */
     Disable()
     {
-        if (this._system?.manager.GetStateValue() === 2)
+        if (this.GetState() === 2)
         {
             this._banksWaitingToLoad = new Set(
                 this._system.manager.GetLoadedSoundBanks(),
             );
         }
-        this._jukebox?.Stop();
-        this._system?.Disable();
+        if (this._jukebox !== null) this._jukebox.Stop();
+        if (this._system !== null) this._system.Disable();
     }
 
     /**
-     * Starts the library's audio: installs the user-gesture listeners that follow
-     * `audioEnabled` (an AudioContext may start inside a gesture handler on every browser) and applies
-     * the setting once. Native AudManager owns sound-engine Init when enabled. Ours, as the library's audio root.
+     * Starts the library's audio: listens for the user gesture `audioEnabled` waits for (an AudioContext may start
+     * inside a gesture handler on every browser) and applies the setting once. Native AudManager owns sound-engine
+     * Init when enabled. Ours, as the library's audio root.
+     * @param {Window|typeof globalThis} [view=globalThis] The top-level window. A host that runs the library in a frame
+     *   passes its own: the page's gestures land there, and the frame's window does not hear them.
      * @returns {Promise<CjsAudMan>} This manager.
      */
-    async Initialize()
+    async Initialize(view = globalThis)
     {
         if (globalThis.addEventListener)
         {
-            const handler = () => this.ApplyAudioEnabled(true);
-            for (const type of [ "pointerdown", "keydown" ]) globalThis.addEventListener(type, handler, true);
-            this._gesture = handler;
+            const listener = () => this.ApplyAudioEnabled(true);
+            const windows = new Set([ globalThis, view ]);
+            for (const target of windows)
+            {
+                for (const type of GESTURES) target.addEventListener(type, listener, true);
+            }
+            this._gesture = { listener, windows };
         }
         this.ApplyAudioEnabled(false);
         return this;
@@ -1056,7 +1073,10 @@ export class CjsAudMan
     {
         if (this._gesture !== null)
         {
-            for (const type of [ "pointerdown", "keydown" ]) globalThis.removeEventListener(type, this._gesture, true);
+            for (const target of this._gesture.windows)
+            {
+                for (const type of GESTURES) target.removeEventListener(type, this._gesture.listener, true);
+            }
             this._gesture = null;
         }
         if (this.GetState() === 2) this.Disable();
@@ -1086,16 +1106,16 @@ export class CjsAudMan
     }
 
     /**
-     * Starts or stops audio to follow `audioEnabled`. Runs inside a user gesture and on the library's
-     * settings tick; `gesture` says which. Outside a gesture, audio starts only once the page has had
-     * one (`navigator.userActivation.hasBeenActive`). A failed start is kept, and not retried, until
-     * the setting goes off. Ours.
+     * Starts or stops audio to follow `audioEnabled`. Runs when the setting changes, when a library is installed, at
+     * `Initialize`, and inside a user gesture; `gesture` says whether it is the last. Outside a gesture, audio starts
+     * only once the page has had one (`navigator.userActivation.hasBeenActive`). A failed start is kept, and not
+     * retried, until the setting goes off. Ours.
      * @param {boolean} gesture Whether this runs inside a user gesture handler.
      * @returns {void}
      */
     ApplyAudioEnabled(gesture)
     {
-        const wanted = CjsAudMan.audioEnabled === true && this.GetEnableAvailability().available;
+        const wanted = this._audioEnabled && this.GetEnableAvailability().available;
         const enabled = this.GetState() === 2;
         if (!wanted)
         {
@@ -1104,7 +1124,9 @@ export class CjsAudMan
             return;
         }
         if (enabled || this._enableFailure !== null || this._library === null) return;
-        if (!gesture && globalThis.navigator?.userActivation?.hasBeenActive !== true) return;
+        // A browser without userActivation cannot say, so audio waits for the gesture itself.
+        const { userActivation } = globalThis.navigator;
+        if (!gesture && (!userActivation || !userActivation.hasBeenActive)) return;
         try
         {
             if (!this.Enable()) this._enableFailure = new Error("Audio could not start (no audio device)");
@@ -1150,7 +1172,7 @@ export class CjsAudMan
     {
         const bank = NormalizeBankName(soundBankName);
 
-        if (this._system?.manager.GetStateValue() === 2)
+        if (this.GetState() === 2)
         {
             this._system.manager.LoadBank(bank);
         }
@@ -1180,7 +1202,7 @@ export class CjsAudMan
         }
 
         this._banksWaitingToLoad.delete(bank);
-        this._system?.manager.UnloadBank(bank);
+        if (this._system !== null) this._system.manager.UnloadBank(bank);
         return true;
     }
 
@@ -1196,7 +1218,7 @@ export class CjsAudMan
     {
         const requested = new Set(NormalizeBankNames(soundBanks));
         const loaded = new Set(
-            this._system?.manager.GetStateValue() === 2
+            this.GetState() === 2
                 ? this._system.manager.GetLoadedSoundBanks()
                 : this._banksWaitingToLoad,
         );
@@ -1228,37 +1250,40 @@ export class CjsAudMan
     /** Returns loaded and in-flight bank names from the Carbon manager. */
     GetLoadedSoundBanks()
     {
-        return this._system?.manager.GetLoadedSoundBanks() ?? [];
+        return this._system === null ? [] : this._system.manager.GetLoadedSoundBanks();
     }
 
     /** Returns Carbon's numeric uninitialized/disabled/enabled state. */
     GetState()
     {
-        return this._system?.manager.GetStateValue() ?? 0;
+        return this._system === null ? 0 : this._system.manager.GetStateValue();
     }
 
     /** Sets one global RTPC when the audio manager is enabled. */
     SetGlobalRTPC(rtpcName, value)
     {
-        if (rtpcName === "menu_main_music_level")
+        if (rtpcName === "menu_main_music_level" && this._jukebox !== null)
         {
-            this._jukebox?.SetVolume(value);
+            this._jukebox.SetVolume(value);
         }
-        return this._system?.manager.SetGlobalRTPC(rtpcName, value) ?? false;
+        return this._system === null ? false : this._system.manager.SetGlobalRTPC(rtpcName, value);
     }
 
     /** Sets one global authored state when the audio manager is enabled. */
     SetState(stateGroup, stateName)
     {
-        return this._system?.manager.SetState(stateGroup, stateName) ?? false;
+        return this._system === null ? false : this._system.manager.SetState(stateGroup, stateName);
     }
 
     /** Stops emitter-routed and directly posted backend playback. */
     StopAllPlayingSounds()
     {
-        this._system?.manager.StopAll();
-        this._system?.backend?.StopAll();
-        this._jukebox?.Stop();
+        if (this._system !== null)
+        {
+            this._system.manager.StopAll();
+            if (this._system.backend !== null) this._system.backend.StopAll();
+        }
+        if (this._jukebox !== null) this._jukebox.Stop();
     }
 
     /**
@@ -1267,7 +1292,7 @@ export class CjsAudMan
      */
     Process()
     {
-        this._system?.Process();
+        if (this._system !== null) this._system.Process();
     }
 
     /** Creates and adopts one Carbon audio emitter. */
@@ -1291,7 +1316,8 @@ export class CjsAudMan
     /** Stops and unregisters one adopted Carbon audio game object. */
     ReleaseEmitter(emitter)
     {
-        const released = this._system?.ReleaseEmitter(emitter) ?? false;
+        const released = this._system !== null
+            && this._system.ReleaseEmitter(emitter);
 
         if (released && emitter === this._musicPlayer)
         {
@@ -1303,7 +1329,7 @@ export class CjsAudMan
     /** Releases every adopted audio game object reachable from a graph. */
     ReleaseGraph(root)
     {
-        return this._system?.ReleaseGraph(root) ?? [];
+        return this._system === null ? [] : this._system.ReleaseGraph(root);
     }
 
     /** Replaces the optional host or built-in music engine. */
@@ -1315,28 +1341,27 @@ export class CjsAudMan
     /** Posts an event directly to the active music engine. */
     PostMusicEvent(eventName, onFinished)
     {
-        return this._system?.PostMusicEvent(eventName, onFinished) ?? 0;
+        return this._system === null ? 0 : this._system.PostMusicEvent(eventName, onFinished);
     }
 
     /** Stops one directly posted or emitter-routed music event. */
     StopMusicEvent(playingID, fadeOutDuration = 1000)
     {
-        return this._system?.StopMusicEvent(
-            playingID,
-            fadeOutDuration,
-        ) ?? false;
+        return this._system !== null
+            && this._system.StopMusicEvent(playingID, fadeOutDuration);
     }
 
     /** Stops playback and releases graph, decode, and source-byte state. */
     Dispose()
     {
-        this._jukebox?.Dispose();
+        if (this._jukebox !== null) this._jukebox.Dispose();
         this._jukebox = null;
-        this._system?.Dispose();
+        if (this._system !== null) this._system.Dispose();
         this._system = null;
+        this._library = null;
         this._listener = null;
         this._musicPlayer = null;
-        this._sfxEngine?.Reset();
+        if (this._sfxEngine !== null) this._sfxEngine.Reset();
         this._sfxEngine = null;
         this._context = null;
         this._timedSilenceBuffer = null;
@@ -1344,6 +1369,12 @@ export class CjsAudMan
         this._InvalidateAcquisitions(
             "Audio manager disposed during media acquisition",
         );
+    }
+
+    /** Whether the installed library has an SFX graph that owns an event. */
+    _HandlesSfxEvent(eventName)
+    {
+        return this._sfxEngine !== null && this._sfxEngine.HandlesEvent(eventName);
     }
 
     /** Returns the installed lower-level system or rejects an uninstalled use. */
@@ -1361,25 +1392,23 @@ export class CjsAudMan
     {
         const candidates = [];
         const direct = NormalizeSourceRecords(this._library.media[mediaID]);
-        const embedded = NormalizeSourceRecords(
-            this._library.embeddedMedia?.[mediaID],
-        );
+        const { embeddedMedia } = this._library;
+        const embedded = embeddedMedia === undefined
+            ? []
+            : NormalizeSourceRecords(embeddedMedia[mediaID]);
 
-        // Host feature check: the media provider is supplied by the host application.
-        if (delivery !== "range" || typeof this._mediaProvider.Read === "function")
+        if (this._mediaProvider.Read)
         {
             for (let index = 0; index < direct.length; index++)
             {
                 const source = direct[index];
 
-                // Host feature check: the media provider is supplied by the host application.
-                if (typeof this._mediaProvider.Read !== "function"
-                    || !ProviderAllows(
-                        this._mediaProvider,
-                        "CanRead",
-                        source,
-                        { kind: "media", mediaID },
-                    ))
+                if (!ProviderAllows(
+                    this._mediaProvider,
+                    "CanRead",
+                    source,
+                    { kind: "media", mediaID },
+                ))
                 {
                     continue;
                 }
@@ -1443,8 +1472,7 @@ export class CjsAudMan
             let route = null;
 
             if ((delivery === "auto" || delivery === "range")
-                // Host feature check: the media provider is supplied by the host application.
-                && typeof this._mediaProvider.ReadRange === "function"
+                && this._mediaProvider.ReadRange
                 && ProviderAllows(
                     this._mediaProvider,
                     "CanReadRange",
@@ -1455,8 +1483,7 @@ export class CjsAudMan
                 route = "range";
             }
             else if (delivery !== "range"
-                // Host feature check: the media provider is supplied by the host application.
-                && typeof this._mediaProvider.Read === "function"
+                && this._mediaProvider.Read
                 && ProviderAllows(
                     this._mediaProvider,
                     "CanRead",
@@ -1513,11 +1540,10 @@ export class CjsAudMan
         resolvedProgram = null,
     )
     {
-        const eventSpatial = !Boolean(
-            this._library?.metadata?.Events?.[eventName]?.is2D,
-        );
+        const event = this._library.metadata.Events[eventName];
+        const eventSpatial = event === undefined || !event.is2D;
 
-        if (this._sfxEngine?.HandlesEvent(eventName))
+        if (this._HandlesSfxEvent(eventName))
         {
             const engine = this._sfxEngine;
             let program = Array.isArray(resolvedProgram)
@@ -1557,7 +1583,7 @@ export class CjsAudMan
                         )
                         ?? controls.signal;
 
-                    if (selectionSignal?.aborted)
+                    if (selectionSignal.aborted)
                     {
                         return Promise.resolve(null);
                     }
@@ -1573,11 +1599,11 @@ export class CjsAudMan
                         signal: selectionSignal,
                     }).catch(error =>
                     {
-                        if (controls.signal?.aborted)
+                        if (controls.signal.aborted)
                         {
                             throw error;
                         }
-                        if (selectionSignal?.aborted)
+                        if (selectionSignal.aborted)
                         {
                             return null;
                         }
@@ -1601,7 +1627,8 @@ export class CjsAudMan
             };
         }
 
-        const values = this._library?.eventMedia?.[eventName] ?? [];
+        const { eventMedia } = this._library;
+        const values = eventMedia === undefined ? [] : eventMedia[eventName] ?? [];
 
         if (!values.length)
         {
@@ -1698,23 +1725,22 @@ export class CjsAudMan
     /** Normalizes provider output and decodes it into an AudioBuffer-like value. */
     async _DecodeResult(result, mediaType)
     {
-        const explicitBuffer = result?.audioBuffer ?? null;
-
-        if (explicitBuffer)
+        RequireProviderResult(result);
+        if (result.audioBuffer)
         {
-            return explicitBuffer;
+            return result.audioBuffer;
         }
         if (IsAudioBufferLike(result))
         {
             return result;
         }
-        if (Array.isArray(result?.channelData)
+        if (Array.isArray(result.channelData)
             && Number(result.sampleRate) > 0)
         {
             return CreatePcmAudioBuffer(this._context, result);
         }
 
-        const returnedType = NormalizeMediaType(result?.mediaType ?? "");
+        const returnedType = NormalizeMediaType(result.mediaType ?? "");
         const type = !returnedType
             || returnedType === "application/octet-stream"
             ? NormalizeMediaType(mediaType)
@@ -1830,7 +1856,7 @@ function NormalizeLanguages(values)
 
 function NormalizeBankNames(values)
 {
-    if (typeof values === "string" || !values?.[Symbol.iterator])
+    if (typeof values === "string" || !values[Symbol.iterator])
     {
         throw new TypeError("Audio soundbanks must be an iterable of names");
     }
@@ -1911,9 +1937,9 @@ function SourceMediaType(record, fallback = "")
         ?? record.storagePath
         ?? "",
     ).split(/[?#]/u, 1)[0];
-    const extension = path.match(/\.([a-z0-9]+)$/iu)?.[1] ?? fallback;
+    const extension = path.match(/\.([a-z0-9]+)$/iu);
 
-    return NormalizeMediaType(extension);
+    return NormalizeMediaType(extension === null ? fallback : extension[1]);
 }
 
 function IsPreparedMedia(record, mediaType)
@@ -1951,8 +1977,7 @@ function MediaTypeRank(mediaType, accepted)
 
 function ProviderAllows(provider, method, source, context)
 {
-    return typeof provider[method] !== "function"
-        || provider[method](source, context) !== false;
+    return !provider[method] || provider[method](source, context) !== false;
 }
 
 function SelectionKey(mediaID, sourceID, route)
@@ -1970,7 +1995,7 @@ function NormalizeOptionalByteLength(value)
 }
 function IsAbortError(error)
 {
-    return error?.name === "AbortError";
+    return error.name === "AbortError";
 }
 
 async function NormalizeRangeResult(result, selection)
@@ -1984,7 +2009,7 @@ async function NormalizeRangeResult(result, selection)
 
     const end = selection.offset + selection.byteLength;
 
-    if ((result?.complete === true || bytes.byteLength >= end)
+    if ((result.complete === true || bytes.byteLength >= end)
         && end <= bytes.byteLength)
     {
         return bytes.slice(selection.offset, end);
@@ -1996,9 +2021,17 @@ async function NormalizeRangeResult(result, selection)
     );
 }
 
+/** A provider's answer, refusing a missing one: the provider is the host's. */
+function RequireProviderResult(value)
+{
+    if (!value) throw new TypeError(PROVIDER_RESULT_ERROR);
+    return value;
+}
+
 async function ToDetachedBytes(value)
 {
-    const input = value?.bytes ?? value;
+    const result = RequireProviderResult(value);
+    const input = result.bytes ?? result;
 
     if (input instanceof ArrayBuffer)
     {
@@ -2012,14 +2045,12 @@ async function ToDetachedBytes(value)
             input.byteLength,
         ).slice();
     }
-    if (typeof input?.arrayBuffer === "function")
+    if (input.arrayBuffer)
     {
         return new Uint8Array(await input.arrayBuffer()).slice();
     }
 
-    throw new TypeError(
-        "Audio provider results must contain bytes or an AudioBuffer",
-    );
+    throw new TypeError(PROVIDER_RESULT_ERROR);
 }
 
 function IsAudioBufferLike(value)
@@ -2099,7 +2130,7 @@ function CreatePcmAudioBuffer(context, payload)
     const channels = Number(payload.channels ?? channelData.length);
     const sampleRate = Number(payload.sampleRate);
     const sampleCount = Number(
-        payload.sampleCount ?? channelData[0]?.length ?? 0,
+        payload.sampleCount ?? channelData[0].length,
     );
     const buffer = context.createBuffer(channels, sampleCount, sampleRate);
 

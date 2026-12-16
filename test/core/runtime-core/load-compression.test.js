@@ -219,17 +219,13 @@ test("worker failure keeps original bytes; cancellation publishes no compressed 
 test("startup failure preserves installed policy until explicit shutdown; later startup selects fresh evidence", async t => {
     const { library, owners } = await startup(t, { initialize: false });
     const install = t.mock.method(TriTextureRes, "configureLoadCompression");
-    const register = owners.os.RegisterForTicks;
-    const registration = t.mock.method(owners.os, "RegisterForTicks", function (object, name) {
-        if (name === "CjsLibrarySettings") throw new Error("startup tick failure");
-        return register.call(this, object, name);
-    });
-    await assert.rejects(library.Initialize({ library: { canvas: {} } }), /startup tick failure/);
-    assert.equal(install.mock.callCount(), 1, "policy is installed before Blue and Library ticks");
+    const start = t.mock.method(library.character, "Initialize", async () => { throw new Error("startup failure"); });
+    await assert.rejects(library.Initialize({ library: { canvas: {} } }), /startup failure/);
+    assert.equal(install.mock.callCount(), 1, "policy is installed before the library's own roots start");
     assert.notEqual(library.backend.al, null, "startup failure does not roll back backend ownership");
     await library.Shutdown();
     assert.equal(library.backend.al, null);
-    registration.mock.restore();
+    start.mock.restore();
     await library.Initialize();
     const jobs = t.mock.method(BeCallbackMan, "Add__Name");
     const texture = await owners.resMan.FetchResource("res:/failed-startup.dds", { textureRole: "colour" });

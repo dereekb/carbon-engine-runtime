@@ -57,7 +57,7 @@ export class CjsAudioSystem
         {
             return null;
         }
-        if (typeof engine?.then === "function")
+        if (typeof engine.then === "function")
         {
             throw new TypeError("A music-engine factory must return an engine synchronously.");
         }
@@ -252,7 +252,7 @@ export class CjsAudioSystem
         this.manager.onGameObjectUnregistered = gameObjID =>
         {
             this._adoptedEmitters.delete(gameObjID);
-            this._releaseGameObj?.(gameObjID);
+            if (this._releaseGameObj !== null) this._releaseGameObj(gameObjID);
         };
         this._busRtpcs = busRtpcs ?? null;
         this._busStates = busStates ?? null;
@@ -446,7 +446,7 @@ export class CjsAudioSystem
     Disable()
     {
         this.manager.Disable();
-        this.backend?.StopAll();
+        if (this.backend !== null) this.backend.StopAll();
     }
 
     /**
@@ -471,14 +471,14 @@ export class CjsAudioSystem
         {
             return next;
         }
-        this.backend?.SetMusicEngine(null);
-        if (disposePrevious)
+        if (this.backend !== null) this.backend.SetMusicEngine(null);
+        if (disposePrevious && previous !== null)
         {
-            previous?.Dispose();
+            previous.Dispose();
         }
         this.musicEngine = next;
         this._providedMusicEngine = next;
-        this.backend?.SetMusicEngine(next);
+        if (this.backend !== null) this.backend.SetMusicEngine(next);
         return next;
     }
 
@@ -490,13 +490,13 @@ export class CjsAudioSystem
      */
     PostMusicEvent(eventName, onFinished)
     {
-        return this.backend?.PostMusicEvent(eventName, onFinished) ?? 0;
+        return this.backend === null ? 0 : this.backend.PostMusicEvent(eventName, onFinished);
     }
 
     /** Stops a directly posted or emitter-routed music event. */
     StopMusicEvent(playingID, fadeOutDuration = 1000)
     {
-        return this.backend?.StopMusicEvent(playingID, fadeOutDuration) ?? false;
+        return this.backend !== null && this.backend.StopMusicEvent(playingID, fadeOutDuration);
     }
 
     /**
@@ -505,13 +505,13 @@ export class CjsAudioSystem
      */
     ReleaseMusicMedia(sourceId)
     {
-        return this.musicEngine?.ReleaseMedia(sourceId) ?? false;
+        return this.musicEngine !== null && this.musicEngine.ReleaseMedia(sourceId);
     }
 
     /** Releases all inactive decoded sources retained by the music engine. */
     ClearMusicMedia()
     {
-        return this.musicEngine?.ClearMedia() ?? 0;
+        return this.musicEngine === null ? 0 : this.musicEngine.ClearMedia();
     }
 
     /**
@@ -631,7 +631,7 @@ export class CjsAudioSystem
         }
         emitter.StopAll();
         emitter.UnregisterWwiseObject();
-        this.backend?.ReleaseGameObj(emitter.ID);
+        if (this.backend !== null) this.backend.ReleaseGameObj(emitter.ID);
         this.manager.RemoveCallbackGameObject(emitter.ID);
         this.manager.UnregisterGameObject(emitter.ID);
         return true;
@@ -689,17 +689,17 @@ export class CjsAudioSystem
         {
             this.ReleaseCurveSetDriver(driver);
         }
-        this.backend?.SetMusicEngine(null);
-        this.musicEngine?.Dispose();
+        if (this.backend !== null) this.backend.SetMusicEngine(null);
+        if (this.musicEngine !== null) this.musicEngine.Dispose();
         this.musicEngine = null;
         this._providedMusicEngine = null;
         blue.desMan.FinalDelete(this.manager);
         this.backend = null;
-        this._busMixer?.Dispose();
+        if (this._busMixer !== null) this._busMixer.Dispose();
         this._busMixer = null;
-        this._busGraphRuntime?.Dispose();
+        if (this._busGraphRuntime !== null) this._busGraphRuntime.Dispose();
         this._busGraphRuntime = null;
-        this._busDuckingController?.Dispose();
+        if (this._busDuckingController !== null) this._busDuckingController.Dispose();
         this._busDuckingController = null;
         if (AudGameObjResource.manager === this.manager)
         {

@@ -9,12 +9,11 @@ import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
-import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { CjsAudMan } from "../audio/CjsAudMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
 // The SOF's index registers its data classes, which its door's reads through resMan create.
 import { CjsLibrarySOF } from "../sof/index.js";
-import { Backend } from "../global/blueexposure/meta.js";
+import { Backend, registerSetting, SettingCategory } from "../global/blueexposure/meta.js";
 
 /** The device backends, as a setting's `backend` names them, with their labels. */
 const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });
@@ -68,9 +67,6 @@ export class CjsLibrary
    */
   sof = new CjsLibrarySOF();
 
-  /** Runs the audio setting on each Blue tick, registered at Initialize. */
-  _settingsTicker = new CjsLibrarySettingsTicker(this);
-
   /**
    * The engine's settings, Blue's (`blue.settings`): `cjs.settings.SetValue(name, value)`, `cjs.settings.GetValue(name)`.
    *
@@ -117,7 +113,7 @@ export class CjsLibrary
    * @param {string[]} [options.library.preference] Legacy candidate order, mapped to `backends.given` and `request`.
    * @param {object} [options.library.fileSources={}] Protocols mapped to ordered `{ root, indices? }` source arrays.
    * @param {Window|typeof globalThis} [view=globalThis] The top-level window. A host that runs the library in a frame
-   *   passes its own, as only the top-level window hears of long animation frames.
+   *   passes its own, as only the top-level window hears of long animation frames and of the page's user gestures.
    * @returns {Promise<CjsLibrary>} This library.
    */
   async Initialize({ library = {}, ...settings } = {}, view = globalThis)
@@ -139,9 +135,8 @@ export class CjsLibrary
     trinity.SetDevice(new TriDevice());
 
     await this.sof.Initialize();
-    await this.audio.Initialize();
+    await this.audio.Initialize(view);
     await this.character.Initialize();
-    blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
     return this;
   }
 
@@ -266,18 +261,6 @@ export class CjsLibrary
   }
 
   /**
-   * Has the library's audio follow `audioEnabled`.
-   * Runs on each Blue tick (the settings ticker).
-   *
-   * @param {boolean} gesture Whether this runs inside a user gesture handler.
-   * @returns {void}
-   */
-  _ApplySettingsPolicy(gesture)
-  {
-    this.audio.ApplyAudioEnabled(gesture);
-  }
-
-  /**
    * Whether a class is registered under a name. A thin door over Blue's class registry.
    *
    * @param {string} name Class name.
@@ -321,7 +304,7 @@ export class CjsLibrary
   }
 
   /**
-   * Ends the library: Trinity, then the backend, then the audio; the settings tick stops. Blue stays alive.
+   * Ends the library: Trinity, then the backend, then the audio. Blue stays alive.
    * @adapted Application cleanup delegates font/device shutdown to Trinity and leaves process-wide Blue owners alive.
    * @returns {Promise<CjsLibrary>} This library.
    */
@@ -330,7 +313,6 @@ export class CjsLibrary
     trinity.Shutdown();
     this.backend.Shutdown();
     this.audio.Shutdown();
-    blue.os.UnregisterForTicks(this._settingsTicker, "CjsLibrarySettings");
     return this;
   }
 
@@ -413,3 +395,7 @@ function LibraryAcquisition({ canvas, alphaMode, shaderModel, preference, ...con
 
 /** The library: the one `CjsLibrary`. */
 export const cjs = new CjsLibrary();
+
+// The library's audio holds its own setting, and its setter starts or stops it (CjsAudMan#audioEnabled): no decorator
+// fits an instance, so it is one registerSetting.
+registerSetting(cjs.audio, "audioEnabled", { name: "audioEnabled", category: SettingCategory.AUDIO }, false);

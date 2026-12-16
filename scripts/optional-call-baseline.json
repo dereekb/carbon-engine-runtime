@@ -1,8 +1,6 @@
 {
   "optionalChain": {
     "src/audio/audioMetadata.js": 2,
-    "src/audio/CjsAudioSystem.js": 16,
-    "src/audio/CjsAudMan.js": 76,
     "src/audio/CjsJukebox.js": 18,
     "src/audio/CjsMusicEngine.js": 161,
     "src/audio/CjsSfxEngine.js": 88,
@@ -397,7 +395,6 @@
     "src/wrap/TnyScene.js": 3
   },
   "typeofMethod": {
-    "src/audio/CjsAudMan.js": 7,
     "src/audio/library-builder/CjsAudioLibraryBuilder.js": 2,
     "src/blue/services/CjsBlueTraversal.js": 1,
     "src/resource/formats/fsd/64/CjsFsd64Format.js": 2,

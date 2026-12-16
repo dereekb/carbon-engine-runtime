@@ -212,18 +212,14 @@ test("Library Shutdown reaches actual audio wrapper and native termination befor
     const audio = cjs.audio;
     const oldSystem = audio._system;
     const oldGesture = audio._gesture;
-    const oldRemove = globalThis.removeEventListener;
     const removed = [];
-    const gesture = () => {};
+    const listener = () => {};
     audio._system = system;
-    audio._gesture = gesture;
-    globalThis.removeEventListener = (...args) => removed.push(args);
+    audio._gesture = { listener, windows: new Set([ { removeEventListener: (...args) => removed.push(args) } ]) };
     t.after(() =>
     {
         audio._system = oldSystem;
         audio._gesture = oldGesture;
-        if (oldRemove === undefined) delete globalThis.removeEventListener;
-        else globalThis.removeEventListener = oldRemove;
     });
     t.mock.method(trinity, "Shutdown", () => {});
     t.mock.method(cjs.backend, "Shutdown", () => {});
@@ -234,7 +230,7 @@ test("Library Shutdown reaches actual audio wrapper and native termination befor
     blue.os.PumpOS();
     assert.equal(renders, 1);
     await cjs.Shutdown();
-    assert.deepEqual(removed, [["pointerdown", gesture, true], ["keydown", gesture, true]]);
+    assert.deepEqual(removed, [["pointerdown", listener, true], ["keydown", listener, true]]);
     assert.equal(audio._system, null);
     assert.equal(system.backend, null);
     assert.equal(system.manager.GetState(), "uninitialized");

@@ -36,21 +36,56 @@ function FakeAudio(t, audio, { library = {}, enable = () => true } = {})
   return calls;
 }
 
-/** Fakes a browser realm: Web Audio present, and the page's sticky activation. */
+/** A window's event listeners. Node's removeEventListener ignores a plain `true` for capture, which browsers take. */
+class FakeWindow extends EventTarget
+{
+  removeEventListener(type, listener, capture)
+  {
+    super.removeEventListener(type, listener, { capture });
+  }
+}
+
+/**
+ * Fakes a browser realm: Web Audio present, the window's event listeners, and the page's sticky activation.
+ * `Gesture(target)` is a user's click in a window, this one unless told otherwise; the whole page then counts as used.
+ */
 function FakeBrowser(t, { webAudio = true, activated = false } = {})
 {
   const saved = { AudioContext: globalThis.AudioContext, navigator: Object.getOwnPropertyDescriptor(globalThis, "navigator") };
-  globalThis.AudioContext = webAudio ? class {} : undefined;
+  const page = new FakeWindow();
   const navigator = { userActivation: { hasBeenActive: activated } };
+  globalThis.AudioContext = webAudio ? class {} : undefined;
+  globalThis.addEventListener = page.addEventListener.bind(page);
+  globalThis.removeEventListener = page.removeEventListener.bind(page);
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: navigator });
   t.after(() =>
   {
+    cjs.settings.SetValue("audioEnabled", false);
     globalThis.AudioContext = saved.AudioContext;
+    delete globalThis.addEventListener;
+    delete globalThis.removeEventListener;
     if (saved.navigator) Object.defineProperty(globalThis, "navigator", saved.navigator);
     else delete globalThis.navigator;
-    CjsAudMan.audioEnabled = false;
   });
-  return navigator;
+  return {
+    Gesture(target = page)
+    {
+      navigator.userActivation.hasBeenActive = true;
+      target.dispatchEvent(new Event("pointerdown"));
+    }
+  };
+}
+
+/** The smallest audio library InstallLibrary accepts. */
+function AudioLibrary()
+{
+  return {
+    schema: "carbonenginejs.audioLibrary",
+    schemaVersion: 2,
+    metadata: { Events: {}, SoundBanks: {}, WemFileIDs: {} },
+    media: {},
+    banks: {}
+  };
 }
 
 /** Realizes the stub AL under another backend's name, as the browser would realize that backend. */
@@ -101,44 +136,63 @@ test("Initialize does not realize the sound engine", async t =>
 
 test("a saved 'on' starts audio at the first gesture, not before; 'off' stops it", async t =>
 {
-  const navigator = FakeBrowser(t);
   const library = cjs;
   t.after(() => library.Shutdown());
+  const page = FakeBrowser(t);
   const calls = FakeAudio(t, library.audio);
-  Tr2Renderer.getSettings().SetValue("audioEnabled", true);
+  library.settings.SetValue("audioEnabled", true);
 
-  library._ApplySettingsPolicy(false);
+  await library.audio.Initialize();
   assert.deepEqual(calls, [], "no gesture yet");
-  library._ApplySettingsPolicy(true);
+  page.Gesture();
   assert.deepEqual(calls, [ "Enable" ]);
+  page.Gesture();
+  assert.deepEqual(calls, [ "Enable" ], "a later gesture changes nothing");
 
-  Tr2Renderer.getSettings().SetValue("audioEnabled", false);
-  library._ApplySettingsPolicy(false);
+  library.settings.SetValue("audioEnabled", false);
   assert.deepEqual(calls, [ "Enable", "Disable" ]);
 
-  // Switched on later, after the page has had a gesture: the next tick starts it.
-  navigator.userActivation.hasBeenActive = true;
-  Tr2Renderer.getSettings().SetValue("audioEnabled", true);
-  library._ApplySettingsPolicy(false);
+  // Switched on later, after the page has had a gesture: the setting starts it.
+  library.settings.SetValue("audioEnabled", true);
   assert.deepEqual(calls, [ "Enable", "Disable", "Enable" ]);
+});
+
+test("a library in a frame hears the first gesture in the top-level window, until it shuts down", async t =>
+{
+  const page = FakeBrowser(t);
+  const top = new FakeWindow();
+  const library = cjs;
+  const calls = FakeAudio(t, library.audio);
+  library.settings.SetValue("audioEnabled", true);
+
+  await library.audio.Initialize(top);
+  page.Gesture(top);
+  assert.deepEqual(calls, [ "Enable" ]);
+
+  await library.Shutdown();
+  assert.deepEqual(calls, [ "Enable", "Disable" ]);
+  library.audio._library = {};
+  page.Gesture(top);
+  page.Gesture();
+  assert.deepEqual(calls, [ "Enable", "Disable" ], "neither window is listened to any more");
+  library.audio._library = null;
 });
 
 test("audio waits for the application's library, and a failed enable is reported once until switched off", async t =>
 {
-  FakeBrowser(t, { activated: true });
   const library = cjs;
   t.after(() => library.Shutdown());
+  const page = FakeBrowser(t, { activated: true });
   const calls = FakeAudio(t, library.audio, { library: null, enable: () => { throw new Error("no device"); } });
-  Tr2Renderer.getSettings().SetValue("audioEnabled", true);
-  library._ApplySettingsPolicy(false);
+  await library.audio.Initialize();
+  library.settings.SetValue("audioEnabled", true);
   assert.deepEqual(calls, [], "no library installed yet");
-  library.audio._library = {};
-  library._ApplySettingsPolicy(false);
-  library._ApplySettingsPolicy(true);
-  assert.deepEqual(calls, [ "Enable" ]);
+  library.audio.InstallLibrary(AudioLibrary());
+  assert.deepEqual(calls, [ "Enable" ], "installing the library starts audio");
   assert.equal(library.audio.GetEnableFailure(), "no device");
-  Tr2Renderer.getSettings().SetValue("audioEnabled", false);
-  library._ApplySettingsPolicy(false);
+  page.Gesture();
+  assert.deepEqual(calls, [ "Enable" ], "a failed start is not retried");
+  library.settings.SetValue("audioEnabled", false);
   assert.equal(library.audio.GetEnableFailure(), null);
 });
 

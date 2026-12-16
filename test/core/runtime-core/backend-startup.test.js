@@ -88,11 +88,12 @@ test("Initialize awaits backend selection before publishing completion", async t
     t.after(() => library.Shutdown());
     const owners = services();
     const register = t.mock.method(owners.resMan, "Register");
+    const startAudio = t.mock.method(library.audio, "Initialize");
     const pending = initialize(library, owners, configuration);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(blue.resMan, owners.resMan);
     assert.equal(library.backend.al, null);
-    assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), false);
+    assert.equal(startAudio.mock.callCount(), 0);
     release();
     assert.equal(await pending, library);
     assert.equal(handled, 1);
