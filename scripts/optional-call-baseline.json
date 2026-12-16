@@ -1,13 +1,11 @@
 {
   "optionalChain": {
-    "src/audio/library-builder/CjsAudioLibraryBuilder.js": 100,
     "src/character/incarna/emulator/CjsIncarnaEmulator.js": 1,
     "src/character/incarna/shader/Tr2ShaderMaterial.js": 2,
     "src/character/incarna/test-archive/test/global/graph-destruct-owners.test.js": 3,
     "src/character/incarna/test-archive/test/global/graph-material-compatibility.test.js": 1
   },
   "typeofMethod": {
-    "src/audio/library-builder/CjsAudioLibraryBuilder.js": 2,
     "src/blue/services/CjsBlueTraversal.js": 1,
     "src/trinityal/renderContextAL.js": 1
   },

@@ -234,7 +234,7 @@ export class CjsAudioLibraryBuilder
     {
         const namesByID = new Map();
         for (const [ name, record ] of CjsAudioLibraryBuilderUtils.metadataEntries(
-            metadata?.Events,
+            metadata.Events,
             "Audio metadata Events",
         ))
         {
@@ -364,7 +364,7 @@ export class CjsAudioLibraryBuilder
         const eventNames = new Map();
 
         for (const [ name, record ] of CjsAudioLibraryBuilderUtils.metadataEntries(
-            metadata?.Events,
+            metadata.Events,
             "Audio metadata Events",
         ))
         {
@@ -424,7 +424,7 @@ export class CjsAudioLibraryBuilder
 
         for (const inspection of inspections)
         {
-            const name = CjsAudioLibraryBuilderUtils.bankSourceName(inspection?.source);
+            const name = CjsAudioLibraryBuilderUtils.bankSourceName(inspection.source);
 
             if (!name)
             {
@@ -495,7 +495,7 @@ export class CjsAudioLibraryBuilder
             eventInspections,
         );
         const ancestry = new CjsAudioLibraryBuilderWwiseNodeBaseAncestry(
-            id => parsed.nodes.get(id)?.nodeBase,
+            id => CjsAudioLibraryBuilderUtils.readMusicNodeBase(parsed.nodes, id),
         );
         const nodes = {};
 
@@ -638,7 +638,7 @@ export class CjsAudioLibraryBuilder
             }),
         };
 
-        if (enrichment?.sfx)
+        if (enrichment && enrichment.sfx)
         {
             result.sfx = normalizeSfxGraph(
                 enrichment.sfx,
@@ -683,7 +683,8 @@ export class CjsAudioLibraryBuilder
         const includeSfx = options.includeSfx === true;
         const signal = options.signal ?? null;
 
-        if (includeSfx && (options.sfx || options.enrichment?.sfx))
+        if (includeSfx
+            && (options.sfx || (options.enrichment && options.enrichment.sfx)))
         {
             throw new TypeError(
                 "Audio SFX construction cannot combine includeSfx with a supplied sfx graph",
@@ -827,7 +828,7 @@ export class CjsAudioLibraryBuilder
                 buses: busCatalog,
             });
 
-            options.onSfxDiagnostics?.(sfx.diagnostics);
+            if (options.onSfxDiagnostics) options.onSfxDiagnostics(sfx.diagnostics);
 
             if (Object.keys(sfx.events).length
                 || Object.keys(sfx.programs).length)
@@ -910,7 +911,7 @@ export class CjsAudioLibraryBuilder
             bankProjection,
             enrichment,
         });
-        const sfx = sfxInput ?? enrichment?.sfx ?? null;
+        const sfx = sfxInput ?? (enrichment ? enrichment.sfx : null) ?? null;
 
         const authoredBanks = createAuthoredBankCatalog(
             soundbanksInfo,
@@ -1080,7 +1081,9 @@ async function ResolveResourceIndexEntries(options, read, signal)
  */
 function DeriveDefaultPathIndexEntries(soundbanksInfo, metadata)
 {
-    const banks = soundbanksInfo?.SoundBanksInfo?.SoundBanks;
+    const info = soundbanksInfo ? soundbanksInfo.SoundBanksInfo : undefined;
+    const banks = info ? info.SoundBanks : undefined;
+    const wemFiles = (metadata ? metadata.WemFileIDs : undefined) ?? {};
 
     if (!Array.isArray(banks))
     {
@@ -1094,7 +1097,7 @@ function DeriveDefaultPathIndexEntries(soundbanksInfo, metadata)
 
     for (const bank of banks)
     {
-        const path = String(bank?.Path ?? "")
+        const path = String(bank.Path ?? "")
             .trim()
             .replaceAll("\\", "/")
             .toLowerCase();
@@ -1110,23 +1113,23 @@ function DeriveDefaultPathIndexEntries(soundbanksInfo, metadata)
 
         entries.set(logicalPath, { logicalPath });
 
-        for (const media of bank?.Media ?? [])
+        for (const media of bank.Media ?? [])
         {
-            if (String(media?.Streaming).toLowerCase() !== "true")
+            if (String(media.Streaming).toLowerCase() !== "true")
             {
                 continue;
             }
 
-            const id = String(media?.Id ?? "").trim();
+            const id = String(media.Id ?? "").trim();
 
             if (!id)
             {
                 continue;
             }
 
-            const essential = Number(
-                metadata?.WemFileIDs?.[id]?.IsEssential ?? 0,
-            ) !== 0;
+            const wemFile = wemFiles[id];
+            const essential = wemFile !== undefined
+                && Number(wemFile.IsEssential ?? 0) !== 0;
             const wemPath = `res:/audio/${essential
                 ? "essential_media"
                 : "media"}/${id}.wem`;
@@ -1230,12 +1233,12 @@ function MarkBusGraphVolumeActionControls(busGraph, sfx)
         .map(([ busId, bus ]) => [ busId, { ...bus } ]));
     const busIds = Object.keys(buses);
 
-    for (const actions of Object.values(sfx?.programs ?? {}))
+    for (const actions of Object.values((sfx ? sfx.programs : null) ?? {}))
     {
         for (const action of actions)
         {
-            if (action?.kind !== "set-bus-volume"
-                && action?.kind !== "reset-bus-volume")
+            if (action.kind !== "set-bus-volume"
+                && action.kind !== "reset-bus-volume")
             {
                 continue;
             }
@@ -1252,8 +1255,9 @@ function MarkBusGraphVolumeActionControls(busGraph, sfx)
                 if (!buses[busId]) continue;
                 buses[busId].busVolumeActionControlled = true;
                 if (action.kind !== "set-bus-volume") continue;
+                const range = action.busVolumeRangeDb;
                 const maximum = Number(action.busVolumeDb)
-                    + Number(action.busVolumeRangeDb?.max ?? 0);
+                    + (range === undefined ? 0 : Number(range.max ?? 0));
                 const mayIncrease = action.valueMode === "absolute"
                     || !Number.isFinite(maximum)
                     || maximum > 0;
@@ -1277,7 +1281,7 @@ function LowerSfxGraph({
 })
 {
     const ancestry = new CjsAudioLibraryBuilderWwiseNodeBaseAncestry(
-        id => parsed.nodeBases?.get(id),
+        id => parsed.nodeBases.get(id),
     );
     const nodeSession = new CjsAudioLibraryBuilderSfxNodeLoweringSession({
         parsed,
@@ -1353,8 +1357,10 @@ function OmitFutureScheduledVoiceLimits(events, programs, nodes)
     const visited = new Set();
     const delayed = value =>
     {
-        const base = Number(value?.delayMs) || 0;
-        const maximum = Number(value?.delayRangeMs?.max) || 0;
+        const base = Number(value.delayMs) || 0;
+        const maximum = value.delayRangeMs === undefined
+            ? 0
+            : Number(value.delayRangeMs.max) || 0;
 
         return base + maximum > 0;
     };
@@ -1406,9 +1412,10 @@ function OmitFutureScheduledVoiceLimits(events, programs, nodes)
                 || node.continuous.transition === "crossfade-power"
                 || (node.continuous.transition === "delay"
                     && (Number(node.continuous.transitionMs) || 0)
-                        + (Number(
-                            node.continuous.transitionRangeMs?.max,
-                        ) || 0) > 0));
+                        + (node.continuous.transitionRangeMs === undefined
+                            ? 0
+                            : Number(node.continuous.transitionRangeMs.max)
+                                || 0) > 0));
         const childFuture = risk || continuousFuture;
 
         for (const nested of node.children ?? [])
@@ -1530,7 +1537,7 @@ function CreateBusRtpcCurve(rtpc, names, property)
             `missing ${label} game parameter default ${controlId}`,
         );
     }
-    if (!rtpc.points?.length)
+    if (!rtpc.points.length)
     {
         throw new Error(`empty ${label} RTPC curve ${curveId}`);
     }
@@ -1619,7 +1626,7 @@ function CreateBusStateCatalog(buses, names, musicBusIds)
     {
         const definitions = new Map();
 
-        for (const definition of bus.state?.properties ?? [])
+        for (const definition of bus.state.properties)
         {
             const propertyId = Number(definition.propertyId);
 
@@ -1632,7 +1639,7 @@ function CreateBusStateCatalog(buses, names, musicBusIds)
             definitions.set(propertyId, definition);
         }
 
-        const groups = (bus.state?.groups ?? [])
+        const groups = bus.state.groups
             .map(group => CreateBusStateGroup(
                 group,
                 definitions,
@@ -1708,7 +1715,7 @@ function CreateBusStateGroup(group, definitions, names, musicRouted)
     {
         throw new Error(`invalid Audio Bus state sync type ${syncType}`);
     }
-    if (!namedGroup?.name)
+    if (namedGroup === undefined || !namedGroup.name)
     {
         throw new Error(`unnamed Audio Bus state group ${groupId}`);
     }
@@ -1848,7 +1855,7 @@ function CreateBusDuckingCatalog(buses)
     for (const [ rawSourceBusId, bus ] of [ ...buses.entries() ]
         .sort(([ left ], [ right ]) => left - right))
     {
-        if (!bus.ducks?.length) continue;
+        if (!bus.ducks.length) continue;
         const sourceBusId = CjsAudioLibraryBuilderUtils.normalizeWwiseUint32(
             rawSourceBusId,
             "Audio Bus ducking source id",
@@ -2005,10 +2012,10 @@ function CreateBusEffectCatalog(inspections, buses, routedBusIds)
     {
         const bus = buses.get(rawBusId);
 
-        if (!bus || bus.fx?.bypassAll) continue;
+        if (!bus || bus.fx.bypassAll) continue;
         const activeEffects = [];
 
-        for (const slot of [ ...(bus.fx?.slots ?? []) ]
+        for (const slot of [ ...bus.fx.slots ]
             .sort((left, right) => left.index - right.index))
         {
             if (slot.bypass) continue;
@@ -2167,7 +2174,7 @@ function CreateMusicRouteBusIds(inspections, buses)
 
     const result = new Set();
     const ancestry = new CjsAudioLibraryBuilderWwiseNodeBaseAncestry(
-        id => parsed.nodes.get(id)?.nodeBase,
+        id => CjsAudioLibraryBuilderUtils.readMusicNodeBase(parsed.nodes, id),
     );
 
     for (const [ id, node ] of parsed.nodes)
@@ -2176,7 +2183,8 @@ function CreateMusicRouteBusIds(inspections, buses)
 
         const routing = CjsAudioLibraryBuilderUtils.createMusicBusRouting(ancestry, id, buses);
 
-        for (const busId of routing?.busPathIds ?? [])
+        if (routing === null) continue;
+        for (const busId of routing.busPathIds)
         {
             result.add(String(busId));
         }
@@ -2196,7 +2204,7 @@ function CreateSfxRouteBusIds(inspections, buses)
     }
     const result = new Set();
     const ancestry = new CjsAudioLibraryBuilderWwiseNodeBaseAncestry(
-        id => parsed.nodeBases?.get(id),
+        id => parsed.nodeBases.get(id),
     );
 
     for (const [ id, node ] of parsed.nodes)
@@ -2205,7 +2213,8 @@ function CreateSfxRouteBusIds(inspections, buses)
 
         const routing = CjsAudioLibraryBuilderUtils.createSfxBusRouting(ancestry, id, buses);
 
-        for (const busId of routing?.busPathIds ?? [])
+        if (routing === null) continue;
+        for (const busId of routing.busPathIds)
         {
             result.add(String(busId));
         }
@@ -2310,7 +2319,7 @@ function MergeSfxEventMetadata(...projections)
 
     for (const projection of projections)
     {
-        for (const name of Object.keys(projection ?? {}))
+        for (const name of Object.keys(projection))
         {
             names.add(name);
         }
@@ -2322,7 +2331,7 @@ function MergeSfxEventMetadata(...projections)
     {
         result[name] = Object.assign(
             {},
-            ...projections.map(projection => projection?.[name] ?? {}),
+            ...projections.map(projection => projection[name] ?? {}),
         );
     }
 
@@ -2331,8 +2340,7 @@ function MergeSfxEventMetadata(...projections)
 
 function CreateSfxEventMediaTable(sfx)
 {
-    const events = sfx?.events;
-    const nodes = sfx?.nodes;
+    const { events, nodes } = sfx;
 
     if (!events || typeof events !== "object"
         || Array.isArray(events)
@@ -2349,7 +2357,7 @@ function CreateSfxEventMediaTable(sfx)
     for (const eventName of Object.keys(events).sort())
     {
         const pending = (events[eventName] ?? [])
-            .map(child => String(child?.nodeId ?? child));
+            .map(child => String(child.nodeId ?? child));
         const visited = new Set();
         const media = new Set();
 
@@ -2378,7 +2386,7 @@ function CreateSfxEventMediaTable(sfx)
             }
             for (const child of SfxNodeChildren(node))
             {
-                pending.push(String(child?.nodeId ?? child));
+                pending.push(String(child.nodeId ?? child));
             }
         }
 
@@ -2432,7 +2440,7 @@ function CreateSfxSpatialProjection(parsed, leavesByEvent, nodes)
             };
         }
 
-        const nodeBase = parsed.nodeBases?.get(id);
+        const nodeBase = parsed.nodeBases.get(id);
 
         if (!nodeBase)
         {
@@ -2451,7 +2459,7 @@ function CreateSfxSpatialProjection(parsed, leavesByEvent, nodes)
 
         try
         {
-            if (nodeBase.positioning?.overrideParent)
+            if (nodeBase.positioning.overrideParent)
             {
                 const attenuationId = Number(
                     nodeBase.attenuationId,
@@ -2507,7 +2515,7 @@ function CreateSfxSpatialProjection(parsed, leavesByEvent, nodes)
             const result = resolved[index];
             const node = nodes[String(leafIds[index])];
 
-            if (result.known && node?.type === "sound")
+            if (result.known && node !== undefined && node.type === "sound")
             {
                 node.spatial = !result.is2D;
                 if (result.dryVolumeCurve)
@@ -2567,23 +2575,30 @@ function CreateSfxSpatialProjection(parsed, leavesByEvent, nodes)
 /** Returns one complete authored dry-volume distance curve and its radius. */
 function GetSfxAttenuationProjection(parsed, attenuationId)
 {
-    const attenuation = parsed.attenuations?.get(attenuationId);
-    const curveIndex = Number(attenuation?.curveToUse?.[0]);
+    const attenuation = parsed.attenuations.get(attenuationId);
+
+    if (attenuation === undefined)
+    {
+        return null;
+    }
+
+    const curveIndex = Number(attenuation.curveToUse[0]);
 
     if (!Number.isSafeInteger(curveIndex) || curveIndex < 0)
     {
         return null;
     }
 
-    const curve = attenuation.curves?.[curveIndex];
-    const points = curve?.points;
+    const curve = attenuation.curves[curveIndex];
 
-    if (Number(curve?.scaling) !== 2
-        || !Array.isArray(points)
-        || !points.length)
+    if (curve === undefined
+        || Number(curve.scaling) !== 2
+        || !curve.points.length)
     {
         return null;
     }
+
+    const { points } = curve;
 
     let maximum = -Infinity;
     let previous = -Infinity;
@@ -2627,7 +2642,7 @@ function GetSfxAttenuationProjection(parsed, attenuationId)
 
 function CreateMusicRtpcCurves(nodeBase, names)
 {
-    return (nodeBase?.rtpcs ?? [])
+    return nodeBase.rtpcs
         .filter(rtpc => Number(rtpc.parameterId) === SFX_VOLUME_PROPERTY)
         .map(rtpc =>
         {
@@ -2704,20 +2719,19 @@ function PruneSfxNodes(events, nodes)
 
 function normalizeBankLoader(options)
 {
-    if (typeof options.loadBank === "function")
+    if (options.loadBank)
     {
         return options.loadBank;
     }
 
     const provider = options.bankProvider;
 
-    // Host feature check: the bank provider is supplied by the host application.
-    if (provider && typeof provider.LoadBank === "function")
+    // A host's bank provider has one of these.
+    if (provider && provider.LoadBank)
     {
         return (bank, context) => provider.LoadBank(bank, context);
     }
-    // Host feature check: the bank provider is supplied by the host application.
-    if (provider && typeof provider.Read === "function")
+    if (provider && provider.Read)
     {
         return (bank, context) => provider.Read(bank, context);
     }
@@ -3153,7 +3167,7 @@ function authoredBankLanguage(record, path)
         return normalizeAuthoredLanguage(explicit);
     }
 
-    const parentName = record.parent?.name;
+    const parentName = record.parent ? record.parent.name : undefined;
 
     if (parentName !== undefined && parentName !== null)
     {
@@ -3190,7 +3204,7 @@ function createBankTable(indexEntries, authoredBanks, bankIdentities)
         const logicalPath = String(entry.logicalPath ?? "");
         const base = logicalPath.toLowerCase().split("/").pop();
 
-        if (!base?.endsWith(".bnk"))
+        if (!base.endsWith(".bnk"))
         {
             continue;
         }
@@ -3204,20 +3218,20 @@ function createBankTable(indexEntries, authoredBanks, bankIdentities)
             );
         }
 
-        const override = identities.get(logicalPath.toLowerCase()) ?? null;
+        const override = identities.get(logicalPath.toLowerCase()) ?? {};
         const bankID = CjsAudioLibraryBuilderUtils.normalizeUnsignedID(
-            override?.bankID ?? authored.id,
+            override.bankID ?? authored.id,
             `Audio bank ${logicalPath} bankID`,
         );
         const authoredLanguageID = authored.language
             ? CjsBnkFormat.wwise.wwiseIdFromName(authored.language)
             : 0;
         const languageID = CjsAudioLibraryBuilderUtils.normalizeUnsignedID(
-            override?.languageID ?? authoredLanguageID,
+            override.languageID ?? authoredLanguageID,
             `Audio bank ${logicalPath} languageID`,
         );
 
-        if (override?.bankID !== undefined
+        if (override.bankID !== undefined
             && String(bankID) !== String(CjsAudioLibraryBuilderUtils.normalizeUnsignedID(
                 authored.id,
                 `SoundbanksInfo bank ${authored.shortName} ID`,
@@ -3228,7 +3242,7 @@ function createBankTable(indexEntries, authoredBanks, bankIdentities)
                 + `${bankID} !== ${authored.id}`,
             );
         }
-        if (override?.languageID !== undefined
+        if (override.languageID !== undefined
             && String(languageID) !== String(CjsAudioLibraryBuilderUtils.normalizeUnsignedID(
                 authoredLanguageID,
                 `SoundbanksInfo bank ${authored.shortName} language ID`,
@@ -3272,7 +3286,7 @@ function matchAuthoredBank(logicalPath, authoredBanks)
     const path = normalizeBankPath(logicalPath);
     const tail = path.replace(/^res:\/audio\//u, "");
     const base = tail.split("/").pop();
-    const stem = base?.replace(/\.bnk$/u, "") ?? "";
+    const stem = base.replace(/\.bnk$/u, "");
     const scored = [];
 
     for (const bank of authoredBanks)
@@ -3356,11 +3370,11 @@ function SelectLanguageInspections(inspections, language)
     for (const inspection of inspections)
     {
         const bankID = CjsAudioLibraryBuilderUtils.normalizeUnsignedID(
-            inspection?.bankId,
+            inspection.bankId,
             "Audio inspection bankId",
         );
         const languageID = CjsAudioLibraryBuilderUtils.normalizeUnsignedID(
-            inspection?.languageId ?? 0,
+            inspection.languageId ?? 0,
             `Audio inspection ${bankID} languageId`,
         );
         const group = groups.get(bankID) ?? [];
@@ -3437,17 +3451,17 @@ function SelectLanguageInspections(inspections, language)
 function compareBankInspections(left, right)
 {
     return compareText(
-        CjsAudioLibraryBuilderUtils.bankSourceName(left?.source),
-        CjsAudioLibraryBuilderUtils.bankSourceName(right?.source),
+        CjsAudioLibraryBuilderUtils.bankSourceName(left.source),
+        CjsAudioLibraryBuilderUtils.bankSourceName(right.source),
     )
         || compareText(
-            normalizeBankPath(left?.resPath),
-            normalizeBankPath(right?.resPath),
+            normalizeBankPath(left.resPath),
+            normalizeBankPath(right.resPath),
         )
-        || (Number(left?.bankId ?? 0) >>> 0)
-            - (Number(right?.bankId ?? 0) >>> 0)
-        || (Number(left?.languageId ?? 0) >>> 0)
-            - (Number(right?.languageId ?? 0) >>> 0);
+        || (Number(left.bankId ?? 0) >>> 0)
+            - (Number(right.bankId ?? 0) >>> 0)
+        || (Number(left.languageId ?? 0) >>> 0)
+            - (Number(right.languageId ?? 0) >>> 0);
 }
 
 function normalizeSourceTable(table)
@@ -3475,20 +3489,20 @@ function normalizeSourceTable(table)
 function compareSourceRecords(left, right)
 {
     const leftKey = [
-        left?.sourceID,
-        left?.bank,
-        left?.resPath ?? left?.logicalPath ?? left?.path,
-        left?.language,
-        left?.offset,
-        left?.byteLength,
+        left.sourceID,
+        left.bank,
+        left.resPath ?? left.logicalPath ?? left.path,
+        left.language,
+        left.offset,
+        left.byteLength,
     ].map(value => String(value ?? "")).join("\0");
     const rightKey = [
-        right?.sourceID,
-        right?.bank,
-        right?.resPath ?? right?.logicalPath ?? right?.path,
-        right?.language,
-        right?.offset,
-        right?.byteLength,
+        right.sourceID,
+        right.bank,
+        right.resPath ?? right.logicalPath ?? right.path,
+        right.language,
+        right.offset,
+        right.byteLength,
     ].map(value => String(value ?? "")).join("\0");
 
     return compareText(leftKey, rightKey)
@@ -3565,7 +3579,7 @@ function createMusicEventProjection(inspections, metadata, nodes)
     const eventNamesByID = new Map();
 
     for (const [ name, record ] of CjsAudioLibraryBuilderUtils.metadataEntries(
-        metadata?.Events,
+        metadata.Events,
         "Audio metadata Events",
     ))
     {
@@ -3701,9 +3715,7 @@ function createMusicEventProjection(inspections, metadata, nodes)
         {
             delete programs[name];
         }
-        else if (eventTargets[name]?.length
-            || eventStops[name]?.length
-            || switchSetters[name]?.length)
+        else if (eventTargets[name] || eventStops[name] || switchSetters[name])
         {
             throw new Error(
                 `unsupported ordered Music action mix ${name}`,
@@ -3780,7 +3792,7 @@ function MusicArgumentGroups(nodes)
             result.add(Number(argument.groupId) >>> 0);
         }
 
-        if (node.switchParams?.groupId !== undefined)
+        if (node.switchParams && node.switchParams.groupId !== undefined)
         {
             result.add(Number(node.switchParams.groupId) >>> 0);
         }
@@ -4096,14 +4108,14 @@ function ValidateMusicPrograms(
         throw new TypeError("Audio library music programs must be an object");
     }
     const roots = new Set(
-        Object.values(eventTargets ?? {}).flat().map(value =>
+        Object.values(eventTargets).flat().map(value =>
             CjsAudioLibraryBuilderUtils.normalizeUnsignedID(value, "Audio library music event target")),
     );
     for (const [ name, actions ] of Object.entries(programs))
     {
-        if (eventTargets?.[name]?.length
-            || eventStops?.[name]?.length
-            || switchSetters?.[name]?.length)
+        if ((eventTargets[name] ?? []).length
+            || (eventStops[name] ?? []).length
+            || (switchSetters[name] ?? []).length)
         {
             throw new TypeError(
                 `Audio library music programs.${name} has an ordered action mix`,
@@ -4117,20 +4129,20 @@ function ValidateMusicPrograms(
         }
         for (const action of actions)
         {
-            const expectedFlags = action?.kind === "pause" ? 7 : 6;
+            const expectedFlags = action.kind === "pause" ? 7 : 6;
             const targetId = CjsAudioLibraryBuilderUtils.normalizeUnsignedID(
-                action?.targetId,
+                action.targetId,
                 `Audio library music programs.${name} targetId`,
             );
-            const transitionMs = Number(action?.transitionMs);
+            const transitionMs = Number(action.transitionMs);
             const unsupported = [
                 "delayMs",
                 "delayRangeMs",
                 "transitionRangeMs",
                 "probability",
-            ].some(field => action?.[field] !== undefined);
+            ].some(field => action[field] !== undefined);
 
-            if (!action || ![ "pause", "resume" ].includes(action.kind)
+            if (![ "pause", "resume" ].includes(action.kind)
                 || action.scope !== "game-object"
                 || ![ "element", "all" ].includes(action.mode)
                 || Number(action.targetFlags) !== 0
