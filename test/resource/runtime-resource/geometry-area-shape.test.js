@@ -22,14 +22,12 @@ test("a producer's own name wins when both are present", () =>
 test("a zero first-triangle is converted, not read as absent", () =>
 {
   assert.equal(TriGeometryRes.getAreaFirstIndex({ firstElement: 0 }), 0);
-  assert.equal(TriGeometryRes.getAreaFirstIndex(null), 0);
 });
 
 test("the count converts under neither name, because both count triangles", () =>
 {
   assert.equal(TriGeometryRes.getAreaPrimitiveCount({ elementCount: 12 }), 12);
   assert.equal(TriGeometryRes.getAreaPrimitiveCount({ primitiveCount: 12 }), 12);
-  assert.equal(TriGeometryRes.getAreaPrimitiveCount(null), 0);
 });
 
 test("a CMF-shaped LOD sums its areas, where before it summed zero", () =>

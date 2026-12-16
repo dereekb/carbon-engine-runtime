@@ -227,15 +227,15 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   static packLodGeometry(mesh, lodIndex = 0)
   {
-    const decl = mesh?.decl ?? mesh?.vertexElements;
+    const decl = mesh.decl ?? mesh.vertexElements;
 
-    if (!decl?.length)
+    if (!decl || !decl.length)
     {
       throw new Error("Cannot pack geometry: the mesh carries no vertex declaration");
     }
 
-    const lod = mesh?.lods?.[lodIndex] ?? null;
-    const channels = lod?.vertex ?? mesh?.vertex ?? {};
+    const lod = mesh.lods ? mesh.lods[lodIndex] : undefined;
+    const channels = (lod ? lod.vertex : undefined) ?? mesh.vertex ?? {};
 
     const vertex = AlignStride(packVertexBuffer(decl, channels));
 
@@ -268,9 +268,10 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   static packLodIndices(mesh, lodIndex = 0)
   {
-    const lod = mesh?.lods?.[lodIndex] ?? null;
-    const groups = lod?.indices ?? mesh?.indices ?? null;
-    const indexBuffer = lod?.indexBuffer ?? (lod?.indices ? null : mesh?.indexBuffer) ?? null;
+    const lod = mesh.lods ? mesh.lods[lodIndex] : undefined;
+    const lodGroups = lod ? lod.indices : undefined;
+    const groups = lodGroups ?? mesh.indices ?? null;
+    const indexBuffer = (lod ? lod.indexBuffer : undefined) ?? (lodGroups ? null : mesh.indexBuffer) ?? null;
     const packedIndices = groups || indexBuffer ? packIndexBuffer(groups, indexBuffer) : null;
 
     return packedIndices && packedIndices.count > 0
@@ -370,7 +371,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   SetupMeshes(payload)
   {
-    if (payload?.grannyFileFormatRevision !== undefined)
+    if (payload.grannyFileFormatRevision !== undefined)
     {
       throw new Error("TriGeometryRes.SetupMeshes: the granny_file_info overload (cpp:953) is not ported yet.");
     }
@@ -464,8 +465,8 @@ export class TriGeometryRes extends BlueAsyncRes
       return binding;
     });
 
-    const targets = cmfMesh.morphTargets?.targets ?? [];
-    const cmfLods = cmfMesh.lods?.length ? cmfMesh.lods : [ cmfMesh ];
+    const targets = cmfMesh.morphTargets ? cmfMesh.morphTargets.targets : [];
+    const cmfLods = cmfMesh.lods && cmfMesh.lods.length ? cmfMesh.lods : [ cmfMesh ];
     mesh.lods = [];
     for (let i = 0; i < cmfLods.length; i++)
     {
@@ -480,7 +481,7 @@ export class TriGeometryRes extends BlueAsyncRes
       lod.uvDensities = Array.from(cmfMesh.uvDensities ?? []);
       lod.areas = (cmfLod.areas ?? []).map((cmfLodArea, groupIndex) =>
       {
-        const cmfMeshArea = cmfMesh.areas?.[groupIndex] ?? cmfLodArea;
+        const cmfMeshArea = (cmfMesh.areas ? cmfMesh.areas[groupIndex] : undefined) ?? cmfLodArea;
         const area = new TriGeometryResAreaData();
         area.name = cmfMeshArea.name ?? "";
         area.firstIndex = TriGeometryRes.getAreaFirstIndex(cmfLodArea);
@@ -527,9 +528,10 @@ export class TriGeometryRes extends BlueAsyncRes
   static _GetLodVertexCount(cmfMesh, cmfLod)
   {
     if (cmfLod.vertexCount !== undefined) return cmfLod.vertexCount;
-    if (cmfLod.vb?.stride > 0) return Math.floor(cmfLod.vb.size / cmfLod.vb.stride);
+    if (cmfLod.vb && cmfLod.vb.stride > 0) return Math.floor(cmfLod.vb.size / cmfLod.vb.stride);
     if (cmfMesh.vertexCount !== undefined) return cmfMesh.vertexCount;
-    return TriGeometryRes.getPositionCount(cmfLod.vertex?.position ?? cmfMesh.vertex?.position ?? null);
+    const positions = (cmfLod.vertex ? cmfLod.vertex.position : undefined) ?? (cmfMesh.vertex ? cmfMesh.vertex.position : undefined);
+    return TriGeometryRes.getPositionCount(positions ?? null);
   }
 
   /**
@@ -578,7 +580,7 @@ export class TriGeometryRes extends BlueAsyncRes
         const mbi = extended && extended.typeName === "MeshBoundsInfo" ? extended : null;
 
         // GrannyConvertTree zero-fills members an older MeshBoundsInfo lacks (cpp:986).
-        const mbiMaxScreenSize = mbi?.maxScreenSize ?? 0;
+        const mbiMaxScreenSize = mbi ? mbi.maxScreenSize ?? 0 : 0;
         let mesh = null;
         let maxScreenSize = Infinity;
         const mainLod = !mbi || mbiMaxScreenSize <= 0;
@@ -627,7 +629,7 @@ export class TriGeometryRes extends BlueAsyncRes
         if (mbi)
         {
           // The UV densities, if available, are used for texture streaming.
-          if (mbi.uvDensities?.length) lod.uvDensities = Array.from(mbi.uvDensities);
+          if (mbi.uvDensities && mbi.uvDensities.length) lod.uvDensities = Array.from(mbi.uvDensities);
           if (mainLod && mbi.bounds) TriGeometryRes._BoundingBoxUpdate(mesh.minBounds, mesh.maxBounds, mbi.bounds.min, mbi.bounds.max);
         }
 
@@ -635,7 +637,7 @@ export class TriGeometryRes extends BlueAsyncRes
         lod.areas = topology.Groups.map((group, groupIndex) =>
         {
           const area = new TriGeometryResAreaData();
-          const binding = grannyMesh.MaterialBindings?.[group.MaterialIndex];
+          const binding = grannyMesh.MaterialBindings ? grannyMesh.MaterialBindings[group.MaterialIndex] : null;
           area.name = binding && binding.Material ? binding.Material.Name ?? "" : "";
           area.firstIndex = group.TriFirst * 3;
           area.primitiveCount = group.TriCount;
@@ -643,7 +645,7 @@ export class TriGeometryRes extends BlueAsyncRes
           area.isSkinned = this.IsAreaSkinned(area, grannyMesh, gi, bytesPerVertex);
           area.isMorphed = this.IsAreaMorphed(area, grannyMesh, gi);
           // Carbon asserts the MeshBoundsInfo covers every area (cpp:1129); one that does not is read from the vertices.
-          const areaInfo = mbi?.areaInfo?.[groupIndex];
+          const areaInfo = mbi && mbi.areaInfo ? mbi.areaInfo[groupIndex] : null;
           if (areaInfo)
           {
             vec3.copy(area.minBounds, areaInfo.bounds.min);
@@ -990,7 +992,7 @@ export class TriGeometryRes extends BlueAsyncRes
         for (const field of [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation", "wireframeIndexAllocation" ])
         {
           const allocation = lod[field];
-          if (allocation?._parent) allocation._parent.Free(allocation);
+          if (allocation && allocation._parent) allocation._parent.Free(allocation);
           lod[field] = null;
         }
         lod.allocationsValid = false;
@@ -1065,7 +1067,7 @@ export class TriGeometryRes extends BlueAsyncRes
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::ReadGrannyFile");
     try
     {
-      if (bytes?.grannyFileInfo)
+      if (bytes.grannyFileInfo)
       {
         const gi = bytes.grannyFileInfo;
         if (!this.SetupMeshes__GrannyFileInfo(gi)) return false;
@@ -1076,7 +1078,7 @@ export class TriGeometryRes extends BlueAsyncRes
         return true;
       }
       // Bytes are read as the granny file info, as the geometry route reads them.
-      if (bytes?.grannyFileFormatRevision === undefined)
+      if (bytes.grannyFileFormatRevision === undefined)
       {
         const raw = readGr2Raw(bytes, { rawArrays: true });
         return this.ReadGrannyFile({ grannyFileInfo: raw.fileInfo, version: raw.version });
@@ -1114,7 +1116,7 @@ export class TriGeometryRes extends BlueAsyncRes
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::ReadCMFFile");
     try
     {
-      const data = bytes?.meshes ? bytes : CjsCmfFormat.read(bytes);
+      const data = bytes.meshes ? bytes : CjsCmfFormat.read(bytes);
       if (!this.SetupMeshes__CmfData(data)) return false;
       this.SetupSkeletons__CmfData(data);
       this._useCMF = true;
@@ -1181,9 +1183,12 @@ export class TriGeometryRes extends BlueAsyncRes
     if (this._useCMF)
     {
       const cmfLod = this.GetCMFLod(meshIndex, lod);
-      return cmfLod?.vertex?.position ?? this._cmfData?.meshes?.[meshIndex]?.vertex?.position ?? null;
+      if (cmfLod === null) return null;
+      if (cmfLod.vertex && cmfLod.vertex.position) return cmfLod.vertex.position;
+      const cmfMesh = this._GetCMFMesh(meshIndex);
+      return cmfMesh.vertex ? cmfMesh.vertex.position ?? null : null;
     }
-    const grannyMesh = this._grannyFile?.Meshes?.[lod.grannyMeshIndex];
+    const grannyMesh = this._grannyFile.Meshes[lod.grannyMeshIndex];
     if (!grannyMesh) return null;
     let positions = this._grannyPositions.get(grannyMesh);
     if (!positions)
@@ -1217,11 +1222,11 @@ export class TriGeometryRes extends BlueAsyncRes
   {
     if (this._useCMF)
     {
-      const cmfMesh = this._cmfData?.meshes?.[meshIndex];
-      const packed = cmfMesh ? TriGeometryRes.packLodIndices(cmfMesh, cmfMesh.lods?.length ? lod.originalLodIndex : 0) : null;
+      const cmfMesh = this._GetCMFMesh(meshIndex);
+      const packed = cmfMesh ? TriGeometryRes.packLodIndices(cmfMesh, cmfMesh.lods && cmfMesh.lods.length ? lod.originalLodIndex : 0) : null;
       return packed ? new (packed.format === "uint32" ? Uint32Array : Uint16Array)(packed.bytes.buffer, packed.bytes.byteOffset, packed.count) : null;
     }
-    const grannyMesh = this._grannyFile?.Meshes?.[lod.grannyMeshIndex];
+    const grannyMesh = this._grannyFile.Meshes[lod.grannyMeshIndex];
     return grannyMesh ? TriGeometryRes.grannyIndices(grannyMesh) : null;
   }
 
@@ -1239,9 +1244,9 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetDecodedMesh(meshIndex)
   {
-    if (this._useCMF) return this._cmfData?.meshes?.[meshIndex] ?? null;
+    if (this._useCMF) return this._GetCMFMesh(meshIndex);
     const mesh = this._meshes[meshIndex];
-    const grannyMesh = mesh ? this._grannyFile?.Meshes?.[mesh.lods[0].grannyMeshIndex] : null;
+    const grannyMesh = mesh ? this._grannyFile.Meshes[mesh.lods[0].grannyMeshIndex] : null;
     if (!grannyMesh) return null;
     let decoded = this._grannyDecoded.get(grannyMesh);
     if (decoded) return decoded;
@@ -1310,15 +1315,16 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Get animation count from the CPU geometry payload.
+   * Carbon GetAnimationCount (TriGeometryRes.cpp:278-297): the CMF data's animations, or the granny file's.
    *
-   * @adapted
+   * @adapted a CMF payload may hold no `animations` list, which counts as none.
    * @returns {number}
    * @carbon
    */
   GetAnimationCount()
   {
-    return this._cmfData?.animations?.length || 0;
+    if (this._useCMF) return this._isGood && this._cmfData !== null && this._cmfData.animations ? this._cmfData.animations.length : 0;
+    return this._grannyFile !== null && this._grannyFile.Animations ? this._grannyFile.Animations.length : 0;
   }
 
   /**
@@ -1363,7 +1369,7 @@ export class TriGeometryRes extends BlueAsyncRes
   GetMeshAreaCount(meshIndex = 0)
   {
     const mesh = this._meshes[meshIndex];
-    return mesh ? mesh.lods[0]?.areas.length ?? 0 : 0;
+    return mesh ? mesh.lods[0].areas.length : 0;
   }
 
   /**
@@ -1439,9 +1445,20 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetCMFLod(meshIndex, lod)
   {
-    const cmfMesh = this._cmfData?.meshes?.[meshIndex];
-    if (!cmfMesh) return null;
-    return cmfMesh.lods?.length ? cmfMesh.lods[lod.originalLodIndex] ?? null : cmfMesh;
+    const cmfMesh = this._GetCMFMesh(meshIndex);
+    if (cmfMesh === null) return null;
+    return cmfMesh.lods && cmfMesh.lods.length ? cmfMesh.lods[lod.originalLodIndex] ?? null : cmfMesh;
+  }
+
+  /**
+   * One mesh of the CMF data.
+   *
+   * @param {number} meshIndex Mesh index.
+   * @returns {object|null} The mesh, or null without CMF data or for an absent index.
+   */
+  _GetCMFMesh(meshIndex)
+  {
+    return this._cmfData !== null ? this._cmfData.meshes[meshIndex] ?? null : null;
   }
 
   /**
@@ -1559,7 +1576,8 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetMeshName(meshIndex = 0)
   {
-    return this._meshes[meshIndex]?.name ?? "";
+    const mesh = this._meshes[meshIndex];
+    return mesh ? mesh.name : "";
   }
 
   /**
@@ -1572,7 +1590,9 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetMeshAreaName(meshIndex = 0, areaIndex = 0)
   {
-    return this._meshes[meshIndex]?.lods[0]?.areas[areaIndex]?.name ?? "";
+    const mesh = this._meshes[meshIndex];
+    const area = mesh ? mesh.lods[0].areas[areaIndex] : undefined;
+    return area ? area.name : "";
   }
 
   /**
@@ -1597,7 +1617,7 @@ export class TriGeometryRes extends BlueAsyncRes
     const mesh = this.GetMeshData(meshIx);
     if (!mesh) throw new Error("Mesh index out of range, or invalid mesh");
 
-    const areas = mesh.lods[0]?.areas ?? [];
+    const areas = mesh.lods[0].areas;
     if (areaIx < 0 || areaIx >= areas.length) throw new Error("Area index out of range");
 
     return boundsPair({ min: areas[areaIx].minBounds, max: areas[areaIx].maxBounds });
@@ -1666,7 +1686,8 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetAreaBoundingBox(meshIndex = 0, areaIndex = 0, outMin = null, outMax = null)
   {
-    const area = this._meshes[meshIndex]?.lods[0]?.areas[areaIndex];
+    const mesh = this._meshes[meshIndex];
+    const area = mesh ? mesh.lods[0].areas[areaIndex] : undefined;
     const bounds = area ? { min: area.minBounds, max: area.maxBounds } : null;
     return TriGeometryRes.copyBounds(bounds, outMin, outMax);
   }
@@ -1702,7 +1723,8 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetBoundingSphere(meshIndex = 0, out = null)
   {
-    const sphere = this._meshes[meshIndex]?.boundingSphere ?? null;
+    const mesh = this._meshes[meshIndex];
+    const sphere = mesh ? mesh.boundingSphere : null;
     if (!out) return sphere;
     if (!sphere) return false;
     vec4.copy(out, sphere);
@@ -1772,13 +1794,12 @@ export class TriGeometryRes extends BlueAsyncRes
       point = vec3.alloc();
     try
     {
-      const cmfMeshes = this._cmfData?.meshes ?? [];
       for (let meshIndex = 0; meshIndex < this._meshes.length; meshIndex++)
       {
         const mesh = this._meshes[meshIndex];
         if (this._useCMF)
         {
-          const cmfMesh = cmfMeshes[meshIndex];
+          const cmfMesh = this._GetCMFMesh(meshIndex);
           if (!cmfMesh || !TriGeometryRes.calculateMeshSphere(sphere, cmfMesh, point)) continue;
         }
         // Carbon reads the first LOD's positions (cpp:1363-1384); a Granny LOD's are its file bytes.
@@ -2047,7 +2068,7 @@ export class TriGeometryRes extends BlueAsyncRes
   RequireIntersectionMeshes()
   {
     // A Granny file's meshes are read through GetDecodedMesh, which carries the same positions and groups.
-    const meshes = this._useCMF ? this._cmfData?.meshes
+    const meshes = this._useCMF ? (this._cmfData !== null ? this._cmfData.meshes : null)
       : this._grannyFile ? this._meshes.map((_mesh, meshIndex) => this.GetDecodedMesh(meshIndex)) : null;
     if (!Array.isArray(meshes))
     {
@@ -2082,9 +2103,9 @@ export class TriGeometryRes extends BlueAsyncRes
     // field; this accessor read only `vertexElements`, which no reader in this
     // package populates, so it returned an empty list for every real decoded
     // payload. Both names are accepted because the name is the producer's.
-    const mesh = this._cmfData?.meshes?.[meshIndex];
+    const mesh = this._GetCMFMesh(meshIndex);
 
-    return mesh?.decl || mesh?.vertexElements || [];
+    return mesh !== null ? mesh.decl || mesh.vertexElements || [] : [];
   }
 
   /**
@@ -2112,7 +2133,7 @@ export class TriGeometryRes extends BlueAsyncRes
   {
     const mesh = this.GetMeshData(bufferIndex);
     const lod = mesh ? this.GetMeshLod__ScreenSize(bufferIndex, screenSize) : null;
-    const allocation = lod?.vertexAllocation;
+    const allocation = lod ? lod.vertexAllocation : null;
     if (!allocation) return { buffer: null, offset: 0, stride: 0, count: 0 };
     return { buffer: allocation.GetBuffer(), offset: allocation.GetOffset(),
       stride: mesh.bytesPerVertex, count: lod.vertexCount };
@@ -2129,7 +2150,8 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetInstanceBufferVertexDeclaration(bufferIndex = 0)
   {
-    return this.GetMeshData(bufferIndex)?.vertexDeclarationHandle ?? 0xFFFFFFFF;
+    const mesh = this.GetMeshData(bufferIndex);
+    return mesh ? mesh.vertexDeclarationHandle : 0xFFFFFFFF;
   }
 
   /**
@@ -2184,10 +2206,10 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   static getPrimitiveCount(lod, index, count)
   {
-    const areas = lod?.areas ?? null;
-    const areaCount = areas?.length ?? 0;
+    const areas = lod.areas;
+    const areaCount = areas.length;
 
-    if (!areaCount || index >= areaCount) return 0;
+    if (index >= areaCount) return 0;
 
     const run = index + count > areaCount ? areaCount - index : count;
 
@@ -2225,7 +2247,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   static getAreaPrimitiveCount(area)
   {
-    return area?.primitiveCount ?? area?.elementCount ?? 0;
+    return area.primitiveCount ?? area.elementCount ?? 0;
   }
 
   /**
@@ -2237,8 +2259,8 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   static getAreaFirstIndex(area)
   {
-    if (area?.firstIndex !== undefined) return area.firstIndex;
-    if (area?.firstElement !== undefined) return area.firstElement * 3;
+    if (area.firstIndex !== undefined) return area.firstIndex;
+    if (area.firstElement !== undefined) return area.firstElement * 3;
 
     return 0;
   }
@@ -2257,14 +2279,11 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   static getLodPrimitiveCount(lod)
   {
-    if (lod?.primitiveCount !== undefined) return lod.primitiveCount;
+    if (lod.primitiveCount !== undefined) return lod.primitiveCount;
 
-    const stride = lod?.ib?.stride ?? 0;
-    const size = lod?.ib?.size ?? 0;
+    if (lod.ib && lod.ib.stride > 0 && lod.ib.size > 0) return Math.floor(lod.ib.size / lod.ib.stride / 3);
 
-    if (stride > 0 && size > 0) return Math.floor(size / stride / 3);
-
-    return TriGeometryRes.getPrimitiveCount(lod, 0, lod?.areas?.length ?? 0);
+    return lod.areas ? TriGeometryRes.getPrimitiveCount(lod, 0, lod.areas.length) : 0;
   }
 
   /**
@@ -2275,7 +2294,8 @@ export class TriGeometryRes extends BlueAsyncRes
   */
   static getMeshAreas(mesh)
   {
-    return mesh?.areas || mesh?.lods?.[0]?.areas || null;
+    if (mesh.areas) return mesh.areas;
+    return mesh.lods && mesh.lods.length ? mesh.lods[0].areas ?? null : null;
   }
 
   /**
@@ -2298,7 +2318,7 @@ export class TriGeometryRes extends BlueAsyncRes
   static getBounds(value)
   {
     if (!value || typeof value !== "object") return null;
-    if (value.bounds?.min && value.bounds?.max) return value.bounds;
+    if (value.bounds && value.bounds.min && value.bounds.max) return value.bounds;
     if (value.minBounds && value.maxBounds)
     {
       return { min: value.minBounds, max: value.maxBounds };
@@ -2343,11 +2363,12 @@ export class TriGeometryRes extends BlueAsyncRes
   */
   static getMeshPositions(mesh)
   {
-    return mesh?.vertex?.position
-      || mesh?.positions
-      || mesh?.lods?.[0]?.vertex?.position
-      || mesh?.lods?.[0]?.positions
-      || null;
+    if (mesh.vertex && mesh.vertex.position) return mesh.vertex.position;
+    if (mesh.positions) return mesh.positions;
+    if (!mesh.lods || !mesh.lods.length) return null;
+
+    const lod = mesh.lods[0];
+    return (lod.vertex ? lod.vertex.position : null) || lod.positions || null;
   }
 
   /**
@@ -2508,12 +2529,12 @@ export class TriGeometryRes extends BlueAsyncRes
     let nearest = null;
     try
     {
-      for (let meshIndex = 0; meshIndex < (meshes?.length || 0); meshIndex++)
+      for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++)
       {
         const mesh = meshes[meshIndex];
         const positions = this.getMeshPositions(mesh);
         if (!positions) continue;
-        const groups = mesh?.indices || mesh?.lods?.[0]?.indices || null;
+        const groups = mesh.indices || (mesh.lods && mesh.lods.length ? mesh.lods[0].indices : null) || null;
         if (ArrayBuffer.isView(groups)
           || (Array.isArray(groups) && typeof groups[0] === "number"))
         {
@@ -2540,7 +2561,7 @@ export class TriGeometryRes extends BlueAsyncRes
           for (let groupIndex = 0; groupIndex < groups.length; groupIndex++)
           {
             if (areaIndex !== -1 && areaIndex !== groupIndex) continue;
-            const faces = groups[groupIndex]?.faces || groups[groupIndex]?.indices || [];
+            const faces = groups[groupIndex].faces || groups[groupIndex].indices || [];
             nearest = this.intersectFaces(
               nearest,
               faces,
@@ -2656,7 +2677,7 @@ export class TriGeometryRes extends BlueAsyncRes
     normal
   )
   {
-    const count = faces?.length ?? this.getPositionCount(positions);
+    const count = faces ? faces.length : this.getPositionCount(positions);
     for (let index = 0; index + 2 < count; index += 3)
     {
       const
@@ -2748,13 +2769,14 @@ export class TriGeometryRes extends BlueAsyncRes
   */
   static getMeshBoneIndex(mesh, vertexIndex)
   {
-    const indices = mesh?.vertex?.blendIndices || mesh?.blendIndices;
+    const indices = (mesh.vertex ? mesh.vertex.blendIndices : null) || mesh.blendIndices;
     if (!indices) return -1;
     if (typeof indices[0] === "number")
     {
       return Number(indices[vertexIndex * 4] ?? indices[vertexIndex] ?? -1);
     }
-    return Number(indices[vertexIndex]?.[0] ?? -1);
+    const vertexIndices = indices[vertexIndex];
+    return vertexIndices ? Number(vertexIndices[0] ?? -1) : -1;
   }
 
 
@@ -2773,7 +2795,7 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   SetupSkeletons(data)
   {
-    if (data?.grannyFileFormatRevision !== undefined)
+    if (data.grannyFileFormatRevision !== undefined)
     {
       throw new Error("TriGeometryRes.SetupSkeletons: the granny_file_info overload (cpp:1212) is not ported yet.");
     }
@@ -2803,9 +2825,9 @@ export class TriGeometryRes extends BlueAsyncRes
       record.joints = (skel.bones ?? []).map((bone, jointIx) =>
       {
         const joint = new TriGeometryResJointData();
-        joint.name = typeof bone === "string" ? bone : bone?.name ?? "";
-        joint.parentJoint = (skel.parents?.[jointIx] ?? 0xffffffff) >>> 0;
-        const inverse = skel.invBindTransforms?.[jointIx];
+        joint.name = typeof bone === "string" ? bone : bone.name ?? "";
+        joint.parentJoint = ((skel.parents ? skel.parents[jointIx] : undefined) ?? 0xffffffff) >>> 0;
+        const inverse = skel.invBindTransforms ? skel.invBindTransforms[jointIx] : undefined;
         if (inverse) mat4.copy(joint.inverseWorldTransform, inverse);
         return joint;
       });
@@ -2852,7 +2874,7 @@ export class TriGeometryRes extends BlueAsyncRes
         resMan._GetResourceRequest(this));
       resMan._AssertResourceLoad(this, attempt);
     }
-    const loaded = data?.grannyFileInfo || data?.grannyFileFormatRevision !== undefined
+    const loaded = data.grannyFileInfo || data.grannyFileFormatRevision !== undefined
       ? this.ReadGrannyFile(data) : this.ReadCMFFile(data);
     return loaded ? BlueAsyncRes.LoadingResult.LR_SUCCESS : BlueAsyncRes.LoadingResult.LR_FAILED;
   }

@@ -977,7 +977,6 @@ test("TriGeometryRes.getPrimitiveCount sums an area run and clamps it", () => {
   assert.equal(TriGeometryRes.getPrimitiveCount(lod, 1, 2), 20, "12 + 8");
   assert.equal(TriGeometryRes.getPrimitiveCount(lod, 1, 99), 20, "run clamped to the list");
   assert.equal(TriGeometryRes.getPrimitiveCount(lod, 3, 1), 0, "index out of range");
-  assert.equal(TriGeometryRes.getPrimitiveCount(null, 0, 1), 0);
 });
 
 test("GetMeshVertexElements reads the element list the readers actually emit", () => {

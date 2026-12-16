@@ -115,7 +115,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    */
   GetStateMachine()
   {
-    return this._gStateFile?.stateMachine ?? null;
+    return this._gStateFile ? this._gStateFile.stateMachine ?? null : null;
   }
 
   /**
@@ -125,7 +125,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    */
   GetAnimationSlots()
   {
-    return this._gStateFile?.animationSlots ?? [];
+    return this._gStateFile ? this._gStateFile.animationSlots ?? [] : [];
   }
 
   /**
@@ -135,7 +135,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    */
   GetAnimationSets()
   {
-    return this._gStateFile?.animationSets ?? [];
+    return this._gStateFile ? this._gStateFile.animationSets ?? [] : [];
   }
 
   /**
@@ -146,7 +146,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    */
   GetCharacterInfo()
   {
-    return this._gStateFile?.character ?? null;
+    return this._gStateFile ? this._gStateFile.character ?? null : null;
   }
 
   /**
@@ -168,7 +168,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
     const seen = [];
     for (const set of this.GetAnimationSets())
     {
-      for (const reference of (set?.sourceFileReferences || []))
+      for (const reference of (set.sourceFileReferences || []))
       {
         const resolved = Tr2GrannyStateRes.ResolveAnimPath(reference, this.GetPath());
         if (resolved && !seen.includes(resolved)) seen.push(resolved);

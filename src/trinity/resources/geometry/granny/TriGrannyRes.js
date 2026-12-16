@@ -1197,7 +1197,7 @@ export class TriGrannyRes extends BlueAsyncRes
    */
   _BakeBlendshape__GrannyFile(meshIx, weights, geom)
   {
-    const mesh = geom.GetGrannyInfo()?.Meshes?.[meshIx];
+    const mesh = geom.GetGrannyInfo().Meshes[meshIx];
     if (!mesh) throw new Error("Mesh index out of range");
     const lod = geom.GetMeshLod__LodIndex(meshIx, 0);
     if (!lod) throw new Error("Trying to bake using geometryRes with NULL lod");
@@ -1214,8 +1214,9 @@ export class TriGrannyRes extends BlueAsyncRes
     {
       throw new Error("TriGrannyRes::BakeBlendshape: Incorrect number of weights - " + weights.length + " given, " + numBlends + " expected");
     }
+    const typed = annotations.find(set => set.VertexAnnotations && set.VertexAnnotations.type);
     const blendFormat = fromAnnotations
-      ? annotations.find(set => set.VertexAnnotations?.type)?.VertexAnnotations?.type
+      ? (typed ? typed.VertexAnnotations.type : null)
       : mesh.MorphTargets[0].VertexData.Vertices.type;
 
     const local = new Uint8Array(vertices.bytes); // alloc: Carbon's localVertexData
@@ -1233,7 +1234,7 @@ export class TriGrannyRes extends BlueAsyncRes
       if (weight < Math.fround(1e-4)) continue;
       const blend = fromAnnotations ? annotations[j].VertexAnnotations : mesh.MorphTargets[j].VertexData.Vertices;
       const vertexIndices = fromAnnotations ? annotations[j].VertexAnnotationIndices : null;
-      const count = fromAnnotations ? vertexIndices?.length ?? 0 : blend.count;
+      const count = fromAnnotations ? (vertexIndices ? vertexIndices.length : 0) : blend.count;
       if (!fromAnnotations && count !== vertexCount)
       {
         throw new Error("TriGrannyRes::BakeBlendshape: Vertex count of morph target doesn't match vertex count of base vertex data");
@@ -1285,11 +1286,12 @@ export class TriGrannyRes extends BlueAsyncRes
     const source = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx];
     const destination = geom.GetMeshData(meshIx);
     const lod = geom.GetMeshLod__LodIndex(meshIx, 0);
-    if (!source || !destination || !lod?.allocationsValid) throw new Error("Blendshape requires a valid allocated destination LOD");
+    if (!source || !destination || !lod || !lod.allocationsValid) throw new Error("Blendshape requires a valid allocated destination LOD");
     if (weights.length !== source.morphTargets.targets.length) throw new RangeError("Blendshape weight count does not match targets");
     if (source.decl.some(element => /PackedTangent/.test(element.usage))) throw new Error("Packed tangent blendshape baking is not implemented");
     const base = source.lods[0].vertex;
-    const destinationVertex = geom.GetCMFLod(meshIx, lod)?.vertex;
+    const destinationLod = geom.GetCMFLod(meshIx, lod);
+    const destinationVertex = destinationLod ? destinationLod.vertex : null;
     if (!base.position || !destinationVertex || destinationVertex.position.length !== base.position.length) throw new Error("Blendshape destination layout mismatch");
     const vertex = Object.fromEntries(Object.entries(base).map(([key, value]) => [key, value.slice()]));
 
@@ -1304,7 +1306,7 @@ export class TriGrannyRes extends BlueAsyncRes
       {
         if (!target[channel]) continue;
         if (!base[channel] || target[channel].length !== base[channel].length) throw new Error("Blendshape channel layout mismatch");
-        const offsets = override?.[channel] ?? null;
+        const offsets = override ? override[channel] : null;
         for (let i = 0; i < vertex[channel].length; i++)
           vertex[channel][i] = f(vertex[channel][i] + f(weight * (offsets ? offsets[i] : f(target[channel][i] - base[channel][i]))));
       }

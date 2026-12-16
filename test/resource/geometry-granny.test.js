@@ -64,6 +64,15 @@ test("Carbon's LOD selection runs on the folded LODs", { skip }, async () =>
   assert.equal(geometry.GetLodIndexForScreenSize(0, 1), 6);
 });
 
+test("the animation count is the Granny file's (TriGeometryRes.cpp:287-294)", { skip }, async () =>
+{
+  const view = await new CjsGr2Format().ReadDataAsync(await client.Read("res:/dx9/model/ship/amarr/carrier/aca1/aca1_t1.gr2"), { grannyFileInfo: true });
+  const geometry = new TriGeometryRes();
+  assert.equal(geometry.ReadGrannyFile(view), true);
+  assert.equal(view.grannyFileInfo.Animations.length, 8);
+  assert.equal(geometry.GetAnimationCount(), 8);
+});
+
 test("skeletons come from the Granny skeletons", { skip }, async () =>
 {
   const { geometry, gi } = await hull();
