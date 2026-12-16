@@ -427,9 +427,9 @@ export class PlayFX extends IBehavior
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
-    for (const fx of this.generatedFiringEffects)
+    for (let i = 0; i < this.generatedFiringEffects.length; i++)
     {
-      fx.AddQuadsToQuadRenderer(frustum, quadRenderer);
+      this.generatedFiringEffects[i].AddQuadsToQuadRenderer(frustum, quadRenderer);
     }
   }
 
