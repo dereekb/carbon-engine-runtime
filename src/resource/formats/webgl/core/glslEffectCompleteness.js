@@ -88,18 +88,20 @@ export function inspectRasterCompleteness(stages, shaders)
             }
 
             const shader = shaderMap.get(stage.shaderKey);
-            if (!shader?.hlsl2webgl?.ok || !shader.source)
+            const translation = shader.hlsl2webgl;
+            if (!translation.ok || !shader.source)
             {
+                const excluded = shader.excluded || null;
                 unavailableStages.push({
                     stageName,
                     stageKey: stage.key,
                     shaderKey: stage.shaderKey,
-                    excluded: shader?.excluded || null,
-                    reason: shader?.hlsl2webgl?.validationError
-            || shader?.hlsl2webgl?.reason
-            || shader?.hlsl2webgl?.error
-            || shader?.excluded?.reason
-            || "translated source is unavailable"
+                    excluded,
+                    reason: translation.validationError
+                        || translation.reason
+                        || translation.error
+                        || (excluded && excluded.reason)
+                        || "translated source is unavailable"
                 });
             }
         }
@@ -198,33 +200,33 @@ function checkResourceTransforms(stage, shader, errors)
     // every pass twice and says nothing: measured on a shipped effect, that was
     // 48 carrier-undeclared reports on a container with nothing wrong with it.
     const transforms = all.filter(
-        (transform) => TRANSFORM_STAGE_NAMES[transform?.stage] === stage.stageName
+        (transform) => TRANSFORM_STAGE_NAMES[transform.stage] === stage.stageName
     );
     if (!transforms.length) return;
 
     const declared = new Set(
         (Array.isArray(shader.bindings) ? shader.bindings : [])
-            .filter((binding) => Number.isSafeInteger(binding?.registerIndex))
+            .filter((binding) => Number.isSafeInteger(binding.registerIndex))
             .map((binding) => binding.registerIndex)
     );
 
     for (const transform of transforms)
     {
-        const inputs = Array.isArray(transform?.inputs) ? transform.inputs : [];
+        const inputs = Array.isArray(transform.inputs) ? transform.inputs : [];
 
         // Not every transform is a merge. `local-light-profile-neutral` records
         // one resource replaced by a constant, so it has exactly one input and
         // no carrier - the checks below would read that as an underfilled merge
         // whose carrier went missing, which is the opposite of what happened.
-        if (transform?.family === "local-light-profile-neutral")
+        if (transform.family === "local-light-profile-neutral")
         {
             if (inputs.length !== 1)
             {
                 addIntegrityError(
                     errors,
                     "resource_transform_neutral_arity",
-                    `Stage ${stage.key} transform ${transform?.id || "<missing>"} neutralises ${inputs.length} resource(s); exactly one is expected`,
-                    { stageKey: stage.key, transformId: transform?.id || null }
+                    `Stage ${stage.key} transform ${transform.id || "<missing>"} neutralises ${inputs.length} resource(s); exactly one is expected`,
+                    { stageKey: stage.key, transformId: transform.id || null }
                 );
                 continue;
             }
@@ -252,8 +254,8 @@ function checkResourceTransforms(stage, shader, errors)
             addIntegrityError(
                 errors,
                 "resource_transform_underfilled",
-                `Stage ${stage.key} declares transform ${transform?.id || "<missing>"} with ${inputs.length} input(s); a merge needs at least two`,
-                { stageKey: stage.key, transformId: transform?.id || null }
+                `Stage ${stage.key} declares transform ${transform.id || "<missing>"} with ${inputs.length} input(s); a merge needs at least two`,
+                { stageKey: stage.key, transformId: transform.id || null }
             );
             continue;
         }
@@ -339,29 +341,21 @@ function checkResourceTransforms(stage, shader, errors)
  */
 function checkLocalLightFamilyAccounted(stage, shader, errors)
 {
-    const manifestBindings = Array.isArray(stage.manifest?.bindings)
-        ? stage.manifest.bindings
-        : [];
-    // The manifest spells a resource's Carbon name as `metadataName` with the
-    // metadata record nested under `carbon`; plain `name` survives as a
-    // fallback for hand-written fixture records.
-    const family = manifestBindings.filter((entry) => entry?.kind === "resource"
-        && LOCAL_LIGHT_RESOURCE_NAMES.includes(
-            entry.metadataName ?? entry.carbon?.name ?? entry.name
-        ));
+    const family = stage.manifest.bindings.filter((entry) => entry.kind === "resource"
+        && LOCAL_LIGHT_RESOURCE_NAMES.includes(entry.metadataName));
     if (family.length < 2) return;
 
     const bindings = Array.isArray(shader.bindings) ? shader.bindings : [];
     const accounted = new Set();
     for (const binding of bindings)
     {
-        if (Number.isSafeInteger(binding?.registerIndex))
+        if (Number.isSafeInteger(binding.registerIndex))
         {
             accounted.add(binding.registerIndex);
         }
         for (const key of LOCAL_LIGHT_RECORD_REGISTERS)
         {
-            if (Number.isSafeInteger(binding?.[key])) accounted.add(binding[key]);
+            if (Number.isSafeInteger(binding[key])) accounted.add(binding[key]);
         }
     }
 
@@ -371,10 +365,10 @@ function checkLocalLightFamilyAccounted(stage, shader, errors)
     // is the only place the decision is written down.
     for (const transform of Array.isArray(stage.transforms) ? stage.transforms : [])
     {
-        if (transform?.family !== "local-light-profile-neutral") continue;
+        if (transform.family !== "local-light-profile-neutral") continue;
         for (const input of Array.isArray(transform.inputs) ? transform.inputs : [])
         {
-            if (Number.isSafeInteger(input?.registerIndex)) accounted.add(input.registerIndex);
+            if (Number.isSafeInteger(input.registerIndex)) accounted.add(input.registerIndex);
         }
     }
 
@@ -440,8 +434,7 @@ function checkLocalLightFamilyAccounted(stage, shader, errors)
 export function inspectGlslContainerIntegrity(decoded)
 {
     const errors = [];
-    const stages = decoded?.stages;
-    const shaders = decoded?.shaders;
+    const { stages, shaders } = decoded;
 
     if (!Array.isArray(stages) || !Array.isArray(shaders))
     {
@@ -475,7 +468,7 @@ export function inspectGlslContainerIntegrity(decoded)
             continue;
         }
 
-        if (!shader?.hlsl2webgl?.ok || !shader.source)
+        if (!shader.hlsl2webgl.ok || !shader.source)
         {
             addIntegrityError(
                 errors,
@@ -536,11 +529,11 @@ export function inspectGlslContainerIntegrity(decoded)
 
 function computeFragmentShaderIssue(shader)
 {
-    const contract = shader?.computeFragment;
+    const contract = shader.computeFragment;
     if (!isComputeFragmentContract(contract)) return "has no valid compute-fragment host contract";
     if (!Array.isArray(shader.bindings)) return "has no binding metadata for its compute-fragment host contract";
 
-    const bindings = shader.bindings.filter((binding) => binding?.kind === "uavTexture");
+    const bindings = shader.bindings.filter((binding) => binding.kind === "uavTexture");
     if (bindings.length !== contract.uavOutputs.length)
     {
         return "compute-fragment UAV routes do not match its binding metadata";
@@ -563,7 +556,7 @@ function computeFragmentShaderIssue(shader)
         }
     }
 
-    const dispatchBindings = shader.bindings.filter((binding) => binding?.kind === "dispatchUniform");
+    const dispatchBindings = shader.bindings.filter((binding) => binding.kind === "dispatchUniform");
     if (contract.dispatchOriginUniform === null)
     {
         if (dispatchBindings.length) return "declares unexpected dispatch-origin binding metadata";
@@ -586,10 +579,10 @@ function validateShaderRuntimeContract(shader, stage, manifestStage, errors)
     {
         const registers = new Set();
         const names = new Set();
-        const expectedInputs = (manifestStage.pipelineInputs || []).filter((input) => Number(input?.usedMask || 0) !== 0);
+        const expectedInputs = (manifestStage.pipelineInputs || []).filter((input) => Number(input.usedMask || 0) !== 0);
         for (const input of shader.stageInputs)
         {
-            if (!Number.isSafeInteger(input?.register)
+            if (!Number.isSafeInteger(input.register)
         || input.register < 0
         || registers.has(input.register)
         || typeof input.name !== "string"
@@ -637,7 +630,7 @@ function validateShaderRuntimeContract(shader, stage, manifestStage, errors)
     const manifestBindings = Array.isArray(manifestStage.bindings) ? manifestStage.bindings : [];
     for (const binding of shader.bindings)
     {
-        if (typeof binding?.samplerType !== "string" || !binding.samplerType) continue;
+        if (typeof binding.samplerType !== "string" || !binding.samplerType) continue;
         const uniform = new RegExp(
             `uniform\\s+(?:(?:lowp|mediump|highp)\\s+)?${escapeRegExp(binding.samplerType)}\\s+${escapeRegExp(binding.name)}\\s*;`
         );
@@ -652,7 +645,7 @@ function validateShaderRuntimeContract(shader, stage, manifestStage, errors)
         }
         if (!Number.isSafeInteger(binding.registerIndex)
       || binding.registerIndex < 0
-      || !manifestBindings.some((entry) => entry?.kind === "resource" && entry.registerIndex === binding.registerIndex))
+      || !manifestBindings.some((entry) => entry.kind === "resource" && entry.registerIndex === binding.registerIndex))
         {
             addIntegrityError(
                 errors,
@@ -680,9 +673,10 @@ function validateShaderRuntimeContract(shader, stage, manifestStage, errors)
         || new Set(samplerRegisters).size !== samplerRegisters.length
         || samplerRegisters.some((register) => !Number.isSafeInteger(register)
           || register < 0
-          || !manifestBindings.some((entry) => entry?.kind === "sampler"
+          || !manifestBindings.some((entry) => entry.kind === "sampler"
             && entry.registerIndex === register
-            && entry.carbon?.sampler?.comparison === true)))
+            && entry.carbon !== null
+            && entry.carbon.sampler.comparison === true)))
             {
                 addIntegrityError(
                     errors,

@@ -62,11 +62,11 @@ function inspectBodies(reader)
             for (const pass of technique.passes)
             {
                 passCount += 1;
-                if (pass.backendBlock?.size) backendBlockCount += 1;
+                if (pass.backendBlock && pass.backendBlock.size) backendBlockCount += 1;
                 for (const stage of pass.stages)
                 {
                     stageNames.add(shaderStageName(stage.type));
-                    if (stage.shaderData?.size) programCount += 1;
+                    if (stage.shaderData.size) programCount += 1;
                     else emptyProgramCount += 1;
                 }
             }

@@ -179,7 +179,7 @@ export function buildGlslBackendBodySet(input)
             // body still emits, with reflection intact and an empty slot, so
             // the offset table stays dense and the failure is visible rather
             // than absent.
-            if (!shader?.source) continue;
+            if (!shader.source) continue;
 
             const entry = passes.get(key);
 
@@ -187,7 +187,7 @@ export function buildGlslBackendBodySet(input)
             // transform section says how to build the array the GLSL samples.
             // Built here rather than at translation time because the transform's
             // identity includes the pass key, which the translator does not know.
-            if (shader.textureArrays?.length && !entry.hasTextureArrayTransforms)
+            if (shader.textureArrays.length && !entry.hasTextureArrayTransforms)
             {
                 entry.hasTextureArrayTransforms = true;
                 for (const plan of shader.textureArrays) entry.transforms.push(textureArrayTransformFor(plan, key));

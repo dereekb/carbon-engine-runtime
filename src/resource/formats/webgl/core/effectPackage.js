@@ -196,7 +196,7 @@ export function buildEffectPackage(input, options = {})
         return output;
     });
     const failedShaders = translatedShaders.filter((record) =>
-        !record.hlsl2webgl?.ok && !record.excluded);
+        !record.hlsl2webgl.ok && !record.excluded);
     const excludedShaders = translatedShaders.filter((record) => record.excluded);
     const failedBodies = bodies.filter((body) => body.error);
     // The same rule the validator applies to a finished file. This function used
@@ -206,7 +206,7 @@ export function buildEffectPackage(input, options = {})
     // places must agree, one of them calls the other.
     const rasterCompleteness = inspectRasterCompleteness(stages, translatedShaders);
     const availableShaderCount = translatedShaders.filter((record) =>
-        record.hlsl2webgl?.ok && record.source).length;
+        record.hlsl2webgl.ok && record.source).length;
     const info = {
         format: "CARBON_WEBGL",
         formatVersion: EFFECT_INFO_VERSION,
@@ -483,7 +483,7 @@ function normalizeTextureUnitBudget(value)
     const budget = typeof value === "number" ? { vertex: value, pixel: value } : value;
     for (const stage of [ "vertex", "pixel" ])
     {
-        if (!Number.isInteger(budget?.[stage]) || budget[stage] < 1)
+        if (!Number.isInteger(budget[stage]) || budget[stage] < 1)
         {
             throw new Error(`Carbon WebGL textureUnitBudget must be a positive integer, { vertex, pixel } of them, or null; got ${JSON.stringify(value)}`);
         }
@@ -706,7 +706,7 @@ function collectStages(effectDescription, selection)
             {
                 const stageInput = pass.stageInputs[stageType];
 
-                if (!stageInput?.exists)
+                if (!stageInput.exists)
                 {
                     continue;
                 }
@@ -736,8 +736,8 @@ function collectStages(effectDescription, selection)
                     stageName,
                     shaderHandle: stageInput.shader,
                     bytecode: stageInput.sourceProgram,
-                    pipelineInputs: (stageInput.signature?.pipelineInputs ?? []).map(projectPipelineInput),
-                    registers: (stageInput.signature?.registers ?? []).map(entry => projectRegister(entry, stageType)),
+                    pipelineInputs: stageInput.signature.pipelineInputs.map(projectPipelineInput),
+                    registers: stageInput.signature.registers.map(entry => projectRegister(entry, stageType)),
                     resources: mapToJson(stageInput.resources, projectResource),
                     samplers: Array.from(stageInput.samplers, ([registerIndex, entry]) => ({ registerIndex, ...projectSampler(entry) })),
                     uavs: mapToJson(stageInput.uavs, projectResource),
@@ -805,8 +805,8 @@ function normalizeLightProfileMode(value)
  */
 function lightProfileEmitterOptions(plan, localLightMode, dropProfile)
 {
-    if (!dropProfile || localLightMode !== "none") return null;
-    if (!Number.isInteger(plan?.profileRegister)) return null;
+    if (!plan || !dropProfile || localLightMode !== "none") return null;
+    if (!Number.isInteger(plan.profileRegister)) return null;
     return { neutralResourceRegisters: [ plan.profileRegister ] };
 }
 
@@ -870,15 +870,16 @@ function localLightEmitterOptions(plan, mode, emitterOptions, dropProfile)
 
     if (mode === "packed-texture")
     {
+        const layout = emitterOptions.lightPackedTexture ?? {};
         return {
             lightPackedTexture: {
                 indexRegister: plan.indexRegister,
                 dataRegister: plan.dataRegister,
-                profileRegister: dropProfile || emitterOptions?.packedLightProfiles === true ? plan.profileRegister : null,
+                profileRegister: dropProfile || emitterOptions.packedLightProfiles === true ? plan.profileRegister : null,
                 registerIndex: plan.indexRegister,
                 name: "cjsLocalLightTexture",
                 // Preserve the caller layout; the native index buffer can occupy 32 MiB.
-                dataTexelBase: emitterOptions?.lightPackedTexture?.dataTexelBase ?? 131072
+                dataTexelBase: layout.dataTexelBase ?? 131072
             }
         };
     }
@@ -914,14 +915,14 @@ function translateStages(shaderMap, stageMap, values)
             // without a unit, and the "drop" lowering stubs it already.
             const alwaysDropProfile = values.lightProfile === "drop";
             const canDropProfile = !alwaysDropProfile
-                && Number.isInteger(record.localLights?.profileRegister)
+                && record.localLights !== null && Number.isInteger(record.localLights.profileRegister)
                 && values.localLights !== "drop"
                 && !(values.localLights === "packed-texture" && values.emitterOptions.packedLightProfiles === true);
 
             const emitWithFamilies = (selected, dropProfile) => emitGlslWithOptions(record.bytes, {
                 ...values.emitterOptions,
                 source: `${values.source}#${record.firstStageKey}`,
-                ...(pairVaryings?.length ? { pairVaryings } : {}),
+                ...(pairVaryings && pairVaryings.length ? { pairVaryings } : {}),
                 ...(selected.length
                     ? {
                         textureArrayFamilies: selected.map((plan) => ({
@@ -935,7 +936,7 @@ function translateStages(shaderMap, stageMap, values)
                 ...(record.emulatedAddressing
                     ? { emulatedAddressing: record.emulatedAddressing }
                     : {}),
-                ...(record.typedViewFormats?.length ? { typedViewFormats: record.typedViewFormats } : {}),
+                ...(record.typedViewFormats.length ? { typedViewFormats: record.typedViewFormats } : {}),
                 ...(localLightEmitterOptions(record.localLights, values.localLights, values.emitterOptions, alwaysDropProfile || dropProfile) ?? {}),
                 ...(lightProfileEmitterOptions(record.localLights, values.localLights, alwaysDropProfile || dropProfile) ?? {})
             });
@@ -999,24 +1000,16 @@ function translateStages(shaderMap, stageMap, values)
         }
         catch (error)
         {
-            const message = error?.message || String(error);
+            const { message, details = null } = error;
 
-            record.hlsl2webgl = {
-                ok: false,
-                error: message,
-                details: error?.details ?? null
-            };
+            record.hlsl2webgl = { ok: false, error: message, details };
 
             if (/not supported|No GLSL lowering|unimplementable/iu.test(message))
             {
                 record.excluded = {
                     reason: message,
-                    ...(error?.details?.opcodeName
-                        ? { opcodeName: error.details.opcodeName }
-                        : {}),
-                    ...(error?.details?.dimensionName
-                        ? { dimensionName: error.details.dimensionName }
-                        : {})
+                    ...(details && details.opcodeName ? { opcodeName: details.opcodeName } : {}),
+                    ...(details && details.dimensionName ? { dimensionName: details.dimensionName } : {})
                 };
             }
         }
@@ -1041,7 +1034,7 @@ function translateStages(shaderMap, stageMap, values)
 
         const record = shaderMap.get(stage.shaderKey);
 
-        if (!record?.emit)
+        if (!record.emit)
         {
             continue;
         }
@@ -1093,7 +1086,7 @@ function typedViewFormatsFor(resources, effectDescription)
         .filter((resource) => resource.type === Tr2EffectResource.Type.BUFFER)
         .map((resource) => ({
             registerIndex: resource.registerIndex,
-            format: viewFormatForParameter(resource.name, effectDescription.annotations?.get(resource.name))
+            format: viewFormatForParameter(resource.name, effectDescription.annotations.get(resource.name))
         }))
         .filter((entry) => entry.format);
 }
@@ -1226,13 +1219,8 @@ function recogniseEmulatedAddressing(samplers, resources)
 {
     const samplerModes = {};
 
-    for (const entry of samplers ?? [])
+    for (const { registerIndex, sampler } of samplers)
     {
-        const registerIndex = entry?.registerIndex;
-        const sampler = entry?.value?.sampler ?? entry?.sampler;
-
-        if (!Number.isInteger(registerIndex) || !sampler) continue;
-
         const u = sampler.addressU;
         const v = sampler.addressV;
         const w = sampler.addressW;
@@ -1257,15 +1245,9 @@ function recogniseEmulatedAddressing(samplers, resources)
     // present, and the emitter gates by resource register anyway.
     const textures = [];
 
-    for (const entry of resources ?? [])
+    for (const { registerIndex, name } of resources)
     {
-        const registerIndex = entry?.registerIndex;
-        const name = entry?.name ?? entry?.value?.name ?? "";
-
-        if (Number.isInteger(registerIndex) && OVERRIDABLE_TEXTURE.test(name))
-        {
-            textures.push({ registerIndex });
-        }
+        if (OVERRIDABLE_TEXTURE.test(name)) textures.push({ registerIndex });
     }
 
     if (!Object.keys(samplerModes).length && !textures.length) return null;
@@ -1293,12 +1275,7 @@ function classifyTexturePacking(names)
 
 function mergeShaderContracts(contracts)
 {
-    const first = contracts?.[0]?.contract ?? null;
-
-    if (!first)
-    {
-        return null;
-    }
+    const first = contracts[0].contract;
 
     return {
         stageName: first.stageName,
@@ -1314,7 +1291,7 @@ function mergeShaderContracts(contracts)
 
 function normalizeBitangentStageInterface(result, shaderRecord)
 {
-    if (shaderRecord?.stageName !== "vertex")
+    if (shaderRecord.stageName !== "vertex")
     {
         return {
             source: result.source,
@@ -1322,8 +1299,8 @@ function normalizeBitangentStageInterface(result, shaderRecord)
         };
     }
 
-    const bitangentRegisters = new Set((shaderRecord.contracts ?? [])
-        .flatMap((entry) => entry.contract?.vertex?.inputs ?? [])
+    const bitangentRegisters = new Set(shaderRecord.contracts
+        .flatMap((entry) => entry.contract.vertex.inputs)
         .filter((input) => input.usageName === "BITANGENT")
         .map((input) => input.registerIndex));
     let source = result.source;
@@ -1347,7 +1324,7 @@ function normalizeBitangentStageInterface(result, shaderRecord)
 
 function validateStageSourceShape(record)
 {
-    const source = record?.source ?? "";
+    const source = record.source ?? "";
 
     if (!source)
     {
@@ -1382,16 +1359,15 @@ function validateStageSourceShape(record)
 
 function normalizeSourceIdentity(values)
 {
-    const identity = values.sourceIdentity;
+    const identity = values.sourceIdentity ?? {};
 
-    if (identity !== null
-        && (!identity || typeof identity !== "object" || Array.isArray(identity)))
+    if (typeof identity !== "object" || Array.isArray(identity))
     {
         throw new TypeError("Carbon WebGL sourceIdentity must be an object");
     }
 
     const sha256 = sha256Bytes(values.sourceBytes);
-    if (identity?.sha256 !== undefined && identity?.sha256 !== null
+    if (identity.sha256 !== undefined && identity.sha256 !== null
         && identity.sha256 !== sha256)
     {
         throw new Error(
@@ -1400,15 +1376,15 @@ function normalizeSourceIdentity(values)
     }
 
     return {
-        filePath: identity?.filePath ?? values.source,
-        logicalPath: identity?.logicalPath ?? values.source,
-        game: identity?.game ?? null,
-        client: identity?.client ?? null,
-        build: identity?.build === undefined || identity?.build === null
+        filePath: identity.filePath ?? values.source,
+        logicalPath: identity.logicalPath ?? values.source,
+        game: identity.game ?? null,
+        client: identity.client ?? null,
+        build: identity.build === undefined || identity.build === null
             ? null
             : String(identity.build),
         byteLength: values.sourceBytes.byteLength,
-        md5: identity?.md5 ?? null,
+        md5: identity.md5 ?? null,
         sha256
     };
 }

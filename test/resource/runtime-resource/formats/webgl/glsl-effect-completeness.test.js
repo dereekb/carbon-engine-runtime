@@ -425,9 +425,9 @@ function lightStage(overrides = {})
         manifest: {
             pipelineInputs: [],
             bindings: [
-                { kind: "resource", registerIndex: 13, name: "LightIndexBuffer" },
-                { kind: "resource", registerIndex: 14, name: "LightBuffer" },
-                { kind: "resource", registerIndex: 15, name: "LightProfileArray" },
+                { kind: "resource", registerIndex: 13, metadataName: "LightIndexBuffer" },
+                { kind: "resource", registerIndex: 14, metadataName: "LightBuffer" },
+                { kind: "resource", registerIndex: 15, metadataName: "LightProfileArray" },
                 { kind: "resource", registerIndex: 2, name: "DiffuseMap" }
             ]
         },

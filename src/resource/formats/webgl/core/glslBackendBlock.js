@@ -12,6 +12,7 @@ import {
     CARBON_BACKEND_ENGINE_ID,
     readBackendEngineId
 } from "../../../format/carbonEffect/backendEngineId.js";
+import { dxbcEnumName } from "../../dxbc/core/opcodes.js";
 import { DxbcComponentTypeNames } from "../../dxbc/core/DxbcSignatureChunk.js";
 import { DxbcResourceDimensionNames } from "../../dxbc/core/decoder.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "../../../format/carbonEffect/carbonEffectBackendBlock.js";
@@ -231,6 +232,19 @@ function writeLocalLightRecord(writer, binding)
 }
 
 /**
+ * The name of a byte the block stores for one of its own tables.
+ *
+ * @param {string} table Table name, under `resource.webgl`.
+ * @param {number} value Stored value.
+ * @returns {string|undefined} The name, or undefined for a value the table does not hold.
+ */
+function storedName(table, value)
+{
+    const member = blueEnums.GetEnumInfo(`resource.webgl.${table}`).members[value];
+    return member ? member.name : undefined;
+}
+
+/**
  * Reads the optional local-light lowering record.
  *
  * @param {CjsByteReader} reader Source reader.
@@ -240,7 +254,7 @@ function readLocalLightRecord(reader)
 {
     if (!reader.ReadUint8()) return null;
 
-    const role = blueEnums.GetEnumInfo("resource.webgl.GLSL_LOCAL_LIGHT_ROLE").members[reader.ReadUint8()]?.name;
+    const role = storedName("GLSL_LOCAL_LIGHT_ROLE", reader.ReadUint8());
     const lightIndexRegister = reader.ReadUint8();
     const lightDataRegister = reader.ReadUint8();
     const profile = reader.ReadUint8();
@@ -355,7 +369,7 @@ function readBindingBody(reader, kind)
     {
         case "constantBuffer": {
             const sizeInVec4 = reader.ReadUint16();
-            const style = blueEnums.GetEnumInfo("resource.webgl.GLSL_BACKEND_CONSTANT_BUFFER_STYLE").members[reader.ReadUint8()]?.name;
+            const style = storedName("GLSL_BACKEND_CONSTANT_BUFFER_STYLE", reader.ReadUint8());
             const addressModes = reader.ReadUint8();
             if (addressModes > 1) throw new CjsFormatReadError("Unknown constant-buffer addressing symbol");
             return {
@@ -396,13 +410,13 @@ function readBindingBody(reader, kind)
 
             return {
                 samplerType,
-                dimensionName: blueEnums.GetEnumInfo("resource.dxbc.DxbcResourceDimensionNames").members[dimension]?.name ?? `dimension_${dimension}`,
+                dimensionName: dxbcEnumName("DxbcResourceDimensionNames", dimension),
                 ...(pairedSamplerRegisters.length ? { pairedSamplerRegisters } : {}),
                 ...(comparison ? { comparison: true, samplerRegisterIndices } : {})
             };
         }
         case "bufferTexture": {
-            const format = blueEnums.GetEnumInfo("resource.webgl.GLSL_BACKEND_BUFFER_TEXTURE_FORMAT").members[reader.ReadUint8()]?.name;
+            const format = storedName("GLSL_BACKEND_BUFFER_TEXTURE_FORMAT", reader.ReadUint8());
             if (!format)
             {
                 throw new CjsFormatReadError("GLSL backend block has an unknown buffer texture format", {
@@ -649,13 +663,13 @@ export function readGlslBackendBlock(bytes, options = {})
 
     for (let index = 0; index < stageCount; index += 1)
     {
-        const stageName = blueEnums.GetEnumInfo("resource.webgl.GLSL_BACKEND_STAGE").members[reader.ReadUint8()]?.name;
+        const stageName = storedName("GLSL_BACKEND_STAGE", reader.ReadUint8());
 
         const bindings = [];
         const bindingCount = reader.ReadUint8();
         for (let bindingIndex = 0; bindingIndex < bindingCount; bindingIndex += 1)
         {
-            const kind = blueEnums.GetEnumInfo("resource.webgl.GLSL_BACKEND_BINDING_KIND").members[reader.ReadUint8()]?.name;
+            const kind = storedName("GLSL_BACKEND_BINDING_KIND", reader.ReadUint8());
             const registerIndex = reader.ReadUint8();
             const name = readInlineString(reader);
             bindings.push({
@@ -675,7 +689,7 @@ export function readGlslBackendBlock(bytes, options = {})
                 name: readInlineString(reader),
                 semanticName: readInlineString(reader),
                 semanticIndex: reader.ReadUint8(),
-                componentTypeName: blueEnums.GetEnumInfo("resource.dxbc.DxbcComponentTypeNames").members[reader.ReadUint8()]?.name,
+                componentTypeName: dxbcEnumName("DxbcComponentTypeNames", reader.ReadUint8()),
                 mask: reader.ReadUint8()
             });
         }

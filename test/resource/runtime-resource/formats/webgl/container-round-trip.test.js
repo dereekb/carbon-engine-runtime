@@ -54,7 +54,7 @@ test("the body set carries sparse colour and explicit depth-only output reflecti
         const set = buildGlslBackendBodySet({
             bodies: [ { key: "body" } ],
             stages: [ { bodyKey: "body", techniqueName: "Main", passIndex: 0, stageName: "pixel", stageType: 1, shaderKey: "pixel" } ],
-            shaders: [ { key: "pixel", source: "void main() {}", stageOutputs } ],
+            shaders: [ { key: "pixel", source: "void main() {}", textureArrays: [], stageOutputs } ],
             variants: [ { bodyKey: "body", permutationIndex: 0 } ],
             permutationGraph: { variants: [ { bodyKey: "body0" } ] }
         });

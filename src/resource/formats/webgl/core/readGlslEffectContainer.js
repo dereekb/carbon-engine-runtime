@@ -72,7 +72,7 @@ function bodyManifestStages(description, version, source)
  */
 function backendStages(pass, passKey, source)
 {
-    if (!pass.backendBlock?.size) return { stages: {}, transforms: [] };
+    if (!pass.backendBlock || !pass.backendBlock.size) return { stages: {}, transforms: [] };
 
     // A block belonging to another backend is not an error here. The container
     // is Carbon-shaped whatever it targets, and loading it must not depend on
@@ -180,7 +180,7 @@ export function readGlslEffectContainer(input, values = {})
                     const stageBackend = backend[name] ?? {};
 
                     let shaderKey;
-                    if (stage.shaderData?.size)
+                    if (stage.shaderData.size)
                     {
                         const code = new TextDecoder().decode(stage.shaderData.bytes);
                         const identity = `${JSON.stringify([

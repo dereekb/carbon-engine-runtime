@@ -742,11 +742,11 @@ export class DxbcGlslEmitter
 
         for (const instruction of decoder.instructions)
         {
-            const resourceOperand = instruction.operands?.[2];
+            const [ , , resourceOperand, samplerOperand ] = instruction.operands;
             if (!resourceOperand || !Number.isInteger(resourceOperand.registerIndex)) continue;
 
             const register = resourceOperand.registerIndex;
-            const samplerRegister = instruction.operands?.[3]?.registerIndex;
+            const samplerRegister = samplerOperand ? samplerOperand.registerIndex : null;
 
             if (COMPARISON_SAMPLE_OPCODES.has(instruction.opcodeName))
             {
@@ -857,7 +857,7 @@ export class DxbcGlslEmitter
 
             if (!Number.isInteger(registerIndex) || registerIndex < 0) continue;
 
-            const axes = [ modes?.u, modes?.v, modes?.w ].map(Number);
+            const axes = [ modes.u, modes.v, modes.w ].map(Number);
 
             // Only the two modes WebGL2 cannot express need a gate. Everything
             // else is left to GL, so listing it would cost a branch for nothing.
@@ -871,7 +871,7 @@ export class DxbcGlslEmitter
 
         for (const entry of value.textures ?? [])
         {
-            const registerIndex = Number.isInteger(entry) ? entry : Number(entry?.registerIndex);
+            const registerIndex = Number.isInteger(entry) ? entry : Number(entry.registerIndex);
 
             if (!Number.isInteger(registerIndex) || registerIndex < 0)
             {
@@ -882,7 +882,7 @@ export class DxbcGlslEmitter
             }
 
             textures.set(registerIndex, {
-                color: colorOf(Number.isInteger(entry) ? null : entry?.borderColor)
+                color: colorOf(Number.isInteger(entry) ? null : entry.borderColor)
             });
         }
 
@@ -911,7 +911,8 @@ export class DxbcGlslEmitter
 
         if (!profile) return call;
 
-        const resourceRegister = instruction.operands?.[2]?.registerIndex;
+        const [ , , resourceOperand, samplerOperand ] = instruction.operands;
+        const resourceRegister = resourceOperand.registerIndex;
 
         if (!Number.isInteger(resourceRegister)) return call;
 
@@ -926,7 +927,7 @@ export class DxbcGlslEmitter
 
         if (!entry)
         {
-            const samplerRegister = instruction.operands?.[3]?.registerIndex;
+            const samplerRegister = samplerOperand.registerIndex;
 
             if (!Number.isInteger(samplerRegister)) return call;
             if (!profile.samplerModes.has(samplerRegister)) return call;
@@ -1356,7 +1357,7 @@ export class DxbcGlslEmitter
         const source = instruction.operands[1];
         const isConstantMov = instruction.opcodeName === "mov"
       && !instruction.saturate
-      && source?.type === 4
+      && source.type === 4
       && source.modifierName === "none";
         for (const operand of instruction.operands)
         {
@@ -1491,14 +1492,14 @@ export class DxbcGlslEmitter
                 break;
             case "dcl_resource": {
                 const register = declaration.registerIndex;
-                if (state.lightPackedTexture?.profileRegister === register)
+                if (state.lightPackedTexture && state.lightPackedTexture.profileRegister === register)
                 {
                     this._ensureLightPackedTexture(state);
                     state.resourceDimensions.set(register, declaration.resourceDimension);
                     state.resourceNames.set(register, `s${register}`);
                     break;
                 }
-                if (state.lightConstantBuffer?.profileRegister === register)
+                if (state.lightConstantBuffer && state.lightConstantBuffer.profileRegister === register)
                 {
                     this._ensureLightConstantBuffer(state);
                     state.resourceDimensions.set(register, declaration.resourceDimension);
@@ -1533,29 +1534,30 @@ export class DxbcGlslEmitter
                     // texelFetch returns D3D's (x, 0, 0, 1); a uint view reads
                     // through a usampler2D. Otherwise the texture is RGBA32F.
                     const name = `bt${register}`;
-                    const viewFormat = this.profile.typedViewFormats
-                        .find((entry) => entry.registerIndex === register)?.format ?? null;
-                    const texture = BUFFER_TEXTURE_BY_VIEW[viewFormat ?? ""] ?? null;
+                    const typedView = this.profile.typedViewFormats.find((entry) => entry.registerIndex === register);
+                    const viewFormat = typedView ? typedView.format : null;
+                    const texture = viewFormat ? BUFFER_TEXTURE_BY_VIEW[viewFormat] : null;
                     if (viewFormat && !texture)
                     {
                         throw new Error(`DxbcGlslEmitter: buffer t${register} has unsupported view format ${viewFormat}`);
                     }
-                    const returns = declaration.returnType?.returnTypeNames || [];
+                    const returns = declaration.returnType.returnTypeNames;
                     if (texture && returns.some((entry) => entry !== texture.componentClass))
                     {
                         throw new Error(`DxbcGlslEmitter: buffer t${register} is declared ${returns.join(",")}, which does not match its bound ${viewFormat} view`);
                     }
+                    const format = texture ? texture.format : "RGBA32F";
                     state.resourceDimensions.set(register, 1);
                     state.resourceNames.set(register, name);
-                    state.bufferTextureFormats.set(register, texture?.format ?? "RGBA32F");
-                    state.declarationLines.push(`uniform highp ${texture?.sampler ?? "sampler2D"} ${name};`);
+                    state.bufferTextureFormats.set(register, format);
+                    state.declarationLines.push(`uniform highp ${texture ? texture.sampler : "sampler2D"} ${name};`);
                     state.bindings.push({
                         kind: "bufferTexture",
                         registerIndex: register,
                         name,
-                        format: texture?.format ?? "RGBA32F",
+                        format,
                         width: this.profile.dataTextureWidth,
-                        returnTypes: declaration.returnType?.returnTypeNames || null
+                        returnTypes: returns
                     });
                     break;
                 }
@@ -1597,7 +1599,7 @@ export class DxbcGlslEmitter
                     name,
                     samplerType,
                     dimensionName: declaration.resourceDimensionName,
-                    ...(paired?.size
+                    ...(paired && paired.size
                         ? { pairedSamplerRegisters: [ ...paired ].sort((a, b) => a - b) }
                         : {}),
                     ...(comparisonSamplers ? {
@@ -1611,13 +1613,13 @@ export class DxbcGlslEmitter
                 const register = declaration.registerIndex;
                 const strideBytes = declaration.structureStride || 4;
                 const strideDwords = Math.max(1, strideBytes >> 2);
-                if (state.lightPackedTexture?.indexRegister === register)
+                if (state.lightPackedTexture && state.lightPackedTexture.indexRegister === register)
                 {
                     this._ensureLightPackedTexture(state);
                     state.structuredBuffers.set(register, { kind: "lightIndexPacked", name: state.lightPackedTexture.name, strideDwords });
                     break;
                 }
-                if (state.lightPackedTexture?.dataRegister === register)
+                if (state.lightPackedTexture && state.lightPackedTexture.dataRegister === register)
                 {
                     this._ensureLightPackedTexture(state);
                     state.structuredBuffers.set(register, {
@@ -1628,13 +1630,13 @@ export class DxbcGlslEmitter
                     });
                     break;
                 }
-                if (state.lightConstantBuffer?.indexRegister === register)
+                if (state.lightConstantBuffer && state.lightConstantBuffer.indexRegister === register)
                 {
                     this._ensureLightConstantBuffer(state);
                     state.structuredBuffers.set(register, { kind: "lightIndexCb", name: state.lightConstantBuffer.name, strideDwords });
                     break;
                 }
-                if (state.lightConstantBuffer?.dataRegister === register)
+                if (state.lightConstantBuffer && state.lightConstantBuffer.dataRegister === register)
                 {
                     this._ensureLightConstantBuffer(state);
                     state.structuredBuffers.set(register, { kind: "lightDataCb", name: state.lightConstantBuffer.name, strideDwords });
@@ -1705,10 +1707,10 @@ export class DxbcGlslEmitter
                 break;
             case "dcl_unordered_access_view_typed": {
                 const register = declaration.registerIndex;
-                const returnTypes = declaration.returnType?.returnTypeNames || null;
+                const returnTypes = declaration.returnType.returnTypeNames;
                 const plan = state.uavSlicePlan.get(register);
                 state.uavReturnTypes.set(register, returnTypes);
-                if (plan?.kind === "multiSlice")
+                if (plan && plan.kind === "multiSlice")
                 {
                     // Statically distinct texture2darray slices each become their
                     // own fragment output; the host attaches the matching array
@@ -1780,7 +1782,8 @@ export class DxbcGlslEmitter
      */
     _signatureElement(signature, registerIndex)
     {
-        return signature?.elements.find((element) => element.registerIndex === registerIndex) || null;
+        if (!signature) return null;
+        return signature.elements.find((element) => element.registerIndex === registerIndex) || null;
     }
 
     /**
@@ -2101,7 +2104,7 @@ export class DxbcGlslEmitter
      */
     _declareImmediateConstantBuffer(state, instruction)
     {
-        const rows = instruction.customData?.immediateConstantBuffer;
+        const rows = instruction.customData.immediateConstantBuffer;
         if (!rows)
         {
             return;
@@ -2140,7 +2143,7 @@ export class DxbcGlslEmitter
         {
             if (!written.has(register) && name !== "gl_Position")
             {
-                const width = state.outputs.find((output) => output.register === register)?.width || 4;
+                const { width } = state.outputs.find((output) => output.register === register);
                 state.earlyMainLines.push(`${name} = ${this._vecType(width)}(0.0);`);
                 state.warnings.push(`output ${name} is declared but never written; zero-filled`);
             }
@@ -2340,7 +2343,7 @@ export class DxbcGlslEmitter
         // `mask` stays in register space: source-swizzle pairing is positional
         // against the register components; `target.mask` carries the declared-space
         // display form used for lvalue text.
-        return { target, mask: target?.registerMask || "xyzw" };
+        return { target, mask: (target && target.registerMask) || "xyzw" };
     }
 
     /**
@@ -2724,7 +2727,7 @@ export class DxbcGlslEmitter
     {
         const map = new Map();
         const families = [
-            ...(this.profile.detailMapArrayRegisters?.length
+            ...(this.profile.detailMapArrayRegisters.length
                 ? [ { family: "detail-map-array", outputName: "DetailArrayMap", registers: this.profile.detailMapArrayRegisters } ]
                 : []),
             ...(this.profile.textureArrayFamilies || [])
@@ -2866,7 +2869,7 @@ export class DxbcGlslEmitter
         const { mask } = this._destMask(state, instruction);
         const coordOperand = instruction.operands[1];
         const texOperand = instruction.operands[2];
-        if (state.lightPackedTexture?.profileRegister === texOperand.registerIndex)
+        if (state.lightPackedTexture && state.lightPackedTexture.profileRegister === texOperand.registerIndex)
         {
             const oneSwizzle = [ ...mask ]
                 .map((component) => texOperand.swizzle ? texOperand.swizzle["xyzw".indexOf(component)] : component)
@@ -2899,7 +2902,7 @@ export class DxbcGlslEmitter
             this._assign(state, instruction, `vec4(1.0).${oneSwizzle}`, { saturate: instruction.saturate });
             return;
         }
-        if (state.lightConstantBuffer?.profileRegister === texOperand.registerIndex)
+        if (state.lightConstantBuffer && state.lightConstantBuffer.profileRegister === texOperand.registerIndex)
         {
             // The constant-buffer local-light path carries the light rows but
             // not the texture profile array. Treat profile lookups as neutral
@@ -2992,10 +2995,10 @@ export class DxbcGlslEmitter
         // DXBC sample_controls are integer texel offsets, applied at the
         // selected mip. Preserve them with GLSL's offset overloads (adding to
         // normalized UVs would change mip selection and filtering semantics).
-        const sampleOffsets = instruction.extensions?.find(extension => extension.typeName === "sample_controls")?.sampleOffsets;
-        const hasOffset = sampleOffsets && (sampleOffsets.u || sampleOffsets.v || sampleOffsets.w);
+        const sampleControls = instruction.extensions.find(extension => extension.typeName === "sample_controls");
+        const sampleOffsets = sampleControls ? sampleControls.sampleOffsets : { u: 0, v: 0, w: 0 };
         let offset = null;
-        if (hasOffset)
+        if (sampleOffsets.u || sampleOffsets.v || sampleOffsets.w)
         {
             if (![ 3, 5, 8 ].includes(dimension))
             {
@@ -3256,7 +3259,7 @@ DxbcGlslEmitter.LOWERINGS = {
             });
         }
         const destLow = instruction.operands[1];
-        const mask = state.formatter.destination(destLow)?.registerMask || "xyzw";
+        const { mask } = this._destMask(state, instruction, 1);
         const a = this._vecArg(state, instruction.operands[2], mask, "int");
         const b = this._vecArg(state, instruction.operands[3], mask, "int");
         const statement = state.formatter.assignment(destLow, `intBitsToFloat(${a} * ${b})`);
@@ -3319,7 +3322,7 @@ DxbcGlslEmitter.LOWERINGS = {
         for (const [ destOperand, operator ] of [ [ quotient, "/" ], [ remainder, "%" ] ])
         {
             if (destOperand.type === 13) continue;
-            const mask = state.formatter.destination(destOperand)?.registerMask || "xyzw";
+            const mask = state.formatter.destination(destOperand).registerMask || "xyzw";
             const left = this._vecArg(state, a, mask, "uint");
             const right = this._vecArg(state, b, mask, "uint");
             const statement = state.formatter.assignment(destOperand, `uintBitsToFloat(${left} ${operator} ${right})`);
@@ -3451,7 +3454,7 @@ DxbcGlslEmitter.LOWERINGS = {
             );
         }
         const plan = state.uavSlicePlan.get(uavOperand.registerIndex);
-        if (plan?.kind === "multiSlice")
+        if (plan.kind === "multiSlice")
         {
             const slice = plan.sliceByOffset.get(instruction.offset);
             const sliceName = state.uavSliceNames.get(uavOperand.registerIndex).get(slice);

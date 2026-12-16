@@ -561,7 +561,7 @@ export class DxbcGlslOperandFormatter
     {
         const dimension = operand.indices.length - 1;
         const index = operand.indices[dimension];
-        if (index?.relative)
+        if (index && index.relative)
         {
             // A dynamically indexed binding. GLSL ES 3.00 has no dynamic sampler
             // indexing, so there is nothing to emit. Reading dimension 0 instead
