@@ -487,7 +487,7 @@ function triangleFaces(mesh, meshIndex, feature)
     const faces = [];
     for (const group of mesh.indices || [])
     {
-        for (const index of group?.faces ?? [])
+        for (const index of group.faces ?? [])
         {
             faces.push(index);
         }
@@ -551,9 +551,8 @@ function unpackMeshTangents(reader, json, raw, values)
             {
                 const
                     indices = target.vertexIndices ?? [],
-                    positions = target.vertex?.position ?? [],
-                    count = indices.length || Math.floor(positions.length / 3) ||
-                        Math.floor((mesh.vertex?.position ?? []).length / 3);
+                    count = indices.length || Math.floor(target.vertex.position.length / 3) ||
+                        Math.floor(mesh.vertex.position.length / 3);
                 tangents.unpack({ vertex: target.vertex }, count);
             }
         }

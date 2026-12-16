@@ -13,7 +13,7 @@ export function morphAnimationTargetName(name)
 /**
  * Returns the vertex count of the first populated known channel.
  *
- * @param {import("../helpers.js").CmfVertexChannels|undefined} vertex Vertex channels.
+ * @param {import("../helpers.js").CmfVertexChannels} vertex Vertex channels.
  * @returns {number} The vertex count, or 0.
  */
 function vertexCountOf(vertex)
@@ -24,7 +24,7 @@ function vertexCountOf(vertex)
         [ "blendIndice", 4 ], [ "blendWeight", 4 ]
     ])
     {
-        const values = vertex?.[name] ?? [];
+        const values = vertex[name] ?? [];
         if (values.length) return Math.floor(values.length / width);
     }
     return 0;
@@ -39,7 +39,7 @@ function vertexCountOf(vertex)
  */
 function sourceCountOf(target, fallback)
 {
-    return Array.isArray(target.vertexIndices) ? target.vertexIndices.length : vertexCountOf(target.vertex) || fallback;
+    return Array.isArray(target.vertexIndices) ? target.vertexIndices.length : vertexCountOf(target.vertex ?? {}) || fallback;
 }
 
 /**
@@ -72,7 +72,7 @@ function channelWidth(values, count, channel)
  */
 function baseChannelValues(baseVertex, channel, vertexCount, width)
 {
-    const base = baseVertex?.[channel] ?? [];
+    const base = baseVertex[channel] ?? [];
     if (!base.length) return new Array(vertexCount * width).fill(0);
 
     const baseWidth = channelWidth(base, vertexCount, channel);
@@ -106,7 +106,7 @@ export function canonicalMorphVertex(baseVertex, target, specs = null, explicitV
     const output = {};
 
     const channels = specs ?? [
-        ...(baseVertex?.position?.length ? [ { name: "position", elementCount: 3 } ] : []),
+        ...((baseVertex.position ?? []).length ? [ { name: "position", elementCount: 3 } ] : []),
         ...Object.keys(sourceVertex)
             .filter(name => name !== "position")
             .map((name) => ({ name }))
@@ -115,7 +115,7 @@ export function canonicalMorphVertex(baseVertex, target, specs = null, explicitV
     {
         const channel = spec.name;
         const source = sourceVertex[channel] ?? [];
-        const base = baseVertex?.[channel] ?? [];
+        const base = baseVertex[channel] ?? [];
         if (!base.length && source.length)
         {
             throw new Error(`CMF morph ${channel} is absent from the base vertex declaration`);

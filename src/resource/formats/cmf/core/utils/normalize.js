@@ -49,10 +49,11 @@ function normalizeMesh(mesh)
     const
         morphTargets = mesh.morphTargets ?? { decl: [], targets: [] },
         lods = (mesh.lods ?? []).map((lod) => normalizeLod(lod)),
-        indices = Array.isArray(lods[0]?.indices)
-            ? lods[0].indices
+        baseLod = lods[0] ?? {},
+        indices = Array.isArray(baseLod.indices)
+            ? baseLod.indices
             : (mesh.indices ?? []).slice(),
-        vertex = lods[0]?.vertex ?? mesh.vertex;
+        vertex = baseLod.vertex ?? mesh.vertex;
 
     return {
         ...mesh,

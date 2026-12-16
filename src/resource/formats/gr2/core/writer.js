@@ -478,15 +478,15 @@ function unpackLegacyFrames(values)
 function tangentData(vertex, count, tangentMode)
 {
     const
-        legacy = vertex.packedTangentLegacy?.length === count * 4
-            ? vertex.packedTangentLegacy
-            : vertex.tangent?.length === count * 4 && !vertex.normal?.length && !vertex.binormal?.length
-                ? vertex.tangent
+        { normal = [], tangent = [], binormal = [], packedTangent = [], packedTangentLegacy = [] } = vertex,
+        legacy = packedTangentLegacy.length === count * 4
+            ? packedTangentLegacy
+            : tangent.length === count * 4 && !normal.length && !binormal.length
+                ? tangent
                 : null,
-        quaternion = vertex.packedTangent?.length === count * 4 ? vertex.packedTangent : null,
-        explicit = vertex.normal?.length === count * 3 && vertex.tangent?.length === count * 3 &&
-            vertex.binormal?.length === count * 3
-            ? { normal: vertex.normal, tangent: vertex.tangent, binormal: vertex.binormal }
+        quaternion = packedTangent.length === count * 4 ? packedTangent : null,
+        explicit = normal.length === count * 3 && tangent.length === count * 3 && binormal.length === count * 3
+            ? { normal, tangent, binormal }
             : null,
         packed = tangentMode === "packed" || tangentMode === "preserve" && !!(legacy || quaternion);
     if (!legacy && !quaternion && !explicit) return { packed, values: null };
@@ -511,7 +511,7 @@ function tangentData(vertex, count, tangentMode)
  */
 function channel(values, width, count, name)
 {
-    if (!values?.length) return null;
+    if (!values || !values.length) return null;
     if (values.length !== width * count)
     {
         throw new CjsFormatWriteError(`GR2 writer vertex channel ${name} has ${values.length} values, expected ${width * count}`);
@@ -665,15 +665,16 @@ function buildTopology(groups, indexBuffer = null)
  */
 function lodSources(mesh)
 {
-    const lods = (mesh.lods ?? []).filter(lod => lod?.vertex && lod?.indices);
-    if (!lods.length) return [ { vertex: mesh.vertex ?? {}, indices: mesh.indices ?? [], indexBuffer: mesh.indexBuffer, morphTargets: mesh.morphTargets ?? [] } ];
+    const lods = (mesh.lods ?? []).filter(lod => lod.vertex && lod.indices);
+    const baseTargets = mesh.morphTargets ?? [];
+    if (!lods.length) return [ { vertex: mesh.vertex ?? {}, indices: mesh.indices ?? [], indexBuffer: mesh.indexBuffer, morphTargets: baseTargets } ];
     return lods.map((lod, index) => ({
         vertex: lod.vertex,
         indices: lod.indices,
         indexBuffer: lod.indexBuffer,
         threshold: lod.threshold,
         morphTargets: (lod.morphTargets ?? []).map((target, targetIndex) => ({
-            ...(mesh.morphTargets?.[targetIndex] ?? {}),
+            ...baseTargets[targetIndex],
             ...target
         })),
         index
@@ -737,12 +738,16 @@ function buildMeshes(shared, options, dynamicTypes)
                 MorphTargets: morphTargets,
                 PrimaryTopology: topology,
                 MaterialBindings: meshMaterials.map(material => ({ Material: material })),
-                BoneBindings: (source.boneBindings ?? []).map(binding => ({
-                    BoneName: binding.name ?? "",
-                    OBBMin: binding.minBounds ?? binding.bounds?.min ?? [ 0, 0, 0 ],
-                    OBBMax: binding.maxBounds ?? binding.bounds?.max ?? [ 0, 0, 0 ],
-                    TriangleIndices: []
-                })),
+                BoneBindings: (source.boneBindings ?? []).map(binding =>
+                {
+                    const bounds = binding.bounds ?? {};
+                    return {
+                        BoneName: binding.name ?? "",
+                        OBBMin: binding.minBounds ?? bounds.min ?? [ 0, 0, 0 ],
+                        OBBMax: binding.maxBounds ?? bounds.max ?? [ 0, 0, 0 ],
+                        TriangleIndices: []
+                    };
+                }),
                 ExtendedData: null,
                 skeletonIndex: source.skeleton ?? null
             });
@@ -762,18 +767,19 @@ function buildSkeletons(cmf)
 {
     return (cmf.skeletons ?? []).map((skeleton) =>
     {
-        const world = new Array((skeleton.bones ?? []).length);
+        const { bones = [], restTransforms = [], parents = [], invBindTransforms = [] } = skeleton;
+        const world = new Array(bones.length);
         return {
             Name: skeleton.name ?? "",
-            Bones: (skeleton.bones ?? []).map((name, index) =>
+            Bones: bones.map((name, index) =>
             {
                 const
-                    rest = skeleton.restTransforms?.[index] ?? {},
+                    rest = restTransforms[index] ?? {},
                     position = rest.position ?? [ 0, 0, 0 ],
                     orientation = rest.rotation ?? [ 0, 0, 0, 1 ],
                     scale = rest.scale ?? [ 1, 1, 1 ],
                     local = composeCmfTransform(position, orientation, scale),
-                    parent = skeleton.parents?.[index] ?? 0xffffffff;
+                    parent = parents[index] ?? 0xffffffff;
                 world[index] = parent === 0xffffffff || parent < 0
                     ? local
                     : multiplyMatrix4(local, world[parent]);
@@ -786,7 +792,7 @@ function buildSkeletons(cmf)
                         orientation,
                         scaleShear: [ scale[0], 0, 0, 0, scale[1], 0, 0, 0, scale[2] ]
                     },
-                    InverseWorldTransform: skeleton.invBindTransforms?.[index] ?? invertMatrix4(world[index]),
+                    InverseWorldTransform: invBindTransforms[index] ?? invertMatrix4(world[index]),
                     LODError: 0,
                     ExtendedData: null
                 };
@@ -981,7 +987,7 @@ function curveVariant(curve, dynamicTypes)
  */
 function writeCurve(source, dimension, duration, options, dynamicTypes, curveOptions = {})
 {
-    const explicit = source?.error
+    const explicit = source.error
         ? {
             degree: 0,
             knots: [ 0 ],

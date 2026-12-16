@@ -569,20 +569,34 @@ function buildGr2FromCmf(raw)
  */
 function buildGr2Mesh(mesh)
 {
+    const
+        morphTargets = mesh.morphTargets ?? {},
+        baseLod = (mesh.lods ?? [])[0] ?? {},
+        lodTargets = baseLod.morphTargets ?? [],
+        bounds = mesh.bounds ?? {};
+
     return {
         name: mesh.name,
-        morphTargets: (mesh.morphTargets?.targets ?? []).map((target, index) => ({
-            ...target,
-            dataIsDeltas: true,
-            vertex: mesh.lods?.[0]?.morphTargets?.[index]?.vertex ?? target.vertex ?? null
-        })),
-        minBounds: mesh.bounds?.min ?? [ 0, 0, 0 ],
-        maxBounds: mesh.bounds?.max ?? [ 0, 0, 0 ],
-        boneBindings: (mesh.boneBindings ?? []).map((binding) => ({
-            name: binding.name,
-            minBounds: binding.bounds?.min ?? [ 0, 0, 0 ],
-            maxBounds: binding.bounds?.max ?? [ 0, 0, 0 ]
-        })),
+        morphTargets: (morphTargets.targets ?? []).map((target, index) =>
+        {
+            const lodTarget = lodTargets[index] ?? target;
+            return {
+                ...target,
+                dataIsDeltas: true,
+                vertex: lodTarget.vertex ?? target.vertex ?? null
+            };
+        }),
+        minBounds: bounds.min ?? [ 0, 0, 0 ],
+        maxBounds: bounds.max ?? [ 0, 0, 0 ],
+        boneBindings: (mesh.boneBindings ?? []).map((binding) =>
+        {
+            const bindingBounds = binding.bounds ?? {};
+            return {
+                name: binding.name,
+                minBounds: bindingBounds.min ?? [ 0, 0, 0 ],
+                maxBounds: bindingBounds.max ?? [ 0, 0, 0 ]
+            };
+        }),
         vertex: mesh.vertex ?? emptyGr2Vertex(),
         indices: (mesh.indices ?? []).map((group) => ({
             name: group.name ?? "",

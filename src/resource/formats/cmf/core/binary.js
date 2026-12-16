@@ -224,7 +224,8 @@ export class CmfBinaryReader
  */
 export function enumName(names, value)
 {
-    return blueEnums.GetEnumInfo(blueEnums.GetEnumName(names)).members[value]?.name ?? `Unknown(${value})`;
+    const member = blueEnums.GetEnumInfo(blueEnums.GetEnumName(names)).members[value];
+    return member ? member.name : `Unknown(${value})`;
 }
 
 /**

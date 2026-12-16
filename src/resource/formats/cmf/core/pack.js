@@ -325,7 +325,7 @@ export function packIndexBuffer(groups, indexBuffer = null)
  */
 function assertCmfNativeSkeleton(skeleton)
 {
-    const bonesAreNames = Array.isArray(skeleton?.bones) &&
+    const bonesAreNames = Array.isArray(skeleton.bones) &&
         skeleton.bones.every((bone) => typeof bone === "string");
     if (!bonesAreNames)
     {
@@ -360,7 +360,7 @@ export function packGraphBuffers(graph)
     const meshes = (graph.meshes || []).map((mesh) =>
     {
         const decl = mesh.decl || [];
-        const morphDecl = mesh.morphTargets?.decl || [];
+        const morphDecl = mesh.morphTargets ? mesh.morphTargets.decl || [] : [];
         const lods = (mesh.lods || []).map((lod) =>
         {
             const vertexSource = lod.vertex ?? mesh.vertex ?? {};

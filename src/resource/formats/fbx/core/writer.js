@@ -338,7 +338,7 @@ function validateLodProjection(mesh, meshIndex)
  */
 function declarationChannel(element)
 {
-    const mapping = DECL_CHANNELS[element?.usage];
+    const mapping = DECL_CHANNELS[element.usage];
     if (!mapping) return null;
     const usageIndex = element.usageIndex ?? 0;
     if (!Number.isInteger(usageIndex)) return null;
@@ -388,11 +388,22 @@ function validateVertexDeclaration(mesh, meshIndex)
         if (!declarationChannel(element))
         {
             throw writeError(
-                `mesh ${meshIndex} declaration ${element?.usage ?? "unknown"}[${element?.usageIndex ?? 0}] ` +
+                `mesh ${meshIndex} declaration ${element.usage ?? "unknown"}[${element.usageIndex ?? 0}] ` +
                 "is not supported by FBX export"
             );
         }
     }
+}
+
+/**
+ * Get a mesh's first LOD.
+ *
+ * @param {object} mesh CMF mesh.
+ * @returns {object} LOD 0, or an empty object when the mesh has no LODs.
+ */
+function baseLod(mesh)
+{
+    return (mesh.lods ?? [])[0] ?? {};
 }
 
 /**
@@ -403,7 +414,7 @@ function validateVertexDeclaration(mesh, meshIndex)
  */
 function vertexData(mesh)
 {
-    return mesh.vertex ?? mesh.lods?.[0]?.vertex ?? {};
+    return mesh.vertex ?? baseLod(mesh).vertex ?? {};
 }
 
 /**
@@ -414,7 +425,7 @@ function vertexData(mesh)
  */
 function indexGroups(mesh)
 {
-    return mesh.indices ?? mesh.lods?.[0]?.indices ?? [];
+    return mesh.indices ?? baseLod(mesh).indices ?? [];
 }
 
 /**
@@ -686,7 +697,7 @@ function vertexChannelUsages(mesh, prefix)
             const match = new RegExp(`^${prefix}([0-9]+)$`, "u").exec(name);
             if (match) usageIndex = Number(match[1]);
         }
-        if (usageIndex === null || !(vertex[name]?.length)) continue;
+        if (usageIndex === null || !vertex[name] || !vertex[name].length) continue;
         if (usageIndex > 255)
         {
             throw writeError(`vertex channel ${name} has a usage index outside 0..255`);
@@ -871,9 +882,9 @@ function validateSkeleton(skeleton, skeletonIndex)
     const maskNames = new Set();
     for (let maskIndex = 0; maskIndex < masks.length; maskIndex++)
     {
-        const mask = masks[maskIndex];
-        validateName(mask?.name, `skeleton ${skeletonIndex} bone mask ${maskIndex} name`);
-        if (!mask?.name || maskNames.has(mask.name) ||
+        const mask = masks[maskIndex] ?? {};
+        validateName(mask.name, `skeleton ${skeletonIndex} bone mask ${maskIndex} name`);
+        if (!mask.name || maskNames.has(mask.name) ||
             FBX_RESERVED_BONE_MASK_PROPERTY_NAMES.includes(mask.name))
         {
             throw writeError(`skeleton ${skeletonIndex} bone mask ${maskIndex} has an empty, duplicate, or reserved name`);
@@ -886,7 +897,7 @@ function validateSkeleton(skeleton, skeletonIndex)
         const indices = new Set();
         for (const entry of mask.weights)
         {
-            if (!Number.isInteger(entry?.index) || entry.index < 0 || entry.index >= bones.length || indices.has(entry.index))
+            if (!entry || !Number.isInteger(entry.index) || entry.index < 0 || entry.index >= bones.length || indices.has(entry.index))
             {
                 throw writeError(`skeleton ${skeletonIndex} bone mask ${maskIndex} has an invalid or duplicate bone index`);
             }
@@ -909,13 +920,13 @@ function validateSkeleton(skeleton, skeletonIndex)
  */
 function boneProperties(skeleton, boneIndex, morphProperties = [])
 {
-    const rest = skeleton.restTransforms?.[boneIndex] ?? {};
+    const rest = skeleton.restTransforms[boneIndex];
     const children = [
-        propertyNode("Lcl Translation", "Lcl Translation", "A", rest.position ?? [ 0, 0, 0 ]),
-        propertyNode("Lcl Rotation", "Lcl Rotation", "A", quaternionToEulerXyz(rest.rotation ?? [ 0, 0, 0, 1 ])),
-        propertyNode("Lcl Scaling", "Lcl Scaling", "A", rest.scale ?? [ 1, 1, 1 ])
+        propertyNode("Lcl Translation", "Lcl Translation", "A", rest.position),
+        propertyNode("Lcl Rotation", "Lcl Rotation", "A", quaternionToEulerXyz(rest.rotation)),
+        propertyNode("Lcl Scaling", "Lcl Scaling", "A", rest.scale)
     ];
-    if (skeleton.parents?.[boneIndex] === 0xffffffff)
+    if (skeleton.parents[boneIndex] === 0xffffffff)
     {
         children.push(stringPropertyNode("CjsSkeletonName", skeleton.name ?? ""));
         for (const name of morphProperties.filter(name => !(skeleton.boneMasks ?? []).some(mask =>
@@ -963,7 +974,7 @@ function appendSkeletons(cmf, objects, connections, allocateId, morphCarrier)
                 [ boneProperties(
                     skeleton,
                     boneIndex,
-                    morphCarrier?.skeletonIndex === skeletonIndex ? morphCarrier.names : []
+                    morphCarrier && morphCarrier.skeletonIndex === skeletonIndex ? morphCarrier.names : []
                 ) ]
             ));
             connections.push(node("C", [
@@ -1154,10 +1165,9 @@ function appendSkin(mesh, meshIndex, geometryId, cmf, skeletonBoneIds, objects, 
  */
 function appendMorphs(mesh, meshIndex, geometryId, objects, connections, allocateId, morphChannels)
 {
-    const targets = mesh.morphTargets?.targets ?? [];
+    const { targets = [], decl: declaration = [] } = mesh.morphTargets ?? {};
     const base = vertexData(mesh).position ?? [];
-    const lodTargets = mesh.lods?.[0]?.morphTargets ?? [];
-    const declaration = mesh.morphTargets?.decl ?? [];
+    const lodTargets = baseLod(mesh).morphTargets ?? [];
     if (!Array.isArray(targets) || !Array.isArray(lodTargets) || !Array.isArray(declaration))
     {
         throw writeError(`mesh ${meshIndex} morph metadata and LOD payloads must be arrays`);
@@ -1181,7 +1191,7 @@ function appendMorphs(mesh, meshIndex, geometryId, objects, connections, allocat
         if (![ "position", "normal", "tangent", "binormal" ].includes(channel))
         {
             throw writeError(
-                `mesh ${meshIndex} morph declaration ${element?.usage ?? "unknown"}[${element?.usageIndex ?? 0}] ` +
+                `mesh ${meshIndex} morph declaration ${element.usage ?? "unknown"}[${element.usageIndex ?? 0}] ` +
                 "is not supported by FBX export"
             );
         }
@@ -1217,7 +1227,7 @@ function appendMorphs(mesh, meshIndex, geometryId, objects, connections, allocat
     for (let targetIndex = 0; targetIndex < targets.length; targetIndex++)
     {
         const name = targetNames[targetIndex];
-        const targetVertex = lodTargets[targetIndex]?.vertex;
+        const targetVertex = (lodTargets[targetIndex] ?? {}).vertex;
         if (!targetVertex || typeof targetVertex !== "object")
         {
             throw writeError(`mesh ${meshIndex} morph target "${name}" has no LOD 0 vertex payload`);
@@ -1230,7 +1240,7 @@ function appendMorphs(mesh, meshIndex, geometryId, objects, connections, allocat
                 throw writeError(`mesh ${meshIndex} morph target "${name}" channel "${channel}" is not supported`);
             }
         }
-        const absolutePositions = targetVertex.position?.length
+        const absolutePositions = targetVertex.position && targetVertex.position.length
             ? targetVertex.position
             : base;
         if (!isArrayLike(absolutePositions) || absolutePositions.length !== base.length)
@@ -1772,6 +1782,7 @@ function appendAnimations(
         ));
         connections.push(node("C", [ string("OO"), long(layerId), long(stackId) ]));
 
+        const curves = animation.curves ?? [];
         const usedCurves = new Set();
         const authoredTargets = new Set();
         for (let channelIndex = 0; channelIndex < (animation.channels ?? []).length; channelIndex++)
@@ -1782,7 +1793,7 @@ function appendAnimations(
                 throw writeError(`animation ${animationIndex} channel ${channelIndex} is malformed`);
             }
             usedCurves.add(channel.curveIndex);
-            const curve = decodeAnimationCurve(animation.curves?.[channel.curveIndex], animationIndex, channelIndex);
+            const curve = decodeAnimationCurve(curves[channel.curveIndex], animationIndex, channelIndex);
             if (curve.ticks.length && curve.ticks[curve.ticks.length - 1] > durationTick)
             {
                 throw writeError(`animation ${animationIndex} duration ends before channel ${channelIndex}`);
@@ -1826,7 +1837,7 @@ function appendAnimations(
                 );
                 if (morphCarrier)
                 {
-                    const rootBoneId = skeletonBoneIds[morphCarrier.skeletonIndex]?.[morphCarrier.rootBoneIndex];
+                    const rootBoneId = skeletonBoneIds[morphCarrier.skeletonIndex][morphCarrier.rootBoneIndex];
                     if (rootBoneId === undefined)
                     {
                         throw writeError("Carbon morph animation carrier root was not exported");
@@ -2010,7 +2021,7 @@ function documentNodes(objects, animations)
             node("Document", [ long(0x434a53464e58444fn), string("Scene"), string("Scene") ], [
                 node("Properties70", [], [
                     node("P", [ string("SourceObject"), string("object"), string(""), string("") ]),
-                    stringPropertyNode("ActiveAnimStackName", animations[0]?.name ?? "")
+                    stringPropertyNode("ActiveAnimStackName", activeStackName(animations))
                 ]),
                 node("RootNode", [ long(0) ])
             ])
@@ -2021,6 +2032,17 @@ function documentNodes(objects, animations)
 }
 
 /**
+ * Get the name of the active animation stack, the first animation's.
+ *
+ * @param {Array<{name?: string}>} animations CMF animations.
+ * @returns {string} The name, or "" when there is none.
+ */
+function activeStackName(animations)
+{
+    return animations.length ? animations[0].name ?? "" : "";
+}
+
+/**
  * Build the Takes root node.
  *
  * @param {Array<{name?: string, duration?: number}>} animations CMF animations.
@@ -2028,7 +2050,7 @@ function documentNodes(objects, animations)
  */
 function takesNode(animations)
 {
-    const children = [ node("Current", [ string(animations[0]?.name ?? "") ]) ];
+    const children = [ node("Current", [ string(activeStackName(animations)) ]) ];
     for (let index = 0; index < animations.length; index++)
     {
         const
@@ -2057,7 +2079,7 @@ function animatedMorphTargetNames(cmf)
     {
         for (const channel of animation.channels ?? [])
         {
-            if (channel?.targetType === "MorphTarget" && channel.target) names.add(channel.target);
+            if (channel && channel.targetType === "MorphTarget" && channel.target) names.add(channel.target);
         }
     }
     return Array.from(names);
@@ -2090,8 +2112,8 @@ function resolveMorphAnimationCarrier(cmf, options)
         const requested = options.morphAnimationRoot;
         const matches = skeletons.flatMap((skeleton, index) =>
             requested === index || requested === skeleton.name ||
-            (typeof requested === "string" && skeleton.bones?.some((bone, boneIndex) =>
-                skeleton.parents?.[boneIndex] === 0xffffffff && bone === requested))
+            (typeof requested === "string" && (skeleton.bones ?? []).some((bone, boneIndex) =>
+                skeleton.parents[boneIndex] === 0xffffffff && bone === requested))
                 ? [ index ]
                 : []
         );
@@ -2106,7 +2128,8 @@ function resolveMorphAnimationCarrier(cmf, options)
         const candidates = new Set();
         for (const mesh of cmf.meshes ?? [])
         {
-            if (!(mesh.morphTargets?.targets ?? []).some(target => names.includes(target.name))) continue;
+            const { targets = [] } = mesh.morphTargets ?? {};
+            if (!targets.some(target => names.includes(target.name))) continue;
             if (Number.isInteger(mesh.skeleton)) candidates.add(mesh.skeleton);
         }
         if (candidates.size !== 1)
@@ -2119,7 +2142,7 @@ function resolveMorphAnimationCarrier(cmf, options)
     }
 
     const skeleton = skeletons[skeletonIndex];
-    if (!skeleton || !skeleton.bones?.length)
+    if (!skeleton || !(skeleton.bones ?? []).length)
     {
         throw writeError(`Carbon morph animation carrier skeleton ${skeletonIndex} is empty`);
     }
@@ -2389,11 +2412,10 @@ function normalizeWriteOptions(options)
  */
 function unpackSharedVertexForFbx(source, vertexCount)
 {
-    const vertex = { ...(source ?? {}) };
-    const packed = vertex.packedTangentLegacy;
+    const vertex = { ...source };
+    const { packedTangentLegacy: packed, tangent = [], normal = [], binormal = [] } = vertex;
 
-    if (isArrayLike(packed) && packed.length &&
-        !(vertex.tangent?.length) && !(vertex.normal?.length) && !(vertex.binormal?.length))
+    if (isArrayLike(packed) && packed.length && !tangent.length && !normal.length && !binormal.length)
     {
         vertex.tangent = packed;
         if (unpackMeshTangents({ vertex }, vertexCount)) delete vertex.packedTangentLegacy;
@@ -2403,6 +2425,17 @@ function unpackSharedVertexForFbx(source, vertexCount)
         unpackMeshTangents({ vertex }, vertexCount);
     }
     return vertex;
+}
+
+/**
+ * Count the positions of shared vertex channels.
+ *
+ * @param {Object<string, ArrayLike<number>>|undefined} vertex Shared vertex channels.
+ * @returns {number} Position count, 0 when there are none.
+ */
+function positionCount(vertex)
+{
+    return vertex && vertex.position ? Math.floor(vertex.position.length / 3) : 0;
 }
 
 /**
@@ -2417,14 +2450,13 @@ function unpackSharedTangentsForFbx(input)
         ...input,
         meshes: (input.meshes ?? []).map(mesh =>
         {
-            const vertexCount = Math.floor((mesh.vertex?.position ?? []).length / 3);
+            const vertexCount = positionCount(mesh.vertex);
             return {
                 ...mesh,
                 vertex: unpackSharedVertexForFbx(mesh.vertex, vertexCount),
                 morphTargets: (mesh.morphTargets ?? []).map(target =>
                 {
-                    const targetCount = (target.vertexIndices ?? []).length ||
-                        Math.floor((target.vertex?.position ?? []).length / 3) || vertexCount;
+                    const targetCount = (target.vertexIndices ?? []).length || positionCount(target.vertex) || vertexCount;
                     return {
                         ...target,
                         vertex: unpackSharedVertexForFbx(target.vertex, targetCount)

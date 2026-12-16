@@ -109,19 +109,21 @@ function convertCurve(curve, targetDimension, expandScale = false, normalizeRota
 function convertSkeleton(skeleton)
 {
     const names = skeleton.bones ?? [];
+    const rests = skeleton.restTransforms ?? [];
+    const parents = skeleton.parents ?? [];
     if (new Set(names).size !== names.length)
     {
         throw new Error(`CMF to GR2: skeleton "${skeleton.name ?? ""}" contains duplicate bone names`);
     }
     return {
         name: skeleton.name ?? "",
-        bones: (skeleton.bones ?? []).map((name, index) =>
+        bones: names.map((name, index) =>
         {
-            const rest = skeleton.restTransforms?.[index] ?? {};
+            const rest = rests[index] ?? {};
             const scale = rest.scale ?? [ 1, 1, 1 ];
             return {
                 name,
-                parentIndex: skeleton.parents?.[index] === 0xffffffff ? -1 : skeleton.parents?.[index] ?? -1,
+                parentIndex: parents[index] === 0xffffffff ? -1 : parents[index] ?? -1,
                 transformFlags: 7,
                 position: (rest.position ?? [ 0, 0, 0 ]).slice(0, 3),
                 orientation: (rest.rotation ?? [ 0, 0, 0, 1 ]).slice(0, 4),
@@ -178,6 +180,7 @@ function animationGroups(animation, skeletons)
     const boneChannels = new Map();
     const vectorTracks = [];
     const channelKeys = new Set();
+    const curves = animation.curves ?? [];
     for (const channel of animation.channels ?? [])
     {
         if (![ "MorphTarget", "BonePosition", "BoneRotation", "BoneScale" ].includes(channel.targetType))
@@ -190,11 +193,11 @@ function animationGroups(animation, skeletons)
             throw new Error(`CMF to GR2: duplicate ${channel.targetType} target "${channel.target ?? ""}"`);
         }
         channelKeys.add(key);
-        if (!Number.isInteger(channel.curveIndex) || !animation.curves?.[channel.curveIndex])
+        if (!Number.isInteger(channel.curveIndex) || !curves[channel.curveIndex])
         {
             throw new Error(`CMF to GR2: channel "${channel.target ?? ""}" references a missing curve`);
         }
-        const curve = animation.curves[channel.curveIndex];
+        const curve = curves[channel.curveIndex];
         if (channel.targetType === "MorphTarget")
         {
             vectorTracks.push({

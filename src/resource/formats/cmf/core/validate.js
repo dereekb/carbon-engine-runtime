@@ -18,14 +18,14 @@ const FLOAT32_MAX = 3.4028234663852886e38;
  * Throws a validation error with the phase's prefix and code.
  *
  * @param {string} message Error detail.
- * @param {import("./helpers.js").CmfValidateOptions|undefined} options Validation context.
+ * @param {import("./helpers.js").CmfValidateOptions} options Validation context.
  * @throws {Error} Always.
  */
 function invalid(message, options)
 {
-    const prefix = options?.phase === "write" ? "CMF write" : "Invalid CMF";
+    const prefix = options.phase === "write" ? "CMF write" : "Invalid CMF";
     const error = new Error(`${prefix}: ${message}`);
-    error.code = options?.phase === "write" ? "CJS_FORMAT_WRITE_ERROR" : "CJS_FORMAT_INVALID_DATA";
+    error.code = options.phase === "write" ? "CJS_FORMAT_WRITE_ERROR" : "CJS_FORMAT_INVALID_DATA";
     throw error;
 }
 
@@ -278,8 +278,9 @@ function validateVertexDeclaration(value, label, options)
 function bufferEntry(graph, index)
 {
     const buffers = graph.buffers ?? [];
-    const entry = buffers.find?.(item => item && item.index === index) ?? buffers[index];
-    const data = entry?.data ?? (entry instanceof Uint8Array ? entry : null);
+    const entry = buffers.find(item => item && item.index === index) ?? buffers[index];
+    if (!entry) return null;
+    const data = entry instanceof Uint8Array ? entry : entry.data;
     if (!data) return null;
     return data instanceof Uint8Array
         ? data
@@ -328,7 +329,7 @@ function validateBufferView(view, label, graph, options)
 
     const bytes = bufferEntry(graph, index);
     if (bytes && offset + size > bytes.byteLength) invalid(`${label} exceeds supplied buffer ${index}`, options);
-    if (!bytes && options?.phase === "write") invalid(`${label} has no supplied buffer ${index}`, options);
+    if (!bytes && options.phase === "write") invalid(`${label} has no supplied buffer ${index}`, options);
 }
 
 /**
@@ -419,7 +420,9 @@ function validateMeshLod(mesh, lod, lodIndex, graph, options)
     let morphStride = null;
     for (let morphIndex = 0; morphIndex < morphs.length; morphIndex++)
     {
-        const view = morphs[morphIndex]?.vb;
+        const morph = morphs[morphIndex];
+        if (!morph || typeof morph !== "object") invalid(`${label} morph target ${morphIndex} must be an object`, options);
+        const view = morph.vb;
         validateBufferView(view, `${label} morph target ${morphIndex}`, graph, options);
         if (!view.size) continue;
         if (!view.stride) invalid(`${label} morph target ${morphIndex} has stride 0`, options);
@@ -497,7 +500,7 @@ function validateMesh(mesh, meshIndex, graph, options)
     const lods = array(mesh.lods, `${label} LODs`, options);
     if (!lods.length) invalid(`${label} has no LODs`, options);
     const thresholds = lods.map((lod, index) => uint(
-        lod?.threshold ?? (index === 0 ? UINT32_MAX : undefined),
+        (lod ? lod.threshold : undefined) ?? (index === 0 ? UINT32_MAX : undefined),
         UINT32_MAX,
         `${label} LOD ${index} threshold`,
         options
@@ -556,12 +559,12 @@ function validateMesh(mesh, meshIndex, graph, options)
     {
         invalid(`${label} BoneIndices and bone bindings must either both be present or both be absent`, options);
     }
-    if (boneIndices?.type === "UInt8" && boneBindings.length > UINT8_MAX)
+    if (boneIndices && boneIndices.type === "UInt8" && boneBindings.length > UINT8_MAX)
     {
         invalid(`${label} has more than 255 bindings for UInt8 BoneIndices`, options);
     }
     if (boneBindings.length > UINT16_MAX) invalid(`${label} has more than 65535 bone bindings`, options);
-    uniqueNames(boneBindings.map(binding => binding?.name), `${label} bone bindings`, options, false);
+    uniqueNames(boneBindings.map(binding => (binding ? binding.name : undefined)), `${label} bone bindings`, options, false);
     const uvDensities = ArrayBuffer.isView(mesh.uvDensities) && Number.isInteger(mesh.uvDensities.length)
         ? mesh.uvDensities
         : array(mesh.uvDensities, `${label} uvDensities`, options);
@@ -591,7 +594,7 @@ function validateMesh(mesh, meshIndex, graph, options)
     // Carbon preserves morph targets by index, including repeated names (TriGeometryRes.cpp:2109-2130).
     targets.forEach((target, index) =>
     {
-        name(target?.name, `${label} morph target ${index}`, options, false);
+        name(target ? target.name : undefined, `${label} morph target ${index}`, options, false);
         const maxDisplacement = target.maxDisplacement ?? 0;
         if (typeof maxDisplacement !== "number") invalid(`${label} morph target ${index} maxDisplacement must be a number`, options);
         if (maxDisplacement < 0) invalid(`${label} morph target ${index} has negative maxDisplacement`, options);
@@ -637,17 +640,17 @@ function validateSkeleton(skeleton, skeletonIndex, options)
         {
             invalid(`${label} rest ${index} must be an object`, options);
         }
-        finiteArray(rest?.position ?? [ 0, 0, 0 ], 3, `${label} rest ${index} position`, options);
-        finiteArray(rest?.rotation ?? [ 0, 0, 0, 1 ], 4, `${label} rest ${index} rotation`, options);
-        finiteArray(rest?.scale ?? [ 1, 1, 1 ], 3, `${label} rest ${index} scale`, options);
+        finiteArray(rest.position ?? [ 0, 0, 0 ], 3, `${label} rest ${index} position`, options);
+        finiteArray(rest.rotation ?? [ 0, 0, 0, 1 ], 4, `${label} rest ${index} rotation`, options);
+        finiteArray(rest.scale ?? [ 1, 1, 1 ], 3, `${label} rest ${index} scale`, options);
     });
     inverseBinds.forEach((matrix, index) => finiteArray(matrix, 16, `${label} inverse bind ${index}`, options));
 
     const masks = array(skeleton.boneMasks, `${label} bone masks`, options);
-    uniqueNames(masks.map(mask => mask?.name), `${label} bone masks`, options, false);
+    uniqueNames(masks.map(mask => (mask ? mask.name : undefined)), `${label} bone masks`, options, false);
     for (let maskIndex = 0; maskIndex < masks.length; maskIndex++)
     {
-        const weights = array(masks[maskIndex]?.weights, `${label} bone mask ${maskIndex} weights`, options);
+        const weights = array(masks[maskIndex].weights, `${label} bone mask ${maskIndex} weights`, options);
         for (let weightIndex = 0; weightIndex < weights.length; weightIndex++)
         {
             const weight = weights[weightIndex];
@@ -656,7 +659,7 @@ function validateSkeleton(skeleton, skeletonIndex, options)
                 invalid(`${label} bone mask ${maskIndex} weight ${weightIndex} must be an object`, options);
             }
             const boneIndex = uint(
-                weight?.index ?? 0,
+                weight.index ?? 0,
                 UINT32_MAX,
                 `${label} bone mask ${maskIndex} weight ${weightIndex} index`,
                 options
@@ -795,8 +798,8 @@ function validateMetadata(metadata, options)
     if (metadata === undefined || metadata === null) return;
     if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) invalid("metadata must be an object", options);
     const entries = array(metadata.entries, "metadata entries", options);
-    uniqueNames(entries.map(entry => entry?.key), "metadata keys", options, false);
-    entries.forEach((entry, index) => name(entry?.value ?? "", `metadata value ${index}`, options));
+    uniqueNames(entries.map(entry => (entry ? entry.key : undefined)), "metadata keys", options, false);
+    entries.forEach((entry, index) => name(entry.value ?? "", `metadata value ${index}`, options));
 }
 
 /**

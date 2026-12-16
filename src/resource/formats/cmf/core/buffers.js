@@ -132,7 +132,7 @@ function attachGeometry(result, sectionData)
             index,
             type: section.type,
             compression: section.compression,
-            byteLength: data?.byteLength ?? 0,
+            byteLength: data ? data.byteLength : 0,
             data
         };
     });
@@ -147,9 +147,10 @@ function attachGeometry(result, sectionData)
             for (let i = 0; i < lod.morphTargets.length; i++)
             {
                 const target = lod.morphTargets[i];
+                const source = mesh.morphTargets.targets[i];
                 target.vertex = readVertexChannels(mesh.morphTargets.decl, target.vb, sectionData);
-                target.name = mesh.morphTargets.targets[i]?.name ?? target.name ?? "";
-                target.maxDisplacement = mesh.morphTargets.targets[i]?.maxDisplacement ?? target.maxDisplacement ?? 0;
+                target.name = source.name;
+                target.maxDisplacement = source.maxDisplacement;
             }
         }
 
@@ -216,7 +217,7 @@ function readIndexGroups(mesh, lod, sectionData)
     if (mesh.topology === "PointList")
     {
         return lod.areas.map((area, areaIndex) => ({
-            name: mesh.areas[areaIndex]?.name ?? "",
+            name: mesh.areas[areaIndex].name,
             bytesPerIndex: 0,
             firstElement: area.firstElement,
             elementCount: area.elementCount,
@@ -244,17 +245,13 @@ function readIndexGroups(mesh, lod, sectionData)
         } ];
     }
 
-    return lod.areas.map((area, areaIndex) =>
-    {
-        const sourceArea = mesh.areas[areaIndex];
-        return {
-            name: sourceArea?.name ?? "",
-            bytesPerIndex: lod.ib.stride,
-            firstElement: area.firstElement,
-            elementCount: area.elementCount,
-            faces: allFaces.slice(area.firstElement * 3, (area.firstElement + area.elementCount) * 3)
-        };
-    });
+    return lod.areas.map((area, areaIndex) => ({
+        name: mesh.areas[areaIndex].name,
+        bytesPerIndex: lod.ib.stride,
+        firstElement: area.firstElement,
+        elementCount: area.elementCount,
+        faces: allFaces.slice(area.firstElement * 3, (area.firstElement + area.elementCount) * 3)
+    }));
 }
 
 /**

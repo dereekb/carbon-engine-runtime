@@ -121,7 +121,7 @@ function alignedPayloadBytes(length, componentSize)
  */
 function estimatedCurveBytes(curve)
 {
-    const count = curve.knotsControls?.length ?? 0;
+    const count = curve.knotsControls ? curve.knotsControls.length : 0;
     switch (curve.format)
     {
         case FORMAT_DA_K32F_C32F:

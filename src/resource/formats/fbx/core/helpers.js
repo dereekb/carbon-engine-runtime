@@ -1183,23 +1183,23 @@ function collectSkinFeatureWarnings(objectIndex, connections, warnings)
 /**
  * Check whether an indexed FBX object is a Skin deformer.
  *
- * @param {FbxObjectEntry|null|undefined} entry Indexed object entry.
+ * @param {FbxObjectEntry} entry Indexed object entry.
  * @returns {boolean} True when the entry is a Skin deformer.
  */
 function isSkinDeformer(entry)
 {
-    return entry?.className === "Skin" || entry?.fullName?.startsWith("Deformer::Skin") || entry?.name === "Skin";
+    return entry.className === "Skin" || entry.fullName.startsWith("Deformer::Skin") || entry.name === "Skin";
 }
 
 /**
  * Check whether an indexed FBX object is a Cluster deformer.
  *
- * @param {FbxObjectEntry|null|undefined} entry Indexed object entry.
+ * @param {FbxObjectEntry} entry Indexed object entry.
  * @returns {boolean} True when the entry is a Cluster deformer.
  */
 function isClusterDeformer(entry)
 {
-    return entry?.className === "Cluster" || entry?.fullName?.startsWith("SubDeformer::") || entry?.name?.includes("Cluster");
+    return entry.className === "Cluster" || entry.fullName.startsWith("SubDeformer::") || entry.name.includes("Cluster");
 }
 
 /**
@@ -1308,7 +1308,7 @@ function addWarning(warnings, message)
  */
 function objectLabel(entry)
 {
-    return JSON.stringify(entry?.name || entry?.fullName || entry?.key || "");
+    return JSON.stringify(entry.name || entry.fullName || entry.key);
 }
 
 /**
@@ -2690,7 +2690,7 @@ function buildGr2MeshFromGeometry(geometry, owner, objectIndex, connections, sce
 
     deriveIndexedBinormals(vertex);
 
-    if (!hasArrayValues(vertex.normal) && morphTargets.some(target => hasArrayValues(target.vertex?.normal)))
+    if (!hasArrayValues(vertex.normal) && morphTargets.some(target => hasArrayValues(target.vertex.normal)))
     {
         // Carbon imports normals by default. A custom morph-normal payload
         // therefore requires the corresponding base declaration too.
@@ -2722,7 +2722,7 @@ function deriveIndexedBinormals(vertex)
         if (!match) continue;
         const normal = vertex[`normal${match[1]}`] ?? [];
         const binormalName = `binormal${match[1]}`;
-        if (!(vertex[binormalName]?.length)) vertex[binormalName] = generateBaseBinormals(normal, vertex[name]);
+        if (!hasArrayValues(vertex[binormalName])) vertex[binormalName] = generateBaseBinormals(normal, vertex[name]);
     }
 }
 
@@ -2771,11 +2771,9 @@ function readSkinning(geometry, objectIndex, connections, decoded, positions, sc
     {
         for (let i = 0; i < 4; i++)
         {
-            blendIndice.push(influences[i]?.boneIndex ?? 0);
-        }
-        for (let i = 0; i < 4; i++)
-        {
-            blendWeight.push(influences[i]?.weight ?? 0);
+            const influence = influences[i];
+            blendIndice.push(influence ? influence.boneIndex : 0);
+            blendWeight.push(influence ? influence.weight : 0);
         }
     }
 
@@ -3083,10 +3081,11 @@ function readMorphTargetCustomNormalString(name, owner, geometry)
     const propertyName = `bsNormals_${name}`;
     for (const entry of [ owner, geometry ])
     {
-        const value = readProperties70(entry?.node).properties[propertyName]?.value;
-        if (typeof value === "string")
+        if (!entry) continue;
+        const property = readProperties70(entry.node).properties[propertyName];
+        if (property && typeof property.value === "string")
         {
-            return value;
+            return property.value;
         }
     }
     return "";
@@ -3549,13 +3548,15 @@ function readMorphAnimationRecords(curveNode, objectIndex, connections, morphTar
 function readRootPropertyMorphAnimationRecords(curveNode, objectIndex, connections, morphTargetNames, boneTargets)
 {
     const targetConnection = connections.list.find(connection =>
-        connection.relation === "OP" &&
-        connection.childKey === curveNode.key &&
-        !isBoneAnimationProperty(connection.property) &&
-        boneTargets.get(connection.parentKey)?.isRoot &&
-        isBoneModel(objectIndex.byId[connection.parentKey]) &&
-        isUserDefinedNumericProperty(objectIndex.byId[connection.parentKey], connection.property)
-    );
+    {
+        const bone = boneTargets.get(connection.parentKey);
+        return connection.relation === "OP" &&
+            connection.childKey === curveNode.key &&
+            !isBoneAnimationProperty(connection.property) &&
+            !!bone && bone.isRoot &&
+            isBoneModel(objectIndex.byId[connection.parentKey]) &&
+            isUserDefinedNumericProperty(objectIndex.byId[connection.parentKey], connection.property);
+    });
 
     if (!targetConnection)
     {
@@ -3630,7 +3631,7 @@ function sameScalarAnimationCurve(left, right)
         left.values.length !== right.values.length) return false;
     return left.ticks.every((tick, index) => tick === right.ticks[index]) &&
         left.values.every((value, index) => Math.abs(value - right.values[index]) <= 1e-6) &&
-        (left.interpolations ?? []).every((value, index) => value === right.interpolations?.[index]);
+        left.interpolations.every((value, index) => value === right.interpolations[index]);
 }
 
 /**
@@ -3758,7 +3759,7 @@ function readAnyScalarAnimationCurve(curveNode, objectIndex, connections, scale,
     const curves = connections.list
         .filter(connection => connection.parentKey === curveNode.key)
         .map(connection => ({ connection, curve: objectIndex.byId[connection.childKey] }))
-        .filter(item => item.curve?.nodeName === "AnimationCurve");
+        .filter(item => item.curve && item.curve.nodeName === "AnimationCurve");
 
     const match = predicate
         ? curves.find(item => predicate(item.connection.property)) || curves[0]
@@ -4029,35 +4030,41 @@ function bakeCarbonBoneAnimationRecords(records, sceneTransform, objectIndex)
         };
         const allTicks = new Set();
         for (const curve of curves.values()) curve.ticks.forEach(tick => allTicks.add(tick));
+        const firstTick = Math.min(...allTicks);
+        const positionCurve = curves.get("position");
         const rotationCurve = curves.get("rotation");
-        const rotationTicks = new Set(rotationCurve?.ticks ?? [ Math.min(...allTicks) ]);
-        if (rotationCurve?.interpolation === "Linear" && rotationCurve.ticks.length > 1)
+        const scaleCurve = curves.get("scale");
+        const rotationTicks = new Set(rotationCurve ? rotationCurve.ticks : [ firstTick ]);
+        if (rotationCurve && rotationCurve.interpolation === "Linear" && rotationCurve.ticks.length > 1)
         {
             packBoneRotationCurve(bone, rotationCurve, sceneTransform, target.isRoot).ticks.forEach(tick => rotationTicks.add(tick));
         }
-        const firstTick = Math.min(...allTicks);
-        const positionCurves = [ curves.get("position") ].filter(Boolean);
-        const positionTicks = new Set(curves.get("position")?.ticks ?? [ firstTick ]);
+        const positionCurves = positionCurve ? [ positionCurve ] : [];
+        const positionTicks = new Set(positionCurve ? positionCurve.ticks : [ firstTick ]);
         if (modelTransformCanMovePivot(properties))
         {
             rotationTicks.forEach(tick => positionTicks.add(tick));
-            curves.get("scale")?.ticks.forEach(tick => positionTicks.add(tick));
             if (rotationCurve) positionCurves.push(rotationCurve);
-            if (curves.get("scale")) positionCurves.push(curves.get("scale"));
+            if (scaleCurve)
+            {
+                scaleCurve.ticks.forEach(tick => positionTicks.add(tick));
+                positionCurves.push(scaleCurve);
+            }
         }
         const sampleTransform = (sample) =>
         {
             const local = composeModelTransform(properties, {
-                translation: sampleVectorAnimationCurve(curves.get("position"), sample.tick, fallback.position, sample.before),
-                rotation: sampleVectorAnimationCurve(curves.get("rotation"), sample.tick, fallback.rotation, sample.before),
-                scale: sampleVectorAnimationCurve(curves.get("scale"), sample.tick, fallback.scale, sample.before)
+                translation: sampleVectorAnimationCurve(positionCurve, sample.tick, fallback.position, sample.before),
+                rotation: sampleVectorAnimationCurve(rotationCurve, sample.tick, fallback.rotation, sample.before),
+                scale: sampleVectorAnimationCurve(scaleCurve, sample.tick, fallback.scale, sample.before)
             });
             return decomposeMatrix4(target.isRoot ? transformMatrixScene(local, sceneTransform) : local);
         };
         const positionSamples = animationSampleDescriptors(positionTicks, positionCurves);
         const rotationSamples = animationSampleDescriptors(rotationTicks, rotationCurve ? [ rotationCurve ] : []);
-        const scaleCurve = curves.get("scale");
-        const scaleSamples = animationSampleDescriptors(new Set(scaleCurve?.ticks ?? [ firstTick ]), scaleCurve ? [ scaleCurve ] : []);
+        const scaleSamples = scaleCurve
+            ? animationSampleDescriptors(new Set(scaleCurve.ticks), [ scaleCurve ])
+            : animationSampleDescriptors([ firstTick ], []);
         const positions = positionSamples.flatMap((sample) =>
         {
             const position = sampleTransform(sample).position;
@@ -4327,14 +4334,12 @@ function readVectorAnimationCurve(curveNode, objectIndex, connections, fallback)
     const components = [ null, null, null ];
     for (const connection of connections.list.filter(item => item.parentKey === curveNode.key))
     {
-        const
-            curve = objectIndex.byId[connection.childKey],
-            axis = animationCurveAxis(connection.property) ?? animationCurveAxis(curve?.name);
+        const curve = objectIndex.byId[connection.childKey];
+        if (!curve || curve.nodeName !== "AnimationCurve") continue;
 
-        if (curve?.nodeName !== "AnimationCurve" || axis === null)
-        {
-            continue;
-        }
+        const axis = animationCurveAxis(connection.property) ?? animationCurveAxis(curve.name);
+        if (axis === null) continue;
+
         components[axis] = readScalarAnimationCurve(curve, 1);
     }
 
@@ -4346,7 +4351,7 @@ function readVectorAnimationCurve(curveNode, objectIndex, connections, fallback)
     const sourceTicks = uniqueSortedTicks(components);
     const sourceValues = sourceTicks.map(tick => components.map((component, axis) =>
         sampleScalarAnimationCurve(component, tick, fallback[axis])));
-    const intervalModes = components.flatMap(component => component?.interpolations?.slice(0, -1) ?? []);
+    const intervalModes = components.flatMap(component => (component ? component.interpolations.slice(0, -1) : []));
     const allStep = intervalModes.length
         ? intervalModes.every(mode => mode === "Step")
         : components.filter(Boolean).every(component => component.interpolation === "Step");
@@ -4411,7 +4416,8 @@ function uniqueSortedTicks(components)
     const ticks = new Set();
     for (const component of components)
     {
-        for (const tick of component?.ticks ?? [])
+        if (!component) continue;
+        for (const tick of component.ticks)
         {
             ticks.add(tick);
         }
@@ -4435,7 +4441,7 @@ function sampleScalarAnimationCurve(curve, tick, fallback, before = false)
         return fallback;
     }
 
-    const { ticks, values } = curve;
+    const { ticks, values, interpolation, interpolations } = curve;
     if (tick < ticks[0])
     {
         return values[0];
@@ -4451,7 +4457,7 @@ function sampleScalarAnimationCurve(curve, tick, fallback, before = false)
         const lastExact = ticks.lastIndexOf(tick);
         if (lastExact !== firstExact) return values[before ? firstExact : lastExact];
         if (before && firstExact > 0 &&
-            (curve.interpolations?.[firstExact - 1] ?? curve.interpolation) === "Step")
+            (interpolations ? interpolations[firstExact - 1] : interpolation) === "Step")
         {
             return values[firstExact - 1];
         }
@@ -4465,7 +4471,7 @@ function sampleScalarAnimationCurve(curve, tick, fallback, before = false)
             continue;
         }
 
-        if ((curve.interpolations?.[i - 1] ?? curve.interpolation) === "Step") return values[i - 1];
+        if ((interpolations ? interpolations[i - 1] : interpolation) === "Step") return values[i - 1];
 
         const amount = (tick - ticks[i - 1]) / (ticks[i] - ticks[i - 1]);
         return values[i - 1] + (values[i] - values[i - 1]) * amount;
@@ -5072,9 +5078,11 @@ function buildSkeleton(root, objectIndex, connections, sceneTransform, modelWorl
 
     const
         authoredName = compatibility === COMPATIBILITY_SOURCE
-            ? readProperties70(root.node).properties.CjsSkeletonName?.value
+            ? readProperties70(root.node).properties.CjsSkeletonName
             : undefined,
-        name = authoredName === undefined ? root.name || "fbx_skeleton" : String(authoredName),
+        name = authoredName && authoredName.value !== undefined
+            ? String(authoredName.value)
+            : root.name || "fbx_skeleton",
         invBindTransforms = buildInvBindTransforms(records, bindPoseMatrices);
 
     return {
@@ -5309,7 +5317,7 @@ function readBindPoseMatrices(objectIndex, connections, sceneTransform)
  */
 function isBoneModel(entry)
 {
-    return entry?.nodeName === "Model" && (entry.className === "LimbNode" || /LimbNode/iu.test(entry.fullName));
+    return !!entry && entry.nodeName === "Model" && (entry.className === "LimbNode" || /LimbNode/iu.test(entry.fullName));
 }
 
 /**
@@ -5738,13 +5746,13 @@ function matrixToQuaternion(matrix)
  */
 function propertyVector3(properties, name, fallback)
 {
-    const value = properties[name]?.value;
-    if (Array.isArray(value))
+    const property = properties[name];
+    if (property && Array.isArray(property.value))
     {
         return [
-            finiteNumber(value[0] ?? fallback[0], name),
-            finiteNumber(value[1] ?? fallback[1], name),
-            finiteNumber(value[2] ?? fallback[2], name)
+            finiteNumber(property.value[0] ?? fallback[0], name),
+            finiteNumber(property.value[1] ?? fallback[1], name),
+            finiteNumber(property.value[2] ?? fallback[2], name)
         ];
     }
     return fallback;
@@ -5760,12 +5768,12 @@ function propertyVector3(properties, name, fallback)
  */
 function propertyNumber(properties, name, fallback)
 {
-    const value = properties[name]?.value;
-    if (value === undefined || value === null || Array.isArray(value))
+    const property = properties[name];
+    if (!property || property.value === undefined || property.value === null || Array.isArray(property.value))
     {
         return fallback;
     }
-    return finiteNumber(value, name);
+    return finiteNumber(property.value, name);
 }
 
 /**
@@ -5781,7 +5789,8 @@ function propertyRotationOrder(properties)
     {
         return DEFAULT_ROTATION_ORDER;
     }
-    return blueEnums.GetEnumInfo("resource.fbx.FBX_ROTATION_ORDERS").members[value]?.name || DEFAULT_ROTATION_ORDER;
+    const member = blueEnums.GetEnumInfo("resource.fbx.FBX_ROTATION_ORDERS").members[value];
+    return member ? member.name : DEFAULT_ROTATION_ORDER;
 }
 
 /**
@@ -7137,7 +7146,7 @@ function readMaterialSlots(geometry, owner, objectIndex, connections)
  */
 function meshNameFromFbx(geometry, owner)
 {
-    return owner?.name || geometry.name || "fbx_mesh";
+    return (owner && owner.name) || geometry.name || "fbx_mesh";
 }
 
 /**
@@ -7608,7 +7617,7 @@ function appendAsciiArrayContinuation(stack, line, values)
         siblings = stack[stack.length - 1].children,
         arrayNode = siblings[siblings.length - 1];
 
-    if (arrayNode?.name !== "a") return;
+    if (!arrayNode || arrayNode.name !== "a") return;
     arrayNode.properties.push(...parseAsciiProperties(line));
     if (arrayNode.properties.length > values.maxProperties)
     {

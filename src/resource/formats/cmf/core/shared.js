@@ -136,11 +136,11 @@ function sharedLodSources(mesh)
     {
         const baseTargets = mesh.morphTargets ?? [];
         const lodTargets = lod.morphTargets ?? (index === 0 ? baseTargets : []);
-        const morphTargets = lodTargets.map((target, targetIndex) => ({
-            ...(baseTargets[targetIndex] ?? {}),
-            ...target,
-            vertex: target.vertex ?? baseTargets[targetIndex]?.vertex ?? {}
-        }));
+        const morphTargets = lodTargets.map((target, targetIndex) =>
+        {
+            const baseTarget = baseTargets[targetIndex] ?? {};
+            return { ...baseTarget, ...target, vertex: target.vertex ?? baseTarget.vertex ?? {} };
+        });
         return normalizeSharedMeshTangents({
             ...mesh,
             ...lod,
@@ -263,13 +263,13 @@ function lodThreshold(mesh, index)
  */
 function buildMeshArea(mesh, lods, group, areaIndex)
 {
-    const source = mesh.areas?.[areaIndex] ?? group;
+    const source = (mesh.areas ?? [])[areaIndex] ?? group;
     const bones = source.bones ?? Array.from(new Set(lods.flatMap(lod =>
         areaBones(lod.indices[areaIndex], lod.vertex, lod.topology))));
     const affectedByMorphTargets = source.affectedByMorphTargets ?? lods.some(lod =>
         areaAffectedByMorphTargets(
             lod.indices[areaIndex],
-            lod.vertex?.position ?? [],
+            lod.vertex.position ?? [],
             lod.morphTargetSet.lods,
             lod.topology
         ));
@@ -292,9 +292,10 @@ function buildMeshArea(mesh, lods, group, areaIndex)
  */
 function areaVertexIndices(group, topology, vertexCount)
 {
-    if (topology !== "PointList") return group?.faces ?? [];
-    const first = group?.firstElement ?? 0;
-    const count = group?.pointCount ?? group?.elementCount ?? vertexCount;
+    const source = group ?? {};
+    if (topology !== "PointList") return source.faces ?? [];
+    const first = source.firstElement ?? 0;
+    const count = source.pointCount ?? source.elementCount ?? vertexCount;
     return Array.from({ length: count }, (_, index) => first + index);
 }
 
@@ -302,16 +303,16 @@ function areaVertexIndices(group, topology, vertexCount)
  * Collects the bone binding indices with positive weight in an area.
  *
  * @param {import("./helpers.js").CmfIndexGroup|undefined} group Index group.
- * @param {import("./helpers.js").CmfVertexChannels|undefined} vertex Vertex channels.
+ * @param {import("./helpers.js").CmfVertexChannels} vertex Vertex channels.
  * @param {string} topology MeshTopology name.
  * @returns {Array<number>} The bone indices.
  */
 function areaBones(group, vertex, topology)
 {
-    const boneIndices = vertex?.blendIndice ?? [];
+    const boneIndices = vertex.blendIndice ?? [];
     if (!boneIndices.length) return [];
-    const boneWeights = vertex?.blendWeight ?? [];
-    const vertexCount = (vertex?.position ?? []).length / 3;
+    const boneWeights = vertex.blendWeight ?? [];
+    const vertexCount = (vertex.position ?? []).length / 3;
     const bones = new Set();
     for (const vertexIndex of areaVertexIndices(group, topology, vertexCount))
     {
@@ -339,7 +340,7 @@ function areaAffectedByMorphTargets(group, basePositions, morphLods, topology)
     const vertexCount = basePositions.length / 3;
     for (const morph of morphLods)
     {
-        const positions = morph.vertex?.position ?? [];
+        const positions = morph.vertex.position ?? [];
         for (const vertexIndex of areaVertexIndices(group, topology, vertexCount))
         {
             const offset = vertexIndex * 3;
@@ -361,7 +362,7 @@ function areaAffectedByMorphTargets(group, basePositions, morphLods, topology)
  */
 function boundsForArea(group, vertex, mesh)
 {
-    const positions = vertex?.position ?? [];
+    const positions = vertex.position ?? [];
     const selected = [];
     for (const vertexIndex of areaVertexIndices(group, mesh.topology ?? "TriangleList", positions.length / 3))
     {
@@ -473,7 +474,7 @@ function normalizeSharedMeshTangents(mesh)
     const vertex = normalizeSharedVertex(mesh.vertex ?? {}, mesh.vertexCount);
     const morphTargets = (mesh.morphTargets ?? []).map(target => ({
         ...target,
-        vertex: normalizeSharedVertexTangents(target.vertex ?? {}, morphTargetVertexCount(mesh, target))
+        vertex: normalizeSharedVertexTangents(target.vertex ?? {}, morphTargetVertexCount(vertex, target))
     }));
     return { ...mesh, vertex, morphTargets };
 }
@@ -481,19 +482,19 @@ function normalizeSharedMeshTangents(mesh)
 /**
  * Returns the number of rows a morph target supplies.
  *
- * @param {object} mesh Shared mesh.
- * @param {object} target Shared morph target.
+ * @param {import("./helpers.js").CmfVertexChannels} baseVertex Base vertex channels.
+ * @param {object} target Shared morph target, whose `vertex` is set.
  * @returns {number} The row count.
  */
-function morphTargetVertexCount(mesh, target)
+function morphTargetVertexCount(baseVertex, target)
 {
     const indices = target.vertexIndices ?? [];
     if (indices.length) return indices.length;
 
-    const position = target.vertex?.position ?? [];
+    const position = target.vertex.position ?? [];
     if (position.length) return Math.floor(position.length / 3);
 
-    return Math.floor((mesh.vertex?.position ?? []).length / 3);
+    return Math.floor((baseVertex.position ?? []).length / 3);
 }
 
 /**
@@ -564,27 +565,27 @@ function normalizeSharedVertexSkin(vertex, vertexCount)
 /**
  * Builds a LOD's morph declaration, target records and per-target buffers.
  *
- * @param {object} mesh Shared LOD source.
+ * @param {object} mesh Normalized shared LOD source, whose base and target `vertex` are set.
  * @returns {{ decl: Array<import("./helpers.js").CmfVertexElement>, targets: Array<import("./helpers.js").CmfMorphTarget>, lods: Array<import("./helpers.js").CmfLodMorphTarget> }} The morph target set.
  * @throws {Error} When targets lack a base position, use absent channels or have invalid displacement.
  */
 function buildMorphTargets(mesh)
 {
-    const targets = mesh.morphTargets ?? [];
+    const { vertex: baseVertex, morphTargets: targets } = mesh;
     if (!targets.length)
     {
         return { decl: [], targets: [], lods: [] };
     }
-    if (!(mesh.vertex?.position ?? []).length)
+    if (!(baseVertex.position ?? []).length)
     {
         throw new Error("CMF morph targets require a base position channel");
     }
-    const channelSpecs = morphChannelSpecs(mesh.vertex ?? {}, targets);
+    const channelSpecs = morphChannelSpecs(baseVertex, targets);
     for (const target of targets)
     {
         for (const [ name ] of channelSpecs)
         {
-            if ((target.vertex?.[name] ?? []).length && !(mesh.vertex?.[name] ?? []).length)
+            if ((target.vertex[name] ?? []).length && !(baseVertex[name] ?? []).length)
             {
                 throw new Error(`CMF morph ${name} is absent from the base vertex declaration`);
             }
@@ -593,16 +594,16 @@ function buildMorphTargets(mesh)
 
     const
         morphSpecs = channelSpecs
-            .filter(([ name ]) => name === "position" || targets.some((target) => (target.vertex?.[name] ?? []).length))
-            .filter(([ name ]) => (mesh.vertex?.[name] ?? []).length)
+            .filter(([ name ]) => name === "position" || targets.some((target) => (target.vertex[name] ?? []).length))
+            .filter(([ name ]) => (baseVertex[name] ?? []).length)
             .map(([ name, usage, defaultCount, usageIndex = 0, type = "Float32" ]) => ({
                 name,
                 usage,
                 usageIndex,
-                elementCount: morphChannelElementCount(mesh, targets, name, defaultCount),
+                elementCount: morphChannelElementCount(baseVertex, targets, name, defaultCount),
                 type
             })),
-        vertices = targets.map((target) => canonicalMorphVertex(mesh.vertex ?? {}, target, morphSpecs)),
+        vertices = targets.map((target) => canonicalMorphVertex(baseVertex, target, morphSpecs)),
         decl = buildMorphDecl(morphSpecs),
         stride = estimateStrideFromDecl(decl);
 
@@ -610,7 +611,7 @@ function buildMorphTargets(mesh)
         name: target.name ?? "",
         maxDisplacement: target.maxDisplacement ?? maxMorphDisplacement(
             vertices[index].position,
-            mesh.vertex?.position
+            baseVertex.position
         )
     }));
     if (targetRecords.some(target => !Number.isFinite(target.maxDisplacement) || target.maxDisplacement < 0))
@@ -650,7 +651,7 @@ function morphChannelSpecs(baseVertex, targets)
 {
     const specs = [ ...VERTEX_CHANNELS ];
     const known = new Set(specs.map(([ name ]) => name));
-    for (const vertex of [ baseVertex, ...targets.map(target => target.vertex ?? {}) ])
+    for (const vertex of [ baseVertex, ...targets.map(target => target.vertex) ])
     {
         for (const name of Object.keys(vertex))
         {
@@ -687,20 +688,20 @@ function buildMorphDecl(specs)
  * Returns a morph channel's width, detecting 3- or 4-wide tangent and
  * binormal channels from the targets.
  *
- * @param {object} mesh Shared LOD source.
+ * @param {import("./helpers.js").CmfVertexChannels} baseVertex Base vertex channels.
  * @param {Array<object>} targets Shared morph targets.
  * @param {string} name Channel name.
  * @param {number} defaultCount Default width.
  * @returns {number} The width.
  */
-function morphChannelElementCount(mesh, targets, name, defaultCount)
+function morphChannelElementCount(baseVertex, targets, name, defaultCount)
 {
     if (!/^tangent(?:[1-9][0-9]*)?$/u.test(name) && !/^binormal(?:[1-9][0-9]*)?$/u.test(name)) return defaultCount;
 
     for (const target of targets)
     {
-        const values = target.vertex?.[name] ?? [];
-        const vertexCount = morphTargetVertexCount(mesh, target);
+        const values = target.vertex[name] ?? [];
+        const vertexCount = morphTargetVertexCount(baseVertex, target);
         if (!values.length || !vertexCount || values.length % vertexCount) continue;
 
         const width = values.length / vertexCount;
@@ -719,10 +720,7 @@ function buildBoneBinding(binding)
 {
     return {
         name: binding.name ?? "",
-        bounds: {
-            min: binding.minBounds ?? binding.bounds?.min ?? [ 0, 0, 0 ],
-            max: binding.maxBounds ?? binding.bounds?.max ?? [ 0, 0, 0 ]
-        }
+        bounds: boundsFromShared(binding)
     };
 }
 
@@ -807,16 +805,17 @@ function buildDecl(vertex, options = {}, explicitVertexCount)
 }
 
 /**
- * Reads a shared mesh's bounds.
+ * Reads the bounds of a shared mesh or bone binding.
  *
- * @param {object} mesh Shared mesh with `minBounds`/`maxBounds` or `bounds`.
+ * @param {object} source Shared mesh or binding with `minBounds`/`maxBounds` or `bounds`.
  * @returns {import("./helpers.js").CmfBounds} The bounds, zero when absent.
  */
-function boundsFromShared(mesh)
+function boundsFromShared(source)
 {
+    const bounds = source.bounds ?? {};
     return {
-        min: mesh.minBounds ?? mesh.bounds?.min ?? [ 0, 0, 0 ],
-        max: mesh.maxBounds ?? mesh.bounds?.max ?? [ 0, 0, 0 ]
+        min: source.minBounds ?? bounds.min ?? [ 0, 0, 0 ],
+        max: source.maxBounds ?? bounds.max ?? [ 0, 0, 0 ]
     };
 }
 
@@ -846,12 +845,14 @@ function normalizeMetadata(metadata)
  */
 function buildSharedMesh(mesh)
 {
+    const { morphTargets: lodTargets, indexBuffer } = mesh.lods[0];
+
     return {
         name: mesh.name,
         morphTargets: mesh.morphTargets.targets.map((target, index) => ({
             ...target,
             dataIsDeltas: false,
-            vertex: mesh.lods[0]?.morphTargets[index]?.vertex ?? null
+            vertex: lodTargets[index].vertex ?? null
         })),
         minBounds: mesh.bounds.min,
         maxBounds: mesh.bounds.max,
@@ -861,7 +862,7 @@ function buildSharedMesh(mesh)
             maxBounds: binding.bounds.max
         })),
         vertex: mesh.vertex ?? emptyVertex(),
-        indexBuffer: mesh.indexBuffer ?? mesh.lods[0]?.indexBuffer ?? null,
+        indexBuffer: mesh.indexBuffer ?? indexBuffer ?? null,
         indices: (mesh.indices ?? []).map((group) => ({
             name: group.name,
             bytesPerIndex: group.bytesPerIndex,

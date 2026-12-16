@@ -435,16 +435,12 @@ function rebuildMissingMeshData(format, shared, values)
     for (let meshIndex = 0; meshIndex < shared.meshes.length; meshIndex++)
     {
         const mesh = shared.meshes[meshIndex];
-        const lods = mesh.lods?.length ? mesh.lods : [ mesh ];
-        for (let lodIndex = 0; lodIndex < lods.length; lodIndex++)
+        for (let lodIndex = 0; lodIndex < mesh.lods.length; lodIndex++)
         {
-            rebuildMeshData(format, shared, lods[lodIndex], meshIndex, lodIndex, values);
+            rebuildMeshData(format, shared, mesh.lods[lodIndex], meshIndex, lodIndex, values);
         }
-        if (mesh.lods?.length)
-        {
-            mesh.vertex = mesh.lods[0].vertex;
-            mesh.indices = mesh.lods[0].indices;
-        }
+        mesh.vertex = mesh.lods[0].vertex;
+        mesh.indices = mesh.lods[0].indices;
     }
 }
 

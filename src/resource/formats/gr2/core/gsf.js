@@ -42,7 +42,8 @@ function collectGr2References(value, seen = new Set(), output = new Set())
  */
 export function isGsfRaw(raw)
 {
-    return !!raw?.fileInfo?.StateMachine && Array.isArray(raw.fileInfo?.AnimationSets);
+    const root = raw.fileInfo;
+    return !!root && !!root.StateMachine && Array.isArray(root.AnimationSets);
 }
 
 /**

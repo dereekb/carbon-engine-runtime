@@ -29,11 +29,11 @@ function parsedLodName(name)
  */
 export function reassembleGr2Lods(root)
 {
-    const meshes = root?.meshes ?? [];
+    const meshes = root.meshes ?? [];
     const baseIndices = new Map();
     for (let index = 0; index < meshes.length; index++)
     {
-        const name = meshes[index]?.name ?? "";
+        const name = meshes[index].name ?? "";
         if (parsedLodName(name)) continue;
         const indices = baseIndices.get(name) ?? [];
         indices.push(index);
@@ -43,8 +43,10 @@ export function reassembleGr2Lods(root)
     const siblings = new Map();
     for (let index = 0; index < meshes.length; index++)
     {
-        const parsed = parsedLodName(meshes[index]?.name);
-        if (!parsed || baseIndices.get(parsed.base)?.length !== 1) continue;
+        const parsed = parsedLodName(meshes[index].name);
+        if (!parsed) continue;
+        const bases = baseIndices.get(parsed.base) ?? [];
+        if (bases.length !== 1) continue;
         const values = siblings.get(parsed.base) ?? [];
         values.push({ index, threshold: parsed.threshold, mesh: meshes[index] });
         siblings.set(parsed.base, values);
@@ -57,16 +59,16 @@ export function reassembleGr2Lods(root)
     for (let index = 0; index < meshes.length; index++)
     {
         const mesh = meshes[index];
-        const parsed = parsedLodName(mesh?.name);
+        const parsed = parsedLodName(mesh.name);
         if (parsed && combinable.has(parsed.base))
         {
             // Its unique base emits the combined mesh.
             continue;
         }
 
-        const group = siblings.get(mesh?.name ?? "") ?? [];
+        const group = siblings.get(mesh.name ?? "") ?? [];
         const thresholds = new Set(group.map(value => value.threshold));
-        const canCombine = combinable.has(mesh?.name ?? "") && group.length > 0 && thresholds.size === group.length;
+        const canCombine = combinable.has(mesh.name ?? "") && group.length > 0 && thresholds.size === group.length;
         const newIndex = output.length;
         oldToNew[index] = newIndex;
         if (!canCombine)
@@ -86,7 +88,7 @@ export function reassembleGr2Lods(root)
         for (const value of ordered) oldToNew[value.index] = newIndex;
     }
 
-    const models = (root?.models ?? []).map(model =>
+    const models = (root.models ?? []).map(model =>
     {
         const seen = new Set();
         const meshBindings = [];

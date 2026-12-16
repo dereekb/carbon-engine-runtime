@@ -321,8 +321,8 @@ function bytesEqual(target, offset, chunk)
  */
 function writeBounds(buffer, offset, bounds)
 {
-    const min = bounds?.min ?? [ FLOAT32_MAX, FLOAT32_MAX, FLOAT32_MAX ];
-    const max = bounds?.max ?? [ -FLOAT32_MAX, -FLOAT32_MAX, -FLOAT32_MAX ];
+    const min = bounds ? bounds.min : [ FLOAT32_MAX, FLOAT32_MAX, FLOAT32_MAX ];
+    const max = bounds ? bounds.max : [ -FLOAT32_MAX, -FLOAT32_MAX, -FLOAT32_MAX ];
     for (let i = 0; i < 3; i++) buffer.f32(offset + i * 4, min[i]);
     for (let i = 0; i < 3; i++) buffer.f32(offset + 12 + i * 4, max[i]);
 }
@@ -332,17 +332,17 @@ function writeBounds(buffer, offset, bounds)
  *
  * @param {Flattener} buffer Destination.
  * @param {number} offset Struct offset.
- * @param {import("./helpers.js").CmfBufferView|null|undefined} view Buffer view.
+ * @param {import("./helpers.js").CmfBufferView} view Buffer view.
  * @param {Map<number, number>} remap Buffer index to section index.
  */
 function writeBufferView(buffer, offset, view, remap)
 {
-    const size = view?.size || 0;
-    const index = view?.index || 0;
+    const size = view.size || 0;
+    const index = view.index || 0;
     buffer.u32(offset, size === 0 ? index : (remap.get(index) ?? index));
-    buffer.u32(offset + 4, view?.offset || 0);
+    buffer.u32(offset + 4, view.offset || 0);
     buffer.u32(offset + 8, size);
-    buffer.u32(offset + 12, view?.stride || 0);
+    buffer.u32(offset + 12, view.stride || 0);
 }
 
 /**
@@ -404,8 +404,9 @@ function writeData(buffer, offset, graph, remap)
             bindingTarget.string(bindingOffset, binding.name);
             writeBounds(bindingTarget, bindingOffset + 16, binding.bounds);
         });
-        target.span(meshOffset + 80, mesh.morphTargets?.decl || [], STRUCT_SIZE.VertexElement, writeVertexElement, { dedup: true });
-        target.span(meshOffset + 96, mesh.morphTargets?.targets || [], STRUCT_SIZE.MorphTarget, (morphTarget, morphOffset, morph) =>
+        const morphTargets = mesh.morphTargets ?? {};
+        target.span(meshOffset + 80, morphTargets.decl || [], STRUCT_SIZE.VertexElement, writeVertexElement, { dedup: true });
+        target.span(meshOffset + 96, morphTargets.targets || [], STRUCT_SIZE.MorphTarget, (morphTarget, morphOffset, morph) =>
         {
             morphTarget.string(morphOffset, morph.name);
             morphTarget.f32(morphOffset + 16, morph.maxDisplacement ?? 0);
@@ -544,8 +545,8 @@ function collectBufferRecords(graph, compress)
 function resolveBufferBytes(graph, record)
 {
     const buffers = graph.buffers || [];
-    const entry = buffers.find?.((buffer) => buffer && buffer.index === record.index) ?? buffers[record.index];
-    const data = entry?.data ?? (entry instanceof Uint8Array ? entry : null);
+    const entry = buffers.find((buffer) => buffer && buffer.index === record.index) ?? buffers[record.index] ?? {};
+    const data = entry instanceof Uint8Array ? entry : entry.data;
     if (!data)
     {
         throw writeError(`no buffer data supplied for BufferView index ${record.index}`);
@@ -626,7 +627,7 @@ export function writeCmf(graph, options = {})
         throw writeError("input graph must be an object");
     }
     if ((graph.skeletons ?? []).some(skeleton =>
-        (skeleton?.bones ?? []).some(bone => typeof bone !== "string")))
+        skeleton && (skeleton.bones ?? []).some(bone => typeof bone !== "string")))
     {
         throw writeError(
             "skeleton bones must be name strings; GR2-shaped skeletons need conversion (use writeShared) before writing"

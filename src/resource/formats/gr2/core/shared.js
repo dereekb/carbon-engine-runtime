@@ -215,9 +215,8 @@ function farr(a, fallback = null)
     return scalarArray(a).map((x, index) =>
     {
         const value = fr(x);
-        return Number.isFinite(value)
-            ? value
-            : fallback?.[index % fallback.length] ?? 0;
+        if (Number.isFinite(value)) return value;
+        return fallback ? fallback[index % fallback.length] : 0;
     });
 }
 
@@ -433,7 +432,7 @@ function mappedAnnotationRows(set, vertexCount)
  */
 function emitVertexAnnotationTarget(set, vertexCount)
 {
-    if (!set || !set.VertexAnnotations?.length) return null;
+    if (!set || !(set.VertexAnnotations || []).length) return null;
 
     const mapped = mappedAnnotationRows(set, vertexCount);
     if (!mapped.rows.length) return null;
@@ -488,7 +487,7 @@ function emitMesh(mesh, rebuildMissingBounds = false)
     const morphTargets = mesh.MorphTargets || [];
     o.morphTargets = morphTargets.length
         ? morphTargets.map(mt => emitMorphTarget(mt))
-        : (vd?.VertexAnnotationSets || []).map(set => emitVertexAnnotationTarget(set, verts.length)).filter(Boolean);
+        : ((vd && vd.VertexAnnotationSets) || []).map(set => emitVertexAnnotationTarget(set, verts.length)).filter(Boolean);
 
     const
         topo = mesh.PrimaryTopology || {},

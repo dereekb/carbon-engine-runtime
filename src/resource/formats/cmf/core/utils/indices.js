@@ -11,7 +11,7 @@ export function totalIndexCount(groups = [], indexBuffer = null)
     let total = 0;
     for (const group of groups)
     {
-        total += group.faces?.length ?? 0;
+        total += (group.faces ?? []).length;
     }
     return total;
 }
@@ -26,7 +26,7 @@ export function totalIndexCount(groups = [], indexBuffer = null)
 export function bytesPerIndex(groups = [], indexBuffer = null)
 {
     if (indexBuffer instanceof Uint32Array) return 4;
-    if (indexBuffer?.some(index => index > 0xffff)) return 4;
+    if (indexBuffer && indexBuffer.some(index => index > 0xffff)) return 4;
     for (const group of groups)
     {
         if (group.bytesPerIndex === 4)
@@ -54,7 +54,7 @@ export function bytesPerIndex(groups = [], indexBuffer = null)
  */
 export function firstTriangle(groups = [], groupIndex)
 {
-    if (groups[groupIndex]?.firstElement !== undefined) return groups[groupIndex].firstElement;
+    if (groups[groupIndex].firstElement !== undefined) return groups[groupIndex].firstElement;
     let first = 0;
     for (let i = 0; i < groupIndex; i++)
     {

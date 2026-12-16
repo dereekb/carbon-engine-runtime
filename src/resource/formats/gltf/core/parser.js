@@ -412,9 +412,9 @@ function splitTangentFrame(vertex, tangentName, normalName, binormalName, vertex
     {
         throw new Error(`CjsGltfFormat: ${tangentLabel} must contain one VEC4 per vertex`);
     }
-    const sourceNormalName = vertex[normalName]?.length === vertexCount * 3
+    const sourceNormalName = (vertex[normalName] ?? []).length === vertexCount * 3
         ? normalName
-        : normalName !== "normal" && vertex.normal?.length === vertexCount * 3
+        : normalName !== "normal" && vertex.normal.length === vertexCount * 3
             ? "normal"
             : null;
     if (!sourceNormalName)
@@ -520,7 +520,7 @@ function meshMorphTargetNames(mesh)
     {
         throw new Error("CjsGltfFormat: every primitive in an animated mesh must use the same morph target count");
     }
-    const authored = mesh.extras?.targetNames ?? [];
+    const authored = (mesh.extras ?? {}).targetNames ?? [];
     return Array.from({ length: count }, (_, index) => authored[index] || `target_${index}`);
 }
 
@@ -610,7 +610,7 @@ function buildMeshPrimitive(gltf, buffers, meshIndex, primitiveIndex, nodeIndex,
         minBounds,
         maxBounds,
         topology: primitive.mode === 0 ? "PointList" : "TriangleList",
-        boneBindings: skinContext?.boneBindings ?? [],
+        boneBindings: skinContext ? skinContext.boneBindings : [],
         vertex,
         indices: [ {
             name: materialName(gltf, primitive, primitiveIndex),
@@ -742,7 +742,7 @@ function collectDescendants(gltf, rootIndex)
     {
         if (visited.has(nodeIndex)) return;
         visited.add(nodeIndex);
-        const node = gltf.nodes?.[nodeIndex];
+        const node = gltf.nodes && gltf.nodes[nodeIndex];
         if (!node || !isTransformNode(node)) return;
         ordered.push(nodeIndex);
         for (const child of node.children ?? []) visit(child);
@@ -756,7 +756,7 @@ function collectSkeletonNodes(gltf, skinIndices, parents)
     const
         firstSkin = gltf.skins[skinIndices[0]],
         rootIndex = firstSkin.skeleton,
-        isCarbon = gltf.asset?.generator === "cmfprocessor";
+        isCarbon = gltf.asset.generator === "cmfprocessor";
 
     if (isCarbon && Number.isInteger(rootIndex))
     {
@@ -776,7 +776,7 @@ function collectSkeletonNodes(gltf, skinIndices, parents)
             let nodeIndex = joint;
             while (Number.isInteger(nodeIndex))
             {
-                const node = gltf.nodes?.[nodeIndex];
+                const node = gltf.nodes && gltf.nodes[nodeIndex];
                 if (!isTransformNode(node)) break;
                 included.add(nodeIndex);
                 if (nodeIndex === rootIndex) break;
@@ -832,7 +832,7 @@ function buildSkinContexts(gltf, buffers, skinIndices, parents)
     const groups = new Map();
     for (const skinIndex of skinIndices)
     {
-        const skin = gltf.skins?.[skinIndex];
+        const skin = gltf.skins && gltf.skins[skinIndex];
         if (!skin) throw new Error(`CjsGltfFormat: missing skin ${skinIndex}`);
         if (!(skin.joints ?? []).length) throw new Error(`CjsGltfFormat: skin ${skinIndex} has no joints`);
         if (new Set(skin.joints).size !== skin.joints.length)
@@ -940,7 +940,7 @@ function collectMeshNodes(gltf)
     const visit = (nodeIndex) =>
     {
         if (visited.has(nodeIndex)) return;
-        const node = gltf.nodes?.[nodeIndex];
+        const node = gltf.nodes && gltf.nodes[nodeIndex];
         if (!node) throw new Error(`CjsGltfFormat: scene references missing node ${nodeIndex}`);
         visited.add(nodeIndex);
         if (node.mesh !== undefined) ordered.push(nodeIndex);
@@ -951,19 +951,24 @@ function collectMeshNodes(gltf)
     const lowerLods = new Set();
     for (const nodeIndex of ordered)
     {
-        for (const lower of gltf.nodes[nodeIndex].extensions?.MSFT_lod?.ids ?? []) lowerLods.add(lower);
+        for (const lower of lowerLodIds(gltf.nodes[nodeIndex])) lowerLods.add(lower);
     }
     return ordered.filter(nodeIndex => !lowerLods.has(nodeIndex));
+}
+
+function lowerLodIds(node)
+{
+    const lod = node.extensions && node.extensions.MSFT_lod;
+    return lod ? lod.ids ?? [] : [];
 }
 
 function lodNodeIndices(gltf, nodeIndex)
 {
     if (!Number.isInteger(nodeIndex)) return [ nodeIndex ];
-    const ids = gltf.nodes[nodeIndex]?.extensions?.MSFT_lod?.ids ?? [];
     const result = [ nodeIndex ];
-    for (const lowerNodeIndex of ids)
+    for (const lowerNodeIndex of lowerLodIds(gltf.nodes[nodeIndex]))
     {
-        if (!Number.isInteger(lowerNodeIndex) || !gltf.nodes?.[lowerNodeIndex])
+        if (!Number.isInteger(lowerNodeIndex) || !gltf.nodes[lowerNodeIndex])
         {
             throw new Error(`CjsGltfFormat: MSFT_lod references missing node ${lowerNodeIndex}`);
         }
@@ -979,7 +984,7 @@ function lodNodeIndices(gltf, nodeIndex)
 function lodThresholds(gltf, nodeIndex, lodCount)
 {
     if (lodCount === 1) return [ 0xffffffff ];
-    const coverage = gltf.nodes[nodeIndex]?.extras?.MSFT_screencoverage;
+    const coverage = (gltf.nodes[nodeIndex].extras ?? {}).MSFT_screencoverage;
     if (!Array.isArray(coverage) || coverage.length !== lodCount)
     {
         throw new Error("CjsGltfFormat: MSFT_lod requires one MSFT_screencoverage value per LOD plus its final sentinel");
@@ -1370,9 +1375,7 @@ function registerModelTargets(modelTargets, model)
 function registerMorphTargets(morphTargets, gltf, nodeIndex)
 {
     if (!Number.isInteger(nodeIndex)) return;
-    const mesh = gltf.meshes?.[gltf.nodes?.[nodeIndex]?.mesh];
-    if (!mesh) return;
-    const names = meshMorphTargetNames(mesh);
+    const names = meshMorphTargetNames(gltf.meshes[gltf.nodes[nodeIndex].mesh]);
     if (names.length) morphTargets.set(nodeIndex, names);
 }
 
@@ -1417,7 +1420,7 @@ export function parseGltfToShared(gltf, { binaryChunk = null, source = "memory",
         for (const meshNode of chain)
         {
             if (typeof meshNode !== "number") continue;
-            const skinIndex = gltf.nodes[meshNode]?.skin;
+            const skinIndex = gltf.nodes[meshNode].skin;
             if (skinIndex !== undefined) usedSkinIndices.add(skinIndex);
         }
     }
@@ -1433,7 +1436,8 @@ export function parseGltfToShared(gltf, { binaryChunk = null, source = "memory",
             mesh = gltf.meshes && gltf.meshes[meshIndex],
             skinIndex = node && node.skin,
             skinContext = skinIndex === undefined ? null : skinContexts.get(skinIndex),
-            skeleton = skinContext?.skeleton ?? null,
+            skeleton = skinContext ? skinContext.skeleton : null,
+            basePalette = skinContext ? skinContext.boneBindings.map(binding => binding.name) : [],
             thresholds = lodThresholds(gltf, nodeIndex, chain.length),
             meshBindings = [];
 
@@ -1447,7 +1451,7 @@ export function parseGltfToShared(gltf, { binaryChunk = null, source = "memory",
             {
                 throw new Error("CjsGltfFormat: mesh-node transforms must be baked before CMF conversion");
             }
-            const lodMesh = gltf.meshes?.[lodNodeData.mesh];
+            const lodMesh = gltf.meshes[lodNodeData.mesh];
             if (!lodMesh)
             {
                 throw new Error(`CjsGltfFormat: LOD ${lodIndex} node ${lodNode} has no mesh`);
@@ -1458,12 +1462,11 @@ export function parseGltfToShared(gltf, { binaryChunk = null, source = "memory",
             }
             const lodSkinIndex = gltf.nodes[lodNode].skin;
             const lodSkinContext = lodSkinIndex === undefined ? null : skinContexts.get(lodSkinIndex);
-            if ((lodSkinContext?.skeleton ?? null) !== skeleton)
+            if ((lodSkinContext ? lodSkinContext.skeleton : null) !== skeleton)
             {
                 throw new Error("CjsGltfFormat: every LOD of a skinned mesh must use the same skeleton");
             }
-            const basePalette = skinContext?.boneBindings.map(binding => binding.name) ?? [];
-            const lodPalette = lodSkinContext?.boneBindings.map(binding => binding.name) ?? [];
+            const lodPalette = lodSkinContext ? lodSkinContext.boneBindings.map(binding => binding.name) : [];
             if (basePalette.length !== lodPalette.length ||
                 basePalette.some((name, index) => name !== lodPalette[index]))
             {

@@ -274,7 +274,7 @@ class SectionSerializer
         const offset = this.typeOffsets.get(type);
         if (offset === undefined)
         {
-            throw new CjsFormatWriteError(`GR2 writer did not register reflected type "${type?.name ?? ""}"`);
+            throw new CjsFormatWriteError(`GR2 writer did not register reflected type "${type.name}"`);
         }
         return offset;
     }
@@ -580,10 +580,10 @@ class SectionSerializer
     WriteTransform(offset, value = {})
     {
         const
-            position = value?.position ?? value?.Position ?? [ 0, 0, 0 ],
-            orientation = value?.orientation ?? value?.Orientation ?? [ 0, 0, 0, 1 ],
-            scaleShear = value?.scaleShear ?? value?.ScaleShear ?? [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ];
-        this.writer.patchU32(offset, value?.flags ?? value?.Flags ?? 7);
+            position = value.position ?? value.Position ?? [ 0, 0, 0 ],
+            orientation = value.orientation ?? value.Orientation ?? [ 0, 0, 0, 1 ],
+            scaleShear = value.scaleShear ?? value.ScaleShear ?? [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ];
+        this.writer.patchU32(offset, value.flags ?? value.Flags ?? 7);
         let cursor = offset + 4;
         for (const component of position) { this.PatchF32(cursor, component); cursor += 4; }
         for (const component of orientation) { this.PatchF32(cursor, component); cursor += 4; }

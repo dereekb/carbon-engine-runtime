@@ -262,8 +262,8 @@ function validateScaleShearCurve(curve, track)
  */
 function skeletonBoneNames(skeleton)
 {
-    return new Set((skeleton?.bones || []).map(bone =>
-        (typeof bone === "string" ? bone : bone?.name || "")
+    return new Set((skeleton.bones || []).map(bone =>
+        (typeof bone === "string" ? bone : bone.name || "")
     ));
 }
 
@@ -275,7 +275,7 @@ function skeletonBoneNames(skeleton)
  */
 function meshBoneBindingNames(mesh)
 {
-    return (mesh?.boneBindings || []).map(binding => binding?.name || "");
+    return (mesh.boneBindings || []).map(binding => binding.name || "");
 }
 
 /**
@@ -286,8 +286,7 @@ function meshBoneBindingNames(mesh)
  */
 function meshHasBoneIndices(mesh)
 {
-    if ((mesh?.vertex?.blendIndice ?? []).length) return true;
-    return (mesh?.lods ?? []).some(lod => (lod?.vertex?.blendIndice ?? []).length > 0);
+    return [ mesh, ...(mesh.lods ?? []) ].some(({ vertex }) => !!vertex && (vertex.blendIndice ?? []).length > 0);
 }
 
 /**
@@ -779,7 +778,7 @@ export function convertGr2Animation(animation, options = {})
             // Only a name resolving to geometry in this conversion is a CMF
             // MorphTarget channel; Maya bind/camera metadata is not.
             if (morphTargetNames && !morphTargetNames.has(track.name ?? "")) continue;
-            const dimension = Number(track.dimension ?? track.valueCurve?.dimension);
+            const dimension = Number(track.dimension ?? track.valueCurve.dimension);
             if (dimension !== 1)
             {
                 throw convertError(`vector track "${track.name || ""}" has unsupported dimension ${dimension}`);
@@ -819,7 +818,7 @@ export function convertGr2Animation(animation, options = {})
  */
 export function convertGr2SkeletonsAndAnimations(root, options = {})
 {
-    const projectedFromGr2 = Number.isInteger(root?.grannyFileFormatRevision);
+    const projectedFromGr2 = Number.isInteger(root.grannyFileFormatRevision);
     const sourceSkeletons = Array.isArray(root.skeletons) ? [ ...root.skeletons ] : [];
     const skeletonIndexByIdentity = new Map();
     for (let index = 0; index < sourceSkeletons.length; index++)
@@ -835,7 +834,7 @@ export function convertGr2SkeletonsAndAnimations(root, options = {})
     const modelSkeletonIndices = new Array(models.length).fill(null);
     for (let modelIndex = 0; modelIndex < models.length; modelIndex++)
     {
-        const skeleton = models[modelIndex]?.skeleton;
+        const { skeleton } = models[modelIndex];
         if (!isGr2Skeleton(skeleton)) continue;
         if (!skeletonIndexByIdentity.has(skeleton))
         {
@@ -865,9 +864,8 @@ export function convertGr2SkeletonsAndAnimations(root, options = {})
     const assignmentModels = new Array(sourceMeshes.length).fill(null);
     for (let modelIndex = 0; modelIndex < models.length; modelIndex++)
     {
-        const bindings = (Array.isArray(models[modelIndex]?.meshBindings) || ArrayBuffer.isView(models[modelIndex]?.meshBindings))
-            ? models[modelIndex].meshBindings
-            : [];
+        const { meshBindings } = models[modelIndex];
+        const bindings = Array.isArray(meshBindings) || ArrayBuffer.isView(meshBindings) ? meshBindings : [];
         for (let bindingIndex = 0; bindingIndex < bindings.length; bindingIndex++)
         {
             const meshIndex = bindings[bindingIndex];
@@ -902,7 +900,7 @@ export function convertGr2SkeletonsAndAnimations(root, options = {})
 
     const meshes = sourceMeshes.map((mesh, meshIndex) =>
     {
-        const authored = mesh?.skeleton;
+        const authored = mesh.skeleton;
         const assigned = modelAssignments[meshIndex];
         const bindings = bindingNamesByMesh[meshIndex];
         const compatible = compatibleSkeletonsByMesh[meshIndex];
@@ -957,7 +955,7 @@ export function convertGr2SkeletonsAndAnimations(root, options = {})
     // Compare channel names, not mesh names: Carbon resolves SmileShape to
     // the Smile channel. Filtering the raw names drops valid morph-only clips.
     const morphTargetNames = new Set(sourceMeshes.flatMap(mesh =>
-        (mesh?.morphTargets ?? []).map(target => morphAnimationTargetName(target?.name ?? ""))));
+        (mesh.morphTargets ?? []).map(target => morphAnimationTargetName(target.name ?? ""))));
     // Carbon's Granny-to-CMF publishing path writes one P/R/S channel for
     // every authored transform track, including constant identity components.
     const animationOptions = {

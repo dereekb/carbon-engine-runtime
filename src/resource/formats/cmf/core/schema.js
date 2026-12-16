@@ -192,7 +192,7 @@ export function inspectCmf(result)
             uncompressedSize: section.uncompressedSize,
             gpuAlignment: section.gpuAlignment
         })),
-        metadataEntries: result.metadata?.entries.length ?? 0,
+        metadataEntries: result.metadata ? result.metadata.entries.length : 0,
         meshes: result.meshes.map((mesh) => ({
             name: mesh.name,
             topology: mesh.topology,

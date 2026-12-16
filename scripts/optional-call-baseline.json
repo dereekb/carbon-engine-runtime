@@ -14,30 +14,6 @@
     "src/character/incarna/test-archive/test/global/graph-material-compatibility.test.js": 1,
     "src/input/Tr2MainWindow.js": 33,
     "src/input/Tr2MouseCursor.js": 7,
-    "src/resource/formats/cmf/core/binary.js": 1,
-    "src/resource/formats/cmf/core/buffers.js": 5,
-    "src/resource/formats/cmf/core/gr2Anim.js": 17,
-    "src/resource/formats/cmf/core/gr2Compat.js": 4,
-    "src/resource/formats/cmf/core/helpers.js": 9,
-    "src/resource/formats/cmf/core/pack.js": 2,
-    "src/resource/formats/cmf/core/schema.js": 1,
-    "src/resource/formats/cmf/core/shared.js": 28,
-    "src/resource/formats/cmf/core/utils/indices.js": 3,
-    "src/resource/formats/cmf/core/utils/morph.js": 5,
-    "src/resource/formats/cmf/core/utils/normalize.js": 2,
-    "src/resource/formats/cmf/core/validate.js": 18,
-    "src/resource/formats/cmf/core/writer.js": 11,
-    "src/resource/formats/fbx/core/helpers.js": 40,
-    "src/resource/formats/fbx/core/writer.js": 36,
-    "src/resource/formats/gltf/core/helpers.js": 2,
-    "src/resource/formats/gltf/core/parser.js": 26,
-    "src/resource/formats/gr2/core/container.js": 9,
-    "src/resource/formats/gr2/core/curveCompressor.js": 1,
-    "src/resource/formats/gr2/core/gsf.js": 3,
-    "src/resource/formats/gr2/core/helpers.js": 3,
-    "src/resource/formats/gr2/core/shared.js": 3,
-    "src/resource/formats/gr2/core/targets.js": 8,
-    "src/resource/formats/gr2/core/writer.js": 18,
     "src/resource/formats/webgl/core/effectPackage.js": 44,
     "src/resource/formats/webgl/core/glsl/DxbcGlslEmitter.js": 40,
     "src/resource/formats/webgl/core/glsl/DxbcGlslOperandFormatter.js": 1,
@@ -304,10 +280,6 @@
     "src/trinityal/renderContextAL.js": 1
   },
   "held": {
-    "src/blue/services/CjsBlueTraversal.js": "Keep-alive selects the classes it visits by whether they have KeepAlive, once per class when its part compiles, not at a call: held until a class has a way to say it can hold a resource.",
-    "src/resource/formats/cmf/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
-    "src/resource/formats/cmf/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
-    "src/resource/formats/fbx/core/helpers.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site.",
-    "src/resource/formats/gr2/core/shared.js": "Values-engine class SetValues/GetValues/Initialize hook: held until the values-on-IRoot pass, not swept per site."
+    "src/blue/services/CjsBlueTraversal.js": "Keep-alive selects the classes it visits by whether they have KeepAlive, once per class when its part compiles, not at a call: held until a class has a way to say it can hold a resource."
   }
 }
