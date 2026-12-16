@@ -99,6 +99,22 @@ test("a record's effect is the renderer's own, with the registered one's content
   assert.equal(set.effect.IsDestructed(), false, "the set keeps its own");
 });
 
+test("a set with no effect registers and draws nothing, until it has one and registers again", t =>
+{
+  const { renderer, draw } = setup(t), set = planeSet(), effect = set.effect;
+  const quads = () => set.AddToQuadRenderer(renderer, mat4.create(), 1, 0, null, 0);
+
+  set.effect = null;
+  set._effectHash = 0;
+  set.RegisterWithQuadRenderer(renderer);
+  assert.equal(draw(quads).length, 0);
+  assert.equal(renderer.GetEffectRecords().get(0).count, 1, "its quad was added");
+
+  set.effect = effect;
+  set.RegisterWithQuadRenderer(renderer);
+  assert.equal(draw(quads).length, 1);
+});
+
 test("a record's effect reads the registered one's variable store", t =>
 {
   const { renderer } = setup(t), set = spriteSet(), store = new Tr2VariableStore();
