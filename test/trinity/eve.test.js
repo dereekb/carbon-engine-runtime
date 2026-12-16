@@ -2,7 +2,7 @@ import { Tr2CurveScalar } from "../../npm/dist/trinity/index.js";
 import test from "node:test";
 import { readFile, readdir } from "node:fs/promises";
 import { AudioGameObject, BackAndForthData, LightData, EveBannerItem, EveBannerLight, EveBannerSet, EveBezierCurve, EveBoxVolume, EveChildAudio, EveChildFogVolume, EveChildLightingOverride, EveChildModifierSRT, EveChildTransform, EveChildUpdateParams, EveCircle, EveCustomMask, EveDistanceField, EveEllipseDefinition, EveEllipseSet, EveEllipsoidVolume, EveHazeSet, EveHazeSetLight, EveImpactOverlay, EveLODHelper, EveLineData, EveLocator2, EveLocatorSets, EvePlaneLight, EvePlaneSet, EvePlaneSetItem, EveRemotePositionCurve, EveSpaceObjectDecal, EveSphereVolume, EveSpotlightLight, EveSpotlightSet, EveSpotlightSetItem, EveSpriteLight, EveSpriteLineSet, EveSpriteLineSetItem, EveSpriteSet, EveSpriteSetItem, EveThrottleable, EveVirtualCamera, EveVirtualCameraBehaviourFloatAdd, EveVirtualCameraBehaviourFloatBase, EveVirtualCameraBehaviourFloatDamping, EveVirtualCameraBehaviourFloatNoise, EveVirtualCameraBehaviourFloatSet, EveVirtualCameraBehaviourVector3Base, EveVirtualCameraBehaviourVector3Damping, EveVirtualCameraBehaviourVector3Inertia, EveVirtualCameraBehaviourVector3MoveBetween, EveVirtualCameraBehaviourVector3MoveForward, EveVirtualCameraBehaviourVector3MoveRight, EveVirtualCameraBehaviourVector3MoveUp, EveVirtualCameraBehaviourVector3Offset, EveVirtualCameraBehaviourVector3Orbit, EveVirtualCameraBehaviourVector3Shake, EveVirtualCameraSystem, EveVirtualCameraTransitionCut, EveVirtualCameraTransitionLerp, FollowASplineData, FormationData, InertiaData, Locator, LocatorData, PlacementDataWithIdentifier, PlayFXData, ProcessLifetimeData, SeekTargetData, Tr2CurveExtrapolation, Tr2Light, Tr2Lod, Tr2PointLight, Tr2ScalarFader, Tr2SpotLight, Tr2TexturedPointLight, TriPerlinCurve } from "../../npm/dist/trinity/index.js";
-import { EveUpdateContext, RawData, TriView } from "../../npm/dist/trinity/index.js";
+import { EveUpdateContext, RawData, Tr2Effect, TriView } from "../../npm/dist/trinity/index.js";
 import { ITriVectorFunction, blue } from "../../npm/dist/blue/index.js";
 import { box3 } from "../../npm/dist/global/math/box3.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -546,15 +546,14 @@ test("EveSpotlightSet preserves authored cone, glow, and SOF-light intent", () =
   assertEquals(set.GetName(), "spotlights");
   assertEquals(set.skinned, true);
 
-  const options = [];
-  const coneEffect = { SetOption: (...args) => options.push(["cone", ...args]), GetHashValue: () => 0xc0 };
-  const glowEffect = { SetOption: (...args) => options.push(["glow", ...args]), GetHashValue: () => 0x61 };
+  const coneEffect = new Tr2Effect(), glowEffect = new Tr2Effect();
   set.SetConeEffect(coneEffect);
   set.SetGlowEffect(glowEffect);
   assert(set.GetConeEffect() === coneEffect);
   assert(set.GetGlowEffect() === glowEffect);
   set.SetShaderOption("SKINNED", "1");
-  assertEquals(options.map(value => value.join(",")).join(";"), "cone,SKINNED,1;glow,SKINNED,1");
+  assertEquals(coneEffect.GetOption("SKINNED"), "1");
+  assertEquals(glowEffect.GetOption("SKINNED"), "1");
 
   const rawLight = {
     lightData: { position: [1, 2, 3], brightness: 2, flags: 1 },

@@ -5,14 +5,21 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import {
   BehaviorGroupBooster, Tr2Effect, Tr2QuadRenderer, Tr2RenderContext_GetMainThreadRenderContext
 } from "../../npm/dist/trinity/index.js";
-import { FixtureEffect } from "../support/fixtureEffect.js";
 
 const context = Tr2RenderContext_GetMainThreadRenderContext();
 context.GetRenderContextAL().CreateDevice();
 
+/** An effect with a key of the test's own. The renderer draws with a copy, which keeps the name. */
 function effect(key)
 {
-  return Object.assign(new Tr2Effect(), FixtureEffect({GetHashValue: () => key}));
+  return Object.assign(new Tr2Effect(), {name: `effect ${key}`, GetHashValue: () => key});
+}
+
+/** No effect file loads here, so every effect counts as ready. */
+function readyEffects(t)
+{
+  t.mock.method(Tr2Effect.prototype, "IsGood", () => true);
+  t.mock.method(Tr2Effect.prototype, "GetShaderStateInterface", () => ({GetSortValue: () => 1}));
 }
 
 function renderer(t)
@@ -41,6 +48,7 @@ function draw(booster, renderer)
 
 test("booster flares reach only renderers their stored hash was registered with (BehaviorGroupBooster.cpp:365-396)", t =>
 {
+  readyEffects(t);
   const booster = new BehaviorGroupBooster();
   const first = effect(101), replacement = effect(102);
   booster.ambientFlareEffect = first;
@@ -58,7 +66,7 @@ test("booster flares reach only renderers their stored hash was registered with 
   {
     const batches = draw(booster, scene);
     assert.equal(batches.length, 1);
-    assert.equal(batches[0].material, first);
+    assert.equal(batches[0].material.name, first.name);
     assert.equal(batches[0].instanceCount, 2);
   }
 
@@ -66,7 +74,7 @@ test("booster flares reach only renderers their stored hash was registered with 
   // renderers registered earlier drop its quads: Carbon's multi-view limitation, kept.
   booster.ambientFlareEffect = replacement;
   booster.OnModified("ambientFlareEffect");
-  assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(102).effect, replacement);
+  assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(102).effect.name, replacement.name);
   for (const scene of [a, b])
   {
     assert.equal(draw(booster, scene).length, 0, "the replacement hash is not registered with this renderer");
@@ -77,10 +85,10 @@ test("booster flares reach only renderers their stored hash was registered with 
   booster.RegisterWithQuadRenderer(a);
   const batches = draw(booster, a);
   assert.equal(batches.length, 1);
-  assert.equal(batches[0].material, replacement);
+  assert.equal(batches[0].material.name, replacement.name);
   assert.equal(batches[0].instanceCount, 2);
   assert.equal(batches[0].indexCountPerInstance, 6);
-  assert.equal(a.GetEffectRecords().get(101).effect, first);
+  assert.equal(a.GetEffectRecords().get(101).effect.name, first.name);
 
   booster.displayAmbientFlare = false;
   assert.equal(draw(booster, a).length, 0);
@@ -105,6 +113,7 @@ test("booster removal clears each list through its own notification", t =>
 
 test("booster mixed replacements and removals rebuild per member and keep detached lists empty", t =>
 {
+  readyEffects(t);
   for (const detached of ["halo", "ambient"])
   {
     const retained = detached === "halo" ? "ambient" : "halo";
@@ -129,7 +138,7 @@ test("booster mixed replacements and removals rebuild per member and keep detach
     assert.equal(booster[`_${retained}Flares`].length, 1);
     const scene = renderer(t);
     booster.RegisterWithQuadRenderer(scene);
-    assert.equal(draw(booster, scene)[0].material, replacement);
+    assert.equal(draw(booster, scene)[0].material.name, replacement.name);
     // The public explicit-notification entry point tells each member in turn.
     booster[`${retained}FlareEffect`] = null;
     booster.OnModified("haloFlareEffect");

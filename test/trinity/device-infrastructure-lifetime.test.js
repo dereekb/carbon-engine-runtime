@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
     TriDevice, CjsTriDeviceResources, Tr2Renderer, Tr2RingVertexBuffer, Tr2RingIndexBuffer,
-    Tr2QuadRenderer, Tr2VertexDefinition, TriDebugTextRenderer, Tr2OcclusionBuffer,
+    Tr2Effect, Tr2QuadRenderer, Tr2VertexDefinition, TriDebugTextRenderer, Tr2OcclusionBuffer,
     Tr2Sprite2dScene, Tr2Sprite2dContainer,
     Tr2RenderContext_GetMainThreadRenderContext
 } from "../../npm/dist/trinity/index.js";
@@ -170,7 +170,7 @@ test("quad renderer registers on rendering; managed release invalidates declarat
     const renderer = new Tr2QuadRenderer();
     const definition = new Tr2VertexDefinition();
     definition.Add("FLOAT32_2", "TEXCOORD", 0, 1, 1);
-    renderer.RegisterEffect("fixture", 0, 8, 1, definition, null);
+    renderer.RegisterEffect("fixture", 0, 8, 1, definition, new Tr2Effect());
     renderer.BeginRendering(context);
     assert.equal(device.GetResourcesRegistered().includes(renderer), true);
     const record = renderer.GetEffectRecords().get("fixture");

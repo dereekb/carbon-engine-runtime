@@ -30,6 +30,7 @@ test("smart-light edit mode registers changed effects with the shared quad rende
   const renderer = new Tr2QuadRenderer();
   t.mock.method(Tr2QuadRenderer, "Instance", () => renderer);
   const effect = new Tr2Effect();
+  effect.name = "edited";
   effect.GetHashValue = () => 0x1234;
   const quad = new EveSmartLightQuad();
   quad.editMode = true;
@@ -37,7 +38,7 @@ test("smart-light edit mode registers changed effects with the shared quad rende
   const update = new EveUpdateContext();
   const params = new EveChildUpdateParams();
   quad.UpdateSyncronous__Distribution(update, params, null);
-  assert.equal(renderer.GetEffectRecords().get(0x1234).effect, effect);
+  assert.equal(renderer.GetEffectRecords().get(0x1234).effect.name, "edited");
   effect.GetHashValue = () => 0x5678;
   quad.UpdateSyncronous__Distribution(update, params, null);
   assert.ok(renderer.GetEffectRecords().has(0x5678));

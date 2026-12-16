@@ -167,7 +167,7 @@ test("a shader option changes the set's key and registers it again (EveSpriteSet
 
     const after = set.effect.GetHashValue() >>> 0;
     assert.notEqual(after, before, "the option is part of the effect's hash");
-    assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(after)?.effect, set.effect);
+    assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(after).effect.GetOption("SPRITE_OPTION"), "ON");
     const renderer = makeRenderer();
     set.AddToQuadRenderer(renderer, mat4.create(), 1, 0);
     assert.equal(renderer.calls.quads[0].key, after, "the quads are submitted under the new key");

@@ -127,7 +127,7 @@ test("real Breacher quad reaches the CPU renderer through displayed Stretch3", {
   const records=[...renderer.GetEffectRecords().values()];
   assert.equal(records.length,1);
   const record=records[0];
-  assert.equal(record.effect,quad.effect);assert.equal(record.instanceSize,108);assert.equal(record.quadCount,1);
+  assert.equal(record.effect.GetHashValue(),quad.effect.GetHashValue());assert.equal(record.instanceSize,108);assert.equal(record.quadCount,1);
   stretch.AddQuadsToQuadRenderer(frustum,renderer);
   assert.equal(record.addedSize,0,"registration does not bypass child readiness");
   stretch.SetFiringTransform([0,0,-50],[0,0,-60]);
@@ -136,7 +136,7 @@ test("real Breacher quad reaches the CPU renderer through displayed Stretch3", {
   stretch.update=false;
   const paused=new Tr2QuadRenderer();
   stretch.RegisterWithQuadRenderer(paused);
-  assert.equal([...paused.GetEffectRecords().values()][0].effect,quad.effect,"update=false does not gate registration");
+  assert.equal([...paused.GetEffectRecords().values()][0].effect.GetHashValue(),quad.effect.GetHashValue(),"update=false does not gate registration");
   stretch.AddQuadsToQuadRenderer(frustum,renderer);
   assert.equal(record.pending.length,1);assert.equal(record.addedSize,108);
   stretch.display=false;

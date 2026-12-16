@@ -54,6 +54,7 @@ function allocate()
 function hashedEffect(key)
 {
   const effect = new Tr2Effect();
+  effect.name = `effect ${key}`;
   effect.GetHashValue = () => key;
   return effect;
 }
@@ -244,8 +245,8 @@ test("BehaviorGroupBooster's flare initializers key and register with the global
   assert.equal(booster._ambientFlareHash, 910002);
 
   const records = Tr2QuadRenderer.Instance().GetEffectRecords();
-  assert.equal(records.get(910001).effect, halo);
-  assert.equal(records.get(910002).effect, ambient);
+  assert.equal(records.get(910001).effect.name, halo.name);
+  assert.equal(records.get(910002).effect.name, ambient.name);
 });
 
 test("BehaviorGroupBooster.OnModified registers a newly set flare effect (cpp:143-174)", () =>
@@ -255,7 +256,7 @@ test("BehaviorGroupBooster.OnModified registers a newly set flare effect (cpp:14
   booster.haloFlareEffect = halo;
   booster.OnModified("haloFlareEffect");
   assert.equal(booster._haloFlareHash, 910011);
-  assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(910011).effect, halo);
+  assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(910011).effect.name, halo.name);
 });
 
 test("BehaviorGroupBooster.Initialize registers the flare effects that are set (cpp:82-92)", () =>
@@ -266,7 +267,7 @@ test("BehaviorGroupBooster.Initialize registers the flare effects that are set (
   booster.Initialize();
   assert.equal(booster._ambientFlareHash, 910021);
   assert.equal(booster._haloFlareHash, 0, "no halo effect: not registered");
-  assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(910021).effect, ambient);
+  assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(910021).effect.name, ambient.name);
 });
 
 test("BehaviorGroupBooster.RegisterWithQuadRenderer keys both effects (cpp:365-378)", () =>
@@ -279,8 +280,8 @@ test("BehaviorGroupBooster.RegisterWithQuadRenderer keys both effects (cpp:365-3
   booster.RegisterWithQuadRenderer(renderer);
   assert.equal(booster._haloFlareHash, 910031);
   assert.equal(booster._ambientFlareHash, 910032);
-  assert.equal(renderer.GetEffectRecords().get(910031).effect, halo);
-  assert.equal(renderer.GetEffectRecords().get(910032).effect, ambient);
+  assert.equal(renderer.GetEffectRecords().get(910031).effect.name, halo.name);
+  assert.equal(renderer.GetEffectRecords().get(910032).effect.name, ambient.name);
 });
 
 test("BehaviorGroupBooster creates its effects through Carbon's private methods (cpp:112-129, 246-312)", t =>

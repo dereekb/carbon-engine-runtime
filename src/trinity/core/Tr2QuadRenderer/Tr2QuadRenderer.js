@@ -15,6 +15,7 @@ import { Tr2RingVertexBuffer } from "../device/Tr2RingVertexBuffer.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { blue } from "#blue";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
@@ -157,7 +158,7 @@ export class Tr2QuadRenderer extends IRoot
    * instanceSize is in bytes; the buffer alignment grows to the lcm of all
    * registered instance sizes.
    *
-   * @implemented
+   * @adapted the record owns an effect made from the given one: Carbon's counts a reference to it, and JavaScript has no counts, so ending the first object registered under a key would end the effect all the others draw with.
    * @carbon
    */
   RegisterEffect(key, batchType, instanceSize, quadCount, definition, effect)
@@ -167,7 +168,7 @@ export class Tr2QuadRenderer extends IRoot
       return;
     }
     const record = new Tr2QuadRendererEffectRecord();
-    record.effect = effect ?? null;
+    record.effect = Tr2QuadRenderer._CopyEffect(effect);
     record.batchType = batchType;
     record.instanceSize = instanceSize >>> 0;
     record.count = 0;
@@ -179,14 +180,35 @@ export class Tr2QuadRenderer extends IRoot
   }
 
   /**
-   * Drops a registered effect and the quads accumulated for it.
+   * Drops a registered effect and the quads accumulated for it, and ends the record's effect.
    *
    * @adapted CE-241: Carbon declares UnregisterEffect (Tr2QuadRenderer.h:33) and never defines or calls it; ours is defined, and Tr2ImpostorManager calls it.
    * @carbon
    */
   UnregisterEffect(key)
   {
+    const record = this._effects.get(key);
     this._effects.delete(key);
+    record.effect.Destruct();
+  }
+
+  /**
+   * The effect a record draws with: a copy of the given one, which keeps its variable store. The store is no member
+   * Blue copies, and the tactical overlay's effects read variables of its own.
+   *
+   * @param {Tr2Effect} effect The effect registered.
+   * @returns {Tr2Effect} The renderer's own.
+   */
+  static _CopyEffect(effect)
+  {
+    const copy = blue.classes.CopyTo(effect, null);
+    if (effect.variableStore !== null)
+    {
+      copy.StartUpdate();
+      copy.SetVariableStore(effect.variableStore);
+      copy.EndUpdate();
+    }
+    return copy;
   }
 
   /**

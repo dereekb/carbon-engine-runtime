@@ -17,7 +17,6 @@ import {
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { toHalfFloat } from "../../npm/dist/global/math/num.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { FixtureEffect } from "../support/fixtureEffect.js";
 
 const OPAQUE = Tr2QuadRenderer.TriBatchType.TRIBATCHTYPE_OPAQUE;
 const ADDITIVE = Tr2QuadRenderer.TriBatchType.TRIBATCHTYPE_ADDITIVE;
@@ -25,7 +24,7 @@ const ADDITIVE = Tr2QuadRenderer.TriBatchType.TRIBATCHTYPE_ADDITIVE;
 test("Tr2QuadRenderer merges per-effect instances and emits instanced batches", () =>
 {
   const renderer = new Tr2QuadRenderer();
-  const effect = FixtureEffect({ GetShaderStateInterface: () => ({ GetSortValue: () => 1 }) });
+  const effect = new Tr2Effect();
 
   // Two effects: 8-byte (2 floats) opaque instances and 16-byte additive.
   renderer.RegisterEffect("a", OPAQUE, 8, 1, null, effect);
@@ -53,15 +52,19 @@ test("Tr2QuadRenderer merges per-effect instances and emits instanced batches", 
   assert.equal(Tr2QuadRenderer.Instance(), Tr2QuadRenderer.Instance(), "singleton");
 });
 
-test("Tr2QuadRenderer uploads into its ring and emits one instanced batch per live record on a device", () =>
+test("Tr2QuadRenderer uploads into its ring and emits one instanced batch per live record on a device", t =>
 {
+  // No effect file loads here, so the records' effects count as ready.
+  t.mock.method(Tr2Effect.prototype, "IsGood", () => true);
+  t.mock.method(Tr2Effect.prototype, "GetShaderStateInterface", () => ({ GetSortValue: () => 1 }));
+
   // Device resources are made through the main-thread context once it has a
   // device (Tr2Renderer.IsResourceCreationAllowed).
   const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
   renderContext.GetRenderContextAL().CreateDevice({ mode: { width: 64, height: 64 } });
 
   const renderer = new Tr2QuadRenderer();
-  const effect = FixtureEffect({ GetShaderStateInterface: () => ({ GetSortValue: () => 1 }) });
+  const effect = new Tr2Effect();
   const definition = new Tr2VertexDefinition();
   definition.Add("FLOAT32_2", "TEXCOORD", 0, 1, 1);
 
@@ -148,7 +151,7 @@ test("an object pushed after Initialize registers its quad effects through Rereg
 
   const ship = new EveShip2();
   const sprites = new EveSpriteSet();
-  sprites.effect = FixtureEffect({ GetHashValue: () => 0x5a1e });
+  sprites.effect = Object.assign(new Tr2Effect(), { GetHashValue: () => 0x5a1e });
   sprites.Rebuild();
   Array.prototype.push.call(ship.attachments, sprites);
   Array.prototype.push.call(scene.objects, ship);

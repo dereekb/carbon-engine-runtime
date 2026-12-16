@@ -8,7 +8,7 @@
 export class Tr2QuadRendererEffectRecord
 {
 
-  /** effect (Tr2MaterialPtr) */
+  /** effect (Tr2MaterialPtr): the renderer's own copy of the effect registered, ended by `UnregisterEffect`. */
   effect = null;
 
   /** batchType (TriBatchType) */

@@ -9,7 +9,7 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 import {
-  EveChildBehaviorSystem, EveChildContainer, EveShip2, BehaviorGroup, BehaviorGroupBooster, Tr2Mesh, Tr2MeshArea,
+  EveChildBehaviorSystem, EveChildContainer, EveShip2, BehaviorGroup, BehaviorGroupBooster, Tr2Effect, Tr2Mesh, Tr2MeshArea,
   Tr2EffectStateManager, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, CjsTriDeviceResources, trinity, Tr2Renderer, CjsBatchManager
 } from "../../npm/dist/trinity/index.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
@@ -283,7 +283,7 @@ test("booster batches and flare quads retain the existing AL and quad contracts"
 {
   const booster = new BehaviorGroupBooster();
   booster.boosterEffect = FixtureEffect({id: "booster"});
-  booster.ambientFlareEffect = FixtureEffect({id: "ambient", GetHashValue: () => 7});
+  booster.ambientFlareEffect = new Tr2Effect();
   booster.ambientFlareNoiseAmplitude = 0;
   booster.ambientFlareBrightness = 2;
   booster.Initialize(); booster.RebuildFlareBuffer(1);
@@ -309,7 +309,7 @@ test("booster flare noise reads Blue frame ticks as seconds once", t =>
 {
   t.mock.method(blue.os, "GetCurrentFrameTime", () => 123456789);
   const booster = new BehaviorGroupBooster();
-  booster.ambientFlareEffect = FixtureEffect({ GetHashValue: () => 0 });
+  booster.ambientFlareEffect = new Tr2Effect();
   booster.ambientFlareBrightness = 2;
   booster.ambientFlareNoiseAmplitude = 0.7;
   booster.ambientFlareNoiseSpeed = 1.3;
