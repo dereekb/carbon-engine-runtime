@@ -10,7 +10,6 @@ import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
 import "../../npm/dist/blue/index.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { IRootReaderException } from "../../npm/dist/blue/format/IRootReaderException.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 const url = path => new URL(path, import.meta.url);
@@ -66,15 +65,14 @@ test("CjsDataString's rows give it its table, so a type.list of it admits it by 
   ]);
 });
 
-test("a name-only class is refused for a member typed as an interface it lacks, though its JavaScript parent maps it", () =>
+// A C++ class with no EXPOSURE_BEGIN inherits its parent's ClassType, so it answers with the parent's interfaces.
+test("a name-only class is accepted for a member typed as an interface its JavaScript parent maps", () =>
 {
   assert.deepEqual(ClassInfo.getData(NameOnly).interfaceTable, []);
   const accepted = new DictReader().CreateObject({ _type: "ExposureOwnTableRequiringOwner", held: { _type: "ExposureOwnTableImplementer" } });
   assert.equal(accepted.held.constructor, Implementer);
-  assert.throws(
-    () => new DictReader().CreateObject({ _type: "ExposureOwnTableRequiringOwner", held: { _type: "ExposureOwnTableNameOnly" } }),
-    error => error instanceof IRootReaderException && /Incorrect type for member/u.test(error.message)
-  );
+  const inherited = new DictReader().CreateObject({ _type: "ExposureOwnTableRequiringOwner", held: { _type: "ExposureOwnTableNameOnly" } });
+  assert.equal(inherited.held.constructor, NameOnly);
   // A list item is checked against the item type, and a refused one is dropped, as BlueList_Impl::Append drops it
   // (BlueListUtil.h:592-602).
   {
