@@ -973,6 +973,11 @@ export class EveSpaceObjectDecal extends IInitialize
    * together as Carbon's shared handle does. The instanced branch runs for decals
    * gathered through GetInstancedRenderables.
    *
+   * Bug (EveSpaceObjectDecal.cpp:295-323; Carbon known defect CE-375): the one index buffer is drawn whatever the parent's
+   * transform, where the mesh under it reverses its winding for a mirrored one (EveChildMesh.cpp:990). The shipped decal
+   * passes author no cull mode, so RM_DECAL's CULLMODE_CW applies (Tr2EffectStateManager.cpp:54-56) and every triangle
+   * of a decal on a mirrored part is culled: the decal is not seen.
+   *
    * @adapted
    * @param {object} batches The accumulator batches are committed to.
    * @param {number} batchType The batch type being collected.
