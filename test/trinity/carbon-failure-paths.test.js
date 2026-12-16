@@ -174,7 +174,7 @@ test("an emitter with an element no generator fills logs its name (Tr2DynamicEmi
   assert.deepEqual(messages, [ "Unbound particle element POSITION in a particle emitter" ]);
 });
 
-test("a child mesh passes a shader option to its overlay effects, after the mesh and before the decals (EveChildMesh.cpp:1281-1305)", t =>
+test("a child mesh passes a shader option to its overlay effects, after the mesh and before the decals (EveChildMesh.cpp:1281-1303)", t =>
 {
   const child = new EveChildMesh(), overlay = new EveMeshOverlayEffect(), calls = [];
   child.mesh = Object.assign(new Tr2Mesh(), { SetShaderOption: (...args) => calls.push([ "mesh", ...args ]) });

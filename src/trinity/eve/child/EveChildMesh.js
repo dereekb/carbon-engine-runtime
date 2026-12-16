@@ -880,7 +880,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Forwards a shader option to the mesh, every overlay effect, every decal and every attachment
-   * (EveChildMesh.cpp:1281-1305).
+   * (EveChildMesh.cpp:1281-1303).
    *
    * @implemented
    * @carbon
