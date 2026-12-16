@@ -123,9 +123,9 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
       this.outputResults.Clear();
       for (const event of this.inputResults.GetEvents())
       {
-        const eventType = Number(event?.eventType ?? event?.m_eventType ?? 0) >>> 0;
+        const eventType = event.eventType;
         if (!(eventType & this.eventFilter)) continue;
-        const userData = event?.userData ?? event?.m_userData ?? null;
+        const userData = event.userData;
         if (userData)
         {
           const listed = this.objects.includes(userData);

@@ -120,13 +120,13 @@ export class TriStepRenderFps extends TriRenderStep
    */
   GetDisplayRect(viewport, out)
   {
-    const x = viewport?.x ?? 0;
-    const y = viewport?.y ?? 0;
+    const x = viewport.x;
+    const y = viewport.y;
 
     out.left = x + this.displayX;
     out.top = y + this.displayY;
-    out.right = x + (viewport?.width ?? 0) - this.displayX;
-    out.bottom = y + (viewport?.height ?? 0) - this.displayY;
+    out.right = x + viewport.width - this.displayX;
+    out.bottom = y + viewport.height - this.displayY;
     return out;
   }
 

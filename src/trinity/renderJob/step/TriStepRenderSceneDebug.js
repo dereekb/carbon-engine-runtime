@@ -44,7 +44,7 @@ export class TriStepRenderSceneDebug extends TriRenderStep
    */
   Execute(_realTime, _simTime, renderContext)
   {
-    this.scene?.RenderDebugInfo(renderContext);
+    if (this.scene) this.scene.RenderDebugInfo(renderContext);
     return TriRenderStep.Result.RS_OK;
   }
 

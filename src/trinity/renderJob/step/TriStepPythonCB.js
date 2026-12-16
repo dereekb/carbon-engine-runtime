@@ -70,7 +70,7 @@ export class TriStepPythonCB extends TriRenderStep
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriStepPythonCB::Execute");
     try
     {
-      this.callback?.CallVoid();
+      if (this.callback) this.callback.CallVoid();
     }
     catch (error)
     {

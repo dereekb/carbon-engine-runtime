@@ -68,8 +68,7 @@ export class TriStepResolve extends TriRenderStep
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriStepResolve::Execute");
     try
     {
-      if (!this.source || !this.destination
-        || !this.source.GetRenderTarget()?.IsValid() || !this.destination.GetRenderTarget()?.IsValid())
+      if (!this.source || !this.destination || !this.source.IsValid() || !this.destination.IsValid())
       {
         return TriRenderJob.StepResult.RS_OK;
       }

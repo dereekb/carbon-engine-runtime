@@ -54,7 +54,8 @@ export class TriStepRenderPass extends TriRenderStep
    */
   Execute(_realTime, _simTime, renderContext)
   {
-    const result = this.scene?.RenderPass(this.passType, renderContext);
+    if (!this.scene) return TriRenderStep.Result.RS_OK;
+    const result = this.scene.RenderPass(this.passType, renderContext);
     return result === 1 ? TriRenderStep.Result.RS_TERMINATE : TriRenderStep.Result.RS_OK;
   }
 

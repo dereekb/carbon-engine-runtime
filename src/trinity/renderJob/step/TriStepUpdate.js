@@ -49,7 +49,7 @@ export class TriStepUpdate extends TriRenderStep
    */
   Execute(realTime, simTime, _renderContext)
   {
-    this.object?.Update(realTime, simTime);
+    if (this.object) this.object.Update(realTime, simTime);
     return TriRenderStep.Result.RS_OK;
   }
 

@@ -42,7 +42,7 @@ export class TriStepRenderScene extends TriRenderStep
    */
   Execute(_realTime, _simTime, renderContext)
   {
-    this.scene?.Render(renderContext);
+    if (this.scene) this.scene.Render(renderContext);
     return TriRenderStep.Result.RS_OK;
   }
 

@@ -76,7 +76,7 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    */
   Execute()
   {
-    this.object?.SetVisualizationMode(this.mode);
+    if (this.object) this.object.SetVisualizationMode(this.mode);
     return TriRenderJob.StepResult.RS_OK;
   }
 }

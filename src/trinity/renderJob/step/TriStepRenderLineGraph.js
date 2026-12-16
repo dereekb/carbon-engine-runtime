@@ -120,7 +120,7 @@ export class TriStepRenderLineGraph extends TriRenderStep
       if (nextScale !== this.scale)
       {
         this.scale = nextScale;
-        this.scaleChangeCallback?.CallVoid();
+        if (this.scaleChangeCallback) this.scaleChangeCallback.CallVoid();
       }
     }
     throw new Error("TriStepRenderLineGraph.Execute is not ported yet; drawing the graphs needs Tr2Renderer::PrintfImmediate and fonts.");

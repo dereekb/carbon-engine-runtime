@@ -76,7 +76,7 @@ export class TriStepSetView extends TriRenderStep
     else if (this.camera)
     {
       const viewport = renderContext.GetViewport();
-      const aspectRatio = viewport?.height ? viewport.width / viewport.height : 1;
+      const aspectRatio = viewport && viewport.height ? viewport.width / viewport.height : 1;
       this.camera.Update(simTime, aspectRatio, realTime);
       Tr2Renderer.SetViewTransform(this.camera.GetViewMatrix());
     }
