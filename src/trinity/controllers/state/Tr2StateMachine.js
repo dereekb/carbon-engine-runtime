@@ -139,7 +139,7 @@ export class Tr2StateMachine extends IListNotify
           }
           this.currentState = this.startState;
           this._stateStartTime = blue.os.GetCurrentFrameTime();
-          this.currentState?.Start();
+          if (this.currentState !== null) this.currentState.Start();
           state.Unlink();
         }
         break;
@@ -373,7 +373,7 @@ export class Tr2StateMachine extends IListNotify
    */
   _FollowTransitions(dirtyVariables)
   {
-    let next = this.currentState?.Update(dirtyVariables) ?? null;
+    let next = this.currentState.Update(dirtyVariables);
     if (!next)
     {
       return;

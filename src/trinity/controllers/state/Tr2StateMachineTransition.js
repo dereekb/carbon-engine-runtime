@@ -263,12 +263,12 @@ export class Tr2StateMachineTransition extends INotify
     let mask = 0n;
     for (const name of this._variableNames)
     {
-      const index = variableView.find(variable => variable.name === name)?.index;
-      if (index === undefined || index >= 64)
+      const variable = variableView.find(value => value.name === name);
+      if (variable === undefined || variable.index >= 64)
       {
         return 0n;
       }
-      mask |= 1n << BigInt(index);
+      mask |= 1n << BigInt(variable.index);
     }
     return mask;
   }
@@ -378,7 +378,7 @@ export class Tr2StateMachineTransition extends INotify
   _getExpressionContext(controller, owner, stateMachine)
   {
     const runtime = controller;
-    if (runtime?.GetExpressionContext)
+    if (runtime && runtime.GetExpressionContext)
     {
       return runtime.GetExpressionContext(owner, stateMachine);
     }

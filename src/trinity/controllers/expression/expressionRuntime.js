@@ -467,7 +467,7 @@ export function ResolveIdentifier(name, context = {})
     }
   }
   // ITr2Controller.h:73: every action controller exposes this optional-valued getter.
-  const value = context.controller?.GetFloatVariableByName(name);
+  const value = context.controller ? context.controller.GetFloatVariableByName(name) : undefined;
   if (value !== undefined)
   {
     return value;
@@ -486,7 +486,7 @@ export function ResolveIdentifier(name, context = {})
 export function GetFunction(name, options = {})
 {
   if (options.externals) return options.externals.functions[name] ?? null;
-  if (options.functions?.[name])
+  if (options.functions && options.functions[name])
   {
     return options.functions[name];
   }
@@ -496,7 +496,7 @@ export function GetFunction(name, options = {})
 /** Checks whether a function is declared safe for constant evaluation. */
 export function IsFunctionPure(name, options = {})
 {
-  if (options.externals || options.functions?.[name])
+  if (options.externals || (options.functions && options.functions[name]))
   {
     const pureFunctions = options.pureFunctions;
     return pureFunctions instanceof Set ? pureFunctions.has(name) : Array.isArray(pureFunctions) && pureFunctions.includes(name);

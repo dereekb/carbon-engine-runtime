@@ -222,7 +222,7 @@ export class Tr2StateMachineState extends IListNotify
     {
       action.Unlink();
     }
-    this.finalizer?.Unlink();
+    if (this.finalizer !== null) this.finalizer.Unlink();
     this._transitionVariableMask = 0n;
   }
 
@@ -460,7 +460,7 @@ export class Tr2StateMachineState extends IListNotify
    */
   _getController()
   {
-    return this._stateMachine?.GetController() ?? null;
+    return this._stateMachine !== null ? this._stateMachine.GetController() : null;
   }
 
   /**

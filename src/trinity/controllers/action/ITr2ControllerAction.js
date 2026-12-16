@@ -97,7 +97,7 @@ export class ITr2ControllerAction extends IRoot
    */
   static getOwner(controller, owner = null)
   {
-    return owner ?? controller?.GetOwner() ?? null;
+    return owner ?? controller.GetOwner();
   }
 
   /**

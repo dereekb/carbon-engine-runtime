@@ -204,7 +204,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
     {
       if (loadCbId !== this._loadCbId || owner.IsDestructed())
       {
-        object?.Destruct();
+        if (object) object.Destruct();
         return;
       }
       const overlay = CastTo(object, "EveMeshOverlayEffect");

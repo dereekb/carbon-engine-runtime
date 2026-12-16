@@ -281,13 +281,13 @@ export class CjsControllerExpressionProgram
   static makeActionContext(controller, owner, state, extra = {})
   {
     const stateTime = CcpTime.timeAsFloat(state.lastTime - state.startTime);
-    if (controller?.GetExpressionContext)
+    if (controller.GetExpressionContext)
     {
       return controller.GetExpressionContext(owner, null, { ...extra, stateTime });
     }
     return {
       ...extra,
-      controller: controller ?? undefined,
+      controller,
       owner,
       stateTime
     };

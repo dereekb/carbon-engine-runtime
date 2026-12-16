@@ -96,7 +96,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
   @type.boolean
   get isExpressionValid()
   {
-    return !!this._runtime.program?.IsValid();
+    const program = this._runtime.program;
+    return program !== null && program.IsValid();
   }
 
   /** m_destination (Tr2BindingPoint) @carbon */
@@ -131,7 +132,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    */
   Unlink()
   {
-    this._bindingPoint?.Unlink();
+    if (this._bindingPoint !== null) this._bindingPoint.Unlink();
     this._runtime = CjsControllerExpressionProgram.createRuntimeState();
   }
 
@@ -174,7 +175,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    */
   Stop(controller = this._runtime.controller)
   {
-    controller?.UnRegisterUpdateable(this);
+    if (controller !== null) controller.UnRegisterUpdateable(this);
   }
 
   /**
@@ -256,7 +257,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    */
   IsBindingValid()
   {
-    return !!this._bindingPoint?.IsValid();
+    return this._bindingPoint !== null && this._bindingPoint.IsValid();
   }
 
   /**
@@ -319,7 +320,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
     CjsControllerExpressionProgram.addControllerTermInfo(result, {
       curve: true
     });
-    this._runtime.controller?.GetExpressionTermInfo(result);
+    if (this._runtime.controller !== null) this._runtime.controller.GetExpressionTermInfo(result);
     return result;
   }
 

@@ -378,7 +378,8 @@ export class Tr2TimelineController extends ITr2ActionController
    */
   SetVariable(name, value)
   {
-    this.variables.find(variable => variable.GetName() === name)?.SetValue(value);
+    const variable = this.variables.find(item => item.GetName() === name);
+    if (variable !== undefined) variable.SetValue(value);
   }
 
   /**
@@ -497,7 +498,8 @@ export class Tr2TimelineController extends ITr2ActionController
    */
   GetFloatVariableByName(name)
   {
-    return this.variables.find(variable => variable.GetName() === name)?.GetValue();
+    const variable = this.variables.find(item => item.GetName() === name);
+    return variable !== undefined ? variable.GetValue() : undefined;
   }
 
   /**

@@ -132,7 +132,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    */
   Unlink()
   {
-    this._bindingPoint?.Unlink();
+    if (this._bindingPoint !== null) this._bindingPoint.Unlink();
     this._expression = {
       program: null,
       source: ""
@@ -201,7 +201,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    */
   IsBindingValid()
   {
-    return !!this._bindingPoint?.IsValid();
+    return this._bindingPoint !== null && this._bindingPoint.IsValid();
   }
 
   /**
@@ -212,7 +212,8 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    */
   IsExpressionValid()
   {
-    return !!this._expression.program?.IsValid();
+    const program = this._expression.program;
+    return program !== null && program.IsValid();
   }
 
   /**
@@ -247,7 +248,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
   {
     const result = [];
     CjsControllerExpressionProgram.addControllerTermInfo(result);
-    this._controller?.GetExpressionTermInfo(result);
+    if (this._controller !== null) this._controller.GetExpressionTermInfo(result);
     return result;
   }
 
@@ -280,7 +281,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
     }
     catch (cause)
     {
-      const error = new CjsControllerExpressionEvaluateError({ expression, reason: cause?.message ?? String(cause) });
+      const error = new CjsControllerExpressionEvaluateError({ expression, reason: cause.message ?? String(cause) });
       error.cause = cause;
       throw error;
     }
@@ -316,7 +317,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
   _evaluateValue()
   {
     const program = this._expression.program;
-    if (!this._controller || !program?.IsValid())
+    if (!this._controller || program === null || !program.IsValid())
     {
       return null;
     }

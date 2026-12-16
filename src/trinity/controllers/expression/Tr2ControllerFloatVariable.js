@@ -197,7 +197,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    */
   SetDirtyMask(maskDestination, mask)
   {
-    for (const value of [mask, maskDestination?.value ?? 0n])
+    for (const value of [mask, maskDestination ? maskDestination.value : 0n])
     {
       if (typeof value === "number" && !Number.isSafeInteger(value))
       {

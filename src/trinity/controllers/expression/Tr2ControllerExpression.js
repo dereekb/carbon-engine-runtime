@@ -186,7 +186,7 @@ export class Tr2ControllerExpression
    */
   IsExpressionValid()
   {
-    return !!this.program?.IsValid();
+    return this.program !== null && this.program.IsValid();
   }
 
   /**
@@ -228,7 +228,7 @@ export class Tr2ControllerExpression
    */
   static _getVariableMask(program, controller)
   {
-    const view = controller?.GetVariableView();
+    const view = controller ? controller.GetVariableView() : null;
     if (!Array.isArray(view))
     {
       return program.HasNonPureFunctions() ? 0n : -1n;

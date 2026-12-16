@@ -100,7 +100,7 @@ export class Tr2ControllerEventHandler extends IListNotify
         }
         break;
       case BLUELISTEVENT.BELIST_REMOVED:
-        action?.Unlink();
+        if (action) action.Unlink();
         break;
     }
   }

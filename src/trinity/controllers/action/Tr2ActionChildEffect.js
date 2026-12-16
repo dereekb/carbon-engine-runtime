@@ -230,7 +230,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
     {
       if (loadCbId !== this._loadCbId || owner.IsDestructed())
       {
-        object?.Destruct();
+        if (object) object.Destruct();
         return;
       }
       const child = CastTo(object, "EveSpaceObjectChild");

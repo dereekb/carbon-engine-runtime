@@ -136,7 +136,7 @@ export class Tr2ControllerReference extends ITr2Controller
       this._pendingVariables.clear();
     }
     this._owner = owner;
-    this.controller?.Link(owner);
+    if (this.controller !== null) this.controller.Link(owner);
   }
 
   /**
@@ -153,7 +153,7 @@ export class Tr2ControllerReference extends ITr2Controller
     this._owner = null;
     this._isActive = false;
     this._pendingVariables.clear();
-    this.controller?.Unlink(reason);
+    if (this.controller !== null) this.controller.Unlink(reason);
   }
 
   /**
@@ -177,7 +177,7 @@ export class Tr2ControllerReference extends ITr2Controller
   Start()
   {
     this._isActive = true;
-    this.controller?.Start();
+    if (this.controller !== null) this.controller.Start();
   }
 
   /**
@@ -189,7 +189,7 @@ export class Tr2ControllerReference extends ITr2Controller
   Stop()
   {
     this._isActive = false;
-    this.controller?.Stop();
+    if (this.controller !== null) this.controller.Stop();
   }
 
   /**
@@ -202,7 +202,7 @@ export class Tr2ControllerReference extends ITr2Controller
    */
   Update(normalizedUpdateFrequency = 0)
   {
-    this.controller?.Update(normalizedUpdateFrequency);
+    if (this.controller !== null) this.controller.Update(normalizedUpdateFrequency);
   }
 
   /**
@@ -230,7 +230,7 @@ export class Tr2ControllerReference extends ITr2Controller
    */
   HandleEvent(eventName)
   {
-    this.controller?.HandleEvent(eventName);
+    if (this.controller !== null) this.controller.HandleEvent(eventName);
   }
 
   /**
@@ -259,7 +259,7 @@ export class Tr2ControllerReference extends ITr2Controller
     this.CancelPendingLoad();
     const loadCbId = this._loadCbId;
     const path = this.path;
-    this.controller?.Unlink();
+    if (this.controller !== null) this.controller.Unlink();
     this.controller = null;
     if (!path)
     {
@@ -270,7 +270,7 @@ export class Tr2ControllerReference extends ITr2Controller
     const object = await blue.resMan.LoadObject(path);
     if (loadCbId !== this._loadCbId || path !== this.path)
     {
-      object?.Destruct();
+      if (object) object.Destruct();
       return null;
     }
     // Native LoadObject<ITr2Controller> requires the exposed interface identity.
