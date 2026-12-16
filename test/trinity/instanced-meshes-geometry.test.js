@@ -114,8 +114,12 @@ test("the link goes with the last mesh using the geometry, and with the child (c
   assert.equal(links(child), 2, "part 2 still uses the geometry");
   child.RemoveInstancesByPartTag(2);
   assert.equal(links(child), 1);
+
+  const peer = new EveChildInstancedMeshes();
+  AddMesh(peer, "res:/other.gr2", "a.fx");
   child.Destruct();
   assert.equal(links(child), 0);
+  assert.equal(links(peer), 1);
 });
 
 test("an expired geometry is let go of, and the next update loads it again", t =>
@@ -123,17 +127,27 @@ test("an expired geometry is let go of, and the next update loads it again", t =
   const { byPath, asked } = UseResources(t);
   const child = new EveChildInstancedMeshes();
   AddMesh(child, "res:/part.gr2", "a.fx");
-  const geometry = byPath.get("res:/part.gr2"), mesh = child.meshes[0];
+  AddMesh(child, "res:/part.gr2", "b.fx");
+  AddMesh(child, "res:/other.gr2", "a.fx");
+  const geometry = byPath.get("res:/part.gr2"), other = byPath.get("res:/other.gr2");
   geometry.Finish();
 
   child.RemoveCachedData(geometry);
-  assert.equal(mesh.GetGeometryResource(), null);
-  assert.equal(mesh.combinedVertexDeclaration, UNKNOWN);
-  assert.equal(links(child), 0);
-
-  child.UpdateAsyncronous(new EveUpdateContext(), {});
-  assert.equal(asked.length, 2);
-  assert.equal(mesh.GetGeometryResource(), geometry);
+  for (const mesh of child.meshes.slice(0, 2))
+  {
+    assert.equal(mesh.GetGeometryResource(), null);
+    assert.equal(mesh.combinedVertexDeclaration, UNKNOWN);
+  }
+  assert.equal(child.meshes[2].GetGeometryResource(), other);
   assert.equal(links(child), 1);
-  assert.notEqual(mesh.combinedVertexDeclaration, UNKNOWN);
+
+  asked.length = 0;
+  child.UpdateAsyncronous(new EveUpdateContext(), {});
+  assert.deepEqual(asked, [ "res:/part.gr2", "res:/part.gr2" ]);
+  assert.equal(links(child), 2);
+  for (const mesh of child.meshes.slice(0, 2))
+  {
+    assert.equal(mesh.GetGeometryResource(), geometry);
+    assert.notEqual(mesh.combinedVertexDeclaration, UNKNOWN);
+  }
 });

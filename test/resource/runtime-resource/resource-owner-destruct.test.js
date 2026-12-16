@@ -71,7 +71,8 @@ const hooks = getClassRegistrations().filter(({ type }) =>
 test("teardown discovery exercises registered hooks", () => assert.ok(hooks.length));
 // Owners that hold their resources in nested records, each covered by its own reviewed fixture.
 const nestedHolderFixtures = new Map([
-  [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (teardown drops every slot link)" ]
+  [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (teardown drops every slot link)" ],
+  [ "EveChildInstancedMeshes", "test/trinity/instanced-meshes-geometry.test.js (teardown drops its own links, a peer's stay)" ]
 ]);
 // Notify targets that hold no resource link of their own, so their teardown has none to drop.
 const withoutResourceLinks = new Map([

@@ -65,6 +65,7 @@ test("resource-owner discovery has concrete registered classes", () =>
 // Owners that hold their resources in nested records or private fields, each covered by its own reviewed fixture.
 const nestedHolderFixtures = new Map([
   [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (slot records keep the path; expiry empties the slot)" ],
+  [ "EveChildInstancedMeshes", "test/trinity/instanced-meshes-geometry.test.js (expiry empties every mesh's slot that held it, and no other)" ],
   [ "BufferRes", "this file: a window lets go of the backing it borrows" ]
 ]);
 
