@@ -52,6 +52,18 @@ export class MusicInstance
         this.authoredReevaluate = false;
         this.authoredPrepared = null;
     }
+
+    /** Whether an authored Pause has frozen the timeline. */
+    IsAuthoredPaused()
+    {
+        return this.authoredPause !== null && this.authoredPause.phase === "paused";
+    }
+
+    /** Whether an authored Pause is still fading out, the timeline not yet frozen. */
+    IsAuthoredPausing()
+    {
+        return this.authoredPause !== null && this.authoredPause.phase === "pausing";
+    }
 }
 
 meta.define("MusicInstance")(MusicInstance);

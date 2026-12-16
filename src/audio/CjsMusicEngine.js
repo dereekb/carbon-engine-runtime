@@ -110,21 +110,25 @@ const DEFAULT_RENDER_QUANTUM_SECONDS = 128 / 48000;
 /** One Web Audio render quantum, used for coordinated future starts. */
 function RenderQuantumSeconds(context)
 {
-    const sampleRate = Number(context?.sampleRate);
+    const sampleRate = Number(context.sampleRate);
 
     return Number.isFinite(sampleRate) && sampleRate > 0
         ? 128 / sampleRate
         : DEFAULT_RENDER_QUANTUM_SECONDS;
 }
 
+/** A fade's length in seconds; a transition no rule matches has no fade. */
 function FadeDuration(fade)
 {
-    return Math.max(0, Number(fade?.transitionTime) || 0) / 1000;
+    return fade === null
+        ? 0
+        : Math.max(0, Number(fade.transitionTime) || 0) / 1000;
 }
 
+/** A fade's offset from its cue in seconds, 0 without a fade. */
 function FadeOffset(fade)
 {
-    return (Number(fade?.fadeOffset) || 0) / 1000;
+    return fade === null ? 0 : (Number(fade.fadeOffset) || 0) / 1000;
 }
 
 /**
@@ -137,12 +141,12 @@ function PlaylistScheduleHorizon(node)
 {
     let seconds = SCHEDULE_HORIZON_SECONDS;
 
-    for (const rule of node?.rules ?? [])
+    for (const rule of node.rules ?? [])
     {
         seconds = Math.max(
             seconds,
-            FadeDuration(rule?.src) - FadeOffset(rule?.src),
-            -FadeOffset(rule?.dst),
+            FadeDuration(rule.src) - FadeOffset(rule.src),
+            -FadeOffset(rule.dst),
         );
     }
     return Math.min(MAX_SCHEDULE_HORIZON_SECONDS, seconds);
@@ -220,7 +224,7 @@ function ScheduleMusicBusGain(
 )
 {
     if (!param) return;
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const path = Array.isArray(busPathIds) ? busPathIds.map(String) : [];
     const baseDb = (sharedBusFaders ? 0 : Number(authoredBusVolumeDb) || 0)
         + (Number(authoredBusMakeUpGainDb) || 0)
@@ -256,7 +260,10 @@ function ScheduleMusicBusGain(
             readGlobalRtpc,
             at,
         );
-        db += busDuckingController?.EvaluateGainDb(path, at) ?? 0;
+        if (busDuckingController !== null)
+        {
+            db += busDuckingController.EvaluateGainDb(path, at);
+        }
         return 10 ** (db / 20);
     };
     const boundaries = [];
@@ -266,8 +273,10 @@ function ScheduleMusicBusGain(
         for (const busId of new Set(path))
         {
             const state = states.get(busId);
-            const start = Number(state?.startTime);
-            const end = start + Math.max(0, Number(state?.duration) || 0);
+
+            if (state === undefined) continue;
+            const start = Number(state.startTime);
+            const end = start + Math.max(0, Number(state.duration) || 0);
 
             if (Number.isFinite(start) && start > now) boundaries.push(start);
             if (Number.isFinite(end) && end > now) boundaries.push(end);
@@ -285,9 +294,12 @@ function ScheduleMusicBusGain(
             ...readGlobalStateTransitionBoundaries(now),
         );
     }
-    boundaries.push(
-        ...(busDuckingController?.TransitionBoundaries(path, now) ?? []),
-    );
+    if (busDuckingController !== null)
+    {
+        boundaries.push(
+            ...busDuckingController.TransitionBoundaries(path, now),
+        );
+    }
     boundaries.sort((left, right) => left - right);
 
     const uniqueBoundaries = [ ...new Set(boundaries) ];
@@ -383,7 +395,7 @@ function ScheduleMusicBusFilter(
 )
 {
     if (!node) return;
-    const now = Number(context?.currentTime) || 0;
+    const now = context.currentTime;
     const evaluate = at => wwiseFilterPercentToHz(
         evaluateBusStateProperties(
             busStateCatalog,
@@ -402,21 +414,21 @@ function ScheduleMusicBusFilter(
     const param = node.frequency;
     const startValue = evaluate(now);
 
-    if (typeof param?.cancelAndHoldAtTime === "function")
+    if (param.cancelAndHoldAtTime)
     {
         param.cancelAndHoldAtTime(now);
     }
     else
     {
-        param?.cancelScheduledValues(0);
+        param.cancelScheduledValues(0);
     }
-    param?.setValueAtTime(startValue, now);
-    if (param && "value" in param) param.value = startValue;
+    param.setValueAtTime(startValue, now);
+    if ("value" in param) param.value = startValue;
     let segmentStart = now;
 
     for (const segmentEnd of boundaries)
     {
-        if (typeof param?.setValueCurveAtTime === "function")
+        if (param.setValueCurveAtTime)
         {
             const values = new Float32Array(FADE_CURVE_SAMPLES);
 
@@ -436,7 +448,7 @@ function ScheduleMusicBusFilter(
         }
         else
         {
-            param?.linearRampToValueAtTime(
+            param.linearRampToValueAtTime(
                 evaluate(segmentEnd),
                 segmentEnd,
             );
@@ -462,12 +474,13 @@ function segmentCues(segment)
  */
 function EffectiveMeter(inherited, node)
 {
-    const meter = node?.meter ?? null;
-
-    if (!meter)
+    // An exhausted playlist, or content absent from the graph, has no node.
+    if (!node || !node.meter)
     {
         return inherited ?? null;
     }
+    const { meter } = node;
+
     if (!inherited || node.meterOverride !== false)
     {
         return meter;
@@ -532,7 +545,7 @@ function createPlaylistIterator(playlistNode, random)
         {
             let shuffle = shufflePools.get(key);
 
-            if (!shuffle?.length)
+            if (shuffle === undefined || !shuffle.length)
             {
                 shuffle = [ ...node.children ];
                 shufflePools.set(key, shuffle);
@@ -770,23 +783,36 @@ function ChangedRouteOwners(previous, next)
 /** Finds the container whose transition matrix owns a route change. */
 function RouteTransitionOwner(previous, next)
 {
-    return ChangedRouteOwners(previous, next)[0]?.containerId ?? null;
+    const [ owner ] = ChangedRouteOwners(previous, next);
+
+    return owner === undefined ? null : owner.containerId;
 }
 
 /** Finds the outermost changed owner that disables Continue Playback. */
 function RouteRestartOwner(previous, next)
 {
-    return ChangedRouteOwners(previous, next)
-        .find(entry => entry.continuePlayback === false)
-        ?.containerId ?? null;
+    const owner = ChangedRouteOwners(previous, next)
+        .find(entry => entry.continuePlayback === false);
+
+    return owner === undefined ? null : owner.containerId;
 }
 
 /** Returns one switch container's directly selected association target. */
 function RouteSelection(route, containerId)
 {
-    return (route ?? [])
-        .find(entry => entry.containerId === containerId)
-        ?.selectedTargetId ?? null;
+    const entry = (route ?? [])
+        .find(value => value.containerId === containerId);
+
+    return entry === undefined ? null : entry.selectedTargetId;
+}
+
+/** Returns one switch container's effective meter on a route, or null when the route does not pass it. */
+function RouteMeter(route, containerId)
+{
+    const entry = (route ?? [])
+        .find(value => value.containerId === containerId);
+
+    return entry === undefined ? null : entry.meter;
 }
 
 /** Interactive-music engine over the extracted Wwise music graph. */
@@ -867,7 +893,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Ends the ducking subscription, or null. */
     _unsubscribeBusDucking = null;
 
-    /** Creates a scheduler over an optional authored graph and Web Audio context. */
+    /** Creates a scheduler over a Web Audio context and an optional authored graph. */
     constructor({
         graph,
         context,
@@ -887,7 +913,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this._graph = graph ?? null;
         this._context = context ?? null;
         this._loadMedia = loadMedia ?? null;
-        this._destination = destination ?? context?.destination ?? null;
+        this._destination = destination ?? context.destination ?? null;
         this._busRtpcCatalog = indexBusRtpcCatalog(busRtpcs);
         this._busStateCatalog = indexBusStateCatalog(busStates);
         // Null readers leave all four null: routes that need a global value are
@@ -908,9 +934,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this._busEffectCatalog = indexBusEffectCatalog(busEffects);
         this._busGraphRuntime = busGraphRuntime ?? null;
         this._busMixer = busMixer ?? null;
-        this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
-            () => this.RefreshBusDucking(),
-        ) ?? null;
+        if (this._busDuckingController !== null)
+        {
+            this._unsubscribeBusDucking = this._busDuckingController.Subscribe(
+                () => this.RefreshBusDucking(),
+            );
+        }
         if (random) this._random = random;
         if (this._context && this._destination)
         {
@@ -930,14 +959,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Music-bus volume (0..1); effects are unaffected. */
     SetMusicVolume(value)
     {
-        const gain = this._musicGain?.gain;
         const volume = Math.max(0, Math.min(1, Number(value) || 0));
 
-        if (gain && typeof gain === "object" && "value" in gain)
-        {
-            gain.value = volume;
-        }
-        this._busMixer?.SetCategoryVolume("music", volume);
+        this._musicGain.gain.value = volume;
+        if (this._busMixer !== null) this._busMixer.SetCategoryVolume("music", volume);
     }
 
     /**
@@ -993,7 +1018,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return this._buffers.size;
     }
 
-    /** Cancels playback and releases graph-owned WebAudio/cache state. */
+    /** Cancels playback and releases graph-owned WebAudio/cache state. Safe to call more than once. */
     Dispose()
     {
         this.StopAll(0);
@@ -1001,12 +1026,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this.ClearMedia();
         this._switchValues.clear();
         this._transportChoices.clear();
-        this._unsubscribeBusDucking?.();
+        if (this._unsubscribeBusDucking !== null) this._unsubscribeBusDucking();
         this._unsubscribeBusDucking = null;
         this._busDuckingController = null;
         this._busGraphRuntime = null;
         this._busMixer = null;
-        this._musicGain?.disconnect();
+        if (this._musicGain !== null) this._musicGain.disconnect();
         this._musicGain = null;
         this._graph = null;
         this._loadMedia = null;
@@ -1029,10 +1054,18 @@ export class CjsMusicEngine extends ICjsMusicEngine
     HandlesEvent(eventName)
     {
         if (!this._graph) return false;
-        return !!(this._graph.eventTargets?.[eventName]
-            || this._graph.eventStops?.[eventName]
-            || this._graph.switchSetters?.[eventName]
-            || this._graph.programs?.[eventName]);
+        return !!(this._graph.eventTargets[eventName]
+            || this._graph.eventStops[eventName]
+            || this._graph.switchSetters[eventName]
+            || this._GetProgram(eventName));
+    }
+
+    /** Returns one event's authored Pause/Resume program, or undefined; a graph with none leaves them out. */
+    _GetProgram(eventName)
+    {
+        const { programs } = this._graph;
+
+        return programs === undefined ? undefined : programs[eventName];
     }
 
     /**
@@ -1048,14 +1081,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
         { busVolumeStates = null, gameObjID = 3 } = {},
     )
     {
-        this._FinalizeDueAuthoredPauses(
-            Number(this._context?.currentTime) || 0,
-        );
-        this._ApplyMusicProgram(
-            this._graph.programs?.[eventName],
-            gameObjID,
-        );
-        const setters = this._graph.switchSetters?.[eventName];
+        this._FinalizeDueAuthoredPauses(this._context.currentTime);
+        this._ApplyMusicProgram(this._GetProgram(eventName), gameObjID);
+        const setters = this._graph.switchSetters[eventName];
         const delayedSetters = [];
         if (setters)
         {
@@ -1074,7 +1102,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 this._ApplySetterBatch(immediate);
             }
         }
-        const stops = this._graph.eventStops?.[eventName];
+        const stops = this._graph.eventStops[eventName];
         if (stops)
         {
             // Authored stop actions target the same root nodes play started.
@@ -1086,13 +1114,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 }
             }
         }
-        const targets = this._graph.eventTargets?.[eventName];
-        if (((!targets || !targets.length) && !delayedSetters.length)
-            || !this._context)
+        const targets = this._graph.eventTargets[eventName];
+        if ((!targets || !targets.length) && !delayedSetters.length)
         {
             // Deferred so the caller can record the playing id before the
             // finished callback clears an immediate setter-only event.
-            queueMicrotask(() => onFinished?.());
+            if (onFinished) queueMicrotask(onFinished);
             return false;
         }
         const group = {
@@ -1206,7 +1233,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Starts an authored fade whose completion freezes the musical clock. */
     _BeginAuthoredPause(instance, action)
     {
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
         const duration = Math.max(0, Number(action.transitionMs) || 0) / 1000;
 
         instance.authoredPause = {
@@ -1234,17 +1261,23 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
+    /** Returns how far ahead an instance is queued; a playlist's transitions can need more. */
+    _ScheduleHorizon(instance)
+    {
+        const node = this._graph.nodes[instance.resolvedTargetId];
+
+        return node !== undefined && node.type === "music-playlist-container"
+            ? PlaylistScheduleHorizon(node)
+            : SCHEDULE_HORIZON_SECONDS;
+    }
+
     /** Extends one pausing playlist through its exact audible lookahead. */
     _QueueThroughAuthoredPause(instance)
     {
         const pause = instance.authoredPause;
 
-        if (pause?.phase !== "pausing") return;
-        const targetNode = this._graph.nodes[instance.resolvedTargetId];
-        const scheduleHorizon = targetNode?.type === "music-playlist-container"
-            ? PlaylistScheduleHorizon(targetNode)
-            : SCHEDULE_HORIZON_SECONDS;
-        const audibleHorizon = pause.pauseAt + scheduleHorizon;
+        if (!instance.IsAuthoredPausing()) return;
+        const audibleHorizon = pause.pauseAt + this._ScheduleHorizon(instance);
         let remaining = 10000;
         while (instance.iterator !== null
             && !instance.exhausted
@@ -1258,19 +1291,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Freezes source offsets and invalidates preparations at the fade edge. */
     _FreezeAuthoredPause(instance, pauseAt)
     {
-        if (instance.authoredPause?.phase === "paused")
-        {
-            instance.authoredPause.pauseAt = pauseAt;
-        }
-        else if (instance.authoredPause?.phase === "pausing")
-        {
-            instance.authoredPause.phase = "paused";
-            instance.authoredPause.pauseAt = pauseAt;
-        }
-        else
-        {
-            return;
-        }
+        instance.authoredPause.phase = "paused";
+        instance.authoredPause.pauseAt = pauseAt;
         for (const scheduled of instance.active)
         {
             scheduled.PauseAt(pauseAt);
@@ -1283,7 +1305,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const state = instance.authoredPause;
 
         if (!state) return;
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
         const duration = Math.max(0, Number(action.transitionMs) || 0) / 1000;
         const frozen = state.phase === "paused";
 
@@ -1297,7 +1319,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
             {
                 instance.timeline.startCtx += delta;
             }
-            if (Number.isFinite(instance.nextSegmentPlan?.scheduleFloor))
+            if (instance.nextSegmentPlan !== null
+                && Number.isFinite(instance.nextSegmentPlan.scheduleFloor))
             {
                 instance.nextSegmentPlan.scheduleFloor += delta;
             }
@@ -1359,10 +1382,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
     _AuthoredOutputParams(instance)
     {
         return [
-            instance.gain?.gain,
+            instance.gain.gain,
             ...[ ...instance.routeMixerGains.values() ]
                 .map(gain => gain.gain),
-        ].filter(Boolean);
+        ];
     }
 
     /** Applies the current authored output envelope to a lazily created route. */
@@ -1371,7 +1394,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const envelope = instance.authoredOutputEnvelope;
 
         if (!envelope) return;
-        const now = Number(this._context?.currentTime) || 0;
+        const now = this._context.currentTime;
         const value = EvaluateFadeEnvelope(envelope, now);
         const end = envelope.start + envelope.duration;
 
@@ -1437,8 +1460,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
      */
     GetTransportCapabilities(playingID)
     {
-        const group = this._groups.get(playingID);
-        const states = [ ...(group?.instances ?? []) ]
+        const states = this._GroupInstances(playingID)
             .filter(instance => !instance.stopped)
             .map(instance => this._GetTransportState(instance));
         const active = states.length > 0;
@@ -1482,12 +1504,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
      */
     PauseTransport(playingID, fadeOutDuration = 30)
     {
-        const group = this._groups.get(playingID);
         const ms = Number(fadeOutDuration);
         const seconds = Number.isFinite(ms) ? Math.max(0, ms) / 1000 : 0.03;
         let changed = false;
 
-        for (const instance of group?.instances ?? [])
+        for (const instance of this._GroupInstances(playingID))
         {
             if (instance.stopped || instance.transportPaused
                 || instance.authoredPause !== null) continue;
@@ -1517,10 +1538,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Resumes a soft-paused playing id at its retained authored item. */
     ResumeTransport(playingID)
     {
-        const group = this._groups.get(playingID);
         const queued = [];
 
-        for (const instance of group?.instances ?? [])
+        for (const instance of this._GroupInstances(playingID))
         {
             if (instance.stopped || !instance.transportPaused
                 || instance.authoredPause !== null) continue;
@@ -1538,8 +1558,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Moves within the current authored playlist/track selection. */
     StepTransport(playingID, direction)
     {
-        const group = this._groups.get(playingID);
-        if ([ ...(group?.instances ?? []) ].some(instance =>
+        const instances = this._GroupInstances(playingID);
+
+        if (instances.some(instance =>
             !instance.stopped
             && (instance.authoredPause !== null
                 || instance.pendingTargetId !== null
@@ -1552,7 +1573,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const queued = [];
         let changed = false;
 
-        for (const instance of group?.instances ?? [])
+        for (const instance of instances)
         {
             if (instance.stopped || instance.pendingTargetId !== null) continue;
             const state = this._GetTransportState(instance);
@@ -1577,8 +1598,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Chooses another item inside the current authored playlist/track. */
     RandomTransport(playingID)
     {
-        const group = this._groups.get(playingID);
-        if ([ ...(group?.instances ?? []) ].some(instance =>
+        const instances = this._GroupInstances(playingID);
+
+        if (instances.some(instance =>
             !instance.stopped
             && (instance.authoredPause !== null
                 || instance.pendingTargetId !== null
@@ -1590,7 +1612,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const queued = [];
         let changed = false;
 
-        for (const instance of group?.instances ?? [])
+        for (const instance of instances)
         {
             if (instance.stopped || instance.pendingTargetId !== null) continue;
             const state = this._GetTransportState(instance);
@@ -1640,11 +1662,18 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Currently resolved target node id of an instance (introspection/tests). */
     GetResolvedTarget(playingID)
     {
+        // A group that only waits on delayed setters has no instance.
+        const [ instance ] = this._GroupInstances(playingID);
+
+        return instance === undefined ? null : instance.resolvedTargetId;
+    }
+
+    /** Returns one playing id's instances, none when the id is not live. */
+    _GroupInstances(playingID)
+    {
         const group = this._groups.get(playingID);
 
-        return group
-            ? [ ...group.instances ][0]?.resolvedTargetId ?? null
-            : null;
+        return group === undefined ? [] : [ ...group.instances ];
     }
 
     /**
@@ -1667,7 +1696,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 }
                 continue;
             }
-            if (instance.authoredPause?.phase === "paused")
+            if (instance.IsAuthoredPaused())
             {
                 continue;
             }
@@ -1687,11 +1716,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 this._FinishExhaustedInstance(instance, now);
                 continue;
             }
-            const targetNode = this._graph.nodes[instance.resolvedTargetId];
-            const scheduleHorizon = targetNode?.type
-                === "music-playlist-container"
-                ? PlaylistScheduleHorizon(targetNode)
-                : SCHEDULE_HORIZON_SECONDS;
+            const scheduleHorizon = this._ScheduleHorizon(instance);
 
             while (instance.boundary - now <= scheduleHorizon)
             {
@@ -1710,12 +1735,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
     {
         for (const instance of this._instances.values())
         {
-            const pause = instance.authoredPause;
-
-            if (!instance.stopped && pause?.phase === "pausing"
-                && pause.pauseAt <= now)
+            if (!instance.stopped && instance.IsAuthoredPausing()
+                && instance.authoredPause.pauseAt <= now)
             {
-                this._FreezeAuthoredPause(instance, pause.pauseAt);
+                this._FreezeAuthoredPause(instance, instance.authoredPause.pauseAt);
             }
         }
     }
@@ -1768,12 +1791,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         for (const instance of this._instances.values())
         {
             if (!instance.stopped && !instance.transportPaused
-                && instance.authoredPause?.phase !== "paused")
+                && !instance.IsAuthoredPaused())
             {
                 this._ReevaluateInstance(instance);
             }
-            else if (!instance.stopped
-                && instance.authoredPause?.phase === "paused")
+            else if (!instance.stopped && instance.IsAuthoredPaused())
             {
                 instance.authoredReevaluate = true;
                 instance.authoredPrepared = null;
@@ -1803,7 +1825,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
         group.finished = true;
         this._groups.delete(group.playingID);
-        group.onFinished?.();
+        if (group.onFinished) group.onFinished();
     }
 
     /**
@@ -1843,7 +1865,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
      */
     GetStatus()
     {
-        const now = this._context?.currentTime ?? 0;
+        const now = this._context.currentTime;
         return [ ...this._instances.values() ].map(instance =>
         {
             const segments = instance.active.map(scheduled =>
@@ -1888,7 +1910,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                     // Mix volume: the segment gain's instantaneous value
                     // (real AudioParams report mid-ramp values during
                     // crossfades).
-                    volume: scheduled.gain?.gain?.value ?? 1,
+                    volume: scheduled.gain.gain.value,
                     fading: scheduled.fading,
                     fadeEndCtx: scheduled.fadeEndCtx,
                     scheduledSources: scheduled.sources.length,
@@ -1934,11 +1956,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
             {
                 state = "paused";
             }
-            else if (instance.authoredPause?.phase === "pausing")
+            else if (instance.IsAuthoredPausing())
             {
                 state = "pausing";
             }
-            else if (instance.authoredPause?.phase === "paused")
+            else if (instance.IsAuthoredPaused())
             {
                 state = "paused";
             }
@@ -1972,7 +1994,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 now,
                 state,
                 paused: instance.transportPaused
-                    || instance.authoredPause?.phase === "paused",
+                    || instance.IsAuthoredPaused(),
                 authoredPauseDepth: instance.authoredPauseDepth,
                 stopped: instance.stopped,
                 stopAt: instance.stopAt,
@@ -1996,14 +2018,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Stores one switch/state argument and reevaluates every live instance. */
     _SetValue(groupId, valueId)
     {
-        this._FinalizeDueAuthoredPauses(
-            Number(this._context?.currentTime) || 0,
-        );
+        this._FinalizeDueAuthoredPauses(this._context.currentTime);
         this._switchValues.set(groupId >>> 0, valueId >>> 0);
         for (const instance of this._instances.values())
         {
             if (instance.stopped) continue;
-            if (instance.authoredPause?.phase === "paused")
+            if (instance.IsAuthoredPaused())
             {
                 instance.authoredReevaluate = true;
                 instance.authoredPrepared = null;
@@ -2045,11 +2065,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const route = resolution.route;
         const targetMeter = resolution.meter;
         const root = this._graph.nodes[instance.rootId];
-        const ruleTarget = root?.type === "music-switch-container"
+        const ruleTarget = root.type === "music-switch-container"
             ? RouteSelection(route, instance.rootId)
             : target;
         const rule = this._FindRule(root, null, ruleTarget);
-        const recoverable = root?.type === "music-switch-container";
+        const recoverable = root.type === "music-switch-container";
 
         instance.boundary = this._context.currentTime;
         instance.resolvedTargetId = null;
@@ -2086,18 +2106,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
             EffectiveMeter(null, root),
         ).then(preparation =>
         {
-            this._FinalizeDueAuthoredPauses(
-                Number(this._context?.currentTime) || 0,
-            );
+            // Dispose stops every instance, so past this the context is there.
             if (instance.stopped
-                || instance.pendingGeneration !== generation)
+                || instance.pendingGeneration !== generation
+                || !preparation)
             {
                 return;
             }
-            if (!preparation)
-            {
-                return;
-            }
+            this._FinalizeDueAuthoredPauses(this._context.currentTime);
             const commit = () =>
             {
                 if (instance.stopped
@@ -2130,7 +2146,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 this._QueueThroughAuthoredPause(instance);
             };
 
-            if (instance.authoredPause?.phase === "paused")
+            if (instance.IsAuthoredPaused())
             {
                 instance.authoredPrepared = commit;
             }
@@ -2208,7 +2224,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
     {
         if (!this._graph) return null;
         const overlay = new Map(this._switchValues);
-        for (const setter of this._graph.switchSetters?.[eventName] ?? [])
+        for (const setter of this._graph.switchSetters[eventName] ?? [])
         {
             overlay.set(setter.groupId >>> 0, setter.targetId >>> 0);
         }
@@ -2276,10 +2292,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
             ? restartOwnerId
             : transitionOwnerId;
         const ruleNode = this._graph.nodes[ruleOwnerId] ?? rootNode;
-        const ruleFromId = ruleNode?.type === "music-switch-container"
+        const ruleFromId = ruleNode.type === "music-switch-container"
             ? RouteSelection(instance.resolvedRoute, ruleOwnerId ?? instance.rootId)
             : instance.resolvedTargetId;
-        const ruleToId = ruleNode?.type === "music-switch-container"
+        const ruleToId = ruleNode.type === "music-switch-container"
             ? RouteSelection(route, ruleOwnerId ?? instance.rootId)
             : target;
         const rule = this._FindRule(
@@ -2287,12 +2303,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
             ruleFromId,
             ruleToId,
         );
-        const ruleMeter = (route ?? [])
-            .find(entry => entry.containerId === ruleOwnerId)
-            ?.meter
-            ?? (instance.resolvedRoute ?? [])
-                .find(entry => entry.containerId === ruleOwnerId)
-                ?.meter
+        const ruleMeter = RouteMeter(route, ruleOwnerId)
+            ?? RouteMeter(instance.resolvedRoute, ruleOwnerId)
             ?? EffectiveMeter(null, ruleNode);
         if (target === null)
         {
@@ -2308,7 +2320,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                     ?? this._CurrentSegmentBoundary(instance),
                 this._context.currentTime,
             );
-            const fadeSeconds = Math.max(0, (rule?.src.transitionTime ?? 0)) / 1000;
+            const fadeSeconds = FadeDuration(rule === null ? null : rule.src);
             for (const active of instance.active)
             {
                 active.FadeOut({ when, duration: fadeSeconds });
@@ -2331,17 +2343,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
             ruleMeter,
         ).then(preparation =>
         {
-            this._FinalizeDueAuthoredPauses(
-                Number(this._context?.currentTime) || 0,
-            );
-            if (instance.stopped || instance.pendingGeneration !== generation)
+            // Dispose stops every instance, so past this the context is there.
+            if (instance.stopped
+                || instance.pendingGeneration !== generation
+                || !preparation)
             {
                 return;
             }
-            if (!preparation)
-            {
-                return;
-            }
+            this._FinalizeDueAuthoredPauses(this._context.currentTime);
             const commit = () =>
             {
                 if (instance.stopped
@@ -2370,7 +2379,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 this._QueueThroughAuthoredPause(instance);
             };
 
-            if (instance.authoredPause?.phase === "paused")
+            if (instance.IsAuthoredPaused())
             {
                 instance.authoredPrepared = commit;
             }
@@ -2398,7 +2407,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return this._PrepareSelection(
             instance,
             targetId,
-            rule?.transitionSegment?.segmentId ?? null,
+            rule === null || !rule.transitionSegment
+                ? null
+                : rule.transitionSegment.segmentId,
             generation,
             targetMeter,
             ruleMeter,
@@ -2525,7 +2536,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             for (const scheduled of instance.active)
             {
-                for (const route of scheduled.routeGains?.values() ?? [])
+                for (const route of scheduled.routeGains.values())
                 {
                     ScheduleMusicBusGain(
                         route.gain.gain,
@@ -2591,9 +2602,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Atomically applies draft sequence advances after successful prepare. */
     _CommitSelectionTransaction(instance, transaction)
     {
-        for (const [ trackId, advances ] of (
-            transaction?.sequenceAdvances ?? []
-        ))
+        for (const [ trackId, advances ] of transaction.sequenceAdvances)
         {
             const position = instance.trackSequencePositions.get(trackId)
                 ?? 0;
@@ -2685,7 +2694,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             : targetMeter;
         const subTracks = new Map();
 
-        if (segment?.type === "music-segment")
+        if (segment !== undefined && segment.type === "music-segment")
         {
             for (const trackId of segment.children)
             {
@@ -2789,28 +2798,31 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const cached = this._transportChoices.get(instance.resolvedTargetId);
 
         if (cached) return cached;
-        const target = this._graph?.nodes?.[instance.resolvedTargetId];
-        const segmentIds = target?.type === "music-segment"
+        const choices = [];
+        const target = this._graph.nodes[instance.resolvedTargetId];
+
+        // A silent instance has no target, so nothing to choose from.
+        if (target === undefined) return choices;
+        const segmentIds = target.type === "music-segment"
             ? [ instance.resolvedTargetId ]
-            : target?.type === "music-playlist-container"
+            : target.type === "music-playlist-container"
                 ? (target.playlist ?? []).map(item => item.segmentId)
                 : [];
-        const choices = [];
         const seen = new Set();
 
         for (const segmentId of segmentIds)
         {
             const segment = this._graph.nodes[segmentId];
 
-            if (segment?.type !== "music-segment") continue;
+            if (segment === undefined || segment.type !== "music-segment") continue;
             const selectableTracks = [];
 
             for (const trackId of segment.children ?? [])
             {
                 const track = this._graph.nodes[trackId];
-                const count = Math.max(1, track?.subTrackCount || 1);
+                const count = Math.max(1, track.subTrackCount || 1);
 
-                if (track?.type !== "music-track"
+                if (track.type !== "music-track"
                     || ![ 1, 2 ].includes(track.trackType)
                     || count < 2)
                 {
@@ -2851,8 +2863,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
     _TransportChoiceKey(choice)
     {
         return [
-            choice?.segmentId,
-            ...[ ...(choice?.subTracks ?? []) ]
+            choice.segmentId,
+            ...[ ...choice.subTracks ]
                 .map(([ trackId, subTrack ]) => `${trackId}=${subTrack}`),
         ].join("|");
     }
@@ -2866,7 +2878,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         if (!choice)
         {
-            const now = this._context?.currentTime ?? 0;
+            const now = this._context.currentTime;
             const candidates = instance.active
                 .filter(value => !value.disposed)
                 .sort((left, right) => left.startCtx - right.startCtx)
@@ -2893,7 +2905,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                     {
                         const track = this._graph.nodes[trackId];
 
-                        return track?.type === "music-track"
+                        return track.type === "music-track"
                             && [ 1, 2 ].includes(track.trackType)
                             && Math.max(1, track.subTrackCount || 1) > 1;
                     }),
@@ -2904,11 +2916,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 };
             }
         }
-        let index = choices.findIndex(value =>
-            this._TransportChoiceKey(value)
-                === this._TransportChoiceKey(choice));
-
-        if (index < 0) index = 0;
+        // Nothing scheduled yet, or an item outside the enumerated path, counts as the first.
+        const index = choice === null
+            ? 0
+            : Math.max(0, choices.findIndex(value =>
+                this._TransportChoiceKey(value)
+                    === this._TransportChoiceKey(choice)));
         return {
             instance,
             choices,
@@ -2966,7 +2979,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 clearPending();
                 return;
             }
-            const now = (this._context?.currentTime ?? 0)
+            const now = this._context.currentTime
                 + RenderQuantumSeconds(this._context);
             for (const entry of entries)
             {
@@ -2996,10 +3009,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
     _CreateTransportPlan(instance, choice)
     {
         const targetId = instance.resolvedTargetId;
-        const target = this._graph?.nodes?.[targetId];
-        const segment = this._graph?.nodes?.[choice.segmentId];
+        const target = this._graph.nodes[targetId];
+        const segment = this._graph.nodes[choice.segmentId];
 
-        if (!target || segment?.type !== "music-segment") return null;
+        if (!target || segment.type !== "music-segment") return null;
         const targetMeter = EffectiveMeter(null, target);
         const subTracks = new Map(choice.subTracks);
 
@@ -3007,7 +3020,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             const track = this._graph.nodes[trackId];
 
-            if (track?.type !== "music-track" || subTracks.has(trackId))
+            if (track.type !== "music-track" || subTracks.has(trackId))
             {
                 continue;
             }
@@ -3038,12 +3051,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance,
         choice,
         plan = this._CreateTransportPlan(instance, choice),
-        now = this._context?.currentTime ?? 0,
+        now = this._context.currentTime,
         runProcess = true,
     )
     {
         const targetId = instance.resolvedTargetId;
-        const target = this._graph?.nodes?.[targetId];
+        const target = this._graph.nodes[targetId];
 
         if (!target || !plan) return false;
         instance.pendingGeneration++;
@@ -3067,7 +3080,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             const track = this._graph.nodes[trackId];
 
-            if (track?.type === "music-track" && track.trackType === 2)
+            if (track.type === "music-track" && track.trackType === 2)
             {
                 instance.trackSequencePositions.set(trackId, subTrack + 1);
             }
@@ -3089,12 +3102,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
     _TransitionTime(instance, rule)
     {
         const now = this._context.currentTime;
-        const syncType = rule?.src.syncType ?? 7;
+        const syncType = rule === null ? 7 : rule.src.syncType ?? 7;
         if (syncType === 0) return now;
-        const timeline = this._CurrentScheduledSegment(instance)?.timeline
-            ?? instance.timeline;
-        const meter = timeline?.meter;
-        if (!meter || syncType > 3) return null;
+        const current = this._CurrentScheduledSegment(instance);
+        const timeline = current === null ? instance.timeline : current.timeline;
+
+        if (timeline === null || !timeline.meter || syncType > 3) return null;
+        const { meter } = timeline;
         let periodMs;
         let offsetMs = 0;
         if (syncType === 1)
@@ -3123,7 +3137,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
      */
     _CurrentScheduledSegment(instance)
     {
-        const now = this._context?.currentTime ?? 0;
+        const now = this._context.currentTime;
         let current = null;
 
         for (const scheduled of instance.active)
@@ -3141,14 +3155,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Returns the current segment exit without using the lookahead frontier. */
     _CurrentSegmentBoundary(instance)
     {
-        return this._CurrentScheduledSegment(instance)?.endCtx
-            ?? instance.boundary;
+        const current = this._CurrentScheduledSegment(instance);
+
+        return current === null ? instance.boundary : current.endCtx;
     }
 
     /** Selects the bottom-most matching Wwise transition rule. */
     _FindRule(node, fromId, toId)
     {
-        if (!node?.rules) return null;
+        if (!node.rules) return null;
         const match = (ids, id) =>
         {
             // Wwise's Nothing association is explicit ID zero. Any (-1)
@@ -3180,26 +3195,26 @@ export class CjsMusicEngine extends ICjsMusicEngine
         target,
         route,
         when,
-        preparation = null,
+        preparation,
     )
     {
-        this._CommitSelectionTransaction(
-            instance,
-            preparation?.transaction,
-        );
+        const source = rule === null ? null : rule.src;
+
+        this._CommitSelectionTransaction(instance, preparation.transaction);
         // Faded segments STAY in `active` until their fade completes (the
         // prune in Process removes them) - they are still audible, and
         // status consumers must see both sides of a crossfade.
         for (const active of instance.active)
         {
             const atExitCue = Math.abs(active.endCtx - when) < 1e-6;
-            const carriesPostExit = rule?.src?.playPostExit === true
+            const carriesPostExit = source !== null
+                && source.playPostExit === true
                 && atExitCue;
 
             this._ApplySourceFade(
                 active,
                 when,
-                rule?.src,
+                source,
                 carriesPostExit,
                 atExitCue,
             );
@@ -3208,15 +3223,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance.resolvedRoute = route;
         instance.unavailableTargetId = null;
         let destinationTime = when;
-        const transition = rule?.transitionSegment;
+        const transition = rule === null ? null : rule.transitionSegment;
         const transitionSegment = transition
             ? this._graph.nodes[transition.segmentId]
             : null;
 
-        if (transitionSegment?.type === "music-segment")
+        if (transitionSegment && transitionSegment.type === "music-segment")
         {
             const { entry, exit } = segmentCues(transitionSegment);
-            const transitionPlan = preparation?.transitionPlan;
+            const { transitionPlan } = preparation;
 
             const scheduledTransition = this._ScheduleSegmentClips(
                 instance,
@@ -3229,9 +3244,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
                     targetId: transition.segmentId,
                     playPreEntry: transition.playPreEntry,
                     playPostExit: transition.playPostExit,
-                    meter: transitionPlan?.segmentMeter,
-                    subTracks: transitionPlan?.subTracks,
-                    preparedBuffers: transitionPlan?.preparedBuffers,
+                    meter: transitionPlan.segmentMeter,
+                    subTracks: transitionPlan.subTracks,
+                    preparedBuffers: transitionPlan.preparedBuffers,
                 },
             );
             destinationTime += Math.max(0.001, (exit - entry) / 1000);
@@ -3254,10 +3269,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
             instance,
             target,
             destinationTime,
-            preparation?.destinationPlan,
+            preparation.destinationPlan,
         );
-        instance.nextSegmentFadeIn = rule?.dst ?? null;
-        instance.nextSegmentPlayPreEntry = rule?.dst?.playPreEntry ?? true;
+        instance.nextSegmentFadeIn = rule === null ? null : rule.dst;
+        instance.nextSegmentPlayPreEntry = rule === null
+            ? true
+            : rule.dst.playPreEntry ?? true;
         // The prepared first destination is always scheduled immediately,
         // even when its authored sync point is in the future. This makes the
         // transaction commit coincide with an actual pinned WebAudio source.
@@ -3276,7 +3293,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             instance.iterator = null;
             return;
         }
-        if (plan?.targetId === targetId)
+        if (plan !== null && plan.targetId === targetId)
         {
             instance.iterator = plan.iterator;
             instance.nextSegmentPlan = plan;
@@ -3322,7 +3339,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
         else
         {
-            segmentId = instance.iterator?.();
+            segmentId = instance.iterator();
         }
         if (segmentId === null || segmentId === undefined)
         {
@@ -3337,7 +3354,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             return false;
         }
         const playlist = this._graph.nodes[instance.resolvedTargetId];
-        const playlistRule = playlist?.type === "music-playlist-container"
+        const playlistRule = playlist.type === "music-playlist-container"
             && instance.playlistPreviousSegmentId !== null
             ? this._FindRule(
                 playlist,
@@ -3348,7 +3365,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         if (playlistRule)
         {
-            playPreEntry = playlistRule.dst?.playPreEntry ?? true;
+            playPreEntry = playlistRule.dst.playPreEntry ?? true;
         }
         meter ??= EffectiveMeter(instance.targetMeter, segment);
         const { entry, exit } = segmentCues(segment);
@@ -3384,7 +3401,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 instance.playlistPreviousScheduled,
                 boundary,
                 playlistRule.src,
-                playlistRule.src?.playPostExit === true,
+                playlistRule.src.playPostExit === true,
                 true,
             );
             this._ApplyFadeIn(
@@ -3444,7 +3461,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             const track = this._graph.nodes[trackId];
             if (!track || track.type !== "music-track" || !track.clips.length) continue;
-            const subTrack = subTracks?.get(trackId)
+            const planned = subTracks === null ? undefined : subTracks.get(trackId);
+            const subTrack = planned
                 ?? this._SelectSubTrack(
                     trackId,
                     track,
@@ -3470,7 +3488,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 );
             }
         }
-        if (instance.authoredPause?.phase === "pausing")
+        if (instance.IsAuthoredPausing())
         {
             scheduled.SchedulePauseAt(instance.authoredPause.pauseAt);
         }
@@ -3512,10 +3530,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
         {
             const value = this._GetValue(track.switchParams.groupId);
 
-            transaction?.switchValues.set(
-                track.switchParams.groupId,
-                value,
-            );
+            if (transaction !== null)
+            {
+                transaction.switchValues.set(track.switchParams.groupId, value);
+            }
             const index = track.switchParams.assoc.indexOf(value);
             if (index >= 0) return index;
             const fallback = track.switchParams.assoc.indexOf(track.switchParams.defaultSwitch);
@@ -3555,7 +3573,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
             + audibleStartMs
             - clipStartMs;
         let offsetMs = initialOffsetMs;
-        const isPrepared = preparedBuffers?.has(clip.sourceId) === true;
+        const isPrepared = preparedBuffers !== null
+            && preparedBuffers.has(clip.sourceId);
         const now = scheduleFloor ?? context.currentTime;
         if (when < now)
         {
@@ -3595,11 +3614,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
                 };
             },
             scheduleDuck: (startCtx, endCtx) =>
-                this._busDuckingController?.ScheduleActivity(
-                    track.busPathIds,
-                    startCtx,
-                    endCtx,
-                ) ?? null,
+                this._busDuckingController === null
+                    ? null
+                    : this._busDuckingController.ScheduleActivity(
+                        track.busPathIds,
+                        startCtx,
+                        endCtx,
+                    ),
         });
     }
 
@@ -3711,23 +3732,25 @@ export class CjsMusicEngine extends ICjsMusicEngine
         const authoredOutputBusVolumeDb = Number(
             track.authoredOutputBusVolumeDb ?? 0,
         );
-        const busGraphRoute = this._busGraphRuntime?.ResolveMusicRoute(
-            trackId,
-            {
-                outputBusId: busPathIds[0],
-                busPathIds,
-                ...(track.authoredBusVolumeDb === undefined
-                    ? {}
-                    : { authoredBusVolumeDb }),
-                ...(track.authoredBusMakeUpGainDb === undefined
-                    ? {}
-                    : { authoredBusMakeUpGainDb }),
-                ...(track.authoredOutputBusVolumeDb === undefined
-                    ? {}
-                    : { authoredOutputBusVolumeDb }),
-            },
-        ) ?? null;
-        const key = `${busGraphRoute?.index ?? "legacy"}:`
+        const busGraphRoute = this._busGraphRuntime === null
+            ? null
+            : this._busGraphRuntime.ResolveMusicRoute(
+                trackId,
+                {
+                    outputBusId: busPathIds[0],
+                    busPathIds,
+                    ...(track.authoredBusVolumeDb === undefined
+                        ? {}
+                        : { authoredBusVolumeDb }),
+                    ...(track.authoredBusMakeUpGainDb === undefined
+                        ? {}
+                        : { authoredBusMakeUpGainDb }),
+                    ...(track.authoredOutputBusVolumeDb === undefined
+                        ? {}
+                        : { authoredOutputBusVolumeDb }),
+                },
+            );
+        const key = `${busGraphRoute === null ? "legacy" : busGraphRoute.index}:`
             + `${authoredBusVolumeDb}:${authoredBusMakeUpGainDb}:`
             + `${authoredOutputBusVolumeDb}:`
             + busPathIds.join("/");
@@ -3749,7 +3772,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             "highPass",
         ) ? this._context.createBiquadFilter() : null;
         const mixerInput = busGraphRoute
-            ? this._busMixer?.GetInput(busGraphRoute, "music") ?? null
+            ? this._busMixer.GetInput(busGraphRoute, "music")
             : null;
         const busEffectChain = mixerInput
             ? null
@@ -3777,7 +3800,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             authoredBusVolumeDb,
             authoredBusMakeUpGainDb,
             authoredOutputBusVolumeDb,
-            busEffectNodes: busEffectChain?.nodes ?? [],
+            busEffectNodes: busEffectChain === null ? [] : busEffectChain.nodes,
             lowPassFilter,
             highPassFilter,
             transitionGain,
@@ -3798,9 +3821,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
         const routeDestination = transitionGain ?? scheduled.gain;
 
-        transitionGain?.connect(instanceRouteGain);
-        gain.connect(busEffectChain?.input ?? routeDestination);
-        busEffectChain?.output?.connect(routeDestination);
+        if (transitionGain !== null) transitionGain.connect(instanceRouteGain);
+        gain.connect(busEffectChain === null ? routeDestination : busEffectChain.input);
+        if (busEffectChain !== null) busEffectChain.output.connect(routeDestination);
         ScheduleMusicBusGain(
             gain.gain,
             instance.busVolumeStates,
@@ -3867,7 +3890,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
     _LoadBuffer(sourceId, track)
     {
         if (this._buffers.has(sourceId)) return this._buffers.get(sourceId);
-        const pending = Promise.resolve(this._loadMedia?.(sourceId, track))
+        const pending = Promise.resolve(
+            this._loadMedia === null ? null : this._loadMedia(sourceId, track),
+        )
             .catch(() => null)
             .then(buffer =>
             {
@@ -3894,7 +3919,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         const start = entryTime + FadeOffset(fade);
         const end = start + duration;
-        const now = this._context?.currentTime ?? 0;
+        const now = this._context.currentTime;
 
         if (end <= now)
         {
@@ -3914,7 +3939,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         scheduledSegment.FadeIn({
             when: effectiveStart,
             duration: end - effectiveStart,
-            curve: fade?.fadeCurve,
+            curve: fade.fadeCurve,
             progress,
         });
     }
@@ -3943,7 +3968,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             const stopAt = exitTime + effectiveOffset;
 
             scheduledSegment.FadeOut({
-                when: Math.max(stopAt, this._context?.currentTime ?? 0),
+                when: Math.max(stopAt, this._context.currentTime),
                 duration: 0,
             });
             return;
@@ -3951,7 +3976,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
 
         const end = exitTime + effectiveOffset;
         const start = end - duration;
-        const now = this._context?.currentTime ?? 0;
+        const now = this._context.currentTime;
 
         if (end <= now)
         {
@@ -3965,13 +3990,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
             Math.min(1, (effectiveStart - start) / duration),
         );
         const startValue = 1
-            - CjsMusicEngineFade.fadeCurveValue(fade?.fadeCurve, progress);
+            - CjsMusicEngineFade.fadeCurveValue(fade.fadeCurve, progress);
 
         scheduledSegment.FadeOut({
             when: effectiveStart,
             duration: end - effectiveStart,
             startValue,
-            fadeCurve: fade?.fadeCurve,
+            fadeCurve: fade.fadeCurve,
             progress,
         });
     }
@@ -3981,24 +4006,19 @@ export class CjsMusicEngine extends ICjsMusicEngine
     {
         if (instance.stopped) return;
         instance.stopped = true;
-        const now = this._context?.currentTime ?? 0;
+        const now = this._context.currentTime;
         if (fadeSeconds > 0)
         {
-            instance.gain?.gain?.linearRampToValueAtTime(0, now + fadeSeconds);
-            for (const gain of instance.routeMixerGains.values())
+            for (const param of this._AuthoredOutputParams(instance))
             {
-                gain.gain?.linearRampToValueAtTime(0, now + fadeSeconds);
+                param.linearRampToValueAtTime(0, now + fadeSeconds);
             }
         }
-        else if (instance.gain?.gain && "value" in instance.gain.gain)
+        else
         {
-            instance.gain.gain.value = 0;
-            for (const gain of instance.routeMixerGains.values())
+            for (const param of this._AuthoredOutputParams(instance))
             {
-                if (gain.gain && "value" in gain.gain)
-                {
-                    gain.gain.value = 0;
-                }
+                param.value = 0;
             }
         }
         for (const active of instance.active)
@@ -4035,7 +4055,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
             scheduled.Dispose();
         }
         instance.active = [];
-        instance.gain?.disconnect();
+        instance.gain.disconnect();
         for (const gain of instance.routeMixerGains.values())
         {
             gain.disconnect();
@@ -4043,7 +4063,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance.routeMixerGains.clear();
         const group = instance.group;
 
-        group?.instances.delete(instance);
+        group.instances.delete(instance);
         this._MaybeFinishGroup(group);
     }
 }
