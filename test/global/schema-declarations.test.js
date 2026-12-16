@@ -246,14 +246,15 @@ test("registration fixes a class's own declarations, and an undefined base's are
 });
 
 
+// A list's second argument is its listOps, so only array still has an options bag to refuse a layout in.
+test("array decorators reject inline native structure layouts", () =>
+{
+    assert.throws(() => type.array({ kind: "rawStruct", className: "SyntheticPair" }, { structure: {} }),
+        /Inline structure layouts are removed/);
+});
+
 for (const kind of [ "list", "array" ])
 {
-    test(kind + " decorators reject inline native structure layouts", () =>
-    {
-        assert.throws(() => type[kind]({ kind: "rawStruct", className: "SyntheticPair" }, { structure: {} }),
-            /Inline structure layouts are removed/);
-    });
-
     test(kind + " keeps its declared item row when no structure is supplied", () =>
     {
         const itemType = { kind: "rootRef", className: "SyntheticChild" };

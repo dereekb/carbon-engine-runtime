@@ -1,10 +1,12 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BlueVariable } from "../../src/global/blueexposure/BlueVariable.js";
-import { VARTYPE } from "../../src/global/graph/index.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { memberFacts } from "../../src/global/blueexposure/type.js";
+// Composes Blue: a pointer Copy hands the object it replaces to the desMan.
+import { blue } from "../../npm/dist/blue/index.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
+import { VARTYPE } from "../../npm/dist/global/graph/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
 
 // Each row holds its type's BlueVariable, which the values path uses for every leaf value (ConvertFromValues, ConvertToValues).
 // A3 took Carbon's extraction where the deleted leaf handlers differed: BOOL takes any int (BlueExtractArgument.cpp:54-66),
@@ -68,11 +70,17 @@ test("copy: value types assign, arrays copy their storage, a weak reference shar
   assert.equal(script.variable.Copy(script, {}, { value: callback }, "value", null), false, "SCRIPTCALLBACK has no Copy: Carbon's default fails");
 });
 
-test("pointer Copy clears the slot, queries the new object and releases locals in native order", () =>
+// BlueVariable.cpp:419-425: the slot is cleared first, and the old object is released at scope end, after the copy's lock.
+test("pointer Copy clears the slot, queries the new object and then releases the copy's lock and the old object", t =>
 {
   const pointer = row("rootRef"), events = [];
   const old = new IRoot(), copy = new IRoot(), dst = { value: old };
-  old.Unlock = () => events.push([ "old", dst.value ]);
+  t.mock.method(blue.desMan, "ReleaseChild", (entry, child) =>
+  {
+    assert.equal(entry, pointer);
+    assert.equal(child, old);
+    events.push([ "old", dst.value ]);
+  });
   copy.Unlock = () => events.push([ "copy", dst.value ]);
   const copier = {
     CopyTo: () => copy,

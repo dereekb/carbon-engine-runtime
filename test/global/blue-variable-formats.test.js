@@ -13,7 +13,7 @@ import { VARTYPE } from "../../src/global/consts/blue.js";
 /** The row a typed field of a type makes. */
 const row = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });
 
-test("a non-finite float is the number itself natively and in values, and text only in JSON", () =>
+test("a non-finite float is the number itself in values and text only in JSON; a file's float array reads one as 0", () =>
 {
   for (const kind of [ "float32", "float64" ])
   {
@@ -36,6 +36,8 @@ test("a non-finite float is the number itself natively and in values, and text o
   const vec = row("vec3"), storage = new Float32Array(3), holder = { value: storage };
   assert.equal(vec.variable.ConvertFromCarbon(vec, holder, "value", new Float32Array([ 1, NaN, 3 ])), true);
   assert.equal(holder.value, storage, "the member's storage is filled in place");
+  assert.deepEqual(Array.from(storage), [ 1, 0, 3 ], "a non-finite number in a file is an authoring error, read as 0");
+  assert.equal(vec.variable.ConvertFromValues(vec, holder, "value", [ 1, NaN, 3 ]), true);
   assert.deepEqual(vec.variable.ConvertToValues(vec, storage), [ 1, NaN, 3 ]);
   assert.deepEqual(vec.variable.ConvertToJSON(vec, storage), [ 1, "NaN", 3 ]);
   assert.equal(vec.variable.ConvertToCarbon(vec, storage), storage);
@@ -107,7 +109,7 @@ test("a bool is written natively as its byte and kept a boolean in values; a C s
   assert.equal(text.variable.ConvertToCarbon(text, "a\0b"), "a\0b", "each writer reads the char* up to its NUL");
 });
 
-test("a wrapped variable copies the eight operations, and floats, 64-bit integers and value containers have a JSON pair of their own", () =>
+test("a wrapped variable copies the eight operations, and floats, 64-bit integers, value containers and PyObject* have a JSON pair of their own", () =>
 {
   const wrapped = BlueVariable.getWrappedVariable(VARTYPE.FLOATARRAY);
   const source = BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY);
@@ -116,8 +118,9 @@ test("a wrapped variable copies the eight operations, and floats, 64-bit integer
   for (const name of copied) assert.ok(wrapped[name] === source[name], name);
   assert.ok(wrapped.AreEqual === BlueVariable.areEqual__IROOT, "a wrapped member compares as Carbon's embedded object");
 
+  // PYOBJECTPTR's pair, like its other six operations, only throws.
   const jsonTypes = new Set([ VARTYPE.FLOAT, VARTYPE.DOUBLE, VARTYPE.INT64, VARTYPE.UINT64, VARTYPE.FLOATARRAY,
-    VARTYPE.DOUBLEARRAY, VARTYPE.STD_VECTOR, VARTYPE.VALUES ]);
+    VARTYPE.DOUBLEARRAY, VARTYPE.STD_VECTOR, VARTYPE.VALUES, VARTYPE.PYOBJECTPTR ]);
   const types = Array.from(new Set(Object.values(VARTYPE)))
     .filter(type => BlueVariable.getBlueVariableFromVarType(type) !== null);
   assert.ok(types.includes(VARTYPE.FLOAT));
