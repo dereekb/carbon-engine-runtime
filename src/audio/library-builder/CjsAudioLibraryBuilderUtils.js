@@ -516,6 +516,19 @@ export class CjsAudioLibraryBuilderUtils
         return result;
     }
 
+    /**
+     * Returns whether an effect's parameter block alone decides how it sounds:
+     * it has no media, and no RTPC, State or property value changes a parameter.
+     */
+    static isStaticEffect(effect)
+    {
+        return effect.media.length === 0
+            && effect.rtpcs.length === 0
+            && effect.state.properties.length === 0
+            && effect.state.groups.length === 0
+            && effect.propertyValues.length === 0;
+    }
+
     /** Rejects dynamic EQ controls and parses the authored static parameter block. */
     static parseStaticParametricEq(
         ownerLabel,
@@ -524,11 +537,7 @@ export class CjsAudioLibraryBuilderUtils
         { allowIndependentLfe = false } = {},
     )
     {
-        if (effect.media?.length
-            || effect.rtpcs?.length
-            || effect.state?.properties?.length
-            || effect.state?.groups?.length
-            || effect.propertyValues?.length)
+        if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
         {
             throw new Error(
                 `Wwise Parametric EQ ${effect.id} on ${ownerLabel} is not static`,

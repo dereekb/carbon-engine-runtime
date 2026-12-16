@@ -1061,11 +1061,7 @@ function ParseDynamicParametricEq(ownerLabel, slot, effect, names)
 
 function ParseStaticWwiseDelay(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Delay ${effect.id} on ${ownerLabel} is not static`,
@@ -1080,11 +1076,7 @@ function ParseStaticWwiseDelay(ownerLabel, slot, effect)
 
 function ParseStaticWwiseCompressor(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Compressor ${effect.id} on ${ownerLabel} is not static`,
@@ -1105,11 +1097,7 @@ function ParseStaticWwiseCompressor(ownerLabel, slot, effect)
 
 function ParseStaticWwisePeakLimiter(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Peak Limiter ${effect.id} on ${ownerLabel} is not static`,
@@ -1127,11 +1115,7 @@ function ParseStaticWwisePeakLimiter(ownerLabel, slot, effect)
 
 function ParseStaticWwiseFlanger(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Flanger ${effect.id} on ${ownerLabel} is not static`,
@@ -1231,11 +1215,7 @@ function ParseDynamicWwiseFlanger(ownerLabel, slot, effect, names)
 
 function ParseStaticWwiseTremolo(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Tremolo ${effect.id} on ${ownerLabel} is not static`,
@@ -1385,11 +1365,7 @@ function IsExactSingleDepthWwiseTremolo(parsed, bytes)
 
 function ParseStaticWwiseGuitarDistortion(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Guitar Distortion ${effect.id} on ${ownerLabel} is not static`,
@@ -1475,11 +1451,7 @@ function ParseDynamicWwiseGuitarDistortion(ownerLabel, slot, effect, names)
 
 function ParseStaticWwiseMeter(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Meter ${effect.id} on ${ownerLabel} is not static`,
@@ -1495,11 +1467,7 @@ function ParseStaticWwiseMeter(ownerLabel, slot, effect)
 
 function ParseStaticWwiseMatrixReverb(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise Matrix Reverb ${effect.id} on ${ownerLabel} is not static`,
@@ -1515,11 +1483,7 @@ function ParseStaticWwiseMatrixReverb(ownerLabel, slot, effect)
 
 function ParseStaticWwiseRoomVerb(ownerLabel, slot, effect)
 {
-    if (effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+    if (!CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(
             `Wwise RoomVerb ${effect.id} on ${ownerLabel} is not static`,
@@ -1547,11 +1511,7 @@ function ParseStaticWwiseSilenceDuration(effects, source, rawId)
         || effect.type !== "effect-custom"
         || effect.pluginId !== WWISE_SILENCE_SOURCE_PLUGIN_ID
         || effect.pluginId !== source.pluginId
-        || effect.media?.length
-        || effect.rtpcs?.length
-        || effect.state?.properties?.length
-        || effect.state?.groups?.length
-        || effect.propertyValues?.length)
+        || !CjsAudioLibraryBuilderUtils.isStaticEffect(effect))
     {
         throw new Error(`unsupported Wwise Silence source ${soundId}`);
     }
