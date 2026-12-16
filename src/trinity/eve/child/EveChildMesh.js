@@ -879,7 +879,8 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Forwards a shader option to the mesh, every decal and every attachment.
+   * Forwards a shader option to the mesh, every overlay effect, every decal and every attachment
+   * (EveChildMesh.cpp:1281-1305).
    *
    * @implemented
    * @carbon
@@ -887,6 +888,10 @@ export class EveChildMesh extends EveSpaceObjectChild
   SetShaderOption(name, value)
   {
     if (this.mesh !== null) this.mesh.SetShaderOption(name, value);
+    for (const overlayEffect of this.overlayEffects)
+    {
+      overlayEffect.SetShaderOption(name, value);
+    }
     for (const decal of this.decals)
     {
       decal.SetShaderOption(name, value);
