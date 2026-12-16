@@ -693,9 +693,9 @@ export class VarEntry
     // reached through `key`. Our own rows have no macro and follow their role.
     if (blue ? property : entry.role === "property")
     {
-      entry.getProperty = descriptor?.get ?? null;
+      entry.getProperty = descriptor === null ? null : descriptor.get ?? null;
       // MAP_PROPERTY_READONLY writes no setter, whatever the class defines (BlueExposureMacrosPython.h:198-212).
-      entry.setProperty = blue && macro === "MAP_PROPERTY_READONLY" ? null : descriptor?.set ?? null;
+      entry.setProperty = descriptor === null || (blue && macro === "MAP_PROPERTY_READONLY") ? null : descriptor.set ?? null;
     }
     if (property && accessor)
     {
@@ -725,17 +725,17 @@ export class VarEntry
   static create__TypedMember(Constructor, key, member)
   {
     const entry = new VarEntry();
-    entry.name = member.struct?.name ?? key;
+    entry.name = member.struct === undefined ? key : member.struct.name ?? key;
     entry.key = key;
     entry.origin = ClassInfo.Origin.CJS;
     entry.role = member.role;
     const typeFlags = VarEntry._copyMemberFacts(entry, VarEntry._factsOf(member, key));
-    if (entry.enumType?.includes(".")) entry.setChooserSource(null, entry.enumType, false);
+    if (entry.enumType !== null && entry.enumType.includes(".")) entry.setChooserSource(null, entry.enumType, false);
     if (entry.role === "property")
     {
       const descriptor = findDescriptor(Constructor.prototype, key);
-      entry.getProperty = descriptor?.get ?? null;
-      entry.setProperty = descriptor?.set ?? null;
+      entry.getProperty = descriptor.get ?? null;
+      entry.setProperty = descriptor.set ?? null;
     }
     // Its type's editor bits (ENUM, FLAGS) with its own, as no macro wrote any.
     entry.editFlags = (member.flags ?? 0) | typeFlags;

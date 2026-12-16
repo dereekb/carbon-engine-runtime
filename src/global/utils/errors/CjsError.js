@@ -197,7 +197,7 @@ export class CjsError extends Error
         {
             const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
 
-            if (!descriptor?.enumerable || !Object.hasOwn(descriptor, "value"))
+            if (descriptor === undefined || !descriptor.enumerable || !Object.hasOwn(descriptor, "value"))
             {
                 throw new TypeError(`${path} arrays must contain dense data properties.`);
             }
@@ -230,7 +230,7 @@ export class CjsError extends Error
 
             const descriptor = Object.getOwnPropertyDescriptor(value, key);
 
-            if (!descriptor?.enumerable || !Object.hasOwn(descriptor, "value"))
+            if (!descriptor.enumerable || !Object.hasOwn(descriptor, "value"))
             {
                 throw new TypeError(`${path} must contain only enumerable data properties.`);
             }

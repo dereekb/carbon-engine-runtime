@@ -192,9 +192,10 @@ let defaults = { platformName: CARBON_STUB_PLATFORM_NAME, shaderModel: "high" };
  */
 export function SetEffectPathDefaults(values = null)
 {
+    const { platformName, shaderModel } = values === null ? {} : values;
     defaults = {
-        platformName: values?.platformName || CARBON_STUB_PLATFORM_NAME,
-        shaderModel: values?.shaderModel ?? "high"
+        platformName: platformName || CARBON_STUB_PLATFORM_NAME,
+        shaderModel: shaderModel ?? "high"
     };
 }
 

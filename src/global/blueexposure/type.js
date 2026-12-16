@@ -177,10 +177,12 @@ export function fieldDecorator(namespace, value)
  */
 function RejectRetiredTypeKinds(type)
 {
-    const kind = typeof type === "string" ? type : type?.kind;
+    if (type === null || type === undefined) return;
+
+    const kind = typeof type === "string" ? type : type.kind;
     const replacement = RETIRED_TYPE_KINDS.get(kind);
     if (replacement) throw new TypeError(`type kind "${kind}" is retired; Carbon's name is "${replacement}".`);
-    if (!type || typeof type !== "object") return;
+    if (typeof type !== "object") return;
     if (Object.hasOwn(type, "owned")) throw new TypeError("Type ownership is retired; list the member in its class define bag under notOwned.");
     RejectRetiredTypeKinds(type.itemType);
 }
@@ -208,7 +210,7 @@ function memberFactDecorator(factsOf)
             return undefined;
         }
 
-        const Constructor = targetOrValue?.constructor;
+        const Constructor = targetOrValue.constructor;
         if (!Constructor || !contextOrFieldName)
         {
             throw new TypeError("Field decorators require a class field target.");
@@ -233,8 +235,9 @@ function memberFactDecorator(factsOf)
 function joinFlags(metadata, key, facts)
 {
     if (facts.flags === undefined) return facts;
-    const previous = ClassInfo.getMetaData(metadata)?.members[key]?.flags ?? 0;
-    return { ...facts, flags: facts.flags | previous };
+    const input = ClassInfo.getMetaData(metadata);
+    const member = input === null ? undefined : input.members[key];
+    return { ...facts, flags: facts.flags | (member === undefined ? 0 : member.flags ?? 0) };
 }
 
 /** Declares object storage; ownership is separate class metadata. */
@@ -466,7 +469,7 @@ function normalizePathAccepts(accepts)
 
 /**
  * An enum's registered name: the string given, or the name the shared registry holds for the values object (or
- * its `Type`), else the object's own `Source.name` or `name`.
+ * its `Type`), else the object's own `name`.
  *
  * @param {string|object} values Enum name or values.
  * @returns {string|null} The name, or null.
@@ -475,7 +478,7 @@ export function getEnumName(values)
 {
     if (typeof values === "string") return values;
     return values && typeof values === "object"
-        ? blueEnums.GetEnumName(values) || blueEnums.GetEnumName(values.Type) || values.Source?.name || values.name || null
+        ? blueEnums.GetEnumName(values) || blueEnums.GetEnumName(values.Type) || values.name || null
         : null;
 }
 
@@ -492,7 +495,7 @@ export function normalizeEnumDefinition(values)
         return { enumType: values };
     }
 
-    const type = values?.Type || (isPlainObject(values) ? values : null);
+    const type = values.Type || (isPlainObject(values) ? values : null);
     if (type && typeof type === "object")
     {
         const result = {
@@ -573,7 +576,8 @@ function heldClass(type)
   if (item === undefined) return type.className ?? null;
   // A type name is no class: `type.array("rootRef")` holds any object, `type.array("uint32")` none.
   if (typeof item === "string") return isTypeName(item) ? null : item;
-  return typeof item === "function" ? item : item?.className ?? null;
+  if (typeof item === "function") return item;
+  return item === null ? null : item.className ?? null;
 }
 
 /**
@@ -585,7 +589,7 @@ function heldClass(type)
 function plainItem(item)
 {
   if (typeof item === "string") return isTypeName(item) && !KIND_EDGES[item] ? item : undefined;
-  if (item?.kind !== "list" && item?.kind !== "array") return undefined;
+  if (item === null || item === undefined || (item.kind !== "list" && item.kind !== "array")) return undefined;
   const nested = plainItem(item.itemType);
   return nested === undefined ? undefined : { type: item.kind === "array" ? "array" : "values", item: nested, collection: item.kind };
 }
@@ -601,8 +605,9 @@ function valuesItem(type)
   if (type.kind !== "list" && type.kind !== "array") return null;
   const nested = plainItem(type.itemType);
   if (nested !== undefined) return nested;
-  const item = typeof type.itemType === "string" ? type.itemType : type.itemType?.kind;
-  return isTypeName(item) && !KIND_EDGES[item] ? item : null;
+  const { itemType } = type;
+  const item = itemType !== null && typeof itemType === "object" ? itemType.kind : itemType;
+  return typeof item === "string" && isTypeName(item) && !KIND_EDGES[item] ? item : null;
 }
 
 /**
@@ -752,7 +757,8 @@ function declaredTypes(type)
   const item = type.itemType !== null && typeof type.itemType === "object" ? type.itemType : null;
   // By its own name only: a class its define has not named yet (itself, or one defined later) stays its constructor,
   // which the build names (ClassInfo._nameRowClasses).
-  const names = (type.accepts ?? item?.accepts ?? [ heldClass(type) ]).map(name => typeof name === "function" ? getOwnClassName(name) ?? name : name);
+  const accepts = type.accepts ?? (item === null ? undefined : item.accepts) ?? [ heldClass(type) ];
+  const names = accepts.map(name => typeof name === "function" ? getOwnClassName(name) ?? name : name);
   return names.every(name => name && name !== "unknown") ? names : [];
 }
 
@@ -843,7 +849,7 @@ function declaredMemberType(declared, key = undefined)
     }
     // A string item names a class, except `unknown`, which has no VARTYPE.
     if (typeof itemType === "function" || (typeof itemType === "string" && itemType !== "unknown")) itemType = { kind: "rootRef" };
-    if (itemType?.kind === "root" || itemType?.kind === "rootRef" || itemType?.kind === "rootWeak")
+    if (itemType && OBJECT_ITEMS.has(itemType.kind))
     {
       result.type = VARTYPE.IROOT;
       result.iid = CONTAINER_IIDS[kind];
@@ -887,15 +893,16 @@ function rowIid(type, declared)
  */
 export function memberFacts(declared, key)
 {
-    let type = declared;
+    // A member may declare no type: an accessor the class gives only `meta.ui`.
+    let type = declared ?? {};
     if (typeof type === "function") type = { kind: "rootRef", className: type };
     if (typeof type === "string") type = { kind: type };
     const member = declaredMemberType(type, key);
-    const facts = { type: member.type, signed: member.signed, keepsNulls: type?.kind === "array", structClass: member.structClass,
+    const facts = { type: member.type, signed: member.signed, keepsNulls: type.kind === "array", structClass: member.structClass,
         wrappedClass: member.wrappedClass, iid: rowIid(type, member), name: key };
     setGraphType(facts, member.graph);
     delete facts.name;
-    if (type?.flags === true) facts.flags = EDITFLAGS.FLAGS;
-    if (type?.kind === "list") facts.listOps = type.listOps;
+    if (type.flags === true) facts.flags = EDITFLAGS.FLAGS;
+    if (type.kind === "list") facts.listOps = type.listOps;
     return facts;
 }

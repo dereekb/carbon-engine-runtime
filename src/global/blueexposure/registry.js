@@ -120,7 +120,8 @@ export function createInstance(name)
 export function getRegisteredConstructor(name)
 {
     if (typeof name !== "string" || !name.trim()) return null;
-    return registrations.get(name.trim())?.type || null;
+    const registration = registrations.get(name.trim());
+    return registration ? registration.type : null;
 }
 
 /**

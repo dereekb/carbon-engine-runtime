@@ -1136,7 +1136,7 @@ export class BlueVariable
   static convertFromValues__IROOTPTR(entry, holder, key, value, options)
   {
     if (value !== null && (typeof value !== "object" || !BlueVariable._hasInterface(value, entry.iid))) return false;
-    if (options?.pointerUpdate !== undefined)
+    if (options !== undefined && options.pointerUpdate !== undefined)
     {
       const old = holder[key];
       if (old != null && old !== value)

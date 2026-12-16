@@ -180,7 +180,7 @@ export class ClassInfoCompile
       if (visited.has(ctor)) return;
       visiting.add(ctor);
       const record = ClassInfo.getData(ctor);
-      const own = record === null ? [] : record.exposed ? record.baseList : record.lifetime?.bases ?? [];
+      const own = record === null ? [] : record.exposed ? record.baseList : record.lifetime === null ? [] : record.lifetime.bases;
       const native = Object.getPrototypeOf(ctor);
       const direct = typeof native === "function" && native !== Function.prototype ? [ native, ...own ] : own;
       for (const parent of direct)
@@ -264,7 +264,7 @@ export class ClassInfoCompile
         const parent = ClassInfo.getData(base);
         if (typeof base === "string" && !parent) throw new TypeError(`Unknown graph base: ${base}, a base of ${owner.lifetime.name}`);
         if (parent !== null && parent === notifyTarget) resourceLink = true;
-        if (parent?.lifetime) visit(parent);
+        if (parent !== null && parent.lifetime !== null) visit(parent);
       }
       active.delete(owner);
       seen.add(owner);
@@ -300,7 +300,8 @@ export class ClassInfoCompile
     visited.add(Constructor);
     const parent = Object.getPrototypeOf(Constructor);
     // The class's C++ base list, from its record (ClassInfo.baseList); a class with no define has none.
-    const baseList = ClassInfo.getData(Constructor)?.baseList ?? [];
+    const record = ClassInfo.getData(Constructor);
+    const baseList = record === null ? [] : record.baseList;
     // The JavaScript parent first; a bag's base list names Carbon's first base too, usually that same parent, once.
     const bases = parent === Function.prototype || parent === Object || parent === null
       ? baseList : [ parent, ...baseList.filter(base => base !== parent) ];
@@ -309,12 +310,10 @@ export class ClassInfoCompile
     // Only the class's own name: an inherited one names its parent. An unnamed class registers when it is defined.
     if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !Object.hasOwn(Constructor, "className")) return;
     const name = getRegisteredClassName(Constructor);
-    const record = ClassInfo.getData(Constructor);
-    const hasLifetime = ctor => ClassInfo.getData(ctor)?.lifetime != null;
-    if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList.length && hasLifetime(Constructor)) return;
+    const previous = record === null ? null : record.lifetime;
+    if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList.length && previous !== null) return;
     const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor");
     const lifetime = { name, bases: bases.slice(), destructor: destructor ? destructor.value : null };
-    const previous = record?.lifetime ?? null;
     const same = previous !== null && previous.destructor === lifetime.destructor && previous.name === name
       && previous.bases.length === bases.length && previous.bases.every((base, i) => base === bases[i]);
     if (same) return;

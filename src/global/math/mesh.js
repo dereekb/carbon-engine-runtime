@@ -441,12 +441,13 @@ export function generateBiNormals(normals, tangents, options = {})
 
     const
         conventionSign = options.uvHandedness === "left" ? -1 : 1,
+        { handedness = null } = options,
         binormals = new Array(normals.length);
 
     for (let i = 0; i < normals.length; i += 3)
     {
         const
-            vertexSign = options.handedness?.[i / 3] ?? 1,
+            vertexSign = handedness === null ? 1 : handedness[i / 3] ?? 1,
             sign = conventionSign * vertexSign;
         const b = normalize(
             [ 0, 0, 0 ],

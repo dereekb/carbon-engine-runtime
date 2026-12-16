@@ -17,7 +17,7 @@ import { CjsCancellationError } from "./CjsCancellationError.js";
  */
 export function throwIfAborted(signal, message)
 {
-    if (!signal?.aborted)
+    if (!signal || !signal.aborted)
     {
         return;
     }

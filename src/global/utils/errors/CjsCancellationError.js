@@ -38,7 +38,7 @@ export class CjsCancellationError extends CjsError
 
         try
         {
-            return error?.name === "AbortError";
+            return error !== null && error !== undefined && error.name === "AbortError";
         }
         catch
         {

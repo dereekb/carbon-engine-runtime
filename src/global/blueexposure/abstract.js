@@ -245,7 +245,7 @@ export function installAbstractMethod(target, methodName)
     const name = String(methodName);
     const Declaring = typeof target === "function" ? target : target.constructor;
     const existing = Object.getOwnPropertyDescriptor(target, name);
-    const thrower = CreateThrower(name, existing?.value ?? target[name], typeof Declaring === "function" ? Declaring : null);
+    const thrower = CreateThrower(name, existing === undefined ? target[name] : existing.value, typeof Declaring === "function" ? Declaring : null);
     Object.defineProperty(target, name, {
         configurable: true,
         writable: true,

@@ -36,7 +36,7 @@ export class ICjsGraphRoot
    */
   IsDestructed()
   {
-    return this.__cjs?.state === CjsGraphState.State.DESTRUCTED;
+    return this.__cjs !== null && this.__cjs.state === CjsGraphState.State.DESTRUCTED;
   }
 
   /**
@@ -47,7 +47,7 @@ export class ICjsGraphRoot
    */
   IsPendingDestruct()
   {
-    return this.__cjs?.state === CjsGraphState.State.PENDING;
+    return this.__cjs !== null && this.__cjs.state === CjsGraphState.State.PENDING;
   }
 
   /**

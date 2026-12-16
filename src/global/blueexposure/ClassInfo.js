@@ -1067,7 +1067,10 @@ export class ClassInfo
     // C++ destroys a member once, with the class that declares it.
     const inherited = new Set();
     for (let base = Object.getPrototypeOf(Constructor); base !== null && base !== Function.prototype; base = Object.getPrototypeOf(base))
-      for (const row of ClassInfo.getData(base)?.storageMembers ?? []) inherited.add(row.key);
+    {
+      const baseInfo = ClassInfo.getData(base);
+      if (baseInfo !== null) for (const row of baseInfo.storageMembers) inherited.add(row.key);
+    }
     ci.storageMembers = [];
     for (const key in members)
     {
@@ -1313,7 +1316,7 @@ export class ClassInfo
   static exposeToBlue(Constructor)
   {
     const info = ClassInfo.findNearest(Constructor);
-    if (info === null) throw new TypeError(`Missing class definition: ${Constructor?.name}.`);
+    if (info === null) throw new TypeError(`Missing class definition: ${Constructor.name}.`);
     return info;
   }
 

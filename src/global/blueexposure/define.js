@@ -56,7 +56,8 @@ export function asBag(bag)
  */
 function openClassInfo(Constructor, bag)
 {
-    if (ClassInfo.getData(Constructor)?.exposed === true) throw new TypeError(`define: ${ClassInfo.getData(Constructor).classId} is already registered.`);
+    const defined = ClassInfo.getData(Constructor);
+    if (defined !== null && defined.exposed === true) throw new TypeError(`define: ${defined.classId} is already registered.`);
     return new ClassInfo(Constructor, bag);
 }
 

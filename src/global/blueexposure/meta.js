@@ -388,8 +388,8 @@ export function registerSetting(owner, key, bag, carbon)
         // The later copy takes the earlier one's place in the order, and the earlier copy's class record drops it.
         const earlier = SETTINGS[index];
         record.sequence = earlier.sequence;
-        const stale = ClassInfo.getData(earlier.owner)?.settings;
-        if (stale && stale.includes(earlier)) stale.splice(stale.indexOf(earlier), 1);
+        const earlierInfo = ClassInfo.getData(earlier.owner);
+        if (earlierInfo !== null && earlierInfo.settings.includes(earlier)) earlierInfo.settings.splice(earlierInfo.settings.indexOf(earlier), 1);
         SETTINGS[index] = record;
     }
     else
@@ -400,7 +400,8 @@ export function registerSetting(owner, key, bag, carbon)
 
     // A class record compiled before its statics initialised (a decorated define) takes the setting now; a later
     // compile reads the list again.
-    ClassInfo.getData(owner)?.settings.push(record);
+    const info = ClassInfo.getData(owner);
+    if (info !== null) info.settings.push(record);
     if (settingsOwner !== null) settingsOwner.RegisterSettingInfo(record);
     return record;
 }
@@ -419,7 +420,7 @@ function settingDecorator(bag, carbon)
 {
     return function schemaSettingDecorator(_, context)
     {
-        if (context?.kind !== "field" || !context.static) throw new TypeError(`${carbon ? "be" : "meta"}.setting "${bag.name}" only describes a static class field.`);
+        if (context.kind !== "field" || !context.static) throw new TypeError(`${carbon ? "be" : "meta"}.setting "${bag.name}" only describes a static class field.`);
 
         context.addInitializer(function registerStaticSetting()
         {
@@ -535,8 +536,9 @@ function decorateField(Constructor, fieldName, ...decorators)
  */
 function decorateMethod(Constructor, methodName, ...decorators)
 {
-    const isStatic = typeof Constructor.prototype?.[methodName] !== "function"
-        && typeof Object.getOwnPropertyDescriptor(Constructor, methodName)?.value === "function";
+    const own = Object.getOwnPropertyDescriptor(Constructor, methodName);
+    const isStatic = typeof Constructor.prototype[methodName] !== "function"
+        && own !== undefined && typeof own.value === "function";
     const target = isStatic ? Constructor : Constructor.prototype;
     for (const decorator of decorators) decorator(target, methodName);
     return Constructor;
