@@ -1361,6 +1361,8 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
   assert.equal(hydratedShared.meshes.length, 1);
   assert.equal(getRegisteredClassName(hydratedShared.meshes[0].constructor), "EveChildInstancedMeshes::Mesh");
   assert.equal(getRegisteredClassName(hydratedShared.meshes[0].instances[0].constructor), "EveInstancedMeshManager::StaticPerInstanceData");
+  // EveSOF.cpp:4113-4125: the layout's shared mesh goes through AddMesh, which makes it drawable.
+  assert.ok(DrawsOpaque(hydratedShared.meshes[0]));
   const hydratedDamage = hydrated.root.locatorSets.find(set => set.name === "damage");
   assert.equal(hydratedDamage.locators.length, 5);
   assert.deepEqual(Array.from(hydratedDamage.locators[1].scale), [3, 4, 5]);
@@ -1375,6 +1377,14 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
     assert.ok(Math.abs(mergedOrdinary[index] - value) < 1e-5, `merged position[${index}] ${mergedOrdinary[index]}`);
   });
 });
+
+/** Whether the instanced mesh manager's opaque pass takes a mesh (EveInstancedMeshManager::InstanceFlags::MatchesFilter). */
+function DrawsOpaque(mesh)
+{
+  const filter = new mesh.flags.constructor();
+  filter.AddBatchType(0);
+  return mesh.flags.MatchesFilter(filter);
+}
 
 test("EveSOFDataMgr recursively normalizes locator sets in Carbon order", () => {
   const data = createData();
@@ -5925,6 +5935,17 @@ test("BuildChild composes modular values with transformed bounds and part tags",
   const liveShared = liveValues.effectChildren.find(child => child._type === "EveChildInstancedMeshes");
   assert.deepEqual(liveShared.meshes[0].partTags, [23]);
   assert.deepEqual(liveValues.boundingSphereCenter, [22, 22, 36]);
+
+  // EveSOF.cpp:462-476: the part goes through AddMesh, which sets the flags the mesh manager's passes ask for, and a
+  // second part like the first joins its mesh (EveChildInstancedMeshes.cpp:531-606).
+  const liveChild = Array.from(liveOwner.effectChildren).find(child => getRegisteredClassName(child.constructor) === "EveChildInstancedMeshes");
+  const liveMesh = liveChild.meshes[0];
+  assert.ok(DrawsOpaque(liveMesh));
+  assert.equal((await sof.BuildChild(liveOwner, "rifter:minmatar:minmatar", 24, scale, rotation, translation)), true);
+  assert.equal(liveChild.meshes.length, 1);
+  assert.equal(liveChild.meshes[0], liveMesh);
+  assert.deepEqual(Array.from(liveMesh.partTags), [23, 24]);
+  assert.deepEqual(liveMesh.instances.map(instance => instance.sphereIndex), [0, 1]);
 
   const unchanged = JSON.parse(JSON.stringify(mutable));
   assert.equal((await sof.BuildChild(mutable, "missing:minmatar:minmatar", 24, scale, rotation, translation)), false);

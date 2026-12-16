@@ -69,6 +69,34 @@ export function ApplyChildPartTags(values, object)
 }
 
 /**
+ * Hands each mesh record a build made to the shared meshes' `AddMesh`, as Carbon's SOF does (EveSOF.cpp:462-476,
+ * 4113-4125). It loads the geometry, sets the flags the passes ask for and joins a mesh like one already there. The
+ * values hold the records as data, so the object build takes the new ones off and adds them by call.
+ * @param {object} values The values the object was built from.
+ * @param {object} object The object, whose effect children are the values' in the same order.
+ * @param {object|null} [before=null] The object's values before the build, whose records are already added; null for a
+ *   new object.
+ */
+export function AddSharedMeshes(values, object, before = null)
+{
+  if (!Array.isArray(values.effectChildren)) return;
+
+  for (let i = 0; i < values.effectChildren.length; i++)
+  {
+    if (values.effectChildren[i]._type !== "EveChildInstancedMeshes") continue;
+
+    const held = before !== null && i < before.effectChildren.length ? before.effectChildren[i].meshes.length : 0;
+    const child = object.effectChildren.GetAt(i);
+    for (const mesh of child.meshes.splice(held))
+    {
+      child.AddMesh(mesh.geometryPath, mesh.castsShadow, mesh.reflectionMode, mesh.meshIndex, mesh.areas,
+        mesh.instances.map(instance => instance.transform), mesh.sofHullName, mesh.sofLocatorSetName,
+        mesh.partTags[0] ?? 0, mesh.ownedLocatorSets, mesh.armorDamageShader);
+    }
+  }
+}
+
+/**
  * Copies each child's `partTag` from SOF values onto the same child in other values of the same graph, such as
  * `GetValues` output, which leaves the READONLY row out.
  */

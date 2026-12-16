@@ -33,7 +33,7 @@ import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { CjsSofLibraryBuilder } from "./CjsSofLibraryBuilder.js";
 import { planSofLayouts } from "./SofLayoutRandom.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
-import { ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, TakeInstanceData, WithoutChildPartTags } from "./sofValues.js";
+import { AddSharedMeshes, ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, TakeInstanceData, WithoutChildPartTags } from "./sofValues.js";
 
 
 const BUILD_CLASS_TYPES = Object.freeze({
@@ -998,6 +998,7 @@ export class EveSOF extends IRoot
       owner.SetValues(built);
       ApplyChildPartTags(values, owner);
       ApplyInstanceData(owner, taken);
+      AddSharedMeshes(values, owner, source);
       if (overlay === null && owner.impactOverlay !== null)
       {
         setImpactOverlayShape(owner.impactOverlay, this._CreateDna(dnaString));
@@ -1296,7 +1297,7 @@ export class EveSOF extends IRoot
   /**
    * The one door from SOF values to an object, until the SOF builds its graph again: builds the root from the
    * values, then makes the calls Carbon's SOF makes on what it builds, with inputs from the SOF data for the values'
-   * DNA: the children's part tags, the instance data's layout and rows, the inherited colours, a swarm's behaviour,
+   * DNA: the children's part tags, the instance data's layout and rows, the shared meshes, the inherited colours, a swarm's behaviour,
    * the impact overlay's shield shape and each audio emitter's `Initialize(name, prefix, position)`.
    *
    * @adapted Carbon's SOF makes these calls as it builds (EveSOF.cpp:240, :266, :303, :370, :396, :2306-2310,
@@ -1318,6 +1319,7 @@ export class EveSOF extends IRoot
     const object = blue.classes.GetClassRegistration(values._type).type.from(built);
     ApplyChildPartTags(values, object);
     ApplyInstanceData(object, taken);
+    AddSharedMeshes(values, object);
 
     object.SetInheritProperties(dna.GetColorSet());
     if (BUILD_CLASS_TYPES[dna.GetBuildClass()] === "EveSwarm") object.SetBehavior(dna.GetGenericSwarmProperties());
