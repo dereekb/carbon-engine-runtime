@@ -799,6 +799,48 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
+   * Carbon EveChildMesh::RegisterWithQuadRenderer (EveChildMesh.cpp:1439-1445): every attachment registers its quads.
+   *
+   * @implemented
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RegisterWithQuadRenderer(quadRenderer)
+  {
+    for (const attachment of this.attachments)
+    {
+      attachment.RegisterWithQuadRenderer(quadRenderer);
+    }
+  }
+
+  /**
+   * Carbon EveChildMesh::AddQuadsToQuadRenderer (EveChildMesh.cpp:1807-1819): while the mesh is visible, every
+   * attachment submits its quads in world space at the mesh's activation, posed by the mesh's bones. The booster gain
+   * is 0: the parent holds it, and Carbon does not fetch it.
+   *
+   * @implemented
+   * @param {TriFrustum} _frustum Unused, as in Carbon.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @carbon
+   */
+  AddQuadsToQuadRenderer(_frustum, quadRenderer)
+  {
+    if (!this.attachments.length || !this._isVisible || !this.display)
+    {
+      return;
+    }
+
+    const { bones, boneCount } = this.GetBoneTransforms();
+
+    for (const attachment of this.attachments)
+    {
+      attachment.AddToQuadRenderer(quadRenderer, this.worldTransform, this._activationStrength, 0, bones, boneCount);
+    }
+  }
+
+  /**
    * Appends a light, submitted to the light manager from the child's world
    * transform while the child displays.
    *

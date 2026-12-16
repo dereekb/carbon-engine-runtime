@@ -401,25 +401,36 @@ export class PlayFX extends IBehavior
   }
 
   /**
-   * Carbon method RegisterWithQuadRenderer (cpp:239-245) - quad renderer
-   * registration seam; the firing effect elements own the real quads.
+   * Carbon PlayFX::RegisterWithQuadRenderer (PlayFX.cpp:239-245): every firing effect registers its quads.
    *
-   * @adapted
+   * @implemented
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
    * @carbon
    */
-  RegisterWithQuadRenderer(_quadRenderer)
+  RegisterWithQuadRenderer(quadRenderer)
   {
+    for (const fx of this.generatedFiringEffects)
+    {
+      fx.RegisterWithQuadRenderer(quadRenderer);
+    }
   }
 
   /**
-   * Carbon method AddQuadsToQuadRenderer (cpp:253-259) - quad renderer
-   * submission seam; the firing effect elements own the real quads.
+   * Carbon PlayFX::AddQuadsToQuadRenderer (PlayFX.cpp:253-259): every firing effect submits its quads.
    *
-   * @adapted
+   * @implemented
+   * @param {TriFrustum} frustum The view frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
    * @carbon
    */
-  AddQuadsToQuadRenderer(_frustum, _quadRenderer)
+  AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
+    for (const fx of this.generatedFiringEffects)
+    {
+      fx.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    }
   }
 
   /**
