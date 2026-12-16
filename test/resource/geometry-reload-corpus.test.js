@@ -1,4 +1,5 @@
 import { configureResourceManager } from "../support/configuredResMan.js";
+import "../support/frameLoop.js";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
@@ -26,25 +27,27 @@ test("real cf2_t2a survives payload expiry and retained handles reload after rel
   const geometry = manager.GetResource(path);
   await manager.Ready(geometry);
   t.after(() => manager.PurgeInactive({maxIdleFrames: 0, maxIdleMilliseconds: 0}));
-  assert.equal(geometry.GetMeshCount(), 7);
+  assert.equal(geometry.GetMeshCount(), 1, "the file's seven meshes are one hull at seven levels of detail (TriGeometryRes.cpp:1008-1027)");
   const mesh = new Tr2Mesh(); mesh.SetGeometryRes(geometry);
   const context = new Tr2RenderContext(); const al = context.GetRenderContextAL(); al.CreateDevice(); al.BeginScene();
   const draws = []; const draw = al.DrawIndexedInstanced.bind(al);
   al.DrawIndexedInstanced = (...args) => {draws.push(args); return draw(...args);};
   const area = new Tr2MeshArea(); area.count = 3;
-  area.SetMaterial({GetShaderStateInterface: () => ({})});
+  area.SetMaterial({IsGood: () => true, GetShaderStateInterface: () => ({})});
   function drawHull()
   {
     const before = draws.length;
     for (let i = 0; i < 7; i++)
     {
-      mesh.meshIndex = i;
       const batches = [];
-      mesh.GetBatches({Commit(batch){batches.push(batch); return true;}}, [area], null);
+      // A level is drawn at its own largest screen size (TriGeometryRes.cpp:340-365).
+      const screenSize = geometry.GetMeshLod__LodIndex(0, i).maxScreenSize;
+      mesh.GetBatches({Commit(batch){batches.push(batch); return true;}}, [area], null, screenSize);
       assert.equal(batches.length, 1);
       assert.equal(context.SubmitGeometry(batches[0]), true);
     }
-    assert.equal(draws.length - before, 7, "all seven decoded meshes reach the stub AL");
+    assert.equal(draws.length - before, 7, "all seven levels of detail reach the stub AL");
+    assert.equal(new Set(draws.slice(before).map(args => args[0])).size, 7, "each level draws its own triangles");
     assert.ok(draws.slice(before).every(args => args[0] > 0 && args[1] === 1));
   }
   drawHull();
@@ -54,7 +57,7 @@ test("real cf2_t2a survives payload expiry and retained handles reload after rel
   assert.equal(sweep.payloadsReleased, 0, "TriGeometryRes.cpp:496-509 has no prepared-but-empty geometry tier");
   assert.equal(geometry.IsGood(), true);
   assert.equal(manager.GetResource(path), geometry);
-  assert.equal(geometry.GetMeshCount(), 7);
+  assert.equal(geometry.GetMeshCount(), 1);
   drawHull();
   assert.equal(reads, 1, "payload-only sweep retains the usable canonical geometry");
   assert.equal(originalAllocation.IsValid(), true);
@@ -71,15 +74,20 @@ test("real cf2_t2a survives payload expiry and retained handles reload after rel
   assert.equal(manager.Lookup(path), geometry);
   drawHull();
 
+  // With a cache budget the idle geometry would enter the cache instead (MotherLode.cpp:329-401).
+  manager.motherLode.SetCacheSize(0);
   const sweep2 = manager.PurgeInactive({maxIdleFrames: 0, maxIdleMilliseconds: 0});
   assert.equal(sweep2.purged, 1);
   assert.equal(manager.GetResourceStatus(geometry).purged, true);
+  assert.equal(mesh.GetGeometryResource(), null, "the sweep makes the mesh let go of the expired geometry");
   assert.equal(geometry.IsGood(), false, "purged retained handle starts recovery without throwing from Reload");
   await settle(geometry);
   assert.equal(reads, 3);
   assert.equal(manager.Lookup(path), geometry);
+  // The mesh has no path to ask for it again, so the holder hands it over again.
+  mesh.SetGeometryRes(geometry);
   drawHull();
-  t.diagnostic("cf2_t2a: seven meshes drawn on initial load, after payload-only sweep, after ReleaseResources, and after full purge; three source reads");
+  t.diagnostic("cf2_t2a: seven levels of detail drawn on initial load, after payload-only sweep, after ReleaseResources, and after full purge; three source reads");
 });
 
 async function settle(resource)
