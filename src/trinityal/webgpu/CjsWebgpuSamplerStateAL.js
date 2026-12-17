@@ -14,10 +14,10 @@
 //
 // BORDER AND MIRROR-ONCE ARE NOT HERE. `GPUSamplerDescriptor` has three address
 // modes and no border colour, so `CarbonSamplerDescriptor` folds modes 4 and 5
-// to clamp-to-edge and the shader emulates them from a modes buffer the
-// material fills (see the handover's emulation section). The description this
-// state keeps is the AUTHORED one, border included, so the material can read
-// the real modes back.
+// to clamp-to-edge and the shader emulates them (`emulatedAddressing.js`) from a
+// modes buffer the render context fills for each draw
+// (`CjsWebgpuRenderContextAL._AddressModesBuffer`). The description this state
+// keeps is the AUTHORED one, border included, so that buffer holds the real modes.
 import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "#trinityal";
