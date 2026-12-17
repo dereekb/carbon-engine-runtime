@@ -186,13 +186,20 @@
     },
     "resource": {
       "//": [
-        "Standalone readers and shared CPU payload helpers remain here.",
-        "Concrete geometry, texture and light-profile resources live in Trinity.",
-        "Only the named compatibility barrels may re-export their former public APIs."
+        "Formats, codecs, ImageIO, the shader compiler and their helpers: a library of its own, which the runtime uses.",
+        "Concrete geometry, texture and light-profile resources live in Trinity."
       ],
       "mayImport": [
-        "global",
-        "blue"
+        "global/utils",
+        "global/math",
+        "global/logging",
+        "blue/exposure/consts"
+      ],
+      "why": [
+        "It is to become a package beside one of utils, maths and logging, so it imports nothing else of the runtime.",
+        "blue/exposure/consts: CjsTableData names its column types with Blue's VARTYPE, a file that imports nothing. It goes when the",
+        "tables have type names of their own.",
+        "test/resource/resource-stands-alone.test.js loads every public entry and checks what loads with it."
       ]
     },
     "trinityal": {
