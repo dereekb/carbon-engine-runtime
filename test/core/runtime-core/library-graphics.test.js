@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { EveSpaceScene, EveSpaceSceneRenderDriver, EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
-import { Backend, SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
+import { Backend, SettingApplies, SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
 
 const { AntiAliasingQuality, AmbientOcclusionQuality, Quality, ShadowQuality, Tr2VolumerticQuality } = EveSpaceSceneRenderDriver;
 
@@ -39,6 +39,11 @@ test("the main view's graphics settings are registered before there is a driver,
   }
   assert.equal(cjs.settings.GetSettingInfo("liveReflections").backend, Backend.WEBGPU, "the probe needs compute shaders");
   assert.equal(cjs.settings.GetDefault("liveReflections"), false);
+
+  const shaderModel = cjs.settings.GetSettingInfo("shaderModel");
+  assert.deepEqual(shaderModel.values, [ "low", "medium", "high" ]);
+  assert.equal(shaderModel.default, "high");
+  assert.equal(shaderModel.applies, SettingApplies.START, "read when the library starts");
 });
 
 test("the main driver takes the values when it is given and each change at once; another driver takes none", t =>
@@ -101,6 +106,12 @@ test("a backend without compute shaders leaves the scene its own environment map
   cjs.graphics.SetMainDriver(main);
   assert.equal(scene.reflectionProbe, null);
   assert.equal(cjs.settings.GetValue("liveReflections"), true, "the choice is kept");
+});
+
+test("the shader model is a setting, not a library option", async () =>
+{
+  await assert.rejects(cjs.Initialize({ library: { shaderModel: "low" } }), /Unsupported configuration section: shaderModel/);
+  await assert.rejects(cjs.Initialize({ library: { effects: { shaderModel: "low" } } }), /Invalid configuration entry: effects.shaderModel/);
 });
 
 test("after Shutdown a change reaches no driver", t =>

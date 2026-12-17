@@ -8,16 +8,20 @@ import { CjsLibraryGraphics } from "./CjsLibraryGraphics.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
-import { trinity, TriDevice, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver } from "../trinity/index.js";
+import { trinity, TriDevice, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver } from "../trinity/index.js";
+import { TR2SHADERMODEL } from "../global/consts/graphics/trinityEnums.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsAudMan } from "../audio/CjsAudMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
 // The SOF's index registers its data classes, which its door's reads through resMan create.
 import { CjsLibrarySOF } from "../sof/index.js";
-import { Backend, registerSetting, SettingCategory } from "../global/blueexposure/meta.js";
+import { Backend, registerSetting, SettingApplies, SettingCategory } from "../global/blueexposure/meta.js";
 
 /** The device backends, as a setting's `backend` names them, with their labels. */
 const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });
+
+/** The renderer's shader model for each value of the `shaderModel` setting. */
+const SHADER_MODELS = { low: TR2SHADERMODEL.TR2SM_3_0_LO, medium: TR2SHADERMODEL.TR2SM_3_0_HI, high: TR2SHADERMODEL.TR2SM_3_0_DEPTH };
 
 /** The order Initialize applies the library's sections to their owners in. */
 const CONFIGURATION_SECTIONS = [ "resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
@@ -116,7 +120,6 @@ export class CjsLibrary
    * @param {object} [options.library={}] Configuration sections over `DefaultConfiguration`, and the backend inputs.
    * @param {object|null} [options.library.canvas=null] The page canvas; none selects GPU-free.
    * @param {"opaque"|"premultiplied"} [options.library.alphaMode="opaque"] Canvas compositing.
-   * @param {string} [options.library.shaderModel="depth"] The shader model `/effect/` paths resolve to.
    * @param {string[]} [options.library.preference] Legacy candidate order, mapped to `backends.given` and `request`.
    * @param {object} [options.library.fileSources={}] Protocols mapped to ordered `{ root, indices? }` source arrays.
    * @param {Window|typeof globalThis} [view=globalThis] The top-level window. A host that runs the library in a frame
@@ -186,7 +189,7 @@ export class CjsLibrary
   /**
    * Applies the library's sections to their owners, in order: the resource manager's providers and registrations,
    * image handlers, file systems, outputs, callback modules and the callback manager's worker module, then the
-   * effect policy.
+   * effect policy, with the shader model the `shaderModel` setting names.
    *
    * @adapted The JavaScript application selects its formats and policies before Blue starts loading.
    * @param {object} configuration The configuration, with the selected backend's effects.
@@ -200,12 +203,12 @@ export class CjsLibrary
       const entries = configuration[section];
       if (section === "effects")
       {
-        if (!Object.keys(entries).length) continue;
         // Effects are committed together, once: the tree `/effect/` paths
         // resolve into is the tree Tr2EffectRes translates from.
-        const { source = null, target = null, translator = null, permutations, shaderModel = "high" } = entries;
+        const { source = null, target = null, translator = null, permutations } = entries;
         if (source !== null && target !== null) Tr2EffectRes.CommitBackend({ source, target, translator, permutations });
-        SetEffectPathDefaults({ platformName: source, shaderModel });
+        SetEffectPathDefaults({ platformName: source, shaderModel: this.graphics.shaderModel });
+        Tr2Renderer.SetShaderModel(SHADER_MODELS[this.graphics.shaderModel]);
         continue;
       }
       if (section === "resMan")
@@ -396,9 +399,9 @@ function RequestedConfiguration(configuration)
  * @param {object} library Initialize's `library`.
  * @returns {object} What `CjsLibraryBackend.Acquire` takes.
  */
-function LibraryAcquisition({ canvas, alphaMode, shaderModel, preference, ...configuration })
+function LibraryAcquisition({ canvas, alphaMode, preference, ...configuration })
 {
-  return { canvas, alphaMode, shaderModel, preference, configuration: RequestedConfiguration(configuration) };
+  return { canvas, alphaMode, preference, configuration: RequestedConfiguration(configuration) };
 }
 
 /** The library: the one `CjsLibrary`. */
@@ -408,7 +411,7 @@ export const cjs = new CjsLibrary();
 // fits an instance, so it is one registerSetting.
 registerSetting(cjs.audio, "audioEnabled", { name: "audioEnabled", category: SettingCategory.AUDIO }, false);
 
-// The main view's graphics settings, each an accessor of the library's graphics. Ray-traced shadows are not ported, and
+// The main view's graphics settings, each a member of the library's graphics. Ray-traced shadows are not ported, and
 // Quality.COUNT is not a quality.
 const { AntiAliasingQuality, AmbientOcclusionQuality, Quality, ShadowQuality, Tr2VolumerticQuality } = EveSpaceSceneRenderDriver;
 for (const bag of [
@@ -418,5 +421,6 @@ for (const bag of [
   { name: "shadowQuality", enum: ShadowQuality, values: [ ShadowQuality.SHADOW_DISABLED, ShadowQuality.SHADOW_LOW, ShadowQuality.SHADOW_HIGH ] },
   { name: "postProcessingQuality", enum: Quality, values: [ Quality.LOW, Quality.MEDIUM, Quality.HIGH ] },
   { name: "enableDistortion" },
-  { name: "liveReflections", backend: Backend.WEBGPU }
+  { name: "liveReflections", backend: Backend.WEBGPU },
+  { name: "shaderModel", values: Object.keys(SHADER_MODELS), applies: SettingApplies.START }
 ]) registerSetting(cjs.graphics, bag.name, { ...bag, category: SettingCategory.GRAPHICS }, false);

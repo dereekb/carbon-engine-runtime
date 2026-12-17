@@ -48,13 +48,13 @@ test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resi
     {
         assert.equal(al.CreateDevice({ mode: { width: 64, height: 32 } }), ALResult.S_OK);
         assert.equal(Tr2EffectRes.GetBackend(), null, "construction does not commit effects");
-        await library.Initialize({ library: { effects: { source: "dx11", target: "webgl", translator: CjsWebglFormat, shaderModel: "depth" }, canvas: gl.canvas }, callbackManUseWorkers: false });
+        await library.Initialize({ library: { effects: { source: "dx11", target: "webgl", translator: CjsWebglFormat }, canvas: gl.canvas }, callbackManUseWorkers: false });
         assert.notEqual(trinity.device, null);
         assert.equal(Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL(), al);
         assert.deepEqual(Tr2EffectRes.GetBackend(), {
             source: "dx11", target: "webgl", translator: CjsWebglFormat, permutations: "onDemand"
         });
-        assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "depth" });
+        assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "high" });
 
         for (const [width, height] of [[64, 32], [96, 48]])
         {

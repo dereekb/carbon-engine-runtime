@@ -149,12 +149,6 @@ export class CjsLibraryBackendWebgpu
     }
 
     /**
-     * The `effects` configuration WebGPU draws: shipped dx11 containers translated to WGSL as they load.
-     * @param {object} _entry The selected candidate.
-     * @param {string} shaderModel The shader model `/effect/` paths resolve to.
-     * @returns {object} The configuration's `effects` section.
-     */
-    /**
      * The compressed formats texture loads may produce on this device: none without `texture-compression-bc`;
      * 3D textures only with `texture-compression-bc-sliced-3d`; sizes that are not multiples of 4 only with
      * `texture-compression-unaligned` (https://gpuweb.github.io/gpuweb/#dom-gpufeaturename-texture-compression-unaligned).
@@ -173,8 +167,13 @@ export class CjsLibraryBackendWebgpu
         });
     }
 
-    static getEffectConfiguration(_entry, shaderModel)
+    /**
+     * The `effects` configuration WebGPU draws: shipped dx11 containers translated to WGSL as they load.
+     * @param {object} _entry The selected candidate.
+     * @returns {object} The configuration's `effects` section.
+     */
+    static getEffectConfiguration(_entry)
     {
-        return { source: "dx11", target: "webgpu", translator: CjsWebgpuFormat, shaderModel };
+        return { source: "dx11", target: "webgpu", translator: CjsWebgpuFormat };
     }
 }

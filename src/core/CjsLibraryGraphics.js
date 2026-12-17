@@ -14,6 +14,14 @@ const DRIVER_SETTINGS = [ "antiAliasingQuality", "volumetricQuality", "aoQuality
  */
 export class CjsLibraryGraphics
 {
+  /**
+   * The quality of the shaders the library starts with, "low", "medium" or "high": the compiled file `/effect/` paths
+   * resolve to and the renderer's shader model. The library reads it when it starts.
+   *
+   * @type {string}
+   */
+  shaderModel = "high";
+
   /** The values of the settings that are the driver's members, each at Carbon's default. */
   _settings = new EveSpaceSceneRenderDriverSettings();
 

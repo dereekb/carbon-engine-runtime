@@ -18,7 +18,7 @@ functions. Keep the defaults as one literal object with every entry written out,
 not generated maps, spreads or registration helper calls.
 
 `Initialize({ library, ...settings })` splits the two. `library` is the startup orchestration: the configuration
-sections (`paths`, `backends`, `fileSources`, ...) beside the backend inputs `canvas`, `alphaMode`, `shaderModel` and
+sections (`paths`, `backends`, `fileSources`, ...) beside the backend inputs `canvas`, `alphaMode` and
 `preference`. Each supplied section's entries overlay the defaults' (no deep merge), are validated, and are not
 retained or read back. Every other key is a setting, as `blue.settings.SetValues` takes it: a category key holding
 `{ <name>: value }`, or a setting name directly, since names are unique. `blue.settings.GetValues()` gives the same
@@ -43,8 +43,8 @@ backend and the audio; Blue's services stay alive.
 
 The `graphics` settings (`antiAliasingQuality`, `shadowQuality`, `liveReflections`, ...) are the main view's.
 Once its driver has a scene, the host calls `cjs.graphics.SetMainDriver(driver)`, and again when it gives the driver
-another scene. From then on a change through `cjs.settings` reaches the view at once. Another scene's driver is
-configured on the driver itself.
+another scene. From then on a change through `cjs.settings` reaches the view at once, except `shaderModel`, which the
+library reads when it starts. Another scene's driver is configured on the driver itself.
 
 `fileSources` is a library section, for example:
 
@@ -84,7 +84,7 @@ classes; `paths` contains prepared filesystem instances; `resMan` contains its
 providers (`motherLode`, `source`, `mainThreadLoader`, `workerLoader`) and `autoPurgePolicy`, while its budgets are
 settings (`resMan*`, category `resources`); `backends` contains per-backend request objects. `effects` names the effect tree shipped
 containers come from (`source`), the backend they are prepared for (`target`),
-the translator between them, the `shaderModel` and the `permutations` mode; it
+the translator between them and the `permutations` mode; it
 is applied once at startup through `Tr2EffectRes.CommitBackend` and
 `SetEffectPathDefaults`, and changing it needs a new page, because a resource
 holds one container per path. `callbackModules` maps callback names to the

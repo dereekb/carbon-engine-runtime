@@ -63,7 +63,6 @@ export class CjsLibraryBackend
      * @param {object} options.configuration The library configuration; its `backends` section steers selection.
      * @param {object|null} [options.canvas=null] The page canvas; none selects GPU-free.
      * @param {string} [options.alphaMode="opaque"] Canvas compositing.
-     * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
      * @param {string[]} [options.preference] Legacy candidate order, mapped to `backends.given` and `request`.
      * @returns {Promise<object>} The configuration, with the realized backend's effects.
      */
@@ -79,7 +78,7 @@ export class CjsLibraryBackend
      * @param {object} options See Acquire.
      * @returns {Promise<object>} The configuration, with the realized backend's effects.
      */
-    async _Acquire({ configuration, canvas = null, alphaMode = "opaque", shaderModel = "depth", preference })
+    async _Acquire({ configuration, canvas = null, alphaMode = "opaque", preference })
     {
         // Compatibility input for existing callers; configuration is canonical and cannot silently
         // conflict with a second requested order.
@@ -93,7 +92,7 @@ export class CjsLibraryBackend
         try
         {
             report.realized = { backend: report.effective, ...await Owner.create(this, { canvas, entry, alphaMode }) };
-            const defaults = Owner.getEffectConfiguration(entry, shaderModel);
+            const defaults = Owner.getEffectConfiguration(entry);
             const effects = { ...defaults, ...prepared.configuration.effects };
             if (report.effective !== Backend.GPU_FREE && effects.target !== defaults.target)
                 throw new Error("Effect target does not match the selected backend.");

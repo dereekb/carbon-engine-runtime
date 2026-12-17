@@ -264,12 +264,14 @@ export const SettingBackend = Backend;
 
 /**
  * Ours: when a change to a setting takes effect. `ALWAYS`: the owner reads it every time it uses it. `CREATE`: it is
- * read when an object is made. `LOAD`: it is read while something is built or loaded.
+ * read when an object is made. `LOAD`: it is read while something is built or loaded. `START`: it is read when the
+ * library starts.
  */
 export const SettingApplies = Object.freeze({
     ALWAYS: "always",
     CREATE: "create",
-    LOAD: "load"
+    LOAD: "load",
+    START: "start"
 });
 
 /**

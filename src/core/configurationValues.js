@@ -81,7 +81,6 @@ export function ValidateConfiguration(configuration)
         if (key === "source" || key === "target") valid = typeof value === "string" && /^[a-z0-9_]+$/u.test(value);
         else if (key === "translator") valid = value === null || (value !== undefined && typeof value.buildEffect === "function");
         else if (key === "permutations") valid = value === "onDemand" || value === "all";
-        else if (key === "shaderModel") valid = typeof value === "string" && value !== "";
         else valid = false;
       }
       else if (section === "callbackMan") valid = key === "workerModule" && (typeof value === "string" || value instanceof URL);

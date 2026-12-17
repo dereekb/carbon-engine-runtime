@@ -243,9 +243,9 @@ test("effects commit the source tree, target and translator at startup", async t
   const translator = { buildEffect() {} };
   t.after(() => SetEffectPathDefaults(null));
   assert.equal(Tr2EffectRes.GetBackend(), null, "nothing is committed before startup");
-  await initialize(services(), { effects: { source: "dx11", target: "webgpu", translator, shaderModel: "depth" } });
+  await initialize(services(), { effects: { source: "dx11", target: "webgpu", translator } });
   assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, permutations: "onDemand" });
-  assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "depth" });
+  assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "high" });
 });
 
 test("each start applies its own geometry registrations without restoring old instances", async () =>

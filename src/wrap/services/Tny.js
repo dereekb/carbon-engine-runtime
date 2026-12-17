@@ -2,13 +2,6 @@ import { TnyDatabase } from "./TnyDatabase.js";
 import { TnyStorage } from "./TnyStorage.js";
 import { TnyServices } from "./TnyServices.js";
 
-/**
- * Shader models by the effect-path name the library configuration takes
- * (`#utils/effectPath` ShaderModelSuffixes), as Tr2Renderer.SetShaderModel takes them.
- */
-const SHADER_MODELS = { lo: "TR2SM_3_0_LO", low: "TR2SM_3_0_LO", hi: "TR2SM_3_0_HI", medium: "TR2SM_3_0_HI",
-  high: "TR2SM_3_0_DEPTH", depth: "TR2SM_3_0_DEPTH" };
-
 /** The initialized client, or null. */
 let activeClient = null;
 
@@ -239,17 +232,15 @@ export class Tny
      * @param {object} [options.configuration] The library section (`cjs.Initialize`'s `library`); its `effects` replace the
      *   backend's.
      * @param {object} [options.settings] Settings, as `blue.settings.SetValues` takes them.
-     * @param {string} [options.shaderModel="depth"] Shader model: lo, hi or depth.
      * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
      * @param {number} [options.pixelRatio] Device pixels per CSS pixel, default the window's.
      * @returns {Promise<Tny>} This host.
      */
     async Initialize({ canvas, resources = null, preference, scene = null, configuration = {}, settings = {},
-        shaderModel = "depth", alphaMode = "opaque", pixelRatio = globalThis.devicePixelRatio || 1 } = {})
+        alphaMode = "opaque", pixelRatio = globalThis.devicePixelRatio || 1 } = {})
     {
         if (this.library) throw new Error("Tny is already initialized.");
         if (!canvas) throw new TypeError("Tny.Initialize requires a canvas.");
-        if (!Object.hasOwn(SHADER_MODELS, shaderModel)) throw new RangeError(`Unknown shader model ${JSON.stringify(shaderModel)}.`);
 
         const engine = this._engine = await LoadEngine();
         this.pixelRatio = pixelRatio;
@@ -260,12 +251,8 @@ export class Tny
             const library = this.library = engine.cjs;
             if (resources)
                 configuration = { ...configuration, paths: { ...configuration.paths, tny: new engine.CjsBlueResFileSystemFetch(resources) } };
-            await library.Initialize({ library: { ...configuration, canvas, preference, alphaMode, shaderModel }, ...settings });
+            await library.Initialize({ library: { ...configuration, canvas, preference, alphaMode }, ...settings });
             this.backend = library.backend;
-
-            // The effect configuration the library committed, the backend's or the handler's.
-            const selectedShaderModel = engine.GetEffectPathDefaults().shaderModel;
-            engine.Tr2Renderer.SetShaderModel(engine.TR2SHADERMODEL[SHADER_MODELS[selectedShaderModel]]);
 
             this.driver = engine.createSpaceSceneDriver();
             this.rootTimer = new engine.Tr2ProfileTimer();
@@ -622,12 +609,11 @@ export class Tny
  */
 async function LoadEngine()
 {
-    const [ core, driver, fetchFs, blueIndex, consts, trinityIndex, renderJob, camera, input, controls, scene, sceneDriver, tnyScene, effectPath ] = await Promise.all([
+    const [ core, driver, fetchFs, blueIndex, trinityIndex, renderJob, camera, input, controls, scene, sceneDriver, tnyScene ] = await Promise.all([
         import("../../core/CjsLibrary.js"),
         import("../../core/scene/createSpaceSceneDriver.js"),
         import("../../blue/io/CjsBlueResFileSystemFetch.js"),
         import("../../blue/index.js"),
-        import("../../global/consts/graphics/trinityEnums.js"),
         import("../../trinity/index.js"),
         import("../../trinity/renderJob/index.js"),
         import("../../trinity/eve/camera/EveCamera.js"),
@@ -635,19 +621,15 @@ async function LoadEngine()
         import("../cameras/TnyCameraControls.js"),
         import("../../trinity/eve/scene/EveSpaceScene.js"),
         import("../../trinity/eve/scene/EveSpaceSceneRenderDriver.js"),
-        import("../TnyScene.js"),
-        import("../../global/utils/effectPath.js")
+        import("../TnyScene.js")
     ]);
     return {
         cjs: core.cjs,
         createSpaceSceneDriver: driver.createSpaceSceneDriver,
         CjsBlueResFileSystemFetch: fetchFs.CjsBlueResFileSystemFetch,
         blue: blueIndex.blue,
-        TR2SHADERMODEL: consts.TR2SHADERMODEL,
         trinity: trinityIndex.trinity,
-        Tr2Renderer: trinityIndex.Tr2Renderer,
         Tr2ProfileTimer: trinityIndex.Tr2ProfileTimer,
-        GetEffectPathDefaults: effectPath.GetEffectPathDefaults,
         Tr2RenderContext_GetMainThreadRenderContext: trinityIndex.Tr2RenderContext_GetMainThreadRenderContext,
         Tr2RenderJobs: renderJob.Tr2RenderJobs,
         TriRenderJob: renderJob.TriRenderJob,

@@ -268,11 +268,11 @@ test("GPU_FREE setting metadata is explicit; unspecified settings still mean eve
 test("device overrides are resolved without publication or reprobe, and a settings patch is refused", async () =>
 {
     const { calls, options } = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
-        configuration: { effects: { shaderModel: "hi" },
+        configuration: { effects: { permutations: "all" },
             backends: { webgpu: { device: { requiredFeatures: [], requiredLimits: { maxTextureDimension2D: 8192 } } } } } }) });
     const { report, configuration } = await SelectBackend(options);
     assert.deepEqual(report.candidates[0].configuration.deviceDescriptor, {});
-    assert.equal(configuration.effects.shaderModel, "hi");
+    assert.equal(configuration.effects.permutations, "all");
     assert.deepEqual(calls, [Backend.WEBGPU]);
     // Settings are not a library section: a handler writes them through blue.settings.
     const refused = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,

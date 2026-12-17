@@ -28,13 +28,6 @@ export class CjsLibraryBackendStub
     }
 
     /**
-     * The `effects` configuration the stub draws: only the shader model `/effect/` paths resolve to, in
-     * Carbon's stub build's tree; nothing is translated for it.
-     * @param {object} _entry The selected candidate.
-     * @param {string} shaderModel The shader model `/effect/` paths resolve to.
-     * @returns {object} The configuration's `effects` section.
-     */
-    /**
      * The compressed formats texture loads may produce on the stub: none, as it draws nothing.
      * @param {object} _evidence Unused: the stub has no probe.
      * @param {Iterable<string>} _enabledFeatures Unused: the stub has no device features.
@@ -45,8 +38,14 @@ export class CjsLibraryBackendStub
         return { texture2D: [], texture3D: [], unaligned: false };
     }
 
-    static getEffectConfiguration(_entry, shaderModel)
+    /**
+     * The `effects` configuration the stub draws: none, so `/effect/` paths resolve into Carbon's stub build's tree
+     * and nothing is translated.
+     * @param {object} _entry Unused: the stub has nothing to configure.
+     * @returns {object} The configuration's `effects` section.
+     */
+    static getEffectConfiguration(_entry)
     {
-        return { shaderModel };
+        return {};
     }
 }

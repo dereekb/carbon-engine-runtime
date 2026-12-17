@@ -120,13 +120,6 @@ export class CjsLibraryBackendWebgl
     }
 
     /**
-     * The `effects` configuration WebGL2 draws: shipped dx11 containers lowered to GLSL as they load,
-     * within the selected texture-unit budget, one permutation at a time.
-     * @param {object} entry The selected candidate, with its texture-unit budget.
-     * @param {string} shaderModel The shader model `/effect/` paths resolve to.
-     * @returns {object} The configuration's `effects` section.
-     */
-    /**
      * The compressed formats texture loads may produce on this context: those its probe proved with the BC
      * extensions enabled, 3D included where the texture3D proof passed. Sizes must be multiples of 4:
      * WEBGL_compressed_texture_s3tc, EXT_texture_compression_rgtc and EXT_texture_compression_bptc reject a base
@@ -141,9 +134,15 @@ export class CjsLibraryBackendWebgl
         return CompressedFormatsFromProofs(evidence.formatProofs, { texture3D: true, unaligned: false });
     }
 
-    static getEffectConfiguration(entry, shaderModel)
+    /**
+     * The `effects` configuration WebGL2 draws: shipped dx11 containers lowered to GLSL as they load,
+     * within the selected texture-unit budget, one permutation at a time.
+     * @param {object} entry The selected candidate, with its texture-unit budget.
+     * @returns {object} The configuration's `effects` section.
+     */
+    static getEffectConfiguration(entry)
     {
         return { source: "dx11", target: "webgl", translator: Webgl2Translator(entry.configuration.textureUnitBudget),
-            shaderModel, permutations: "onDemand" };
+            permutations: "onDemand" };
     }
 }

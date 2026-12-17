@@ -281,10 +281,12 @@ test("registered settings negotiate before publication and effects reach their s
     });
     const library = cjs;
     t.after(() => library.Shutdown());
+    t.after(() => blue.settings.SetValue("shaderModel", "high"));
     await initialize(library, services(), { canvas: {}, backends: { given: [Backend.WEBGPU], decisionHandler: () =>
     {
         blue.settings.SetValue("webgpuTextureCompressionBC", false);
-        return { backend: Backend.WEBGPU, configuration: { effects: { shaderModel: "hi" } } };
+        blue.settings.SetValue("shaderModel", "medium");
+        return { backend: Backend.WEBGPU, configuration: { effects: { permutations: "all" } } };
     } } });
     assert.equal(probe.mock.callCount(), 1);
     assert.equal(create.mock.callCount(), 1);
@@ -292,7 +294,8 @@ test("registered settings negotiate before publication and effects reach their s
     assert.equal(requests.length, 0, "the probe here is mocked; realization is the backend class's");
     assert.equal(descriptors.length, 0);
     assert.equal(blue.settings.GetValue("webgpuTextureCompressionBC"), false);
-    assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "hi" });
+    assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "medium" });
+    assert.equal(Tr2EffectRes.GetBackend().permutations, "all");
     assert.equal(Tr2EffectRes.GetBackend().target, "webgpu");
     assert.equal(Tr2EffectRes.GetBackend().translator, CjsWebgpuFormat);
     assert.deepEqual(library.backend.GetDecision().realized, { backend: Backend.WEBGPU,
@@ -302,7 +305,7 @@ test("registered settings negotiate before publication and effects reach their s
     assert.equal(library.backend.GetDecision().committed, false);
 });
 
-test("Tny attaches the selected stub and uses the handler's shader model", async t =>
+test("Tny attaches the selected stub, and the renderer takes the shaderModel setting", async t =>
 {
     const { TnyInputMan } = await import("../../../npm/dist/wrap/input/TnyInputMan.js");
     const { EveSpaceScene } = await import("../../../npm/dist/trinity/eve/scene/EveSpaceScene.js");
@@ -315,13 +318,14 @@ test("Tny attaches the selected stub and uses the handler's shader model", async
     const shader = t.mock.method(Tr2Renderer, "SetShaderModel");
     const host = new Tny();
     t.after(() => host._Stop());
+    t.after(() => blue.settings.SetValue("shaderModel", "high"));
     await host.Initialize({ canvas: { width: 1, height: 1 }, services: services(),
-        configuration: { backends: { request: Backend.GPU_FREE, decisionHandler: () => ({ backend: Backend.GPU_FREE,
-            configuration: { effects: { shaderModel: "hi" } } }) } } });
+        configuration: { backends: { request: Backend.GPU_FREE } }, settings: { graphics: { shaderModel: "medium" } } });
     assert.equal(Tny.instance, host);
     assert.equal(host.backend.name, Backend.GPU_FREE);
     assert.equal(host.backend.GetDecision().committed, true);
     assert.equal(shader.mock.calls.at(-1).arguments[0], TR2SHADERMODEL.TR2SM_3_0_HI);
+    assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "medium" });
     await host.Close();
     assert.equal(Tny.instance, null);
 });
