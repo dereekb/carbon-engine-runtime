@@ -1,4 +1,5 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
+import { DxbcOperandTypeNames } from "./core/decoder.js";
 /**
  * Exposed CarbonEngineJS-facing DXBC format class.
  *
@@ -217,6 +218,9 @@ export class CjsDxbcFormat extends CjsFormat
     {
       CjsFormat.register(this, "CjsDxbcFormat");
     }
+
+    /** An operand's type, as a declaration's `operandType` gives it: the number by name. */
+    static OperandType = DxbcOperandTypeNames;
 
     static outputs = CjsFormat.defineOutputs({
         json: { default: true, decoded: true },

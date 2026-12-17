@@ -1,7 +1,5 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { DxbcReader } from "./DxbcReader.js";
 import { DxbcReadError } from "./DxbcReadError.js";
-import { dxbcEnumName } from "./opcodes.js";
 
 const SIGNATURE_TABLE_HEADER_SIZE = 8;
 
@@ -27,12 +25,15 @@ const SIGNATURE_ELEMENT_LAYOUTS = {
 /**
  * Register component type names indexed by DXBC signature component-type ids.
  */
-export const DxbcComponentTypeNames = blueEnums.Create("resource.dxbc.DxbcComponentTypeNames", {
+export const DxbcComponentTypeNames = {
     "unknown": 0,
     "uint32": 1,
     "int32": 2,
     "float32": 3
-});
+};
+
+/** The names of `DxbcComponentTypeNames`, by value. */
+export const DxbcComponentTypeNamesByValue = Object.keys(DxbcComponentTypeNames);
 
 /**
  * DXBC input/output signature chunk reader for `ISGN`-family chunks.
@@ -121,7 +122,7 @@ export class DxbcSignatureChunk
                 semanticIndex,
                 systemValueType,
                 componentType,
-                componentTypeName: dxbcEnumName("DxbcComponentTypeNames", componentType) || "unknown",
+                componentTypeName: DxbcComponentTypeNamesByValue[componentType] || "unknown",
                 registerIndex,
                 mask,
                 readWriteMask,

@@ -1,10 +1,9 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { DxbcReadError } from "./DxbcReadError.js";
 import {
     DXBC_OPCODE_CUSTOMDATA,
     DxbcBooleanTestOpcodeNames,
     DxbcOpcodeNames,
-    dxbcEnumName,
+    DxbcOpcodeNamesByValue,
     dxbcIsDeclarationOpcode,
     dxbcOpcodeName
 } from "./opcodes.js";
@@ -14,7 +13,7 @@ const COMPONENTS = [ "x", "y", "z", "w" ];
 /**
  * Operand register-file names mapped to the operand-token type field.
  */
-export const DxbcOperandTypeNames = blueEnums.Create("resource.dxbc.DxbcOperandTypeNames", {
+export const DxbcOperandTypeNames = {
     "temp": 0,
     "input": 1,
     "output": 2,
@@ -56,22 +55,28 @@ export const DxbcOperandTypeNames = blueEnums.Create("resource.dxbc.DxbcOperandT
     "output_depth_greater_equal": 38,
     "output_depth_less_equal": 39,
     "cycle_counter": 40
-});
+};
+
+/** The names of `DxbcOperandTypeNames`, by value. */
+const DxbcOperandTypeNamesByValue = Object.keys(DxbcOperandTypeNames);
 
 /**
  * Operand modifier names mapped to the extended-operand modifier field.
  */
-export const DxbcOperandModifierNames = blueEnums.Create("resource.dxbc.DxbcOperandModifierNames", {
+export const DxbcOperandModifierNames = {
     "none": 0,
     "neg": 1,
     "abs": 2,
     "absneg": 3
-});
+};
+
+/** The names of `DxbcOperandModifierNames`, by value. */
+const DxbcOperandModifierNamesByValue = Object.keys(DxbcOperandModifierNames);
 
 /**
  * System-value names mapped to DXBC name-token values.
  */
-export const DxbcSystemValueNames = blueEnums.Create("resource.dxbc.DxbcSystemValueNames", {
+export const DxbcSystemValueNames = {
     "undefined": 0,
     "position": 1,
     "clip_distance": 2,
@@ -83,12 +88,15 @@ export const DxbcSystemValueNames = blueEnums.Create("resource.dxbc.DxbcSystemVa
     "instance_id": 8,
     "is_front_face": 9,
     "sample_index": 10
-});
+};
+
+/** The names of `DxbcSystemValueNames`, by value. */
+const DxbcSystemValueNamesByValue = Object.keys(DxbcSystemValueNames);
 
 /**
  * Resource dimension names mapped to declaration resource-dimension ids.
  */
-export const DxbcResourceDimensionNames = blueEnums.Create("resource.dxbc.DxbcResourceDimensionNames", {
+export const DxbcResourceDimensionNames = {
     "unknown": 0,
     "buffer": 1,
     "texture1d": 2,
@@ -102,12 +110,15 @@ export const DxbcResourceDimensionNames = blueEnums.Create("resource.dxbc.DxbcRe
     "texturecubearray": 10,
     "raw_buffer": 11,
     "structured_buffer": 12
-});
+};
+
+/** The names of `DxbcResourceDimensionNames`, by value. */
+export const DxbcResourceDimensionNamesByValue = Object.keys(DxbcResourceDimensionNames);
 
 /**
  * Resource return-type names mapped to return-type nibble values.
  */
-export const DxbcResourceReturnTypeNames = blueEnums.Create("resource.dxbc.DxbcResourceReturnTypeNames", {
+export const DxbcResourceReturnTypeNames = {
     "unknown": 0,
     "unorm": 1,
     "snorm": 2,
@@ -117,7 +128,10 @@ export const DxbcResourceReturnTypeNames = blueEnums.Create("resource.dxbc.DxbcR
     "mixed": 6,
     "double": 7,
     "continued": 8
-});
+};
+
+/** The names of `DxbcResourceReturnTypeNames`, by value. */
+const DxbcResourceReturnTypeNamesByValue = Object.keys(DxbcResourceReturnTypeNames);
 
 const RESINFO_RETURN_TYPE_NAMES = [ "float", "rcpfloat", "uint" ];
 const SAMPLER_MODE_NAMES = [ "default", "comparison", "mono" ];
@@ -186,7 +200,7 @@ function decodeOpcodeExtension(token)
     {
         out.typeName = "resource_dimension";
         out.resourceDimension = (token >>> 6) & 0x1f;
-        out.resourceDimensionName = dxbcEnumName("DxbcResourceDimensionNames", out.resourceDimension) || "unknown";
+        out.resourceDimensionName = DxbcResourceDimensionNamesByValue[out.resourceDimension] || "unknown";
         out.structureStride = (token >>> 11) & 0xfff;
     }
     else if (type === 3)
@@ -213,7 +227,7 @@ function decodeReturnTypeToken(token)
     return {
         token,
         returnTypes,
-        returnTypeNames: returnTypes.map((value) => dxbcEnumName("DxbcResourceReturnTypeNames", value) || `return_type_${value}`)
+        returnTypeNames: returnTypes.map((value) => DxbcResourceReturnTypeNamesByValue[value] || `return_type_${value}`)
     };
 }
 
@@ -571,7 +585,7 @@ export class DxbcInstructionDecoder
         const opcode = token0 & 0x7ff;
         const opcodeName = dxbcOpcodeName(opcode);
 
-        if (opcode >= blueEnums.GetEnumInfo("resource.dxbc.DxbcOpcodeNames").members.length)
+        if (opcode >= DxbcOpcodeNamesByValue.length)
         {
             throw new DxbcReadError("Unknown DXBC opcode", {
                 source: this.source,
@@ -852,7 +866,7 @@ export class DxbcInstructionDecoder
             case "dcl_resource": {
                 const dimension = (token0 >>> 11) & 0x1f;
                 declaration.resourceDimension = dimension;
-                declaration.resourceDimensionName = dxbcEnumName("DxbcResourceDimensionNames", dimension) || `dimension_${dimension}`;
+                declaration.resourceDimensionName = DxbcResourceDimensionNamesByValue[dimension] || `dimension_${dimension}`;
                 declaration.sampleCount = (token0 >>> 16) & 0x7f;
                 const operand = takeOperand();
                 declaration.returnType = decodeReturnTypeToken(takeToken());
@@ -903,7 +917,7 @@ export class DxbcInstructionDecoder
                 // the globally-coherent access flag here rather than an MS sample count.
                 const dimension = (token0 >>> 11) & 0x1f;
                 declaration.resourceDimension = dimension;
-                declaration.resourceDimensionName = dxbcEnumName("DxbcResourceDimensionNames", dimension) || `dimension_${dimension}`;
+                declaration.resourceDimensionName = DxbcResourceDimensionNamesByValue[dimension] || `dimension_${dimension}`;
                 declaration.globallyCoherent = (token0 & 0x00010000) !== 0;
                 const operand = takeOperand();
                 declaration.returnType = decodeReturnTypeToken(takeToken());
@@ -965,7 +979,7 @@ export class DxbcInstructionDecoder
                 declaration.registerIndex = takeOperand().registerIndex;
                 const nameToken = takeToken();
                 declaration.systemValue = nameToken & 0xffff;
-                declaration.systemValueName = dxbcEnumName("DxbcSystemValueNames", declaration.systemValue) || `name_${declaration.systemValue}`;
+                declaration.systemValueName = DxbcSystemValueNamesByValue[declaration.systemValue] || `name_${declaration.systemValue}`;
                 break;
             }
             case "dcl_index_range":
@@ -1049,7 +1063,7 @@ export class DxbcInstructionDecoder
         const operand = {
             token,
             type,
-            typeName: dxbcEnumName("DxbcOperandTypeNames", type) || `operand_type_${type}`,
+            typeName: DxbcOperandTypeNamesByValue[type] || `operand_type_${type}`,
             componentCount: componentCountMode === 0 ? 0 : (componentCountMode === 1 ? 1 : 4),
             selectionModeName: "none",
             mask: "",
@@ -1102,7 +1116,7 @@ export class DxbcInstructionDecoder
             {
                 const modifier = (chainToken >>> 6) & 0xff;
                 const minPrecision = (chainToken >>> 14) & 0x7;
-                operand.modifierName = dxbcEnumName("DxbcOperandModifierNames", modifier) || `modifier_${modifier}`;
+                operand.modifierName = DxbcOperandModifierNamesByValue[modifier] || `modifier_${modifier}`;
                 operand.minPrecisionName = MIN_PRECISION_NAMES[minPrecision] || `min_precision_${minPrecision}`;
                 operand.nonUniform = ((chainToken >>> 17) & 1) !== 0;
             }

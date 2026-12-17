@@ -1,18 +1,19 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { DxbcReadError } from "./DxbcReadError.js";
-import { dxbcEnumName } from "./opcodes.js";
 
 /**
  * Program type names indexed by the SM4/SM5 version-token program-type field.
  */
-export const DxbcProgramTypeNames = blueEnums.Create("resource.dxbc.DxbcProgramTypeNames", {
+export const DxbcProgramTypeNames = {
     "pixel": 0,
     "vertex": 1,
     "geometry": 2,
     "hull": 3,
     "domain": 4,
     "compute": 5
-});
+};
+
+/** The names of `DxbcProgramTypeNames`, by value. */
+const DxbcProgramTypeNamesByValue = Object.keys(DxbcProgramTypeNames);
 
 /**
  * DXBC shader program chunk reader for `SHEX`/`SHDR` token streams.
@@ -101,7 +102,7 @@ export class DxbcShaderProgram
         this.minorVersion = versionToken & 0xf;
         this.majorVersion = (versionToken >>> 4) & 0xf;
         this.programType = (versionToken >>> 16) & 0xffff;
-        this.programTypeName = dxbcEnumName("DxbcProgramTypeNames", this.programType) || "unknown";
+        this.programTypeName = DxbcProgramTypeNamesByValue[this.programType] || "unknown";
         this.lengthDwords = view.getUint32(4, true);
         if (this.lengthDwords < 2 || this.lengthDwords * 4 > bytes.length)
         {

@@ -6,6 +6,7 @@ import test from "node:test";
 import { CjsBnkFormat } from "../../npm/dist/resource/formats/bnk/index.js";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
+import { CjsDxbcFormat } from "../../npm/dist/resource/formats/dxbc/index.js";
 import { CjsYamlFormat } from "../../npm/dist/resource/formats/yaml/index.js";
 import { readGlslBackendBlock, setWgslDeviceFeatures, toJsonAcyclic } from "../../npm/dist/resource/format/index.js";
 import * as animation from "../../npm/dist/resource/formats/cmf/core/animation.js";
@@ -33,6 +34,17 @@ test("CjsCmfFormat packs vertex and index buffers as its writer does", () =>
   const decl = [ { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 3, offset: 0 } ], vertex = { position: [ 1, 2, 3, 4, 5, 6 ] };
   assert.deepEqual(CjsCmfFormat.packVertexBuffer(decl, vertex), pack.packVertexBuffer(decl, vertex));
   assert.deepEqual([ ...CjsCmfFormat.packIndexBuffer([], [ 0, 1, 2 ]).bytes ], [ 0, 0, 1, 0, 2, 0 ]);
+});
+
+test("a format offers the enums its output or input names", () =>
+{
+  assert.equal(CjsCmfFormat.Usage.TexCoord, 4);
+  assert.equal(CjsCmfFormat.ElementType.Float32, 0);
+  assert.deepEqual(Object.keys(CjsCmfFormat.MeshTopology), [ "TriangleList", "PointList" ]);
+  assert.equal(CjsCmfFormat.AnimationChannelTargetType.constructor, Object);
+  assert.deepEqual(Object.keys(CjsCmfFormat.Interpolation), [ "Step", "Linear" ]);
+  assert.equal(CjsDxbcFormat.OperandType.sampler, 6);
+  assert.equal(Object.isFrozen(CjsCmfFormat.Usage), false);
 });
 
 test("the remaining doors are there", () =>

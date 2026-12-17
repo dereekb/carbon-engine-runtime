@@ -1,4 +1,3 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 /**
  * SM4/SM5 opcode identifiers for DXBC `SHEX`/`SHDR` token streams.
  *
@@ -10,7 +9,7 @@ export const DXBC_OPCODE_CUSTOMDATA = 53;
 /**
  * Opcode names mapped to opcode ids 0-217.
  */
-export const DxbcOpcodeNames = blueEnums.Create("resource.dxbc.DxbcOpcodeNames", {
+export const DxbcOpcodeNames = {
     "add": 0,
     "and": 1,
     "break": 2,
@@ -229,7 +228,10 @@ export const DxbcOpcodeNames = blueEnums.Create("resource.dxbc.DxbcOpcodeNames",
     "dtou": 215,
     "itod": 216,
     "utod": 217
-});
+};
+
+/** The names of `DxbcOpcodeNames`, by value. */
+export const DxbcOpcodeNamesByValue = Object.keys(DxbcOpcodeNames);
 
 /**
  * Opcodes whose control bits carry a zero/nonzero boolean test.
@@ -253,20 +255,7 @@ const DECLARATION_RANGES = [
  */
 export function dxbcOpcodeName(opcode)
 {
-    return dxbcEnumName("DxbcOpcodeNames", opcode) || `opcode_${opcode}`;
-}
-
-/**
- * The name of a value in one of the DXBC name tables.
- *
- * @param {string} table Table name, under `resource.dxbc`.
- * @param {number} value Value read from the token stream.
- * @returns {string|undefined} The name, or undefined for a value the table does not hold.
- */
-export function dxbcEnumName(table, value)
-{
-    const member = blueEnums.GetEnumInfo(`resource.dxbc.${table}`).members[value];
-    return member === undefined ? undefined : member.name;
+    return DxbcOpcodeNamesByValue[opcode] || `opcode_${opcode}`;
 }
 
 /**

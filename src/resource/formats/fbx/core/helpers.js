@@ -1,4 +1,3 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { adler32 } from "#utils/checksum";
 import { asUint8Array, getArrayBufferViewName } from "#utils/bytes";
 import {
@@ -76,14 +75,17 @@ const IDENTITY_MATRIX4 = [
     0, 0, 0, 1
 ];
 const DEFAULT_ROTATION_ORDER = "XYZ";
-const FBX_ROTATION_ORDERS = blueEnums.Create("resource.fbx.FBX_ROTATION_ORDERS", {
+export const FBX_ROTATION_ORDERS = {
     "XYZ": 0,
     "XZY": 1,
     "YZX": 2,
     "YXZ": 3,
     "ZXY": 4,
     "ZYX": 5
-});
+};
+
+/** The names of `FBX_ROTATION_ORDERS`, by value. */
+const FBX_ROTATION_ORDERS_BY_VALUE = Object.keys(FBX_ROTATION_ORDERS);
 const FBX_TICKS_PER_SECOND = 46186158000;
 const CMF_VERTEX_CHANNELS = [
     [ "position", "Position", 3 ],
@@ -5789,8 +5791,7 @@ function propertyRotationOrder(properties)
     {
         return DEFAULT_ROTATION_ORDER;
     }
-    const member = blueEnums.GetEnumInfo("resource.fbx.FBX_ROTATION_ORDERS").members[value];
-    return member ? member.name : DEFAULT_ROTATION_ORDER;
+    return FBX_ROTATION_ORDERS_BY_VALUE[value] ?? DEFAULT_ROTATION_ORDER;
 }
 
 /**

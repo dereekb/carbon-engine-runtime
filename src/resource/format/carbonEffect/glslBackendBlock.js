@@ -1,4 +1,3 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { CjsByteWriter } from "../CjsByteWriter.js";
 import { CjsByteReader } from "../CjsByteReader.js";
 import { CjsFormatReadError, CjsFormatWriteError } from "../CjsFormatError.js";
@@ -12,9 +11,8 @@ import {
     CARBON_BACKEND_ENGINE_ID,
     readBackendEngineId
 } from "./backendEngineId.js";
-import { dxbcEnumName } from "../../formats/dxbc/core/opcodes.js";
-import { DxbcComponentTypeNames } from "../../formats/dxbc/core/DxbcSignatureChunk.js";
-import { DxbcResourceDimensionNames } from "../../formats/dxbc/core/decoder.js";
+import { DxbcComponentTypeNames, DxbcComponentTypeNamesByValue } from "../../formats/dxbc/core/DxbcSignatureChunk.js";
+import { DxbcResourceDimensionNames, DxbcResourceDimensionNamesByValue } from "../../formats/dxbc/core/decoder.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "./carbonEffectBackendBlock.js";
 
 /**
@@ -108,17 +106,20 @@ import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "./carbonEffectBackendBlock.
  * each block speaks its own backend's vocabulary, and the stage a record belongs
  * to is never inferred across the two.
  */
-export const GLSL_BACKEND_STAGE = blueEnums.Create("resource.webgl.GLSL_BACKEND_STAGE", {
+export const GLSL_BACKEND_STAGE = {
     "vertex": 0,
     "pixel": 1,
     "compute": 2
-});
+};
+
+/** The names of `GLSL_BACKEND_STAGE`, by value. */
+const GLSL_BACKEND_STAGE_BY_VALUE = Object.keys(GLSL_BACKEND_STAGE);
 
 /**
  * Binding kinds, ordered so the wire value is stable. These are the emitter's
  * own `binding.kind` values (`DxbcGlslEmitter.js`).
  */
-export const GLSL_BACKEND_BINDING_KIND = blueEnums.Create("resource.webgl.GLSL_BACKEND_BINDING_KIND", {
+export const GLSL_BACKEND_BINDING_KIND = {
     "constantBuffer": 0,
     "resource": 1,
     "bufferTexture": 2,
@@ -126,13 +127,19 @@ export const GLSL_BACKEND_BINDING_KIND = blueEnums.Create("resource.webgl.GLSL_B
     "structuredUbo": 4,
     "uavTexture": 5,
     "dispatchUniform": 6
-});
+};
+
+/** The names of `GLSL_BACKEND_BINDING_KIND`, by value. */
+const GLSL_BACKEND_BINDING_KIND_BY_VALUE = Object.keys(GLSL_BACKEND_BINDING_KIND);
 
 /** Constant-buffer declaration styles. */
-export const GLSL_BACKEND_CONSTANT_BUFFER_STYLE = blueEnums.Create("resource.webgl.GLSL_BACKEND_CONSTANT_BUFFER_STYLE", {
+export const GLSL_BACKEND_CONSTANT_BUFFER_STYLE = {
     "array": 0,
     "std140": 1
-});
+};
+
+/** The names of `GLSL_BACKEND_CONSTANT_BUFFER_STYLE`, by value. */
+const GLSL_BACKEND_CONSTANT_BUFFER_STYLE_BY_VALUE = Object.keys(GLSL_BACKEND_CONSTANT_BUFFER_STYLE);
 
 /** Sampler type per WebGL2-supported DXBC resource dimension. */
 const SAMPLER_TYPE_BY_DIMENSION = Object.freeze({
@@ -160,11 +167,14 @@ const DATA_TEXTURE_FORMAT = Object.freeze({
  * RGBA32F unless Carbon names the buffer's view (`hlsl/core/carbonTypedViews.js`),
  * which the host must upload the buffer in.
  */
-export const GLSL_BACKEND_BUFFER_TEXTURE_FORMAT = blueEnums.Create("resource.webgl.GLSL_BACKEND_BUFFER_TEXTURE_FORMAT", {
+export const GLSL_BACKEND_BUFFER_TEXTURE_FORMAT = {
     "RGBA32F": 0,
     "R32F": 1,
     "R32UI": 2
-});
+};
+
+/** The names of `GLSL_BACKEND_BUFFER_TEXTURE_FORMAT`, by value. */
+const GLSL_BACKEND_BUFFER_TEXTURE_FORMAT_BY_VALUE = Object.keys(GLSL_BACKEND_BUFFER_TEXTURE_FORMAT);
 
 /** Marks an absent optional `u8`. */
 const ABSENT_U8 = 0xff;
@@ -181,16 +191,19 @@ const ABSENT_U8 = 0xff;
  * name is not carried onto the wire: it names a defunct package format rather
  * than the thing it describes. Renaming it at the emitter is a separate change.
  */
-export const GLSL_LOCAL_LIGHT_ROLE = blueEnums.Create("resource.webgl.GLSL_LOCAL_LIGHT_ROLE", {
+export const GLSL_LOCAL_LIGHT_ROLE = {
     "packed-texture": 0,
     "constant-buffer": 1
-});
+};
+
+/** The names of `GLSL_LOCAL_LIGHT_ROLE`, by value. */
+const GLSL_LOCAL_LIGHT_ROLE_BY_VALUE = Object.keys(GLSL_LOCAL_LIGHT_ROLE);
 
 /** Emitter `cjsSemantic` values, in the same order as the roles above. */
-const EMITTER_LIGHT_SEMANTIC = blueEnums.Create("resource.webgl.EMITTER_LIGHT_SEMANTIC", {
+export const EMITTER_LIGHT_SEMANTIC = {
     "packedLocalLights": 0,
     "localLights": 1
-});
+};
 
 /**
  * Writes the optional local-light lowering record.
@@ -232,19 +245,6 @@ function writeLocalLightRecord(writer, binding)
 }
 
 /**
- * The name of a byte the block stores for one of its own tables.
- *
- * @param {string} table Table name, under `resource.webgl`.
- * @param {number} value Stored value.
- * @returns {string|undefined} The name, or undefined for a value the table does not hold.
- */
-function storedName(table, value)
-{
-    const member = blueEnums.GetEnumInfo(`resource.webgl.${table}`).members[value];
-    return member ? member.name : undefined;
-}
-
-/**
  * Reads the optional local-light lowering record.
  *
  * @param {CjsByteReader} reader Source reader.
@@ -254,7 +254,7 @@ function readLocalLightRecord(reader)
 {
     if (!reader.ReadUint8()) return null;
 
-    const role = storedName("GLSL_LOCAL_LIGHT_ROLE", reader.ReadUint8());
+    const role = GLSL_LOCAL_LIGHT_ROLE_BY_VALUE[reader.ReadUint8()];
     const lightIndexRegister = reader.ReadUint8();
     const lightDataRegister = reader.ReadUint8();
     const profile = reader.ReadUint8();
@@ -369,7 +369,7 @@ function readBindingBody(reader, kind)
     {
         case "constantBuffer": {
             const sizeInVec4 = reader.ReadUint16();
-            const style = storedName("GLSL_BACKEND_CONSTANT_BUFFER_STYLE", reader.ReadUint8());
+            const style = GLSL_BACKEND_CONSTANT_BUFFER_STYLE_BY_VALUE[reader.ReadUint8()];
             const addressModes = reader.ReadUint8();
             if (addressModes > 1) throw new CjsFormatReadError("Unknown constant-buffer addressing symbol");
             return {
@@ -410,13 +410,13 @@ function readBindingBody(reader, kind)
 
             return {
                 samplerType,
-                dimensionName: dxbcEnumName("DxbcResourceDimensionNames", dimension),
+                dimensionName: DxbcResourceDimensionNamesByValue[dimension],
                 ...(pairedSamplerRegisters.length ? { pairedSamplerRegisters } : {}),
                 ...(comparison ? { comparison: true, samplerRegisterIndices } : {})
             };
         }
         case "bufferTexture": {
-            const format = storedName("GLSL_BACKEND_BUFFER_TEXTURE_FORMAT", reader.ReadUint8());
+            const format = GLSL_BACKEND_BUFFER_TEXTURE_FORMAT_BY_VALUE[reader.ReadUint8()];
             if (!format)
             {
                 throw new CjsFormatReadError("GLSL backend block has an unknown buffer texture format", {
@@ -663,13 +663,13 @@ export function readGlslBackendBlock(bytes, options = {})
 
     for (let index = 0; index < stageCount; index += 1)
     {
-        const stageName = storedName("GLSL_BACKEND_STAGE", reader.ReadUint8());
+        const stageName = GLSL_BACKEND_STAGE_BY_VALUE[reader.ReadUint8()];
 
         const bindings = [];
         const bindingCount = reader.ReadUint8();
         for (let bindingIndex = 0; bindingIndex < bindingCount; bindingIndex += 1)
         {
-            const kind = storedName("GLSL_BACKEND_BINDING_KIND", reader.ReadUint8());
+            const kind = GLSL_BACKEND_BINDING_KIND_BY_VALUE[reader.ReadUint8()];
             const registerIndex = reader.ReadUint8();
             const name = readInlineString(reader);
             bindings.push({
@@ -689,7 +689,7 @@ export function readGlslBackendBlock(bytes, options = {})
                 name: readInlineString(reader),
                 semanticName: readInlineString(reader),
                 semanticIndex: reader.ReadUint8(),
-                componentTypeName: dxbcEnumName("DxbcComponentTypeNames", reader.ReadUint8()),
+                componentTypeName: DxbcComponentTypeNamesByValue[reader.ReadUint8()],
                 mask: reader.ReadUint8()
             });
         }

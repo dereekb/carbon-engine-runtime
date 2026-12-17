@@ -1,4 +1,3 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { CjsByteWriter } from "../CjsByteWriter.js";
 import { CjsByteReader } from "../CjsByteReader.js";
 import { CjsFormatReadError, CjsFormatWriteError } from "../CjsFormatError.js";
@@ -69,12 +68,15 @@ import {
  * Resource kinds, ordered so the wire value is stable
  * (`buildWgslSet.js:117-122`).
  */
-export const CARBON_BACKEND_RESOURCE_KIND = blueEnums.Create("resource.carbonEffect.CARBON_BACKEND_RESOURCE_KIND", {
+export const CARBON_BACKEND_RESOURCE_KIND = {
     "uniform-buffer": 0,
     "sampled-resource": 1,
     "sampler": 2,
     "storage-resource": 3
-});
+};
+
+/** The names of `CARBON_BACKEND_RESOURCE_KIND`, by value. */
+const CARBON_BACKEND_RESOURCE_KIND_BY_VALUE = Object.keys(CARBON_BACKEND_RESOURCE_KIND);
 
 /**
  * The bound view format of a typed buffer or typed UAV texture, ordered so the
@@ -160,27 +162,36 @@ export const CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE = "cjsCoverageDiscard";
  * first is the default. Sampler records use the same byte for their filtering
  * type; other resource kinds write zero.
  */
-export const CARBON_BACKEND_TEXTURE_SAMPLE_TYPE = blueEnums.Create("resource.carbonEffect.CARBON_BACKEND_TEXTURE_SAMPLE_TYPE", {
+export const CARBON_BACKEND_TEXTURE_SAMPLE_TYPE = {
     "float": 0,
     "unfilterable-float": 1,
     "depth": 2,
     "uint": 3,
     "sint": 4
-});
+};
+
+/** The names of `CARBON_BACKEND_TEXTURE_SAMPLE_TYPE`, by value. */
+const CARBON_BACKEND_TEXTURE_SAMPLE_TYPE_BY_VALUE = Object.keys(CARBON_BACKEND_TEXTURE_SAMPLE_TYPE);
 
 /** Sampler filtering types in the kind-dependent sample-type byte. */
-export const CARBON_BACKEND_SAMPLER_BINDING_TYPE = blueEnums.Create("resource.carbonEffect.CARBON_BACKEND_SAMPLER_BINDING_TYPE", {
+export const CARBON_BACKEND_SAMPLER_BINDING_TYPE = {
     "filtering": 0,
     "non-filtering": 1,
     "comparison": 2
-});
+};
+
+/** The names of `CARBON_BACKEND_SAMPLER_BINDING_TYPE`, by value. */
+const CARBON_BACKEND_SAMPLER_BINDING_TYPE_BY_VALUE = Object.keys(CARBON_BACKEND_SAMPLER_BINDING_TYPE);
 
 /** Shader stages, as a bit position in the visibility mask. */
-export const CARBON_BACKEND_VISIBILITY = blueEnums.Create("resource.carbonEffect.CARBON_BACKEND_VISIBILITY", {
+export const CARBON_BACKEND_VISIBILITY = {
     "vertex": 0,
     "fragment": 1,
     "compute": 2
-});
+};
+
+/** The names of `CARBON_BACKEND_VISIBILITY`, by value. */
+const CARBON_BACKEND_VISIBILITY_BY_VALUE = Object.keys(CARBON_BACKEND_VISIBILITY);
 
 // The transform section is shared with the GLSL block; both re-export the
 // family enum and defaults so a consumer of either codec sees them.
@@ -211,19 +222,6 @@ function packVisibility(visibility)
 }
 
 /**
- * The name a block's enum byte stands for.
- *
- * @param {string} name The enum, under `resource.carbonEffect`.
- * @param {number} index The byte read.
- * @returns {string|undefined} The member's name, or undefined for a byte the enum does not hold.
- */
-function enumName(name, index)
-{
-    const member = blueEnums.GetEnumInfo(`resource.carbonEffect.${name}`).members[index];
-    return member === undefined ? undefined : member.name;
-}
-
-/**
  * Decodes a visibility bit mask, in the canonical stage order.
  *
  * @param {number} mask Bit mask.
@@ -232,9 +230,9 @@ function enumName(name, index)
 function unpackVisibility(mask)
 {
     const stages = [];
-    for (let bit = 0; bit < blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_VISIBILITY").members.length; bit += 1)
+    for (let bit = 0; bit < CARBON_BACKEND_VISIBILITY_BY_VALUE.length; bit += 1)
     {
-        if (mask & (1 << bit)) stages.push(blueEnums.GetEnumInfo("resource.carbonEffect.CARBON_BACKEND_VISIBILITY").members[bit].name);
+        if (mask & (1 << bit)) stages.push(CARBON_BACKEND_VISIBILITY_BY_VALUE[bit]);
     }
     return stages;
 }
@@ -503,7 +501,7 @@ export function readBackendBlock(bytes, options = {})
         const bindingCount = reader.ReadUint8();
         for (let index = 0; index < bindingCount; index += 1)
         {
-            const resourceKind = enumName("CARBON_BACKEND_RESOURCE_KIND", reader.ReadUint8());
+            const resourceKind = CARBON_BACKEND_RESOURCE_KIND_BY_VALUE[reader.ReadUint8()];
             const registerSpace = reader.ReadUint8();
             const binding = reader.ReadUint8();
             const visibility = unpackVisibility(reader.ReadUint8());
@@ -511,8 +509,8 @@ export function readBackendBlock(bytes, options = {})
             const structureStride = reader.ReadUint32();
             const arrayLayerCount = reader.ReadUint8();
             const sampleType = reader.ReadUint8();
-            const textureSampleType = enumName("CARBON_BACKEND_TEXTURE_SAMPLE_TYPE", sampleType);
-            const samplerBindingType = enumName("CARBON_BACKEND_SAMPLER_BINDING_TYPE", sampleType);
+            const textureSampleType = CARBON_BACKEND_TEXTURE_SAMPLE_TYPE_BY_VALUE[sampleType];
+            const samplerBindingType = CARBON_BACKEND_SAMPLER_BINDING_TYPE_BY_VALUE[sampleType];
             const isSampler = resourceKind === "sampler";
             if (!(isSampler ? samplerBindingType : textureSampleType))
             {
