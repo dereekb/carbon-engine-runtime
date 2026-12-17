@@ -305,12 +305,16 @@ function skeletonContainsBindings(names, bindings)
 /**
  * Encodes numbers as little-endian Float32 bytes.
  *
+ * A typed byte array, as the CMF reader gives (every reader of a curve's bytes takes
+ * one): a plain array of bytes cost 4 B a byte inside the V8 heap and stayed there for
+ * as long as the geometry was cached.
+ *
  * @param {ArrayLike<number>} values Values.
- * @returns {Array<number>} The bytes.
+ * @returns {Uint8Array} The bytes.
  */
 function floatBytes(values)
 {
-    return Array.from(new Uint8Array(new Float32Array(values).buffer));
+    return new Uint8Array(new Float32Array(values).buffer);
 }
 
 /**

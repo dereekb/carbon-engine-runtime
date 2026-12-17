@@ -15,6 +15,8 @@ const nullBuffer = {};
 const nullTexture = {};
 const identities = new WeakMap();
 let nextIdentity = 1;
+// The register map an unset description reads (all counts 0): shared, since no map is written after its constructor.
+const emptyRegisterMap = new Tr2RegisterMapAL();
 
 /**
  * A program's mapped resources. Constant buffers travel SetConstants.
@@ -25,7 +27,7 @@ export class Tr2ResourceSetDescriptionAL
 {
   static MAX_RESOURCES_IN_STAGE = MAX_RESOURCES_IN_STAGE;
 
-  _registerMap = new Tr2RegisterMapAL();
+  _registerMap = emptyRegisterMap;
   _srv = null;
   _uav = null;
   _samplers = null;
@@ -34,13 +36,18 @@ export class Tr2ResourceSetDescriptionAL
    * JS adaptation: named selectors replace C++ constructor overloads.
    * Copy/move assignment replaces the destination with a new description using
    * the corresponding selector; no native allocation is exposed.
+   *
+   * @adapted the register map is shared, not copied (Carbon copies the struct by
+   *   value): no map is written after its constructor, and a copy per description
+   *   was 18 small typed arrays (two with the field default) on the V8 heap, about
+   *   120 MB across a busy scene's effects.
    */
   constructor({ registers = null, program = null, copy = null, move = null } = {})
   {
     const source = copy ?? move;
     const map = source ? source._registerMap : registers ?? program?.GetRegisterMap();
     if (!map) return;
-    this._registerMap = new Tr2RegisterMapAL({ copy: map });
+    this._registerMap = map;
     if (move)
     {
       this._srv = move._srv;
