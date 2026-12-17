@@ -233,7 +233,7 @@ test("body cut layers are comp_*_m maps at the quality's tier", { skip: resource
         }
     }
     assert.ok(cuts > 0);
-    t.diagnostic("A-V52: " + tucks.size + " garment options cut with a masktuck dependant's mask, as today's library does");
+    t.diagnostic(tucks.size + " garment options cut with a masktuck dependant's mask, as today's library does");
 });
 
 test("a weighted part's weight and a palette's specular colours and gloss reach the layers", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>

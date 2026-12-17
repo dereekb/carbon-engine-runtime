@@ -242,7 +242,7 @@ describe("boundingSphere", () =>
     });
 });
 
-describe("bounds overload routers (rule 11)", () =>
+describe("bounds overload routers", () =>
 {
     test("routers return exactly what the specific variants return", () =>
     {

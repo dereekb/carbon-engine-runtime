@@ -112,7 +112,7 @@ test("a bag that is not a record's field, or a bag on a field with no row, throw
     value: [ type.float32, meta.ui({ description: "Nowhere" }) ]
   }), /ClassInfoUIUnexposed\.value: meta\.ui on a field with no row/);
 
-  // An unregistered helper's declarations are never read (agent-rules rule 8): the define reads only the class's own,
+  // An unregistered helper's declarations are never read: the define reads only the class's own,
   // and the build reports the helper's.
   class Helper { helped = 0; }
   meta.decorateField(Helper, "helped", type.float32, meta.ui({ description: "On a helper" }));

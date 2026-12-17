@@ -80,7 +80,7 @@ test("there is no per-member exposure decorator: a row is a line of the bag", ()
     }
 });
 
-test("a JS-only helper base's declarations are never read: the build reports them (agent-rules rule 8)", () =>
+test("a JS-only helper base's declarations are never read: the build reports them", () =>
 {
     // Decorator syntax: the subclass's metadata chains to the helper's, and its define reads only its own.
     class Helper {}

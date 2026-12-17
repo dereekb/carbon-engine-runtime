@@ -124,7 +124,7 @@ for (const entry of promoted)
       classFile: actualClass.file
     };
 
-    // `_Name` is the spelling of a Carbon private or protected `Name` (rule 8),
+    // `_Name` is the spelling of a Carbon private or protected `Name`,
     // so it credits Name only where Carbon's header declares every overload so.
     if (actualMethod?.privateSpelling
       && (!declarations?.length || declarations.some(item => item.access === "public")))

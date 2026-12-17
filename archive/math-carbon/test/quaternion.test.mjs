@@ -350,7 +350,7 @@ describe("Quaternion", () =>
     });
 });
 
-describe("overload variants (rule 11)", () =>
+describe("overload variants", () =>
 {
     test("rotationQuaternion routes to exactly its specific variants", () =>
     {

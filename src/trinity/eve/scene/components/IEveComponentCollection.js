@@ -15,7 +15,7 @@ export class IEveComponentCollection
   /**
    * Carbon's `bool Add( EveEntity* entity, uint32_t* index )`.
    *
-   * Adapted: the output index is the return value (rule 11).
+   * Adapted: the output index is the return value.
    *
    * @abstract
    * @param {EveEntity} _entity

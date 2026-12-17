@@ -7,8 +7,8 @@ import {
 
 import { CjsResFileIndexFormat } from "../../../src/resource/formats/resfileindex/CjsResFileIndexFormat.js";
 
-// Each test pins one finding of the 2026-09-27 fidelity review against
-// Carbon's resources/ source, citing the Carbon lines it follows.
+// Each test pins one behaviour of Carbon's resources/ source, citing the
+// Carbon lines it follows.
 
 const csv = text =>
 {
@@ -35,7 +35,7 @@ const RESOURCE = [
     "    UncompressedSize: 5"
 ];
 
-test("finding 1: YAML import refuses a group missing TotalResourcesSizeUnCompressed or Resources", () =>
+test("YAML import refuses a group missing TotalResourcesSizeUnCompressed or Resources", () =>
 {
     // ResourceGroupImpl.cpp:1616-1633.
     const noTotal = new ResourceGroupImpl();
@@ -45,7 +45,7 @@ test("finding 1: YAML import refuses a group missing TotalResourcesSizeUnCompres
     assert.equal(noResources.ImportFromYamlString(yamlGroup([ "NumberOfResources: 0", "TotalResourcesSizeUnCompressed: 0" ])).type, ResultType.MALFORMED_RESOURCE_GROUP);
 });
 
-test("finding 1: without TotalResourcesSizeCompressed the total is unset, and export omits it", () =>
+test("without TotalResourcesSizeCompressed the total is unset, and export omits it", () =>
 {
     // ResourceGroupImpl.cpp:1610-1614 resets; ExportYaml writes it only when set (:1745-1752).
     const group = new ResourceGroupImpl();
@@ -66,7 +66,7 @@ test("CE-40: a compressed resource after that reset throws bad optional access, 
         /bad optional access/u);
 });
 
-test("finding 2: paths order as std::filesystem::path, element by element", () =>
+test("paths order as std::filesystem::path, element by element", () =>
 {
     // ResourceInfo.cpp:1051-1063 compares paths; `/` separates before `-` and `.` compare.
     const group = csv([ "res:/a.b,x/1,c,1,1", "res:/a-b,x/2,c,1,1", "res:/a/b,x/3,c,1,1" ].join("\n"));
@@ -79,7 +79,7 @@ test("finding 2: paths order as std::filesystem::path, element by element", () =
     assert.equal(new ResourceInfo(one).Equals(new ResourceInfo(two)), true, "repeated and back slashes are one separator");
 });
 
-test("findings 3 and 4: YAML scalars stay source text, and BinaryOperation 0 is cleared on merge", () =>
+test("YAML scalars stay source text, and BinaryOperation 0 is cleared on merge", () =>
 {
     // ResourceInfo.cpp:832-857 read strings with as<std::string>(); :1024-1031 reset a zero operation.
     const group = new ResourceGroup();
@@ -103,7 +103,7 @@ test("findings 3 and 4: YAML scalars stay source text, and BinaryOperation 0 is 
     assert.equal(merged._impl._resourcesParameter[0]._binaryOperation.HasValue(), false);
 });
 
-test("finding 5: resource YAML is written in Carbon's key order", () =>
+test("resource YAML is written in Carbon's key order", () =>
 {
     // ResourceInfo.cpp:1164-1266: RelativePath, Type, Location, Checksum, UncompressedSize, CompressedSize, BinaryOperation, Prefix.
     const group = csv("res:/dir/a.txt,aa/aa_1,sum,5,3,2");
@@ -113,7 +113,7 @@ test("finding 5: resource YAML is written in Carbon's key order", () =>
     assert.deepEqual(keys, [ "RelativePath", "Type", "Location", "Checksum", "UncompressedSize", "CompressedSize", "BinaryOperation", "Prefix" ]);
 });
 
-test("finding 6: a missing or unknown resource Type is MALFORMED_RESOURCE; known unported types throw", () =>
+test("a missing or unknown resource Type is MALFORMED_RESOURCE; known unported types throw", () =>
 {
     // ResourceGroupFactory.cpp:86-138.
     const group = new ResourceGroupImpl();
@@ -134,7 +134,7 @@ test("finding 6: a missing or unknown resource Type is MALFORMED_RESOURCE; known
     ])), /BinaryPatch is not ported/u);
 });
 
-test("finding 11: an empty sixth column followed by more is malformed; a trailing comma is not", () =>
+test("an empty sixth column followed by more is malformed; a trailing comma is not", () =>
 {
     // ResourceGroupImpl.cpp:1418-1442: getline yields "" and stoull throws.
     assert.equal(new ResourceGroupImpl().ImportFromCSV("res:/a,x/1,c,2,2,,7\n").type, ResultType.MALFORMED_RESOURCE_INPUT);
@@ -160,12 +160,12 @@ test("the format and the Carbon port read CSV rows through the same rules", () =
     assert.equal(path.value, "Dir/A.dds", "case kept");
 });
 
-test("finding 12: the resource count is uintmax_t", () =>
+test("the resource count is uintmax_t", () =>
 {
     assert.equal(csv("res:/a,x/1,c,1,1")._impl._numberOfResources.GetValue(), 1n);
 });
 
-test("finding 13: callback settings are copied, and a missing callback is one answer", () =>
+test("callback settings are copied, and a missing callback is one answer", () =>
 {
     // StatusSettings.cpp:22-25 assigns the struct; :27-31 and :60-65 test the callback.
     const settings = new CallbackSettings();
@@ -182,7 +182,7 @@ test("finding 13: callback settings are copied, and a missing callback is one an
     assert.equal(empty.RequiresStatusUpdates(), false);
 });
 
-test("finding 15: version gates come from Carbon's parameter table", () =>
+test("version gates come from Carbon's parameter table", () =>
 {
     // ParameterVersion.cpp:27 and :57-72: Type is carried from 0.1.0, in both contexts.
     assert.equal(ParameterInfo.isParameterExpected(Parameter.TYPE, "Resource", new VersionInternal(0, 0, 0)), false);
@@ -195,7 +195,7 @@ test("finding 15: version gates come from Carbon's parameter table", () =>
     assert.equal(ParameterInfo.isParameterRequired(Parameter.PREFIX, "Resource", new VersionInternal(0, 1, 0)), false, "optional");
 });
 
-test("finding 17: invalid UTF-8 from the host reader is FAILED_TO_OPEN_FILE", async () =>
+test("invalid UTF-8 from the host reader is FAILED_TO_OPEN_FILE", async () =>
 {
     const group = new ResourceGroupImpl();
     const result = await group.ImportFromFile({ filename: "index.txt", read: () => new Uint8Array([ 0xff, 0xfe ]) });

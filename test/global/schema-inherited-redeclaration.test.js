@@ -8,8 +8,8 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 const { memberRows } = classRows(ClassInfo);
 
 
-// A class's definition comes from the class itself and its bag's relations, never from JavaScript extends (agent-rules
-// rule 8): a subclass restating a base member's ui no longer merges the base's declaration into its own.
+// A class's definition comes from the class itself and its bag's relations, never from JavaScript
+// extends: a subclass restating a base member's ui no longer merges the base's declaration into its own.
 
 test("explicit member declarations are complete and do not merge inherited metadata", () =>
 {

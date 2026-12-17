@@ -431,7 +431,7 @@ export class EveSpherePin extends IInitialize
   }
 
   /**
-   * Carbon's Update( const EveUpdateContext& ) under its bare name (rule 11).
+   * Carbon's Update( const EveUpdateContext& ) under its bare name.
    *
    * @implemented
    * @carbon

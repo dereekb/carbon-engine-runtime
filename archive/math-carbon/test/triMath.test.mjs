@@ -257,7 +257,7 @@ describe("triMath scalars and random", () =>
     });
 });
 
-describe("triMath overload routers (rule 11)", () =>
+describe("triMath overload routers", () =>
 {
     test("each router returns exactly what its specific variant returns", () =>
     {

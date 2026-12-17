@@ -51,6 +51,6 @@ test("a class registering below an unregistered base: the base's declarations ar
   meta.define({ name: "RegistrationLeaf", chainTo: Root, members: [ [ be.ATTR, "leaf", be.PERSIST ] ] })(Leaf);
 
   // An exposure block's rows are its own class's (EXPOSURE_BEGIN/END per class); Middle has no define, so its
-  // declaration is read by nothing, and Leaf's build reports it (agent-rules rule 8).
+  // declaration is read by nothing, and Leaf's build reports it.
   assert.throws(() => rowsOf(Leaf), /RegistrationLeaf: declarations of middle on a JavaScript base with no define were never read/u);
 });

@@ -92,7 +92,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
   }
 
   /**
-   * Carbon's Update( const EveUpdateContext& ) under its bare name (rule 11).
+   * Carbon's Update( const EveUpdateContext& ) under its bare name.
    *
    * @implemented
    * @carbon

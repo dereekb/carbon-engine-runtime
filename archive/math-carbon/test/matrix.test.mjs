@@ -626,7 +626,7 @@ describe("Matrix", () =>
     });
 });
 
-describe("overload variants (rule 11)", () =>
+describe("overload variants", () =>
 {
     test("inverse__Out reports singularity and leaves out untouched, as inverse__Det does", () =>
     {

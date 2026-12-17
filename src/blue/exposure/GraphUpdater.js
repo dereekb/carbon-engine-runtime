@@ -1271,7 +1271,7 @@ export class GraphUpdater
    * Values retain Carbon's script route (BlueStructureList.h:271-288); JSON uses each declared field's JSON pair.
    * @adapted a record's key that names no field is reported (`_ReportUnknownKey`: a warning, or thrown when strict) and
    *   left out, before equality and mutation; converter bodies are unchanged.
-   * @adapted A record may carry `_type`, which must name the list's item class (rule 3); it is taken off before the
+   * @adapted A record may carry `_type`, which must name the list's item class; it is taken off before the
    *   comparison and the converters, which read only the definition's members.
    *
    * @param {BlueStructureList} list The structure list.

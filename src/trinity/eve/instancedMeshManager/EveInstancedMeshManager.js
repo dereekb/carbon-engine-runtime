@@ -208,7 +208,7 @@ function GetLodSlotDraw(geometry, meshIndex, areaIndex, areaCount, areaReversed,
  * draw together.
  *
  * Handles: Carbon fills a caller-owned `DataHandle&` out-parameter; here the
- * Add* methods return the handle (agent rule 11: an output pointer becomes
+ * Add* methods return the handle (an output pointer becomes
  * the return value) and the provider stores it. Removal is swap-with-back
  * in every container, so the handle of the element moved into the freed slot
  * is patched, and so is every mesh group that referenced the moved slot.
@@ -450,7 +450,7 @@ export class EveInstancedMeshManager
    * record and points the handle at its slot.
    *
    * @adapted Carbon fills the caller's handle, asserting and guarding that it
-   *   is empty; the handle here is created by the call and returned (rule 11),
+   *   is empty; the handle here is created by the call and returned,
    *   so it is always empty and the guard always passes.
    * @param {RawData} data The provider's EveSpacePerObjectData record, read in place each frame.
    * @returns {EveInstancedMeshManagerDataHandle} The PerObjectDataHandle.
@@ -514,7 +514,7 @@ export class EveInstancedMeshManager
    * copying the enclosing sphere and flags and keeping the provider's
    * per-instance sphere array, with one zeroed screen size per sphere.
    *
-   * @adapted the handle is created and returned rather than filled (rule 11),
+   * @adapted the handle is created and returned rather than filled,
    *   so Carbon's empty-handle assert and guard always pass.
    * @param {{center: vec3, radius: number}} bounds The group's enclosing sphere, copied.
    * @param {EveInstancedMeshManagerInstanceFlags} flags The group's flags, copied.
@@ -625,7 +625,7 @@ export class EveInstancedMeshManager
    * buffer layout. The first registration of a key fills the MeshData's
    * bounding radius and per-LOD screen-size thresholds from the geometry.
    *
-   * @adapted the handle is created and returned (rule 11); Carbon's three
+   * @adapted the handle is created and returned; Carbon's three
    *   debug asserts (empty handle, valid per-object and sphere handles) are not
    *   ported. The mesh's LOD list follows our geometry payload's flattening
    *   (MeshLods). The picking owner is the JavaScript object itself, Carbon's

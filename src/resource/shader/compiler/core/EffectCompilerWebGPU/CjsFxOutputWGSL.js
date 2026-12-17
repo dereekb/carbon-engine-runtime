@@ -2185,7 +2185,7 @@ export class CjsFxOutputWGSL
  * overloading (a module-scope name is declared once), so where a stage uses
  * more than one overload of a name, each is `Name__` plus its parameter types
  * joined with `_` in declaration order: the overload naming convention
- * `CarbonName__Discriminator` (carbonenginejs rule 11). Every other function
+ * `CarbonName__Discriminator`. Every other function
  * keeps its HLSL name. Only the functions the stage uses are grouped, as only
  * they are printed (`_writeFunction`); PatchShader's wrapper is left out, as
  * it prints as `main` (its name, from GetEntryPointName, is never printed).

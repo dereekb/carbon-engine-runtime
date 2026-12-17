@@ -639,7 +639,7 @@ test("the composed outputs' draw lists: cut masks, clears, draw order, sizes, mi
 
     // Within a garment, a normal (n or mn) draws before its twist normal (tn).
     const normal = Prepared(doll, "surfaceBodyNormal").layers.map(entry => entry.layer.operation);
-    t.diagnostic("A-V82: surfaceBodyNormal draws " + normal.join(", "));
+    t.diagnostic("surfaceBodyNormal draws " + normal.join(", "));
     if (normal.includes("Twist")) assert.ok(normal.lastIndexOf("Twist") > normal.findIndex(value => value === "Simple" || value === "MaskedNormal"));
 
     // Every output a mesh samples at a distance has a full chain generated after its draws.

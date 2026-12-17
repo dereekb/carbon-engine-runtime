@@ -1,5 +1,5 @@
 // A class based on IRoot has its graph state. These three have IRoot as their first Carbon base, so they extend it and
-// get `__cjs` through `extends` (carbonenginejs rule 8); a class with IRoot as a second base would declare it itself.
+// get `__cjs` through `extends`; a class with IRoot as a second base would declare it itself.
 // Without it the claims walk, which visits every class based on IRoot, reads `__cjs.state` of undefined.
 import test from "node:test";
 import assert from "node:assert/strict";

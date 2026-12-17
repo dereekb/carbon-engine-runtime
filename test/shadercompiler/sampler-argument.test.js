@@ -240,7 +240,7 @@ function assertGlslPairsEachSite(source)
     assert.ok(!/\bSampler\b|TSampler|ClampSampler/u.test(glsl));
 }
 
-test("GLSL: each call to F samples with its own sampler's state", { todo: "defect: the WebGL2 printer refuses a texture sampled through a function parameter (avatar-shaders plan); T through two samplers also needs a unit per pair" }, () =>
+test("GLSL: each call to F samples with its own sampler's state", { todo: "defect: the WebGL2 printer refuses a texture sampled through a function parameter; T through two samplers also needs a unit per pair" }, () =>
 {
     assertGlslPairsEachSite(F_SOURCE);
 });

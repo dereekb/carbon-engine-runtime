@@ -46,7 +46,7 @@ export class IEveSmartLightGroup extends IRoot
 
   /**
    * Carbon's empty default (h:14). The distribution overload of
-   * UpdateSyncronous, named as the groups split it (rule 11).
+   * UpdateSyncronous, named as the groups split it.
    *
    * @adapted
    * @carbon
@@ -56,7 +56,7 @@ export class IEveSmartLightGroup extends IRoot
   }
 
   /**
-   * Carbon's empty default (h:15); the distribution overload (rule 11).
+   * Carbon's empty default (h:15); the distribution overload.
    *
    * @adapted
    * @carbon

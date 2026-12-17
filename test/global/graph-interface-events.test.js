@@ -56,7 +56,7 @@ test("mapped notifications observe all written values and respect equal and quie
     }
     defineEvents(Observed, "GraphInterfaceObserved", [ INotify ], [ [ "value", type.float32, NOTIFIED ], [ "quiet", type.float32, PERSISTED ] ]);
     const made = Observed.from({ value: 2, quiet: 4 });
-    // Rule 5: a new object without IInitialize hears its NOTIFY members once all are set (DictReader.cpp:157-168).
+    // A new object without IInitialize hears its NOTIFY members once all are set (DictReader.cpp:157-168).
     assert.deepEqual(made.events, [ [ "value", 2, 4 ] ], "an object from values hears its NOTIFY members");
     made.events.length = 0;
     made.SetValues({ value: 7, quiet: 5 });

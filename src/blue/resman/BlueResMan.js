@@ -2154,7 +2154,7 @@ export class BlueResMan extends IBlueResMan
    * queue is that wait: builds run FIFO (a re-entrant request queues behind
    * the rest), each whole - one construction is never split - and the prepare
    * loop stops once its time slice is spent, at least one build per pass. The
-   * budget is the measured reason (ccpwgl findings 0277-0279): 80 copies
+   * budget is the measured reason (in ccpwgl): 80 copies
    * built at once were one 2.7 s task; drained within the budget, no slice
    * exceeded 50 ms.
    *

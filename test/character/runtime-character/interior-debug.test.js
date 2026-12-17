@@ -57,7 +57,7 @@ test("GetDebugOptions offers Shadow Maps; the renderer form draws nothing withou
   assert.doesNotThrow(() => scene.RenderDebugInfo__Renderer(new Tr2DebugRenderer()));
 });
 
-test("bare RenderDebugInfo routes a context to __RenderContext and a renderer to __Renderer (rule 11)", () =>
+test("bare RenderDebugInfo routes a context to __RenderContext and a renderer to __Renderer", () =>
 {
   const scene = new Tr2InteriorScene();
   scene.debugRenderShadowMaps = true;

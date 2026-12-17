@@ -1850,7 +1850,7 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon's two RenderDebugInfo overloads under the bare name: ITr2Scene's
    * `( Tr2RenderContext& )` (h:77) and ITr2DebugRenderable's
    * `( ITr2DebugRenderer2& )` (h:92). Routes by an exact cast of the
-   * argument and throws when it is neither (rule 11).
+   * argument and throws when it is neither.
    *
    * @implemented
    * @param {Tr2RenderContext|ITr2DebugRenderer2} contextOrRenderer

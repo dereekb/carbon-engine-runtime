@@ -514,8 +514,8 @@ export class ITr2DebugRenderer2 extends IRoot
 
   /**
    * An option's color (h:182). Carbon writes it to an output parameter and
-   * returns whether one was set; the output becomes the return value
-   * (skill rule 11), null when none is set.
+   * returns whether one was set; the output becomes the return value,
+   * null when none is set.
    *
    * @abstract
    * @param {string} _option The option name.
