@@ -1,4 +1,4 @@
-// The build classes and the factory (character plan, layer 8b): the controller loads a sex's default character
+// The build classes and the factory: the controller loads a sex's default character
 // (`LoadDefault`, a definition of the generic's default DNA) and a recipe (`Load`), and the factory builds the first
 // doll from data: the paper doll rules, then each build step of the generic's build order through its registered build
 // class. The doll holds one `Tr2SkinnedModel`, the avatar's `visualModel`, whose meshes all reach good; each slot holds
@@ -332,7 +332,7 @@ test("a part whose model fails is left out of the rules, logged by its build cla
     const key = mesh => mesh.geometryResPath + "#" + mesh.meshIndex;
     const bareKeys = new Set(Array.from(failingMgr.GetModelData(failingMgr.GetPartModelData(root + bare.path, "")).meshes, key));
     assert.ok(doll.model.GetMeshes().some(mesh => bareKeys.has(key(mesh)) && mesh.display), "the bare feet carrier is drawn");
-    // Every carrier is built (layer 10 decision 5): the bare feet were joined but not displayed while the feet were worn.
+    // Every carrier is built: the bare feet were joined but not displayed while the feet were worn.
     assert.ok(!worn.model.GetMeshes().some(mesh => bareKeys.has(key(mesh)) && mesh.display), "and was not while the feet were worn");
     t.diagnostic("worn feet: " + feetMeshes.size + " meshes of " + bareMeshes + "; failed feet: " + doll.model.GetMeshes().length + " meshes, the bare carrier among them");
     await UntilGood(device, doll);
@@ -354,7 +354,7 @@ test("recipes wearing meshed garments, hair, a beard and a drape build, every me
     {
         for (const path of await CjsAvatarFactory.listRecipes(sex))
         {
-            // A recipe whose archetype the catalogue does not offer is a data error (layer 8a decision 8).
+            // A recipe whose archetype the catalogue does not offer is a data error.
             const definition = await factory.ReadRecipe(path, sex);
             await factory.LoadRecords(definition);
             try { await factory.LoadModels(definition); }

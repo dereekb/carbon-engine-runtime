@@ -32,8 +32,8 @@ export class CjsAvatarBuildDrape
 
     /**
      * Builds each shown mesh dependant the factory read to build (`build`) into the slot named by its path: its version's meshes, shown, each area drawing
-     * with the generic's `meshDependantEffects` replacement of its effect file where it has one (a library default by
-     * the plan) and taking every support map a fitted part
+     * with the generic's `meshDependantEffects` replacement of its effect file where it has one (a library default)
+     * and taking every support map a fitted part
      * takes, as a garment's do (`CjsAvatarBuildGarment.setupPart`), joined to the doll's model
      * (`CjsAvatarBuildLayer.addModel`), its areas joining the consumer group named by the dependant's path, which the
      * binding table gives the composed body surface and the dependant's own diffuse (an output row drawn from its

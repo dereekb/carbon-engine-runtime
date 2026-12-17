@@ -1,4 +1,4 @@
-// The doll (character plan, layer 4): `CjsAvatarDoll` holds a `Tr2SkinnedModel` and each part type's slot, keeps the
+// The doll: `CjsAvatarDoll` holds a `Tr2SkinnedModel` and each part type's slot, keeps the
 // res path of every texture and geometry a slot holds, and is the notify target for them. Created empty; slots hold
 // and release; a held resource expired through resMan's notify sweep empties its slot and keeps the path, and the next
 // use requests it again and gives the same doll; a morph-baked geometry is baked again once per reload;

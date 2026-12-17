@@ -118,7 +118,7 @@ test("scene drive order matches Carbon GatherBatches: visibility then gather, ca
     }
   });
 
-  // Decision 7: the camera parent default-constructs as a real EveEffectRoot2.
+  // The camera parent default-constructs as a real EveEffectRoot2.
   const cameraParent = scene.cameraAttachmentParent;
   assert.ok(cameraParent instanceof EveEffectRoot2, "cameraAttachmentParent default-constructs");
   for (const method of ["SetTransform", "UpdateSyncronous", "UpdateAsyncronous", "UpdateVisibility", "GetRenderables__Impostors"])
@@ -600,7 +600,7 @@ test("ReregisterEntities registers the graph once; ClearComponentRegistry detach
     registry.GetComponents(EveComponentType.LightOwner).includes(cameraParent),
     "camera parent with lights lands in the LightOwner collection"
   );
-  // Decision 9 / cpp:3462: uiObjects are NEVER registered.
+  // cpp:3462: uiObjects are NEVER registered.
   assert.equal(uiObject.registry, null, "uiObjects excluded from registration");
 
   scene.ClearComponentRegistry();

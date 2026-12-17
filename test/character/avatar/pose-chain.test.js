@@ -1,4 +1,4 @@
-// The avatar's pose modifier (character plan § Animation; extensions register, "Pose-modifier chaining"): one
+// The avatar's pose modifier: one
 // `ITr2PoseModifier` in `Tr2GrannyAnimation`'s one slot (Tr2GrannyAnimation.h:99-102, 230) that runs the producers it
 // is handed, in the handed order, each on the previous one's output. It hooks and unhooks as `EveChildTurret` does
 // (EveChildTurret.cpp:32-37, 714-730).

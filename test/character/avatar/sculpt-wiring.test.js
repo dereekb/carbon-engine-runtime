@@ -1,4 +1,4 @@
-// The sculpt highlight wired through the controller (character plan, layer 10e): the controller hands each avatar it
+// The sculpt highlight wired through the controller: the controller hands each avatar it
 // builds a highlight from the avatar factory (`CreateSculptOverlay`); the avatar shows it on its doll, keeps it alive
 // each frame, hides it before a part edit goes in (`CjsAvatar.SetLOD`, `CjsAvatarDoll.CommitUpdate`) and ends it with
 // itself; a colour edit and a sculpt edit keep it, as neither changes a mesh (a part edit's new slots are built beside,

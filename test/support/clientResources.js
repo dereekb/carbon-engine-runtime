@@ -75,9 +75,9 @@ async function compose(pinned)
   }
   if (!index.ok) return { skip: `no resfileindex for ${TARGET} build ${build} (${index.status})` };
 
-  // tools-core's /resfiles/ answers only payloads it already holds, a miss being a 404; acquisition belongs to the path
-  // routes (tools-core docs/reference/http-routes.md, "Payloads addressed by their contents"). So the cache's request
-  // for a file's content address goes to that file's path under /<target>/<build>/resources/, which acquires it.
+  // tools-core's /resfiles/ answers only payloads it already holds, a miss being a 404; its path routes
+  // fetch a payload it lacks. So the cache's request for a file's content address goes to that file's path under
+  // /<target>/<build>/resources/, which acquires it.
   const pathOf = new Map();
   const fetchByPath = (input, init) =>
   {

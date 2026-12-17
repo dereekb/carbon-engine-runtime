@@ -1,4 +1,4 @@
-// Value edits (character plan, Rules: "A value edit is not a rebuild"): a part's colour or weight edit sets its values
+// Value edits (a value edit is not a rebuild): a part's colour or weight edit sets its values
 // flag, not its rebuild flag (`CjsAvatarPart.OnModified`), and the controller has the avatar factory write the new
 // values into the doll's composition (`CjsAvatarFactory.UpdateValues`) instead of updating its slots: no rule, read,
 // step or commit runs, every slot, mesh, layer effect and job is the same object, the effects' parameters take the new

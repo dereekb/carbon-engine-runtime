@@ -1416,7 +1416,7 @@ export class CjsAvatarDoll extends IRoot
      * are collected. The answer is recorded (`good`). A slot resource or mesh geometry that failed (its load
      * settled and it is not good, or resMan has none for its path) does not hold the doll back: it is logged once, with
      * its part type, and what reads it is not drawn (the compositor leaves out a layer whose texture failed; a mesh with
-     * no geometry draws nothing), so the rest of the character shows (character plan, Rules: Failure).
+     * no geometry draws nothing), so the rest of the character shows.
      *
      * A model's geometry is requested again as `Tr2SkinnedModel.GetBatches` does. An update's pending slots are asked
      * too (`IsUpdateGood`).

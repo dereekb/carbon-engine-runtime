@@ -140,7 +140,7 @@ export class CjsAvatarDataAnimationLayer extends ICjsGraphRoot
 
     /**
      * The animation source the graph's additive blend takes as its base, as `Parent/Name`; "" for none. Read for the
-     * explicit-base blend (character plan, layer 9d); Carbon's additive layers take their clip's first frame.
+     * explicit-base blend; Carbon's additive layers take their clip's first frame.
      */
     @type.string
     base = "";

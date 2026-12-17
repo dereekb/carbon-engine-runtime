@@ -1,9 +1,9 @@
-// The morph bake (character plan, layer 8c; layer 8 brief decision 5): the avatar's morph step makes each Granny file the
+// The morph bake: the avatar's morph step makes each Granny file the
 // doll's meshes draw a morph source, requested raw through resMan as Carbon loads it, and bakes it into a pathless
 // geometry of the doll's own (`CreateGeometryRes`, held in the source slot's `built`). One doll's weights never reach
-// another doll on the same path (A-V102); the source expired or reloaded bakes again once (`RebuildCachedData`); the
+// another doll on the same path; the source expired or reloaded bakes again once (`RebuildCachedData`); the
 // correction switch is the doll's, and the shared source keeps no correction; and the new bake writes the same vertices
-// as today's `CjsPaperDollMorphController` on the same inputs, corrections on and off (B-01: off is the authored bytes).
+// as today's `CjsPaperDollMorphController` on the same inputs, corrections on and off (off is the authored bytes).
 // Today's bake is a fixture, `fixtures/morph/old-bake.json` (each baked mesh's upload length and SHA-256, and the inputs
 // it was baked on), captured at runtime cbde4be24 by `fixtures/capture/morph.mjs`. No character library service is
 // installed.
@@ -197,7 +197,7 @@ async function Default(t, device, sex)
     return { avatar, doll, ...built };
 }
 
-test("each doll bakes its own geometry from the shared raw source; one doll's weight and correction switch change only its vertices (A-V102)", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("each doll bakes its own geometry from the shared raw source; one doll's weight and correction switch change only its vertices", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const device = Device(t);
@@ -308,7 +308,7 @@ function Digest(bytes)
     return createHash("sha256").update(bytes).digest("hex");
 }
 
-test("the new bake writes today's controller's vertices on the same inputs, corrections on and off (B-01)", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("the new bake writes today's controller's vertices on the same inputs, corrections on and off", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const device = Device(t);

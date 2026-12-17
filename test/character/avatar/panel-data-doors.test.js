@@ -277,7 +277,7 @@ test("the section map lists the creator's headings and rows in its order, with e
     const { factory, mgr } = Controller();
     const generic = mgr.GetGenericData();
 
-    // The creator's headings and rows (character creator reference § Sections, entries and controls), with ours for the
+    // The creator's headings and rows, with ours for the
     // part types its screenshots do not show: Foundation, Complexion, the mask, tights, underwear, ears, Augmentations.
     const expected = {
         female: [

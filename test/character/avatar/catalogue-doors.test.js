@@ -1,10 +1,10 @@
-// The catalogue doors layer 8 builds from (character plan, layer 8a): the foundation and bloodline, the area shader
+// The catalogue doors the build classes read: the foundation and bloodline, the area shader
 // setup, model areas, mesh dependants, the brow carrier, the eye-wet borrow, the eyelashes, the beard effect and the
 // morph corrections move from today's library into `CjsAvatarDataMgr`, each answering over the catalogue's own data.
 // While both exist, each new door is compared with today's door on the same input, both sexes, on real content; the
 // models a door reads are handed in as resMan loads them (only resMan loads). The build order's rows name only
 // registered build classes, existing part types and generic members, and the literals moved into data still equal
-// their old sources, so drift shows. The comparison goes at the cutover.
+// their old sources, so drift shows.
 //
 // Today's side is a fixture: `fixtures/catalogue-doors/old-literals.json` (the old source literals) and
 // `old-doors.json.gz` (each door of `CjsCharacterLibraryManager`, with `CjsPaperDollArchetype.resolve`, on the same content, both sexes),
@@ -73,7 +73,7 @@ test("the build order's rows name registered build classes, every part type once
     }
     assert.deepEqual([ ...seen.keys() ].sort(), [ ...partTypes ].sort(), "every part type is built by one step");
 
-    // Seven build classes; the body takes the archetype and the garment the accessories (decision 9), in a step of
+    // Seven build classes; the body takes the archetype and the garment the accessories, in a step of
     // their own after hair, so the model's meshes, which are draw order within the character
     // (`Tr2IntSkinnedObject::GetBatches`, `Tr2IntSkinnedObject.cpp:195-230`), have the garments, hair, then accessories.
     assert.deepEqual(generic.buildOrder.map(step => step.buildClass), [

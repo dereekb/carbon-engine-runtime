@@ -1,9 +1,9 @@
-// The compositor (character plan, layer 7). `CjsAvatarCompositor.compose` builds, from the catalogue's output rows and
+// The compositor. `CjsAvatarCompositor.compose` builds, from the catalogue's output rows and
 // operation table, one effect per layer and one render job per output of Carbon's ported steps; the doll's update hands
 // the marked outputs' jobs to the device's one-off render jobs, which compose them in the render phase once their
 // inputs are good. On Carbon's stub backend this proves the draw list, not pixels: the draws, clears, effects,
 // viewports, rendering modes and mips per output; no draw while an input loads; a failed input's layer left out and
-// logged; a released target composed again once the device recreates it. The headless findings rows are cases here.
+// logged; a released target composed again once the device recreates it.
 //
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
@@ -32,8 +32,8 @@ const COMPOSING = [ "DECAL", "COLORIZE", "MATERIAL", "PROJECTION" ];
 
 /**
  * Each sex's foundation maps by region and channel, standing in for what the body build class reads from the
- * foundation's meshes (layer 8): the diffuse is the foundation's own (the one tier the service serves), the normal and
- * specular flat colours. The eyes take the head's maps here; the eye meshes' own are layer 8's.
+ * foundation's meshes: the diffuse is the foundation's own (the one tier the service serves), the normal and
+ * specular flat colours. The eyes take the head's maps here; the eye meshes' own are the build's.
  */
 const FOUNDATION = {
     female: { head: "res:/graphics/character/female/paperdoll/basenude/head/cdf01_", body: "res:/graphics/character/female/paperdoll/basenude/caucasianbody_" },
@@ -193,7 +193,7 @@ function SourceData(mgr, generic, option)
 }
 
 /**
- * One sex's character as the factory would hand it to the compositor (layer 8 does this from a recipe): the
+ * One sex's character as the factory would hand it to the compositor (the build does this from a recipe): the
  * foundation's base layers, then, in bake order, the first option with layers of each part type that composes.
  */
 async function Character(mgr, generic, sexName)
@@ -218,7 +218,7 @@ async function Character(mgr, generic, sexName)
     return { sex, layers, parts };
 }
 
-/** A doll whose slots hold every texture its layers read, as the layer build class writes them (layer 8). */
+/** A doll whose slots hold every texture its layers read, as the layer build class writes them. */
 function Doll(layers)
 {
     const doll = new CjsAvatarDoll();
@@ -610,7 +610,7 @@ test("a job waits while a layer's device program links, and composes once it is 
     assert.equal(doll.marked.size, 0);
 });
 
-test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90, A-V105, B-28, B-56, B-61, B-77, B-78", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("the composed outputs' draw lists: cut masks, clears, draw order, sizes, mips, blending, eyes, gloss and tattoo rebakes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const { mgr, generic } = await Catalogue(t);
     const outputs = Outputs(generic);
@@ -623,12 +623,12 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     // The update builds each output's job, and with it each layer's steps.
     doll.Update(0);
 
-    // A-V44: the body cut mask is its own output, on a white base drawn opaque.
+    // The body cut mask is its own output, on a white base drawn opaque.
     const cut = Prepared(doll, "bodyCutMask").layers[0];
     assert.equal(cut.layer.textures.texture, "dynamic:/color/1,1,1,1");
     assert.equal(cut.steps[1].renderingMode, RenderingMode.RM_OPAQUE);
 
-    // A-V83: a garment's coverage clears draw before its normal and specular.
+    // A garment's coverage clears draw before its normal and specular.
     for (const name of [ "surfaceBodyNormal", "surfaceBodySpecular" ])
     {
         const operations = Prepared(doll, name).layers.map(entry => entry.layer.operation);
@@ -637,13 +637,13 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
         assert.ok(operations.slice(clear + 1).length > 0, name + " draws the garment after its clear");
     }
 
-    // A-V82: within a garment, a normal (n or mn) draws before its twist normal (tn).
+    // Within a garment, a normal (n or mn) draws before its twist normal (tn).
     const normal = Prepared(doll, "surfaceBodyNormal").layers.map(entry => entry.layer.operation);
     t.diagnostic("A-V82: surfaceBodyNormal draws " + normal.join(", "));
     if (normal.includes("Twist")) assert.ok(normal.lastIndexOf("Twist") > normal.findIndex(value => value === "Simple" || value === "MaskedNormal"));
 
-    // A-V88, B-28: every output a mesh samples at a distance has a full chain generated after its draws.
-    // A-V89: 8-bit RGBA; body 2048 square, head 2048x1024.
+    // Every output a mesh samples at a distance has a full chain generated after its draws.
+    // 8-bit RGBA; body 2048 square, head 2048x1024.
     for (const [ name, output ] of outputs)
     {
         const target = doll.GetTarget(name).wrappedRenderTarget;
@@ -653,7 +653,7 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
         assert.ok([ PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM ].includes(target.GetFormat()));
     }
 
-    // A-V90: every layer over a base draws under RM_ALPHA_ADDITIVE, whose standard states write RGB only
+    // Every layer over a base draws under RM_ALPHA_ADDITIVE, whose standard states write RGB only
     // (Tr2EffectStateManager's standard state table), save the eyes' normal and specular, copied with all four channels.
     for (const name of outputs.keys())
     {
@@ -664,7 +664,7 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
         }
     }
 
-    // A-V105: target sizes do not depend on how many characters there are.
+    // Target sizes do not depend on how many characters there are.
     const second = new CjsAvatarDoll();
     t.after(() => second.Destruct());
     CjsAvatarCompositor.compose(second, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
@@ -675,14 +675,14 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
         assert.notEqual(a, b, "each doll has its own targets");
     }
 
-    // B-56: the eyes draw into the eyes outputs; their normal and specular are copied (the normal as a normal).
+    // The eyes draw into the eyes outputs; their normal and specular are copied (the normal as a normal).
     const eyes = layers.filter(layer => layer.target === "EYES" && layer.region === "eyes");
     assert.ok(eyes.some(layer => layer.channel === "NormalMap" && layer.operation === "CopyNormal"));
     assert.ok(eyes.some(layer => layer.channel === "SpecularMap" && layer.operation === "Copy"));
 
-    // A-V85, B-61: each layer's viewport is its region texture's own cutout (checked per layer in the composition test).
+    // Each layer's viewport is its region texture's own cutout (checked per layer in the composition test).
 
-    // B-77: a lipstick's gloss pass writes each area's specular W into Color1.
+    // A lipstick's gloss pass writes each area's specular W into Color1.
     const gloss = Prepared(doll, "surfaceHeadSpecular").layers.find(entry => entry.layer.operation === "BlitIntoAlphaWithZones");
     assert.ok(gloss !== undefined, "the lipstick draws its gloss");
     {
@@ -690,7 +690,7 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
         for (let i = 0; i < 3; i++) assert.equal(value[i], colours[i] === null ? 0 : Math.fround(colours[i][3]));
     }
 
-    // B-78: a tattoo bakes again when the head geometry its bake draws is good again.
+    // A tattoo bakes again when the head geometry its bake draws is good again.
     const tattoo = doll.layers.find(entry => entry.layer.bake !== null);
     assert.ok(tattoo !== undefined, "the character has a tattoo");
     {

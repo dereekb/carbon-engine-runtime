@@ -1,4 +1,4 @@
-// Part edits in place on the shown doll (character plan, Rules: Edits build only what they touch): a part edit through
+// Part edits in place on the shown doll (an edit builds only what it touches): a part edit through
 // the controller's doors has the avatar factory build only the slots it touches, beside the drawn ones, which draw until
 // the new ones are good. The interior scene's visibility query asks the avatar for its model (`SetLOD`,
 // Tr2InteriorScene.cpp:521-548); the avatar puts the edit in only once its slots are good and its outputs composed,

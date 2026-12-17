@@ -1842,8 +1842,8 @@ export class CjsAvatarFactory
      * Runs the paper doll rules for a build or an update without the parts that cannot build, until none is left in the
      * outfit: those handed (`failures`), those whose models failed (`_GetFailedParts`), and each part the build will
      * read (`read`) whose content cannot be read (`_ReadPartSource` throws; logged once, `_ReadPartSafely`). A part
-     * left out is not drawn, and what the rules derive from it (carriers, dependants, fitting) follows (character plan,
-     * Rules: Failure).
+     * left out is not drawn, and what the rules derive from it (carriers, dependants, fitting) follows,
+     * so a part that fails leaves the rest of the character shown.
      * @param {CjsAvatarDefinition} definition The definition, its records and models loaded.
      * @param {CjsAvatarBuildFailure[]} [failures=[]] The parts already left out.
      * @param {?function(CjsAvatarRulesResult): string[]} [read=null] The parts a build of a rules' result reads; null to
@@ -2360,7 +2360,7 @@ export class CjsAvatarFactory
      * Reads one part for a build (`_ReadPart`, `_ReadPartSource`: its records, maps, palettes, bake layers, model and
      * effect), on its own, before any build class touches the doll: a part whose read throws (its records hold what no
      * rule reads) is logged (`CcpLog`, its part type, option and the error) and left out, and the rest of the character
-     * builds (character plan, Rules: Failure); in an update, a part whose new read throws keeps what it drew. This is
+     * builds; in an update, a part whose new read throws keeps what it drew. This is
      * the one place a part's content may fail; the build classes only apply what was read. The archetype is the
      * character, so its read is not taken here.
      * @param {CjsAvatarDefinition} definition The definition.

@@ -1,4 +1,4 @@
-// In-place edits on one doll (character plan, layer 10b; layer 10 brief decisions 4-6): a colour edit through the
+// In-place edits on one doll: a colour edit through the
 // controller's doors applies at once on the shown doll. The avatar factory's `UpdateSlots` compares the rules' result
 // and the parts' flags with what the doll was built from: an edited part on the same item takes new layers in the slot
 // it has, and the compositor composes only the outputs whose layers changed, an output whose layers changed only in

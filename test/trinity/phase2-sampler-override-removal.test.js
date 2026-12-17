@@ -37,7 +37,7 @@ test("sampler data holds its AL sampler state as a plain field", () =>
 {
   const row = new Tr2SamplerOverrideData(), members = memberRows(Tr2SamplerOverrideData);
   // Carbon exposes no member of this struct (Shader/Tr2Material.h:30-34), so sampler is a plain field, not a graph
-  // member (graph plan § 5 item 17).
+  // member.
   assert.equal(members.some(field => field.name === "sampler"), false);
   assert.equal(row.registerIndex, 0);
   // Tr2SamplerStateAL sampler (Shader/Tr2Material.h:33), by value and invalid until created.

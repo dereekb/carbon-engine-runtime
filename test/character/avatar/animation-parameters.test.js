@@ -1,4 +1,4 @@
-// The avatar's graph parameters give its layers their weights (animation control engine, step S3): the factory makes one
+// The avatar's graph parameters give its layers their weights: the factory makes one
 // `Tr2GStateAnimation` per graph the sex's layer rows name, its parameter objects from the catalogue's parameters nodes
 // (`GetAnimationData(sex).graphs`, `InstantiateCharacter`), and the avatar pairs each row that names a parameter with
 // its object. Each update the avatar runs the graph instances' `PrePhysicsAnimation`, then gives each paired layer its

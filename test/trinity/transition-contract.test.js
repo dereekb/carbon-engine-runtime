@@ -177,7 +177,7 @@ test("unrestricted values carry the stored declarations but not the unpersisted 
   transition.condition = "1";
   assert.equal(transition._program, null);
   const values = transition.GetValues();
-  // Only a persisted property is written (decision 2026-10-18; BlueMemberIterator.cpp:150-177).
+  // Only a persisted property is written (BlueMemberIterator.cpp:150-177).
   assert.equal(Object.hasOwn(values, "isConditionValid"), false);
   assert.equal(values.name, "values");
   assert.equal(values.condition, "1");

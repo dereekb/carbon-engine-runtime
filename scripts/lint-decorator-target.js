@@ -119,7 +119,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
             if (check && !check.ok) add("property-field-body", c, at, "Carbon's accessors do more than read and write one member, so the property cannot sit on a plain field.", check.reasons);
         };
 
-        // A be.map* above a class names a member the class inherits; its getter may be declared on a base (decorator-upgrade.md § 00).
+        // A be.map* above a class names a member the class inherits; its getter may be declared on a base.
         for (const d of (c.decorators ?? []).filter(d => PROPERTY_FIELD.test(d.name)))
             for (const name of [ d.args[0] ].flat()) checkField({ name: String(name), line: d.line }, d.name, name, [ ...searched ]);
 
@@ -134,7 +134,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
             const candidates = [ m.name, name, ...ds.filter(d => d.name === "meta.renamed").map(d => d.args[0]) ];
             if (m.static) candidates.push(name[0]?.toUpperCase() + name.slice(1));
             if (name === "Destruct") for (const n of native) candidates.push("~" + n.split("::").at(-1));
-            // A constructor overload is create__Discriminator and an assignment operator is Assign__Discriminator (decorator-upgrade.md § 00);
+            // A constructor overload is create__Discriminator and an assignment operator is Assign__Discriminator;
             // the scan records a constructor under the class name and an operator with its symbol.
             if (name === "create") for (const n of native) candidates.push(n.split("::").at(-1));
             if (name === "Assign") candidates.push("operator=");

@@ -1,4 +1,4 @@
-// A failing part does not fail the character (character plan, Rules: Failure), and the catalogue refuses what it
+// A failing part does not fail the character, and the catalogue refuses what it
 // cannot build before a part is written. On a built male avatar, the ways one part can fail are made to happen: a map
 // its build reads does not load (a missing path laid over the catalogue's answer), its content cannot be read when it is
 // built again (its bake layers throw), and its content cannot be read in a colour edit. Each is logged once; the part
@@ -319,7 +319,7 @@ test("the archetype lists only offered foundations, and an option the catalogue 
         t.mock.method(controller, "_UpdateDoll", () => {});
 
         // Today's offer test (CjsCharacterLibraryManager.FetchFoundationOptions, :1547-1580): a head depends on it, and
-        // it ships each required map; the investigation found these archetypes fail it (bug-beard.md).
+        // it ships each required map; these archetypes fail it.
         await controller.LoadOptionData("archetype");
         const listed = controller.ListOptionNames("archetype"), all = mgr.GetOptionData(sex, "archetype").map(option => option.part);
         assert.deepEqual(all.filter(name => !listed.includes(name)), unoffered[sex], sex);

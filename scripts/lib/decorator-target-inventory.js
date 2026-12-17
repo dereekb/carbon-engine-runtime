@@ -18,7 +18,7 @@ function files(dir, extensions, excluded = new Set([".git", "node_modules", "npm
     return result.sort();
 }
 /**
- * The implementation-marker JSDoc tags (decorator-upgrade.md § 00, 2026-10-30), each read as the marker decorator of
+ * The implementation-marker JSDoc tags, each read as the marker decorator of
  * the same name so every rule sees one vocabulary. `@abstract` is JSDoc's own; the tag and the executable
  * `meta.abstract` both say abstract, as `@notUsed` and `meta.notUsed` both say not used.
  */

@@ -1,4 +1,4 @@
-// Saved characters (character plan, Rules: an edit's result equals a fresh build of the same definition): a character
+// Saved characters (an edit's result equals a fresh build of the same definition): a character
 // edited as a user edits one in the panel, every kind of value at once (an option, a palette, a colour, a tuck state, a
 // weight, a Shape control and morphs, on skin, hair, eyes, makeup and clothes), gives values (`CjsAvatarDefinition.
 // GetValues`) that survive JSON and load back (`CjsAvatarController.LoadValues`) into a definition giving equal values,

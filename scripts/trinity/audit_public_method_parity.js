@@ -308,7 +308,7 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
       if (declaration?.type !== "ClassDeclaration" || !declaration.id?.name) continue;
       const className = declaration.id.name;
       const methods = new Map();
-      // Carbon's method rows in the class's define bag (decorator-upgrade.md § 000a): the JS keys they land on.
+      // Carbon's method rows in the class's define bag: the JS keys they land on.
       const bagMethodRows = ReadBagMethodRows(declaration, ast);
       const bagMethodKeys = new Set(bagMethodRows.map(row => row.key));
       // `static Entry = Tr2Sprite2dDisplayListEntry`: the nested-type rule's

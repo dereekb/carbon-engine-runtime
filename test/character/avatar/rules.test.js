@@ -1,4 +1,4 @@
-// The paper doll rules (character plan, layer 3): `CjsAvatarRules.apply` computes the effective outfit, suppression,
+// The paper doll rules: `CjsAvatarRules.apply` computes the effective outfit, suppression,
 // body carriers, dependant meshes and fitting from a definition and the catalogue copies the factory reads, and never
 // changes the definition. A part's edit through the attribute set flags that part and its definition's bit only.
 //
@@ -7,8 +7,8 @@
 // over the same recipe: the definition the new reader reads is laid onto today's `CjsPaperDollDefinition`, whose
 // options are configured from today's library (`FetchOptions`) and resolved as today's garment source resolves them
 // (`CjsPaperDollMaterialSource._Resolve`: `FetchOptionPart`, `FetchDependantPart`, `FetchRecipeOption`). Today's
-// `.prs` reader refuses most recipes outright (every entry it does not apply throws), so it cannot read them; layer 2
-// proved the new reader selects what today's library resolves per entry. The comparison goes at the cutover.
+// `.prs` reader refuses most recipes outright (every entry it does not apply throws), so it cannot read them; recipes.test.js
+// shows that the new reader selects what today's library resolves per entry.
 // Today's statics' answers are a fixture, `fixtures/rules/old-statics.json`, one per recipe run, captured at runtime
 // cbde4be24 by `fixtures/capture/rules.mjs`, which holds the old `Today` and `Resolve` over `CjsPaperDollDefinition`,
 // `CjsPaperDollInstance` and `CjsCharacterLibraryManager`. No character library service is installed.
@@ -176,7 +176,7 @@ async function Content(t)
     return { mgr, factory, generic: mgr.GetGenericData() };
 }
 
-test("the layer 3 findings rows the catalogue data can test", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("the outfit rules on shipped items: sleeves, occlusions, suppression, hoods, fitting shapes and boots", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     const { mgr, factory, generic } = await Content(t);
 
@@ -207,7 +207,7 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
     }
     const sleeves = [ "dependants/sleevesupper/standard", "dependants/sleeveslower/standard" ];
 
-    // A-V02, A-V15: a garment without sleeve dependants keeps the standard sleeves; one with them shows its own pieces
+    // A garment without sleeve dependants keeps the standard sleeves; one with them shows its own pieces
     // (named in mixed case) and hides the standard ones it occludes, each once.
     assert.deepEqual((await Wear("female", [ [ "topmiddle/tanktopf01" ] ])).hidden, []);
     const shirt = await Wear("female", [ [ "topmiddle/shirtcf01" ] ]);
@@ -217,19 +217,19 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
     assert.ok(shirt.state.resolved.get("topMiddle").dependants.includes("dependants/sleevesupper/creased_01"));
     assert.equal(new Set(shirt.carriers.map(carrier => carrier.part)).size, shirt.carriers.length);
 
-    // A-V10: the robe's typed topinner occlusion hides the torso (and the upper sleeves it occludes; the lower stay).
+    // The robe's typed topinner occlusion hides the torso (and the upper sleeves it occludes; the lower stay).
     assert.deepEqual((await Wear("male", [ [ "outer/robeam01", "robeam01_default" ] ])).hidden, [ "topinner/torso_nude", sleeves[0] ]);
 
-    // A-V11: PantsAM01 hides the legs only.
+    // PantsAM01 hides the legs only.
     assert.deepEqual((await Wear("male", [ [ "bottomouter/pantsam01" ] ])).hidden, [ "bottominner/legs_nude" ]);
 
-    // A-V12: the Drifter costume hides torso, legs, feet and, by its own `hands` occlusion, the hands; the lab coat the
+    // The Drifter costume hides torso, legs, feet and, by its own `hands` occlusion, the hands; the lab coat the
     // upper body only.
     assert.deepEqual((await Wear("male", [ [ "outer/costumejm01", "costumejm01_drifter" ] ])).hidden,
         [ "topinner/torso_nude", "bottominner/legs_nude", "hands/hands_nude", "feet/feet_nude", ...sleeves ]);
     assert.deepEqual((await Wear("male", [ [ "outer/labcoatm01", "labcoatm01_cyan" ] ])).hidden, [ "topinner/torso_nude", sleeves[0] ]);
 
-    // A-V16, A-V32, A-V65, B-23, B-46: spacesuit_01 occludes bottominner, not topinner: legs hidden, torso kept; its
+    // spacesuit_01 occludes bottominner, not topinner: legs hidden, torso kept; its
     // suppressed underwear is in no applied part; it owns the waist tuck request.
     const spacesuit = await Wear("female", [ [ "bottomouter/spacesuit_01" ] ]);
     assert.deepEqual(spacesuit.hidden, [ "bottominner/legs_nude" ]);
@@ -237,28 +237,28 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
     assert.ok(!spacesuit.parts.includes("bottomUnderwear"));
     assert.ok(spacesuit.state.resolved.get("bottomOuter").dependants.includes("dependants/waisttucking/middleonly"));
 
-    // A-V22: TanktopF01 occludes the top underwear.
+    // TanktopF01 occludes the top underwear.
     assert.deepEqual((await Wear("female", [ [ "topmiddle/tanktopf01" ] ])).suppressed, [ "topUnderwear" ]);
 
-    // A-V27: JacketAF suppresses the top; JacketCF keeps it.
+    // JacketAF suppresses the top; JacketCF keeps it.
     assert.ok((await Wear("female", [ [ "outer/jacketaf01", "jacketaf01_generic01" ], [ "topmiddle/tanktopf01" ] ])).suppressed.includes("topMiddle"));
     assert.ok((await Wear("female", [ [ "outer/jacketcf01" ], [ "topmiddle/tanktopf01" ] ])).parts.includes("topMiddle"));
 
-    // A-V28: the robe's hood occludes hair in its v1 and v2 versions only.
+    // The robe's hood occludes hair in its v1 and v2 versions only.
     assert.ok((await Wear("male", [ [ "outer/robeam01", "robeam01_brown" ], [ "hair/hair_armycut_03" ] ])).suppressed.includes("hair"), "v1");
     assert.ok((await Wear("male", [ [ "outer/robeam01", "robeam01_blue" ], [ "hair/hair_armycut_03" ] ])).suppressed.includes("hair"), "v2");
     assert.ok((await Wear("male", [ [ "outer/robeam01", "robeam01_default" ], [ "hair/hair_armycut_03" ] ])).parts.includes("hair"), "base");
 
-    // A-V29: jacketmilf02 depends on bottomouter/blank, which replaces no part.
+    // jacketmilf02 depends on bottomouter/blank, which replaces no part.
     const jacket = await Wear("female", [ [ "outer/jacketmilf02" ], [ "bottomouter/pantsmilf01" ] ]);
     assert.ok(jacket.state.resolved.get("outer").dependants.includes("bottomouter/blank"));
 
-    // A-V30: the shown carriers are fitting items: the default's legs ask for their drape shapes.
+    // The shown carriers are fitting items: the default's legs ask for their drape shapes.
     const bare = await Wear("female", []);
     assert.equal(bare.fitting.weights.tightdrapeshape, 0.95);
     assert.equal(bare.fitting.weights.beltinshape, 1);
 
-    // A-V56, A-V62, B-24: a boot's height comes from its dependants, a swap takes the other's, and a worn shoe fills
+    // A boot's height comes from its dependants, a swap takes the other's, and a worn shoe fills
     // the feet carrier's category, so the nude feet hide (the shoe height included: today's rule).
     const low = await Wear("female", [ [ "feet/bootsaf01" ] ]), shin = await Wear("female", [ [ "feet/bootscf01" ] ]);
     assert.equal(low.fitting.weights.pantstucklowshape, 1);
@@ -269,7 +269,7 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
     assert.equal(shoe.fitting.weights.pantstuckshoeshape, 0.35);
     for (const worn of [ low, shin, shoe ]) assert.deepEqual(worn.hidden, [ "feet/feet_nude" ]);
 
-    // B-50: the pilot glasses' pushhairglassesshape applies at 1.
+    // The pilot glasses' pushhairglassesshape applies at 1.
     assert.equal((await Wear("female", [ [ "accessories/glasses/glasses_pilot_01" ] ])).fitting.weights.pushhairglassesshape, 1);
 });
 

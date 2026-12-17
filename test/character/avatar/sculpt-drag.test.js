@@ -1,4 +1,4 @@
-// The sculpt drag and pick doors (character plan, layer 10; Graphene gap list R4): `GetSculptDragWeightData` turns a
+// The sculpt drag and pick doors: `GetSculptDragWeightData` turns a
 // location's morphs, their weights at the press and the pixels dragged into the weights `SetSculpt` takes, by the
 // generic's `sculptDragScale` and `sculptDragAxes`; `PickSculptZone` picks the scene once over every sculpt region and
 // once over each alone, names the region pressed, and gives its zone, location, morphs and their weights.

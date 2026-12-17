@@ -1,6 +1,6 @@
 // Do a MAP_PROPERTY row's Carbon getter and setter only read and write one member?
 //
-// A property exposed on a plain JavaScript field (decorator-upgrade.md § 00, "MAP_PROPERTY on our storage") is only faithful when
+// A property exposed on a plain JavaScript field is only faithful when
 // Carbon's accessors do nothing but `return m_x;` and `m_x = value;`. Anything more (a conversion, a notification, a lock, a
 // side effect) means the JavaScript field is not the property and the row stays out.
 import fs from "node:fs";

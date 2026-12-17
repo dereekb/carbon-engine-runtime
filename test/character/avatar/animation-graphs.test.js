@@ -1,8 +1,8 @@
-// The catalogue's animation graphs (animation control engine, step S1): `LoadAnimationData` decodes, once per sex, the
+// The catalogue's animation graphs: `LoadAnimationData` decodes, once per sex, the
 // root-level parameters nodes of each graph the sex's layer rows name, and `GetAnimationData(sex).graphs` hands them in
 // the shape `Tr2GStateAnimation.InstantiateCharacter` takes; each decoded layer keeps its graph, its parameters node's
-// name and its amount beside its weight; each answer is the caller's copy. The counts, defaults and ranges below are the shipped graphs' own (spec
-// § 1.2, read from the decoded `.gsf`).
+// name and its amount beside its weight; each answer is the caller's copy. The counts, defaults and ranges below are the shipped graphs' own (read
+// from the decoded `.gsf`).
 //
 // Game files are never committed (org rule): the test reads through tools-core's service and skips when it is not
 // running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
@@ -24,7 +24,7 @@ const FOLDER = "res:/animation_gstate/gstate/";
 
 /**
  * Each sex's graphs, in the order its layer rows first name them, and each graph's parameters nodes' output counts, in
- * the root state machine's child order (spec § 1.2 lists the same names and counts alphabetically).
+ * the root state machine's child order.
  */
 const GRAPHS = {
     female: [

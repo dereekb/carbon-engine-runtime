@@ -1,4 +1,4 @@
-// The avatar catalogue over a real build (character plan, layer 1): its shipped part types and bake order are whole,
+// The avatar catalogue over a real build: its shipped part types and bake order are whole,
 // and every item of every part type, both sexes, loads through LoadPartData and answers its facts from GetPartData:
 // its part type, and its metadata, types and palettes read as records identified by their files. Every rule the
 // catalogue's data took over from code (part class stamps, the target order, the composers' channels, the recipe

@@ -289,7 +289,7 @@ test("resource references accept constructors and names without collecting impos
     root.named = new Resource("name");
     root.impostor = null;
     assert.deepEqual(new Set(blue.traversal.GetResources(root, [])), new Set([root.ctor, root.named]));
-    // An object of another class in the slot is refused (graph plan § 5 item 12).
+    // An object of another class in the slot is refused.
     root.impostor = new Graph("impostor");
     assert.throws(() => blue.traversal.GetResources(root, []), /not assignable/);
 });

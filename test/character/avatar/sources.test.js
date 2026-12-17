@@ -1,8 +1,7 @@
-// Sources and the tattoo bake (character plan, layer 6). The catalogue answers each item's maps and palettes by its
+// Sources and the tattoo bake. The catalogue answers each item's maps and palettes by its
 // part type's rules (`GetPartMapData`, `GetPartPaletteData`), and `CjsAvatarSources.getLayers` turns them and a part's
 // settings into bake layers as data: every item of every part type that composes, both sexes, yields its layers, each
-// into one of its part type's targets. A layer's paths requested through a doll reach IsGood. The findings rows that
-// records can decide are cases here. The tattoo bake draws only the named head meshes, in bind pose, through its
+// into one of its part type's targets. A layer's paths requested through a doll reach IsGood. The tattoo bake draws only the named head meshes, in bind pose, through its
 // override effect, on Carbon's stub backend.
 //
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
@@ -27,7 +26,7 @@ const resources = await clientResources();
 /** The part types whose layers are composed (their `blend`; a meshed accessory composes its own outputs). */
 const COMPOSING = [ "DECAL", "COLORIZE", "MATERIAL", "PROJECTION", "MESH" ];
 
-/** Part types whose items may hold no map of a region they draw (hair and beards draw their own targets: layer 8). */
+/** Part types whose items may hold no map of a region they draw (hair and beards draw their own targets). */
 const MAY_BE_EMPTY = [ "hair", "beard" ];
 
 /**
@@ -210,10 +209,10 @@ test("a layer's paths, requested through a doll, reach IsGood", { skip: resource
     assert.equal(doll.IsGood(), true);
 });
 
-// A-V52 ("masktuck waist masks stay in the top-tuck path") disagrees with today's library, which draws a garment's
-// masktuck dependant's cut mask with its own (`CjsCharacterLibraryManager.FetchOptionMaps`, :341-349). The plan falls
-// back to today's behaviour, so this case holds today's and reports how many garments cut with a masktuck mask.
-test("findings rows from records (A-V49, A-V50; A-V52 as today's): body cut layers are comp_*_m maps at the quality's tier", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+// Today's library draws a garment's masktuck dependant's cut mask with its own
+// (`CjsCharacterLibraryManager.FetchOptionMaps`, :341-349). This case holds that behaviour and reports how many
+// garments cut with a masktuck mask.
+test("body cut layers are comp_*_m maps at the quality's tier", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const { rows } = await Corpus(t);
     const tiers = CjsCharacterTextureRoles.tierOrder();
@@ -227,7 +226,7 @@ test("findings rows from records (A-V49, A-V50; A-V52 as today's): body cut laye
             const path = layer.textures.texture;
             assert.match(path, /\/comp_[a-z]+_m(_4k|_512|_256)?\.png$/u, option.id + " cuts with " + path);
             if (path.includes("/masktuck/")) tucks.add(option.id);
-            // A-V50: the tier is the first, in the quality's order, at which the map exists.
+            // The tier is the first, in the quality's order, at which the map exists.
             const [ stem, tier ] = CjsCharacterTextureRoles.splitTier(path);
             const first = tiers.find(value => blue.paths.FileExists(stem + value + ".png"));
             assert.equal(tier, first, option.id + " picks " + path);
@@ -237,7 +236,7 @@ test("findings rows from records (A-V49, A-V50; A-V52 as today's): body cut laye
     t.diagnostic("A-V52: " + tucks.size + " garment options cut with a masktuck dependant's mask, as today's library does");
 });
 
-test("findings row A-V87: a weighted part's weight and a palette's specular colours and gloss reach the layers", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("a weighted part's weight and a palette's specular colours and gloss reach the layers", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const { mgr, generic, rows } = await Corpus(t);
 
@@ -262,11 +261,11 @@ test("findings row A-V87: a weighted part's weight and a palette's specular colo
     }
 });
 
-test("findings rows B-32 and B-47: a hair style that names its own palette is coloured from its folder; an option's maps are its own", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("a hair style that names its own palette is coloured from its folder; an option's maps are its own", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const { rows } = await Corpus(t);
 
-    // B-32: a style whose type names a palette of its own (aura) takes its folder's palettes.
+    // A style whose type names a palette of its own (aura) takes its folder's palettes.
     const aura = rows.filter(row => row.partType.name === "hair" && row.option.colorVariant !== ""
         && blue.paths.FileExists(row.option.item + "/" + row.option.colorVariant + ".color"));
     assert.ok(aura.length > 0, "a hair style names its own palette");
@@ -276,7 +275,7 @@ test("findings rows B-32 and B-47: a hair style that names its own palette is co
         assert.equal(data.palettes.palette.slice(data.palettes.palette.lastIndexOf("/") + 1), option.colorVariant + ".color");
     }
 
-    // B-47: an option's maps lie in its own folders (a garment's cut masks also in its dependants'; a projection's bake
+    // An option's maps lie in its own folders (a garment's cut masks also in its dependants'; a projection's bake
     // reads the textures its .proj names). An accessory's maps lie across its folders, which its metadata can name
     // elsewhere (the `accessory` maps rule, `CjsAvatarDataMgr._GetAccessoryFolders`).
     for (const { partType, option, layers } of rows)

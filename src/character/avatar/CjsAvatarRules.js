@@ -302,7 +302,7 @@ export class CjsAvatarRules
      *   All 24 character-select `blendshapes.yaml` with a recipe agree: Civire female
      *   wears `pantscf01` v1, and the client applies `waisttucking/standard`'s tuck occlusions, not `v1`'s hip pinches;
      *   `waisttucking/standard/v1` occludes `dependants/drape`, and the client still draws the drape. The version's
-     *   occludes are kept for the suppression walk (`rules.test.js`, A-V28), where no client output tells the two apart.
+     *   occludes are kept for the suppression walk (`rules.test.js`), where no client output tells the two apart.
      * @param {string} root The sex's paper doll root.
      * @param {string} path The dependant's modifier path as the catalogue decodes it, lower-case
      *   (`accessories/masks/mask_big_f`; `CjsAvatarDataMgr.decodeModifier`).
@@ -345,7 +345,7 @@ export class CjsAvatarRules
      * are, the later part in the group stays and the others are returned. The caller leaves them out of the outfit.
      * @adapted the rules never change the definition and hold no state: the parts are returned, not switched off, and
      *   with no earlier state the later part stays, as before for a restored character. The part switched on last
-     *   staying is the controller's: it switches the other off when the user puts one on (layer 10).
+     *   staying is the controller's: it switches the other off when the user puts one on.
      * @param {CjsAvatarRulesState} state The outfit.
      * @param {string[][]} groups The groups, each its part type names.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.

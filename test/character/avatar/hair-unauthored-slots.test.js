@@ -1,4 +1,4 @@
-// A hair style whose areas author no texture slots (character plan, Failure and the binding table): the binding table
+// A hair style whose areas author no texture slots: the binding table
 // binds each composed output to every effect of its consumer group, adding the texture parameter an effect does not
 // author, as Carbon's `Tr2Effect::SetResourceTexture2D` adds one it lacks (`Tr2Effect.cpp:2287-2298`). Before, an effect
 // that authored no DiffuseMap, NormalMap or SpecularMap slot was left unbound and drew nothing of the style: female

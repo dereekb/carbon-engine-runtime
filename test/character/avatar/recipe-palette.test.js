@@ -1,4 +1,4 @@
-// A palette pick on a part a game recipe dressed in its own colours (character plan, Rules: an edit's result equals a
+// A palette pick on a part a game recipe dressed in its own colours (an edit's result equals a
 // fresh build of the same definition). A recipe's hair gives its own colours for every area (`customColors`) and names
 // no secondary palette; a palette pick turns its own colours off (`CjsAvatarController.SetPalette`), so the areas its
 // primary palette does not set are the secondary palette's. The pick gives the part the secondary palette its option

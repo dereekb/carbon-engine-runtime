@@ -138,7 +138,7 @@ async function GetJavaScriptFiles(directory)
 }
 
 /**
- * Whether the member's JSDoc carries an implementation-marker tag (decorator-upgrade.md § 00, 2026-10-30).
+ * Whether the member's JSDoc carries an implementation-marker tag.
  *
  * @param {object} member
  * @param {string} tag Tag name without the `@`.

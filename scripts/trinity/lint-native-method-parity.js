@@ -513,7 +513,7 @@ function RenamedOriginal(member)
     const original = RenamedCallOriginal(decorator.expression);
     if (original) return original;
   }
-  // The JSDoc tag form (decorator-upgrade.md § 00, 2026-10-30): `@renamed Original reason`.
+  // The JSDoc tag form: `@renamed Original reason`.
   // A JSDoc above a decorated member may be attached to its first decorator.
   for (const comment of [ ...(member.leadingComments ?? []), ...(member.decorators?.[0]?.leadingComments ?? []) ])
   {

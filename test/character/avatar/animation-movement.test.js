@@ -1,4 +1,4 @@
-// Full-body movement clips on the avatar (character plan § Animation): the catalogue's base layer row lists the walk
+// Full-body movement clips on the avatar: the catalogue's base layer row lists the walk
 // loop, idle to walk, walk to idle or stop and the turns as clip files besides its graph's full-body and close-up
 // sources (the fidgets among them), each layer row carries its class (a full-body pose on Carbon's base layer, or
 // blended over it on a named additive layer), and the controller plays any of a layer's choices

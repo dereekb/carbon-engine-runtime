@@ -1,4 +1,4 @@
-// The avatar reads every shipped recipe (character plan, layer 2): the factory reads each `.prs` into a definition
+// The avatar reads every shipped recipe: the factory reads each `.prs` into a definition
 // whose parts and kept modifiers account for every entry, each applied entry selecting the option today's library
 // resolves for it; the entries it keeps unapplied are, outside the parts today's reader refuses (`notAppliedYet`),
 // the entries today's reader names as unapplied; and once the factory has loaded a definition's records, the

@@ -1,5 +1,5 @@
 // Exposure-bag parity: every `@be.define({ name, interfaces, members, chainTo })`
-// bag (decorator-upgrade.md § 000a) against the exposure block Carbon writes
+// bag against the exposure block Carbon writes
 // for that class, row by row.
 //
 // WHERE CARBON'S ROWS COME FROM. tools-core's carbon-blue scanner reads every
@@ -405,7 +405,7 @@ export function carbonRow(row)
  */
 export function attributeKeys(carbon)
 {
-    // The only rename is a member private in Blue (HIDDEN): `_` plus its name (decorator-upgrade.md § 000a, docs d8a5bbe).
+    // The only rename is a member private in Blue (HIDDEN): `_` plus its name.
     const hidden = (carbon.flags & EDIT_FLAGS.HIDDEN) !== 0;
     if (carbon.indexed) return carbon.member ? [ carbon.member, ...(hidden ? [ `_${carbon.member}` ] : []) ] : undefined;
     // We never put m_ into a JS name: an exposed name that starts with it (EveVirtualCameraBehaviourVector3Damping

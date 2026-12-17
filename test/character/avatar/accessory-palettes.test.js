@@ -1,4 +1,4 @@
-// An accessory's palettes in a build (character plan, layer 10): the catalogue lists an accessory's palettes by its part
+// An accessory's palettes in a build: the catalogue lists an accessory's palettes by its part
 // type's `folders` rule (`CjsAvatarDataMgr.GetPartPaletteData`), from folders that can lie outside every part type's
 // items, loaded by `LoadPartPaletteData`. For every shipped recipe that wears an accessory, the palette answer the avatar
 // factory hands each built accessory's slot, and the colours its sources take from it (`CjsAvatarSources.getColours`)
@@ -163,7 +163,7 @@ test("every shipped recipe's built accessories take today's palettes and colours
         try { await factory.LoadModels(definition); }
         catch (error)
         {
-            // A recipe whose archetype the catalogue does not offer is a data error (layer 8a decision 8).
+            // A recipe whose archetype the catalogue does not offer is a data error.
             if (!/^Unknown foundation /u.test(error.message)) throw error;
             unoffered.push(label);
             continue;

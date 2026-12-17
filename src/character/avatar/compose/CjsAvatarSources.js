@@ -55,11 +55,11 @@ import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole
  * resources by path. Holds no rule: the regions, the operations a channel takes, the clears, the targets, the colours
  * and the bake's values come from the part-type rules, the generic and the texture roles, all as data. It never calls
  * the catalogue and never resolves a path: the avatar factory hands it what the catalogue answered. Called by the
- * baked-layer build class (layer 8), which writes the layers' paths into the doll's slots.
+ * baked-layer build class (`CjsAvatarBuildLayer`), which writes the layers' paths into the doll's slots.
  *
  * Ours (extensions register): Carbon ships no paper doll; the client's is Python. Data in, data out: decals,
  * colourised parts, garments, hair and beard heads and projected parts give layers, and the compositor builds the
- * effects from the layers (layer 7).
+ * effects from the layers.
  */
 export class CjsAvatarSources
 {

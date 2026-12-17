@@ -153,7 +153,7 @@ test("ProcessAllPendingDeletes ends every pending object, walked or not, and wha
   assert.equal(desMan._pendingCount, 0);
 });
 
-test("B-1: an object marked during a claims walk waits for a walk that begins after the mark", () =>
+test("an object marked during a claims walk waits for a walk that begins after the mark", () =>
 {
   const desMan = new CjsBlueDesMan(), moved = make("moved");
   desMan.BeginClaimsWalk();

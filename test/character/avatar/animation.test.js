@@ -1,4 +1,4 @@
-// The avatar's animation from catalogue data (character plan § Animation, layers 9a, 9b and 9d): the controller loads
+// The avatar's animation from catalogue data: the controller loads
 // a sex's default character, and the factory gives its avatar a `Tr2GrannyAnimation` on the foundation's skeleton, set
 // up with Carbon's doors from the catalogue's animation rows (`CjsAvatarDataMgr.GetAnimationData`): the body clip on the
 // base layer, then the face and breath layers and one mouth layer per viseme, in name order, each masked by its graph's
@@ -414,8 +414,8 @@ test("a secondary reload keeps each layer's clip and base: the avatar plays the 
  * graphene/src/features/character/runtime/additivePose.js (graphene cfb8087), line for line on the runtime's math, as
  * Graphene installs it (characterRuntime.js), less its two input guards (shear and a zero base scale throw there). It is the demo's translation of `cmf::BlendAdditivePose`
  * (mesh/src/cmf/animation.cpp:511-525) with gl-matrix's slerp, so it is the reference the explicit base is measured
- * against, not the code under test. The prep's measurement (layer 9d) ran Graphene's own module and this restatement
- * gives the same numbers.
+ * against, not the code under test. Graphene's own module was measured, and this restatement gives the
+ * same numbers.
  * @returns {(into: object, reference: object, additive: object, mask: Float32Array, amount: number) => void}
  */
 function GrapheneBlender()
@@ -484,7 +484,7 @@ function GrapheneBlender()
  * skeleton and clips: one `Tr2GrannyAnimation` per clip, each playing its clip at speed 1 (looping, or held at a control
  * parameter), and the body's pose modifier blending face (.5), breath (1) and mouth onto the body clip, face and breath
  * against the face base at phase 0 and the mouth against the speech base at phase .5. The clips and masks are the
- * catalogue's rows (the same `.gsf` nodes Graphene walks, checked equal to Graphene's in layer 9b).
+ * catalogue's rows (the same `.gsf` nodes Graphene walks, checked equal to Graphene's).
  * @param {Tr2GrannyAnimation} updater The avatar's updater, whose skeleton and clips are loaded.
  * @param {object} data The sex's animation data (`GetAnimationData`).
  * @param {number} mouthAmount The mouth's weight.
@@ -592,7 +592,7 @@ test("the face, breath and mouth layers pose the bones as Graphene's additive ch
         const duration = updater.FindAnimationDurationByName(updater.GetSecondaryAnimationName(breathClip.path, breathClip.index));
         assert.ok(duration > 0, sex + "'s breath clip has a duration");
 
-        // Each case: the mouth's weight, then the clock advanced to the breath's phase on every clip (prep § 2).
+        // Each case: the mouth's weight, then the clock advanced to the breath's phase on every clip.
         const measured = [];
         for (const [ mouthAmount, phase ] of [ [ 0, 0 ], [ 1, 0 ], [ 0, 0.25 ] ])
         {

@@ -25,7 +25,7 @@ const FOLDER = "res:/animation_gstate/gstate/";
 
 /**
  * The four shipped graphs: each one's sex and its place in that sex's graphs (`GetAnimationData(sex).graphs`), and its
- * root-level parameters nodes with their output counts (spec § 1.2).
+ * root-level parameters nodes with their output counts.
  */
 const GRAPHS = {
     fc: { sex: "female", index: 0, path: FOLDER + "charactercreator_gstate_female_master.gsf", nodes: { Controls: 11 } },

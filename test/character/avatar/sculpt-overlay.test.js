@@ -1,4 +1,4 @@
-// The sculpt highlight in runtime (character plan, layer 10e): the zone under a pick read from its region's zone map as
+// The sculpt highlight in runtime: the zone under a pick read from its region's zone map as
 // data (`CjsAvatarDataMgr.GetSculptZoneData`), the highlight (`CjsAvatarSculptOverlay`, modelled on Carbon's
 // `EveMeshOverlayEffect`, realized as copies of the region's areas in their meshes' transparent lists), and the
 // pick-time swaps (`CjsAvatarSculptPick`).

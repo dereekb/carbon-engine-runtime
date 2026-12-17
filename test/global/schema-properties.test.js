@@ -1,7 +1,7 @@
 // blue.property / meta.property: Carbon's MAP_PROPERTY, MAP_PROPERTY_READONLY
 // and MAP_PROPERTY_PERSISTED (blueexposure/include/BlueExposureMacrosPython.h:182-230).
 // A VarEntry with no storage, the getter and setter, and flags fixed by the
-// macro: READWRITE, READ, READWRITE | PERSIST. Decision 2026-10-18.
+// macro: READWRITE, READ, READWRITE | PERSIST.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";

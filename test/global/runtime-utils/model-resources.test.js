@@ -108,8 +108,8 @@ test("declared fields are collected all the way down the graph", () =>
 
 test("a value of another class in a declared resource slot is refused", () =>
 {
-  // The declaration says where to look and what may be there; a walk meeting anything else throws (graph plan
-  // § 5 item 12), naming the class it expected.
+  // The declaration says where to look and what may be there; a walk meeting anything else throws,
+  // naming the class it expected.
   const model = new DeclaredHolder();
   model.texture = new LeafHolder();
   model.geometry = createResource("real");
@@ -169,7 +169,7 @@ test("runtime resource declarations skip an empty slot and refuse what is not an
   const model = new LeafHolder();
   model.res = null;
   assert.deepEqual(blue.traversal.GetResources(model, []), []);
-  // A walk meeting something it cannot enter throws (graph plan § 5 item 12).
+  // A walk meeting something it cannot enter throws.
   for (const value of [undefined, "resource", new BranchHolder()])
   {
     model.res = value;

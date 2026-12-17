@@ -1,4 +1,4 @@
-// The panel's doors (character plan, layer 10g; layer 10 brief decision 8): what Graphene's character panel lists and
+// The panel's doors: what Graphene's character panel lists and
 // edits, asked of the controller, which asks the avatar factory, which reads the catalogue. Each list door's answer is
 // what Graphene's panel shows today, computed here from the same records the way Graphene's code computes it (as the
 // 10a edit-door tests do): the option dropdowns, the palette menus with their labels and merges, a part's colours, the
@@ -317,7 +317,7 @@ test("the sections, ranges, shape controls, sculpt groups and sexes equal Graphe
     controller._definition = factory.ReadDefault("female");
 
     // Graphene's SECTIONS and RANGES, as data. The titles of the entries the game's creator shows are its names
-    // since the section map (the character creator reference § Sections, entries and controls), on purpose.
+    // since the section map, on purpose.
     const creatorTitles = {
         beard: "Facial Hair", glasses: "Eyewear", earsLow: "Ears – Low", earsHigh: "Ears – High", nose: "Nose", lips: "Lips",
         chin: "Chin", brow: "Eyebrows", feet: "Feet", topOuter: "Mid Layer", tattoo: "Head", scars: "Head"

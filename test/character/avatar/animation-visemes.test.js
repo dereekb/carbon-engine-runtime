@@ -1,4 +1,4 @@
-// One animation layer per viseme (animation control engine, step S4): a layer row may name a container of additive
+// One animation layer per viseme: a layer row may name a container of additive
 // blends (`blends`) instead of listing clips, and the catalogue decodes one layer per blend, in the order the blends
 // chain through `Into`: the clip from `Delta`, the parameter from `Amount`, the mask from `Mask`, the base from `Base`,
 // each followed through containers to what it reads. The row's `layer` is a printf format of the blend's index, so the

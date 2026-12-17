@@ -1,4 +1,4 @@
-// Sculpt edits (character plan, layer 10d; layer 10 brief decision 6): a sculpt edit applies in place on the shown doll.
+// Sculpt edits: a sculpt edit applies in place on the shown doll.
 // The controller's `SetSculpt` writes the archetype part's sculpt, clamped to the archetype's sculpt limits (data) while
 // the `characterSculptRestricted` setting is on, as these tests set it (panel-doors.test.js covers its free default), and
 // the avatar factory bakes the doll's morphs again (`CjsAvatarFactory.UpdateSlots`, `CjsAvatarBuildMorph.commit`): only

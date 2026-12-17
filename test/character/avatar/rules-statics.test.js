@@ -1,4 +1,4 @@
-// The paper doll rules' statics on synthetic input (character plan, layer 3): a metadata entry decoded by the character
+// The paper doll rules' statics on synthetic input: a metadata entry decoded by the character
 // format (`CjsCharacterYamlFormat.decodeModifier`), held as its record (`CjsCharacterModifier`) and decoded by the
 // catalogue (`CjsAvatarDataMgr.decodeModifier`) reads as a utility-shape request or occlusion (`CjsAvatarRules`), the
 // suppression walk runs from the roots, and a drawn part's dependants' own folders hide dependant meshes

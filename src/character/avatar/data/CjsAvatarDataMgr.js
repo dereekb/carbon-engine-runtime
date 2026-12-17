@@ -321,13 +321,13 @@ import { vec3 } from "#math/vec3";
  * that answers a decoded or derived value hands each caller its own copy (`structuredClone`); the catalogue's own
  * stays inside, and its doors read it through private members.
  *
- * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
- * factory uses in layer 1; the build's in layer 8 (the foundation and bloodline with `LoadFoundationData`, the area
+ * Its doors, by the consumer that needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
+ * factory uses; the build's (the foundation and bloodline with `LoadFoundationData`, the area
  * shader setup and model areas, mesh dependants, brow carrier, eye-wet borrow, eyelashes, beard effect and morph
  * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); the animation layers, read from
- * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); the edit doors in layer 10 (`Has<Type>Data`
+ * their graphs (`LoadAnimationData`, `GetAnimationData`); the edit doors (`Has<Type>Data`
  * for the controller's edit check, and what the panel lists: tuck states, option colour areas, sculpt limits and
- * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's at the cutover (`ListLightNames`, `GetLightListData`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropListData`, `GetBackdropData`, `GetReflectionListData`; `GetAnimationListData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
+ * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's (`ListLightNames`, `GetLightListData`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropListData`, `GetBackdropData`, `GetReflectionListData`; `GetAnimationListData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
  * through resMan.
  *
  * It is an `IRoot`, as `EveSOFDataMgr` is (`EveSOFDataMgr.h:16-17`). It declares no members, and no class holds it in a
@@ -811,7 +811,7 @@ export class CjsAvatarDataMgr extends IRoot
      * piece (`garment` true). Each with its category (the dependant category the data names that holds it, else its
      * first folder) and its metadata's occludes and utility shapes (`CjsAvatarRules.decodeModifiers`). The carriers'
      * folders and the dependants they name must be loaded (`LoadPartData`); one that is not reads as having no metadata.
-     * @adapted no model: a carrier's model, its meshes and what replaces them are the body build's (layer 8).
+     * @adapted no model: a carrier's model, its meshes and what replaces them are the body build's.
      * @param {string} sex The sex's name.
      * @returns {CjsAvatarBodyCarrier[]} New objects, in order: the nude parts, their dependants, the body pieces.
      * @throws {Error} For a metadata entry no rule reads (`CjsAvatarRules.decodeModifiers`).
@@ -1454,7 +1454,7 @@ export class CjsAvatarDataMgr extends IRoot
      * none.
      *
      * Ours: the colour areas an item paints are read from its texels, so restricting the colours to them is the
-     * compositor's (layer 7); the provided colours are the part's own, which the sources lay over these.
+     * compositor's; the provided colours are the part's own, which the sources lay over these.
      * @param {string} partName The part folder's `res:` path, without a trailing slash.
      * @param {string} option The item folder's `res:` path, without a trailing slash.
      * @param {string} variation The variation its `.type` or recipe names, or "".

@@ -1,4 +1,4 @@
-// The avatar, thin (character plan, layer 5): `CjsAvatar` is a `Tr2IntSkinnedObject` the interior scene adds and
+// The avatar, thin: `CjsAvatar` is a `Tr2IntSkinnedObject` the interior scene adds and
 // updates, shows its one doll's model as `visualModel` posed the same frame, with `Tr2SkinnedObject::SetLOD`'s three
 // lines (Tr2SkinnedObject.cpp:792-805), and puts an edit of that doll in at its visibility query once it is good and
 // composed, rebinding and posing the model then. The scene's update reaches it: no test or

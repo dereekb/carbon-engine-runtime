@@ -1,4 +1,4 @@
-// The avatar's plugin seam (animation control engine, step S5). The avatar factory gives the avatar a
+// The avatar's plugin seam. The avatar factory gives the avatar a
 // `CjsAvatarPoseModifier` (`poseModifier`), which the avatar hooks into its updater at the first producer
 // (`AddPoseModifier`) and keeps hooked until it ends, as `EveChildTurret` keeps its modifier while it lives
 // (EveChildTurret.cpp:32-37, 714-730); an avatar that never had one has no modifier and samples as before. The avatar steps the updateables registered

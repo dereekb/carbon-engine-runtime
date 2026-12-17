@@ -1,4 +1,4 @@
-// The morph corrections (character plan, layer 8c): `CjsAvatarBuildMorph`'s correction statics on synthetic offsets, and
+// The morph corrections: `CjsAvatarBuildMorph`'s correction statics on synthetic offsets, and
 // the shipped corrections as the catalogue hands them to the bake (`CjsAvatarDataMgr.GetMorphCorrectionData`). The bake
 // on real content, corrections on and off, is morph.test.js's.
 import test from "node:test";

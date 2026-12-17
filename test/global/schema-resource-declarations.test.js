@@ -31,7 +31,7 @@ test("resource decorator preserves the canonical rootRef fact", () => {
   assert.equal(persists(field), false, "a resource's row does not persist");
 });
 
-// A property's flags are derived from its accessors and persisted (decision 2026-10-18).
+// A property's flags are derived from its accessors and persisted.
 test("defaults never snapshot a Stage-3 resource field's payload", () => {
   const metadata = Object.create(null);
   type.resource("Resource")(undefined, { kind: "field", name: "cache", metadata, addInitializer() {} });

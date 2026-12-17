@@ -1,4 +1,4 @@
-// The composed bindings (character plan, layer 8d; layer 8 brief decision 7): the factory binds each composed output of a
+// The composed bindings: the factory binds each composed output of a
 // doll to the built areas that sample it, by the generic's binding table (`outputBindings`), so a built default character
 // draws with its composed maps. The lashes compose into their own output and the brow carrier draws the brow output (the
 // eyebrows' ColorizedCopy, then the head parts after them); a single- or two-channel map an area samples as full colour
