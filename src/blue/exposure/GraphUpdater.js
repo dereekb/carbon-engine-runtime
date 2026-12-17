@@ -578,7 +578,7 @@ export class GraphUpdater
    *   member's storage type, where Carbon's Copier copies none (CE-298, a departure at `_UpdateMember`). The copy-override
    *   and post-copy callbacks are not built.
    *   A failure answers null, where Carbon answers false and leaves `dest` unset. A copy into a held object hands each
-   *   pointer it replaces to the desMan's DestructChild, as Update does, where Carbon's smart pointer releases it
+   *   pointer it replaces to the desMan's DestructItem, as Update does, where Carbon's smart pointer releases it
    *   (BlueVariable.cpp:417-438); a copy into a new object releases nothing, as FromValues does.
    * @param {object} source The object copied.
    * @param {?object} dest An object of the source's class, or null for a new one.
@@ -1141,7 +1141,7 @@ export class GraphUpdater
   /**
    * Ours: edits a held list by GUID: an item without one is appended, an item with a held one is updated in place,
    * `{ _guid, _delete: true }` removes that item, and every omitted item keeps its place. A removal is the item slot's
-   * IROOTPTR conversion of null, which hands the item to the destruction manager's DestructChild without a notice of
+   * IROOTPTR conversion of null, which hands the item to the destruction manager's DestructItem without a notice of
    * its own; the owner hears of the list once, in the walk's final OnModified batch. Values that name every item the
    * list holds after the edits also give its order: an item out of place is moved, a native list through its own
    * Move (BlueListUtil.h:739-768); values that name only some items leave the order as it is.

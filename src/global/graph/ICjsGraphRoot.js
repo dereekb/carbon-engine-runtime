@@ -70,7 +70,7 @@ export class ICjsGraphRoot
    *
    * @carbon
    * @notImplemented no reference count: without one, a release cannot tell a holder letting go from a temporary
-   *   ending. A holder hands what it lets go to the desMan where it lets go (`DestructChild`, `ReleaseChild`).
+   *   ending. A holder hands what it lets go to the desMan where it lets go (`DestructItem`, `ReleaseChild`).
    * @returns {void}
    */
   Unlock()

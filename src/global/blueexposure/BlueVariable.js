@@ -1127,7 +1127,7 @@ export class BlueVariable
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
-   * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructChild(options): boolean,
+   * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructItem(options): boolean,
    *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index or, when
    *   the holder is the member's list, the item's position in it.
    * @returns {boolean} False for an invalid object or refused removal.
@@ -1143,7 +1143,7 @@ export class BlueVariable
       {
         const { desMan, parent, member, index } = options.pointerUpdate;
         if (desMan === null || desMan === undefined) throw new TypeError(`Pointer update for ${member} requires a destruction manager.`);
-        if (!desMan.DestructChild({ parent, member, index, child: old, skipNotify: true })) return false;
+        if (!desMan.DestructItem({ parent, member, index, item: old, skipNotify: true })) return false;
         if (value === null) return true;
       }
     }
@@ -1222,7 +1222,7 @@ export class BlueVariable
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
-   * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructChild(options): boolean,
+   * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructItem(options): boolean,
    *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index or, when
    *   the holder is the member's list, the item's position in it.
    * @returns {boolean} False for anything else.

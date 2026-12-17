@@ -203,7 +203,7 @@ test("destructors follow the base list, never the exposure chain or method looku
   ExposureOnly.prototype._Destructor = function () { throw new Error("not ancestry"); };
   meta.define({ name: "DestructExposureOnly" })(ExposureOnly);
   meta.define({ name: "DestructParent" })(Parent);
-  meta.define({ name: "DestructChild", inherit: [ Parent ], chainTo: ExposureOnly })(Child);
+  meta.define({ name: "DestructItem", inherit: [ Parent ], chainTo: ExposureOnly })(Child);
   blue.desMan.FinalDelete(new Child());
   assert.equal(calls, 1, "Child inherits the method but has no destructor of its own");
 });
@@ -249,7 +249,7 @@ test("Destruct leaves an INDESTRUCTIBLE object alone and ends a PENDING one", ()
 
   const pending = new Held(), holder = new Holder();
   holder.held = pending;
-  blue.desMan.DestructChild({ parent: holder, member: "held", child: pending });
+  blue.desMan.DestructItem({ parent: holder, member: "held", item: pending });
   assert.equal(pending.__cjs.state, CjsGraphState.State.PENDING);
   assert.equal(pending.Destruct(), true);
   assert.equal(pending.__cjs.state, CjsGraphState.State.DESTRUCTED);

@@ -8,7 +8,7 @@ import "../../npm/dist/blue/index.js";
 
 const { State } = CjsGraphState;
 
-// Queue-unit coverage starts after holder removal; DestructChild's public removal and boundary cases
+// Queue-unit coverage starts after holder removal; DestructItem's public removal and boundary cases
 // live in desman-destruct-child.test.js. No scene/file hint policy is exercised here.
 
 /** Every call the chain makes, in order, across all things. */

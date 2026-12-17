@@ -218,12 +218,12 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     SetFrontDoll(doll)
     {
-        if (this._front !== doll) blue.desMan.DestructChild({ parent: this, member: "_front", child: this._front });
+        if (this._front !== doll) blue.desMan.DestructItem({ parent: this, member: "_front", item: this._front });
         this._front = doll;
 
         if (doll.model !== this.visualModel)
         {
-            blue.desMan.DestructChild({ parent: this, member: "visualModel", child: this.visualModel });
+            blue.desMan.DestructItem({ parent: this, member: "visualModel", item: this.visualModel });
             this.visualModel = doll.model;
             this.skinningMatrixCount = 0;
             this.UpdateBones(this._lastUpdateTime, null);
@@ -269,7 +269,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Gives the avatar its sculpt zone highlight (`CjsAvatarFactory.CreateSculptOverlay`), which it keeps alive each
      * frame, hides before an edit is put in (`SetLOD`) and owns (`_sculptOverlay`). One already held is hidden and
-     * released to the desMan (`CjsBlueDesMan.DestructChild`), whose next pass ends it.
+     * released to the desMan (`CjsBlueDesMan.DestructItem`), whose next pass ends it.
      * @param {CjsAvatarSculptOverlay} overlay The highlight.
      * @returns {void}
      */
@@ -279,7 +279,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (held !== null && held !== overlay)
         {
             held.Hide();
-            blue.desMan.DestructChild({ parent: this, member: "_sculptOverlay", child: held });
+            blue.desMan.DestructItem({ parent: this, member: "_sculptOverlay", item: held });
         }
         this._sculptOverlay = overlay;
     }

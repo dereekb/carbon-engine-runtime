@@ -268,7 +268,7 @@ export class TnyScene extends ICjsGraphRoot
             this._changing.delete(ship);
             if (next !== null)
             {
-                // Motion the new ship shares with the old one leaves it before DestructChild ends what it owns.
+                // Motion the new ship shares with the old one leaves it before DestructItem ends what it owns.
                 next.wrapped.translationCurve = null;
                 next.wrapped.rotationCurve = null;
                 this._DestructObject(next.wrapped);
@@ -400,13 +400,13 @@ export class TnyScene extends ICjsGraphRoot
             ContinueOnMainThread(() =>
             {
                 // Carbon's RemoveOverlayEffect drops the last reference to the copy (EveSpaceObject2.cpp:3310-3317).
-                blue.desMan.DestructChild({ parent: from, member: "overlayEffects", child: copies[0] });
-                blue.desMan.DestructChild({ parent: to, member: "overlayEffects", child: copies[1] });
+                blue.desMan.DestructItem({ parent: from, member: "overlayEffects", item: copies[0] });
+                blue.desMan.DestructItem({ parent: to, member: "overlayEffects", item: copies[1] });
                 next.OnModified("activationStrength");
                 to.clipSphereFactor = 0;
                 to.clipSphereFactor2 = 0;
                 to.OnModified("clipSphereFactor");
-                // Shared entries leave the old ship before DestructChild ends what it owns.
+                // Shared entries leave the old ship before DestructItem ends what it owns.
                 from.translationCurve = null;
                 from.rotationCurve = null;
                 this._DestructObject(from);
@@ -444,7 +444,7 @@ export class TnyScene extends ICjsGraphRoot
      */
     _DestructObject(native)
     {
-        blue.desMan.DestructChild({ parent: this.wrapped, member: "objects", child: native });
+        blue.desMan.DestructItem({ parent: this.wrapped, member: "objects", item: native });
     }
 
     /**

@@ -69,7 +69,7 @@ test("removing the star planet ends its ball with it, and the scene reads the en
   const update = t.mock.method(ball, "Update__Ticks"), value = t.mock.method(ball, "GetValueAt__Ticks");
 
   // planets is a boundary member: the removed planet ends at once, its ball with it; sunBall only points at the ball.
-  assert.equal(blue.desMan.DestructChild({ parent: scene, member: "planets", child: planet }), true);
+  assert.equal(blue.desMan.DestructItem({ parent: scene, member: "planets", item: planet }), true);
   assert.equal(planet.IsDestructed(), true);
   assert.equal(ball.IsDestructed(), true);
   assert.equal(scene.sunBall, ball);

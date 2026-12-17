@@ -5,7 +5,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { blue, IListNotify } from "../../npm/dist/blue/index.js";
 
 // A list a member has told (type.list) releases each item it lets go through that member's row: an owned member's
-// item waits for claims, a boundary member's ends at once. DestructChild and the owner's ending take back only an
+// item waits for claims, a boundary member's ends at once. DestructItem and the owner's ending take back only an
 // item still waiting, and release it with their own context.
 
 const blueUrl = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
@@ -90,25 +90,25 @@ test("a throwing observer undoes nothing: the item stays erased and the throw le
   assert.equal(item.IsPendingDestruct(), false);
 });
 
-test("DestructChild re-releases a waiting item with its own options", t =>
+test("DestructItem re-releases a waiting item with its own options", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
   const owner = new ReleaseOwner(), item = new ReleaseLeaf();
   owner.items.Append(item);
-  const options = { parent: owner, member: "items", child: item };
+  const options = { parent: owner, member: "items", item };
 
-  assert.equal(manager.DestructChild(options), true);
+  assert.equal(manager.DestructItem(options), true);
   assert.equal(item.IsPendingDestruct(), true);
   assert.equal(entryOf(item).options, options);
   assert.equal(manager._pending.filter(entry => entry?.object === item).length, 1);
 });
 
-test("DestructChild on a boundary member ends the item once", () =>
+test("DestructItem on a boundary member ends the item once", () =>
 {
   const owner = new ReleaseOwner(), root = new ReleaseLeaf();
   owner.roots.Append(root);
 
-  assert.equal(manager.DestructChild({ parent: owner, member: "roots", child: root }), true);
+  assert.equal(manager.DestructItem({ parent: owner, member: "roots", item: root }), true);
 
   assert.equal(root.IsDestructed(), true);
   assert.equal(root.ends, 1);

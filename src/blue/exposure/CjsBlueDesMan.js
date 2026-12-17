@@ -21,10 +21,10 @@ const pendingDeletesTime = new CcpStaticStatisticsEntry("Blue/Classes/PendingDel
 
 /**
  * One removal from an owning member. A boundary limits the subsequent claims check to that trusted tree.
- * @typedef {object} CjsDestructChildOptions
+ * @typedef {object} CjsDestructItemOptions
  * @property {object} parent The holder.
  * @property {string} member The JavaScript member key.
- * @property {?object} child The current target, or null for an already absent link.
+ * @property {?object} item The current target, or null for an already absent link.
  * @property {number} [index] Known collection position or declared fixed element; a mismatch throws rather than searching elsewhere.
  * @property {object} [boundary] The exclusive tree within which remaining owners can exist.
  * @property {boolean} [skipNotify=false] Suppress scalar holder notification; native per-item list notification remains.
@@ -35,7 +35,7 @@ const pendingDeletesTime = new CcpStaticStatisticsEntry("Blue/Classes/PendingDel
  *
  * @typedef {object} CjsBlueDesManEntry
  * @property {object} object The object, marked PENDING.
- * @property {?CjsDestructChildOptions} options The removal arguments, for its OnDestruct.
+ * @property {?CjsDestructItemOptions} options The removal arguments, for its OnDestruct.
  * @property {number} claimsWalk How many claims walks had begun when it was marked.
  * @property {?object} boundary A trusted exclusive claims root, or null for the scene-wide claims pass.
  */
@@ -139,53 +139,53 @@ export class CjsBlueDesMan
   }
 
   /**
-   * Removes a child through its holder's setter or native list door. Embedded values cannot be removed separately.
-   * An exclusive child boundary ends immediately; other owned targets wait for claims after the removal.
+   * Removes an item through its holder's setter or native list door. Embedded values cannot be removed separately.
+   * An item of a boundary member ends immediately; other owned targets wait for claims after the removal.
    * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132) and BlueList_Impl::Remove.
    * @adapted Scalar removal invokes the JavaScript setter directly so higher-level values conversion can delegate removal without recursion.
    * @adapted skipNotify suppresses only scalar notice for a caller that owns the final notification batch; clearing, release and native list notices remain.
    * @adapted Fixed element rows address their array storage while ownership and notification remain on the declaring parent (BlueUtil.cpp:70-82).
    * @adapted A list member that stores a plain JavaScript array has no BlueList Remove; its item is spliced out as an array member's is.
-   * @param {CjsDestructChildOptions} options The exact link and optional claims boundary.
+   * @param {CjsDestructItemOptions} options The exact link and optional claims boundary.
    * @returns {boolean} Whether the link was removed; resources leave their slots but are never queued or ended.
    * @throws {TypeError} For a member that cannot hold removable references, or a refused member write.
-   * @throws {RangeError} When the supplied index does not hold this child.
+   * @throws {RangeError} When the supplied index does not hold this item.
    */
-  DestructChild(options)
+  DestructItem(options)
   {
-    const { parent, member, child, index, boundary = null, skipNotify = false } = options;
-    if (child === null) return false;
+    const { parent, member, item, index, boundary = null, skipNotify = false } = options;
+    if (item === null) return false;
     const info = ClassInfo.exposeToBlue(parent.constructor);
     const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
     const rows = info.GetAllObjectMembers(mask);
     const indexed = index !== undefined && rows.some(entry => entry.key === member && entry.index >= 0);
     const row = rows.find(entry => entry.key === member && entry.index === (indexed ? index : -1));
-    if (row === undefined) throw new TypeError(`DestructChild: ${member} is not an object member.`);
+    if (row === undefined) throw new TypeError(`DestructItem: ${member} is not an object member.`);
     // This is the one place to change if embeds may ever end independently: holders currently expect them to exist.
-    if (row.edgeKind === "embed") throw new TypeError("DestructChild cannot remove an embedded member.");
+    if (row.edgeKind === "embed") throw new TypeError("DestructItem cannot remove an embedded member.");
     const held = parent[member];
     if (row.index >= 0)
     {
-      if (held[row.index] !== child) throw new RangeError("DestructChild index does not hold the supplied child.");
+      if (held[row.index] !== item) throw new RangeError("DestructItem index does not hold the supplied item.");
       held[row.index] = null;
     }
     else if (row.collection === null)
     {
-      if (held !== child) return false;
+      if (held !== item) return false;
       parent[member] = null;
     }
     else
     {
-      if (row.collection !== "list" && row.collection !== "array") throw new TypeError(`DestructChild: ${member} is not an object list or array.`);
+      if (row.collection !== "list" && row.collection !== "array") throw new TypeError(`DestructItem: ${member} is not an object list or array.`);
       // A list member may store a plain array in place of a BlueList; its item leaves as an array's does.
       const nativeList = row.collection === "list" && held.constructor !== Array;
       let position = index;
       if (position !== undefined)
       {
-        if ((nativeList ? held.GetAt(position) : held[position]) !== child)
-          throw new RangeError("DestructChild index does not hold the supplied child.");
+        if ((nativeList ? held.GetAt(position) : held[position]) !== item)
+          throw new RangeError("DestructItem index does not hold the supplied item.");
       }
-      else position = nativeList ? held.FindKey(child) : held.indexOf(child);
+      else position = nativeList ? held.FindKey(item) : held.indexOf(item);
       if (position === -1) return false;
       if (nativeList)
       {
@@ -193,16 +193,16 @@ export class CjsBlueDesMan
         // An item left waiting for claims is taken back and released with them; one that ended at once (a boundary
         // member), or was left alone, is not released twice.
         held.Remove(position);
-        if (CjsBlueDesMan._isPending(child))
+        if (CjsBlueDesMan._isPending(item))
         {
-          this.Claim(child);
-          this.ReleaseChild(row, child, boundary, options);
+          this.Claim(item);
+          this.ReleaseChild(row, item, boundary, options);
         }
         return true;
       }
       held.splice(position, 1);
     }
-    this.ReleaseChild(row, child, boundary, options);
+    this.ReleaseChild(row, item, boundary, options);
     // BlueVariable.cpp:353-361 releases the old pointer during conversion, before BluePyWrap.cpp:937-952
     // tells INotify. A false/throwing notification therefore cannot cancel a successfully removed reference.
     if (row.collection === null && row.notify && !skipNotify)
@@ -222,8 +222,8 @@ export class CjsBlueDesMan
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row that held it: the member's, or for
    *   an item, its list's or container's item row.
    * @param {object} child The child let go.
-   * @param {?object} [boundary=null] DestructChild's claims boundary.
-   * @param {?CjsDestructChildOptions} [options=null] DestructChild's removal arguments, for the child's OnDestruct.
+   * @param {?object} [boundary=null] DestructItem's claims boundary.
+   * @param {?CjsDestructItemOptions} [options=null] DestructItem's removal arguments, for the child's OnDestruct.
    * @returns {void}
    */
   ReleaseChild(row, child, boundary = null, options = null)
@@ -387,7 +387,7 @@ export class CjsBlueDesMan
    * @param {string} edge The storage kind, embed or ref.
    * @param {boolean} immediate Whether owned references end immediately.
    * @param {?object} boundary The root for a pending target's claims check.
-   * @param {?CjsDestructChildOptions} [options=null] Explicit removal arguments, or null for implicit member release.
+   * @param {?CjsDestructItemOptions} [options=null] Explicit removal arguments, or null for implicit member release.
    * @returns {void}
    */
   _ReleaseValue(value, edge, immediate, boundary, options = null)
@@ -661,7 +661,7 @@ export class CjsBlueDesMan
    * Only two things keep an object from ending (see ICjsGraphRoot#Destruct): a resource and a manager's
    * INDESTRUCTIBLE object, both skipped below.
    * @param {object} object The object.
-   * @param {?CjsDestructChildOptions} options What it was handed over with.
+   * @param {?CjsDestructItemOptions} options What it was handed over with.
    * @param {boolean} [immediate=false] Whether owned reference descendants are exclusive to this ending tree.
    * @param {?object} [boundary=null] The claims root for pending descendants.
    * @returns {boolean} Whether the object ended.

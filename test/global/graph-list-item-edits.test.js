@@ -93,9 +93,9 @@ function filled(Owner)
 
 function withoutRemoval(body)
 {
-    const manager = blue.desMan, descriptor = Object.getOwnPropertyDescriptor(manager, "DestructChild");
-    const original = manager.DestructChild, calls = [];
-    manager.DestructChild = function (options)
+    const manager = blue.desMan, descriptor = Object.getOwnPropertyDescriptor(manager, "DestructItem");
+    const original = manager.DestructItem, calls = [];
+    manager.DestructItem = function (options)
     {
         calls.push(options);
         return original.call(this, options);
@@ -107,8 +107,8 @@ function withoutRemoval(body)
     }
     finally
     {
-        if (descriptor) Object.defineProperty(manager, "DestructChild", descriptor);
-        else delete manager.DestructChild;
+        if (descriptor) Object.defineProperty(manager, "DestructItem", descriptor);
+        else delete manager.DestructItem;
     }
 }
 

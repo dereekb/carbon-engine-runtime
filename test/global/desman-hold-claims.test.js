@@ -44,7 +44,7 @@ function pendingLeaf(value = 0)
 {
   const owner = new HoldOwner(), leaf = owner.child = new HoldLeaf();
   leaf.value = value;
-  assert.equal(manager.DestructChild({ parent: owner, member: "child", child: leaf }), true);
+  assert.equal(manager.DestructItem({ parent: owner, member: "child", item: leaf }), true);
   assert.equal(leaf.IsPendingDestruct(), true);
   return leaf;
 }

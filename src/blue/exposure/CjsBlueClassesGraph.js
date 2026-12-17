@@ -162,7 +162,7 @@ export class CjsBlueClassesGraph
   }
 
   /**
-   * Copies a live object into another of its class. Each pointer the copy replaces goes to the desMan's DestructChild,
+   * Copies a live object into another of its class. Each pointer the copy replaces goes to the desMan's DestructItem,
    * as SetValues sends it.
    *
    * @param {object} dest The object copied into.

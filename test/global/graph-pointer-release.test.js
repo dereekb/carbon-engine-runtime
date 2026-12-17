@@ -120,9 +120,9 @@ function withRemovalObservation(body)
 {
   assert.equal(blue.desMan, manager);
   assert.equal(manager._pendingCount, 0);
-  const descriptor = Object.getOwnPropertyDescriptor(manager, "DestructChild"), original = manager.DestructChild;
+  const descriptor = Object.getOwnPropertyDescriptor(manager, "DestructItem"), original = manager.DestructItem;
   const calls = [];
-  manager.DestructChild = function (options)
+  manager.DestructItem = function (options)
   {
     calls.push({ ...options });
     return original.call(this, options);
@@ -133,8 +133,8 @@ function withRemovalObservation(body)
   }
   finally
   {
-    if (descriptor) Object.defineProperty(manager, "DestructChild", descriptor);
-    else delete manager.DestructChild;
+    if (descriptor) Object.defineProperty(manager, "DestructItem", descriptor);
+    else delete manager.DestructItem;
     manager.ProcessAllPendingDeletes();
   }
 }
@@ -144,7 +144,7 @@ function checkRemoval(calls, parent, child)
   assert.equal(calls.length, 1, "the removal must go through the composed manager");
   assert.equal(calls[0].parent, parent);
   assert.equal(calls[0].member, "child");
-  assert.equal(calls[0].child, child);
+  assert.equal(calls[0].item, child);
   assert.equal(calls[0].skipNotify, true);
 }
 
@@ -347,7 +347,7 @@ test("native Copier releases the old pointer once its slot holds the copy (BlueV
     assert.deepEqual(releases, [["child", old, destination.child]]);
   });
   assert.equal(old.IsPendingDestruct(), true);
-  assert.deepEqual(calls, [], "the copy writes its own slot; DestructChild is not involved");
+  assert.deepEqual(calls, [], "the copy writes its own slot; DestructItem is not involved");
 }));
 
 test("native Copier ends a boundary member's old pointer at once and leaves a not-owned one", () => withRemovalObservation(() =>
@@ -426,7 +426,7 @@ test("DictReader reading into a held object releases the pointer it replaces, as
   assert.equal(ended.IsDestructed(), true);
 }));
 
-test("public graph Copy hands the replaced pointer to DestructChild, as SetValues does", () => withRemovalObservation(calls =>
+test("public graph Copy hands the replaced pointer to DestructItem, as SetValues does", () => withRemovalObservation(calls =>
 {
   const source = new Owner(), destination = new Owner(), old = destination.child = new ChildA();
   source.child = new ChildB();
@@ -535,7 +535,7 @@ for (const target of ["values", "json"])
     assert.equal(calls[0].parent, owner);
     assert.equal(calls[0].member, "slots");
     assert.equal(calls[0].index, 1);
-    assert.equal(calls[0].child, old);
+    assert.equal(calls[0].item, old);
     assert.equal(calls[0].skipNotify, true);
   }));
 

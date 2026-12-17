@@ -496,7 +496,7 @@ test("the claims walk neither visits nor enters a resource, and the desMan never
   assert.deepEqual(claimed, [ root ]);
 
   const resource = root.resource;
-  desMan.DestructChild({parent: root, member: "resource", child: resource});
+  desMan.DestructItem({parent: root, member: "resource", item: resource});
   assert.equal(root.resource, null);
   assert.equal(resource.IsDestructed(), false);
   assert.equal(resource.IsPendingDestruct(), false);

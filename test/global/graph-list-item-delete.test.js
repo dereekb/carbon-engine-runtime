@@ -71,14 +71,14 @@ const manager = blue.desMan;
 await manager.Initialize(blue);
 
 /**
- * Runs a body with every DestructChild call recorded, then ends whatever it left waiting.
+ * Runs a body with every DestructItem call recorded, then ends whatever it left waiting.
  * @param {function(object[]): void} body The test body, given the recorded calls.
  * @returns {void}
  */
 function withRemovals(body)
 {
-    const original = manager.DestructChild, calls = [];
-    manager.DestructChild = function (options)
+    const original = manager.DestructItem, calls = [];
+    manager.DestructItem = function (options)
     {
         calls.push({ ...options });
         return original.call(this, options);
@@ -89,8 +89,8 @@ function withRemovals(body)
     }
     finally
     {
-        delete manager.DestructChild;
-        assert.equal(manager.DestructChild, original);
+        delete manager.DestructItem;
+        assert.equal(manager.DestructItem, original);
         manager.ProcessAllPendingDeletes();
     }
 }
@@ -125,7 +125,7 @@ for (const target of ["values", "json"])
     {
         const prefix = `${target} ${key}`;
 
-        test(`${prefix}: _delete by guid ends the item through DestructChild and tells the list member once`, () => withRemovals(calls =>
+        test(`${prefix}: _delete by guid ends the item through DestructItem and tells the list member once`, () => withRemovals(calls =>
         {
             const { owner, a, b, storage } = filled(key);
             assert.equal(owner.SetValues({ [key]: [{ _guid: a.GetGuid(), _delete: true }], other: 3 }, options), true);
@@ -134,7 +134,7 @@ for (const target of ["values", "json"])
             assert.equal(calls.length, 1);
             assert.equal(calls[0].parent, owner);
             assert.equal(calls[0].member, key);
-            assert.equal(calls[0].child, a);
+            assert.equal(calls[0].item, a);
             assert.equal(calls[0].index, 0);
             assert.equal(calls[0].skipNotify, true);
             assert.equal(a.IsPendingDestruct(), true);
@@ -156,7 +156,7 @@ for (const target of ["values", "json"])
                 { _guid: appended.GetGuid(), _delete: true }
             ] }, options), true);
             assert.deepEqual(Array.from(owner[key]), []);
-            assert.deepEqual(calls.map(call => call.child), [a, b, appended]);
+            assert.deepEqual(calls.map(call => call.item), [a, b, appended]);
             assert.deepEqual(owner.notices, [key, key]);
         }));
 
@@ -216,7 +216,7 @@ for (const target of ["values", "json"])
         assert.deepEqual(calls, []);
     }));
 
-    test(`${target}: null on a pointer member releases it through DestructChild`, () => withRemovals(calls =>
+    test(`${target}: null on a pointer member releases it through DestructItem`, () => withRemovals(calls =>
     {
         const owner = new DeleteOwner(), old = owner.child = new DeleteLeaf();
         assert.equal(owner.SetValues({ child: null }, options), true);
@@ -224,7 +224,7 @@ for (const target of ["values", "json"])
         assert.equal(calls.length, 1);
         assert.equal(calls[0].parent, owner);
         assert.equal(calls[0].member, "child");
-        assert.equal(calls[0].child, old);
+        assert.equal(calls[0].item, old);
         assert.equal(calls[0].skipNotify, true);
         assert.deepEqual(owner.notices, ["child"]);
         assert.equal(old.IsPendingDestruct(), true);
@@ -239,7 +239,7 @@ for (const target of ["values", "json"])
         assert.equal(owner.child.constructor, OtherLeaf);
         assert.equal(owner.child.value, 7);
         assert.equal(calls.length, 1);
-        assert.equal(calls[0].child, old);
+        assert.equal(calls[0].item, old);
         assert.equal(calls[0].skipNotify, true);
         assert.deepEqual(owner.notices, ["child"]);
         manager.ProcessAllPendingDeletes();

@@ -86,20 +86,20 @@ test("an item taken out and put back before the claims walk stays held", t =>
   assert.equal(entryOf(moved), undefined);
 });
 
-test("DestructChild on a list item keeps its boundary and options, which Remove alone does not carry", t =>
+test("DestructItem on a list item keeps its boundary and options, which Remove alone does not carry", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
   const owner = new ListOwner(), scope = new IRoot(), [ a ] = leaves(1);
   owner.items.Append(a);
-  const options = { parent: owner, member: "items", child: a, boundary: scope };
-  assert.equal(manager.DestructChild(options), true);
+  const options = { parent: owner, member: "items", item: a, boundary: scope };
+  assert.equal(manager.DestructItem(options), true);
   assert.equal(owner.items.length, 0);
   assert.equal(entryOf(a).boundary, scope);
   assert.equal(entryOf(a).options, options);
 
   const bounded = new BoundaryListOwner(), [ b ] = leaves(1);
   bounded.items.Append(b);
-  manager.DestructChild({ parent: bounded, member: "items", child: b });
-  assert.equal(b.IsDestructed(), true, "a boundary list's item ends at once through DestructChild");
+  manager.DestructItem({ parent: bounded, member: "items", item: b });
+  assert.equal(b.IsDestructed(), true, "a boundary list's item ends at once through DestructItem");
   assert.equal(entryOf(b), undefined);
 });
