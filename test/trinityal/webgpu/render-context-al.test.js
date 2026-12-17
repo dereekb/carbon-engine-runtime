@@ -409,7 +409,8 @@ function composed()
       Submit(buffers)
       {
         log.push(`submit:${buffers.join(",")}`);
-      }
+      },
+      OnSubmittedWorkDone: () => Promise.resolve()
     },
     renderTarget: {
       AcquireFrame: () => ({ id: "frame" }),
@@ -1168,7 +1169,7 @@ for (const inFlight of [false, true])
       IsLost: () => false,
       GetGeneration: () => 1,
       GetDevice: () => device, GetTextureUsage: () => ({ TEXTURE_BINDING: 1, COPY_DST: 2, STORAGE_BINDING: 4 }),
-      GetBufferUsage: () => ({ VERTEX: 1, COPY_DST: 2, STORAGE: 4 }), Submit() { events.push("submit"); }
+      GetBufferUsage: () => ({ VERTEX: 1, COPY_DST: 2, STORAGE: 4 }), Submit() { events.push("submit"); }, OnSubmittedWorkDone: () => Promise.resolve()
     }, renderTarget: { GetFormat: () => "bgra8unorm", GetWidth: () => 1, GetHeight: () => 1 } });
     al.CreateDevice();
     if (inFlight) al.BeginScene();

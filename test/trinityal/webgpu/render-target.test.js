@@ -287,7 +287,7 @@ test("the back buffer reads out as Carbon's Tr2TextureAL does: its description, 
     beginRenderPass: () => ({ end() {} }),
     finish: () => "command-buffer"
   });
-  device.queue = { submit() {} };
+  device.queue = { submit() {}, onSubmittedWorkDone: () => Promise.resolve() };
   const al = new CjsWebgpuRenderContextAL({ webgpu: target._webgpu, renderTarget: target });
   al.CreateDevice();
   assert.equal(al.GetDefaultBackBuffer(), target);
@@ -345,7 +345,7 @@ test("canvas colour and implicit depth clear on consecutive frames and after an 
   const { device, target } = fakeSetup({ depthFormat: "depth24plus" });
   target.Configure({ width: 64, height: 64 });
   const passes = [];
-  device.queue = { submit() {} };
+  device.queue = { submit() {}, onSubmittedWorkDone: () => Promise.resolve() };
   device.createCommandEncoder = () => ({
     beginRenderPass(descriptor) { passes.push(descriptor); return { end() {} }; },
     finish: () => "command-buffer"
@@ -402,7 +402,7 @@ for (const submit of [true, false]) test(submit
   const { device, target } = fakeSetup();
   target.Configure({ width: 4, height: 4 });
   const events = [];
-  device.queue = { submit() { events.push("submit"); } };
+  device.queue = { submit() { events.push("submit"); }, onSubmittedWorkDone: () => Promise.resolve() };
   device.createCommandEncoder = () => ({ beginRenderPass: () => ({ end() {} }), finish() { events.push("finish"); return {}; } });
   const al = new CjsWebgpuRenderContextAL({ webgpu: target._webgpu, renderTarget: target });
   al.CreateDevice();
@@ -436,7 +436,7 @@ test("canvas Clear converts packed ARGB and preserves component inputs at the GP
   const { device, target } = fakeSetup();
   target.Configure({ width: 4, height: 4 });
   const passes = [];
-  device.queue = { submit() {} };
+  device.queue = { submit() {}, onSubmittedWorkDone: () => Promise.resolve() };
   device.createCommandEncoder = () => ({
     beginRenderPass(descriptor) { passes.push(descriptor); return { end() {} }; },
     finish: () => "command-buffer"
