@@ -10,7 +10,7 @@ import * as blueModule from "../../npm/dist/blue/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
-import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
 
 /** The folder each named module lives in, under src/blue and npm/dist/blue. */
 const SOURCE_FOLDER = { BlueResMan: "resman", CjsLoadingObject: "resman", BlueAsyncRes: "resman", MotherLode: "resman", BlueClasses: "exposure", blue: "." };

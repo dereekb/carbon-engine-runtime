@@ -4,7 +4,7 @@
 // cpp:609-612; AudObstructionOcclusion.cpp:283-325).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import {
   AudEmitter,

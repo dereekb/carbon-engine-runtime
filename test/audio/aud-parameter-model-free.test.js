@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { AudParameter } from "../../npm/dist/audio/trinity/audio/AudParameter.js";
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { AudManager } from "../../npm/dist/audio/trinity/audio/AudManager.js";
-import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
 import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";

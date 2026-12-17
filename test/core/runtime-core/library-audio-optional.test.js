@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { AudGameObjResource } from "../../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
-import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 
 // Audio is optional: with the native manager owning its tick and termination, the library initializes, ticks and

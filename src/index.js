@@ -5,8 +5,8 @@ export * from "./trinity/index.js";
 export * from "./sof/index.js";
 export * from "./audio/trinity/index.js";
 // Silent support stays available without evaluating optional playback libraries.
-export { ICjsWwiseSoundEngine } from "./global/audio/ICjsWwiseSoundEngine.js";
-export { CjsWwiseSoundEngineStub } from "./global/audio/CjsWwiseSoundEngineStub.js";
+export { ICjsWwiseSoundEngine } from "./audio/ICjsWwiseSoundEngine.js";
+export { CjsWwiseSoundEngineStub } from "./audio/CjsWwiseSoundEngineStub.js";
 export * from "./input/index.js";
 export * from "./core/index.js";
 

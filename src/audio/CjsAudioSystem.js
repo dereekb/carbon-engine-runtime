@@ -9,7 +9,7 @@ import { BeClasses } from "#exposure/registry";
 // pass one (or a factory) only when sound should actually be realized. Without
 // it, the graph runs in Carbon's null-manager/headless mode untouched.
 import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
-import { CjsWwiseSoundEngineStub } from "../global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "./CjsWwiseSoundEngineStub.js";
 import { AudEmitter } from "./trinity/audio/AudEmitter.js";
 import { AudManager } from "./trinity/audio/AudManager.js";
 import { AudStaticDataRepository } from "./trinity/audio/AudStaticDataRepository.js";

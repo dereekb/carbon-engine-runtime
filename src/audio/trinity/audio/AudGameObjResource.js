@@ -1,7 +1,7 @@
 // Source: audio/src/AudGameObjResource.h + AudGameObjResource.cpp
 import { exposure as be } from "#be";
 import { BlueOS, BlueWeakRef, IsMatch } from "#blue";
-import { CjsWwiseSoundEngineStub } from "../../../global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../CjsWwiseSoundEngineStub.js";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
 // Verify against audio/AudGameObjResource.json.
 //

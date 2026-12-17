@@ -5,7 +5,7 @@ import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
 import { CjsAudMan } from "../../../npm/dist/audio/CjsAudMan.js";
 import { AudGameObjResource } from "../../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
-import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
 import { Tr2PostProcessRenderer, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";

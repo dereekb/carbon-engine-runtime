@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { AudEmitter, AudGameObjResource, AudListener, AudManager, AudUIPlayer, SoundPrioritization, Tr2AudioStretchBase } from "../../../npm/dist/audio/index.js";
 import { BlueScriptCallback } from "../../../npm/dist/blue/exposure/BlueScriptCallback.js";
 import { WwiseSoundEngineStubWith, AudioManagerWith } from "../../support/audioStub.js";
-import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
 
 for (const missing of [ "IsCulled", "Wake" ])
 {

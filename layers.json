@@ -50,7 +50,6 @@
         "core",
         "global/logging",
         "global/statistics",
-        "global/audio",
         "trinityal",
         "global/data"
       ]
@@ -161,7 +160,6 @@
         "blue/exposure/enums",
         "global/utils",
         "global/logging",
-        "global/audio",
         "global/math",
         "global/statistics"
       ],
@@ -344,14 +342,6 @@
         "ResourceInfo and their data), which needs blue/exposure for its carbon: identities",
         "and @impl markers like every other port. Formats are",
         "reached through layers.json standalone, not through this list."
-      ]
-    },
-    "global/audio": {
-      "mayImport": [
-        "blue/exposure"
-      ],
-      "why": [
-        "Only the shared silent sound-engine contract and stub. Blue can provide silent graph audio without importing playback, WebAudio, or an audio domain."
       ]
     },
     "resource/shader/compiler": {

@@ -15,7 +15,7 @@ import {
   Tr2AudGeometryData
 } from "../../../npm/dist/audio/index.js";
 import { AudObstructionOcclusion } from "../../../npm/dist/audio/trinity/audio/AudObstructionOcclusion/AudObstructionOcclusion.js";
-import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
 
 test("audio action logging exposes the required Carbon interface", () =>
 {

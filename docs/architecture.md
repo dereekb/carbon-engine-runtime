@@ -84,8 +84,8 @@ The holder delegates `Fetch`: DNA to its installed SOF, other inputs to its
 resource manager. `BlueResMan` and `BlueClasses` are the adapted service
 identities. Class/enum declarations share their existing authoritative registries.
 The SOF slot starts absent and throws when used before installation. Audio starts
-with a silent `CjsWwiseSoundEngineStub`; the contract and stub live in the
-dependency-light `global/audio` leaf, while real playback remains in `audio`.
+with a silent `CjsWwiseSoundEngineStub`; the contract, the stub and real playback
+all live in `audio`.
 Audio graph nodes reach that same slot. A silent fallback does not count as
 successful acquisition of a playback context.
 
