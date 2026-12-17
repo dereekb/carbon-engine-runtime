@@ -41,6 +41,7 @@ import { IEveInheritPropertiesOwner } from "../../npm/dist/trinity/eve/IEveInher
 import { EveChildMesh } from "../../npm/dist/trinity/eve/child/EveChildMesh.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
+import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
 import { withMethods } from "../support/withMethods.js";
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
@@ -1068,6 +1069,28 @@ test("EveSpaceObject2 determines locator types with joint priority and unchanged
   assert.equal(indexOut.index, 57);
   assert.equal(object.DetermineLocatorType("shared", indexOut), ELT_TRANSFORM);
   assert.equal(indexOut.index, 0);
+});
+
+test("PushRenderables counts a drawn hull as high or low detail (EveSpaceObject2.cpp:1535-1542)", () =>
+{
+  const high = blue.statistics.Find("Trinity/EveSpaceObject2/highDetailObjects");
+  const low = blue.statistics.Find("Trinity/EveSpaceObject2/lowDetailObjects");
+  const object = new EveSpaceObject2();
+  object.mesh = new Tr2Mesh();
+  object._isMeshVisible = true;
+  const read = () => { CcpStatistics.Update(); return [ high.GetValue(), low.GetValue() ]; };
+  read();
+
+  for (const [ lod, counts ] of [ [ Tr2Lod.TR2_LOD_HIGH, [ 1, 0 ] ], [ Tr2Lod.TR2_LOD_MEDIUM, [ 1, 0 ] ], [ Tr2Lod.TR2_LOD_LOW, [ 0, 1 ] ] ])
+  {
+    object.lodLevel = lod;
+    object.PushRenderables([]);
+    assert.deepEqual(read(), counts);
+  }
+
+  object._isMeshVisible = false;
+  object.PushRenderables([]);
+  assert.deepEqual(read(), [ 0, 0 ], "a hidden hull is not counted");
 });
 
 test("GetPerObjectData uploads no bones without an animation updater", () =>

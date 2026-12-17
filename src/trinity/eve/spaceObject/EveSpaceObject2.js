@@ -84,6 +84,12 @@ import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+
+/** Carbon: eveLowDetailObjects, eveHighDetailObjects (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:50-51). */
+const eveLowDetailObjects = new CcpStaticStatisticsEntry("Trinity/EveSpaceObject2/lowDetailObjects", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of objects rendered in low detail per frame.");
+const eveHighDetailObjects = new CcpStaticStatisticsEntry("Trinity/EveSpaceObject2/highDetailObjects", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of objects rendered in high detail per frame.");
 
 // Static scratch for the sorted-transparent area pass (allocation rules: hot
 // per-frame path, copy-into, never allocate per call).
@@ -2520,6 +2526,8 @@ export class EveSpaceObject2 extends IInitialize
     if (this.mesh && this._isMeshVisible && this.mesh.IsLoading() !== true)
     {
       out.push(this);
+      if (this.lodLevel >= Tr2Lod.TR2_LOD_MEDIUM) eveHighDetailObjects.Inc();
+      else eveLowDetailObjects.Inc();
     }
     else if (!this.mesh && this.impactOverlay && this._isMeshVisible)
     {

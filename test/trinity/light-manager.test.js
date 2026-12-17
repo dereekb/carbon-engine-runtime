@@ -393,6 +393,24 @@ test("_OnPrepareResources makes Carbon's light, index and counter buffers and po
   assert.ok(manager._effect.GetResourceByName("DepthMap"), "the depth map slot exists, empty");
 });
 
+test("UpdateLightBuffer counts the lights it uploads (cpp:490)", async () =>
+{
+  const { blue } = await import("../../npm/dist/blue/index.js");
+  const { CcpStatistics } = await import("../../npm/dist/global/statistics/CcpStatistics.js");
+  const entry = blue.statistics.Find("Trinity/Tr2LightManager/lightsGathered");
+  const context = recordingContext();
+  const manager = await preparedManager(context);
+  addTwoLights(manager);
+  CcpStatistics.Update();
+
+  assert.equal(manager.UpdateLightBuffer(context), true);
+  CcpStatistics.Update();
+  assert.equal(entry.GetValue(), 2);
+
+  CcpStatistics.Update();
+  assert.equal(entry.GetValue(), 0, "per frame");
+});
+
 test("UpdateLists fills PerFrameData, then runs Clear and one group per 16x16 tile with the depth map bound", async t =>
 {
   const { ShaderType } = await import("../../npm/dist/global/consts/renderContext/index.js");

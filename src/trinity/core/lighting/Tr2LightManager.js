@@ -49,6 +49,11 @@ import { Succeeded, Tr2ConstantBufferAL, Tr2ConstantUsageAL } from "#trinityal";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+
+/** Carbon: lightsGathered (trinity/trinity/Tr2LightManager.cpp:24). */
+const lightsGathered = new CcpStaticStatisticsEntry("Trinity/Tr2LightManager/lightsGathered", true, CcpStatisticsType_t.CST_COUNTER_LOW, "How many lights were pushed to GPU");
 
 // Tr2LightManager.cpp:30-48 - copied verbatim; the buffer sizes are the ABI
 // the AL uploads against.
@@ -1124,7 +1129,7 @@ export class Tr2LightManager extends Tr2DeviceResource
 
   /**
    * Carbon UpdateLightBuffer (cpp:380-399): grows the light buffer to the
-   * frame's light count, then uploads the packed records.
+   * frame's light count, then uploads the packed records and counts them (cpp:490).
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext The context to write through.
@@ -1142,7 +1147,9 @@ export class Tr2LightManager extends Tr2DeviceResource
     const buffer = this._lightBuffer.GetGpuBuffer(0);
     if (!buffer) return false;
     // cpp:393-396: a WRITE_OFTEN buffer is written through a map.
-    return Tr2LightManager._WriteMapped(buffer, this.GetLightBufferData(), renderContext);
+    if (!Tr2LightManager._WriteMapped(buffer, this.GetLightBufferData(), renderContext)) return false;
+    lightsGathered.Add(count);
+    return true;
   }
 
   /**
