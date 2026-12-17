@@ -17,6 +17,8 @@ import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
  */
 @be.define({
   notOwned: [
+    "Destination",
+    "Source",
     "sourceViewport",
     "destinationViewport"
   ],

@@ -12,6 +12,9 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * the target when the node is absent or fails validation.
  */
 @be.define({
+  notOwned: [
+    "destinationTarget"
+  ],
   name: "Tr2StepExecuteRenderNode",
   // Tr2StepExecuteRenderNode.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
