@@ -296,7 +296,7 @@ export class Tny
     }
 
     /**
-     * Draws another scene from the next frame. The previous scene is not destroyed.
+     * Draws another scene from the next frame, under the library's graphics settings. The previous scene is not destroyed.
      *
      * @param {TnyScene} scene The scene to draw.
      */
@@ -304,6 +304,7 @@ export class Tny
     {
         this.scene = scene;
         this.driver.scene = scene.wrapped;
+        this.library.graphics.SetMainDriver(this.driver);
     }
 
     /**

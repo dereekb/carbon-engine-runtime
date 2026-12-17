@@ -4,10 +4,11 @@ import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
 import { CjsLibraryBackend } from "./CjsLibraryBackend.js";
+import { CjsLibraryGraphics } from "./CjsLibraryGraphics.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
-import { trinity, TriDevice, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
+import { trinity, TriDevice, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsAudMan } from "../audio/CjsAudMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
@@ -57,6 +58,12 @@ export class CjsLibrary
    * audio is enabled. Initialize starts it and Shutdown disposes of it.
    */
   audio = new CjsAudMan();
+
+  /**
+   * The graphics settings of the app's main view. The host gives it the main view's driver (`SetMainDriver`), and
+   * Shutdown lets go of it.
+   */
+  graphics = new CjsLibraryGraphics();
 
   /** The library's characters: the character root, whose Initialize registers its object builders. */
   character = new CjsAvatarFactory();
@@ -304,12 +311,13 @@ export class CjsLibrary
   }
 
   /**
-   * Ends the library: Trinity, then the backend, then the audio. Blue stays alive.
+   * Ends the library: the main view, Trinity, the backend, then the audio. Blue stays alive.
    * @adapted Application cleanup delegates font/device shutdown to Trinity and leaves process-wide Blue owners alive.
    * @returns {Promise<CjsLibrary>} This library.
    */
   async Shutdown()
   {
+    this.graphics.Shutdown();
     trinity.Shutdown();
     this.backend.Shutdown();
     this.audio.Shutdown();
@@ -399,3 +407,16 @@ export const cjs = new CjsLibrary();
 // The library's audio holds its own setting, and its setter starts or stops it (CjsAudMan#audioEnabled): no decorator
 // fits an instance, so it is one registerSetting.
 registerSetting(cjs.audio, "audioEnabled", { name: "audioEnabled", category: SettingCategory.AUDIO }, false);
+
+// The main view's graphics settings, each an accessor of the library's graphics. Ray-traced shadows are not ported, and
+// Quality.COUNT is not a quality.
+const { AntiAliasingQuality, AmbientOcclusionQuality, Quality, ShadowQuality, Tr2VolumerticQuality } = EveSpaceSceneRenderDriver;
+for (const bag of [
+  { name: "antiAliasingQuality", enum: AntiAliasingQuality },
+  { name: "volumetricQuality", enum: Tr2VolumerticQuality },
+  { name: "aoQuality", enum: AmbientOcclusionQuality },
+  { name: "shadowQuality", enum: ShadowQuality, values: [ ShadowQuality.SHADOW_DISABLED, ShadowQuality.SHADOW_LOW, ShadowQuality.SHADOW_HIGH ] },
+  { name: "postProcessingQuality", enum: Quality, values: [ Quality.LOW, Quality.MEDIUM, Quality.HIGH ] },
+  { name: "enableDistortion" },
+  { name: "liveReflections", backend: Backend.WEBGPU }
+]) registerSetting(cjs.graphics, bag.name, { ...bag, category: SettingCategory.GRAPHICS }, false);

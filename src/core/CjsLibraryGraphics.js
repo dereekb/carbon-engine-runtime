@@ -1,0 +1,208 @@
+import { EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe } from "../trinity/index.js";
+
+/** The settings that are the driver's own members (EveSpaceSceneRenderDriver_Blue.cpp:148-241). */
+const DRIVER_SETTINGS = [ "antiAliasingQuality", "volumetricQuality", "aoQuality", "shadowQuality", "postProcessingQuality",
+  "enableDistortion" ];
+
+/**
+ * The graphics settings of the app's main view, `cjs.graphics`: it holds their values and puts them on the main view's
+ * driver and that driver's scene, when the host gives it the driver and each time one changes. Any other driver is
+ * configured on the driver itself. `CjsLibrary` registers them, so they are read and written through `cjs.settings`.
+ * The driver's members start at Carbon's defaults.
+ *
+ * Modelled on: EveSpaceSceneRenderDriver::Settings (trinity/trinity/Eve/EveSpaceSceneRenderDriver.h:46-65)
+ */
+export class CjsLibraryGraphics
+{
+  /** The values of the settings that are the driver's members, each at Carbon's default. */
+  _settings = new EveSpaceSceneRenderDriverSettings();
+
+  /** The value of `liveReflections`. */
+  _liveReflections = false;
+
+  /** The main view's driver; null while there is none. */
+  _driver = null;
+
+  /**
+   * The main view's anti-aliasing (`EveSpaceSceneRenderDriver.AntiAliasingQuality`).
+   *
+   * @type {number}
+   */
+  get antiAliasingQuality()
+  {
+    return this._settings.antiAliasingQuality;
+  }
+
+  /** Stores the value and puts it on the main driver. */
+  set antiAliasingQuality(value)
+  {
+    this._SetDriverSetting("antiAliasingQuality", value);
+  }
+
+  /**
+   * The quality of the main view's clouds and fog (`EveSpaceSceneRenderDriver.Tr2VolumerticQuality`).
+   *
+   * @type {number}
+   */
+  get volumetricQuality()
+  {
+    return this._settings.volumetricQuality;
+  }
+
+  /** Stores the value and puts it on the main driver. */
+  set volumetricQuality(value)
+  {
+    this._SetDriverSetting("volumetricQuality", value);
+  }
+
+  /**
+   * The main view's ambient occlusion (`EveSpaceSceneRenderDriver.AmbientOcclusionQuality`).
+   *
+   * @type {number}
+   */
+  get aoQuality()
+  {
+    return this._settings.aoQuality;
+  }
+
+  /** Stores the value and puts it on the main driver. */
+  set aoQuality(value)
+  {
+    this._SetDriverSetting("aoQuality", value);
+  }
+
+  /**
+   * The main view's shadows (`EveSpaceSceneRenderDriver.ShadowQuality`).
+   *
+   * @type {number}
+   */
+  get shadowQuality()
+  {
+    return this._settings.shadowQuality;
+  }
+
+  /** Stores the value and puts it on the main driver. */
+  set shadowQuality(value)
+  {
+    this._SetDriverSetting("shadowQuality", value);
+  }
+
+  /**
+   * The main view's post-processing quality (`EveSpaceSceneRenderDriver.Quality`).
+   *
+   * @type {number}
+   */
+  get postProcessingQuality()
+  {
+    return this._settings.postProcessingQuality;
+  }
+
+  /** Stores the value and puts it on the main driver. */
+  set postProcessingQuality(value)
+  {
+    this._SetDriverSetting("postProcessingQuality", value);
+  }
+
+  /**
+   * Whether the main view draws its distortion effects.
+   *
+   * @type {boolean}
+   */
+  get enableDistortion()
+  {
+    return this._settings.enableDistortion;
+  }
+
+  /** Stores the value and puts it on the main driver. */
+  set enableDistortion(value)
+  {
+    this._SetDriverSetting("enableDistortion", value);
+  }
+
+  /**
+   * Whether the main view's scene reflects itself: it has Carbon's reflection probe, which the driver draws one cube
+   * face of each frame (Tr2ReflectionProbe.cpp:34). Off, it reflects its own environment map. `eveReflectionSetting`
+   * says which objects the probe draws.
+   *
+   * @type {boolean}
+   */
+  get liveReflections()
+  {
+    return this._liveReflections;
+  }
+
+  /** Stores the value and gives the main driver's scene its probe or takes it away. */
+  set liveReflections(value)
+  {
+    this._liveReflections = value;
+    if (this._driver !== null) this._ApplyLiveReflections();
+  }
+
+  /**
+   * Makes a driver the main view's and puts every value on it and on its scene. The host calls it once the driver has
+   * its scene, and again when it gives the driver another one.
+   *
+   * @param {EveSpaceSceneRenderDriver} driver The main view's driver.
+   * @returns {void}
+   */
+  SetMainDriver(driver)
+  {
+    this._driver = driver;
+    for (const name of DRIVER_SETTINGS) driver[name] = this._settings[name];
+    this._ApplyLiveReflections();
+  }
+
+  /**
+   * Lets go of the main driver; the values stay. Called by the library's Shutdown.
+   *
+   * @returns {void}
+   */
+  Shutdown()
+  {
+    this._driver = null;
+  }
+
+  /**
+   * Stores one of the driver's settings and puts it on the main driver.
+   *
+   * @param {string} name The driver's member.
+   * @param {number|boolean} value Its value.
+   * @returns {void}
+   */
+  _SetDriverSetting(name, value)
+  {
+    this._settings[name] = value;
+    if (this._driver !== null) this._driver[name] = value;
+  }
+
+  /**
+   * Gives the main driver's scene a reflection probe, or ends the one it has, to follow `liveReflections`. The scene
+   * sets its environment map when it is told its probe changed (EveSpaceScene.cpp:3279-3366).
+   *
+   * @returns {void}
+   */
+  _ApplyLiveReflections()
+  {
+    const scene = this._driver.scene;
+    const probe = scene.reflectionProbe;
+    if (this._liveReflections === (probe !== null)) return;
+
+    if (!this._liveReflections)
+    {
+      scene.reflectionProbe = null;
+      scene.OnModified("reflectionProbe");
+      probe.Destruct();
+      return;
+    }
+
+    const created = new Tr2ReflectionProbe();
+    // Not valid without compute shaders (WebGL2): a scene holding it would never update its impostors.
+    if (!created.IsValid())
+    {
+      created.Destruct();
+      return;
+    }
+    scene.reflectionProbe = created;
+    scene.OnModified("reflectionProbe");
+  }
+}
