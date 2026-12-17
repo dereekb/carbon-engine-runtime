@@ -14,7 +14,7 @@ import {
 } from "../../../npm/dist/character/index.js";
 import { BlueResFileSystemRemote, BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/index.js";
-import { Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { Topology } from "../../../npm/dist/trinityal/consts/index.js";
 import { RenderingMode, TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import { StubContext } from "../../support/stubContext.js";

@@ -22,7 +22,7 @@ import {
   Tr2Sprite2dPickingMask,
   Tr2StreamingBitmapSaver
 } from "../../npm/dist/trinity/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 
 /**
  * The three-method-tier wave-3 ports - the three classes promoted out of

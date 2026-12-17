@@ -7,7 +7,7 @@ import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextu
 import { CreateTextureFromBitmap } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { DestroyDeviceResources } from "../../npm/dist/trinityal/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 import { MainStubContext } from "../support/stubContext.js";
 import { composeStubResMan } from "../support/stubResMan.js";

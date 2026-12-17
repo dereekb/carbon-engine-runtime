@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2EffectLibraryParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectLibraryParameters.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 test("library teardown releases both stage buffers and its static bindings", () =>

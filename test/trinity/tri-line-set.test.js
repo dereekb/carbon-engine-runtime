@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Topology } from "../../npm/dist/trinityal/consts/index.js";
 import { TriLineSet, TriDebugResourceHelper, Tr2VariableStore, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";

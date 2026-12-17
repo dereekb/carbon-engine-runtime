@@ -8,7 +8,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trin
 import { CjsVtaFormat } from "../../npm/dist/resource/formats/vta/CjsVtaFormat.js";
 import { CjsWebgpuTextureAL } from "../../npm/dist/trinityal/webgpu/CjsWebgpuTextureAL.js";
 import { BitmapDimensions } from "../../npm/dist/resource/imageio/BitmapDimensions.js";
-import { TextureType, PixelFormat, Tr2CpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { TextureType, PixelFormat, Tr2CpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2TextureSubresource } from "../../npm/dist/trinityal/Tr2HalHelperStructures/Tr2TextureSubresource.js";
 
 function fixture()

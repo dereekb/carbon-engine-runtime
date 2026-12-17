@@ -11,7 +11,7 @@ import { blue } from "../../npm/dist/blue/index.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { Tr2ExpressionTermInfo, TriFloat, TriVariable, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { ITr2EffectValue, ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
-import { Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 const { fieldRow, memberRows } = classRows(ClassInfo);
 

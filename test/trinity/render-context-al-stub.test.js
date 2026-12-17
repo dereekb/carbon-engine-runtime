@@ -11,7 +11,7 @@ import {
   Tr2GpuUsage,
   Tr2LoadAction,
   Tr2StoreAction
-} from "../../npm/dist/global/consts/renderContext/index.js";
+} from "../../npm/dist/trinityal/consts/index.js";
 import { StubContext, StubTarget } from "../support/stubContext.js";
 import { ALResult, Failed } from "../../npm/dist/trinityal/index.js";
 

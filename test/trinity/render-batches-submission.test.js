@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Tr2RenderBatch } from "../../npm/dist/trinity/core/index.js";
-import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Topology } from "../../npm/dist/trinityal/consts/index.js";
 import { RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
 import { StubContext } from "../support/stubContext.js";
 import { Tr2VariableStore } from "../../npm/dist/trinity/core/variable/Tr2VariableStore.js";

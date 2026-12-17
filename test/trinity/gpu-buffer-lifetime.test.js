@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { TriDevice, CjsTriDeviceResources, Tr2Renderer, Tr2GpuBuffer, Tr2GpuStructuredBuffer } from "../../npm/dist/trinity/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/trinityEnums.js";
 import { StubContext } from "../support/stubContext.js";
 

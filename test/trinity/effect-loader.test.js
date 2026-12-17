@@ -10,7 +10,7 @@ import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2EffectTechniqueInputs } from "../../npm/dist/trinity/shader/material/Tr2EffectTechniqueInputs.js";
 import { Tr2EffectPassParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectPassParameters.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
 import { SetEffectPathDefaults } from "../../npm/dist/trinity/shader/effectPath.js";
 import { CjsCarbonEffectWriter } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
 import { buildSyntheticDescription } from "../resource/runtime-resource/format/carbonEffectSynthetic.js";

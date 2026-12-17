@@ -47,10 +47,11 @@ test(`Blue imports stay inert with ${first} evaluated first`, () =>
         "trinity.Tr2UpscalingAL.Setting", "trinity.Tr2CpuUsage", "trinity.Tr2GpuUsage",
         "trinity.TriBatchType"
       ];
-      for (const name of names) assert.equal(shared.blue.enums.HasEnum(name), true, name);
       const graphics = await import("@carbonenginejs/runtime/consts/graphics");
       const trinity = await import("@carbonenginejs/runtime/consts/trinity");
       const render = await import("@carbonenginejs/runtime/consts/render-context");
+      // Each enum registers in the file that defines it.
+      for (const name of names) assert.equal(shared.blue.enums.HasEnum(name), true, name);
       const identities = [
         graphics.ReflectionMode, trinity.Tr2Lod, render.PresentInterval,
         render.Tr2WindowMode, render.Tr2WindowShowState, graphics.TRIEXTRAPOLATION,

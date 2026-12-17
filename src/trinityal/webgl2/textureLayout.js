@@ -6,7 +6,7 @@
 // PixelFormat value is its DXGI_FORMAT (`Tr2TextureALDx11.cpp:112`); Metal
 // maps each one through a table (`MetalUtils.mm:12-122`), as this file does.
 
-import { PixelFormat } from "../../global/consts/renderContext/formats.js";
+import { PixelFormat } from "../consts/formats.js";
 
 const F = PixelFormat;
 

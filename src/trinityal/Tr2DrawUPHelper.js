@@ -31,7 +31,7 @@
 import { ALResult, Failed } from "./ALResult.js";
 import { Tr2BufferDescriptionAL } from "./stub/Tr2BufferALStub.js";
 import { meta } from "#schema";
-import { Topology, Tr2CpuUsage, Tr2GpuUsage } from "../global/consts/renderContext/index.js";
+import { Topology, Tr2CpuUsage, Tr2GpuUsage } from "./consts/index.js";
 
 
 /** `DRAW_UP_RING_SIZE`. */

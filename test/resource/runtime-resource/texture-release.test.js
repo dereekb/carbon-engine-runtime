@@ -4,7 +4,7 @@ import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTe
 import { MotherLode } from "../../../npm/dist/blue/resman/MotherLode.js";
 import { blue, BlueResMan, CjsLoadingObject } from "../../../npm/dist/blue/index.js";
 import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
-import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 import { TriStorageFlags, Tr2ALMemoryType } from "../../../npm/dist/global/consts/graphics/index.js";
 
 // Use the rebuilt package, including the texture LOAD setting decorator.

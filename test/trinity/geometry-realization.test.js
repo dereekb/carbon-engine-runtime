@@ -8,7 +8,7 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.
 import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { Tr2BufferAL, Tr2BufferALStub } from "../../npm/dist/trinityal/index.js";
-import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 
 // Carbon puts a LOD's vertices and indices into one shared suballocated buffer

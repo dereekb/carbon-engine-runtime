@@ -29,7 +29,7 @@ import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
 import { NormalizeSamplerDescription } from "../Tr2HalHelperStructures/Tr2SamplerDescription.js";
-import { TextureAddressMode, TextureFilter } from "../../global/consts/renderContext/index.js";
+import { TextureAddressMode, TextureFilter } from "../consts/index.js";
 
 /** Carbon's "no descriptor heap index". */
 const NO_HEAP_INDEX = 0xffffffff;

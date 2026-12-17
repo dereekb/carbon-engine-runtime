@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Tr2RenderContextALStub,Tr2TextureAL,Tr2BufferAL,Tr2BufferDescriptionAL,Tr2BitmapDimensions,Tr2TextureSubresource,ALResult} from '../../npm/dist/trinityal/index.js';
 import {Tr2TextureReference,Tr2RuntimeGpuBuffer,Tr2Effect,Tr2GpuResourcePool} from '../../npm/dist/trinity/index.js';
-import {Tr2GpuUsage,Tr2CpuUsage,TextureType,PixelFormat} from '../../npm/dist/global/consts/renderContext/index.js';
+import {Tr2GpuUsage,Tr2CpuUsage,TextureType,PixelFormat} from '../../npm/dist/trinityal/consts/index.js';
 import {blue} from '../../npm/dist/blue/index.js';
 function context(){const al=new Tr2RenderContextALStub();al.CreateDevice();return al;}
 function texture(al){return al.CreateTexture(Tr2BitmapDimensions.create__WidthHeightMipCountFormat(4,4,1,PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM),{gpuUsage:Tr2GpuUsage.RENDER_TARGET|Tr2GpuUsage.SHADER_RESOURCE,cpuUsage:Tr2CpuUsage.READ});}

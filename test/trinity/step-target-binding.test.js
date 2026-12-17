@@ -6,7 +6,7 @@ import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTar
 import { Tr2DepthStencil } from "../../npm/dist/trinity/core/device/Tr2DepthStencil.js";
 import { TriRenderJob, TriStepPushDepthStencil, TriStepPushRenderTarget, TriStepSetDepthStencil, TriStepSetRenderTarget } from "../../npm/dist/trinity/renderJob/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { DepthStencilFormat, PixelFormat, TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { DepthStencilFormat, PixelFormat, TextureType } from "../../npm/dist/trinityal/consts/index.js";
 
 // Carbon's four steps bind `*m_renderTarget` / `*m_depthStencil`, the target's own
 // Tr2TextureAL (Tr2RenderTarget.h:95-102, Tr2DepthStencil.h:63-70). Using the

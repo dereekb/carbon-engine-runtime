@@ -4,7 +4,7 @@ import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { EveTurretSet, EveTurretFiringFX, EveComponentRegistry, Tr2GrannyAnimation, Tr2RenderContext } from "../../npm/dist/trinity/index.js";
 import { Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
-import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 test("turret teardown stops firing, detaches animation and registry, and frees only its instance allocation", () =>
 {

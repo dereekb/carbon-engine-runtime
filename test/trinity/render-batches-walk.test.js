@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { RawData, Tr2PerObjectData, Tr2RenderBatch, Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Topology } from "../../npm/dist/trinityal/consts/index.js";
 import { RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
 
 /** A shader stand-in answering only what the walk asks of it. */

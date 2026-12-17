@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { HostBitmap, ImageUtility, BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
-import { PixelFormat as F, TextureType as T } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat as F, TextureType as T } from "../../npm/dist/trinityal/consts/index.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { blue } from "../../npm/dist/blue/index.js";
 

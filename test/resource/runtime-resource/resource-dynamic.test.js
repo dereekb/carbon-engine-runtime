@@ -1,6 +1,6 @@
 import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { blue } from "../../../npm/dist/blue/index.js";
-import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 

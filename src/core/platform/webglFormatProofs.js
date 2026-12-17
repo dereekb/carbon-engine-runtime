@@ -1,5 +1,5 @@
 import { COMPRESSED, UncompressedLayout } from "../../trinityal/webgl2/textureLayout.js";
-import { PixelFormatFromCanonical } from "../../global/consts/renderContext/formats.js";
+import { PixelFormatFromCanonical } from "../../trinityal/consts/formats.js";
 import { CreateProofBatch, CompareProofBatch, PROOF_SIZE } from "./formatProofs.js";
 
 const VERTEX = `#version 300 es

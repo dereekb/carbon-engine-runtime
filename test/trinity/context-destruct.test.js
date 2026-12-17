@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2BufferAL, Tr2BufferDescriptionAL } from "../../npm/dist/trinityal/index.js";
-import { Tr2GpuUsage, Tr2CpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage, Tr2CpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 // Carbon's order: ~Tr2RenderContext is implicit (trinity/trinity/Tr2RenderContext.h:84-109), then C++ destroys the

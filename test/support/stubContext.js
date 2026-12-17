@@ -1,7 +1,7 @@
 import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub, Tr2BitmapDimensions, Tr2BufferDescriptionAL } from "../../npm/dist/trinityal/index.js";
 
-import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 // WHY THIS EXISTS. `Tr2RenderContext` used to record every abstraction-layer
 // verb into an intent list when no backend was installed, so a bare

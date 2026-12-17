@@ -15,7 +15,7 @@ import { CjsImageFormat } from "#resource/format";
 import { CjsDdsFormat } from "#resource/formats/dds";
 import { CJS_COMPRESS_BC7, compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";
 import { PixelFormat as P, TextureType as T, IsCompressedFormat } from "#consts/render-context";
-import { PixelFormatFromCanonical } from "../../../global/consts/renderContext/formats.js";
+import { PixelFormatFromCanonical } from "../../../trinityal/consts/formats.js";
 import { compressBitmapAsync } from "../../core/Tr2DxtCompressor.js";
 import { DECODE_BITMAP_CALLBACK, IMAGE_DECODE_FORMATS } from "#resource/imageio/decode-callbacks";
 import { BeCallbackMan, BlueCallbackMan } from "../../../blue/services/BlueCallbackMan.js";

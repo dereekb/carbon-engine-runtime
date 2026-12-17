@@ -368,7 +368,7 @@ function addTwoLights(manager)
 
 test("_OnPrepareResources makes Carbon's light, index and counter buffers and points the effect at them", async () =>
 {
-  const { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } = await import("../../npm/dist/global/consts/renderContext/index.js");
+  const { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } = await import("../../npm/dist/trinityal/consts/index.js");
   const { Tr2ConstantUsageAL } = await import("../../npm/dist/trinityal/index.js");
   const context = recordingContext();
   const manager = await preparedManager(context);
@@ -413,7 +413,7 @@ test("UpdateLightBuffer counts the lights it uploads (cpp:490)", async () =>
 
 test("UpdateLists fills PerFrameData, then runs Clear and one group per 16x16 tile with the depth map bound", async t =>
 {
-  const { ShaderType } = await import("../../npm/dist/global/consts/renderContext/index.js");
+  const { ShaderType } = await import("../../npm/dist/trinityal/consts/index.js");
   const { PER_FRAME_PS } = await import("../../npm/dist/trinity/core/index.js");
   const context = recordingContext({ width: 33, height: 17 });
   const manager = await preparedManager(context);

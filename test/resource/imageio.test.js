@@ -12,7 +12,7 @@ import { buildVta } from "../support/vtaFixture.js";
 
 import { ImageIO, HostBitmap, LoadParameters, ImageIOResult, Metadata } from "../../npm/dist/resource/imageio/index.js";
 import { CjsDdsFormat } from "../../npm/dist/resource/formats/dds/index.js";
-import { PixelFormat as F, TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat as F, TextureType } from "../../npm/dist/trinityal/consts/index.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";

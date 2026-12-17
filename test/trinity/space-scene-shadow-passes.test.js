@@ -11,7 +11,7 @@ import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import * as core from "../../npm/dist/trinity/core/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import * as alStub from "../../npm/dist/trinityal/index.js";
-import * as consts from "../../npm/dist/global/consts/renderContext/index.js";
+import * as consts from "../../npm/dist/trinityal/consts/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { Tr2RenderReason } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { TriFrustumOrtho } from "../../npm/dist/trinity/core/view/TriFrustumOrtho.js";

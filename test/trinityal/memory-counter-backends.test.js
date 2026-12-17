@@ -3,7 +3,7 @@
 // these totals.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2BufferALStub, Tr2TextureALStub, Tr2MemoryCounterAL, Tr2BitmapDimensions, Tr2MsaaDesc,
   Tr2BufferDescriptionAL } from "../../npm/dist/trinityal/index.js";
 import { g_statistics } from "../../npm/dist/blue/index.js";

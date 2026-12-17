@@ -8,7 +8,7 @@ import { IBlueEvents } from "../../blue/interfaces/IBlueEvents.js";
 import { type, meta } from "#schema";
 import { State } from "./video/enums.js";
 import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
-import { Webgl2LightAveraging, WebgpuLightAveraging } from "#consts/graphics";
+import { Webgl2LightAveraging, WebgpuLightAveraging } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { BitmapDimensions } from "#imageio";
 import { UpdateVideoTexture, ClearVideoTexture } from "../../trinity/core/Tr2ImageIOHelpers.js";

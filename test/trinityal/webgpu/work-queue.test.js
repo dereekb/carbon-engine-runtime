@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { CjsWebgpuWorkQueue, DEPTH_WRITING_PIPELINES, EncoderType } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2ColorAttachment, Tr2DepthAttachment } from "../../../npm/dist/trinityal/index.js";
-import { Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/trinityal/consts/index.js";
 
 const clear = () => new Tr2ColorAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0);
 const keep = () => new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE, 0);
@@ -460,7 +460,7 @@ test("a viewport reaches the pass at the next draw, again in every new pass, cut
 test("a LOAD hint keeps a pending CLEAR, taking the hint's store and clear value (MetalWorkQueue.mm:783-805)", async () =>
 {
   const { MergeHintOverClear } = await import("../../../npm/dist/trinityal/webgpu/core/CjsWebgpuWorkQueue.js");
-  const { Tr2LoadAction, Tr2StoreAction } = await import("../../../npm/dist/global/consts/renderContext/index.js");
+  const { Tr2LoadAction, Tr2StoreAction } = await import("../../../npm/dist/trinityal/consts/index.js");
   const clear = {
     colors: [ { load: Tr2LoadAction.CLEAR, store: Tr2StoreAction.STORE, clearColor: [ 0.1, 0.2, 0.3, 1 ] } ],
     depth: { load: Tr2LoadAction.CLEAR, store: Tr2StoreAction.STORE, clearValue: 0 }

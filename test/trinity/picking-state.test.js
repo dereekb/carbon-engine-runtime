@@ -4,7 +4,7 @@ import { ITr2PickableScene, Tr2PrimitiveScene, Tr2PrimitiveSet, Tr2RenderContext
   TriProjection, TriView, TriViewport } from "../../npm/dist/trinity/index.js";
 import { ALResult, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
-import { ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
 
 // A REGISTERED program, so a bind can be told from the default-constructed
 // program BeginManagedRendering binds to unbind (Tr2EffectStateManager.cpp:674).

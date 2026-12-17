@@ -25,7 +25,7 @@
 // it: the shape of the question is what the consumer already asks.
 
 import { meta } from "#schema";
-import { PixelFormat } from "../../global/consts/renderContext/index.js";
+import { PixelFormat } from "../consts/index.js";
 import { ALResult } from "../ALResult.js";
 
 

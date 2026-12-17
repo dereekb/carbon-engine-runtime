@@ -4,7 +4,7 @@ import test from "node:test";
 import { Tr2GpuTimerALStub, Tr2OcclusionQueryALStub, Tr2PipelineStatsQueryALStub, Tr2RegisterMapAL, Tr2VideoAdapterInfoStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2FenceALStub, Tr2RenderContextALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { Tr2FenceAL, Tr2GpuTimerAL, Tr2OcclusionQueryAL, Tr2PipelineStatsQueryAL, Tr2ShaderAL, Tr2ShaderProgramAL, Tr2SwapChainAL, Tr2VertexLayoutAL } from "../../npm/dist/trinityal/index.js";
-import { ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
 
 const device = () =>
 {

@@ -13,7 +13,7 @@ import {
 } from "../../npm/dist/trinity/core/index.js";
 
 import { RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
-import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Topology } from "../../npm/dist/trinityal/consts/index.js";
 
 // A synthetic material: SetMaterial derives the shader from GetShaderStateInterface.
 function makeMaterial(shader, gdrCompatible = false)

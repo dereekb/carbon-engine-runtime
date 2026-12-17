@@ -7,7 +7,7 @@ import { meta } from "#schema";
 // reason an empty `{}` reads as "this attachment is not part of the hint" at
 // every call site in `EveSpaceScene.cpp`.
 
-import { Tr2LoadAction, Tr2StoreAction } from "../../global/consts/renderContext/index.js";
+import { Tr2LoadAction, Tr2StoreAction } from "../consts/index.js";
 
 /**
  * How a pass treats one colour attachment.

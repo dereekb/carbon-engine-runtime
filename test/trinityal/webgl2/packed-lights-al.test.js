@@ -3,7 +3,7 @@ import test from "node:test";
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2BufferDescriptionAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
 import { g_statistics } from "../../../npm/dist/blue/index.js";
-import { PixelFormat, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 

@@ -3,7 +3,7 @@ import test from "node:test";
 import { Tr2Effect, Tr2Sprite2dScene, Tr2Sprite2dDisplayListEntry } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2RenderUtils } from "../../npm/dist/trinity/core/Tr2RenderUtils.js";
-import { ShaderType, Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType, Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
 
 function fixture(t)
 {

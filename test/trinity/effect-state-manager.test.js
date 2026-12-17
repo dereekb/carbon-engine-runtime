@@ -372,7 +372,7 @@ test("registration packs the shader's sort value from its handles", async () =>
 test("webgl2ProgramLinking: FIRST_USE links nothing at read; EFFECT_READ starts every program and reports refusals naming the effect", async t =>
 {
   const { Tr2RenderContext_GetMainThreadRenderContext } = await import("../../npm/dist/trinity/core/index.js");
-  const { Webgl2ProgramLinking } = await import("../../npm/dist/global/consts/graphics/index.js");
+  const { Webgl2ProgramLinking } = await import("../../npm/dist/trinity/shader/webgl2ProgramLinking.js");
   const CcpLog = await import("../../npm/dist/global/logging/ccpLog.js");
   const esm = Tr2RenderContext_GetMainThreadRenderContext().GetEffectStateManager();
   const previous = Tr2EffectStateManager.webgl2ProgramLinking, getProgram = esm.GetShaderProgram;

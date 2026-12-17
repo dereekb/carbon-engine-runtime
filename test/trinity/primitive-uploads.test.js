@@ -7,7 +7,7 @@ import {Tr2Effect,Tr2LineSet,Tr2SolidSet,Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,T
   Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/index.js";
 import {Tr2RenderContextALStub,Tr2BufferAL,ALResult} from "../../npm/dist/trinityal/index.js";
 import {TriBatchType} from "../../npm/dist/global/consts/graphics/index.js";
-import {Topology} from "../../npm/dist/global/consts/renderContext/index.js";
+import {Topology} from "../../npm/dist/trinityal/consts/index.js";
 import {Tr2PickType} from "../../npm/dist/global/consts/graphics/tr2PickType.js";
 import { MarkerTag } from "../support/markerTags.js";
 import {withMethods} from "../support/withMethods.js";

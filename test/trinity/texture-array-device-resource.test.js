@@ -5,7 +5,7 @@ import { Tr2DeviceResource, Tr2Renderer, Tr2TextureArray, TriDevice } from "../.
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 
 // Tr2TextureArray is a Tr2DeviceResource (Tr2TextureArray.h:36-38). Carbon builds its texture inside AddElement;

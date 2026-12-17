@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
-import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import {
   EveBannerSet,
   EveChildCloud,

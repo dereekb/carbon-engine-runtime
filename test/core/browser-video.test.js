@@ -10,9 +10,9 @@ import { RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js
 import { Tr2TexturedPointLight, TriTextureParameter } from "../../npm/dist/trinity/index.js";
 import { CjsWebgpuTextureAL } from "../../npm/dist/trinityal/webgpu/CjsWebgpuTextureAL.js";
 import { Tr2MsaaDesc, Tr2TextureSubresource } from "../../npm/dist/trinityal/index.js";
-import { Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2PlatformInfo } from "../../npm/dist/core/platform/Tr2PlatformInfo.js";
-import { Webgl2LightAveraging, WebgpuLightAveraging } from "../../npm/dist/global/consts/graphics/index.js";
+import { Webgl2LightAveraging, WebgpuLightAveraging } from "../../npm/dist/trinityal/consts/index.js";
 
 function fixture()
 {

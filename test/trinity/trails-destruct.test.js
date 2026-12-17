@@ -5,7 +5,7 @@ import { EveTrailsSet } from "../../npm/dist/trinity/eve/attachment/booster/EveT
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
-import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 test("trails teardown frees its shared allocation while preserving peer storage and authored trails", () =>
 {

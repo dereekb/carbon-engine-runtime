@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { Tr2BufferALWebgl2, DATA_TEXTURE_WIDTH } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2BufferDescriptionAL } from "../../../npm/dist/trinityal/index.js";
 import { g_statistics } from "../../../npm/dist/blue/index.js";
-import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
 import { FakeRenderContext, FakeWebgl2 } from "./fakeWebgl2.js";
 
 const floats = values => new Float32Array(values);

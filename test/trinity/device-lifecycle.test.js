@@ -13,7 +13,7 @@ import {
   Tr2OcclusionBuffer, Tr2VariableStore, GetGlobalGpuResourcePool, GpuResourceHandle
 } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";

@@ -5,7 +5,7 @@ import { CjsWebGLProbe } from "./CjsWebGLProbe.js";
 import { ResolveDeviceRequirements } from "./deviceLimits.js";
 import { ResolveEffectPath } from "#utils/effectPath";
 import { Tr2VideoAdapter } from "./Tr2VideoAdapter.js";
-import { Webgl2LightAveraging, WebgpuLightAveraging } from "#consts/graphics";
+import { Webgl2LightAveraging, WebgpuLightAveraging } from "#consts/render-context";
 
 export const PlatformStaticCap = Object.freeze({
     NON_SYNCHRONIZED_LOCKS: 0,

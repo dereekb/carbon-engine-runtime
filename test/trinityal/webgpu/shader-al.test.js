@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuShaderAL, CjsWebgpuShaderProgramAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { ALResult, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
-import { ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../../npm/dist/trinityal/consts/index.js";
 
 /** Carbon links `Tr2ShaderAL` values: wraps each implementation and passes the count. */
 function link(shaders)

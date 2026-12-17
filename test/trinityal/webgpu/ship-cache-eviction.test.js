@@ -10,7 +10,7 @@ import { Tr2RenderContext } from "../../../npm/dist/trinity/core/index.js";
 import { RealizeTexture } from "../../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { CreateLodAllocations, SharedGeometryBuffer, ReleaseSharedGeometryBuffer } from "../../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { ALResult, Tr2RegisterMapAL } from "../../../npm/dist/trinityal/index.js";
-import { ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../../npm/dist/trinityal/consts/index.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
 
 // The real resource manager, texture/geometry owners and WebGPU AL run against

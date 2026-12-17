@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2TextureLodManager } from "../../../npm/dist/trinity/resources/index.js";
 import { BitmapDimensions } from "../../../npm/dist/resource/imageio/index.js";
-import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 
 function dims(width, height, mips = 1)
 {

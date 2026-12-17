@@ -7,7 +7,7 @@ import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import {Tr2ImpostorManager,Tr2QuadRenderer,Tr2Renderer,TriDevice,trinity,Tr2VariableStore,Tr2RenderTarget,TriRenderBatchAccumulator,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
-import {PixelFormat} from '../../npm/dist/global/consts/renderContext/index.js';
+import {PixelFormat} from '../../npm/dist/trinityal/consts/index.js';
 import {TR2SHADERMODEL,TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {StubResMan} from '../support/stubResMan.js';
 const { fieldRow } = classRows(ClassInfo);

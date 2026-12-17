@@ -6,7 +6,7 @@ import { Tr2DepthStencil, Tr2RenderContext_GetMainThreadRenderContext } from "..
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
 import { Tr2RuntimeTextureParameter } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { DepthStencilFormat, PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { DepthStencilFormat, PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 

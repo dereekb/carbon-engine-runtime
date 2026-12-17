@@ -10,7 +10,7 @@ import {Tr2CurveLineSet,EveCurveLineSet,Tr2Effect,TriDevice,trinity,Tr2EffectSta
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {withMethods} from '../support/withMethods.js';
-import {Tr2CpuUsage} from '../../npm/dist/global/consts/renderContext/index.js';
+import {Tr2CpuUsage} from '../../npm/dist/trinityal/consts/index.js';
 
 function setup(t) {
   const context=Tr2RenderContext_GetMainThreadRenderContext(),prior=context.GetRenderContextAL();

@@ -19,7 +19,7 @@ import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2TextureAL } from "../Tr2TextureAL/index.js";
-import { PixelFormat, Tr2GpuUsage } from "../../global/consts/renderContext/index.js";
+import { PixelFormat, Tr2GpuUsage } from "../consts/index.js";
 
 
 /** Carbon's stub back-buffer size (`Tr2SwapChainALStub.cpp:27`). */

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 
 import { Tr2DepthStencil, Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { DepthStencilFormat, PixelFormat, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
-import { ConvertDepthStencilFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { DepthStencilFormat, PixelFormat, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
+import { ConvertDepthStencilFormat } from "../../npm/dist/trinityal/consts/index.js";
 
 /** A context with the stub backend, which is the device you get without webgpu or webgl. */
 function stubContext()

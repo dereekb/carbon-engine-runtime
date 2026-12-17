@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {EveCircle,EveBezierCurve,EveLineChildContainer,Tr2RenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2BufferAL,Tr2BufferDescriptionAL,Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
-import {Tr2CpuUsage,Tr2GpuUsage} from '../../npm/dist/global/consts/renderContext/index.js';
+import {Tr2CpuUsage,Tr2GpuUsage} from '../../npm/dist/trinityal/consts/index.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {quat} from '../../npm/dist/global/math/quat.js';
 

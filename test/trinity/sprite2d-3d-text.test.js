@@ -19,7 +19,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tr2Sprite2dScene, Tr2Sprite2dTextObject, Tr2FontMeasurer, g_textureAtlasMan, Tr2RenderContext_GetMainThreadRenderContext } from '../../npm/dist/trinity/index.js';
 import { Tr2RenderContextALStub } from '../../npm/dist/trinityal/index.js';
-import { PixelFormat } from '../../npm/dist/global/consts/renderContext/index.js';
+import { PixelFormat } from '../../npm/dist/trinityal/consts/index.js';
 import { vec3 } from '../../npm/dist/global/math/index.js';
 
 const EPSILON = 1e-5;

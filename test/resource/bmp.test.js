@@ -3,7 +3,7 @@ import test from "node:test";
 import { CjsBmpFormat } from "../../npm/dist/resource/formats/bmp/index.js";
 import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
 import { ImageIO, HostBitmap, BitmapDimensions, LoadParameters, Metadata, ImageIOResult } from "../../npm/dist/resource/imageio/index.js";
-import { PixelFormat as F, TextureType as T } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat as F, TextureType as T } from "../../npm/dist/trinityal/consts/index.js";
 
 const Code = ImageIOResult.Code;
 

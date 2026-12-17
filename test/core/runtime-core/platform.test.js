@@ -152,7 +152,7 @@ test("Tr2PlatformInfo's properties are accessors over Carbon's getters (Tr2Platf
 
 test("WebCodecs detection and the light-averaging modes it resolves", async t =>
 {
-    const { Webgl2LightAveraging: GL, WebgpuLightAveraging: GPU } = await import("../../../npm/dist/global/consts/graphics/index.js");
+    const { Webgl2LightAveraging: GL, WebgpuLightAveraging: GPU } = await import("../../../npm/dist/trinityal/consts/index.js");
     const previous = Tr2PlatformInfo.webgl2LightAveraging;
     t.after(() => { Tr2PlatformInfo.webgl2LightAveraging = previous; });
     const withCodecs = { VideoFrame: class { copyTo() {} } };

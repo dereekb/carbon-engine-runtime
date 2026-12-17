@@ -28,7 +28,8 @@ import { Tr2ShaderProgramAL } from "../../trinityal/Tr2ShaderProgramAL/index.js"
 // an entirely unimplemented class reports clean. Do not read a green audit as
 // evidence that this file is finished.
 
-import { RenderingMode, TriStorageFlags, Webgl2ProgramLinking } from "#consts/graphics";
+import { RenderingMode, TriStorageFlags } from "#consts/graphics";
+import { Webgl2ProgramLinking } from "./webgl2ProgramLinking.js";
 import {
   BlendMode,
   BlendOperation,

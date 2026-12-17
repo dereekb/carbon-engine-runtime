@@ -8,7 +8,7 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { MotherLode } from "../../npm/dist/blue/index.js";
 import { CreateLodAllocations, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
-import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 
 // VirtualAllocator imports authored src; geometry runs against both src and

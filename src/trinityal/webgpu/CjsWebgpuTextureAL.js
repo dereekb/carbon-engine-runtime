@@ -20,7 +20,8 @@ import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 //
 // FIELDS ARE PUBLIC AND CARBON-NAMED, for the reason recorded on `CjsWebgpuShaderAL`.
 import { meta } from "#schema";
-import { Tr2ALMemoryType, WebgpuLightAveraging } from "#consts/graphics";
+import { Tr2ALMemoryType } from "#consts/graphics";
+import { WebgpuLightAveraging } from "#consts/render-context";
 import { ALResult, CopyRegion, Crop, Tr2MsaaDesc, Tr2TextureSubresource } from "#trinityal";
 import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage, HasFlag, IsWritable } from "#consts/render-context";
 import { RenderContextALOf } from "../renderContextAL.js";

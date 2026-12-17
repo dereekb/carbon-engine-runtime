@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { Tr2SamplerStateALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2SamplerDescription } from "../../../npm/dist/trinityal/index.js";
-import { CompareFunc, TextureAddressMode, TextureFilter } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { CompareFunc, TextureAddressMode, TextureFilter } from "../../../npm/dist/trinityal/consts/index.js";
 import { FakeRenderContext, FakeWebgl2 } from "./fakeWebgl2.js";
 
 function sampled(fields = {})

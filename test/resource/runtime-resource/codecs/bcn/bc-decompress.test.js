@@ -4,7 +4,7 @@ import test from "node:test";
 import { bcDecompress, decodeBlockSlice } from "../../../../../npm/dist/resource/codecs/bcn/index.js";
 import { ImageUtility } from "../../../../../npm/dist/resource/imageio/index.js";
 import { BcDecompress } from "../../../../../npm/dist/trinityal/index.js";
-import { PixelFormat } from "../../../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../../../../npm/dist/trinityal/consts/index.js";
 
 // The BC codec is the one home of BC decoding and holds two behaviours under
 // two names: `bcDecompress` (Carbon's Metal-only BcDecompress, BGRA8, CE-36/37) and

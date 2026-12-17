@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
 import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, blue } from "../../../npm/dist/blue/index.js";
-import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 import { num } from "../../../npm/dist/global/math/num.js";
 
 // 5 vertical angles, one horizontal angle, TILT=NONE. Header fields: lamps, lumens, multiplier,

@@ -4,7 +4,7 @@ import test from "node:test";
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2ShaderAL, Tr2SamplerDescription,
     Tr2ConstantUsageAL } from "../../../npm/dist/trinityal/index.js";
-import { ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType, Topology } from "../../../npm/dist/trinityal/consts/index.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "../../../npm/dist/resource/format/carbonEffect/carbonEffectBackendBlock.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";

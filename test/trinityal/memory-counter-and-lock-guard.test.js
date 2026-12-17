@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2LockGuard, Tr2MemoryCounterAL, Tr2MsaaDesc, Tr2BitmapDimensions } from "../../npm/dist/trinityal/index.js";
 // Ending goes through the composed Blue's desMan.
 import { g_statistics } from "../../npm/dist/blue/index.js";

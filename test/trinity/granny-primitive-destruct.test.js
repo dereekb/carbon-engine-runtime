@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { Tr2GrannyPrimitiveSet, TriDevice, Tr2RenderContext } from "../../npm/dist/trinity/index.js";
 import { Tr2BufferDescriptionAL } from "../../npm/dist/trinityal/Tr2BufferAL/Tr2BufferDescriptionAL.js";
-import { Tr2GpuUsage, Tr2CpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage, Tr2CpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 test("primitive teardown frees all three buffers and unregisters only its device owner", () =>
 {

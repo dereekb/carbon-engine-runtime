@@ -33,6 +33,7 @@ export * from "./sampler/Tr2SamplerOverride.js";
 export * from "./sampler/Tr2SamplerOverrideData.js";
 export * from "./Tr2DataTextureManager.js";
 export * from "./Tr2EffectStateManager.js";
+export * from "./webgl2ProgramLinking.js";
 export * from "./effectPath.js";
 export * from "./IShaderConfigurer.js";
 export * from "./CjsShaderAnnotationsUI.js";

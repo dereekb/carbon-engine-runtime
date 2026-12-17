@@ -1,7 +1,7 @@
 import { meta } from "../../npm/dist/blue/exposure/index.js";
 import { ITriVectorFunction } from "../../npm/dist/blue/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

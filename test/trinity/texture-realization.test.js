@@ -12,7 +12,7 @@ import { withMethods } from "../support/withMethods.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { Tr2TextureAL, Tr2TextureALStub } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat, Tr2ColorSpace, Tr2CpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2ColorSpace, Tr2CpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 // Carbon's TriTextureRes creates its Tr2TextureAL in DoPrepare from the decoded
 // bitmap (TriTextureRes.cpp:662-705) through Tr2ImageIOHelpers::CreateTexture,

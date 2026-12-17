@@ -9,7 +9,7 @@ import { BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 import { DescribeBitmap, RealizeTexture } from "../../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2BaseDeviceResourceAL, Tr2TextureAL, ALResult, Tr2BitmapDimensions, Tr2MsaaDesc, Tr2SubresourceData } from "../../../npm/dist/trinityal/index.js";
-import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
 
 import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
 import "../../support/frameLoop.js";

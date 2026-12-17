@@ -6,7 +6,7 @@ import { IBlueEvents } from "../blue/interfaces/IBlueEvents.js";
 // Source: trinity/trinity/UI/Tr2MainWindow.cpp
 // Source: trinity/trinity/UI/Tr2MainWindow_Windows.cpp
 // Source: trinity/trinity/UI/Tr2MainWindow_Blue.cpp
-import { Tr2ImeState_MacOS, Tr2WindowMode, Tr2WindowShowState } from "#consts/render-context";
+import { Tr2ImeState_MacOS, Tr2WindowMode, Tr2WindowShowState } from "#consts/renderContext/window";
 import { BlueScriptCallback } from "#blue";
 import { GetUIScancode, UIScancode } from "./UIScancode.js";
 import { Tr2MainWindowState } from "./Tr2MainWindowState.js";

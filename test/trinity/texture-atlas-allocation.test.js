@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tr2TextureAtlas, Tr2TextureAtlasMan, Tr2TextureAtlasArea, Tr2RenderContext_GetMainThreadRenderContext } from '../../npm/dist/trinity/index.js';
 import { Tr2RenderContextALStub } from '../../npm/dist/trinityal/index.js';
-import { PixelFormat } from '../../npm/dist/global/consts/renderContext/index.js';
+import { PixelFormat } from '../../npm/dist/trinityal/consts/index.js';
 import { ClassInfo } from '../../npm/dist/blue/exposure/ClassInfo.js';
 
 /** Runs each level's _Destructor, most derived first, as C++ destruction does (RootRefLock::FinalDelete). Nothing else. */

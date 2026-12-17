@@ -5,7 +5,7 @@ import { CcpLog as PublicLog } from "../../npm/dist/global/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/HostBitmap.js";
 import { Tr2TexturePipelineStepLoad } from "../../npm/dist/trinity/texturePipeline/Tr2TexturePipelineStepLoad.js";
 import { Tr2TexturePipelineStepPack } from "../../npm/dist/trinity/texturePipeline/Tr2TexturePipelineStepPack.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 
 test("public CcpLog and resource/image diagnostics share the host-injected sink", () =>
 {

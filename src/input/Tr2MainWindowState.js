@@ -3,7 +3,8 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/UI/Tr2MainWindow.h
 // Source: trinity/trinity/UI/Tr2MainWindow.cpp
 // Source: trinity/trinity/UI/Tr2MainWindow_Blue.cpp
-import { PresentInterval, Tr2WindowMode, Tr2WindowShowState } from "#consts/render-context";
+import { Tr2WindowMode, Tr2WindowShowState } from "#consts/renderContext/window";
+import { PresentInterval } from "#consts/renderContext/presentation";
 import { type, meta } from "#schema";
 import "#consts/renderContext/presentation";
 import "#consts/renderContext/window";

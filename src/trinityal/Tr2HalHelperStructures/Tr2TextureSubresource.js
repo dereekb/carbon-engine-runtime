@@ -9,7 +9,7 @@ import { meta } from "#schema";
 // against. It also makes an unported sibling visible as a missing FILE, which is
 // how two of these were found absent.
 
-import { TextureType } from "../../global/consts/renderContext/index.js";
+import { TextureType } from "../consts/index.js";
 // Implicit while both lived in one file: Carbon's subresource HOLDS a coord box.
 import { Tr2TextureCoordBox } from "./Tr2TextureCoordBox.js";
 

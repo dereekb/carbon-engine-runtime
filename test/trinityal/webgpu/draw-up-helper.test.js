@@ -4,7 +4,7 @@ import test from "node:test";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
-import { ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType, Topology } from "../../../npm/dist/trinityal/consts/index.js";
 import { ALResult, Failed } from "../../../npm/dist/trinityal/index.js";
 
 // The user-pointer draws, which Carbon emulates in `Tr2DrawUPHelper` rather

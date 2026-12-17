@@ -53,7 +53,8 @@ export { UncompressedLayout } from "./textureLayout.js";
 import { type, meta } from "#schema";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { canDecodeBlockSlice, decodeBlockSlice } from "#resource/codecs/bcn";
-import { Tr2ALMemoryType, Webgl2LightAveraging } from "#consts/graphics";
+import { Tr2ALMemoryType } from "#consts/graphics";
+import { Webgl2LightAveraging } from "#consts/render-context";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
 import { Crop, Tr2MsaaDesc, Tr2TextureSubresource } from "../Tr2HalHelperStructures/index.js";
@@ -75,7 +76,7 @@ import {
   TextureType,
   Tr2CpuUsage,
   Tr2GpuUsage
-} from "../../global/consts/renderContext/index.js";
+} from "../consts/index.js";
 import { Tr2MemoryCounterAL } from "../Tr2MemoryCounterAL.js";
 
 /** Carbon's "no descriptor heap index". */

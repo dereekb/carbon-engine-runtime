@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { ALResult, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
-import { ExFlag, PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ExFlag, PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 // Carbon Tr2RenderTarget (Tr2RenderTarget.cpp): one Tr2TextureAL made through
 // the render context, with usage from GetUsage, and every getter read off it.

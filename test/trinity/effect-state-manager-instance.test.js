@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { CullMode, ShaderType, Topology } from "../../npm/dist/global/consts/renderContext/index.js";
+import { CullMode, ShaderType, Topology } from "../../npm/dist/trinityal/consts/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 import { Tr2RenderContextALWebgl2 } from "../../npm/dist/trinityal/webgl2/index.js";
 import { FakeWebgl2 } from "../trinityal/webgl2/fakeWebgl2.js";

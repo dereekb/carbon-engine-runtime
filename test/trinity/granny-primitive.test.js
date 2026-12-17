@@ -14,7 +14,7 @@ import { TriGeometryRes } from '../../npm/dist/trinity/resources/index.js';
 import {CjsGr2Format} from '../../npm/dist/resource/formats/gr2/index.js';
 import {Tr2RenderContextALStub,Tr2BufferAL,ALResult} from '../../npm/dist/trinityal/index.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
-import {Topology} from '../../npm/dist/global/consts/renderContext/index.js';
+import {Topology} from '../../npm/dist/trinityal/consts/index.js';
 import {Tr2PickType} from '../../npm/dist/global/consts/graphics/index.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {vec4} from '../../npm/dist/global/math/vec4.js';

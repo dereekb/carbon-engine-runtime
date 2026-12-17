@@ -14,7 +14,7 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.
 import { TriGrannyRes } from "../../npm/dist/trinity/resources/geometry/granny/index.js";
 import { RegisterTextureArray, TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
-import { TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { TextureType } from "../../npm/dist/trinityal/consts/index.js";
 
 import "../support/frameLoop.js";
 

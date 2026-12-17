@@ -4,7 +4,7 @@ import test from "node:test";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2ColorAttachment, Tr2DepthAttachment } from "../../../npm/dist/trinityal/index.js";
 import { Tr2RenderContextALStub, Tr2BufferAL, Tr2BufferDescriptionAL, Tr2BitmapDimensions, ALResult } from "../../../npm/dist/trinityal/index.js";
-import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, Topology, Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, Topology, Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/trinityal/consts/index.js";
 import { Failed } from "../../../npm/dist/trinityal/index.js";
 // ClearUav casts through BeClasses, which BlueClasses installs when it loads.
 import "../../../npm/dist/blue/index.js";

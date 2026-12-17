@@ -1,5 +1,5 @@
 import { Tr2RenderContextALStub, Tr2TextureAL, Tr2BitmapDimensions } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";

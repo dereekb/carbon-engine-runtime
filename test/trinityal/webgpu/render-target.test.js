@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ALResult, Tr2BitmapDimensions, Tr2RegisterMapAL, Tr2TextureSubresource } from "../../../npm/dist/trinityal/index.js";
-import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL, CjsWebgpuRenderTarget } from "../../../npm/dist/trinityal/webgpu/internal.js";

@@ -3,7 +3,7 @@ import { meta } from "#schema";
 import { blue } from "#blue";
 import { ITr2RenderNode } from "../../trinity/renderJob/node/ITr2RenderNode.js";
 import { vec4 } from "#math/vec4";
-import { PixelFormat, TextureType } from "#consts/render-context";
+import { PixelFormat, TextureType } from "#resource/consts";
 import { Tr2RenderTarget } from "../../trinity/core/device/Tr2RenderTarget.js";
 import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
 import { Tr2EffectStateManager } from "../../trinity/shader/Tr2EffectStateManager.js";

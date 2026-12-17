@@ -1,7 +1,7 @@
 // Source: trinity/trinityal/include/Tr2BufferAL.h
 import { meta } from "#schema";
 // Source: trinity/trinityal/src/Tr2BufferAL.cpp (the description constructors)
-import { GetBytesPerPixel, PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../global/consts/renderContext/index.js";
+import { GetBytesPerPixel, PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../consts/index.js";
 
 /**
  * How a buffer is laid out and what may touch it.

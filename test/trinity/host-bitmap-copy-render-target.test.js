@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2HostBitmap, Tr2RenderTarget, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub, Tr2TextureSubresource, Tr2BitmapDimensions, Tr2MsaaDesc } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 /**
  * A stub-device texture of the given format, filled so pixel (x, y) is

@@ -3,7 +3,7 @@ import test from "node:test";
 import { Tr2StaticResourceBindings } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { ALResult, Tr2RenderContextALStub, Tr2SamplerDescription, Tr2SamplerStateAL } from "../../npm/dist/trinityal/index.js";
-import { ShaderType, Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType, Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
 
 function recorder(fail = null)
 {

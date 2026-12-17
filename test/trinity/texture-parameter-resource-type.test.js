@@ -5,7 +5,7 @@ import test from "node:test";
 
 import { Tr2Shader, TriTextureParameter } from "../../npm/dist/trinity/index.js";
 import { Tr2EffectResource, Tr2EffectParameterAnnotation } from "../../npm/dist/resource/shader/index.js";
-import { Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
 
 
 const { Type } = Tr2EffectResource;

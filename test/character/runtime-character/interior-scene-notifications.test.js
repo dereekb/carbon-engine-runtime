@@ -5,7 +5,7 @@ import { blue, INotify, IInitialize } from '../../../npm/dist/blue/index.js';
 import {Tr2InteriorLightSource,Tr2InteriorScene} from '../../../npm/dist/character/index.js';
 import {Tr2Effect,Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext,Tr2VariableStore} from '../../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub} from '../../../npm/dist/trinityal/index.js';
-import {PixelFormat,Tr2GpuUsage} from '../../../npm/dist/global/consts/renderContext/index.js';
+import {PixelFormat,Tr2GpuUsage} from '../../../npm/dist/trinityal/consts/index.js';
 import {StubResMan} from '../../support/stubResMan.js';
 
 function setup(t) {

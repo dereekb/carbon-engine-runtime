@@ -3,7 +3,7 @@ import test from "node:test";
 import { Tr2SuballocatedBuffer, SHARED_BUFFER_BLOCK_SIZE } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import { CreateLodAllocations, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
-import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { StubContext } from "../support/stubContext.js";
 
 test("oversized reservations include stride padding, reuse freed storage and account for all physical bytes", () =>

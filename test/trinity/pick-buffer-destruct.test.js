@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2PickBuffer, Tr2Renderer, TriDevice, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/index.js";
 import { Tr2TextureAL, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 
 test("picker destruction after resize releases only its attachment shares and registration", t =>
 {

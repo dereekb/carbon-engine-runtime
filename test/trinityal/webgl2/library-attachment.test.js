@@ -11,7 +11,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/t
 import { GetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import { Tr2RenderContextALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2TextureAL, Tr2BitmapDimensions } from "../../../npm/dist/trinityal/index.js";
-import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 
 test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resize", async t =>

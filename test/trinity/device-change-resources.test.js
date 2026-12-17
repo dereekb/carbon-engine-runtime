@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2EffectRes, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, TriGeometryRes, TriTextureRes } from "../../npm/dist/trinity/index.js";
 import { RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";

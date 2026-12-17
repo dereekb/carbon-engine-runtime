@@ -9,7 +9,7 @@ import { buildVta } from "../support/vtaFixture.js";
 import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import "../support/frameLoop.js";
 import { MarkerTag } from "../support/markerTags.js";
 
@@ -197,7 +197,7 @@ test("dynamic:/texturepack builds a recipe and packs channels from separate imag
   assert.equal(bitmap.GetWidth(), 2, "resized up to the largest source");
   // Two channels pack to RG8 (ours; Carbon's Pack writes only BGRA/BGRX/R8):
   // r = rough's red, g = metal's red; plus a mip chain.
-  const { PixelFormat: F } = await import("../../npm/dist/global/consts/renderContext/index.js");
+  const { PixelFormat: F } = await import("../../npm/dist/trinityal/consts/index.js");
   assert.equal(bitmap.GetFormat(), F.PIXEL_FORMAT_R8G8_UNORM);
   assert.deepEqual([ ...bitmap.GetMipRawData(0).subarray(0, 2) ], [ 40, 90 ]);
   assert.equal(bitmap.GetTrueMipCount(), 2);

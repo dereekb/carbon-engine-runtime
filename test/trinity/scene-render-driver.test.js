@@ -28,7 +28,7 @@ import {
   TriDevice, Tr2ProfileTimer, trinity
 } from "../../npm/dist/trinity/index.js";
 import { RenderingMode, TriBatchType, TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
-import { CjsDofLayerPass, PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { CjsDofLayerPass, PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { StubContext, StubTarget } from "../support/stubContext.js";
 import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
 import { withMethods } from "../support/withMethods.js";

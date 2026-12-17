@@ -15,7 +15,7 @@ const carbonRoot = requireCarbonRoot();
     // Resolve the sampler's enum values from BOTH current source declarations.
     const enumSource = await readFile(path.join(carbonRoot, "trinity/trinityal/Tr2RenderContextEnum.h"), "utf8");
     for (const match of enumSource.matchAll(/\b((?:TF_|TA_|CMP_)\w+)\s*=\s*(\d+)\s*[,}]/g)) cppConstants[`Tr2RenderContextEnum::${match[1]}`] = Number(match[2]);
-    const states = parse(await readFile(path.join(root, "src/global/consts/renderContext/renderStates.js"), "utf8"), { sourceType: "module" });
+    const states = parse(await readFile(path.join(root, "src/trinityal/consts/renderStates.js"), "utf8"), { sourceType: "module" });
     for (const node of states.program.body)
     {
         for (const declaration of node.declaration?.declarations ?? [])

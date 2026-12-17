@@ -6,7 +6,7 @@ import { EveSpaceScene, EveSpaceSceneRenderDriver, TriView, TriProjection, TriRe
   Tr2StepExecuteRenderNode, Tr2RenderTarget, Tr2Renderer, Tr2RenderBatch } from "../../npm/dist/trinity/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
-import { PixelFormat, TextureType, Topology } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, TextureType, Topology } from "../../npm/dist/trinityal/consts/index.js";
 import { TriBatchType, RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
 import { SetEffectPathDefaults } from "../../npm/dist/trinity/shader/effectPath.js";
 import { CompileEffectFile } from "../../npm/dist/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";

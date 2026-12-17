@@ -7,7 +7,7 @@ import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
-import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Topology } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { Tr2GpuParticleSystem, Tr2GpuSharedEmitter, Tr2Effect } from "../../npm/dist/trinity/index.js";
 const { fieldRow } = classRows(ClassInfo);

@@ -26,7 +26,7 @@ import { meta } from "#schema";
 // `std::hash<Tr2SamplerDescription>`; JavaScript has no hash specialisation to
 // install, so `SamplerDescriptionKey` is the equivalent and the Map it feeds is
 // the factory.
-import { CompareFunc, TextureAddressMode, TextureFilter } from "../../global/consts/renderContext/index.js";
+import { CompareFunc, TextureAddressMode, TextureFilter } from "../consts/index.js";
 
 const rawView = new DataView(new ArrayBuffer(4));
 

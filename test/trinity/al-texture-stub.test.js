@@ -8,7 +8,7 @@ import {
   TextureType,
   Tr2CpuUsage,
   Tr2GpuUsage
-} from "../../npm/dist/global/consts/renderContext/index.js";
+} from "../../npm/dist/trinityal/consts/index.js";
 
 const context = () =>
 {

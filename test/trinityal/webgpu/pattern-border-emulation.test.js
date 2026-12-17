@@ -6,7 +6,7 @@ import { readFile, stat } from "node:fs/promises";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
-import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/trinityal/consts/index.js";
 import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
 import { Tr2BitmapDimensions, Tr2BufferDescriptionAL, ALResult } from "../../../npm/dist/trinityal/index.js";
 import { buildEffectPackage } from "../../../npm/dist/resource/formats/webgpu/core/packageEffect.js";

@@ -57,7 +57,7 @@ import {
   PixelFormat,
   Tr2CpuUsage,
   Tr2GpuUsage
-} from "../../global/consts/renderContext/index.js";
+} from "../consts/index.js";
 import { Tr2MemoryCounterAL } from "../Tr2MemoryCounterAL.js";
 
 /** Carbon's "no descriptor heap index". */

@@ -2,7 +2,7 @@ import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import {
   BehaviorGroup,

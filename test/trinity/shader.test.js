@@ -32,7 +32,7 @@ import { CjsCarbonEffectReader } from "../../npm/dist/resource/format/carbonEffe
 import { CjsCarbonEffectFormat } from "../../npm/dist/resource/formats/carbonEffect/index.js";
 import { Tr2ConstantBufferAL, Tr2RenderContextALStub, Tr2SamplerStateALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
-import { Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
+import { Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";

@@ -3,7 +3,7 @@ import test from "node:test";
 import { Tr2EffectPassParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectPassParameters.js";
 import { Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { blue } from "../../npm/dist/blue/index.js";
 

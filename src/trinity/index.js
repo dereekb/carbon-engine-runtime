@@ -24,6 +24,11 @@
  * const view = camera.GetViewMatrix();
  * ```
  */
+// Each enum registers with Blue in the file that defines it; these are the ones Trinity's classes use.
+import "#consts/graphics";
+import "#consts/trinity";
+import "#consts/render-context";
+
 export * from "./controllers/index.js";
 export * from "./curves/index.js";
 export * from "./eve/index.js";

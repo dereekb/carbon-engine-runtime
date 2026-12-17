@@ -5,7 +5,7 @@ import { Tr2DeviceResource, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2SwapChain } from "../../npm/dist/trinity/core/index.js";
 import { Tr2ReflectionProbe } from "../../npm/dist/trinity/core/Tr2ReflectionProbe.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 
 /** Installs the stub backend on the main-thread context, where Carbon's resources prepare. */

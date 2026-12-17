@@ -14,7 +14,7 @@
 // oldest, so a probe that held its context would cost a real renderer one.
 import { ProveWebGLFormats } from "./webglFormatProofs.js";
 import { COMPRESSED, UncompressedLayout } from "../../trinityal/webgl2/textureLayout.js";
-import { PixelFormatFromCanonical } from "../../global/consts/renderContext/formats.js";
+import { PixelFormatFromCanonical } from "../../trinityal/consts/formats.js";
 import { finiteNumber } from "./browserHelpers.js";
 import { meta } from "#schema";
 
