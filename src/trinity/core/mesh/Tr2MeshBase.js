@@ -672,7 +672,7 @@ export class Tr2MeshBase extends IListNotify
   }
 
   /**
-   * Carbon Tr2MeshBase::UseWithScreenSize (Tr2MeshBase.cpp:589-610): reports the
+   * Carbon Tr2MeshBase::UseWithScreenSize (Tr2MeshBase.cpp:578-600): reports the
    * on-screen size this mesh is being drawn at to every area material, so the
    * texture streamer can request a matching mip level. The LOD the size resolves
    * to supplies the uv densities the material needs to turn a pixel size into a
@@ -687,28 +687,22 @@ export class Tr2MeshBase extends IListNotify
   UseWithScreenSize(screenSize, worldRadius)
   {
     const geometry = this.GetGeometryResource();
-    if (!geometry) return false;
+    if (!geometry) return;
 
     const lod = geometry.GetMeshLod__ScreenSize(this.meshIndex, screenSize);
-    if (!lod) return false;
+    if (!lod) return;
 
-    // Carbon reads m_uvDensities off the resolved LOD; a resource that exposes
-    // none yields an empty list, which the material treats as "no LOD data" and
-    // requests the full resolution.
-    const uvDensities = lod.uvDensities ?? lod.m_uvDensities ?? [];
-    let reported = false;
-
-    for (const area of this.GetAllAreas())
+    // Walks the lists as Carbon does, with no joined copy: every visible mesh asks this each frame.
+    const properties = Tr2MeshBase._areaProperties;
+    for (let i = 0; i < properties.length; i++)
     {
-      // Carbon: area && area->GetMaterialInterface() (Tr2MeshBase.cpp:590), then UsedWithScreenSize on the material.
-      const material = area ? area.GetMaterialInterface() : null;
-      if (!material) continue;
-
-      material.UsedWithScreenSize(screenSize, worldRadius, uvDensities);
-      reported = true;
+      const areas = this[properties[i]];
+      for (let j = 0; j < areas.length; j++)
+      {
+        const material = areas[j] ? areas[j].GetMaterialInterface() : null;
+        if (material) material.UsedWithScreenSize(screenSize, worldRadius, lod.uvDensities);
+      }
     }
-
-    return reported;
   }
 
   /**
