@@ -5,7 +5,7 @@ import { test, beforeEach, afterEach } from "node:test";
 import {
   getResourceExtension,
   normalizeResourcePath
-} from "../../../npm/dist/global/utils/path.js";
+} from "../../../npm/dist/blue/services/path.js";
 import { meta, type } from "../../../npm/dist/blue/exposure/index.js";
 import { exposure as be } from "../../../npm/dist/blue/exposure/be.js";
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";

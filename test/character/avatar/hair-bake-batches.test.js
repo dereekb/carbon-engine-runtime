@@ -17,7 +17,7 @@ import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
-import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
+import { normalizeResPath } from "../../../npm/dist/blue/services/path.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";

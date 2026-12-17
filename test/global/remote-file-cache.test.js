@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 
 import { BlueResFileSystemRemote, BluePaths, RemoteFileCache, CjsBlueResFileSystemFetch, IBlueResFileSystem } from "../../npm/dist/blue/index.js";
-import { normalizeResPath } from "../../npm/dist/global/utils/index.js";
+import { normalizeResPath } from "../../npm/dist/blue/services/path.js";
 import { localFileSystem } from "../support/localFileSystem.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";

@@ -18,7 +18,7 @@ import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, blue } from "../../../npm/dist/blue/index.js";
 import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
-import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
+import { normalizeResPath } from "../../../npm/dist/blue/services/path.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";

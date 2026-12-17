@@ -18,7 +18,7 @@ import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAva
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
-import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
+import { normalizeResPath } from "../../../npm/dist/blue/services/path.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../../npm/dist/trinity/core/mesh/Tr2MeshArea.js";
 import { ColorPrefix } from "../../../npm/dist/trinity/resources/procedural/solidColorTexture.js";

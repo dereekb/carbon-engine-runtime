@@ -1,5 +1,5 @@
 import { CjsGraphState } from "./CjsGraphState.js";
-import { guid } from "../../../global/utils/guid.js";
+import { guid } from "../guid.js";
 import { BeClasses } from "../registry.js";
 import { ClassInfoCompile } from "../ClassInfoCompile.js";
 
@@ -175,7 +175,7 @@ export class ICjsGraphRoot
 
   /**
    * This object's guid, its session number, kept in its state (`CjsGraphState.guid`): on the first ask the state is
-   * made if it has none and the guid is filled from `guid` (global/utils/guid.js).
+   * made if it has none and the guid is filled from `guid` (blue/exposure/guid.js).
    *
    * This is a session identifier for the object, not a Blue class identifier.
    *

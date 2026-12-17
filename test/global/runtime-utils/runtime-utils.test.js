@@ -36,7 +36,7 @@ import {
     normalizePath,
     normalizeResourceExtension,
     normalizeResourcePath
-} from "@carbonenginejs/runtime/utils/path";
+} from "@carbonenginejs/runtime/blue/path";
 import { decodeUtf8, encodeUtf8 } from "@carbonenginejs/runtime/utils/text";
 import {
     assertNonEmptyString,

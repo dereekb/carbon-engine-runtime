@@ -1,6 +1,6 @@
 import { CjsAudioRes } from "../../npm/dist/audio/resources/index.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { getResourceExtension, normalizeResourcePath } from "../../npm/dist/global/utils/path.js";
+import { getResourceExtension, normalizeResourcePath } from "../../npm/dist/blue/services/path.js";
 import { Tr2ImageRes, Tr2GrannyStateRes, Tr2LightProfileRes, TriGeometryRes, TriGrannyRes, TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
 

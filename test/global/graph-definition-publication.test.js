@@ -67,12 +67,14 @@ test("operational errors have no class records or Blue registrations", () =>
     const records = new URL("../../src/blue/exposure/ClassInfo.js", import.meta.url).href;
     const registry = new URL("../../src/blue/exposure/registry.js", import.meta.url).href;
     const errors = new URL("../../src/global/utils/errors/index.js", import.meta.url).href;
+    const unused = new URL("../../src/blue/exposure/CjsUnusedMethodError.js", import.meta.url).href;
     execFileSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
         import ${JSON.stringify(define)};
         import { ClassInfo } from ${JSON.stringify(records)};
         import { getRegisteredConstructor } from ${JSON.stringify(registry)};
-        import { CjsError, CjsUnusedMethodError } from ${JSON.stringify(errors)};
+        import { CjsError } from ${JSON.stringify(errors)};
+        import { CjsUnusedMethodError } from ${JSON.stringify(unused)};
         assert.equal(ClassInfo.getData(CjsError), null);
         assert.equal(ClassInfo.getData(CjsUnusedMethodError), null);
         assert.equal(getRegisteredConstructor("CjsError"), null);

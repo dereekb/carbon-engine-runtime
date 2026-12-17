@@ -1,6 +1,6 @@
 import { EDITFLAGS } from "./consts/index.js";
 import { blueEnums } from "./enums/CjsBlueEnumRegistry.js";
-import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
+import { CjsUnusedMethodError } from "./CjsUnusedMethodError.js";
 import { decorateAbstractMethod, installAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { requireRegisteredClassName } from "./className.js";

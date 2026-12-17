@@ -9,7 +9,7 @@ import { claimAbstractMethods } from "./abstract.js";
 import { CJS_CLASS_NAME } from "./className.js";
 import { OURS_ROW_PREFIX, exposureName, isExposureBag, meta } from "./meta.js";
 import { ClassRegistrarNullFactory } from "./registry.js";
-import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
+import { CjsUnusedMethodError } from "./CjsUnusedMethodError.js";
 
 
 /**

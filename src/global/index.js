@@ -37,8 +37,8 @@ export * as lookup from "./utils/lookup.js";
 export * from "./utils/lookup.js";
 export * as object from "./utils/object.js";
 export * from "./utils/object.js";
-export * as path from "./utils/path.js";
-export * from "./utils/path.js";
+export * as path from "../blue/services/path.js";
+export * from "../blue/services/path.js";
 export * as text from "./utils/text.js";
 export * from "./utils/text.js";
 export * as validation from "./utils/validation.js";
@@ -49,6 +49,7 @@ export {
 } from "./utils/validation.js";
 export * as errors from "./utils/errors/index.js";
 export * from "./utils/errors/index.js";
+export { CJS_UNUSED_METHOD, CjsUnusedMethodError } from "../blue/exposure/CjsUnusedMethodError.js";
 
 export * from "../blue/index.js";
 
