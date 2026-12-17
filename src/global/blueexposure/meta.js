@@ -239,6 +239,7 @@ export const SettingCategory = Object.freeze({
     CONTROLLERS: "controllers",
     DEBUGGING: "debugging",
     DEVICE: "device",
+    GRAPHICS: "graphics",
     LIGHTING: "lighting",
     PARTICLES: "particles",
     PICKING: "picking",
@@ -281,7 +282,7 @@ export const SettingApplies = Object.freeze({
  * @property {boolean} [user=false] Whether a user may change it; false is developer-only.
  * @property {string} [applies=SettingApplies.ALWAYS] A `SettingApplies` value.
  * @property {object} [enum] The enum the setting's value comes from, registered with `blueEnums`.
- * @property {Array<*>} [values] The values the setting takes, where it has no enum.
+ * @property {Array<*>} [values] The values the setting takes; beside an enum, the only members of it the setting takes.
  */
 
 /**
@@ -297,7 +298,7 @@ export const SettingApplies = Object.freeze({
  * @property {boolean} user Whether a user may change it.
  * @property {string} applies A `SettingApplies` value.
  * @property {object|null} enum The registered enum, or null.
- * @property {Array<*>|null} values The values it takes, or null.
+ * @property {Array<*>|null} values The values it takes, or null: any, or any of its enum's.
  * @property {*} default The value it held when it registered.
  * @property {number} sequence Its place in the registration order across every owner.
  */
@@ -370,9 +371,10 @@ export function registerSetting(owner, key, bag, carbon)
     if (backend !== null && !Object.values(SettingBackend).includes(backend)) throw new TypeError(`${where}: backend must be null or a SettingBackend value.`);
     if (typeof user !== "boolean") throw new TypeError(`${where}: user must be a boolean.`);
     if (!Object.values(SettingApplies).includes(applies)) throw new TypeError(`${where}: applies must be a SettingApplies value.`);
-    if (enumType !== null && values !== null) throw new TypeError(`${where}: give enum or values, not both.`);
     if (enumType !== null && blueEnums.GetEnumName(enumType) === null) throw new TypeError(`${where}: its enum is not registered with blueEnums.`);
     if (values !== null && !Array.isArray(values)) throw new TypeError(`${where}: values must be an array.`);
+    if (enumType !== null && values !== null && values.some(value => !Object.values(enumType).includes(value)))
+        throw new TypeError(`${where}: values must be members of its enum.`);
 
     // Carbon's 68 names are the ones TRI_REGISTER_SETTING registers; be.setting says the name is one of them.
     if (carbon !== CARBON_SETTING_NAMES.has(name))

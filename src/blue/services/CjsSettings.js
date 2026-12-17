@@ -15,7 +15,7 @@ const CATEGORIES = new Set(Object.values(SettingCategory));
  * @property {boolean} user Whether a user may change it.
  * @property {string} applies A `SettingApplies` value.
  * @property {object|null} enum The registered enum its value comes from, or null.
- * @property {Array<*>|null} values The values it takes, or null.
+ * @property {Array<*>|null} values The values it takes, or null: any, or any of its enum's.
  * @property {*} default The value it held when it registered.
  * @property {number} sequence Its place in the registration order across every owner.
  */

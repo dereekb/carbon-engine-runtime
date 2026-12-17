@@ -182,7 +182,10 @@ test("meta.setting and be.setting take one bag, and check it against Carbon's na
 
   const bad = bag => () => decorate(meta.setting(bag), class {}, "x", 0);
   assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, applies: "sometimes" }), TypeError);
-  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, enum: SettingCategory, values: [] }), TypeError);
+  const averaging = settings.GetSettingInfo("webgl2LightAveraging").enum;
+  decorate(meta.setting({ name: "demoEnumValues", category: SettingCategory.DEBUGGING, enum: averaging, values: [ averaging.OFF ] }), class {}, "x", 0);
+  assert.deepEqual(settings.GetSettingInfo("demoEnumValues").values, [ averaging.OFF ], "only these members of the enum");
+  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, enum: averaging, values: [ 99 ] }), /members of its enum/);
   assert.throws(bad({ name: "a", category: "webgl2" }), TypeError, "a backend is not a category");
   assert.throws(bad({ name: "a" }), TypeError, "category is required");
   assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, backend: "metal" }), TypeError);
