@@ -18,6 +18,7 @@ import {
   GpuResourceHandle,
   Tr2ShLightingManager,
   Tr2PostProcess2,
+  Tr2PPDepthOfFieldEffect,
   Tr2RenderContext,
   Tr2SSAO,
   Tr2VariableStore,
@@ -27,7 +28,7 @@ import {
   TriDevice, Tr2ProfileTimer, trinity
 } from "../../npm/dist/trinity/index.js";
 import { RenderingMode, TriBatchType, TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
-import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { CjsDofLayerPass, PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { StubContext, StubTarget } from "../support/stubContext.js";
 import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
 import { withMethods } from "../support/withMethods.js";
@@ -380,6 +381,104 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
     "additive",
     "readOnly:false"
   ]);
+});
+
+/**
+ * One frame with a depth of field, over a transparent and an additive accumulator: each of their submissions with the
+ * layer pass, coverage discard and depth access it drew under and the target it drew into; each depth-of-field run
+ * with the depth it read; and each composite with the texture it drew.
+ */
+function depthOfFieldFrame(t, transparentDepth)
+{
+  const context = StubContext();
+  const al = context.GetRenderContextAL();
+  const driver = driverOver([]);
+  const target = StubTarget();
+  const state = { pass: CjsDofLayerPass.NONE, discard: 0, readOnly: false };
+  const draws = [], blurs = [], composites = [];
+  const bound = () => context.GetRenderTarget(0).TrinityALImpl_GetObject();
+
+  const accumulators = new Map([
+    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [], GetBatchCount: () => 1 } ],
+    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [], GetBatchCount: () => 1 } ]
+  ]);
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => accumulators.get(type) ?? null, Finalize() {} }) });
+
+  t.mock.method(al, "SetDepthOfFieldLayerPass", pass => { state.pass = pass; });
+  t.mock.method(al, "SetCoverageDiscard", mode => { state.discard = mode; });
+  t.mock.method(al, "SetReadOnlyDepth", enable => { state.readOnly = enable; });
+  context.RenderBatchesInOrder = batches => { draws.push({ id: batches.id, ...state, target: bound() }); return 0; };
+
+  const drawTexture = Tr2Renderer.drawTexture;
+  t.mock.method(Tr2Renderer, "drawTexture", (renderContext, texture, ...rest) =>
+  {
+    if (state.pass !== CjsDofLayerPass.NONE) composites.push({ pass: state.pass, texture: texture.TrinityALImpl_GetObject(), target: bound() });
+    return drawTexture.call(Tr2Renderer, renderContext, texture, ...rest);
+  });
+
+  const blur = driver.postProcess.RenderDepthOfField;
+  driver.postProcess.RenderDepthOfField = function (image, ...rest)
+  {
+    blurs.push({ image: image.TrinityALImpl_GetObject(), depth: Tr2VariableStore.globalStore().FindVariable("DepthMap").GetValue().GetTexture().TrinityALImpl_GetObject() });
+    return blur.call(this, image, ...rest);
+  };
+
+  const depthOfField = new Tr2PPDepthOfFieldEffect();
+  depthOfField.scale = 4;
+  depthOfField.transparentDepth = transparentDepth;
+  const postProcess = new Tr2PostProcess2();
+  postProcess.SetDepthOfField(depthOfField);
+  driver.scene.GetPostProcess = () => postProcess;
+
+  Tr2PPDepthOfFieldEffect.postprocessDofEnabled = true;
+  t.after(() =>
+  {
+    Tr2PPDepthOfFieldEffect.postprocessDofEnabled = false;
+    driver.Destruct();
+    target.Destroy();
+    context.Destruct();
+  });
+  driver.Execute([ target ], null, 0, 0, rootTimer, context);
+  return { draws, blurs, composites, state };
+}
+
+test("without transparentDepth the transparent family draws into the scene and depth of field runs once", t =>
+{
+  const { draws, blurs, composites } = depthOfFieldFrame(t, false);
+
+  assert.deepEqual(draws.map(({ id, pass, discard }) => [ id, pass, discard ]), [ [ "transparent", 0, 0 ], [ "additive", 0, 0 ] ]);
+  assert.equal(draws[0].target, draws[1].target, "both in the scene colour");
+  assert.equal(blurs.length, 1);
+  assert.equal(composites.length, 0);
+});
+
+test("with transparentDepth the transparent and additive batches draw as layers, each blurred by its own depth and composited", t =>
+{
+  const { LAYER_MASK, COVERAGE_DEPTH, COMPOSITE_MULTIPLY, COMPOSITE_ADD, NONE } = CjsDofLayerPass;
+  const { draws, blurs, composites, state } = depthOfFieldFrame(t, true);
+
+  // Colour with the depth read-only, the transparent layer's transmittance mask, then the coverage depth, which writes it.
+  assert.deepEqual(draws.map(({ id, pass, discard, readOnly }) => [ id, pass, discard, readOnly ]), [
+    [ "transparent", NONE, 0, true ],
+    [ "transparent", LAYER_MASK, 0, true ],
+    [ "transparent", COVERAGE_DEPTH, 1, false ],
+    [ "additive", NONE, 0, true ],
+    [ "additive", COVERAGE_DEPTH, 2, false ]
+  ]);
+
+  // The scene first, then each layer's image and the mask, a layer's two by the same depth and no two layers by one.
+  const transparent = draws[0].target, mask = draws[1].target, additive = draws[3].target, scene = blurs[0].image;
+  assert.equal(new Set([ scene, transparent, mask, additive ]).size, 4, "the layers are not the scene colour, nor each other");
+  assert.deepEqual(blurs.slice(1).map(({ image }) => [ transparent, mask, additive ].indexOf(image)), [ 0, 1, 2 ]);
+  assert.equal(blurs[1].depth, blurs[2].depth);
+  assert.equal(new Set([ blurs[0].depth, blurs[1].depth, blurs[3].depth ]).size, 3);
+
+  // Onto the scene: times the transmittance, plus the transparent colour, plus the additive colour.
+  assert.deepEqual(composites.map(({ pass, texture }) => [ pass, [ transparent, mask, additive ].indexOf(texture) ]),
+    [ [ COMPOSITE_MULTIPLY, 1 ], [ COMPOSITE_ADD, 0 ], [ COMPOSITE_ADD, 2 ] ]);
+  assert.equal(composites.every(({ target }) => target === scene), true);
+
+  assert.deepEqual(state, { pass: NONE, discard: 0, readOnly: false }, "nothing is left set");
 });
 
 test("the target and a clear are recorded before anything is submitted", () =>
