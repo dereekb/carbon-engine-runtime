@@ -19,6 +19,6 @@ export * from "#consts/blue";
 export * from "./resourceHandlerMode.js";
 export * from "./trinity.js";
 export * from "./effectPaths.js";
-export * from "./ccpLog.js";
+export * from "../logging/logTypes.js";
 export * from "./ccpStatistics.js";
 export * from "./ccpColor.js";

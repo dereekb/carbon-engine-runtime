@@ -84,9 +84,7 @@
   ],
   "layers": {
     "global/logging": {
-      "mayImport": [
-        "global/consts"
-      ],
+      "mayImport": [],
       "why": [
         "Carbon core CcpLog: realm-local logging and host-injected echoes, with no Blue, model or platform dependency."
       ]
@@ -107,14 +105,13 @@
       ]
     },
     "global/math": {
-      "mayImport": [
-        "global/consts"
-      ]
+      "mayImport": []
     },
     "global/consts": {
       "mayImport": [
         "blue/exposure/consts",
-        "blue/exposure/enums"
+        "blue/exposure/enums",
+        "global/logging"
       ]
     },
     "global/data": {

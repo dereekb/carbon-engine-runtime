@@ -6,7 +6,7 @@ import {
     GL_INT,
     GL_UNSIGNED_INT,
     GL_FLOAT
-} from "../consts/constants.js";
+} from "./constants.js";
 
 // A LIVE ESM binding, deliberately. gl-matrix reassigns this when a consumer
 // calls `setMatrixArrayType`, and an ESM import reflects that reassignment,

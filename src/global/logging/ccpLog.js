@@ -44,7 +44,7 @@
  * const channel = CcpLog.GetModuleChannel("trinity");
  * CcpLog.CCP_LOGERR_CH(channel, "Could not load %s", "res:/example.red");
  */
-import { LogType, LogEchoPrivilege } from "../consts/ccpLog.js";
+import { LogType, LogEchoPrivilege } from "./logTypes.js";
 import { CcpLogChannel_t } from "./CcpLogChannel_t.js";
 
 export { LogType, LogEchoPrivilege, CcpLogChannel_t };
