@@ -3,8 +3,7 @@
 /**
  * Carbon's `Tr2EffectParameterAnnotation::Type`: which member of the annotation's union holds its value
  * (Tr2EffectDescription.h:132-138). Shared vocabulary: the effect reader (`Tr2EffectParameterAnnotation.Type`) and the
- * UI record's converter (`VarEntryUI.fromShaderAnnotations`, in global/blueexposure, which may not import resource)
- * read the same values.
+ * converter to an editor's facts (`CjsShaderAnnotationsUI`, trinity/shader) read the same values.
  *
  * @enum {number}
  */

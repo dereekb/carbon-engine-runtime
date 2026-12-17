@@ -1,4 +1,3 @@
-import { Tr2EffectParameterAnnotationType } from "../consts/shader/effectParameterAnnotation.js";
 import { isPlainObject } from "./type.js";
 
 /**
@@ -6,7 +5,7 @@ import { isPlainObject } from "./type.js";
  * `mDescription` (BlueTypes.h:329); ours are fields. Every field is null when it is not set. The row has the name.
  *
  * `meta.ui({ ... })` on a field, `ClassInfoUI.setData`, `ClassInfoUI.fromMemberDescription` and
- * `VarEntryUI.fromShaderAnnotations` fill one. Blue, readers and writers never read it: presentation changes nothing
+ * `CjsShaderAnnotationsUI.toVarEntryUI` (trinity/shader) fill one. Blue, readers and writers never read it: presentation changes nothing
  * a value does.
  */
 export class VarEntryUI
@@ -147,69 +146,6 @@ export class VarEntryUI
    * @type {true|string|null}
    */
   deprecated = null;
-
-  /**
-   * Converts a shader parameter's annotations (`Tr2Shader.GetParameterAnnotations`, Carbon's
-   * Tr2EffectParameterAnnotationMap, Tr2EffectDescription.h:126-155) into a member's facts: `Group` is `group`,
-   * `SasUiDescription` `description`, `UIWidget` `widget`, `Tr2sRGB` `srgb`, and `Component1` to `Component4` name
-   * the components. Other annotations are not editor facts and are left out.
-   *
-   * Each value is read only from an annotation of its type, as Carbon reads them: a string from a STRING annotation, a
-   * boolean from a BOOL one (Tr2Effect.cpp:1677-1681, TriTextureParameter.cpp:357). An annotation of another type is
-   * absent. The parameter is `hidden` unless a BOOL `SasUiVisible` is true: Carbon's GetBool defaults to false
-   * (Tr2Effect.cpp:31), so a missing or mistyped SasUiVisible is not shown (Tr2Effect.cpp:982, 1089).
-   *
-   * @param {Array<{name: string, type: number, boolValue: boolean, stringValue: string}>|null} annotations The
-   *   parameter's annotations, or null when it has none.
-   * @returns {VarEntryUI} The facts.
-   */
-  static fromShaderAnnotations(annotations)
-  {
-    const ui = new VarEntryUI();
-    let visible = false;
-
-    for (const annotation of annotations ?? [])
-    {
-      const isString = annotation.type === Tr2EffectParameterAnnotationType.STRING;
-      const isBool = annotation.type === Tr2EffectParameterAnnotationType.BOOL;
-      switch (annotation.name)
-      {
-        case "Group":
-          if (isString) ui.group = annotation.stringValue;
-          break;
-
-        case "SasUiDescription":
-          if (isString) ui.description = annotation.stringValue;
-          break;
-
-        case "UIWidget":
-          if (isString) ui.widget = annotation.stringValue;
-          break;
-
-        case "SasUiVisible":
-          if (isBool) visible = annotation.boolValue;
-          break;
-
-        case "Tr2sRGB":
-          if (isBool) ui.srgb = annotation.boolValue;
-          break;
-
-        case "Component1":
-        case "Component2":
-        case "Component3":
-        case "Component4":
-          if (isString)
-          {
-            ui.components ??= {};
-            ui.components["xyzw"[Number(annotation.name[9]) - 1]] = { name: annotation.stringValue };
-          }
-          break;
-      }
-    }
-
-    if (!visible) ui.hidden = true;
-    return ui;
-  }
 
   /**
    * A component definition by swizzle: an array of up to four labels, or an object of swizzle to label or record.

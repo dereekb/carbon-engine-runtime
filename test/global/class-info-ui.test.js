@@ -6,6 +6,7 @@ import { meta, type } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
+import { CjsShaderAnnotationsUI } from "../../src/trinity/shader/CjsShaderAnnotationsUI.js";
 import * as graph from "../../src/global/graph/index.js";
 import { Tr2EffectParameterAnnotation } from "../../src/resource/shader/reflection/Tr2EffectParameterAnnotation.js";
 import { Tr2EffectParameterAnnotationType } from "../../src/global/consts/shader/index.js";
@@ -267,7 +268,7 @@ function annotation(name, value)
 test("a shader parameter's annotations convert into a member's record", () =>
 {
   // selectionoutline.fx's OutlineSettings.
-  const ui = VarEntryUI.fromShaderAnnotations([
+  const ui = CjsShaderAnnotationsUI.toVarEntryUI([
     annotation("SasUiVisible", true),
     annotation("Group", "Outline"),
     annotation("SasUiDescription", "Outline settings"),
@@ -286,25 +287,25 @@ test("a shader parameter's annotations convert into a member's record", () =>
     components: { x: { name: "Brightness" }, y: { name: "Width in pixels" }, z: { name: "Animated (0 = off, 1 = on)" }, w: { name: "unused" } }
   });
 
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ annotation("SasUiVisible", false) ])), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ annotation("SasUiVisible", false) ])), { hidden: true });
   // A mistyped SasUiVisible reads false, and a missing one is not shown either: Carbon's GetBool checks the type and
   // defaults to false (Tr2Effect.cpp:31, 1677-1681, 1089).
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ annotation("SasUiVisible", 1) ])), { hidden: true });
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ annotation("Group", "Outline") ])), { group: "Outline", hidden: true });
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([])), { hidden: true });
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations(null)), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ annotation("SasUiVisible", 1) ])), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ annotation("Group", "Outline") ])), { group: "Outline", hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([])), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI(null)), { hidden: true });
 
   const visible = annotation("SasUiVisible", true);
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ visible, annotation("Component3", "Dirt") ])), { components: { z: { name: "Dirt" } } });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Component3", "Dirt") ])), { components: { z: { name: "Dirt" } } });
   // Tr2sRGB only as a BOOL, as TriTextureParameter reads it (TriTextureParameter.cpp:357); another type leaves srgb null.
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ visible, annotation("Tr2sRGB", true) ])), { srgb: true });
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ visible, annotation("Tr2sRGB", false) ])), { srgb: false });
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ visible, annotation("Tr2sRGB", 1) ])), {});
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Tr2sRGB", true) ])), { srgb: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Tr2sRGB", false) ])), { srgb: false });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Tr2sRGB", 1) ])), {});
   // A string is read only from a STRING annotation.
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ visible, annotation("Group", 3), annotation("UIWidget", true) ])), {});
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Group", 3), annotation("UIWidget", true) ])), {});
   // The effect projection's shape sets boolValue from the raw bits whatever the type (effectProjection.js:52-64).
   const projected = { name: "SasUiVisible", type: Tr2EffectParameterAnnotation.Type.STRING, boolValue: true, stringValue: "yes" };
-  assert.deepEqual(set(VarEntryUI.fromShaderAnnotations([ projected ])), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ projected ])), { hidden: true });
   assert.equal(Tr2EffectParameterAnnotation.Type, Tr2EffectParameterAnnotationType, "one declaration of Carbon's Type");
 });
 
