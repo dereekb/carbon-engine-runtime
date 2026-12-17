@@ -1036,6 +1036,8 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
   );
   assert.equal(manager.ListPatternDataNamesForHull("AB1_t1"), null, "a hull name looks up exactly");
   assert.equal(manager.ListPatternDataNamesForHull("missing"), null);
+  const prepared = [...manager._patternData.values()].filter(entry => entry.projection !== null);
+  assert.equal(prepared.length, 0, "listing patterns, for a hull or in all, prepares none of them");
   assert.deepEqual(manager.ListLayoutDataNames(), ["ANTENNAE"]);
 
   const application = manager.GetPatternHullDataJson("STRIPES", "ab1_t1");

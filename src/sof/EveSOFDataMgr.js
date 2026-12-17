@@ -407,14 +407,17 @@ export class EveSOFDataMgr extends IRoot
     return this._ListDataNames(this._patternData, "pattern");
   }
 
-  /** Lists the pattern names, as the records are keyed, with an application for one known hull, named exactly. */
+  /**
+   * Lists the pattern names, as the records are keyed, with an application for one known hull, named exactly.
+   * The stored records answer, so listing prepares no pattern.
+   */
   ListPatternDataNamesForHull(hullName)
   {
     if (!this._hullData.has(String(hullName))) return null;
     const result = [];
     for (const [name, entry] of this._patternData)
     {
-      if (name && getMapValue(getPatternApplications(getProjection(entry)), hullName))
+      if (name && patternAppliesToHull(entry.record, hullName))
       {
         result.push(name);
       }
@@ -637,6 +640,24 @@ function getPatternApplications(pattern)
   return pattern.sof6 === true
     ? pattern.applicationData
     : pattern.oldApplicationData;
+}
+
+/**
+ * Whether a stored pattern record has an application for a hull, from the same lists `projectPattern` reads:
+ * the groups' projections for a SOF6 pattern, its own projections for any other.
+ *
+ * @param {object} record Authored pattern record.
+ * @param {string} hullName The hull's name.
+ * @returns {boolean} True when the pattern can be applied to the hull.
+ */
+function patternAppliesToHull(record, hullName)
+{
+  const requested = normalizeCatalogName(hullName);
+  const namesHull = projections => (projections ?? []).some(hull => normalizeCatalogName(hull.name) === requested);
+
+  return record.sof6 === true
+    ? (record.applicationGroups ?? []).some(group => namesHull(group.projections))
+    : namesHull(record.projections);
 }
 
 function normalizeCatalogName(value)
