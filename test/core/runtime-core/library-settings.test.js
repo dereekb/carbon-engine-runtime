@@ -122,7 +122,7 @@ test("audioEnabled is off by default and available with Web Audio; the library's
 });
 
 // The native manager initializes the sound engine at Enable, after a user gesture can start an AudioContext, not at
-// cjs.Initialize. The assertion is the one 945be96e45 wrote for this case.
+// cjs.Initialize. The assertion is the one 9f34db1385 wrote for this case.
 test("Initialize does not realize the sound engine", async t =>
 {
   const previousEngine = AudGameObjResource.backend;
