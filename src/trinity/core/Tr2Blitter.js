@@ -198,7 +198,7 @@ export class Tr2Blitter extends Tr2DeviceResource
   /** Whether the blitter has what it needs to draw an untextured material. */
   IsPrepared()
   {
-    return this._screenVertexDecl !== -1 && this._vertexBuffer !== null;
+    return this._screenVertexDecl !== -1 && this._vertexBuffer !== null && this._vertexBuffer.IsValid();
   }
 
   /**
@@ -241,7 +241,7 @@ export class Tr2Blitter extends Tr2DeviceResource
     // device DEGRADES rather than throws. A context with no backend installed
     // is that case; asking it for a buffer is a loud error everywhere else, and
     // should stay one.
-    if (!this._vertexBuffer && renderContext.GetRenderContextAL())
+    if ((this._vertexBuffer === null || !this._vertexBuffer.IsValid()) && renderContext.GetRenderContextAL())
     {
       // WRITE_OFTEN because the quad is rewritten every draw; VERTEX_BUFFER
       // because that is all it is ever bound as. Carbon's own flags

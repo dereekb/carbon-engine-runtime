@@ -9,6 +9,7 @@ import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
 import { SCREEN_VERTEX_BYTES } from "../../npm/dist/trinity/core/index.js";
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
+import { DestroyDeviceResources } from "../../npm/dist/trinityal/Tr2DeviceResourceAL/Tr2BaseDeviceResourceAL.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { TriDevice } from "../../npm/dist/trinity/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
@@ -220,4 +221,32 @@ test("the blitter is a device resource: registered at use, exempt from idle purg
   // Tr2Renderer::Shutdown deletes it (Tr2Renderer.cpp:364): its destructor, then the base's unregister.
   blue.desMan.FinalDelete(blitter);
   assert.equal(TriDevice.GetResourcesRegistered().includes(blitter), false);
+});
+
+test("the blitter makes a new vertex buffer when the device behind its old one has gone", () =>
+{
+  const context = Tr2RenderContext_GetMainThreadRenderContext();
+  const install = () =>
+  {
+    const al = new Tr2RenderContextALStub();
+    al.CreateDevice({ mode: { width: 64, height: 64 } });
+    context.SetRenderContextAL(al);
+  };
+  install();
+  const blitter = new Tr2Blitter();
+  blitter.PrepareResources();
+  const first = blitter._vertexBuffer;
+  blitter.PrepareResources();
+  assert.equal(blitter._vertexBuffer, first, "a valid buffer is kept");
+
+  blitter.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
+  DestroyDeviceResources(TriStorageFlags.TRISTORAGE_ALL);
+  assert.equal(first.IsValid(), false);
+  assert.equal(blitter.IsPrepared(), false);
+
+  install();
+  blitter.PrepareResources();
+  assert.equal(blitter._vertexBuffer.IsValid(), true);
+  assert.equal(blitter.IsPrepared(), true);
+  blue.desMan.FinalDelete(blitter);
 });
