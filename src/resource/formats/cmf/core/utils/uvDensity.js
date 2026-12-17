@@ -103,7 +103,7 @@ function uvDistanceSquared(uv, width, leftIndex, rightIndex)
  *
  * @param {ArrayLike<number>} position Flat vec3 positions.
  * @param {ArrayLike<number>} uv Flat UV values.
- * @param {Array<number>} indices Triangle indices.
+ * @param {ArrayLike<number>} indices Triangle indices.
  * @returns {number} The density, or 0 when there is nothing to measure.
  * @throws {Error} When the indices are not whole triangles within the vertex range.
  */
@@ -112,26 +112,34 @@ function calculateUvDensity(position, uv, indices)
     const vertexCount = Math.floor(position.length / 3);
     if (!vertexCount || !uv.length || uv.length % vertexCount) return 0;
 
-    const
-        uvWidth = uv.length / vertexCount,
-        diameter = meshDiameter(position),
-        densities = [];
-    let totalArea = 0;
-
     if (indices.length % 3)
     {
         throw new Error("CMF UV density triangle index count must be divisible by 3");
     }
 
+    // Typed per-triangle storage: a JS array of [ area, density ] pairs is a
+    // few hundred thousand small heap objects on a hull mesh.
+    const
+        uvWidth = uv.length / vertexCount,
+        diameter = meshDiameter(position),
+        triangleCount = indices.length / 3,
+        areas = new Float32Array(triangleCount), // alloc: per-decode scratch sized by the mesh's triangles.
+        densities = new Float64Array(triangleCount), // alloc: per-decode scratch sized by the mesh's triangles.
+        triangle = new Array(3), // alloc: per-decode scratch, reused for every triangle.
+        edges = new Array(3); // alloc: per-decode scratch, reused for every triangle.
+    let totalArea = 0;
+    let measured = 0;
+
     for (let offset = 0; offset < indices.length; offset += 3)
     {
-        const triangle = [ indices[offset], indices[offset + 1], indices[offset + 2] ];
+        triangle[0] = indices[offset];
+        triangle[1] = indices[offset + 1];
+        triangle[2] = indices[offset + 2];
         if (triangle.some(index => !Number.isInteger(index) || index < 0 || index >= vertexCount))
         {
             throw new Error("CMF UV density index is outside the vertex range");
         }
 
-        const edges = new Array(3);
         let density = 0;
         let valid = true;
         for (let edge = 0; edge < 3; edge++)
@@ -165,18 +173,24 @@ function calculateUvDensity(position, uv, indices)
                 0
             ));
         totalArea += area;
-        densities.push([ f32(area), density ]);
+        areas[measured] = area;
+        densities[measured] = density;
+        measured++;
     }
 
-    if (!densities.length) return 0;
-    densities.sort((left, right) => left[1] - right[1]);
+    if (!measured) return 0;
+    // Ascending density; ties keep measurement order (the stable sort the
+    // pair array used).
+    const order = new Uint32Array(measured); // alloc: per-decode scratch sized by the mesh's triangles.
+    for (let index = 0; index < measured; index++) order[index] = index;
+    order.sort((left, right) => (densities[left] - densities[right]) || (left - right));
 
     const discardArea = totalArea * f32(0.03);
     let discarded = 0;
     let offset = 0;
-    while (discarded < discardArea && offset < densities.length)
+    while (discarded < discardArea && offset < measured)
     {
-        discarded = f32(discarded + densities[offset][0]);
+        discarded = f32(discarded + areas[order[offset]]);
         offset++;
     }
 
@@ -184,7 +198,7 @@ function calculateUvDensity(position, uv, indices)
     // every triangle (mesh/src/cmf/uvdensity.cpp:77-89). That is undefined
     // native behavior for single triangles and some small meshes. CMF output
     // must stay deterministic, so clamp to the last measured density.
-    return densities[Math.min(offset, densities.length - 1)][1];
+    return densities[order[Math.min(offset, measured - 1)]];
 }
 
 /**
@@ -207,10 +221,17 @@ export function calculateUvDensities(vertex, groups, declaration)
     }
     if (!uvSetCount || !(vertex.position ?? []).length) return [];
 
-    const indices = [];
+    // One typed copy of every group's faces (a JS array of them is a large
+    // in-heap allocation on a hull mesh). Float64 keeps a non-integer index
+    // visible to the range check.
+    let indexCount = 0;
+    for (const group of groups ?? []) indexCount += (group.faces ?? []).length;
+    const indices = new Float64Array(indexCount); // alloc: per-decode scratch sized by the mesh's indices.
+    let written = 0;
     for (const group of groups ?? [])
     {
-        for (const index of group.faces ?? []) indices.push(index);
+        const faces = group.faces ?? [];
+        for (let index = 0; index < faces.length; index++) indices[written++] = faces[index];
     }
 
     const densities = new Float32Array(uvSetCount); // alloc: returned UV density storage follows the declaration size.
