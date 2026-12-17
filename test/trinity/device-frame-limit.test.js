@@ -69,7 +69,7 @@ async function withSlowGpu(body)
 
 test("a frame is not started while the GPU has two unfinished, and is once it finishes one", async () =>
 {
-  await withSlowGpu(async ({ device, frames, finish, waiting }) =>
+  await withSlowGpu(async ({ device, al, frames, finish, waiting }) =>
   {
     device.HandleRenderTick(0, 0);
     device.HandleRenderTick(0, 0);
@@ -80,7 +80,13 @@ test("a frame is not started while the GPU has two unfinished, and is once it fi
     device.HandleRenderTick(0, 0);
     assert.deepEqual(frames, { updated: 2, drawn: 2 }, "neither updated nor drawn");
 
+    let settled = false;
+    const wait = al.WaitForFrame().then(() => { settled = true; });
+    await flush();
+    assert.equal(settled, false, "WaitForFrame holds while the oldest frame is unfinished");
     await finish();
+    await wait;
+
     device.HandleRenderTick(0, 0);
     device.HandleRenderTick(0, 0);
     assert.deepEqual(frames, { updated: 3, drawn: 3 }, "one finished, so one starts");

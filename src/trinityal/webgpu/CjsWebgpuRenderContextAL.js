@@ -831,8 +831,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   static maxFramesInFlight = 2;
 
-  /** Submitted frames the GPU has not finished: what Metal's m_frameSemaphore counts down. */
-  _framesInFlight = 0;
+  /** A promise per submitted frame the GPU has not finished, oldest first: what Metal's m_frameSemaphore counts down. */
+  _framesInFlight = [];
 
   /**
    * Whether the GPU has `maxFramesInFlight` frames unfinished.
@@ -843,7 +843,19 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   IsFrameLimitReached()
   {
-    return this._framesInFlight >= CjsWebgpuRenderContextAL.maxFramesInFlight;
+    return this._framesInFlight.length >= CjsWebgpuRenderContextAL.maxFramesInFlight;
+  }
+
+  /**
+   * Settles when the GPU finishes its oldest frame. A host whose frame reached the limit waits for this before it asks
+   * the browser for the next one: Chrome calls back late after callbacks that draw nothing.
+   *
+   * @adapted DX12's WaitForFenceDx12 (`Tr2PrimaryRenderContextDx12.cpp:1097-1120`) blocks; this returns the wait.
+   * @returns {Promise<void>} The oldest unfinished frame's promise. Ask only while IsFrameLimitReached.
+   */
+  WaitForFrame()
+  {
+    return this._framesInFlight[0];
   }
 
   /**
@@ -1188,8 +1200,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     {
       // EndFrame has already closed the last pass, so finishing here is safe.
       this._webgpu.Submit([ this._commandEncoder.finish() ]);
-      this._framesInFlight += 1;
-      this._webgpu.OnSubmittedWorkDone().then(() => { this._framesInFlight -= 1; });
+      this._framesInFlight.push(this._webgpu.OnSubmittedWorkDone().then(() => { this._framesInFlight.shift(); }));
       this._ReleaseSubmittedResources();
       this._workQueue.SetCommandEncoder(null);
       this._commandEncoder = null;
