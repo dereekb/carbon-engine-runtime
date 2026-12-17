@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
+import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
 import { trinity, Tr2RenderContext_GetMainThreadRenderContext, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { CjsWebgpuDevice } from "../../npm/dist/trinityal/webgpu/index.js";
@@ -90,6 +91,25 @@ test("a frame is not started while the GPU has two unfinished, and is once it fi
     device.HandleRenderTick(0, 0);
     device.HandleRenderTick(0, 0);
     assert.deepEqual(frames, { updated: 3, drawn: 3 }, "one finished, so one starts");
+  });
+});
+
+test("Trinity/AL/FramesInFlight counts the submitted frames the GPU has not finished", async () =>
+{
+  const entry = blue.statistics.Find("Trinity/AL/FramesInFlight");
+  const read = () => { CcpStatistics.Update(); return entry.GetValue(); };
+
+  await withSlowGpu(async ({ device, finish }) =>
+  {
+    device.HandleRenderTick(0, 0);
+    assert.equal(read(), 1);
+    device.HandleRenderTick(0, 0);
+    assert.equal(read(), 2);
+
+    await finish();
+    assert.equal(read(), 1);
+    await finish();
+    assert.equal(read(), 0);
   });
 });
 

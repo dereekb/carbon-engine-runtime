@@ -118,6 +118,12 @@ import { g_ccpStatistics_primitiveCount, g_ccpStatistics_sceneDrawcallCount, g_c
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
+/**
+ * Submitted frames the GPU has not finished. Ours: Metal counts them in m_frameSemaphore (`MetalWorkQueue.mm:97, 557`)
+ * and publishes no statistic.
+ */
+const framesInFlight = new CcpStaticStatisticsEntry("Trinity/AL/FramesInFlight", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Submitted frames the GPU has not finished");
+
 // MetalContext.mm:11-15: the constant data a frame uploads, which the constant arena holds.
 const constantDataSize = new CcpStaticStatisticsEntry("Trinity/AL/constantDataSize", true, CcpStatisticsType_t.CST_MEMORY, "Total size of constant data uploaded per frame");
 
@@ -1200,7 +1206,12 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     {
       // EndFrame has already closed the last pass, so finishing here is safe.
       this._webgpu.Submit([ this._commandEncoder.finish() ]);
-      this._framesInFlight.push(this._webgpu.OnSubmittedWorkDone().then(() => { this._framesInFlight.shift(); }));
+      this._framesInFlight.push(this._webgpu.OnSubmittedWorkDone().then(() =>
+      {
+        this._framesInFlight.shift();
+        framesInFlight.Set(this._framesInFlight.length);
+      }));
+      framesInFlight.Set(this._framesInFlight.length);
       this._ReleaseSubmittedResources();
       this._workQueue.SetCommandEncoder(null);
       this._commandEncoder = null;

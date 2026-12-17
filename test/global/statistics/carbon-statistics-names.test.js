@@ -28,6 +28,7 @@ const OURS = new Map([
     [ "Trinity/AL/shaderModulesCreated", true ],
     [ "Trinity/AL/bufferWholeUploadBytes", true ],
     [ "Trinity/AL/bufferWholeUploads", true ],
+    [ "Trinity/AL/FramesInFlight", false ],
     [ "Trinity/DynamicRingBuffer/BytesWritten", true ],
     [ "Blue/resMan/PreparesHandled", true ],
     [ "Blue/resMan/PrepareTime", true ],
