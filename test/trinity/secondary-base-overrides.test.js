@@ -8,6 +8,7 @@ import { ITr2ControllerOwner } from "../../npm/dist/trinity/controllers/ITr2Cont
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
+import { Tr2EffectRes } from "../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { Tr2SkinnedObject } from "../../npm/dist/character/trinity/trinityCore/Tr2SkinnedObject.js";
 import { Tr2InteriorPlaceable } from "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
 import { TriBatchType, Tr2PickType } from "../../npm/dist/global/consts/graphics/index.js";
@@ -92,14 +93,14 @@ test("controller lookup silently queries the mapped interface and retains zero a
     assert.equal(EveSpaceObject2.prototype.GetControllerValueByName.call({ effectChildren: [] }, "absent"), null);
 });
 
-for (const [ Type, readyMethod ] of [ [ TriGeometryRes, "IsPrepared" ], [ TriTextureRes, "IsGood" ] ])
+for (const [ Type, readyMethod, kind ] of [ [ TriGeometryRes, "IsPrepared", "geometry" ], [ TriTextureRes, "IsGood", "texture" ], [ Tr2EffectRes, "IsGood", "effect" ] ])
 {
-    test(`${Type === TriGeometryRes ? "geometry" : "texture"} preparation requests loading only outside its native ready/loading gates`, () =>
+    test(`${kind} preparation requests loading only outside its native ready/loading gates`, () =>
     {
         const requests = [];
         let ready = true, loading = false;
         const receiver = {
-            _path: "res:/fixture", _ext: ".fixture",
+            _path: "res:/fixture", _ext: ".fixture", loadedBitmap: null,
             [readyMethod]: () => ready, IsLoading: () => loading,
             Initialize(...args) { requests.push(args); return false; }
         };

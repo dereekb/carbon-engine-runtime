@@ -587,22 +587,20 @@ export class Tr2EffectRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon: Tr2EffectRes::OnPrepareResources (Tr2EffectRes.cpp:342-364), the
-   * Tr2DeviceResource hook.
+   * Restarts loading only when this resource is neither ready nor loading.
    *
-   * Not implemented: it is gated on `Tr2Renderer::IsEffectLoadDisabled()` and on the
-   * main-thread render context being valid (USE_MAIN_THREAD_RENDER_CONTEXT), then
-   * re-`Initialize`s the path and extension of a resource that is neither good nor
-   * loading. Tr2EffectRes does not derive from Tr2DeviceResource here and the resource
-   * layer cannot reach either gate.
+   * Carbon: Tr2EffectRes::OnPrepareResources (Tr2EffectRes.cpp:342-364).
    *
-   * @notImplemented
-   * @returns {boolean} Never returns.
+   * @adapted Carbon's two gates are not here: there is no switch that disables effect loads, and PrepareResources calls
+   *   this only while resource creation is allowed, which needs a valid main-thread render context.
+   * @returns {boolean} True, including when loading has just been requested.
    * @carbon
    */
   _OnPrepareResources()
   {
-    throw new Error("Tr2EffectRes._OnPrepareResources requires Tr2Renderer and the main-thread render context, which the resource layer cannot reach.");
+    if (this.IsGood() || this.IsLoading()) return true;
+    this.Initialize(this._path, this._ext);
+    return true;
   }
 
   /**

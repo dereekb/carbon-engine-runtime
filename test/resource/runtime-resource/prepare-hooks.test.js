@@ -1,6 +1,6 @@
 // Prepare hooks and state binding ported from Carbon: Tr2ImageRes::DoPrepare (Tr2ImageRes.cpp:50-53),
-// Tr2RaycastGeometryRes::DoPrepare (TriGeometryRes.cpp:130-133), Tr2EffectRes::DoPrepare / OnPrepareResources /
-// GetDescription (Tr2EffectRes.cpp:316-372), Tr2Shader::ApplyRenderStates / ApplyShaderOverride
+// Tr2RaycastGeometryRes::DoPrepare (TriGeometryRes.cpp:130-133), Tr2EffectRes::DoPrepare /
+// GetDescription (Tr2EffectRes.cpp:316-326, 366-372), Tr2Shader::ApplyRenderStates / ApplyShaderOverride
 // (Shader/Tr2Shader.cpp:173-190). Expected values are written from the Carbon source.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -36,11 +36,6 @@ test("Tr2EffectRes::GetDescription names the path (cpp:366-372)", () =>
   effect._path = "res:/graphics/effect.fx";
 
   assert.strictEqual(effect.GetDescription(), "Tr2EffectRes: 'res:/graphics/effect.fx'");
-});
-
-test("Tr2EffectRes::OnPrepareResources needs Tr2Renderer, which the resource layer cannot reach", () =>
-{
-  assert.throws(() => new Tr2EffectRes()._OnPrepareResources(), /Tr2Renderer/);
 });
 
 /** A render context whose state manager records what it is asked to apply. */

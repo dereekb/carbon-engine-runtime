@@ -898,6 +898,8 @@ export class TriDevice extends ITriDevice
       if (registered[i]._state === Tr2DeviceResourceState.PREPARED) registered[i]._state = Tr2DeviceResourceState.NONE;
     }
 
+    for (const resource of TriDevice.resources.GetResourcesStored()) resource.ReleaseResources(storage);
+
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     renderContext.GetEffectStateManager().ReleaseDeviceResources(storage);
     Tr2Renderer.releaseDeviceResources(storage);
@@ -925,6 +927,8 @@ export class TriDevice extends ITriDevice
     {
       registered[i].PrepareResources();
     }
+
+    for (const resource of TriDevice.resources.GetResourcesStored()) resource.PrepareResources();
 
     Tr2Renderer.prepareDeviceResources();
     return this;

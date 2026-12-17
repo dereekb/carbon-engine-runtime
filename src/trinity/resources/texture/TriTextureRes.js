@@ -1184,14 +1184,18 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * Resource preparation does not decide device upload policy.
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
    *
-   * @adapted
-   * @returns {boolean}
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
    */
   PrepareResources()
   {
-    return this.IsPrepared();
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
   }
 
   /**
@@ -1346,17 +1350,19 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * Restarts loading only when this resource is neither ready nor loading.
+   * Makes a released resource ready again when it is neither ready nor loading.
    *
    * Carbon: TriTextureRes::OnPrepareResources (trinity/trinity/Resources/TriTextureRes.cpp:452-463).
    *
    * @adapted The protected native callback uses the existing device-base _OnPrepareResources spelling.
+   * @adapted A resource that kept its image uses it again, and the next bind makes the texture; Carbon loads the file again.
    * @returns {boolean} True, including when loading has just been requested.
    * @carbon
    */
   _OnPrepareResources()
   {
     if (this.IsGood() || this.IsLoading()) return true;
+    if (this.loadedBitmap !== null) return this.CreateFromHostBitmap(this.loadedBitmap);
     this.Initialize(this._path, this._ext);
     return true;
   }

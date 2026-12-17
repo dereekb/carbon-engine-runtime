@@ -4,6 +4,7 @@
 import { meta, SettingApplies, SettingCategory } from "#schema";
 import { TriStorageFlags } from "#consts/graphics";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { blue } from "#blue";
 import { Tr2DeviceResourceState, TICKS_PER_SECOND } from "./deviceResourceState.js";
 
 /**
@@ -272,6 +273,19 @@ export class CjsTriDeviceResources
     resources.length = write;
     generations.length = write;
     return listed;
+  }
+
+  /**
+   * The effects, textures and geometry resMan stores, which a device release and prepare reach besides the registry.
+   *
+   * @adapted Carbon's register in their constructor and leave in their destructor, as every Tr2DeviceResource does
+   *   (Tr2DeviceResource.cpp:10-18). Here resMan's store is the list of those alive, and resMan decides when one goes:
+   *   they are not in the registry, so the idle purge never releases one that is in use.
+   * @returns {Tr2DeviceResource[]} The stored resources that own device objects.
+   */
+  GetResourcesStored()
+  {
+    return blue.resMan.motherLode.GetValues().filter(resource => resource.ReleaseResources);
   }
 
   /** Stable identity for this internal, non-serializable helper. */
