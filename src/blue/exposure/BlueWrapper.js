@@ -21,17 +21,17 @@
 // - Python's own machinery has no counterpart: type objects, decos (`PythonKlass`), Python weak references to the
 //   wrapper, tracebacks, address hashing and the numeric protocol.
 import { BlueClasses } from "./BlueClasses.js";
-import { BeClasses } from "./classes/registry.js";
-import { IList } from "./IList.js";
-import { IBlueStructureList } from "./IBlueStructureList.js";
+import { BeClasses } from "./registry.js";
+import { IList } from "./interfaces/IList.js";
+import { IBlueStructureList } from "./interfaces/IBlueStructureList.js";
 import { BlueStructureList } from "./BlueStructureList.js";
-import { INotify } from "./INotify.js";
-import { IPythonMethods } from "./IPythonMethods.js";
+import { INotify } from "./interfaces/INotify.js";
+import { IPythonMethods } from "./interfaces/IPythonMethods.js";
 import { SliceList } from "./SliceList.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
-import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { getRegisteredConstructor } from "./registry.js";
+import { CjsGraphState } from "./graph/CjsGraphState.js";
+import { EDITFLAGS, VARTYPE } from "./consts/index.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
 const SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
@@ -200,7 +200,7 @@ export class BlueWrapper
    * @adapted Carbon takes the member's address; JavaScript has none, so this takes the object and reads the row's
    *   key. Each arm is the type's `ConvertToPython` in BlueVariable.cpp, cited inline. A type with none
    *   throws Carbon's default error (cpp:123-127).
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
+   * @param {import("./VarEntry.js").VarEntry} entry The member's row.
    * @param {object} object The object that holds the member.
    * @returns {*} The value.
    */
@@ -264,7 +264,7 @@ export class BlueWrapper
    *   boolean or array goes through the row's BlueVariable (`ConvertFromValues`, Carbon's ConvertFromPython with
    *   its `BlueExtract*`), so one message stands for each arm's. A failure throws where Carbon returns
    *   false with a Python error set.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} var_ The member's row.
+   * @param {import("./VarEntry.js").VarEntry} var_ The member's row.
    * @param {object} object The object that holds the member.
    * @param {*} v The value.
    * @returns {true}
@@ -349,7 +349,7 @@ export class BlueWrapper
   /**
    * The error `BlueConvertValueFromPython` sets when a conversion fails (BluePyWrap.cpp:1082-1086).
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} var_ The member's row.
+   * @param {import("./VarEntry.js").VarEntry} var_ The member's row.
    * @param {*} v The value.
    * @returns {never}
    */
@@ -521,7 +521,7 @@ export class BlueWrapper
    * `LD` (BluePyWrap.cpp:423-427): the object's lock data, or null.
    *
    * @adapted The lock data is the object's graph state, null until something needs it.
-   * @returns {?import("../../global/graph/CjsGraphState.js").CjsGraphState} The state, or null.
+   * @returns {?import("./graph/CjsGraphState.js").CjsGraphState} The state, or null.
    */
   LD()
   {

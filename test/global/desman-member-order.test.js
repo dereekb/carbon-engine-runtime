@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { ICjsGraphRoot } from "../../src/blue/exposure/graph/ICjsGraphRoot.js";
 
 class OrderedStorage extends ICjsGraphRoot
 {

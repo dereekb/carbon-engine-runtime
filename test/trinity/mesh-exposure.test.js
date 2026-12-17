@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2Mesh, Tr2MeshBase } from "../../npm/dist/trinity/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 const { methodRow } = classRows(ClassInfo);

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { EveChildSocket, EveChildContainer } from "../../npm/dist/trinity/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { readBlack } from "../support/blackReader.js";

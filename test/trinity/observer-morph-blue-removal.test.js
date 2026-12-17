@@ -3,19 +3,19 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Tr2SerializedMorphAnimation } from "../../npm/dist/trinity/core/mesh/Tr2SerializedMorphAnimation.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { ITriObserverLocal } from "../../npm/dist/blue/interfaces/ITriObserverLocal.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { TriObserverLocal, SendEventToAudEmitter } from "../../npm/dist/trinity/core/variable/TriObserverLocal.js";
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";

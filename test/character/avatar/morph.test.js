@@ -18,7 +18,7 @@ import {
     CjsAvatarBuildMorph, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, MotherLode, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { Tr2SuballocatedBufferAllocation } from "../../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";

@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
 
 import { classRows, rowTypeFacts } from "../support/classRows.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
-import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
-import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
+import { EDITFLAGS, VARTYPE } from "../../src/blue/exposure/consts/index.js";
+import { ClassInfoUI } from "../../src/blue/exposure/ClassInfoUI.js";
+import { VarEntryUI } from "../../src/blue/exposure/VarEntryUI.js";
 import { exposure as be } from "#be";
-import { fieldDecorator, memberFacts } from "../../src/global/blueexposure/type.js";
+import { fieldDecorator, memberFacts } from "../../src/blue/exposure/type.js";
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 

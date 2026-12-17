@@ -3,7 +3,7 @@
 // See runtime/docs/architecture.md § Native interface exposure.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { YamlWriter } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";

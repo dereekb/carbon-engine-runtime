@@ -6,13 +6,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, IRoot, BlueList } from "../../../npm/dist/blue/index.js";
-import { meta, type, be } from "../../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { CjsAvatar, CjsAvatarCompositor, CjsAvatarDataGeneric, CjsAvatarDataOutput, CjsAvatarDoll, CjsAvatarDollSlot, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { TriRenderJob } from "../../../npm/dist/trinity/index.js";
-import { CjsGraphState } from "../../../npm/dist/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../../npm/dist/blue/exposure/graph/CjsGraphState.js";
 import { listHolders } from "../../support/listMembers.js";
 import { runDesManUntil } from "../../support/claimsRounds.js";
 

@@ -70,7 +70,7 @@ test("direct Blue decorator imports retain secondary-base obligations", async t 
     t.after(() => rmSync(root, { recursive: true }));
     mkdirSync(join(root, "src"));
     writeFileSync(join(root, "src", "Reader.js"), `
-        import { exposure as be } from "../global/blueexposure/be.js";
+        import { exposure as be } from "../blue/exposure/be.js";
         class Base { HandleAttribute(name) {} }
         class Reader {}
         be.define({ name: "Reader", inherit: [Base] })(Reader);

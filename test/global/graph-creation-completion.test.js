@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/graph/index.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/graph/index.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 let events = [];

@@ -1,9 +1,9 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { random as carbonRandom } from "../../npm/dist/global/math/random.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { type } from '../../npm/dist/global/blueexposure/index.js';
+import { type } from '../../npm/dist/blue/exposure/index.js';
 import { INotify } from '../../npm/dist/blue/index.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {Tr2CurveLineSet,EveCurveLineSet,Tr2Effect,TriDevice,trinity,Tr2EffectStateManager,Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';

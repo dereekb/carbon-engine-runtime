@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsAvatarDoll } from "../../../npm/dist/character/avatar/CjsAvatarDoll.js";
 import { IRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 
 test("a doll has the selected IRoot identity and allocation-free initial graph state", () =>

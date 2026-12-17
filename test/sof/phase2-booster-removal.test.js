@@ -2,9 +2,9 @@ import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";

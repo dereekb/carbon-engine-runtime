@@ -4,8 +4,8 @@ import { ImportDist } from "../support/allDistClasses.js";
 
 // The CjsData<Type> family: each class saves a name and one typed value, and a list of them reads back through
 // DictReader as it was written.
-const { type, meta } = await ImportDist("global/blueexposure/index.js");
-const { ClassInfo } = await ImportDist("global/blueexposure/ClassInfo.js");
+const { type, meta } = await ImportDist("blue/exposure/index.js");
+const { ClassInfo } = await ImportDist("blue/exposure/ClassInfo.js");
 const { DictReader } = await ImportDist("blue/formats/graph/DictReader.js");
 const data = await ImportDist("global/index.js");
 

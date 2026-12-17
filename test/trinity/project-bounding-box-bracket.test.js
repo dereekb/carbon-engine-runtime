@@ -4,10 +4,10 @@ import { test } from "node:test";
 
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, TriViewport } from "../../npm/dist/trinity/core/index.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/index.js";
 import { Tr2ProjectBoundingBoxBracket } from "../../npm/dist/trinity/ui/index.js";

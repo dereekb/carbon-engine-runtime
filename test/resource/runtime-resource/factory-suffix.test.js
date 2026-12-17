@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { blue, BlueResMan, IBlueResource, ICacheable } from "../../../npm/dist/blue/index.js";

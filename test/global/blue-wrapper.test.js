@@ -1,4 +1,4 @@
-import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../npm/dist/blue/exposure/graph/CjsGraphState.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { transformSync } from "@babel/core";
@@ -10,13 +10,13 @@ import { SliceList } from "../../npm/dist/blue/exposure/SliceList.js";
 import "../../npm/dist/blue/index.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { BlueStructureDataType as DT } from "../../npm/dist/global/consts/blue.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
-import { IBlueStructureListNotify } from "../../npm/dist/blue/exposure/IBlueStructureListNotify.js";
-import { meta } from "../../npm/dist/global/blueexposure/meta.js";
-import { be, type } from "../../npm/dist/global/blueexposure/index.js";
+import { BlueStructureDataType as DT } from "../../npm/dist/blue/exposure/consts/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
+import { IBlueStructureListNotify } from "../../npm/dist/blue/exposure/interfaces/IBlueStructureListNotify.js";
+import { meta } from "../../npm/dist/blue/exposure/meta.js";
+import { be, type } from "../../npm/dist/blue/exposure/index.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { listHolders } from "../support/listMembers.js";
 
@@ -34,11 +34,11 @@ const url = path => new URL(path, import.meta.url).href;
 /** Builds decorated test classes, as schema-exposure-bag.test.js does. */
 async function load(source)
 {
-  const header = `import { exposure as be } from ${JSON.stringify(url("../../npm/dist/global/blueexposure/be.js"))};
-import { meta, type } from ${JSON.stringify(url("../../npm/dist/global/blueexposure/index.js"))};
+  const header = `import { exposure as be } from ${JSON.stringify(url("../../npm/dist/blue/exposure/be.js"))};
+import { meta, type } from ${JSON.stringify(url("../../npm/dist/blue/exposure/index.js"))};
 import { BlueList } from ${JSON.stringify(url("../../npm/dist/blue/exposure/BlueList.js"))};
-import { INotify } from ${JSON.stringify(url("../../npm/dist/blue/exposure/INotify.js"))};
-import { IListNotify } from ${JSON.stringify(url("../../npm/dist/blue/exposure/IListNotify.js"))};
+import { INotify } from ${JSON.stringify(url("../../npm/dist/blue/exposure/interfaces/INotify.js"))};
+import { IListNotify } from ${JSON.stringify(url("../../npm/dist/blue/exposure/interfaces/IListNotify.js"))};
 import { IRoot } from ${JSON.stringify(url("../../npm/dist/blue/exposure/IRoot.js"))};\n`;
   const code = transformSync(header + source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);

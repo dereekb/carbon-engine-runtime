@@ -1,9 +1,9 @@
 import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import { blue, ICustomPersist, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericString as StringRecord } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
@@ -15,9 +15,9 @@ import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EveSOFDataLogo } from "../../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataHullDecalSetItem } from "../../../npm/dist/sof/hull/EveSOFDataHullDecalSetItem.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS, VARTYPE } from "../../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../../npm/dist/blue/exposure/VarEntry.js";
+import { EDITFLAGS, VARTYPE } from "../../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../../support/classRows.js";
 
 /** An object's values through the values door, without guids, which are per object. */

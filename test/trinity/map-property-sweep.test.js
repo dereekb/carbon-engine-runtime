@@ -32,11 +32,11 @@ import {
   EveSOFDataHullChildSet,
   EveSOFDataHullController
 } from "../../npm/dist/sof/hull/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 const { memberRows, propertyRows } = classRows(ClassInfo);
 

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IPrioritizedObject } from "../../npm/dist/audio/trinity/audio/IPrioritizedObject.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 

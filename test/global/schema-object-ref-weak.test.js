@@ -6,13 +6,13 @@ import { blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
-import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { type, meta } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 const { memberRows, rowsOf } = classRows(ClassInfo);
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 

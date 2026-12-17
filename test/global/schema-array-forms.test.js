@@ -4,11 +4,11 @@ import { ImportDist } from "../support/allDistClasses.js";
 
 // The array forms: `.array(length)` on a value type is a list of that value, its row's length the
 // count or 0 for any; a counted typed array (`float32Array(6 * 16)`) is one flat array whose row length is the count.
-const { type, meta } = await ImportDist("global/blueexposure/index.js");
-const { exposure: be } = await ImportDist("global/blueexposure/be.js");
+const { type, meta } = await ImportDist("blue/exposure/index.js");
+const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
-const { EDITFLAGS, VARTYPE } = await ImportDist("global/consts/blue.js");
-const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
+const { EDITFLAGS, VARTYPE } = await ImportDist("blue/exposure/consts/index.js");
+const { VarEntry } = await ImportDist("blue/exposure/VarEntry.js");
 
 /** The graph's row for a member of a defined class. */
 const graphRow = (Class, name) => ClassInfo.exposeToBlue(Class).compiled.ownMembers.find(row => row.name === name);
@@ -135,7 +135,7 @@ test("a type re-declared on a subclass is its own declaration: the base's flags 
   meta.decorateField(FlagsAsFloat, "mask", type.float32);
   meta.define("FlagsAsFloat")(FlagsAsFloat);
 
-  const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
+  const { EDITFLAGS } = await ImportDist("blue/exposure/consts/index.js");
   const flagsBit = Class => (graphRow(Class, "mask").editFlags & EDITFLAGS.FLAGS) !== 0;
   // A definition comes from the class itself, never from JavaScript extends.
   assert.equal(flagsBit(FlagsBase), true);

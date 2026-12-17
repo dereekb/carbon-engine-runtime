@@ -1,8 +1,8 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { blue, DictReader, Copier } from "../../npm/dist/blue/index.js";

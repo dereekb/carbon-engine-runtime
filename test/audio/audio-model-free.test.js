@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";

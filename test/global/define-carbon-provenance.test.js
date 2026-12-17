@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 /**
  * Declares one record shape under a fresh class, so two definitions can be

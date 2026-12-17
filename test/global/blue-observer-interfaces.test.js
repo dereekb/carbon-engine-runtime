@@ -6,19 +6,19 @@ import { fileURLToPath } from "node:url";
 import {
   IBlueEventListener, IBluePlacementObserver, IBlueMultiPlacementObserver, PositionDescription, blue
 } from "../../npm/dist/blue/index.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { IBlueEventListener as DirectListener } from "../../npm/dist/blue/interfaces/IBlueEventListener.js";
 import { IBluePlacementObserver as DirectObserver } from "../../npm/dist/blue/interfaces/IBluePlacementObserver.js";
 import { IBlueMultiPlacementObserver as DirectMultiObserver } from "../../npm/dist/blue/interfaces/IBlueMultiPlacementObserver.js";
 import { PositionDescription as DirectPosition } from "../../npm/dist/blue/interfaces/PositionDescription.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
-import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+import { isAbstractMethod } from "../../npm/dist/blue/exposure/abstract.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo);

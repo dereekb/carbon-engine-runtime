@@ -3,12 +3,12 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ICurveSetDriver, blue } from "../../npm/dist/blue/index.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { ICurveSetDriver as DirectDriver } from "../../npm/dist/blue/interfaces/ICurveSetDriver.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";

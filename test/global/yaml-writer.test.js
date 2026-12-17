@@ -1,15 +1,15 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { blue, YamlWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/interfaces/ICustomPersist.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { bindListMember } from "../support/listMembers.js";
@@ -240,8 +240,8 @@ test("binary persistence follows an explicit exposure chain", () => {
 
 test("standalone binary writes initialize canonical QI without loading domain services", () => {
   const writerURL = new URL("../../npm/dist/blue/formats/yaml/YamlWriter.js", import.meta.url).href;
-  const schemaURL = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
-  const persistURL = new URL("../../npm/dist/blue/exposure/ICustomPersist.js", import.meta.url).href;
+  const schemaURL = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
+  const persistURL = new URL("../../npm/dist/blue/exposure/interfaces/ICustomPersist.js", import.meta.url).href;
   const rootURL = new URL("../../npm/dist/blue/exposure/IRoot.js", import.meta.url).href;
   const probe = spawnSync(process.execPath, ["--input-type=module", "--eval", `
     import assert from "node:assert/strict";

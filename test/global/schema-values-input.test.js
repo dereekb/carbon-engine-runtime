@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { type, meta, be } from "../../npm/dist/blue/exposure/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 // The top-level values rule: from/set exist for

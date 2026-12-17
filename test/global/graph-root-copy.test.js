@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot } from "../../npm/dist/blue/index.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 class NativeCopyRoot extends IRoot
 {

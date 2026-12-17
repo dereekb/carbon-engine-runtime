@@ -21,7 +21,7 @@ import {
     CjsAvatarBuildBody, CjsAvatarBuildLayer, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
-import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
+import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -434,7 +434,7 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
 
 test("characterBakedEffects is a characters setting, on by default, read each time a build class swaps effects", async () =>
 {
-    const { getSettings } = await import("../../../npm/dist/global/blueexposure/meta.js");
+    const { getSettings } = await import("../../../npm/dist/blue/exposure/meta.js");
     const record = getSettings().find(entry => entry.name === "characterBakedEffects");
     assert.ok(record, "registered");
     assert.deepEqual([ record.category, record.default, record.applies ], [ "characters", true, "create" ]);

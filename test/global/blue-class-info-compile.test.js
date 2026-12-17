@@ -6,11 +6,11 @@ import { ImportDist } from "../support/allDistClasses.js";
 // and compiled on its first lookup. A late chain or interface is refused, and an enum named by a
 // member resolves on first read, as it may register after the class.
 
-const { type, meta } = await ImportDist("global/blueexposure/index.js");
-const { exposure: be } = await ImportDist("global/blueexposure/be.js");
-const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
+const { type, meta } = await ImportDist("blue/exposure/index.js");
+const { exposure: be } = await ImportDist("blue/exposure/be.js");
+const { getClassRegistration } = await ImportDist("blue/exposure/registry.js");
 const { ClassInfo, blue } = await ImportDist("blue/index.js");
-const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
+const { EDITFLAGS } = await ImportDist("blue/exposure/consts/index.js");
 
 test("the registration carries the class's ClassInfo, compiled at define", () =>
 {

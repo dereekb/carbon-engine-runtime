@@ -1,8 +1,8 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { blue, ITriFunction, ITriScalarFunction, ITriColorFunction, ITriVectorFunction, IInitialize } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -12,10 +12,10 @@ import { Tr2CurveVector3Expression as Vector } from "../../npm/dist/trinity/curv
 import { CjsControllerExpressionProgram as Program } from "../../npm/dist/trinity/controllers/expression/CjsControllerExpressionProgram.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
 test("expression curves construct without inherited model APIs", () =>

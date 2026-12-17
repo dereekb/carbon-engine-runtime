@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { exposure as be } from "../../src/global/blueexposure/be.js";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { BlueMemberIterator } from "../../src/global/blueexposure/BlueMemberIterator.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { exposure as be } from "../../src/blue/exposure/be.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { BlueMemberIterator } from "../../src/blue/exposure/BlueMemberIterator.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
 
 class IteratorBase
 {

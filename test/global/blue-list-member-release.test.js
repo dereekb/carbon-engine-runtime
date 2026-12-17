@@ -3,15 +3,15 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { blue, IListNotify } from "../../npm/dist/blue/index.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 
 // Remove and Clear only take an item out of a list: it stays alive. What ends an item does so through the row of the
 // member that holds the list (type.list): an owned member's item waits for claims, a boundary member's ends at once.
 
 const blueUrl = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
-const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
-const graphUrl = new URL("../../npm/dist/global/graph/index.js", import.meta.url).href;
+const beUrl = new URL("../../npm/dist/blue/exposure/be.js", import.meta.url).href;
+const schemaUrl = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
+const graphUrl = new URL("../../npm/dist/blue/exposure/graph/index.js", import.meta.url).href;
 
 /** Compiles decorated source as the build does (2023-11 decorators) and imports it. */
 function load(source)

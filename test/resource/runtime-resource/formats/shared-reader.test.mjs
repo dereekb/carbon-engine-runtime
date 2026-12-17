@@ -9,7 +9,7 @@ import { DxbcReadError } from "../../../../npm/dist/resource/formats/dxbc/core/D
 import { YamlReader } from "../../../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IRootReaderBase } from "../../../../npm/dist/blue/format/IRootReaderBase.js";
 import { CjsYamlReader } from "../../../../npm/dist/resource/formats/yaml/core/CjsYamlReader.js";
-import { BeClasses } from "../../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../../npm/dist/blue/exposure/registry.js";
 
 test("YamlReader stands on Carbon's stream base", () =>
 {

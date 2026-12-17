@@ -1,12 +1,12 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { blue, DictReader, Copier, BlueList, ITriFunction, ITriScalarFunction, ITriCurveLength, IInitialize, INotify } from "../../npm/dist/blue/index.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { TriPerlinCurve } from "../../npm/dist/trinity/curves/curve/TriPerlinCurve.js";

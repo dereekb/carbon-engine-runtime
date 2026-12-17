@@ -1,12 +1,12 @@
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "./ClassInfo.js";
 // Source: blueexposure/include/BlueListUtil.h:172-347,459-476,506-781
 import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { BlueClasses } from "./BlueClasses.js";
-import { BeClasses, getRegisteredConstructor } from "./classes/registry.js";
-import { IList, LIST_NOINSERT, LIST_NOREMOVE, LIST_NOSWAP } from "./IList.js";
-import { IListNotify } from "./IListNotify.js";
-import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
+import { BeClasses, getRegisteredConstructor } from "./registry.js";
+import { IList, LIST_NOINSERT, LIST_NOREMOVE, LIST_NOSWAP } from "./interfaces/IList.js";
+import { IListNotify } from "./interfaces/IListNotify.js";
+import { ICopierCustomAssignment } from "./interfaces/ICopierCustomAssignment.js";
 import { exposure as be } from "#be";
 
 /**
@@ -35,7 +35,7 @@ import { exposure as be } from "#be";
  */
 export class BlueList extends Array
 {
-  /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("../../global/graph/CjsGraphState.js").CjsGraphState} */
+  /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("./graph/CjsGraphState.js").CjsGraphState} */
   __cjs = null;
 
   /** Carbon's template name; never Function.name. */
@@ -59,7 +59,7 @@ export class BlueList extends Array
   /** Ours: that member's JavaScript key, or null (SetMember). */
   _memberKey = null;
 
-  /** Ours: that member's row, found on first use (_GetRow). @type {?import("../../global/blueexposure/VarEntry.js").VarEntry} */
+  /** Ours: that member's row, found on first use (_GetRow). @type {?import("./VarEntry.js").VarEntry} */
   _row = null;
 
   /**
@@ -104,7 +104,7 @@ export class BlueList extends Array
    * (BlueListUtil.h:455-469): the item type the row names, its class name as `GetClassClsid` gives it (a class its
    * name, an interface none; BlueListUtil.h:72-81) and the row's `listOps`.
    *
-   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry} The row.
+   * @returns {import("./VarEntry.js").VarEntry} The row.
    */
   _GetRow()
   {

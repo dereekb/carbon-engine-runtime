@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { Tr2CurveScalar, TriCurveSet, TriValueBinding } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";

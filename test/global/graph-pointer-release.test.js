@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue, IRoot, INotify, ClassInfo, DictReader, IRootReaderBase } from "../../npm/dist/blue/index.js";
 import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 // Its _Destructor makes its ending not empty, so a release waits for claims.

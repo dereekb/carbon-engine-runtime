@@ -35,11 +35,11 @@ async function importDecoratedSource(path)
   return module;
 }
 
-const { type, meta } = await import("../../src/global/blueexposure/index.js");
-const { exposure: be } = await import("../../src/global/blueexposure/be.js");
+const { type, meta } = await import("../../src/blue/exposure/index.js");
+const { exposure: be } = await import("../../src/blue/exposure/be.js");
 const { blue } = await import("../../src/blue/index.js");
-const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
-const { EDITFLAGS } = await import("../../src/global/consts/blue.js");
+const { ClassInfo } = await import("../../src/blue/exposure/ClassInfo.js");
+const { EDITFLAGS } = await import("../../src/blue/exposure/consts/index.js");
 const { BlackReader } = await import("../../src/blue/formats/black/BlackReader.js");
 const { Tr2MeshArea } = await importDecoratedSource("trinity/core/mesh/Tr2MeshArea.js");
 const { Tr2Effect } = await importDecoratedSource("trinity/shader/Tr2Effect.js");

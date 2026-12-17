@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import {
   AudEmitter,
   AudGameObjResource,

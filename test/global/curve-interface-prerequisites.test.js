@@ -7,12 +7,12 @@ import {
   ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction,
   ITriColorFunction, ITriCurveLength, blue
 } from "../../npm/dist/blue/index.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { ITriFunction as DirectFunction } from "../../npm/dist/blue/interfaces/ITriFunction.js";
 import { ITriScalarFunction as DirectScalar } from "../../npm/dist/blue/interfaces/ITriScalarFunction.js";
 import { ITriVectorFunction as DirectVector } from "../../npm/dist/blue/interfaces/ITriVectorFunction.js";
@@ -23,7 +23,7 @@ import { ITriDuration } from "../../npm/dist/trinity/curves/ITriDuration.js";
 import { ITr2ValueBinding } from "../../npm/dist/trinity/curves/ITr2ValueBinding.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+import { isAbstractMethod } from "../../npm/dist/blue/exposure/abstract.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo);

@@ -1,11 +1,11 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { BlueList, DictReader, Copier, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2ScalarExprKeyCurve } from "../../npm/dist/trinity/curves/curve/Tr2ScalarExprKeyCurve.js";
 import { Tr2ScalarExprKey } from "../../npm/dist/trinity/curves/key/Tr2ScalarExprKey.js";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 
 import { CjsCarbonEffectWriter } from "../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
 import { CARBON_ANNOTATION_TYPE } from "../../../npm/dist/resource/format/carbonEffect/carbonEffectRecords.js";

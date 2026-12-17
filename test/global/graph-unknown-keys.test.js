@@ -3,9 +3,9 @@ import test from "node:test";
 import { blue, IRoot } from "../../npm/dist/blue/index.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 
 // An object's key that no selected row takes is unknown for that read: logged as a warning and skipped, as Red's

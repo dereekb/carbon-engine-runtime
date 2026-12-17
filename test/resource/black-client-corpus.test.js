@@ -7,8 +7,8 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.js";
 import { readBlack } from "../support/blackReader.js";
 

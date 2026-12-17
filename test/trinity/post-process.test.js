@@ -20,10 +20,10 @@ import {
   Tr2PostProcessRenderer,
   Tr2SSAO
 } from "../../npm/dist/trinity/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { MarkerTag } from "../support/markerTags.js";
 const { fieldRow } = classRows(ClassInfo);

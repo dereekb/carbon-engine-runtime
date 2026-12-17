@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Backend, cjs, CjsWebGLProbe, SelectBackend, Tr2PlatformInfo } from "../../../npm/dist/core/index.js";
-import { SettingBackend } from "../../../npm/dist/global/blueexposure/index.js";
+import { SettingBackend } from "../../../npm/dist/blue/exposure/index.js";
 
 function evidence()
 {
@@ -258,7 +258,7 @@ test("default probes isolate the requested API and report absent APIs separately
 
 test("GPU_FREE setting metadata is explicit; unspecified settings still mean every backend", async () =>
 {
-    const { registerSetting, SettingCategory } = await import("../../../npm/dist/global/blueexposure/meta.js");
+    const { registerSetting, SettingCategory } = await import("../../../npm/dist/blue/exposure/meta.js");
     const gpuFree = registerSetting({ enabled: true }, "enabled", { name: "backendSliceGpuFree", category: SettingCategory.DEVICE, backend: Backend.GPU_FREE }, false);
     const all = registerSetting({ enabled: true }, "enabled", { name: "backendSliceAll", category: SettingCategory.DEVICE }, false);
     assert.equal(gpuFree.backend, Backend.GPU_FREE);

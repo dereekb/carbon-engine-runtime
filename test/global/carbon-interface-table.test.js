@@ -4,14 +4,14 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
-import { type, meta } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { type, meta } from "../../src/blue/exposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/blue/exposure/registry.js";
 import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
-import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import { INotify } from "../../src/blue/exposure/INotify.js";
+import { IInitialize } from "../../src/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../src/blue/exposure/interfaces/INotify.js";
 import { exposure as be } from "#be";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
@@ -95,8 +95,8 @@ test("chainTo resolves its named parent after the own entries, not the JS parent
 test("Stage-3 and imperative declarations share the public Blue exposure facade", async () =>
 {
   const source = `
-    import { be } from ${JSON.stringify(new URL("../../src/global/blueexposure/index.js", import.meta.url).href)};
-    import { INotify } from ${JSON.stringify(new URL("../../src/blue/exposure/INotify.js", import.meta.url).href)};
+    import { be } from ${JSON.stringify(new URL("../../src/blue/exposure/index.js", import.meta.url).href)};
+    import { INotify } from ${JSON.stringify(new URL("../../src/blue/exposure/interfaces/INotify.js", import.meta.url).href)};
     @be.define({ name: "InterfaceTableStageParent" })
     export class Parent {}
     @be.define({ name: "InterfaceTableStageDecorated", interfaces: [ INotify ], chainTo: Parent })
@@ -231,8 +231,8 @@ test("an exposed class answers with its own table, and one with no exposure with
 
 test("the define publishes names and closures before the values adapter loads", () =>
 {
-  const schema = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
-  const classInfo = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
+  const schema = new URL("../../src/blue/exposure/index.js", import.meta.url).href;
+  const classInfo = new URL("../../src/blue/exposure/ClassInfo.js", import.meta.url).href;
   execFileSync(process.execPath, [ "--input-type=module", "--eval", `
     import assert from "node:assert/strict";
     import { be } from ${JSON.stringify(schema)};

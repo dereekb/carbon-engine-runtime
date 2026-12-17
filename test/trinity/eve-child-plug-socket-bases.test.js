@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 // EveChildPlug / EveChildSocket: Carbon's ITr2DebugRenderable, IShaderConfigurer
 // and ITr2SoundEmitterOwner bases (EveChildPlug.h:21-32, EveChildSocket.h:21-31).
 import test from "node:test";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
 import { Tr2CurveConstant } from "../../../npm/dist/trinity/curves/curve/Tr2CurveConstant.js";

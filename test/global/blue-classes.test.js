@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue, BlueClasses } from "../../npm/dist/blue/index.js";
-import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { type, meta } from "../../npm/dist/blue/exposure/index.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
-import * as classRegistry from "../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import * as classRegistry from "../../npm/dist/blue/exposure/registry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 const { getClassRegistrationRevision } = classRegistry;

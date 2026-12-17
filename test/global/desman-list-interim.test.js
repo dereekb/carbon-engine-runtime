@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot, BlueList } from "../../npm/dist/blue/index.js";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
 import { bindListMember } from "../support/listMembers.js";
 
 // A list hands each item it ends to the desMan through the row of the member that

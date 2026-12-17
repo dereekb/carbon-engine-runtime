@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, INotify, BlueList } from "../../npm/dist/blue/index.js";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
 import { bindListMember } from "../support/listMembers.js";
 
 // Its _Destructor makes its ending not empty, so a release waits for claims.

@@ -1,5 +1,5 @@
 import { prepareResourceFixture } from "../../support/resourceFixtures.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import * as distBlue from "../../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
@@ -10,10 +10,10 @@ import "../../../npm/dist/trinity/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import {

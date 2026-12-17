@@ -5,13 +5,13 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "../../npm/dist/blue/index.js";
-import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { type, meta } from "../../npm/dist/blue/exposure/index.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 
@@ -63,8 +63,8 @@ function MakeItem(value)
 }
 
 const blueUrl = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
-const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
+const beUrl = new URL("../../npm/dist/blue/exposure/be.js", import.meta.url).href;
+const schemaUrl = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
 
 /** Compiles decorated source as the build does (2023-11 decorators) and imports it. */
 function load(source)

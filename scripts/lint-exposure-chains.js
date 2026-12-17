@@ -208,9 +208,9 @@ export async function check(carbon)
     for (const [ name, fn ] of quiet) console[name] = fn;
 
     const load = file => import(pathToFileURL(path.join(DIST, file)).href);
-    const { getRegisteredClassName } = await load("global/blueexposure/className.js");
-    const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
-    const { getClassRegistrations } = await load("global/blueexposure/registry.js");
+    const { getRegisteredClassName } = await load("blue/exposure/className.js");
+    const { ClassInfo } = await load("blue/exposure/ClassInfo.js");
+    const { getClassRegistrations } = await load("blue/exposure/registry.js");
 
     const tagged = carbonTaggedClasses();
     const findings = failedImports.map(line => `import failed: ${line}`);

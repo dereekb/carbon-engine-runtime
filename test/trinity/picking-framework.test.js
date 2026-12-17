@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
+import { getSettings } from "../../npm/dist/blue/exposure/meta.js";
 import { EveSpaceScene, EvePendingPickingReadback, Tr2RenderContext, Tr2PrimitiveScene,
   Tr2PerObjectData, ITr2PickableScene, TriDevice } from "../../npm/dist/trinity/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";

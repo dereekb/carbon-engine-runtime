@@ -5,11 +5,11 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
-import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { type, meta } from "../../npm/dist/blue/exposure/index.js";
 import "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
+import { BlueStructureDataType } from "../../npm/dist/blue/exposure/consts/index.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 
 const url = path => new URL(path, import.meta.url);
@@ -22,7 +22,7 @@ const url = path => new URL(path, import.meta.url);
 async function loadPlacementData()
 {
   const source = readFileSync(url("../../src/trinity/eve/PlacementDataWithIdentifier.js"), "utf8")
-    .replaceAll(`from "#schema"`, `from ${JSON.stringify(url("../../npm/dist/global/blueexposure/index.js").href)}`)
+    .replaceAll(`from "#schema"`, `from ${JSON.stringify(url("../../npm/dist/blue/exposure/index.js").href)}`)
     .replace(`from "#math/quat"`, `from ${JSON.stringify(url("../../npm/dist/global/math/quat.js").href)}`)
     .replace(`from "#math/vec3"`, `from ${JSON.stringify(url("../../npm/dist/global/math/vec3.js").href)}`);
   const code = transformSync(source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;

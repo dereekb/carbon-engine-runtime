@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { memberFacts, type } from "../../src/global/blueexposure/type.js";
-import { meta } from "../../src/global/blueexposure/meta.js";
-import { be } from "../../src/global/blueexposure/index.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
+import { memberFacts, type } from "../../src/blue/exposure/type.js";
+import { meta } from "../../src/blue/exposure/meta.js";
+import { be } from "../../src/blue/exposure/index.js";
 
 function row(kind, item = "float32")
 {

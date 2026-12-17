@@ -32,7 +32,7 @@ const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoIniti
 const { Copier } = await load("blue/exposure/Copier.js");
 
 // Hooks are called and do nothing: timing the walk, not resource requests.
-const { getClassRegistrations } = await load("global/blueexposure/registry.js");
+const { getClassRegistrations } = await load("blue/exposure/registry.js");
 const seenFns = new Set();
 for (const { type } of getClassRegistrations())
 {

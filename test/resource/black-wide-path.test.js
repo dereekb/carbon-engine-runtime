@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { classRows } from "../support/classRows.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
-import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { memberFacts } from "../../npm/dist/blue/exposure/type.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 import { EveSOFDataHullLightSetTexturedPointLight } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
 import { readBlack } from "../support/blackReader.js";

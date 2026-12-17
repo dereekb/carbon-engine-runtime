@@ -2,12 +2,12 @@ import { blue, IRoot } from "../../npm/dist/blue/index.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
-import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
+import { type, meta, be } from "../../npm/dist/blue/exposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 
 const NOTIFIED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY;
 const PERSISTED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;

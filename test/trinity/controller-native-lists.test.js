@@ -1,17 +1,17 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { meta, be } from "../../npm/dist/blue/exposure/index.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerEventHandler } from "../../npm/dist/trinity/controllers/Tr2ControllerEventHandler.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2StateMachine.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 const { methodRow } = classRows(ClassInfo);

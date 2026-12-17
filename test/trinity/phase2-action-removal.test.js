@@ -1,16 +1,16 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { Tr2ActionCallback } from "../../npm/dist/trinity/controllers/action/Tr2ActionCallback.js";

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import {
   Tr2Sprite2dRenderJob,

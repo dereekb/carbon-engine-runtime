@@ -1,7 +1,7 @@
 // Source: blueexposure/include/IBlueDict.h:16-22 (IBlueDict)
 import { IRoot } from "./IRoot.js";
-import { meta } from "../../global/blueexposure/index.js";
-import { exposure as be } from "../../global/blueexposure/be.js";
+import { meta } from "./index.js";
+import { exposure as be } from "./be.js";
 
 /**
  * `IBlueDict`: a dictionary of objects by name.

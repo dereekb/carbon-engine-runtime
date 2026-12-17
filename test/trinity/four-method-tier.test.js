@@ -1,4 +1,4 @@
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
 import { ITriVectorFunction } from "../../npm/dist/blue/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";

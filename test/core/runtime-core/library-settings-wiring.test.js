@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/core/Tr2Renderer.js";
-import { meta, registerSetting, Backend, SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
+import { meta, registerSetting, Backend, SettingCategory } from "../../../npm/dist/blue/exposure/meta.js";
 
 test("Library publishes the existing settings owner and late registrations reach it", async t =>
 {

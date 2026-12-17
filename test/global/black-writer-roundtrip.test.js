@@ -7,8 +7,8 @@ import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { BlueMemberIterator } from "../../npm/dist/blue/exposure/BlueMemberIterator.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 import { StubResMan } from "../support/stubResMan.js";
 

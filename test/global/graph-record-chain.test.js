@@ -1,8 +1,8 @@
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";

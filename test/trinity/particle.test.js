@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import {
   ITr2AttributeGenerator,
   ITr2GenericParticleConstraint,

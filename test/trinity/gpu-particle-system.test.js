@@ -3,7 +3,7 @@
 // Tr2Renderer's compute helpers replaced by recorders. No GPU.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";

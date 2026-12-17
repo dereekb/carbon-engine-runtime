@@ -4,11 +4,11 @@ import "../../../npm/dist/index.js";
 import "../../../npm/dist/character/index.js";
 import { BlueAsyncRes, BlueResMan, BufferRes, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
-import { type } from "../../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { type } from "../../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
-import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 const { rowsOf } = classRows(ClassInfo);
 
 /**

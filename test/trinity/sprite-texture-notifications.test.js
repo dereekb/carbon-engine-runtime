@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {existsSync,readFileSync} from 'node:fs';
 import { INotify } from '../../npm/dist/blue/index.js';
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import {Tr2Sprite2dTexture} from '../../npm/dist/trinity/index.js';
 
 test('sprite texture edits notify native targets once per changed member, after the writes',()=>{

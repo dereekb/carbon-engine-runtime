@@ -1,4 +1,4 @@
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 ﻿import test from "node:test";
 import { CjsPerObjectLayouts } from "../../npm/dist/trinity/core/rawData/CjsPerObjectLayouts.js";
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import {

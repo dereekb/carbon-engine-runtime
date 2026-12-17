@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraphState, ICjsGraphRoot } from "../../npm/dist/global/graph/index.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { CjsGraphState, ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/index.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 // Destruct goes through the composed Blue's desMan.
 import "../../npm/dist/blue/index.js";

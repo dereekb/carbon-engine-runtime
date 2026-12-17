@@ -4,17 +4,17 @@
 // and the Copier never copies one (Copier.cpp:173-176 with a 0-size member).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { Copier, DictReader, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 import { readBlack } from "../support/blackReader.js";
 const { fieldRow } = classRows(ClassInfo);
 

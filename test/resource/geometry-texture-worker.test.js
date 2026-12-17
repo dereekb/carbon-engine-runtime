@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { configureResourceManager } from "../support/configuredResMan.js";
 import { CjsImageFormat } from "../../npm/dist/resource/format/index.js";
 import assert from "node:assert/strict";

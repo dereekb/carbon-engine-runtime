@@ -379,7 +379,7 @@ ${registration}
 
 test("enum parity CLI credits exact definition-site registration without a module citation", () =>
 {
-  for (const importSource of ["#enums/CjsBlueEnumRegistry", "../../global/enums/CjsBlueEnumRegistry.js"])
+  for (const importSource of ["#enums/CjsBlueEnumRegistry", "../../blue/exposure/enums/CjsBlueEnumRegistry.js"])
   {
     const files = enumFixture('// Source: native/Probe.h\nblueEnums.Create("trinity.Status", Status);');
     files["src/trinity/generated/enums.js"] = files["src/trinity/generated/enums.js"]

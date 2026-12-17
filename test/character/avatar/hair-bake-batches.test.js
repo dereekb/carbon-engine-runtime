@@ -15,7 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
-import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
+import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";

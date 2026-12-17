@@ -11,8 +11,8 @@
 //
 // The registered thing is this small holder, which has no pointer back to the object that owns it. A holder dropped
 // without `_Destructor` leaves one entry in its object's list until that object is notified, and keeps nothing else.
-import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
-import { BlueWeakHelper } from "../../global/blueexposure/BlueWeakHelper.js";
+import { CjsGraphState } from "./graph/CjsGraphState.js";
+import { BlueWeakHelper } from "./BlueWeakHelper.js";
 import { meta } from "#schema";
 
 /**

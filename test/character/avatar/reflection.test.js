@@ -17,7 +17,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { Tr2Mesh, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2RenderUtils, Tr2Renderer, Tr2VariableStore, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
 import { TriTextureParameter } from "../../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";

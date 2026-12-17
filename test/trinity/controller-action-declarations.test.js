@@ -4,13 +4,13 @@ import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/interfaces/ICustomPersist.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -31,7 +31,7 @@ import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/c
 import { Tr2ActionSetShaderOption } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetShaderOption.js";
 import { Tr2ActionSetValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetValue.js";
 import { Tr2ActionSpawnParticles } from "../../npm/dist/trinity/controllers/action/Tr2ActionSpawnParticles.js";
-import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+import { isAbstractMethod } from "../../npm/dist/blue/exposure/abstract.js";
 import { listHolders } from "../support/listMembers.js";
 
 const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });

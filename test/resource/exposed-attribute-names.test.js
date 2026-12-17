@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";

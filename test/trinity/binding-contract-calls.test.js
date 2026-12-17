@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { EveSocketParameterFloat, Tr2DynamicBinding, Tr2ExternalParameter, Tr2FloatParameter, TriValueBinding } from "../../npm/dist/trinity/index.js";
 import { listHolders } from "../support/listMembers.js";
 

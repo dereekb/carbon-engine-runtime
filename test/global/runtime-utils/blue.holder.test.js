@@ -1,9 +1,9 @@
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { blue, BlueResManQueue, BluePaths, BlueResMan, g_statistics, IBlueEvents, IBluePaths, IBlueResMan } from "../../../npm/dist/blue/index.js";
-import { meta } from "../../../npm/dist/global/blueexposure/index.js";
+import { meta } from "../../../npm/dist/blue/exposure/index.js";
 
 test("the slots are filled before anything can read them", () =>
 {

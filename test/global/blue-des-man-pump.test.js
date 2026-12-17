@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { blue, BlueOS, IBlueEvents } from "../../npm/dist/blue/index.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 
 // blue.Tick: the scheduler's frame start, the OS pump, the scheduler's walks with the desMan's claims round when it is

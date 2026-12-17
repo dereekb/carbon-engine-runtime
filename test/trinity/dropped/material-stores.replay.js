@@ -3,11 +3,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
-import { BeClasses } from "../../../src/global/blueexposure/registry.js";
+import { BeClasses } from "../../../src/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../src/blue/exposure/IRoot.js";
-import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../src/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../../src/global/consts/blue.js";
+import { ClassInfo } from "../../../src/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../../src/blue/exposure/VarEntry.js";
+import { EDITFLAGS } from "../../../src/blue/exposure/consts/index.js";
 import { classRows } from "../../support/classRows.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { blue, BlueResMan, Copier, DictReader, IInitialize, INotify } from "../../../src/blue/index.js";

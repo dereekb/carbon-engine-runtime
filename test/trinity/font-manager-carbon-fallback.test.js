@@ -5,9 +5,9 @@ import { Tr2FontManager, Tr2FontMeasurer, Tr2SBitWrapper, TR2_FONT_FALLBACK } fr
 import * as fontModule from '../../npm/dist/trinity/font/Tr2FontManager.js';
 import { trinity } from "../../npm/dist/trinity/CjsTrinity.js";
 import { blue } from '../../npm/dist/blue/index.js';
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
 const { fieldRow } = classRows(ClassInfo);

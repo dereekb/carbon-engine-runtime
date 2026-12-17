@@ -10,7 +10,7 @@ import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, blue } from "../.
 import { PixelFormat as F, TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
 import { ALResult } from "../../npm/dist/trinityal/ALResult.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 const { methodRow } = classRows(ClassInfo);

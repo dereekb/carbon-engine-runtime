@@ -156,6 +156,6 @@ than full resource cleanup.
 
 The public `@carbonenginejs/runtime/schema` entry contains only the shared
 declaration vocabulary (`be`, `meta`, `type`, settings and the class-name stamp).
-Its implementation lives in `global/blueexposure`. The old `schema/types`
+Its implementation lives in `blue/exposure`. The old `schema/types`
 descriptor and coercion exports are removed; consumers read `VarEntry` facts
 and use the registered reader, writer or values operation for conversions.

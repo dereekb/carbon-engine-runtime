@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { meta } from "../../src/global/blueexposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
+import { getRegisteredConstructor } from "../../src/blue/exposure/registry.js";
+import { EDITFLAGS } from "../../src/blue/exposure/consts/index.js";
+import { meta } from "../../src/blue/exposure/index.js";
 
 test("ClassInfo owns direct data assignment and compiles shared rows without constructing instances", () =>
 {
@@ -47,10 +47,10 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
 
 test("ClassInfo can populate and compile with imports of the define and Graph forbidden", () =>
 {
-  const moduleURL = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
+  const moduleURL = new URL("../../src/blue/exposure/ClassInfo.js", import.meta.url).href;
   const loader = `export async function resolve(specifier, context, next) {
     const resolved = await next(specifier, context);
-    if (/blueexposure[/]define[.]js|compileClassInfo/.test(resolved.url)) throw new Error('forbidden dependency: ' + resolved.url);
+    if (/exposure[/]define[.]js|compileClassInfo/.test(resolved.url)) throw new Error('forbidden dependency: ' + resolved.url);
     return resolved;
   }`;
   const bootstrap = `import { register } from 'node:module'; register(${JSON.stringify("data:text/javascript," + encodeURIComponent(loader))});`;

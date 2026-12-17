@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
@@ -11,7 +11,7 @@ import { CjsCharacterLibraryConfiguration } from "../../npm/dist/character/avata
 import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsCharacterObjectBuilder.js";
 // The shipped configuration validates every character source class, as the public builder entry does.
 import "../../npm/dist/character/index.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 

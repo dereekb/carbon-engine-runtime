@@ -1,5 +1,5 @@
 // The interfaces a class's exposure maps, read from the npm/dist copy's records (exposedInterfacesOf.js).
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { exposedInterfacesOf } from "./exposedInterfacesOf.js";
 
 /**

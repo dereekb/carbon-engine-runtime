@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList, IList } from "../../npm/dist/blue/index.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { IBlueStructureList } from "../../npm/dist/blue/exposure/IBlueStructureList.js";
+import { IBlueStructureList } from "../../npm/dist/blue/exposure/interfaces/IBlueStructureList.js";
 
 for (const [Type, Base] of [
   [BlueList, IList],

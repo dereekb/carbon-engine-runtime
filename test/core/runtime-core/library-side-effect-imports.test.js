@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
-import { Backend } from "../../../npm/dist/global/blueexposure/meta.js";
+import { Backend } from "../../../npm/dist/blue/exposure/meta.js";
 
 test("the library's audio and characters come with it, and its backend decides the avatar's sRGB copies", async t =>
 {

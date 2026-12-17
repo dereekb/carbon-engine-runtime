@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { TriSettingNames } from "../../npm/dist/global/consts/trinity.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { AudGeometry } from "../../npm/dist/audio/trinity/audio/AudGeometry.js";
 import { EveAudioOccluder } from "../../npm/dist/trinity/eve/EveAudioOccluder.js";
 import { EveChildInstancedMeshes } from "../../npm/dist/trinity/eve/child/EveChildInstancedMeshes/EveChildInstancedMeshes.js";

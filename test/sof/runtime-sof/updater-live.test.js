@@ -1,5 +1,5 @@
 import { blue } from "../../../npm/dist/blue/index.js";
-import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { performance } from "node:perf_hooks";

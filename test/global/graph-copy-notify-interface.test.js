@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot } from "../../npm/dist/blue/index.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 // Carbon tells a destination of a changed member only through its INotify: Copier::CopyToInternal casts the
 // destination for it (Copier.cpp:140-145, :190) and the attribute set does the same (BluePyWrap.cpp:944-945);

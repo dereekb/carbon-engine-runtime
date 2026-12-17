@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 // Every resource class Carbon makes ICacheable maps it here too, and reports the
 // memory use Carbon's GetMemoryUsage does, so MotherLode can size it.
 import assert from "node:assert/strict";

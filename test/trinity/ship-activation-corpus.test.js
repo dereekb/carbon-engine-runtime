@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { num } from "../../npm/dist/global/math/num.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
 import { EveUpdateContext } from "../../npm/dist/trinity/index.js";

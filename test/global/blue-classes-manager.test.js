@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { type } from "../../npm/dist/global/blueexposure/index.js";
-import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { type } from "../../npm/dist/blue/exposure/index.js";
+import { VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 class Effect
 {

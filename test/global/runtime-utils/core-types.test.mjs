@@ -21,17 +21,17 @@ import { ResourceHandlerMode } from "../../../npm/dist/global/consts/resourceHan
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as schema from "../../../npm/dist/global/blueexposure/index.js";
+import * as schema from "../../../npm/dist/blue/exposure/index.js";
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
-import { exposure as be } from "../../../npm/dist/global/blueexposure/be.js";
-import { ClassInfoUI } from "../../../npm/dist/global/blueexposure/ClassInfoUI.js";
-import { VarEntryUI } from "../../../npm/dist/global/blueexposure/VarEntryUI.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { blueEnums } from "../../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
-import { getEnumName } from "../../../npm/dist/global/blueexposure/type.js";
-import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
+import { exposure as be } from "../../../npm/dist/blue/exposure/be.js";
+import { ClassInfoUI } from "../../../npm/dist/blue/exposure/ClassInfoUI.js";
+import { VarEntryUI } from "../../../npm/dist/blue/exposure/VarEntryUI.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { blueEnums } from "../../../npm/dist/blue/exposure/enums/CjsBlueEnumRegistry.js";
+import { getEnumName } from "../../../npm/dist/blue/exposure/type.js";
+import { VarEntry } from "../../../npm/dist/blue/exposure/VarEntry.js";
 const { fieldRow, methodRow, rowsOf } = classRows(ClassInfo);
 
 const { meta } = schema;

@@ -2,7 +2,7 @@ import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EveChildContainer, EveEffectRoot2, ITr2Controller, Tr2Light } from "../../npm/dist/trinity/index.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 
 /**
  * EveEffectRoot2.OnListModified (Carbon cpp:88-193): controller link/unlink

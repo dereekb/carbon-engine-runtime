@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { type, meta, be } from "../../npm/dist/blue/exposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { EveBoosterSet2, EveEntity, EveMobile, EveShip2, EveSpaceObject2, TriDevice, trinity, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { ITr2ShLightingReceiver } from "../../npm/dist/trinity/core/lighting/ITr2ShLightingReceiver.js";

@@ -42,7 +42,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         if (/\.setting\(|\bregisterSetting\(/u.test(fs.readFileSync(file, "utf8"))) await load(path.relative(path.join(root, "src"), file));
     }
 
-    const { getSettings } = await load("global/blueexposure/meta.js");
+    const { getSettings } = await load("blue/exposure/meta.js");
     const { TriSettingNames } = await load("global/consts/trinity.js");
 
     const hits = findSettingNameHits(getSettings(), TriSettingNames);

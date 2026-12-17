@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tr2Sprite2d, Tr2Sprite2dScene, Tr2Sprite2dContainer, Tr2Sprite2dTexture, Tr2Sprite2dD3DVertex, ITr2Sprite2dTexture } from '../../npm/dist/trinity/index.js';

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, be } from "../../npm/dist/blue/exposure/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { BeClasses, getClassRegistrationRevision } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getClassRegistrationRevision } from "../../npm/dist/blue/exposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { isAbstractMethod } from "../../npm/dist/blue/exposure/abstract.js";
 
 // A bag's `inherit` is Carbon's C++ base list: the define records it on the class's record, which BeClasses.DynamicCast
 // answers from. A bag adds no behavior: JavaScript extends and explicit methods supply it.

@@ -4,15 +4,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 
 import { EveSOFDataHullSoundEmitter } from "../../npm/dist/sof/hull/EveSOFDataHullSoundEmitter.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { classRows } from "../support/classRows.js";
 /** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
 function Written(object)

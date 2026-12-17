@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot } from "../../npm/dist/blue/index.js";
-import { be } from "../../npm/dist/global/blueexposure/index.js";
+import { be } from "../../npm/dist/blue/exposure/index.js";
 
 // The pending list keeps each entry's slot in the object's state and takes an entry off by leaving null in its slot,
 // so claiming and ending cost the same at any size, and the pass ends objects in the order they were marked.

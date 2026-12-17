@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AudEmitter, AudGameObjResource, AudioCurveSetDriver, CjsAudioSystem } from "../../npm/dist/audio/index.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 
 class AudioGraph extends ICjsGraphRoot
 {

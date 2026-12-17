@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { getRegisteredClassName } from "../../src/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../src/blue/exposure/registry.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
+import * as classRegistry from "../../src/blue/exposure/registry.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { isAbstractMethod } from "../../src/blue/exposure/abstract.js";
 const { memberRows } = classRows(ClassInfo);
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;

@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -7,10 +7,10 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { Tr2GrannyAnimationLayer } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimationLayer.js";
@@ -23,7 +23,7 @@ import { Tr2StateMachineState } from "../../npm/dist/trinity/controllers/state/T
 import { Tr2StateMachineTransition } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineTransition.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 const { memberRows } = classRows(ClassInfo);
 
 const Type = Tr2SyncToAnimation;
@@ -108,7 +108,7 @@ test("Sync retains exact exposure and composition in a fresh process", () =>
   execFileSync(process.execPath, [
     ...process.execArgv, "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
-      import { BeClasses } from ${JSON.stringify(moduleURL("global/blueexposure/registry.js"))};
+      import { BeClasses } from ${JSON.stringify(moduleURL("blue/exposure/registry.js"))};
       import ${JSON.stringify(moduleURL("blue/exposure/BlueClasses.js"))};
       import { exposedInterfaces } from ${JSON.stringify(new URL("../support/exposedInterfaces.js", import.meta.url).href)};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};

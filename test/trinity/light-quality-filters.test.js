@@ -19,7 +19,7 @@ import {
   Tr2TexturedPointLight
 } from "../../npm/dist/trinity/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { TriSettingNames } from "../../npm/dist/global/consts/trinity.js";
 import { LightingQuality, ReflectionQuality } from "../../npm/dist/trinity/core/lighting/enums.js";
 

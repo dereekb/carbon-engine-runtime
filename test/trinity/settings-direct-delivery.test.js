@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, getSettings, registerSetting, SettingCategory, SettingApplies } from "../../npm/dist/global/blueexposure/meta.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, getSettings, registerSetting, SettingCategory, SettingApplies } from "../../npm/dist/blue/exposure/meta.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 /** Runs the actual field decorator initializer after defining its static value. */

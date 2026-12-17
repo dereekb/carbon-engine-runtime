@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
 import { CjsAvatarPartMetaData, CjsCharacterLibraryConfiguration, CjsProjectedDecal, Tr2InteriorLightSource } from "../../../npm/dist/character/index.js";
 import { createCharacterYamlTagHandlers, readCharacterYamlObject } from "../../../npm/dist/character/formats/yaml.js";

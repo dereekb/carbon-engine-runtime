@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
+import { meta, type, be } from "../../src/blue/exposure/index.js";
 
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { EDITFLAGS } from "../../src/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
 const { memberRows } = classRows(ClassInfo);
 
 

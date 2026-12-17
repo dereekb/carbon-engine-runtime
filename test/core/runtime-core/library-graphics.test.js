@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { EveSpaceScene, EveSpaceSceneRenderDriver, EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
-import { Backend, SettingApplies, SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
+import { Backend, SettingApplies, SettingCategory } from "../../../npm/dist/blue/exposure/meta.js";
 
 const { AntiAliasingQuality, AmbientOcclusionQuality, Quality, ShadowQuality, Tr2VolumerticQuality } = EveSpaceSceneRenderDriver;
 

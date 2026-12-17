@@ -1,12 +1,12 @@
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VARTYPE } from "../../npm/dist/global/blueexposure/graphTraits.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VARTYPE } from "../../npm/dist/blue/exposure/graphTraits.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 /** Carbon's rows and ours: the rows these classes declare are ours (`meta.ATTR`). */

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { exposure as be } from "../../src/global/blueexposure/be.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { exposure as be } from "../../src/blue/exposure/be.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { BlueRttiValue } from "../../src/blue/exposure/BlueRttiValue.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
 
 test("GetRtti projects visible members before methods in the declared exposure chain", () =>
 {

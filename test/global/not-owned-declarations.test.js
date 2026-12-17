@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 
 // The migrated declarations: these borrowed targets keep their native pointer type and independent row ownership.
 const DECLARATIONS = [

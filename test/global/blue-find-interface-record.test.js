@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 test("FindInterface uses the nearest declared table and the registered constructor", () =>
 {

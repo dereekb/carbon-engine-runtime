@@ -1,10 +1,10 @@
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { fieldDecorator } from "../../npm/dist/global/blueexposure/type.js";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { fieldDecorator } from "../../npm/dist/blue/exposure/type.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";

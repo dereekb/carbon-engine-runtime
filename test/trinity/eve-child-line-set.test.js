@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
-import { BeClasses } from '../../npm/dist/global/blueexposure/registry.js';
+import { BeClasses } from '../../npm/dist/blue/exposure/registry.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {quat} from '../../npm/dist/global/math/quat.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';

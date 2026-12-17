@@ -6,11 +6,11 @@ import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IBlueObjectProxy } from "../../npm/dist/blue/interfaces/IBlueObjectProxy.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { type } from "../../npm/dist/global/blueexposure/type.js";
-import { meta } from "../../npm/dist/global/blueexposure/meta.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType as T, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { type } from "../../npm/dist/blue/exposure/type.js";
+import { meta } from "../../npm/dist/blue/exposure/meta.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { BlueStructureDataType as T, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 
 // A test-local TriMatrix (the real one is decorated, so src cannot load it): its sixteen FLOAT members and the statics
 // a wrapped member forwards to.

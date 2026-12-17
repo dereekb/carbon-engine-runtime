@@ -6,14 +6,14 @@ import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameOb
 import { AudManager } from "../../npm/dist/audio/trinity/audio/AudManager.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { ICurveSetDriver } from "../../npm/dist/blue/interfaces/ICurveSetDriver.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
 const { memberRows, propertyRows } = classRows(ClassInfo);
 

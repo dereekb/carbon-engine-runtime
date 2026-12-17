@@ -4,13 +4,13 @@
 // macro: READWRITE, READ, READWRITE | PERSIST.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
@@ -24,7 +24,7 @@ function readBlack(bytes)
   return root;
 }
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 const { propertyRows } = classRows(ClassInfo);
 
 /** Carbon exposure rows (#be). */

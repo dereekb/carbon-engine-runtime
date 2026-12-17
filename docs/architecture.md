@@ -22,7 +22,7 @@ subpaths outside the aggregate root; the demo suite is `@carbonenginejs/demos`.
 ## Dependency direction
 
 ```text
-global  (utils, math, consts, logging, interfaces, audio, blueexposure, graph), and blue
+global  (utils, math, consts, logging, statistics, data, audio), and blue (exposure, the class records and the graph root, in blue/exposure)
    |
    +-- resource
    |      |
@@ -118,7 +118,7 @@ inheritance, or change stored-member and property inheritance.
 ## Values editing notifications
 
 How the values doors compare, write and notify is in the graph README
-(`src/global/graph/README.md`): `OnModified` once per changed NOTIFY member, or
+(`src/blue/exposure/graph/README.md`): `OnModified` once per changed NOTIFY member, or
 `Initialize` for a class with it, as Carbon's readers do.
 
 ## Trinity to WebGPU draw path

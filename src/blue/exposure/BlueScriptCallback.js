@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "./registry.js";
 // Source: blueexposure/include/BlueScriptCallback.h
 //   blueexposure/BlueScriptCallback.cpp
 //

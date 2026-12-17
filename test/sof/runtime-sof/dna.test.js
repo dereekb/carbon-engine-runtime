@@ -1,9 +1,9 @@
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import { documentObject, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
-import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 
 // How EveSOF writes a document resMan loaded, for comparing with a synchronous resolver's.
 const DOCUMENT_VALUES = { skipDefaults: true, skipGUIDs: true };

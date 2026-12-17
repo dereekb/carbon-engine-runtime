@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType as DT, VARTYPE } from "../../src/global/consts/blue.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { BlueStructureDataType as DT, VARTYPE } from "../../src/blue/exposure/consts/index.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { BlueStructureDefinition } from "../../src/global/blueexposure/BlueStructureDefinition.js";
-import { IBlueStructureListNotify } from "../../src/blue/exposure/IBlueStructureListNotify.js";
-import { meta } from "../../src/global/blueexposure/meta.js";
+import { BlueStructureDefinition } from "../../src/blue/exposure/BlueStructureDefinition.js";
+import { IBlueStructureListNotify } from "../../src/blue/exposure/interfaces/IBlueStructureListNotify.js";
+import { meta } from "../../src/blue/exposure/meta.js";
 
 const { BLUE_STRUCTURE_LIST_INSERTED, BLUE_STRUCTURE_LIST_REMOVED, BLUE_STRUCTURE_LIST_CLEARED, BLUE_STRUCTURE_LIST_ITEM_CHANGED } = IBlueStructureListNotify.Event;
 

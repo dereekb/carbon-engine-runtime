@@ -1,7 +1,7 @@
-import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../npm/dist/blue/exposure/graph/CjsGraphState.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/index.js";
 import { CjsBlueScheduler } from "../../npm/dist/blue/services/CjsBlueScheduler.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";

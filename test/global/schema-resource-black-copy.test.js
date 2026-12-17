@@ -3,12 +3,12 @@ import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import "../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { type } from "../../npm/dist/global/blueexposure/index.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { type } from "../../npm/dist/blue/exposure/index.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 
 

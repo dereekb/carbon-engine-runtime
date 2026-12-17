@@ -1,14 +1,14 @@
 // Source: blueexposure/include/Copier.h
 // Source: blueexposure/Copier.cpp:14-213
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
-import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { VARTYPE } from "../../global/consts/blue.js";
-import { ICopier } from "./ICopier.js";
-import { IInitialize } from "./IInitialize.js";
-import { INotify } from "./INotify.js";
-import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { BlueMemberIterator } from "./BlueMemberIterator.js";
+import { createInstance, getRegisteredConstructor } from "./registry.js";
+import { VARTYPE } from "./consts/index.js";
+import { ICopier } from "./interfaces/ICopier.js";
+import { IInitialize } from "./interfaces/IInitialize.js";
+import { INotify } from "./interfaces/INotify.js";
+import { ICopierCustomAssignment } from "./interfaces/ICopierCustomAssignment.js";
 import { exposure as be } from "#be";
 
 const { OverrideResult } = ICopier;
@@ -336,7 +336,7 @@ export class Copier extends ICopier
    * an attribute over an accessor path; `_CopyToInternal` leaves Carbon's properties out) resolves to that accessor.
    *
    * @param {object} instance The source or destination.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The member's row.
+   * @param {import("./VarEntry.js").VarEntry} member The member's row.
    * @returns {{target: object, key: (string|number), value: *}} The slot and its value.
    */
   static _memberStorage(instance, member)

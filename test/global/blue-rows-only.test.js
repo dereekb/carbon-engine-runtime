@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
 import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 // Red reads and writes Carbon's own rows only, as Carbon's member table holds them: a member our class adds (a

@@ -3,10 +3,10 @@
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { ClassInfo } from "../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../npm/dist/global/blueexposure/VarEntry.js";
-import { getRegisteredClassName } from "../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../npm/dist/blue/exposure/VarEntry.js";
+import { getRegisteredClassName } from "../npm/dist/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../npm/dist/blue/exposure/registry.js";
 
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

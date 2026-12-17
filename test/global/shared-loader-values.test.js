@@ -2,8 +2,8 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { EveSOFData, EveSOFDataGeneric, EveSOFDataHullDecalSetItem } from "../../npm/dist/sof/index.js";
@@ -12,7 +12,7 @@ import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { clientResources } from "../support/clientResources.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { readBlack } from "../support/blackReader.js";
 
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.

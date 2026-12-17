@@ -17,13 +17,13 @@ const unpublishedInputs = new Set([
 // Internal direct-import entries retain their exports when a public barrel
 // omits them or their imports alias stays external. CjsBlackRecordReader, the
 // payload-shaped Black record reader beside the live readers, has no public entry.
-const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", "src/global/blueexposure/be.js",
+const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", "src/blue/exposure/be.js",
     "src/blue/formats/black/BlackReader.js", "src/blue/formats/black/CjsBlackRecordReader.js",
-    "src/global/enums/CjsBlueEnumRegistry.js",
+    "src/blue/exposure/enums/CjsBlueEnumRegistry.js",
     // isAbstractMethod, which tests read and no module imports since the method table stopped recording statuses.
-    "src/global/blueexposure/abstract.js",
+    "src/blue/exposure/abstract.js",
     // The graph barrel, which tests and Graphene's bundle import and no module has since CjsLibrary stopped loading SOF documents itself.
-    "src/global/graph/index.js",
+    "src/blue/exposure/graph/index.js",
     // The audio demo reads bounded HIRC bodies without acquiring bank DATA.
     "src/resource/formats/bnk/core/helpers.js" ];
 

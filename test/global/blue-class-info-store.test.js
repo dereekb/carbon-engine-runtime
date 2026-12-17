@@ -7,9 +7,9 @@ import { ImportAllDistModules, ImportDist } from "../support/allDistClasses.js";
 // what the schema answers, and its Blue view must be what PyGetTypeInfo reports.
 
 await ImportAllDistModules();
-const { meta, type } = await ImportDist("global/blueexposure/index.js");
-const { getRegisteredConstructor } = await ImportDist("global/blueexposure/registry.js");
-const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
+const { meta, type } = await ImportDist("blue/exposure/index.js");
+const { getRegisteredConstructor } = await ImportDist("blue/exposure/registry.js");
+const { getClassRegistrations, unregisterClass } = await ImportDist("blue/exposure/registry.js");
 const { ClassInfo, BlueClasses } = await ImportDist("blue/index.js");
 
 const classes = new BlueClasses();

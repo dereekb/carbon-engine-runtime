@@ -5,23 +5,23 @@
 // Source: blueexposure/Copier.cpp:150-188 (CopyToInternal: the member walk and compare)
 // Source: blueexposure/BluePyWrap.cpp:925-952 (the attribute set: store, then OnModified for a NOTIFY member)
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { BlueVariable } from "../../global/blueexposure/BlueVariable.js";
-import { GRAPH_RESERVED_KEYS } from "../../global/blueexposure/graphTraits.js";
-import { isPlainObject } from "../../global/blueexposure/type.js";
-import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
-import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { BlueVariable } from "./BlueVariable.js";
+import { GRAPH_RESERVED_KEYS } from "./graphTraits.js";
+import { isPlainObject } from "./type.js";
+import { beMapMemberOffset } from "./blueUtil.js";
+import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "./consts/index.js";
 import { meta } from "#schema";
-import { BeClasses, createInstance, getClassRegistration, getClassRegistrations } from "./classes/registry.js";
+import { BeClasses, createInstance, getClassRegistration, getClassRegistrations } from "./registry.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { BlueStructureList } from "./BlueStructureList.js";
-import { IBlueStructureList } from "./IBlueStructureList.js";
-import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
-import { IInitialize } from "./IInitialize.js";
-import { IList } from "./IList.js";
-import { INotify } from "./INotify.js";
+import { IBlueStructureList } from "./interfaces/IBlueStructureList.js";
+import { ICopierCustomAssignment } from "./interfaces/ICopierCustomAssignment.js";
+import { IInitialize } from "./interfaces/IInitialize.js";
+import { IList } from "./interfaces/IList.js";
+import { INotify } from "./interfaces/INotify.js";
 import { IRoot } from "./IRoot.js";
-import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "./graph/ICjsGraphRoot.js";
 import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
 
 const { BLUE, BLUE_IMPOSTER } = ClassInfo.RowMask;
@@ -122,9 +122,9 @@ export class GraphUpdater
   /**
    * Ours: a member's stored value as values are written: `ConvertToJSON` when `_jsonOut`, else `ConvertToValues`.
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
+   * @param {import("./VarEntry.js").VarEntry} entry The member's row.
    * @param {*} value The stored value.
-   * @param {import("../../global/blueexposure/BlueVariable.js").BlueVariable} [variable=entry.variable] The variable
+   * @param {import("./BlueVariable.js").BlueVariable} [variable=entry.variable] The variable
    *   that converts it: a binary row's is its member's own (`options.storage`).
    * @returns {*} The value, in the form written.
    */
@@ -137,8 +137,8 @@ export class GraphUpdater
    * Ours: gives a value read to a BlueVariable, which stores it: `ConvertFromJSON` when `_jsonIn`, else
    * `ConvertFromValues`.
    *
-   * @param {import("../../global/blueexposure/BlueVariable.js").BlueVariable} variable The variable that stores it.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row it stores for.
+   * @param {import("./BlueVariable.js").BlueVariable} variable The variable that stores it.
+   * @param {import("./VarEntry.js").VarEntry} entry The row it stores for.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {*} value The value read.
@@ -315,8 +315,8 @@ export class GraphUpdater
    *
    * @adapted one row per member, so a member with two PERSIST names keeps its first, and an element row is left out
    *   beside a persisted row of its whole array; Carbon writes every PERSIST row.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(PERSIST, mask)`.
-   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows values carry.
+   * @param {import("./VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(PERSIST, mask)`.
+   * @returns {import("./VarEntry.js").VarEntry[]} The rows values carry.
    */
   static _ValueRows(rows)
   {
@@ -358,7 +358,7 @@ export class GraphUpdater
    *   DOUBLEARRAY and INTARRAY, missing from Carbon's switch, convert as FLOATARRAY does, and so do our typed arrays.
    *   Our containers of values (STD_VECTOR, VALUES) hold their items' values, each by the item row; our raw
    *   struct (RAWSTRUCT) is written as an embedded object of its class.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's value.
    * @param {*} defaults The default's value of the member, for an embedded object.
    * @returns {*} The values, or ERROR.
@@ -406,7 +406,7 @@ export class GraphUpdater
    * @adapted a plain array cannot be cast, so the row's collection says what it holds; a wrapped member holds its
    *   wrapper's value, which is its row's `ConvertToValues`. No member holds a dict (member-type-vocabulary, the
    *   Map/Set row), so Carbon's dict case has nothing to write.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {object} value The embedded member.
    * @param {*} defaults The default's value of the member.
    * @returns {*} Its values.
@@ -778,7 +778,7 @@ export class GraphUpdater
    * @adapted JavaScript values retain the declaring owner and creation fact; held lists edit items while creation and copying retain population.
    * @adapted An embedded member refuses null, a `_delete`, and an object's values whose `_guid` is not its own: values never release or replace an embed.
    * @param {object} object The object.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
    * @param {object} [holder=beMapMemberOffset(object, entry)] What holds the member: the object, or an element row's
    *   array.
@@ -839,7 +839,7 @@ export class GraphUpdater
    * then converted and stored when they differ.
    *
    * @adapted JavaScript value containers compare converted values before storing changes.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
    * @param {*} current What it holds.
@@ -861,7 +861,7 @@ export class GraphUpdater
    *
    * @adapted Update and a copy into a held object pass the actual owner, member and element index to the converter for retirement; creation does not.
    * @param {object} object The declaring owner, including when an array holds the element.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
    * @param {?object} current The object held.
@@ -1028,7 +1028,7 @@ export class GraphUpdater
    * Ours: whether a list member's declared item class is a graph root, so its items' values carry `_guid`
    * (`_WriteList`) and the list is edited by item.
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The list's member row.
+   * @param {import("./VarEntry.js").VarEntry} member The list's member row.
    * @returns {boolean} Whether its declared item class is a graph root.
    */
   static _HoldsGraphRoots(member)
@@ -1088,11 +1088,11 @@ export class GraphUpdater
    *   A list member whose declared item class is not a graph root carries no `_guid`s, so it is copied whole and
    *   by position, as Carbon's Copier copies (blueexposure/Copier.cpp:138-191).
    * @param {object} object The declaring owner.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The list's member row.
+   * @param {import("./VarEntry.js").VarEntry} member The list's member row.
    * @param {Iterable<?object>} list The list.
    * @param {Array<?object>} values Its items' values.
    * @param {string[]|null} [names=null] Declared object-array or live list item type names.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [item=null] The actual array item row, when present.
+   * @param {import("./VarEntry.js").VarEntry|null} [item=null] The actual array item row, when present.
    * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
    * @returns {boolean} Whether its contents changed.
    * @throws {TypeError} When the values are not an array: a list is never released or replaced by values.
@@ -1151,12 +1151,12 @@ export class GraphUpdater
    *   (BlueListUtil.h:594-615). Plain arrays admit through the row's item interfaces, as _copyObjectList does; a
    *   reference array stores through its item row's converter, a list member's plain array by push.
    * @param {object} object The declaring owner.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The list's member row.
+   * @param {import("./VarEntry.js").VarEntry} member The list's member row.
    * @param {Array<?object>} list The existing list storage.
    * @param {Array<?object>} values The item edits.
    * @param {?IList} nativeList The list's native interface, or null for plain array storage.
    * @param {string[]|null} names Declared array or live IID type names.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} item The actual reference-array item row, or null for a list member.
+   * @param {import("./VarEntry.js").VarEntry|null} item The actual reference-array item row, or null for a list member.
    * @returns {boolean} Whether an item was appended, removed or moved; nested object changes record themselves.
    * @throws {TypeError} When a GUID is not held, or a declared interface name is unregistered.
    */
@@ -1236,7 +1236,7 @@ export class GraphUpdater
    * @param {string|number} slot Its slot.
    * @param {?Array<?object>} current The array held, or null.
    * @param {?Array<?object>} values Its items' values, or null.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The array's member row; its `item` is the object-item row.
+   * @param {import("./VarEntry.js").VarEntry} member The array's member row; its `item` is the object-item row.
    * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
    * @returns {boolean} Whether it changed.
    * @throws {TypeError} When an embedded array's item values name another class than the item held at their place.
@@ -1337,7 +1337,7 @@ export class GraphUpdater
    * element through its item row's `AreEqual`, as BlueMemberIterator::IsEqual compares a member
    * (BlueMemberIterator.cpp:143-148).
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {*} a The member.
    * @param {*} b The default's member.
    * @returns {boolean} Whether they are equal.
@@ -1351,7 +1351,7 @@ export class GraphUpdater
   /**
    * Ours: whether a row's values hold objects: an object pointer, a weak reference or an embedded object.
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} item The item row.
+   * @param {import("./VarEntry.js").VarEntry} item The item row.
    * @returns {boolean} Whether they do.
    */
   static _HoldsObjects(item)
@@ -1397,7 +1397,7 @@ export class GraphUpdater
    * item interfaces it answers, or as an IRoot where the row names none.
    *
    * @param {object} item The item.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The list's member or item row.
+   * @param {import("./VarEntry.js").VarEntry} row The list's member or item row.
    * @returns {object} The item as admitted.
    * @throws {symbol} `GraphUpdater._FAILED` when the row admits no such item.
    */
@@ -1436,7 +1436,7 @@ export class GraphUpdater
    * Carbon: BlueMemberIterator::IsInteresting (blueexposure/BlueMemberIterator.cpp:151-176), writing: a member with
    * PERSIST.
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @returns {boolean} Whether the member is written.
    */
   static _IsInteresting(entry)

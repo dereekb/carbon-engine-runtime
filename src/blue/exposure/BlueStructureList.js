@@ -7,16 +7,16 @@
 // member of the table names the record's field it is held in (`key`). The record holds what the native struct holds,
 // so a FLOAT16 member holds its half bits.
 import { BlueStructureDataType, VARTYPE } from "#consts/blue";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { ClassInfoCompile } from "../../global/blueexposure/ClassInfoCompile.js";
-import { VarEntry } from "../../global/blueexposure/VarEntry.js";
-import { IBlueStructureList } from "./IBlueStructureList.js";
-import { IBlueStructureListNotify } from "./IBlueStructureListNotify.js";
-import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { ClassInfoCompile } from "./ClassInfoCompile.js";
+import { VarEntry } from "./VarEntry.js";
+import { IBlueStructureList } from "./interfaces/IBlueStructureList.js";
+import { IBlueStructureListNotify } from "./interfaces/IBlueStructureListNotify.js";
+import { ICopierCustomAssignment } from "./interfaces/ICopierCustomAssignment.js";
 import { exposure as be } from "#be";
 
 /**
- * @typedef {import("../../global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition} BlueStructureDefinition
+ * @typedef {import("./BlueStructureDefinition.js").BlueStructureDefinition} BlueStructureDefinition
  * @typedef {Object<string, *>} BlueStructureListItem One record: an instance of the list's item class.
  * @typedef {Object<string, *>} BlueStructureListScriptItem One script record, keyed by the definition's member names.
  */
@@ -62,7 +62,7 @@ const INTEGER_RANGES = {
  */
 export class BlueStructureList extends Array
 {
-  /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("../../global/graph/CjsGraphState.js").CjsGraphState} */
+  /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("./graph/CjsGraphState.js").CjsGraphState} */
   __cjs = null;
 
   /** Carbon's template name; never Function.name. */
@@ -349,7 +349,7 @@ export class BlueStructureList extends Array
    * @adapted as the vector assignment does, the destination's records are assigned in place, each further record is a
    *   new item-class instance and surplus records go.
    * @param {BlueStructureList} other The destination.
-   * @param {import("./ICopier.js").ICopier} copier The copier running this copy.
+   * @param {import("./interfaces/ICopier.js").ICopier} copier The copier running this copy.
    * @returns {boolean} Always true.
    */
   AssignTo(other, copier)

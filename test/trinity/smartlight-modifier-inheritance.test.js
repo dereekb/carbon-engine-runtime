@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot } from "../../npm/dist/blue/index.js";
 import {
   IEveSmartLightGroupAttributeModifier as Contract,

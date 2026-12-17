@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import "../../npm/dist/sof/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 
 const SERVER = process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510";
 

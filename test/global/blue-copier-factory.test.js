@@ -2,10 +2,10 @@ import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
-import { type, be, meta } from "../../src/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BeClasses, unregisterClass } from "../../src/global/blueexposure/registry.js";
+import { type, be, meta } from "../../src/blue/exposure/index.js";
+import { getRegisteredClassName } from "../../src/blue/exposure/className.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { BeClasses, unregisterClass } from "../../src/blue/exposure/registry.js";
 
 test("Copier creates through the source constructor's canonical registration", () =>
 {

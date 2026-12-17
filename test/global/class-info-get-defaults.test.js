@@ -7,7 +7,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 // (IRootWriter.cpp:25-30).
 
 const { ClassInfo } = await ImportDist("blue/index.js");
-const { unregisterClass } = await ImportDist("global/blueexposure/registry.js");
+const { unregisterClass } = await ImportDist("blue/exposure/registry.js");
 
 test("getDefaults makes a class's default once, through its registration, and remakes it after a definition or a registration", () =>
 {

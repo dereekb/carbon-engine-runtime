@@ -93,7 +93,7 @@
 //   function) and `Function["prototype"]` (a class's prototype), alone or as
 //   a union. The JSDoc is the declaration at the site that the bare parameter
 //   lacks. `{object|Function}` does not qualify: `object` admits instances.
-//   Site: installAbstractMethod (global/blueexposure/abstract.js).
+//   Site: installAbstractMethod (blue/exposure/abstract.js).
 //
 //   JSON output record. A write of a data key into a plain JSON
 //   output record, which is data and never a class instance, is not a class

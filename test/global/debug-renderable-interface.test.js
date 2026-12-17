@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ITr2DebugRenderable } from "../../npm/dist/blue/index.js";
 import { ITr2DebugRenderer2 } from "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";

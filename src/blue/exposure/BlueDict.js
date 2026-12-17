@@ -2,7 +2,7 @@
 // Source: blueexposure/InterfaceDefinitions.cpp:26 (GetDictClsid: blue.Dict)
 // Source: blue/src/blue.cpp:42-44 (BlueDict<IRoot>, registered as GenericDict under that class id)
 import { IRoot } from "./IRoot.js";
-import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
+import { ICopierCustomAssignment } from "./interfaces/ICopierCustomAssignment.js";
 import { exposure as be } from "#be";
 import { IBlueDict } from "./IBlueDict.js";
 
@@ -457,7 +457,7 @@ export class BlueDict extends IBlueDict
    * @adapted the copy is `ICopier.CopyTo`'s return value, null when it fails, where Carbon's writes it through an
    *   output pointer and returns a bool
    * @param {BlueDict} other The destination, of this class.
-   * @param {import("./ICopier.js").ICopier} copier The copier.
+   * @param {import("./interfaces/ICopier.js").ICopier} copier The copier.
    * @returns {boolean} True.
    */
   AssignTo(other, copier)

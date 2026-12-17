@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 test("Blue declares own destructors with the class's definition, without copying a second base's", () =>
 {

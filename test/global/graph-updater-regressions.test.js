@@ -4,12 +4,12 @@ import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { IList } from "../../npm/dist/blue/exposure/IList.js";
-import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCustomAssignment.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
-import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { IList } from "../../npm/dist/blue/exposure/interfaces/IList.js";
+import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/interfaces/ICopierCustomAssignment.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
+import { type, meta, be } from "../../npm/dist/blue/exposure/index.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";
 

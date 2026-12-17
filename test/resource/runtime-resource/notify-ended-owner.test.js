@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueResMan, BlueAsyncRes, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { CjsAvatarDoll } from "../../../npm/dist/character/avatar/CjsAvatarDoll.js";
-import { CjsGraphState } from "../../../npm/dist/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../../npm/dist/blue/exposure/graph/CjsGraphState.js";
 
 /** Leave an actual ended doll's untracked link for the purge safety net. */
 function fixture(t)

@@ -4,13 +4,13 @@ import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/interfaces/ICustomPersist.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
 import { BlueDict } from "../../npm/dist/blue/exposure/BlueDict.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { bindListMember } from "../support/listMembers.js";
 import { Fixture, concat, i32, u16 } from "../support/blackFixture.js";
 // Registers TriMatrix, whose statics translate a wrapped TriMatrix member.

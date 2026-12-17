@@ -3,8 +3,8 @@ import test from "node:test";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { IBlueStructureListNotify } from "../../src/blue/exposure/IBlueStructureListNotify.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
+import { IBlueStructureListNotify } from "../../src/blue/exposure/interfaces/IBlueStructureListNotify.js";
+import { meta, type, be } from "../../src/blue/exposure/index.js";
 
 class Row
 {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BitmapDimensions, HostBitmap } from "../../src/resource/imageio/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
 
 test("imageio defines none of its classes to Blue", () =>
 {

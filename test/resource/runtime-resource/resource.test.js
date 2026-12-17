@@ -6,14 +6,14 @@ import {
   getResourceExtension,
   normalizeResourcePath
 } from "../../../npm/dist/global/utils/path.js";
-import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../../npm/dist/global/blueexposure/be.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, type } from "../../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../../npm/dist/blue/exposure/be.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { ICacheable } from "../../../npm/dist/blue/index.js";
-import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
+import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 import * as runtimeResource from "../../../npm/dist/resource/index.js";
 import { Tr2ImageRes, TriGeometryRes, TriTextureRes, Tr2GrannyStateRes, Tr2LightProfileRes, TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsResourceProbe } from "../../../npm/dist/resource/index.js";

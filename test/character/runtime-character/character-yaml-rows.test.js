@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
+import { meta, type } from "../../../npm/dist/blue/exposure/index.js";
 import { normalizeCharacterYamlValues } from "../../../npm/dist/character/formats/yaml.js";
 
 class CharacterYamlRowItem

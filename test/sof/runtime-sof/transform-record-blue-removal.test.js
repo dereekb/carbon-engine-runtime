@@ -1,14 +1,14 @@
 import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { GraphReader } from "../../../npm/dist/blue/formats/graph/GraphReader.js";
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfoUI } from "../../../npm/dist/global/blueexposure/ClassInfoUI.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
+import { ClassInfoUI } from "../../../npm/dist/blue/exposure/ClassInfoUI.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import { blue, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataTransform as Transform } from "../../../npm/dist/sof/shared/EveSOFDataTransform.js";
@@ -19,7 +19,7 @@ import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
-import { EDITFLAGS, BlueStructureDataType as T } from "../../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, BlueStructureDataType as T } from "../../../npm/dist/blue/exposure/consts/index.js";
 
 /** An object's values through the values door, without guids, which are per object. */
 const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });

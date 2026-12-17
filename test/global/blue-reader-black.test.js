@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import "../../npm/dist/blue/index.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRootReader } from "../../npm/dist/blue/format/IRootReader.js";
 import { IBlueObjectBuilder } from "../../npm/dist/blue/interfaces/IBlueObjectBuilder.js";
 import { ICacheable } from "../../npm/dist/blue/interfaces/ICacheable.js";

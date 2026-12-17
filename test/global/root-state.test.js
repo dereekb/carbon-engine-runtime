@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot } from "../../npm/dist/blue/index.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 
 class StateRoot extends IRoot {}

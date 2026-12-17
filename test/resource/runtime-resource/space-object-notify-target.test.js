@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { EveSpaceObject2 } from "../../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";

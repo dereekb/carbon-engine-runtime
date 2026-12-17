@@ -8,11 +8,11 @@ import assert from "node:assert/strict";
 import { EveEffectRoot2, EveSpaceScene, Tr2QuadRenderer, Tr2ShLightingManager } from "../../npm/dist/trinity/index.js";
 import { EffectKeyGenerator, TriRenderBatchAccumulator } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { StubContext } from "../support/stubContext.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
 const { memberRows, propertyRows } = classRows(ClassInfo);
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { Tr2MainWindowState } from "../../npm/dist/input/Tr2MainWindowState.js";
 import { Tr2MainWindow } from "../../npm/dist/input/Tr2MainWindow.js";
 

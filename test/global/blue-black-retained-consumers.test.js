@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import "../../npm/dist/blue/index.js";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/CjsBlackFormat.js";
 import { CjsBlackRecordReader } from "../../npm/dist/blue/formats/black/CjsBlackRecordReader.js";
 import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { BlueMemberIterator } from "../../npm/dist/blue/exposure/BlueMemberIterator.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BlueRttiType } from "../../npm/dist/blue/exposure/BlueRttiType.js";
 import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";

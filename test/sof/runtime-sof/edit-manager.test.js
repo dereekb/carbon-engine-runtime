@@ -6,7 +6,7 @@ import { EveSOFDataHullBanner } from "../../../npm/dist/sof/hull/EveSOFDataHullB
 import { EveSOFDataParameterColor } from "../../../npm/dist/sof/shared/EveSOFDataParameterColor.js";
 import { EveSOFDataFactionColorSet } from "../../../npm/dist/sof/faction/EveSOFDataFactionColorSet.js";
 import { ColorType } from "../../../npm/dist/global/consts/graphics/index.js";
-import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
+import { meta, type } from "../../../npm/dist/blue/exposure/index.js";
 
 // Small classes whose rows the edits name: a list, an indexed element and a read-only string.
 class EditItems { items = []; }

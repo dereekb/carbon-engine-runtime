@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/interfaces/ICustomPersist.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { Fixture, concat, u32 } from "../support/blackFixture.js";

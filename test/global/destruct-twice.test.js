@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { blue, BlueAsyncRes, BlueResMan } from "../../npm/dist/blue/index.js";
-import { type } from "../../npm/dist/global/blueexposure/index.js";
-import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
+import { type } from "../../npm/dist/blue/exposure/index.js";
+import { getClassRegistrations } from "../../npm/dist/blue/exposure/registry.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../npm/dist/blue/exposure/ClassInfoCompile.js";
 
 // Every registered class with its own hook (OnDestruct, or _Destructor on a Carbon class): Destruct runs once
 // and a second call answers false; a resource's Destruct answers false; and a second FinalDelete runs nothing,

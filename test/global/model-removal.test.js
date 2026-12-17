@@ -2,9 +2,9 @@ import "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import * as schema from "../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import * as schema from "../../npm/dist/blue/exposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import "../../npm/dist/trinity/index.js";
 

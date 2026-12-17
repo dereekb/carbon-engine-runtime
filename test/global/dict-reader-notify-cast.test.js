@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meta as schemaMeta, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { meta as schemaMeta, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 // Carbon's DictReader::ReadMembers (blue/src/DictReader.cpp:162-168) tells an object of its NOTIFY members only

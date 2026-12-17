@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // Composes Blue: a pointer member claims the object it takes through the desMan.
 import { IRoot } from "../../../../../npm/dist/blue/index.js";
-import { meta, type } from "../../../../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../../../../npm/dist/global/blueexposure/be.js";
+import { meta, type } from "../../../../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../../../../npm/dist/blue/exposure/be.js";
 import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index.js";
 import * as CjsBlackFormatModule from "../../../../../npm/dist/blue/formats/black/index.js";
 import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackReader.js";

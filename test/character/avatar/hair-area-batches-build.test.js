@@ -226,7 +226,7 @@ async function Braid(t, on)
 
 test("characterAreaBatches is a characters setting, on by default, read each time a part is read", async () =>
 {
-    const { getSettings } = await import("../../../npm/dist/global/blueexposure/meta.js");
+    const { getSettings } = await import("../../../npm/dist/blue/exposure/meta.js");
     const record = getSettings().find(entry => entry.name === "characterAreaBatches");
     assert.ok(record, "registered");
     assert.deepEqual([ record.category, record.default, record.applies ], [ "characters", true, "always" ]);

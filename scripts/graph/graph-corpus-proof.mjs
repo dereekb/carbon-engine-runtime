@@ -32,12 +32,12 @@ function walk(dir, files = [])
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
 await load("blue/index.js");
-const { getRegisteredClassName } = await load("global/blueexposure/className.js");
+const { getRegisteredClassName } = await load("blue/exposure/className.js");
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
 const { Copier } = await load("blue/exposure/Copier.js");
-const { getClassRegistrations } = await load("global/blueexposure/registry.js");
+const { getClassRegistrations } = await load("blue/exposure/registry.js");
 
 process.on("unhandledRejection", () => {});
 process.on("uncaughtException", () => {});

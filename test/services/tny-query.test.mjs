@@ -1,4 +1,4 @@
-import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Tny} from '../../npm/dist/wrap/services/Tny.js';

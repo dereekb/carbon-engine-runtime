@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { type } from "../../npm/dist/global/blueexposure/index.js";
-import { BeClasses, getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
+import { type } from "../../npm/dist/blue/exposure/index.js";
+import { BeClasses, getClassRegistrations } from "../../npm/dist/blue/exposure/registry.js";
 import { Tr2DeviceResource, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2BaseDeviceResourceAL, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 /** Runs each level's _Destructor, most derived first, as C++ destruction does (RootRefLock::FinalDelete). Nothing else. */
 function RunDestructors(object)

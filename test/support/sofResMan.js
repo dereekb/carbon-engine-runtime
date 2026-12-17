@@ -1,6 +1,6 @@
 import { afterEach } from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { EveSOFData } from "../../npm/dist/sof/index.js";
 
 // TEST HELPER, not a runtime API.

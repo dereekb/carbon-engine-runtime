@@ -4,7 +4,7 @@ import { test, beforeEach, afterEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
 import { StreamType } from "../../npm/dist/global/consts/media/metadata.js";
-import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "../../npm/dist/blue/exposure/enums/CjsBlueEnumRegistry.js";
 import { StreamType as VideoStreamType } from "../../npm/dist/core/platform/video/enums.js";
 import { CjsMp4Format } from "../../npm/dist/resource/formats/mp4/CjsMp4Format.js";
 import { CjsWebmFormat } from "../../npm/dist/resource/formats/webm/CjsWebmFormat.js";

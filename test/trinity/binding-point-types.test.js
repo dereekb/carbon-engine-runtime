@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { INotify } from "../../npm/dist/blue/index.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { fieldDecorator } from "../../npm/dist/global/blueexposure/type.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { fieldDecorator } from "../../npm/dist/blue/exposure/type.js";
 import { Tr2BindingPoint } from "../../npm/dist/trinity/controllers/expression/Tr2BindingPoint.js";
 
 class BindingStorageProbe

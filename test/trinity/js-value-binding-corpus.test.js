@@ -7,11 +7,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../npm/dist/blue/index.js";
-import { LOADOBJECT_INIT_FLAG } from "../../npm/dist/global/consts/blue.js";
+import { LOADOBJECT_INIT_FLAG } from "../../npm/dist/blue/exposure/consts/index.js";
 import { parse } from "yaml";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
 import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";

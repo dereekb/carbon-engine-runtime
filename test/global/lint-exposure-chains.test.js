@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { check } from "../../scripts/lint-exposure-chains.js";
 

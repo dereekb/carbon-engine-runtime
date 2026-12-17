@@ -8,7 +8,7 @@ import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { bindListMember } from "../support/listMembers.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 

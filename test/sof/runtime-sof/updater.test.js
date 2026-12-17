@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF, EveSOFDNA, CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
-import { type } from "../../../npm/dist/global/blueexposure/index.js";
-import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { type } from "../../../npm/dist/blue/exposure/index.js";
+import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import { installSofResMan } from "../../support/sofResMan.js";

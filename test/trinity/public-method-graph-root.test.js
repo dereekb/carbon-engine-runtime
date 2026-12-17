@@ -11,8 +11,8 @@ import { UNSHIPPED_SOURCE_DIRS } from "../../scripts/lib/unshipped-source.js";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const selected = [
     "src/blue/exposure/IRoot.js",
-    "src/blue/exposure/IInitialize.js",
-    "src/global/graph/ICjsGraphRoot.js",
+    "src/blue/exposure/interfaces/IInitialize.js",
+    "src/blue/exposure/graph/ICjsGraphRoot.js",
     "src/trinity/controllers/expression/Tr2ControllerFloatVariable.js"
 ].map(file => path.resolve(root, file));
 const source = await fs.readFile(path.join(root, "scripts/trinity/audit_public_method_parity.js"), "utf8");

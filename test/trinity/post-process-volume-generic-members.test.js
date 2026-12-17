@@ -10,8 +10,8 @@ import {
   Tr2Renderer
 } from "../../npm/dist/trinity/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 
 const PERSISTED = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;

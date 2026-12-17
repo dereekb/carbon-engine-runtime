@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { classRows } from "../support/classRows.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
@@ -12,8 +12,8 @@ const { memberRows } = classRows(ClassInfo);
 // be.define(bag) declares a class's whole exposure block once, in Carbon's order: its rows, its
 // MAP_INTERFACE list, its C++ bases and its EXPOSURE_CHAINTO.
 
-const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
+const beUrl = new URL("../../npm/dist/blue/exposure/be.js", import.meta.url).href;
+const schemaUrl = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
 async function load(source)
 {
     const header = `import { exposure as be } from ${JSON.stringify(beUrl)}; import { meta, type } from ${JSON.stringify(schemaUrl)};\n`;

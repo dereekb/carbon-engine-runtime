@@ -1,5 +1,5 @@
-import { isPlainObject } from "../../global/blueexposure/type.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { isPlainObject } from "./type.js";
+import { ClassInfo } from "./ClassInfo.js";
 import { GraphUpdater } from "./GraphUpdater.js";
 
 /** Every row origin: OnModified with no keys tells an object of each of its NOTIFY rows, ours as well as Carbon's. */

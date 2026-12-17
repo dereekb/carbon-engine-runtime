@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { TnyScene } from "../../npm/dist/wrap/TnyScene.js";
 import { TnySpaceObject } from "../../npm/dist/wrap/objects/TnySpaceObject.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";

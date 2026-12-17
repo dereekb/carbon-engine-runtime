@@ -9,7 +9,7 @@ const FSD_ROOT = path.join(PACKAGE_ROOT, "npm", "dist", "resource", "formats", "
 // FSD shares the format base/table builder, numeric VARTYPE identifiers and the helpers below.
 // Blue exposure, schema and service modules are outside this boundary.
 const SHARED_FORMAT_MODULES = new Set([
-    "global/consts/blue.js",
+    "blue/exposure/consts/index.js",
     "resource/format/workerOptions.js",
     "resource/format/CjsFormat.js",
     "resource/format/CjsTableData.js",
@@ -20,7 +20,7 @@ const SHARED_FORMAT_MODULES = new Set([
     "global/math/random.js", // num.js's own import
     "global/math/sseReciprocalSqrtTable.json.js", // num.js's own import
     "global/consts/media/metadata.js", // CjsFormat's StreamType
-    "global/enums/CjsBlueEnumRegistry.js", // where metadata.js registers its enums; imports nothing
+    "blue/exposure/enums/CjsBlueEnumRegistry.js", // where metadata.js registers its enums; imports nothing
 ].map(name => path.join(PACKAGE_ROOT, "npm", "dist", name)));
 
 test("the built FSD entry imports directly and identifies synthetic modern bytes", async () =>

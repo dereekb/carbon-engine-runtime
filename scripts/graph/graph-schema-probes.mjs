@@ -30,12 +30,12 @@ function walk(dir, files = [])
 }
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
-const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
-const { getClassRegistrations } = await load("global/blueexposure/registry.js");
-const { beMapMemberOffset } = await load("global/blueexposure/blueUtil.js");
-const { EDITFLAGS } = await load("global/consts/blue.js");
+const { ClassInfo } = await load("blue/exposure/ClassInfo.js");
+const { getClassRegistrations } = await load("blue/exposure/registry.js");
+const { beMapMemberOffset } = await load("blue/exposure/blueUtil.js");
+const { EDITFLAGS } = await load("blue/exposure/consts/index.js");
 /** The ported BlueMemberIterator, null in a build from before it. */
-const BlueMemberIterator = await load("global/blueexposure/BlueMemberIterator.js").then(module => module.BlueMemberIterator, () => null);
+const BlueMemberIterator = await load("blue/exposure/BlueMemberIterator.js").then(module => module.BlueMemberIterator, () => null);
 process.on("unhandledRejection", () => {});
 console.warn = console.error = console.log = console.info = console.debug = () => {};
 

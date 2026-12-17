@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import "../../npm/dist/blue/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import "../../npm/dist/trinity/index.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 
 // A class declared with an exposure bag writes, copies and lists its members in Carbon's order.
 

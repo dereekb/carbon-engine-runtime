@@ -9,7 +9,7 @@ import { blue } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type, meta } from "../../../npm/dist/global/blueexposure/index.js";
+import { type, meta } from "../../../npm/dist/blue/exposure/index.js";
 import { ResourceHandlerMode } from "../../../npm/dist/global/consts/resourceHandlerMode.js";
 
 

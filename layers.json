@@ -39,8 +39,7 @@
         "global/math",
         "global/consts",
         "blue",
-        "global/graph",
-        "global/blueexposure",
+        "blue/exposure",
         "resource",
         "trinity",
         "sof",
@@ -52,7 +51,6 @@
         "global/statistics",
         "global/audio",
         "trinityal",
-        "blue/exposure",
         "global/data"
       ]
     },
@@ -62,11 +60,9 @@
         "global/math",
         "global/consts",
         "blue",
-        "global/graph",
-        "global/blueexposure",
+        "blue/exposure",
         "global/logging",
         "global/statistics",
-        "blue/exposure",
         "global/data"
       ]
     },
@@ -117,75 +113,57 @@
     },
     "global/consts": {
       "mayImport": [
-        "global/enums"
-      ]
-    },
-    "global/graph": {
-      "mayImport": [
-        "global/consts",
-        "global/blueexposure",
-        "global/utils"
-      ],
-      "why": [
-        "Graph operations and handlers use Carbon exposure records and shared constants.",
-        "Blue supplies its declarations and policy from outside; no schema or format imports.",
-        "The graph root's guid door takes its guid from global/utils' guid(), a leaf."
+        "blue/exposure/consts",
+        "blue/exposure/enums"
       ]
     },
     "global/data": {
       "mayImport": [
-        "global/blueexposure",
-        "global/graph",
+        "blue/exposure",
         "global/math"
       ],
       "why": [
         "The CjsData<Type> family: saved named values, each a graph root with its schema rows, that any layer saves as a list."
       ]
     },
-    "blue/exposure/classes": {
-      "mayImport": [
-        "global/blueexposure"
-      ],
-      "why": [
-        "Compatibility re-export of the shared class registry in global/blueexposure."
-      ]
-    },
     "blue/exposure": {
       "mayImport": [
-        "global/graph",
-        "global/blueexposure",
+        "blue/exposure/consts",
+        "blue/exposure/enums",
         "global/consts",
-        "blue/exposure/classes",
         "global/utils",
         "global/logging",
         "global/statistics"
       ],
       "why": [
-        "global/statistics is Carbon's CcpCore CcpStatistics, which blueexposure links: BlueClasses declares the pending-delete",
-        "entries (BlueClasses.cpp:15-22).",
-        "Carbon's blueexposure layer (decorator-upgrade.md Â§ 000): IRoot, BlueClasses, Copier,",
-        "BlueList, BlueScriptCallback and the interfaces Carbon declares there (be is global/blueexposure's). Carbon's blueexposure links",
-        "only CcpCore and Python and blue links it, never the reverse, so this imports nothing from blue."
+        "Carbon's blueexposure library: the class records and registry, the define and its decorators, BlueVariable,",
+        " the lists, the copier, the wrapper, the graph root, and the interfaces Carbon declares there. Carbon's",
+        "links only CcpCore and Python, and blue links it, never the reverse, so this imports nothing else from blue.",
+        "global/statistics is Carbon's CcpCore CcpStatistics: BlueClasses declares the pending-delete entries (BlueClasses.cpp:15-22)."
       ]
     },
-    "global/enums": {
+    "blue/exposure/consts": {
       "mayImport": [],
       "why": [
-        "Dependency-free enum identity and registration shared by constant definition sites, schema, Blue and the",
-        "type vocabulary in global/blueexposure, which records an enum's registered name when it is declared."
+        "Blue's own enums and flags (VARTYPE, EDITFLAGS), a leaf, so that global/consts can export them."
+      ]
+    },
+    "blue/exposure/enums": {
+      "mayImport": [],
+      "why": [
+        "The enum registry, a leaf: global/consts registers its enums here where they are defined, and blue/exposure reads",
+        "them, so a single layer would be a loop."
       ]
     },
     "blue": {
       "mayImport": [
         "global/consts",
-        "global/graph",
-        "global/blueexposure",
-        "global/enums",
-        "blue/exposure/classes",
+        "blue/exposure",
+        "blue/exposure/consts",
+        "blue/exposure/enums",
         "global/utils",
         "global/logging",
         "global/audio",
-        "blue/exposure",
         "global/math",
         "global/statistics"
       ],
@@ -199,17 +177,13 @@
         "services declare and set its entries, as Carbon's do (blue-statistics.md § 2)."
       ]
     },
-    "global/dropped": {
+    "blue/dropped": {
       "mayImport": [
-        "global/graph",
-        "global/blueexposure"
+        "blue/exposure"
       ],
       "why": [
-        "Donor classes written but deliberately NOT live: every one carries its",
-        "`// Source:` line and the reason it was dropped. They exist so the decision",
-        "is recorded at a readable place instead of only as a lint baseline entry.",
-        "trinity and resource keep theirs under their own layer; global has no",
-        "layer of its own, so its dropped tree is declared here."
+        "Donor classes written but deliberately not live: each carries its `// Source:` line and the reason it was dropped, so",
+        "the decision is recorded at a readable place instead of only as a lint baseline entry."
       ]
     },
     "resource": {
@@ -348,7 +322,7 @@
     "tools": {
       "mayImport": [
         "global/utils",
-        "global/blueexposure"
+        "blue/exposure"
       ],
       "why": [
         "Acquisition only. The demo suite left for the separate",
@@ -362,14 +336,14 @@
         "a demo, which belongs in the demos repository, or a runtime value that",
         "belongs lower down.",
         "It also holds Carbon's resources library (tools/fileindex/carbon: ResourceGroup,",
-        "ResourceInfo and their data), which needs global/blueexposure for its carbon: identities",
+        "ResourceInfo and their data), which needs blue/exposure for its carbon: identities",
         "and @impl markers like every other port. Formats are",
         "reached through layers.json standalone, not through this list."
       ]
     },
     "global/audio": {
       "mayImport": [
-        "global/blueexposure"
+        "blue/exposure"
       ],
       "why": [
         "Only the shared silent sound-engine contract and stub. Blue can provide silent graph audio without importing playback, WebAudio, or an audio domain."
@@ -381,21 +355,6 @@
         "Carbon's HLSL effect compiler (trinity/shadercompiler), exported on its own:",
         "it writes containers through resource/format, reached through layers.json",
         "standalone, and imports nothing else, so it runs without the engine."
-      ]
-    },
-    "global/blueexposure": {
-      "mayImport": [
-        "global/consts",
-        "global/logging",
-        "global/enums",
-        "global/utils"
-      ],
-      "why": [
-        "Carbon's ClassInfo, VarEntry and class registry, shared by Blue and the graph; registry diagnostics use CcpLog.",
-        "The type vocabulary (type.js) resolves enum names through the shared registry in global/enums.",
-        "The meta vocabulary (meta.js) throws global/utils' CjsUnusedMethodError from a meta.notUsed member.",
-        "The define (define.js) and Carbon's exposure vocabulary (be.js) live beside ClassInfo; the define also defines",
-        "CjsBlueEnumRegistry and CcpLogChannel_t, whose layers (global/enums, global/logging) may not import it."
       ]
     }
   }

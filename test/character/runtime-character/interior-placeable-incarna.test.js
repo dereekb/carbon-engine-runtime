@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2InteriorPlaceable, WodPlaceableRes } from "../../../npm/dist/character/index.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { GraphReader } from "../../../npm/dist/blue/formats/graph/GraphReader.js";
 import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
-import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../../npm/dist/blue/exposure/consts/index.js";
 
 test("Incarna placeable static flag is read/write/persisted without notification", () =>
 {

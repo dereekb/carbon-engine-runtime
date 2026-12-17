@@ -6,10 +6,10 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
-import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { type, meta } from "../../npm/dist/blue/exposure/index.js";
 import "../../npm/dist/blue/index.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 const url = path => new URL(path, import.meta.url);
@@ -22,8 +22,8 @@ const url = path => new URL(path, import.meta.url);
 async function loadNamedValue()
 {
   const source = readFileSync(url("../../src/global/data/CjsDataString.js"), "utf8")
-    .replace(`from "#schema"`, `from ${JSON.stringify(url("../../npm/dist/global/blueexposure/index.js").href)}`)
-    .replace(`from "#exposure/graph/ICjsGraphRoot"`, `from ${JSON.stringify(url("../../npm/dist/global/graph/ICjsGraphRoot.js").href)}`);
+    .replace(`from "#schema"`, `from ${JSON.stringify(url("../../npm/dist/blue/exposure/index.js").href)}`)
+    .replace(`from "#exposure/graph/ICjsGraphRoot"`, `from ${JSON.stringify(url("../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js").href)}`);
   const code = transformSync(source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   return (await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)).CjsDataString;
 }

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { be, type, meta } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import { be, type, meta } from "../../src/blue/exposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { BeClasses } from "../../src/blue/exposure/registry.js";
 
 
 test("a raw schema definition publishes shared graph rows immediately", () =>
@@ -63,9 +63,9 @@ test("a lifetime-only record is not defined", () =>
 
 test("operational errors have no class records or Blue registrations", () =>
 {
-    const define = new URL("../../src/global/blueexposure/define.js", import.meta.url).href;
-    const records = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
-    const registry = new URL("../../src/global/blueexposure/registry.js", import.meta.url).href;
+    const define = new URL("../../src/blue/exposure/define.js", import.meta.url).href;
+    const records = new URL("../../src/blue/exposure/ClassInfo.js", import.meta.url).href;
+    const registry = new URL("../../src/blue/exposure/registry.js", import.meta.url).href;
     const errors = new URL("../../src/global/utils/errors/index.js", import.meta.url).href;
     execFileSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";

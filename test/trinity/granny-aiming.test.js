@@ -4,7 +4,7 @@ import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2Gra
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 function close(actual, expected)
 {

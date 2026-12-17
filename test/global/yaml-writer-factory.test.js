@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { type, be, meta } from "../../npm/dist/blue/exposure/index.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { unregisterClass } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { unregisterClass } from "../../npm/dist/blue/exposure/registry.js";
 
 test("writer defaults come from the factory registered for the instance's class ID", () =>
 {

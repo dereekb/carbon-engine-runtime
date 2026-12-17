@@ -2,19 +2,19 @@
 // the retired plain-data reader's tests pinned that Carbon's reader owes too.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { bindListMember } from "../support/listMembers.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
-import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
 import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 // Registers TriMatrix, whose statics translate a wrapped TriMatrix member.

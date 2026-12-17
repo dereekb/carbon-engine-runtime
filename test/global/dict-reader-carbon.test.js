@@ -1,11 +1,11 @@
 // Carbon's DictReader (blue/src/DictReader.cpp) on the reader base: the cases its source decides, one per test.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fieldDecorator } from "../../npm/dist/global/blueexposure/type.js";
-import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { fieldDecorator } from "../../npm/dist/blue/exposure/type.js";
+import { type, be, meta } from "../../npm/dist/blue/exposure/index.js";
 import "../../npm/dist/blue/index.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { IRootReaderException } from "../../npm/dist/blue/format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../npm/dist/blue/format/InvalidAttributeException.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";

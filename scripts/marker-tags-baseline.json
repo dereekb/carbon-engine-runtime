@@ -60,7 +60,7 @@
     "src/blue/services/ScopedThreadStatus.js": 1,
     "src/blue/formats/yaml/YamlReader.js": 48,
     "src/blue/formats/yaml/YamlWriter.js": 26,
-    "src/global/enums/CjsBlueEnumRegistry.js": 14,
+    "src/blue/exposure/enums/CjsBlueEnumRegistry.js": 14,
     "src/blue/exposure/BlueList.js": 3,
     "src/blue/exposure/BlueClasses.js": 4,
     "src/resource/imageio/HostBitmap.js": 12,

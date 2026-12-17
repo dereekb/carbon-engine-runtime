@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blue } from "../../npm/dist/blue/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 const { rowsOf } = classRows(ClassInfo);

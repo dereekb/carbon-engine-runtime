@@ -1,11 +1,11 @@
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
-import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { CjsGraphState } from "./graph/CjsGraphState.js";
+import { ClassInfo } from "./ClassInfo.js";
 import { BlueList } from "./BlueList.js";
 import { BlueStructureList } from "./BlueStructureList.js";
-import { BeClasses } from "./classes/registry.js";
+import { BeClasses } from "./registry.js";
 import { BlueClasses } from "./BlueClasses.js";
-import { INotify } from "./INotify.js";
+import { INotify } from "./interfaces/INotify.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
@@ -207,7 +207,7 @@ export class CjsBlueDesMan
    * left alone. The caller writes the slot and notifies; this does neither. Carbon's smart pointer unlocks its old
    * target, which queues itself at zero (RootRefLock::destroy, blueexposure/include/BlueClass.h:147-155).
    * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132)
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row that held it: the member's, or for
+   * @param {import("./VarEntry.js").VarEntry} row The row that held it: the member's, or for
    *   an item, its list's or container's item row.
    * @param {object} child The child let go.
    * @param {?object} [boundary=null] DestructItem's claims boundary.
@@ -306,7 +306,7 @@ export class CjsBlueDesMan
   /**
    * Releases one physical storage field, never a property alias or an element exposure.
    * @param {object} owner The ending owner.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row Its own typed declaration.
+   * @param {import("./VarEntry.js").VarEntry} row Its own typed declaration.
    * @param {boolean} immediate Whether owned reference descendants end immediately.
    * @param {?object} boundary The root for a pending descendant's claims check.
    * @returns {void}

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as Blue from "../../npm/dist/blue/index.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { ICacheable } from "../../npm/dist/blue/interfaces/ICacheable.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 

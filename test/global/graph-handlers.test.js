@@ -1,14 +1,14 @@
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GRAPH_TRAITS, VARTYPE } from "../../npm/dist/global/graph/index.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
-import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { GRAPH_TRAITS, VARTYPE } from "../../npm/dist/blue/exposure/graph/index.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { BlueVariable } from "../../npm/dist/blue/exposure/BlueVariable.js";
+import { memberFacts } from "../../npm/dist/blue/exposure/type.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { blue } from "../../npm/dist/blue/index.js";
 

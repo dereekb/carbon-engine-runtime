@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, be, type } from "../../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { meta, be, type } from "../../../npm/dist/blue/exposure/index.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 
 /*

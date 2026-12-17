@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { exposure as be } from "#be";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
-import { getOwnClassName } from "../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
+import { EDITFLAGS, VARTYPE } from "../../src/blue/exposure/consts/index.js";
+import { getOwnClassName } from "../../src/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../src/blue/exposure/registry.js";
 import { classRows } from "../support/classRows.js";
 const { memberRows } = classRows(ClassInfo);
 

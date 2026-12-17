@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../../npm/dist/blue/exposure/VarEntry.js";
+import { EDITFLAGS } from "../../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import {
   AudEmitter,
   AudActionLogCB,

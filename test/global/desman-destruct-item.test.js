@@ -1,11 +1,11 @@
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 import { blue, IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";

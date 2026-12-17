@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import "../../npm/dist/blue/index.js";
-import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
+import { getClassRegistrations } from "../../npm/dist/blue/exposure/registry.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
 await ImportAllDistModules();
 
 // What the readers read: each class's ClassInfo record (its persisted VarEntry rows).
-const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+const { ClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
 
 /** The row a reader finds under each name: the nearest class's that is persisted. */
 function persisted(type)

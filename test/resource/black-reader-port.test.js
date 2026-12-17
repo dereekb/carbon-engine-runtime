@@ -1,26 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { type, meta } from "../../npm/dist/blue/exposure/index.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { BLUELISTEVENT, EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
+import { BLUELISTEVENT, EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { CjsBlackRecordReader } from "../../npm/dist/blue/formats/black/CjsBlackRecordReader.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { IBlueObjectProxy } from "../../npm/dist/blue/interfaces/IBlueObjectProxy.js";
-import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/interfaces/ICustomPersist.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 
 
 import { Fixture, bytesOf, concat, u8, u16, i32, u32, f32, i64, floats } from "../support/blackFixture.js";
@@ -637,7 +637,7 @@ test("standalone BlackReader initializes canonical QI without starting domain se
     const blueURL = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
     const rootURL = new URL("../../npm/dist/blue/exposure/IRoot.js", import.meta.url).href;
     const readerURL = new URL("../../npm/dist/blue/formats/black/BlackReader.js", import.meta.url).href;
-    const schemaURL = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
+    const schemaURL = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
     const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
     const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
@@ -681,9 +681,9 @@ test("standalone BlackReader initializes canonical QI without starting domain se
 test("embedded list dispatch follows canonical IList admission in an isolated registry", () =>
 {
     const readerURL = new URL("../../npm/dist/blue/formats/black/BlackReader.js", import.meta.url).href;
-    const schemaURL = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
+    const schemaURL = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
     const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
-    const listURL = new URL("../../npm/dist/blue/exposure/IList.js", import.meta.url).href;
+    const listURL = new URL("../../npm/dist/blue/exposure/interfaces/IList.js", import.meta.url).href;
     const classesURL = new URL("../../npm/dist/blue/exposure/BlueClasses.js", import.meta.url).href;
     const blueURL = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
     const rootURL = new URL("../../npm/dist/blue/exposure/IRoot.js", import.meta.url).href;

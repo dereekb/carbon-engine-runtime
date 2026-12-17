@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../npm/dist/blue/exposure/ClassInfoCompile.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 // All 86 maintained owner Destruct declarations at runtime089be93feed49cb892dcac51243f1930acab1d39.

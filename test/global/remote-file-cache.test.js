@@ -6,8 +6,8 @@ import { BlueResFileSystemRemote, BluePaths, RemoteFileCache, CjsBlueResFileSyst
 import { normalizeResPath } from "../../npm/dist/global/utils/index.js";
 import { localFileSystem } from "../support/localFileSystem.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 const { methodRow } = classRows(ClassInfo);

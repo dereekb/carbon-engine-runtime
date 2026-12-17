@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot, BlueList, DictReader } from "../../npm/dist/blue/index.js";
-import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { listHolders } from "../support/listMembers.js";
 
 const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });

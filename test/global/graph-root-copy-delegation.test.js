@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot } from "../../npm/dist/blue/index.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";

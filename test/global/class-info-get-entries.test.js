@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { Tr2Sprite2dLayer } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dLayer.js";
 
 // ClassInfo.GetEntries(editFlags, rowMask): the one door to a class's rows, walked as Carbon walks them

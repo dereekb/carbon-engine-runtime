@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
 import { TnyMobile } from "../../npm/dist/wrap/objects/TnyMobile.js";

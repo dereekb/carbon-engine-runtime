@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { LIST_READONLY } from "../../npm/dist/blue/exposure/IList.js";
+import { LIST_READONLY } from "../../npm/dist/blue/exposure/interfaces/IList.js";
 import { bindListMember } from "../support/listMembers.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { IList } from "../../npm/dist/blue/exposure/IList.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { IList } from "../../npm/dist/blue/exposure/interfaces/IList.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";

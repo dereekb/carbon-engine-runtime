@@ -8,7 +8,7 @@ import { Tr2LightManager, Tr2TextureArray, Tr2TextureArrayElement } from "../../
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 import { Tr2LightProfileRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 
 /**
  * The rank-1 light-profiles chain: bake -> resource -> shared array ->

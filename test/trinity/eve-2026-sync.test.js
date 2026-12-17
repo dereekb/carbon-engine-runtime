@@ -9,7 +9,7 @@ import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { ITr2BoundingBox } from "../../npm/dist/trinity/core/ITr2BoundingBox.js";
-import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import {
   EveChildContainer,

@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/index.js";
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { CjsAvatar, CjsAvatarDoll, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 
 for (const [ name, Class ] of [ [ "Tr2InteriorScene", Tr2InteriorScene ], [ "CjsAvatar", CjsAvatar ], [ "CjsAvatarDoll", CjsAvatarDoll ] ])

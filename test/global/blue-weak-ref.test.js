@@ -1,10 +1,10 @@
-import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../npm/dist/blue/exposure/graph/CjsGraphState.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/index.js";
-import { BlueWeakHelper } from "../../npm/dist/global/blueexposure/BlueWeakHelper.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/index.js";
+import { BlueWeakHelper } from "../../npm/dist/blue/exposure/BlueWeakHelper.js";
 import { BlueWeakRef } from "../../npm/dist/blue/exposure/BlueWeakRef.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
 // Ending goes through the composed Blue's desMan.
 import "../../npm/dist/blue/index.js";
 

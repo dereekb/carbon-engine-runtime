@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { meta, be } from "../../npm/dist/blue/exposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { type } from "../../npm/dist/blue/exposure/index.js";
 
 await ImportAllDistModules();
 

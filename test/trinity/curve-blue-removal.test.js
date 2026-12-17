@@ -1,11 +1,11 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsBlue, BlueClasses } from "../../npm/dist/blue/index.js";
@@ -19,7 +19,7 @@ import { ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFun
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2SampledCurve } from "../../npm/dist/trinity/curves/ITr2SampledCurve.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 const { memberRows, methodRow } = classRows(ClassInfo);
 
 const classes = [Tr2CurveConstant,Tr2CurveScalar,Tr2CurveQuaternion,Tr2CurveScalarKey,Tr2CurveQuaternionKey];

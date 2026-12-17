@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { type, be, meta } from "../../npm/dist/blue/exposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 for (const declarations of [ false, true ])

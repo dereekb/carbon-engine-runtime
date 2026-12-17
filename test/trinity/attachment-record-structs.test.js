@@ -3,8 +3,8 @@
 // Carbon leaves it unset, the type's neutral value.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import {
   EvePlaneSetVolatileData,
   EveSpotlightSetSpotlightData,

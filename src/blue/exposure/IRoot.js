@@ -1,9 +1,9 @@
 // Source: blueexposure/include/BlueTypes.h:483-510 (IRoot).
 // Source: blueexposure/include/BlueClass.h:31-161 (RootQIImpl, RootRefLock: the bodies Carbon wraps around a class).
 import { exposure as be } from "#be";
-import { BeClasses } from "./classes/registry.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
+import { BeClasses } from "./registry.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { ICjsGraphRoot } from "./graph/ICjsGraphRoot.js";
 
 /**
  * Carbon's `IRoot`: the interface every Blue object implements, responsible only for real Blue behaviour.

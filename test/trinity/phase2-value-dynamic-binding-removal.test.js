@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -6,10 +6,10 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, Copier, DictReader, IInitialize, INotify, ISimTimeRebaseNotify } from "../../npm/dist/blue/index.js";
 import { TriValueBinding, Tr2DynamicBinding, Tr2FloatParameter } from "../../npm/dist/trinity/index.js";
 import { ITr2ValueBinding, TriCurveSet, Tr2CurveSetRange } from "../../npm/dist/trinity/curves/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
 test("value and dynamic bindings retain exact native bases and query policies", () =>

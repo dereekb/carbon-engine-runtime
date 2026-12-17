@@ -1,12 +1,12 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IWorldPosition } from "../../npm/dist/trinity/core/IWorldPosition.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2BoundingBox } from "../../npm/dist/trinity/core/ITr2BoundingBox.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";

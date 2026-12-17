@@ -4,8 +4,8 @@ import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
 import { YamlWriter, BlueList } from "../../npm/dist/blue/index.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { bindListMember } from "../support/listMembers.js";
 
 // Writers create comparison instances per written object (IRootWriter.cpp:25-30), including when defaults are

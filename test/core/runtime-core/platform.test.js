@@ -8,7 +8,7 @@ import {
     Tr2VideoAdapters,
     Tr2VideoDriver
 } from "../../../npm/dist/core/index.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
 import { MarkerTag } from "../../support/markerTags.js";

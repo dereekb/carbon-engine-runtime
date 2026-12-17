@@ -16,7 +16,7 @@ import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { withMethods } from "../support/withMethods.js";
 
 /** Runs each level's _Destructor, most derived first, as C++ destruction does (RootRefLock::FinalDelete). Nothing else. */
@@ -440,7 +440,7 @@ test("TriDevice.minimumModelLOD is an accessor over Get/SetMinimumModelLOD (TriD
 
   const property = ClassInfo.exposeToBlue(TriDevice).memberTable.filter(row => row.role === "property").find(entry => entry.name === "minimumModelLOD");
   // MAP_PROPERTY: a property row with a setter, READWRITE and not persisted.
-  const { EDITFLAGS } = await import("../../npm/dist/global/consts/blue.js");
+  const { EDITFLAGS } = await import("../../npm/dist/blue/exposure/consts/index.js");
   assert.equal(property.isProperty, true);
   assert.equal(property.editFlags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST), EDITFLAGS.READWRITE);
   assert.equal(MarkerTag("TriDevice", "GetMinimumModelLOD"), "implemented");

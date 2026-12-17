@@ -1,15 +1,15 @@
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { IList } from "../../npm/dist/blue/exposure/IList.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { IList } from "../../npm/dist/blue/exposure/interfaces/IList.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 import { bindListMember } from "../support/listMembers.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";

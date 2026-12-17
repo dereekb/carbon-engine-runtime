@@ -8,7 +8,7 @@ import { TriGrannyRes, Tr2GrannyIntersectionResult } from "../../../npm/dist/tri
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, BlueResMan, MotherLode, getMotherLodeKey, blue } from "../../../npm/dist/blue/index.js";
 import { clientResources } from "../../support/clientResources.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
 import "../../support/frameLoop.js";

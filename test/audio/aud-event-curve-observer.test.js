@@ -9,7 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../npm/dist/blue/index.js";
-import { LOADOBJECT_INIT_FLAG } from "../../npm/dist/global/consts/blue.js";
+import { LOADOBJECT_INIT_FLAG } from "../../npm/dist/blue/exposure/consts/index.js";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
 import { configureResourceManager } from "../support/configuredResMan.js";

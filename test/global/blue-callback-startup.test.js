@@ -4,7 +4,7 @@ import test from "node:test";
 import "../../npm/dist/blue/index.js";
 import { BlueCallbackMan, BeCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
 import { BlueOS } from "../../npm/dist/blue/services/BlueOS.js";
-import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
+import { getSettings } from "../../npm/dist/blue/exposure/meta.js";
 import { CjsSettings } from "../../npm/dist/blue/services/CjsSettings.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 BlueClasses.initialize();

@@ -35,16 +35,16 @@ import { exposure as be } from "#be";
 // ProcessAllPendingDeletes, Copy, Find, GetTypeInfo, GetPersistedClassesReport),
 // blueexposure/TypeInfo.cpp:66-190 (PyGetTypeInfo), blueexposure/Find.cpp:147-246
 // (FindSingle, PyFindImpl).
-import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
+import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./registry.js";
 import { meta } from "#schema";
-import { IBlueClasses } from "./IBlueClasses.js";
+import { IBlueClasses } from "./interfaces/IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
 import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
-import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
-import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { BlueMemberIterator } from "./BlueMemberIterator.js";
+import { beMapMemberOffset } from "./blueUtil.js";
+import { EDITFLAGS, VARTYPE } from "./consts/index.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
 
@@ -314,7 +314,7 @@ export class BlueClasses extends IBlueClasses
    * and kept on the class info. The view reads its current canonical rows.
    *
    * @implemented
-   * @param {import("../../global/blueexposure/ClassInfo.js").ClassInfo} ci The class information, from `ClassInfo.exposeToBlue(Class)`.
+   * @param {import("./ClassInfo.js").ClassInfo} ci The class information, from `ClassInfo.exposeToBlue(Class)`.
    * @returns {BlueRttiType} The class's RTTI.
    */
   GetRtti(ci)

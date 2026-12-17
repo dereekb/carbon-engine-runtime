@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 
 import test from "node:test";
 
-import { meta } from "../../npm/dist/global/blueexposure/meta.js";
+import { meta } from "../../npm/dist/blue/exposure/meta.js";
 
-import { type } from "../../npm/dist/global/blueexposure/type.js";
+import { type } from "../../npm/dist/blue/exposure/type.js";
 
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 

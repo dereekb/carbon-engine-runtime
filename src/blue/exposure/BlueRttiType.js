@@ -1,8 +1,8 @@
 // Source: blueexposure/BlueClasses.cpp:72-231 (BlueRttiType)
 // Source: blueexposure/include/IBlueRtti.h:14-35 (BlueRttiValue, IBlueRtti)
-import { EDITFLAGS } from "../../global/consts/blue.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { IBlueRtti } from "./IBlueRtti.js";
+import { EDITFLAGS } from "./consts/index.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { IBlueRtti } from "./interfaces/IBlueRtti.js";
 import { BlueRttiValue } from "./BlueRttiValue.js";
 import { meta } from "#schema";
 
@@ -26,7 +26,7 @@ export class BlueRttiType extends IBlueRtti
    * BlueRttiType(const Be::ClassInfo* ci) (BlueClasses.cpp:74-77).
    *
    * @adapted Retains the class record instead of a flattened snapshot.
-   * @param {import("../../global/blueexposure/ClassInfo.js").ClassInfo} ci The class.
+   * @param {import("./ClassInfo.js").ClassInfo} ci The class.
    */
   constructor(ci)
   {
@@ -38,7 +38,7 @@ export class BlueRttiType extends IBlueRtti
    * Binds the class whose rows answer subsequent queries (BlueClasses.cpp:82-187).
    *
    * @adapted No name maps or cached result wrappers are built.
-   * @param {import("../../global/blueexposure/ClassInfo.js").ClassInfo} ci The class.
+   * @param {import("./ClassInfo.js").ClassInfo} ci The class.
    */
   Init(ci)
   {
@@ -51,7 +51,7 @@ export class BlueRttiType extends IBlueRtti
    *
    * @adapted searches the rows on each call, where Init fills a map once.
    * @param {string} name Exposed name.
-   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry|null} The member or property row.
+   * @returns {import("./VarEntry.js").VarEntry|null} The member or property row.
    */
   _FindAttribute(name)
   {

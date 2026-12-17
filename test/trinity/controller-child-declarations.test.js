@@ -1,23 +1,23 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/interfaces/IInitialize.js";
+import { IListNotify } from "../../npm/dist/blue/exposure/interfaces/IListNotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 import { ISimTimeRebaseNotify } from "../../npm/dist/blue/interfaces/ISimTimeRebaseNotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
 import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2StateMachine.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { Tr2ControllerEventHandler } from "../../npm/dist/trinity/controllers/Tr2ControllerEventHandler.js";
-import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+import { isAbstractMethod } from "../../npm/dist/blue/exposure/abstract.js";
 import { listHolders } from "../support/listMembers.js";
 
 const boundList = listHolders({ IRoot: ExposureRoot, BlueList, ClassInfo, meta, type, be });
@@ -142,12 +142,12 @@ test("concrete child tables retain exact exposure in a fresh process", () =>
     ...process.execArgv,
     "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
-      import { meta } from ${JSON.stringify(moduleURL("global/blueexposure/index.js"))};
+      import { meta } from ${JSON.stringify(moduleURL("blue/exposure/index.js"))};
       import { exposedInterfaces } from ${JSON.stringify(new URL("../support/exposedInterfaces.js", import.meta.url).href)};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
-      import { IInitialize } from ${JSON.stringify(moduleURL("blue/exposure/IInitialize.js"))};
-      import { IListNotify } from ${JSON.stringify(moduleURL("blue/exposure/IListNotify.js"))};
-      import { INotify } from ${JSON.stringify(moduleURL("blue/exposure/INotify.js"))};
+      import { IInitialize } from ${JSON.stringify(moduleURL("blue/exposure/interfaces/IInitialize.js"))};
+      import { IListNotify } from ${JSON.stringify(moduleURL("blue/exposure/interfaces/IListNotify.js"))};
+      import { INotify } from ${JSON.stringify(moduleURL("blue/exposure/interfaces/INotify.js"))};
       const { Tr2StateMachine } = await import(${JSON.stringify(moduleURL("trinity/controllers/state/Tr2StateMachine.js"))});
       const { Tr2ControllerFloatVariable } = await import(${JSON.stringify(moduleURL("trinity/controllers/expression/Tr2ControllerFloatVariable.js"))});
       const { Tr2ControllerEventHandler } = await import(${JSON.stringify(moduleURL("trinity/controllers/Tr2ControllerEventHandler.js"))});

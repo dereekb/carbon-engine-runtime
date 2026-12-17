@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 // TEST HELPER, not a runtime API.
 //
 // The host's frame loop. Prepares run only in resMan's per-frame Update, as

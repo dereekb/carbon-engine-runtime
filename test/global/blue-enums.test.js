@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "../../npm/dist/blue/index.js";
-import { be, type, meta } from "../../npm/dist/global/blueexposure/index.js";
-import { getEnumName } from "../../npm/dist/global/blueexposure/type.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { be, type, meta } from "../../npm/dist/blue/exposure/index.js";
+import { getEnumName } from "../../npm/dist/blue/exposure/type.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -155,7 +155,7 @@ test("the SOF blink enum uses one native-owned object through Blue and its stati
 {
     const { EveSOFDataBlinkType } = await import("../../npm/dist/sof/shared/EveSOFDataBlinkType.js");
     const { EveSOFDataHullPlaneSetItem } = await import("../../npm/dist/sof/hull/EveSOFDataHullPlaneSetItem.js");
-    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const field = schema.rowsOf(EveSOFDataHullPlaneSetItem).find(value => value.enumType === "trinity.EveSOFDataBlinkType.BlinkType");
@@ -169,7 +169,7 @@ test("the SOF blink enum uses one native-owned object through Blue and its stati
 
 test("SOF-owned enum fields resolve native choosers without merging independent types", async () =>
 {
-    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
@@ -226,7 +226,7 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
 
 test("shared SOF enum fields resolve through Blue with native reflection labels and signed LOD values", async () =>
 {
-    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
     const { blue: services, DictReader } = await import("../../npm/dist/blue/index.js");
     const cases = [
@@ -267,7 +267,7 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
 
 test("Trinity shares SOF's registered reflection and LOD objects", async () =>
 {
-    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
@@ -306,7 +306,7 @@ test("Trinity shares SOF's registered reflection and LOD objects", async () =>
 
 test("particle enum consumers share the native owner and chooser", async () =>
 {
-    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const { Tr2ParticleElementDeclarationName: Name } = await import("../../npm/dist/trinity/particle/element/Tr2ParticleElementDeclarationName.js");
@@ -347,7 +347,7 @@ test("particle enum consumers share the native owner and chooser", async () =>
 
 test("post-process enum fields resolve through Blue with Carbon's choosers", async () =>
 {
-    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     // [ module under trinity/postProcess, field, identity, class static, Carbon exposedName ]
@@ -389,7 +389,7 @@ test("post-process enum fields resolve through Blue with Carbon's choosers", asy
 
 test("curve enum fields resolve through Blue, and audio shares Blue's TRIEXTRAPOLATION", async () =>
 {
-    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+    const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     // [ module, field, identity, class static ]

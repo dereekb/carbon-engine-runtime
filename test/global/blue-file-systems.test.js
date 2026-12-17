@@ -14,7 +14,7 @@ import {
   IBlueResFileSystem
 } from "../../npm/dist/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 const { methodRow } = classRows(ClassInfo);

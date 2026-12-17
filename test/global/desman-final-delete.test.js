@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 import { IRoot, BlueList } from "../../npm/dist/blue/index.js";
-import { be } from "../../npm/dist/global/blueexposure/index.js";
+import { be } from "../../npm/dist/blue/exposure/index.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { CjsBlueResManNotify } from "../../npm/dist/blue/resman/CjsBlueResManNotify.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
-import { BlueWeakHelper } from "../../npm/dist/global/blueexposure/BlueWeakHelper.js";
+import { BlueWeakHelper } from "../../npm/dist/blue/exposure/BlueWeakHelper.js";
 import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { bindListMember } from "../support/listMembers.js";
 
 // A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan), so the

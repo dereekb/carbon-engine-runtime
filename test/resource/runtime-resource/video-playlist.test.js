@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

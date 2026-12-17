@@ -3,10 +3,10 @@ import { test } from "node:test";
 // Composes Blue: a pointer Copy hands the object it replaces to the desMan.
 import { blue } from "../../npm/dist/blue/index.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
-import { VARTYPE } from "../../npm/dist/global/graph/index.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
+import { BlueVariable } from "../../npm/dist/blue/exposure/BlueVariable.js";
+import { VARTYPE } from "../../npm/dist/blue/exposure/graph/index.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { memberFacts } from "../../npm/dist/blue/exposure/type.js";
 
 // Each row holds its type's BlueVariable, which the values path uses for every leaf value (ConvertFromValues, ConvertToValues).
 // A3 took Carbon's extraction where the deleted leaf handlers differed: BOOL takes any int (BlueExtractArgument.cpp:54-66),

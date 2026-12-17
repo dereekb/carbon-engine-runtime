@@ -19,11 +19,11 @@ if (!out)
 }
 
 const modules = await ImportAllDistModules();
-const { ClassInfo } = await ImportDist("global/blueexposure/ClassInfo.js");
-const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
+const { ClassInfo } = await ImportDist("blue/exposure/ClassInfo.js");
+const { EDITFLAGS } = await ImportDist("blue/exposure/consts/index.js");
 const OURS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
-const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
-const { ClassInfoCompile } = await ImportDist("global/blueexposure/ClassInfoCompile.js");
+const { getClassRegistration } = await ImportDist("blue/exposure/registry.js");
+const { ClassInfoCompile } = await ImportDist("blue/exposure/ClassInfoCompile.js");
 
 /** A structure item class's layout as a struct-list row reads it (VarEntry.structure), else null. */
 function layoutOf(info)

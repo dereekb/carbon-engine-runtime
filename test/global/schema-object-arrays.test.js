@@ -5,15 +5,15 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 
 import { Copier, blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
+import { type, meta } from "../../npm/dist/blue/exposure/index.js";
 
 import { classRows } from "../support/classRows.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
-import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { BlueVariable } from "../../npm/dist/blue/exposure/BlueVariable.js";
+import { memberFacts } from "../../npm/dist/blue/exposure/type.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 const { memberRows } = classRows(ClassInfo);
 
 // A ported std::vector of objects says how it holds each item, as the C++ element type does:
@@ -74,7 +74,7 @@ test("an object type's array is a call: used bare it throws, and a count is a po
 test("an object type's array is written as a decorator, its one call last", async () =>
 {
   // A decorator may end in only one call, so the class goes to `array`.
-  const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
+  const schemaUrl = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
   const source = `import { type, meta } from ${JSON.stringify(schemaUrl)};
 export class Decorated
 {

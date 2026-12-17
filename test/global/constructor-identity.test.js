@@ -1,7 +1,7 @@
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { CjsFormatStore } from "../../npm/dist/blue/resman/CjsFormatStore.js";
 import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
 import { getArrayBufferViewName } from "../../npm/dist/global/utils/bytes.js";

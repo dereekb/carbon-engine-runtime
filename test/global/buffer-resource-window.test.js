@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {blue, BlueAsyncRes, BlueResMan, BluePaths, BufferRes, CjsBlueResFileSystemFetch} from "../../npm/dist/blue/index.js";
-import {exposure as be} from "../../npm/dist/global/blueexposure/be.js";
+import {exposure as be} from "../../npm/dist/blue/exposure/be.js";
 import "../support/frameLoop.js";
 
 function setup(t, whole = false, onRequest = null)

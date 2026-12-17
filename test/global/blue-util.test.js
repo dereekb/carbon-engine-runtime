@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { beMapMemberOffset } from "../../src/global/blueexposure/blueUtil.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { beMapMemberOffset } from "../../src/blue/exposure/blueUtil.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
 
 /** A row with the given key and element index, as the compile fills one. */
 function row(key, index = -1)

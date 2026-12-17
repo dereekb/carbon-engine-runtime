@@ -339,7 +339,7 @@ test("SetTextureFromRT wraps a render target as a live view (TriTextureRes.cpp:8
   assert.equal(texture.IsGood(), false);
   assert.equal(next.event.listeners.length, 0);
 
-  const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
+  const { ClassInfo: DistClassInfo } = await import("../../npm/dist/blue/exposure/ClassInfo.js");
   const row = DistClassInfo.exposeToBlue(TriTextureRes).pyMethodTable.find(method => method.key === "SetTextureFromRT");
   assert.equal(row.macro, "MAP_METHOD_AND_WRAP");
   assert.equal(row.name, "SetFromRenderTarget");

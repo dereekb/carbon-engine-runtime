@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueList, BlueWeakRef, ClassInfo, IBlueAsyncResNotifyTarget, IRoot } from "../../npm/dist/blue/index.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
-import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { CjsGraphState } from "../../npm/dist/blue/exposure/graph/CjsGraphState.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
+import { ClassInfoCompile } from "../../npm/dist/blue/exposure/ClassInfoCompile.js";
 import { Tr2PPLutEffect, Tr2PostProcess2 } from "../../npm/dist/trinity/index.js";
 import { listHolders } from "../support/listMembers.js";
 

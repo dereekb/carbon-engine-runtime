@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as Blue from "../../npm/dist/blue/index.js";
-import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { Fixture, i32, concat, u16, floats } from "../support/blackFixture.js";
 import { parse } from "yaml";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";

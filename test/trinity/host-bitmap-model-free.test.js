@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BitmapDimensions, HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";

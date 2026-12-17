@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
-import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { ClassInfoUI } from "../../src/blue/exposure/ClassInfoUI.js";
+import { VarEntryUI } from "../../src/blue/exposure/VarEntryUI.js";
 import { CjsShaderAnnotationsUI } from "../../src/trinity/shader/CjsShaderAnnotationsUI.js";
-import * as graph from "../../src/global/graph/index.js";
+import * as graph from "../../src/blue/exposure/graph/index.js";
 import { Tr2EffectParameterAnnotation } from "../../src/resource/shader/reflection/Tr2EffectParameterAnnotation.js";
 import { Tr2EffectParameterAnnotationType } from "../../src/global/consts/shader/index.js";
 
@@ -75,7 +75,7 @@ test("the records hold every field at null, the old classes are gone, and the gr
   assert.equal(graph.ClassInfoUI, ClassInfoUI);
   assert.equal(graph.VarEntryUI, VarEntryUI);
   assert.equal(graph.CjsGraphClassUIInfo, undefined);
-  assert.equal(existsSync(fileURLToPath(new URL("../../src/global/graph/CjsGraphClassUIInfo.js", import.meta.url))), false);
+  assert.equal(existsSync(fileURLToPath(new URL("../../src/blue/exposure/graph/CjsGraphClassUIInfo.js", import.meta.url))), false);
   assert.equal(new ClassInfo(class Probe {}, { name: "ClassInfoUIProbe" }).ui, null);
 });
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier } from "../../npm/dist/blue/index.js";
@@ -8,7 +8,7 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { GaussianData } from "../../npm/dist/trinity/postProcess/GaussianData.js";
 import { Float4x3 } from "../../npm/dist/trinity/utilities/Float4x3.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
 for (const Type of [GaussianData, Float4x3]) test(`${Type.name} is a plain typed record without Blue queries or model services`, () =>

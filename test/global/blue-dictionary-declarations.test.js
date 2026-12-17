@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { be } from "../../npm/dist/global/blueexposure/index.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { be } from "../../npm/dist/blue/exposure/index.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 
 const { propertyRows } = classRows(ClassInfo);
 

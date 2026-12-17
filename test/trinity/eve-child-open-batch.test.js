@@ -1,4 +1,4 @@
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 // Covers the open-batch ports: the Tr2DeviceResource base on the booster,
 // haze and turret sets; the ITr2VolumetricRenderable and ITr2PostProcessOwner
 // interfaces; the concrete UnRegisterComponents of the fog, lighting-override
@@ -7,7 +7,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 // EveChildBehaviorSystem declarations Carbon never defines.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";

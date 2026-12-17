@@ -15,7 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";

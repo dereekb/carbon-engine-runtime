@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
-import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
+import { CjsGraphState } from "../../npm/dist/blue/exposure/graph/CjsGraphState.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 test("Destruct calls the most derived OnDestruct, which reaches its parents through super last, arguments intact", () =>

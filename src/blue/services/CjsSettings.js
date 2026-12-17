@@ -22,7 +22,7 @@ const CATEGORIES = new Set(Object.values(SettingCategory));
 
 /**
  * The engine's settings, `blue.settings`: made with Blue, which hands it once to the setting registrations
- * (`initializeSettings`, global/blueexposure/meta.js), so every `be.setting` and `meta.setting` reaches it. Ours.
+ * (`initializeSettings`, blue/exposure/meta.js), so every `be.setting` and `meta.setting` reaches it. Ours.
  *
  * Each entry names the object and property holding a setting's value, so writing a setting changes what the engine
  * reads, as Carbon's entry points at the engine's own global (TriSettings.h:62-76). Beside it, keyed by name, is what

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, g_statistics, IRoot } from "../../npm/dist/blue/index.js";
-import { be } from "../../npm/dist/global/blueexposure/index.js";
+import { be } from "../../npm/dist/blue/exposure/index.js";
 
 // The pending-delete pass's statistics: Carbon's commented-out PendingDeletes and PerformedDeletes
 // (BlueClasses.cpp:19, :21, :546, :710), and ours, the pass's time.

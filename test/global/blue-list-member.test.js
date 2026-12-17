@@ -3,15 +3,15 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { BlueList, LIST_NOINSERT, LIST_NOREMOVE, LIST_NOSWAP, LIST_READONLY, IList } from "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { type } from "../../npm/dist/global/blueexposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { type } from "../../npm/dist/blue/exposure/index.js";
 
 // A list declared once, by its member row: `type.list` tells each new BlueList its owner's class and key as the
 // owner is made, and the list finds its row from them.
 
 const blueUrl = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
-const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
+const beUrl = new URL("../../npm/dist/blue/exposure/be.js", import.meta.url).href;
+const schemaUrl = new URL("../../npm/dist/blue/exposure/index.js", import.meta.url).href;
 
 /** Compiles decorated source as the build does (2023-11 decorators) and imports it. */
 function load(source)

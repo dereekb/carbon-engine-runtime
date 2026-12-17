@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blueEnums } from "../../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "../../../npm/dist/blue/exposure/enums/CjsBlueEnumRegistry.js";
 import { Tr2InteriorScene, WodBakingScene } from "../../../npm/dist/character/index.js";
 
 // Carbon has two VisualizerChoosers over one VisualizeMethod: the interior scene's labels each value by its name

@@ -4,13 +4,13 @@ import test from "node:test";
 
 import "../../npm/dist/blue/index.js";
 
-import { type, meta, be } from "../../npm/dist/global/blueexposure/index.js";
+import { type, meta, be } from "../../npm/dist/blue/exposure/index.js";
 
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { INotify } from "../../npm/dist/blue/exposure/interfaces/INotify.js";
 
-import { GRAPH_RESERVED_KEYS } from "../../npm/dist/global/blueexposure/graphTraits.js";
+import { GRAPH_RESERVED_KEYS } from "../../npm/dist/blue/exposure/graphTraits.js";
 
 const events = [];
 

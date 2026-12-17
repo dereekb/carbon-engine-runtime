@@ -14,7 +14,7 @@ import {
   EveSOFDataPattern,
   EveSOFDataRace
 } from "../../../npm/dist/sof/index.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 // The object build needs every class the SOF names registered, as CjsLibrary's Blue has them.
 import "../../../npm/dist/trinity/index.js";

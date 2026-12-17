@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { EveSpaceScene, Tr2Sprite2dScene, Tr2Sprite2dContainer, Tr2Sprite2d, TriCurveSet } from "../../npm/dist/trinity/index.js";
 
 // A Sprite2D scene manages its own content: it is not in blue.scenes, so no walk enters it, and what it holds ends with

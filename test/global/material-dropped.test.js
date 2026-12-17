@@ -3,7 +3,7 @@ import test from "node:test";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import * as shader from "../../npm/dist/trinity/shader/index.js";
 import * as core from "../../npm/dist/trinity/core/index.js";
-import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 
 test("dropped material classes are neither exported nor registered by Trinity", () =>
 {

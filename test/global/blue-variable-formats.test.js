@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import "../../src/blue/exposure/IRoot.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { memberFacts } from "../../src/global/blueexposure/type.js";
-import { BlueVariable } from "../../src/global/blueexposure/BlueVariable.js";
-import { VARTYPE } from "../../src/global/consts/blue.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
+import { memberFacts } from "../../src/blue/exposure/type.js";
+import { BlueVariable } from "../../src/blue/exposure/BlueVariable.js";
+import { VARTYPE } from "../../src/blue/exposure/consts/index.js";
 
 // Each variable has three named pairs. The native form (ConvertFromCarbon/ConvertToCarbon) is what Black and Red
 // decode; values (ConvertFromValues/ConvertToValues) are Carbon's Python form as JavaScript data, not JSON-safe; JSON

@@ -10,12 +10,12 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { DictReader, blue } from "../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
-import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
+import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import {
   EveChildContainer,
   EveSocketParameterBool,

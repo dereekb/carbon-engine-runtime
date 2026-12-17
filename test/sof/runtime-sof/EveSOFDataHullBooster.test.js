@@ -9,8 +9,8 @@ import { BlackWriter } from "../../../npm/dist/blue/formats/black/BlackWriter.js
 import { BlackReader } from "../../../npm/dist/blue/formats/black/BlackReader.js";
 import { CjsByteWriter } from "../../../npm/dist/resource/format/CjsByteWriter.js";
 import { blue } from "../../../npm/dist/blue/index.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
+import { EDITFLAGS } from "../../../npm/dist/blue/exposure/consts/index.js";
 import { documentObject } from "../../support/sofResMan.js";
 import { StubResMan } from "../../support/stubResMan.js";
 

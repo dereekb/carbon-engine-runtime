@@ -13,10 +13,10 @@ import assert from "node:assert/strict";
 import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettings } from "../../npm/dist/trinity/index.js";
 import { TriSettingsRegistrar } from "../../src/references/TriSettingsRegistrar.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { meta, SettingApplies, SettingBackend, SettingCategory } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { getSettings, registerSetting } from "../../npm/dist/global/blueexposure/meta.js";
-import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
+import { meta, SettingApplies, SettingBackend, SettingCategory } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { getSettings, registerSetting } from "../../npm/dist/blue/exposure/meta.js";
+import { blueEnums } from "../../npm/dist/blue/exposure/enums/CjsBlueEnumRegistry.js";
 
 // Import the platform owner so its three extension settings register.
 import { Tr2PlatformInfo } from "../../npm/dist/core/platform/Tr2PlatformInfo.js";

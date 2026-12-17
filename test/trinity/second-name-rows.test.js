@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { classRows } from "../support/classRows.js";

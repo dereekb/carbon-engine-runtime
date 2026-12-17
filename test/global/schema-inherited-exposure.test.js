@@ -3,13 +3,13 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
-import { meta, type } from "../../src/global/blueexposure/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { meta, type } from "../../src/blue/exposure/index.js";
+import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
+import { VarEntry } from "../../src/blue/exposure/VarEntry.js";
+import { EDITFLAGS } from "../../src/blue/exposure/consts/index.js";
 import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import { getClassRegistration } from "../../src/blue/exposure/classes/registry.js";
+import { getClassRegistration } from "../../src/blue/exposure/registry.js";
 const { memberRows, methodRow, propertyRows } = classRows(ClassInfo);
 
 // Inherited members mapped by a subclass: a row in a subclass's bag may name a member
@@ -17,8 +17,8 @@ const { memberRows, methodRow, propertyRows } = classRows(ClassInfo);
 // The member's facts come from a record the bag relates the class to (chainTo, interfaces, inherit: Carbon's C++ base
 // list, first base included), never from `extends`; so each subclass bag names its base in `inherit`.
 
-const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
+const beUrl = new URL("../../src/blue/exposure/be.js", import.meta.url).href;
+const schemaUrl = new URL("../../src/blue/exposure/index.js", import.meta.url).href;
 async function load(source)
 {
     const header = `import { exposure as be } from ${JSON.stringify(beUrl)}; import { meta, type } from ${JSON.stringify(schemaUrl)};\n`;

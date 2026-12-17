@@ -1,5 +1,5 @@
-import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
-import { ICjsGraphRoot } from "../../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../../npm/dist/blue/exposure/index.js";
+import { ICjsGraphRoot } from "../../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import test from "node:test";
 import { blue } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";

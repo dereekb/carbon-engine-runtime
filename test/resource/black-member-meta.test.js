@@ -6,14 +6,14 @@ import test from "node:test";
 
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
-import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
-import { EDITFLAGS, VARTYPE } from "../../npm/dist/global/consts/blue.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../npm/dist/blue/exposure/ClassInfoCompile.js";
+import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
+import { memberFacts } from "../../npm/dist/blue/exposure/type.js";
+import { EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 
 const entry = (className, name) =>
 {

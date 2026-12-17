@@ -31,7 +31,7 @@ function walk(dir, files = [])
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
 await load("blue/index.js");
-const { BeClasses } = await load("global/blueexposure/registry.js");
+const { BeClasses } = await load("blue/exposure/registry.js");
 const { CjsCharacterObjectBuilder } = await load("character/formats/CjsCharacterObjectBuilder.js");
 const { CjsCharacterLibraryConfiguration } = await load("character/avatar/data/CjsCharacterLibraryConfiguration.js");
 

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 // Trinity loads before any sub-path: its index hands the device its classes (TriDevice.registerClasses).
 import "../../npm/dist/trinity/index.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { Tr2QuadRenderer } from "../../npm/dist/trinity/core/index.js";
 import { EveComponentRequiredMethods, EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js";
 import { IEveUnboundedRenderable } from "../../npm/dist/trinity/eve/IEveUnboundedRenderable.js";
