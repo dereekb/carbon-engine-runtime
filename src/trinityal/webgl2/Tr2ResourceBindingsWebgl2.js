@@ -177,6 +177,17 @@ export class Tr2ResourceBindingsWebgl2
   }
 
   /**
+   * The program the bindings are for, or null.
+   * Carbon: Tr2ResourceBindings::GetProgram (Tr2ResourceBindingsDx11.h:36-39).
+   * @implemented
+   * @returns {Tr2ShaderProgramALWebgl2|null} The program.
+   */
+  GetProgram()
+  {
+    return this._program;
+  }
+
+  /**
    * Empties the selected program's slots; without a program there is nothing to empty.
    * Carbon: Tr2ResourceBindings::Clear (Tr2ResourceBindingsDx11.cpp:51-61).
    * @adapted The slots are arrays that hold only what the program placed, so they are emptied rather than refilled

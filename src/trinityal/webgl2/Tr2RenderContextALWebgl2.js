@@ -1837,6 +1837,18 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
+   * Binds everything set for the current program through its register map; with no program there is nothing to bind.
+   * Carbon: Tr2RenderContextAL::UseResourceBindings (Tr2RenderContextDx11.cpp:2000-2007).
+   * @implemented
+   * @returns {number} An `ALResult` value.
+   */
+  UseResourceBindings()
+  {
+    if (!this._resourceBindings.GetProgram()) return ALResult.S_OK;
+    return this._resourceBindings.Commit();
+  }
+
+  /**
    * Binds what the setters recorded to the bound program: the program, its
    * constant buffers, its texture units, the clip-space flip, then the vertex
    * attributes. The WebGL2 half of every dx11 draw, which binds these as they
@@ -1864,10 +1876,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
 
     // Every Carbon backend draws whatever UseResourceBindings answers
     // (Tr2RenderContextDx11.cpp:963-964, Tr2RenderContextMetal.mm:523-525).
-    // Commit fails only without a program (Tr2ResourceBindingsDx11.cpp:299-302),
-    // and the bindings hold the program tested above.
+    this.UseResourceBindings();
     const resources = this._resourceBindings;
-    resources.Commit();
 
     this._ApplyDrawBuffers(program._fragmentOutputMask);
     this._ApplyConstants(program, resources);

@@ -228,6 +228,17 @@ export class CjsWebgpuResourceBindings
   }
 
   /**
+   * The program the bindings are for, or null.
+   * Carbon: Tr2ResourceBindings::GetProgram (Tr2ResourceBindingsMetal.h:35-38).
+   * @implemented
+   * @returns {CjsWebgpuShaderProgramAL|null} The program.
+   */
+  GetProgram()
+  {
+    return this._program;
+  }
+
+  /**
    * Drops every binding and keeps the selected program.
    * Carbon: Tr2ResourceBindings::Reset (Tr2ResourceBindingsMetal.mm:68-75).
    * @implemented

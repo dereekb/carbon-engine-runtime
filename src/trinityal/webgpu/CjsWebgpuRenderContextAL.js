@@ -2326,6 +2326,18 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   _bindGroups = new Map();
 
   /**
+   * Binds everything set for the current program through its register map; with no program there is nothing to bind.
+   * Carbon: Tr2RenderContextAL::UseResourceBindings (Tr2RenderContextMetal.mm:1207-1214).
+   * @implemented
+   * @returns {number} An `ALResult` value.
+   */
+  UseResourceBindings()
+  {
+    if (!this._resourceBindings.GetProgram()) return ALResult.S_OK;
+    return this._resourceBindings.Commit(this);
+  }
+
+  /**
    * Builds or reuses one bind group per program group and names them for the
    * draw.
    *
@@ -2341,8 +2353,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     const program = this._shaderProgram;
     const layouts = program.GetBindGroupLayouts();
+    this.UseResourceBindings();
     const resources = this._resourceBindings;
-    resources.Commit(this);
     const entries = resources.GetEntries();
     const bindings = program.GetBindings();
     const device = this._webgpu.GetDevice();
