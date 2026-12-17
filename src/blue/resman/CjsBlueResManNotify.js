@@ -151,6 +151,18 @@ export class CjsBlueResManNotify
   }
 
   /**
+   * Whether any owner holds a link to a resource.
+   *
+   * @implemented
+   * @param {BlueAsyncRes} resource Resource to ask about.
+   * @returns {boolean} Whether a link exists.
+   */
+  HasOwner(resource)
+  {
+    return this._targetsByResource.has(resource);
+  }
+
+  /**
    * Returns a detached diagnostic snapshot of links for an owner.
    *
    * Debugging manager-owned retention without exposing mutable link records.

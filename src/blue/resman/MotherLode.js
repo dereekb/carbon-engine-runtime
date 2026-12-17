@@ -678,6 +678,13 @@ export class MotherLode extends IMotherLode
       }
       if (record.cached) continue;
 
+      if (MotherLode._isUnusedFailure(record, policy.time))
+      {
+        this._entries.delete(key);
+        purgedKeys.push(key);
+        continue;
+      }
+
       if (MotherLode._isInactive(
         record.lastUsedFrame,
         record.lastUsedTime,
@@ -1204,6 +1211,26 @@ export class MotherLode extends IMotherLode
     }
     record.lastUsedTime = time;
     return record;
+  }
+
+  /**
+   * Whether an entry holds a failed resource that nothing uses any more. Carbon frees one with its last reference, as
+   * its size is zero (MotherLode.cpp:360-390), so the next request loads the file afresh. Only the entry goes: the handle
+   * stays failed, so a holder without a link never reloads it.
+   *
+   * @adapted no last reference to see: unused is no owner link, and no use for resMan's `failedResourceTime`.
+   * @param {object} record Unpinned record.
+   * @param {number} time Sweep time in milliseconds.
+   * @returns {boolean} Whether to forget it.
+   */
+  static _isUnusedFailure(record, time)
+  {
+    const { failedResourceTime, notify } = blueService.resMan;
+    if (failedResourceTime <= 0) return false;
+
+    const resource = MotherLode._CastResource(record.resource);
+    return resource !== null && resource._isPrepared && !resource._isGood && !notify.HasOwner(resource)
+      && time - record.lastUsedTime >= failedResourceTime * 1000;
   }
 
   /**

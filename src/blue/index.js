@@ -176,6 +176,7 @@ for (const [ name, key ] of [
   [ "resManMaxConcurrentLoads", "maxConcurrentLoads" ],
   [ "resManCacheSize", "cacheSize" ],
   [ "resManLoadObjectCacheSize", "loadObjectCacheSize" ],
+  [ "resManFailedResourceTime", "failedResourceTime" ],
   [ "resManUseWorkerLoading", "useWorkerLoading" ]
 ]) registerSetting(blue.resMan, key, { name, category: SettingCategory.RESOURCES }, false);
 

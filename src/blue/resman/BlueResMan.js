@@ -460,6 +460,15 @@ export class BlueResMan extends IBlueResMan
   autoPurgeMaxIdleMilliseconds = 300000;
 
   /**
+   * Seconds a failed resource that nothing uses is kept before the sweep forgets it, so the next request loads its file
+   * again; 0 or less: never. An owner link or a pin keeps it however long. The setting `resManFailedResourceTime`.
+   * Ours: Carbon frees a failed resource with its last reference (MotherLode.cpp:360-390).
+   *
+   * @type {number}
+   */
+  failedResourceTime = 10;
+
+  /**
    * The sweep's other two inputs, set by `SetAutoPurgePolicy`: `payloadMaxIdleMilliseconds`, the idle milliseconds
    * after which an unlocked CPU payload is released (undefined releases none), and `now`, the cadence clock (null is
    * MotherLode's activity clock).

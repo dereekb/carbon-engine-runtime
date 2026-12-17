@@ -106,7 +106,7 @@ test("only the extension names listed here are exempt from Carbon setting-name c
   assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging",
     // The managers' budgets, settings on their owners or the scheduler.
     "callbackManMainThreadTimeSlice", "callbackManThreadCount", "callbackManUseWorkers",
-    "resManCacheSize", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",
+    "resManCacheSize", "resManFailedResourceTime", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",
     "resManMaxPrepareTime", "resManUrgentResourceLoads", "resManUseWorkerLoading", "resManKeepAliveSlice",
     "desManMaxTimeForPendingDeletes", "desManClaimsMaxWait", "desManClaimsMaxWaiting"].sort());
   const webgl2 = settings.GetSettingInfo("webgl2LightAveraging"), webgpu = settings.GetSettingInfo("webgpuLightAveraging");
