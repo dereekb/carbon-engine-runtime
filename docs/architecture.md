@@ -22,7 +22,7 @@ subpaths outside the aggregate root; the demo suite is `@carbonenginejs/demos`.
 ## Dependency direction
 
 ```text
-global  (utils, math, consts, imageio, logging, interfaces, audio, blueexposure, graph), and blue
+global  (utils, math, consts, logging, interfaces, audio, blueexposure, graph), and blue
    |
    +-- resource
    |      |

@@ -9,7 +9,7 @@ import { num } from "#math/num";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { CjsIESFormat } from "#resource/formats/ies";
-import { ImageIO } from "#resource/imageio";
+import { ImageIO } from "#imageio";
 
 /** PROFILE_LIGHTMAP_SIZE (Tr2LightProfileRes.cpp:14): the profile strip's width. */
 const PROFILE_LIGHTMAP_SIZE = 1024;

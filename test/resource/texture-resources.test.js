@@ -8,7 +8,7 @@ import { buildVta } from "../support/vtaFixture.js";
 
 import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/index.js";
-import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
+import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import "../support/frameLoop.js";
 import { MarkerTag } from "../support/markerTags.js";

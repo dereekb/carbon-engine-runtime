@@ -4,7 +4,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2DeviceResource, Tr2Renderer, Tr2TextureArray, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
+import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 

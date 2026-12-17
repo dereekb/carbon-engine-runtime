@@ -14,7 +14,8 @@
     "paths": [
       "resource/formats",
       "resource/format",
-      "resource/codecs"
+      "resource/codecs",
+      "resource/imageio"
     ],
     "why": [
       "A single format is importable by anything: by every layer here, and by",
@@ -26,7 +27,8 @@
       "never the engine or the whole library: a caller that wants engine classes",
       "hydrated (black, red) injects them, through Blue's class registry or a",
       "plain object. A codec (resource/codecs) is held to the same rule, so BC",
-      "compression is usable without trinity.",
+      "compression is usable without trinity. ImageIO (resource/imageio) is Carbon's image library, below both",
+      "the resources and the abstraction layer, whose texture descriptions are its BitmapDimensions.",
       "test/resource/format-standalone.test.js proves it for every format and codec."
     ]
   },
@@ -116,19 +118,6 @@
     "global/consts": {
       "mayImport": [
         "global/enums"
-      ]
-    },
-    "global/imageio": {
-      "mayImport": [
-        "global/consts",
-        "global/blueexposure",
-        "global/logging"
-      ],
-      "why": [
-        "Carbon imageio: CPU image containers shared by the",
-        "resource layer (texture pipeline, image handlers) and the abstraction layer",
-        "(Tr2BitmapDimensions describes every AL texture). Classes only; the",
-        "handlers that call format readers live in resource/imageio."
       ]
     },
     "global/graph": {

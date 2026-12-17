@@ -1,7 +1,7 @@
 // Source: imageio/include/Tr2ImageHandler.h
 // Source: imageio/Tr2ImageHandler.cpp
 // A namespace of free functions becomes a class of statics, camelCase.
-import { ImageIOResult } from "#imageio";
+import { ImageIOResult } from "./ImageIOResult.js";
 
 const Code = ImageIOResult.Code;
 

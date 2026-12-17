@@ -11,7 +11,6 @@ import { CjsJpegFormat } from "#resource/formats/jpeg";
 import { CjsVtaFormat } from "#resource/formats/vta";
 import { CjsPngFormat } from "#resource/formats/png";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { ImageIO } from "#resource/imageio";
 import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
 import { CjsDdsFormat } from "#resource/formats/dds";
 import { CJS_COMPRESS_BC7, compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";
@@ -27,7 +26,8 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriTextureRes.cpp
 // Source: trinity/trinity/Resources/TriTextureRes_Blue.cpp
 import { meta, type, SettingCategory, SettingApplies } from "#schema";
-import { HostBitmap, LoadParameters, Metadata } from "#imageio";
+import { HostBitmap, ImageIO, LoadParameters, Metadata } from "#imageio";
+import "../../core/imageioDefinitions.js";
 import { TriStorageFlags, Tr2ALMemoryType } from "#consts/graphics";
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { IsSolidColorTexturePath, RasterizeSolidColor } from "../procedural/solidColorTexture.js";
@@ -1443,7 +1443,7 @@ be.define({
     [ be.METHOD, "IsGood", be.WRAP ]
   ],
   // TriTextureRes.h:27-34: the C++ base list, in Carbon's order, less Tr2BitmapDimensions (h:33) and Tr2AsyncSave
-  // (h:34). Tr2BitmapDimensions is ported as BitmapDimensions (global/imageio), but this class does not implement it:
+  // (h:34). Tr2BitmapDimensions is ported as BitmapDimensions (resource/imageio), but this class does not implement it:
   // listing it would install that class's 15 methods (GetDepth, GetFormat, GetType and the rest) and make a cast to it
   // succeed. Tr2AsyncSave is ported (trinity/resources) but not yet flattened in as this class's second base.
   inherit: [ BlueAsyncRes, ITr2TextureProvider, ICacheable, ITriTextureRes, Tr2DeviceResource ],

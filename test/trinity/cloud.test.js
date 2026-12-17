@@ -22,7 +22,7 @@ import { Tr2Effect,
   Tr2RenderContext_GetMainThreadRenderContext, TriRenderBatchAccumulator,
   TriTextureParameter, Tr2TextureReference, Tr2EffectStateManager
 } from "../../npm/dist/trinity/index.js";
-import { BitmapDimensions } from "../../npm/dist/global/imageio/index.js";
+import { BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";

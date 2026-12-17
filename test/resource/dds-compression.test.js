@@ -6,7 +6,7 @@ import { Worker } from "node:worker_threads";
 import { compressMasked } from "../../npm/dist/resource/codecs/bcn/core/libsquish.js";
 import { CjsDdsFormat as DDS } from "../../npm/dist/resource/formats/dds/index.js";
 import * as BCN from "../../npm/dist/resource/codecs/bcn/index.js";
-import { BitmapDimensions, HostBitmap } from "../../npm/dist/global/imageio/index.js";
+import { BitmapDimensions, HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { TextureType as T } from "../../npm/dist/global/consts/renderContext/index.js";
 import { getRawDataSize } from "../../npm/dist/resource/codecs/bcn/index.js";
 import { Tr2DxtCompressControl, Tr2DxtCompressor, Tr2HostBitmap, compressBitmapAsync } from "../../npm/dist/trinity/core/index.js";

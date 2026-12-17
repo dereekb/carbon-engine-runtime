@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from "node:test";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { MotherLode } from "../../../npm/dist/blue/resman/MotherLode.js";
 import { blue, BlueResMan, CjsLoadingObject } from "../../../npm/dist/blue/index.js";
-import { HostBitmap } from "../../../npm/dist/global/imageio/index.js";
+import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { TriStorageFlags, Tr2ALMemoryType } from "../../../npm/dist/global/consts/graphics/index.js";
 

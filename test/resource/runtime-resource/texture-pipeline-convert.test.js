@@ -3,7 +3,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { Worker } from "node:worker_threads";
 import { BeCallbackMan, BlueCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { DefaultConfiguration } from "../../../npm/dist/core/configuration.js";
-import { BitmapDimensions, HostBitmap, Metadata } from "../../../npm/dist/global/imageio/index.js";
+import { BitmapDimensions, HostBitmap, Metadata } from "../../../npm/dist/resource/imageio/index.js";
 import { PixelFormat as P, TextureType as T } from "../../../npm/dist/global/consts/renderContext/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { CjsTexturePipelineStepConvert, Tr2TexturePipeline, Tr2TexturePipelineStepLoad } from "../../../npm/dist/trinity/resources/index.js";

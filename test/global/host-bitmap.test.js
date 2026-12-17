@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { HostBitmap, ImageUtility, BitmapDimensions } from "../../npm/dist/global/imageio/index.js";
+import { HostBitmap, ImageUtility, BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat as F, TextureType as T } from "../../npm/dist/global/consts/renderContext/index.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { blue } from "../../npm/dist/blue/index.js";
@@ -109,15 +109,16 @@ test("a new bitmap is invalid and Destroy keeps the sizes (HostBitmap.cpp:230-24
   assert.equal(new HostBitmap().GetRawData(), null);
 });
 
-test("standalone ImageIO bitmap graph teardown releases bytes without invalidating retained views", () =>
+test("ImageIO bitmap graph teardown releases bytes without invalidating retained views", async () =>
 {
+  await import("../../npm/dist/trinity/core/imageioDefinitions.js");
   const owner = bitmap(8, 4, 1, BGRA), peer = bitmap(8, 4, 1, BGRA);
   const retained = owner.GetRawData();
   retained.fill(19);
   for (let repeat = 0; repeat < 2; repeat++)
   {
     // ImageIO stands alone and imports no graph, so the bitmap has no Destruct and declares no capability; the
-    // runner ends it, as its owner does.
+    // runner ends it, as its owner does, through the definition Trinity gives it.
     blue.desMan.FinalDelete(owner);
     assert.equal(owner.IsValid(), false);
     assert.equal(owner.GetRawData(), null);

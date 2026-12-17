@@ -22,7 +22,7 @@
 // | `decodeBlockSlice` (the codec's own) | RGBA8 | rounded | transparent black | clipped |
 //
 // A third, Carbon's `ImageUtility::GetPixelColor_BC1`, interpolates on the
-// packed 565 value and stays in `global/imageio/ImageUtility.js`.
+// packed 565 value and stays in `resource/imageio/ImageUtility.js`.
 //
 // Carbon repeats `ConvertBGR565A8ToBGRA8` and `InterpolatedColor` here that
 // `imageio/ImageUtility.cpp` also defines; the formulas are identical, so this

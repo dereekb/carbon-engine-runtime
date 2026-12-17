@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { BitmapDimensions, HostBitmap } from "../../npm/dist/global/imageio/index.js";
+import { BitmapDimensions, HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
 import { Tr2HostBitmap } from "../../npm/dist/trinity/core/Tr2HostBitmap.js";
 import { Tr2AsyncSave } from "../../npm/dist/trinity/resources/Tr2AsyncSave.js";

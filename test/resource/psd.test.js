@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { CjsPsdFormat } from "../../npm/dist/resource/formats/psd/index.js";
 import { ImageIO, HostBitmap, LoadParameters, Metadata, ImageIOResult } from "../../npm/dist/resource/imageio/index.js";
-import { BitmapDimensions } from "../../npm/dist/global/imageio/index.js";
+import { BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat as F, TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
 
 ImageIO.registerImageHandler(CjsPsdFormat);

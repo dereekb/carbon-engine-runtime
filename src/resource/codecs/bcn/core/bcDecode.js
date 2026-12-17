@@ -5,7 +5,7 @@ import { decodeBc7 } from "./bc7.js";
 // BC specification, which is how EVE on PC decodes BC (in D3D11 hardware).
 // Carbon's own software decoders are elsewhere: Metal's volume fallback in
 // `../carbon/bcDecompress.js`, defects kept, and ImageUtility's per-pixel reads
-// in `global/imageio`.
+// in `resource/imageio`.
 
 /**
  * Whether `decodeBlockSlice` can decode a pixel format.

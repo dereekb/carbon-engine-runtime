@@ -125,8 +125,9 @@ test("mip skipping drops the top level and reads the rest (DoReadHeader, Tr2DdsH
   assert.equal(bitmap.GetRawData()[0], 7);
 });
 
-test("HostBitmap is reachable by name through blue.classes", () =>
+test("HostBitmap is reachable by name through blue.classes once Trinity has defined it", async () =>
 {
+  await import("../../npm/dist/trinity/core/imageioDefinitions.js");
   assert.equal(blue.classes.CreateInstanceFromName("HostBitmap").constructor, HostBitmap);
 });
 

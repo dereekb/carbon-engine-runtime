@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
-import { HostBitmap } from "../../../npm/dist/global/imageio/index.js";
+import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
 // ExecuteFromScript makes its bitmaps through Blue's class registry (Carbon's CreateInstance), so the class must be defined.
 import "../../../npm/dist/trinity/core/Tr2HostBitmap.js";
 import {

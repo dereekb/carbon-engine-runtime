@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { bcDecompress, decodeBlockSlice } from "../../../../../npm/dist/resource/codecs/bcn/index.js";
-import { ImageUtility } from "../../../../../npm/dist/global/imageio/index.js";
+import { ImageUtility } from "../../../../../npm/dist/resource/imageio/index.js";
 import { BcDecompress } from "../../../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../../../npm/dist/global/consts/renderContext/index.js";
 
@@ -122,7 +122,7 @@ test("the AL's BcDecompress is a door to the codec's, byte for byte", () =>
 
 test("ImageUtility.getPixelColor_BC3 matches the codec's Carbon BC3, byte for byte", () =>
 {
-    // ImageUtility keeps its own Carbon code (global/imageio may not import a
+    // ImageUtility keeps its own Carbon code (resource/imageio may not import a
     // format); this pins the two implementations of the same maths together.
     const width = 12, height = 8;
     for (let trial = 0; trial < 20; trial++)

@@ -24,15 +24,14 @@
 // CARBON'S DEFECTS ARE FIXED, NOT REPRODUCED, and reported upstream. Each fix is marked
 // `diverged:` and reported upstream. Behaviour
 // that is Carbon's design rather than a defect is kept and marked `quirk:`.
-import * as CcpLog from "../logging/ccpLog.js";
-import { meta } from "#schema";
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import {
   PixelFormat,
   TextureType,
   IsCompressedFormat,
   GetBlockByteSize,
   GetBytesPerPixel
-} from "../consts/renderContext/index.js";
+} from "../../global/consts/renderContext/index.js";
 import { BitmapDimensions } from "./BitmapDimensions.js";
 import { ImageUtility } from "./ImageUtility.js";
 
@@ -112,7 +111,9 @@ export const EMPTY = new Uint8Array(0);
 
 
 /**
- * `ImageIO::HostBitmap` - a texture description and its CPU bytes.
+ * A texture description and its CPU bytes.
+ *
+ * Carbon: ImageIO::HostBitmap (imageio/include/HostBitmap.h:14-71)
  *
  * @carbon
  */
@@ -1539,7 +1540,6 @@ export class HostBitmap extends BitmapDimensions
 }
 
 
-// A call, not a decorator: see BitmapDimensions.js.
 // States, against HostBitmap.cpp: Create and Create2DArray adapt allocation failure to JS RangeError (71-151).
 // Implemented are CreateCube (153-182), CreateFromBitmapDimensions to ChangeFormat (215-258), GetPitch to
 // GetArrayElementSize (477-532), PopulateMargin (539-595), CopyChannel (597-643) and DropMipMaps (1176-1198). Adapted: CreateVolume also refuses a
@@ -1548,8 +1548,3 @@ export class HostBitmap extends BitmapDimensions
 // Still stamped, not yet compared line by line: Downsample2x2, RotateFaceClockwise, ConvertCrossmapToCubemap, ConvertToVolume, GenerateMipMaps and
 // _GenerateMipLevel.
 // States against HostBitmap.cpp:645-1175. Adapted, each fixing a Carbon defect (Carbon known defect CE-35): Downsample2x2 counts the true mip count, RotateFaceClockwise needs exactly one mip, ConvertToVolume refuses block-compressed input, GenerateMipMaps validates and keeps the mip count on refusal. ConvertCrossmapToCubemap (874-953) and the private GenerateMipLevel (1132-1167) are Carbon's.
-meta.define({
-  name: "HostBitmap",
-  chainTo: BitmapDimensions
-})(HostBitmap);
-// Carbon gives HostBitmap no ClassInfo, so this chain is ours.

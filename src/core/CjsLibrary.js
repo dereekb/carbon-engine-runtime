@@ -6,7 +6,7 @@ import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.
 import { CjsLibraryBackend } from "./CjsLibraryBackend.js";
 import { CjsLibraryGraphics } from "./CjsLibraryGraphics.js";
 import { DefaultConfiguration } from "./configuration.js";
-import { ImageIO } from "#resource/imageio";
+import { ImageIO } from "#imageio";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver } from "../trinity/index.js";
 import { TR2SHADERMODEL } from "../global/consts/graphics/trinityEnums.js";

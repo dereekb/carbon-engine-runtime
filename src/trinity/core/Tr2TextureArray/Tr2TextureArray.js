@@ -16,6 +16,7 @@ import { type } from "#schema";
 import { Tr2Event } from "../Tr2Event.js";
 import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { BitmapDimensions, HostBitmap } from "#imageio";
+import "../imageioDefinitions.js";
 import { Tr2TextureArrayElement } from "./Tr2TextureArrayElement.js";
 import "#consts/renderContext/resources";
 

@@ -3,9 +3,9 @@
 // `ImageIO::BitmapDimensions`. The abstraction layer knows it by its own alias,
 // `Tr2BitmapDimensions` (`Tr2RenderContextEnum.h:435`), which
 // `trinityal/Tr2BitmapDimensions.js` re-exports; it is the type every texture
-// create, map and copy is described in, and the base of `HostBitmap`. It lives
-// in global/imageio because both the resource layer and the abstraction layer
-// use it, and neither may import the other. It holds the seven
+// create, map and copy is described in, and the base of `HostBitmap`. It is
+// part of Carbon's image library, which both the resource layer and the
+// abstraction layer use. It holds the seven
 // numbers that always travel together - type, format, width, height, depth,
 // mip count, array size - and the mip arithmetic that would otherwise be
 // rewritten at every call site.
@@ -22,14 +22,13 @@
 // are the `create__` static factories, each built as Carbon's initializer list
 // builds it.
 
-import { meta } from "#schema";
 import {
   PixelFormat,
   TextureType,
   IsCompressedFormat,
   GetBlockByteSize,
   GetBytesPerPixel
-} from "../consts/renderContext/index.js";
+} from "../../global/consts/renderContext/index.js";
 
 
 /**
@@ -465,6 +464,4 @@ export class BitmapDimensions
 
 
 // States: each accessor is BitmapDimensions.h:146-280 line for line (Destroy, h:77-81, keeps its commented-out zeroing).
-// A C++ struct with no Blue exposure (BitmapDimensions.h:19), so it takes no decorators. It keeps this definition
-// because Tr2TextureArray's typed member names it (`@type.rawStruct("BitmapDimensions")`) and HostBitmap chains to it.
-meta.define("BitmapDimensions")(BitmapDimensions);
+// A C++ struct with no Blue exposure (BitmapDimensions.h:19), so it takes no decorators and has no definition here.

@@ -9,11 +9,11 @@ import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { CjsDdsFormat } from "../../npm/dist/resource/formats/dds/index.js";
 import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
 import { ImageIO } from "../../npm/dist/resource/imageio/index.js";
-import { LoadParameters, Metadata } from "../../npm/dist/global/imageio/index.js";
+import { LoadParameters, Metadata } from "../../npm/dist/resource/imageio/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { TriGrannyRes } from "../../npm/dist/trinity/resources/geometry/granny/index.js";
 import { RegisterTextureArray, TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/index.js";
-import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
+import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
 
 import "../support/frameLoop.js";

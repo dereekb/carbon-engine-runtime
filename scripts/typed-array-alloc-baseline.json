@@ -14,7 +14,7 @@
     "src/character/trinity/trinityCore/Tr2SkinnedObject.js": 2,
     "src/blue/resman/BlueResMan.js": 2,
     "src/blue/io/RemoteFileCache.js": 1,
-    "src/global/imageio/HostBitmap.js": 10,
+    "src/resource/imageio/HostBitmap.js": 10,
     "src/global/logging/ccpLog.js": 1,
     "src/global/math/box3.js": 3,
     "src/global/math/color.js": 2,

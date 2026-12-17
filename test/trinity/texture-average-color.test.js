@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
+import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import { EveBannerSet, EvePlaneSet } from "../../npm/dist/trinity/index.js";
