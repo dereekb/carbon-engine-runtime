@@ -159,8 +159,9 @@ export class Tr2BufferAL
    * Forwards UnmapForWriting__WrittenRange to the implementation: closes the
    * map, telling the backend the bytes written.
    *
-   * Backends that write mapped device memory in place can ignore the range. WebGPU uses it to bound
-   * the upload when the destination storage already contains the rest of the shadow.
+   * Backends that write mapped device memory in place can ignore the range. WebGPU and WebGL2 upload
+   * only the range. After a discarding map (`WRITE_OFTEN` without `NON_SYNCRONIZED_WRITE`) the buffer's
+   * other bytes are undefined, so a caller names every byte it will draw.
    *
    * @param {number} offset Byte offset of the written range.
    * @param {number} size Bytes written.

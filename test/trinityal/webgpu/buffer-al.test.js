@@ -443,7 +443,7 @@ test("the ranged unmap uploads only the written range, widened to four-byte boun
   assert.deepEqual([ ...uploaded[0][3] ], [ 0, 9, 8, 7 ]);
 });
 
-test("the ranged unmap of a discarding map uploads whole, because its storage is fresh", () =>
+test("the ranged unmap of a discarding map uploads only the range into the renamed storage", () =>
 {
   const { fake, context } = deviceAndContext();
   const buffer = new CjsWebgpuBufferAL();
@@ -451,8 +451,10 @@ test("the ranged unmap of a discarding map uploads whole, because its storage is
 
   buffer.MapForWriting(context).data[4] = 5;
   buffer.UnmapForWriting__WrittenRange(4, 1, context);
+  const first = buffer.GetDeviceBuffer();
+  buffer.MapForWriting(context).data[8] = 6;
+  buffer.UnmapForWriting__WrittenRange(8, 1, context);
 
-  const uploaded = writes(fake.calls);
-  assert.equal(uploaded.length, 1);
-  assert.equal(uploaded[0][3].length, 96);
+  assert.notEqual(buffer.GetDeviceBuffer(), first, "a draw recorded before the second map keeps its storage");
+  assert.deepEqual(writes(fake.calls).map(call => [ call[2], [ ...call[3] ] ]), [ [ 4, [ 5, 0, 0, 0 ] ], [ 8, [ 6, 0, 0, 0 ] ] ]);
 });

@@ -1571,7 +1571,8 @@ export class Tr2ParticleSystem extends IInitialize
       }
       finally
       {
-        this._vertexBuffer.UnmapForWriting(context);
+        // Only the live particles were written (Tr2ParticleSystem.cpp:1109-1131).
+        this._vertexBuffer.UnmapForWriting__WrittenRange(0, this.aliveCount * this._strides[0] * 4, context);
       }
     }
     this._bufferDirty = false;

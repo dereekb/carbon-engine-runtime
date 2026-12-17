@@ -547,10 +547,10 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Ends a write mapping by uploading only `size` bytes at `offset`.
    *
-   * A discarding map (`WRITE_OFTEN` without `NON_SYNCRONIZED_WRITE`) orphans
-   * the storage with `bufferData`, which needs every byte, so it is
-   * `UnmapForWriting`. Otherwise the old storage stays and `bufferSubData`
-   * writes the range from the retained shadow.
+   * `bufferSubData` writes the range from the retained shadow. A discarding
+   * map (`WRITE_OFTEN` without `NON_SYNCRONIZED_WRITE`) first orphans the
+   * storage, so the bytes outside the range are undefined, as after dx11's
+   * `WRITE_DISCARD`; otherwise the storage keeps them.
    *
    * See Tr2BufferAL.UnmapForWriting__WrittenRange.
    *
@@ -561,16 +561,20 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    */
   UnmapForWriting__WrittenRange(offset, size, renderContext)
   {
-    const cpu = this._desc.cpuUsage;
-    if (HasFlag(cpu, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(cpu, Tr2CpuUsage.NON_SYNCRONIZED_WRITE))
-    {
-      this.UnmapForWriting(renderContext);
-      return;
-    }
-
     const al = RenderContextALOf(renderContext);
     if (!al || !al.IsValid() || !this.IsValid()) return;
 
+    const gl = this._gl;
+    const cpu = this._desc.cpuUsage;
+    if (HasFlag(cpu, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(cpu, Tr2CpuUsage.NON_SYNCRONIZED_WRITE))
+    {
+      for (const buffer of [ this._buffer, this._indexBuffer ])
+      {
+        if (!buffer) continue;
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer);
+        gl.bufferData(gl.COPY_WRITE_BUFFER, this._writeLockMemory.length, gl.DYNAMIC_DRAW);
+      }
+    }
     this._Upload(offset, size, 0);
   }
 

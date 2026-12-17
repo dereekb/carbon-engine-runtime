@@ -27,7 +27,7 @@ function setup(t, cpuPosition = false, withPosition = true)
   // In use, so registered and prepared: the first use would otherwise replace the buffer watched below.
   system.IsGood();system.PrepareResources();
   const buffer = system.GetGpuBuffer();
-  const map = buffer.MapForWriting.bind(buffer), unmap = buffer.UnmapForWriting.bind(buffer);
+  const map = buffer.MapForWriting.bind(buffer), unmap = buffer.UnmapForWriting__WrittenRange.bind(buffer);
   const state = {maps: 0, unmaps: 0, bytes: null, fail: false};
   buffer.MapForWriting = value =>
   {
@@ -37,7 +37,7 @@ function setup(t, cpuPosition = false, withPosition = true)
     state.bytes = result.data;
     return result;
   };
-  buffer.UnmapForWriting = value => { state.unmaps++; unmap(value); };
+  buffer.UnmapForWriting__WrittenRange = (...args) => { state.unmaps++; unmap(...args); };
   return {context, system, args, state};
 }
 

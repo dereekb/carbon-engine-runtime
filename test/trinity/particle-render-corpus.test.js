@@ -69,9 +69,9 @@ test("real Crisis Dark_Front smoke emits into Carbon's physical particle layout"
   });
   let mapped = null, unmaps = 0;
   const buffer = system.GetGpuBuffer();
-  const map = buffer.MapForWriting.bind(buffer), unmap = buffer.UnmapForWriting.bind(buffer);
+  const map = buffer.MapForWriting.bind(buffer), unmap = buffer.UnmapForWriting__WrittenRange.bind(buffer);
   buffer.MapForWriting = context => {const result = map(context); mapped = result.data; return result;};
-  buffer.UnmapForWriting = context => {unmaps++; unmap(context);};
+  buffer.UnmapForWriting__WrittenRange = (...args) => {unmaps++; unmap(...args);};
   system.UpdateViewDependentData(null, mat4.create());
   child._isVisible = false; child.GetRenderables([]);
   assert.equal(mapped, null, "native invisible child does not sort or upload");

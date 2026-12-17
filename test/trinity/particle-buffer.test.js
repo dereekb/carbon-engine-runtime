@@ -60,6 +60,24 @@ test("particle allocation carries Carbon's aligned current/previous declaration 
   assert.equal(value.IsInstanceDataReady(), true);
 });
 
+test("only the live particles are uploaded, as Carbon copies m_aliveCount (Tr2ParticleSystem.cpp:1109-1131)", t =>
+{
+  setup(t);
+  const value = system(t);
+  const ranges = [];
+  const vertexBuffer = value.GetGpuBuffer();
+  const unmap = vertexBuffer.UnmapForWriting__WrittenRange;
+  vertexBuffer.UnmapForWriting__WrittenRange = function(offset, size, context)
+  {
+    ranges.push([ offset, size ]);
+    return unmap.call(this, offset, size, context);
+  };
+  value.SpawnParticle({ position: [2, 3, 4], velocity: [1, 0, 0], lifetime: [0, 10] });
+  value.SpawnParticle({ position: [5, 6, 7], velocity: [1, 0, 0], lifetime: [0, 10] });
+  value.SortParticles();
+  assert.deepEqual(ranges, [ [ 0, 2 * 96 ] ], "two of the four 96-byte particles");
+});
+
 test("particle release preserves simulation; prepare and resize replace physical allocations", t =>
 {
   setup(t);

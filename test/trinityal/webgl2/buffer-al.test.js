@@ -136,7 +136,9 @@ test("combined buffer whole and ranged mappings keep index and vertex storage sy
 
         mapped.set([ 1, 2, 3, 4 ], 8);
         buffer.UnmapForWriting__WrittenRange(8, 4, context);
-        for (const allocation of allocations) assert.deepEqual(allocation.bytes, mapped);
+        // A discarding map orphans the storage: only the range written is defined after it (dx11's WRITE_DISCARD).
+        const expected = cpu === Tr2CpuUsage.WRITE_OFTEN ? mapped.map((byte, index) => index >= 8 && index < 12 ? byte : 0) : mapped;
+        for (const allocation of allocations) assert.deepEqual(allocation.bytes, expected);
         buffer.Destroy();
     }
 });

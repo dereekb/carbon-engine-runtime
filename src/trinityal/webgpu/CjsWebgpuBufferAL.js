@@ -48,7 +48,9 @@ import { Tr2BufferDescriptionAL } from "../Tr2BufferAL/Tr2BufferDescriptionAL.js
 // `queue.writeBuffer` of named bytes. `UnmapForWriting` therefore uploads the
 // whole shadow, and `UnmapForWriting__WrittenRange` (ours) uploads only the
 // range a caller that knows it passes - the ring's put, which was 4 MB per put
-// through the whole-buffer unmap.
+// through the whole-buffer unmap, and a particle system's live particles. A
+// renamed map takes the range too: its other bytes are undefined, as after
+// DX11's WRITE_DISCARD.
 //
 // The shadow is RETAINED, not reallocated per map - which is DX11's behaviour
 // specifically, not the family's. DX11 allocates `m_writeLockMemory` once and
@@ -354,10 +356,10 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * Closes the map and uploads only `size` bytes at `offset`, the range the
    * caller wrote.
    *
-   * A renamed (discarding) map moved to fresh storage that holds none of the
-   * shadow's other bytes, so it uploads the whole shadow as `UnmapForWriting`
-   * does. Otherwise the storage is the one already on the device and only the
-   * range changed. Widened outward to four-byte bounds for `writeBuffer`, as
+   * After a renaming map (`WRITE_OFTEN` without `NON_SYNCRONIZED_WRITE`) the
+   * bytes outside the range are undefined on the device, as after DX11's
+   * WRITE_DISCARD (`Tr2BufferALDx11.cpp:329-333`); otherwise the storage keeps
+   * them. Widened outward to four-byte bounds for `writeBuffer`, as
    * `UpdateBuffer` does; the extra bytes are the retained shadow's own.
    *
    * Carbon's AL unmap takes only the context (`Tr2BufferAL.h:84`). WebGPU writes from the CPU shadow with
@@ -370,11 +372,6 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   UnmapForWriting__WrittenRange(offset, size, _renderContext)
   {
     if (!this._mapped) return;
-    if (HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.NON_SYNCRONIZED_WRITE))
-    {
-      this.UnmapForWriting();
-      return;
-    }
 
     this._mapped = false;
     const start = offset & ~3;
