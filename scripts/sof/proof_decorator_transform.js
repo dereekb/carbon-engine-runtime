@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { rollup } from "rollup";
@@ -107,11 +108,22 @@ async function writeEntries() {
   await fs.writeFile(distEntry, entryText("dist"), "utf8");
 }
 
+// Package `#` imports resolve into the bundle, as in rollup.config.mjs, so the decorators of what they reach are
+// compiled too, and the source graph holds one copy of each class.
+const sourceRequire = createRequire(path.join(root, "package.json"));
+const packageImports = {
+  name: "cjs-package-imports",
+  resolveId(source) {
+    return source.startsWith("#") ? sourceRequire.resolve(source) : null;
+  },
+};
+
 async function buildSourceBundle() {
   const bundle = await rollup({
     input: sourceEntry,
-    external: (id) => id.startsWith("#"),
+    external: (id) => !id.startsWith("#") && !id.startsWith(".") && !path.isAbsolute(id),
     plugins: [
+      packageImports,
       json({ compact: true }),
       babel({
         babelHelpers: "bundled",
