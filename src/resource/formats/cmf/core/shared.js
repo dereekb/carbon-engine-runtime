@@ -287,19 +287,35 @@ function buildMeshArea(mesh, lods, group, areaIndex)
 }
 
 /**
- * Returns the vertex indices an area uses.
+ * Visits the vertex indices an area uses in order, without collecting them:
+ * a hull area's faces run to hundreds of thousands of indices, and a JS array
+ * of them (or of their positions) is a large in-heap allocation on every
+ * decode.
  *
  * @param {import("./helpers.js").CmfIndexGroup|undefined} group Index group.
  * @param {string} topology MeshTopology name.
  * @param {number} vertexCount Vertex count, used for point lists.
- * @returns {ArrayLike<number>} The faces, or the point range.
+ * @param {(vertexIndex: number) => boolean|void} visit Called per index; returning true stops the walk.
+ * @returns {boolean} True when `visit` stopped the walk.
  */
-function areaVertexIndices(group, topology, vertexCount)
+function forEachAreaVertex(group, topology, vertexCount, visit)
 {
-    if (topology !== "PointList") return group?.faces ?? [];
+    if (topology !== "PointList")
+    {
+        const faces = group?.faces ?? [];
+        for (let index = 0; index < faces.length; index++)
+        {
+            if (visit(faces[index]) === true) return true;
+        }
+        return false;
+    }
     const first = group?.firstElement ?? 0;
     const count = group?.pointCount ?? group?.elementCount ?? vertexCount;
-    return Array.from({ length: count }, (_, index) => first + index);
+    for (let index = 0; index < count; index++)
+    {
+        if (visit(first + index) === true) return true;
+    }
+    return false;
 }
 
 /**
@@ -317,7 +333,7 @@ function areaBones(group, vertex, topology)
     const boneWeights = vertex?.blendWeight ?? [];
     const vertexCount = (vertex?.position ?? []).length / 3;
     const bones = new Set();
-    for (const vertexIndex of areaVertexIndices(group, topology, vertexCount))
+    forEachAreaVertex(group, topology, vertexCount, vertexIndex =>
     {
         const offset = vertexIndex * 4;
         for (let component = 0; component < 4; component++)
@@ -325,7 +341,7 @@ function areaBones(group, vertex, topology)
             const weight = boneWeights.length ? boneWeights[offset + component] ?? 0 : component === 0 ? 1 : 0;
             if (weight > 0) bones.add(boneIndices[offset + component] ?? 0);
         }
-    }
+    });
     return Array.from(bones);
 }
 
@@ -344,13 +360,14 @@ function areaAffectedByMorphTargets(group, basePositions, morphLods, topology)
     for (const morph of morphLods)
     {
         const positions = morph.vertex?.position ?? [];
-        for (const vertexIndex of areaVertexIndices(group, topology, vertexCount))
+        const moved = forEachAreaVertex(group, topology, vertexCount, vertexIndex =>
         {
             const offset = vertexIndex * 3;
-            if (positions[offset] !== basePositions[offset] ||
+            return positions[offset] !== basePositions[offset] ||
                 positions[offset + 1] !== basePositions[offset + 1] ||
-                positions[offset + 2] !== basePositions[offset + 2]) return true;
-        }
+                positions[offset + 2] !== basePositions[offset + 2];
+        });
+        if (moved) return true;
     }
     return false;
 }
@@ -366,23 +383,25 @@ function areaAffectedByMorphTargets(group, basePositions, morphLods, topology)
 function boundsForArea(group, vertex, mesh)
 {
     const positions = vertex?.position ?? [];
-    const selected = [];
-    for (const vertexIndex of areaVertexIndices(group, mesh.topology ?? "TriangleList", positions.length / 3))
+    // Folds min / max straight from the positions in index order (the order the
+    // old collected copy used, so the bounds match it bit for bit).
+    let min = null, max = null;
+    forEachAreaVertex(group, mesh.topology ?? "TriangleList", positions.length / 3, vertexIndex =>
     {
         const offset = vertexIndex * 3;
-        if (offset + 2 < positions.length) selected.push(positions[offset], positions[offset + 1], positions[offset + 2]);
-    }
-    if (!selected.length) return boundsFromShared(mesh);
-    const min = vec3.fromValues(Infinity, Infinity, Infinity); // alloc: published geometry owns this value beyond the decode call.
-    const max = vec3.fromValues(-Infinity, -Infinity, -Infinity); // alloc: published geometry owns this value beyond the decode call.
-    for (let offset = 0; offset < selected.length; offset += 3)
-    {
+        if (!(offset + 2 < positions.length)) return;
+        if (!min)
+        {
+            min = vec3.fromValues(Infinity, Infinity, Infinity); // alloc: published geometry owns this value beyond the decode call.
+            max = vec3.fromValues(-Infinity, -Infinity, -Infinity); // alloc: published geometry owns this value beyond the decode call.
+        }
         for (let axis = 0; axis < 3; axis++)
         {
-            min[axis] = Math.min(min[axis], selected[offset + axis]);
-            max[axis] = Math.max(max[axis], selected[offset + axis]);
+            min[axis] = Math.min(min[axis], positions[offset + axis]);
+            max[axis] = Math.max(max[axis], positions[offset + axis]);
         }
-    }
+    });
+    if (!min) return boundsFromShared(mesh);
     return { min, max };
 }
 
