@@ -1674,6 +1674,9 @@ export class EveSpaceScene extends ITr2Scene
   /**
    * Native one-pixel frustum visibility gather, with the previous frustum restored.
    *
+   * Bug (EveSpaceScene.cpp:3811-3834; Carbon known defect CE-379): only the frustum is restored, so each object keeps
+   * the pick's visibility answer until the next frame's cull, and an EveChildLineSet builds that frame's lines from it.
+   *
    * @adapted
    * @carbon
    */

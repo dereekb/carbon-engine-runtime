@@ -420,6 +420,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Updates every path before visibility gates, then fills the selected render modes.
    *
+   * Bug (EveChildLineSet.cpp:258-292; Carbon known defect CE-379): the lines are added by each path's last visibility
+   * answer, which a pick since the last frame has replaced with that of its one-pixel frustum.
+   *
    * @implemented
    * @carbon
    */
