@@ -7,7 +7,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * morph's weight and the negative morph's is 0; below 0 the negative morph takes its size and the morph's is 0. A control
  * with none is the morph's weight. The generic holds them in order (`CjsAvatarDataGeneric.sculptControls`).
  *
- * Ours (extensions register): the creator names the Weight and Muscularity controls; how the weight bar splits into
+ * Ours: the creator names the Weight and Muscularity controls; how the weight bar splits into
  * thin and fat is ours, as data. The client's creator is Python.
  */
 @meta.define({

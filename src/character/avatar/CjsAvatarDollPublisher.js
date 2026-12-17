@@ -40,7 +40,7 @@ import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
  * on (`RebuildPublished`, `RemovePublished`).
  *
  * Modelled on: Tr2DynamicBinding (trinity/trinity/Tr2DynamicBinding.h:51)
- * A part of one owner that keeps it in `m_owner`. Ours (extensions register), held by the avatar's doll.
+ * A part of one owner that keeps it in `m_owner`. Ours, held by the avatar's doll.
  */
 @meta.define("CjsAvatarDollPublisher")
 export class CjsAvatarDollPublisher
@@ -52,7 +52,7 @@ export class CjsAvatarDollPublisher
      * (`Tr2TextureALDx11.cpp:650-660`), and so does WebGPU (`CjsWebgpuTextureAL.js:265-302, 476-487`), so neither needs
      * a copy. WebGL2 has no texture views, and the library turns this on when it attaches a WebGL2 device
      * (`CjsLibrary.Initialize`). A publisher reads it when it is made (`_publishSrgb`), with its doll; one made with it
-     * off makes, scans and links nothing for sRGB. Ours (extensions register).
+     * off makes, scans and links nothing for sRGB. Ours.
      */
     @meta.setting({
         name: "characterPublishSrgb",

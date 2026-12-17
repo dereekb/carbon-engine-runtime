@@ -9,7 +9,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * by name, which the state plays with `Tr2ActionPlayMeshAnimation`. The generic holds the rows (`CjsAvatarDataGeneric.movementClips`); a transition with no row of its own
  * blends into the state's loop.
  *
- * Ours (extensions register: movement on Carbon's controllers): the movement states file names states and transitions, not
+ * Ours (movement on Carbon's controllers): the movement states file names states and transitions, not
  * clips; the client's movement code that chose the clips is Python and not in the Carbon checkout.
  */
 @meta.define({

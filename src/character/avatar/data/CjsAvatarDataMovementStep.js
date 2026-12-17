@@ -6,7 +6,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * state requested and the turn it is requested with, which chooses the transition (the file's `targetRotation` and
  * `tolerance`). A request that comes while a transition clip plays waits for the clip (`Tr2SyncToAnimation`).
  *
- * Ours (extensions register: movement on Carbon's controllers).
+ * Ours (movement on Carbon's controllers).
  */
 @meta.define({
     name: "CjsAvatarDataMovementStep",

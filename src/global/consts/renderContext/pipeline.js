@@ -116,8 +116,7 @@ export const RegisterType = Object.freeze({
 /**
  * Ours, not Carbon's: the depth-of-field layer pass a draw belongs to, set on
  * the render context with `SetDepthOfFieldLayerPass` and applied after the
- * authored render states (after ccpwgl 89973207; the register's "Separated
- * depth-of-field layers" entry).
+ * authored render states (after ccpwgl 89973207).
  *
  * - `NONE`: the authored states.
  * - `LAYER_MASK`: RGB multiplied by one minus the shader's alpha (ZERO /

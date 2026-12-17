@@ -240,8 +240,8 @@ export class CjsAvatarFactory
      * Whether a part's areas are drawn in the batch types its part type's `areaBatches` give (`GetAreaBatchData`), and
      * routed to their consumer groups by those batch types, else as their `.black` authors them. On by default: the
      * hair's row draws a style's main hair mesh transparent, as the client's baked characters draw it. Read each time a part's model is read
-     * (`_ReadPart`), so a change shows on the parts built after it (the hair, once its style is built again). Ours
-     * (extensions register).
+     * (`_ReadPart`), so a change shows on the parts built after it (the hair, once its style is built again).
+     * Ours.
      * @type {boolean}
      */
     @meta.setting({
@@ -963,7 +963,7 @@ export class CjsAvatarFactory
      * its name, its title for the definition's sex (`sexTitle`) and its contents, nested as the map nests them; each row
      * its part type's section (`GetSectionData`), every section once. New objects.
      *
-     * Ours: the creator's headings (the character creator reference § Sections, entries and controls).
+     * Ours: the creator's headings.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {CjsAvatarSectionNodeData[]}
      */
@@ -1964,8 +1964,7 @@ export class CjsAvatarFactory
      * pose modifier.
      * Carbon's own factory creates an updater for an animated hull the same way, with no clips
      * (`EveSOF.cpp:403-405`). The graph instances beside the updater, handed their parameters nodes by the catalogue,
-     * are ours too (extensions register: graph parameters give layer weights), as is the pose modifier the avatar
-     * holds (extensions register: pose-modifier chaining; the avatar's plugin doors).
+     * are ours too, as is the pose modifier the avatar holds.
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatar} avatar The avatar, before it shows a doll (`SetFrontDoll`), so the doll is posed by it.
      * @returns {void}

@@ -18,7 +18,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * No lazy versions, waits or retirement: the doll is one look, so only the shown version is built.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions register).
+ * One `Setup*` section, split into its own class.
  */
 @meta.define("CjsAvatarBuildDrape")
 export class CjsAvatarBuildDrape

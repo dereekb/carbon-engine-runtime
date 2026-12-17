@@ -9,7 +9,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * type it is drawn in. The `characterAreaBatches` setting turns the rows on and off for the parts built after it
  * changes (`CjsAvatarFactory.characterAreaBatches`).
  *
- * Ours (extensions register): Carbon ships no paper doll, and the client's is Python. The client's baked characters
+ * Ours: Carbon ships no paper doll, and the client's is Python. The client's baked characters
  * (`res:/graphics/character/unique/characterselect/<name>/unique.black`) draw a hair style's areas in batches other
  * than its own `.black` authors; the hair's rows give those batches as data.
  */

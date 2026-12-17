@@ -9,7 +9,7 @@ import { meta, type } from "#schema";
  * One texture or geometry a doll's slot holds: its res path and the resource requested from it. The path stays when
  * `CjsAvatarDoll.RemoveCachedData` empties the resource, so the doll requests it again at use.
  *
- * Ours (extensions register): Carbon owners keep a path beside the resource they hold (`Tr2Mesh`'s
+ * Ours: Carbon owners keep a path beside the resource they hold (`Tr2Mesh`'s
  * `m_geometryResPath` and `m_geometry`); a doll slot keeps one per texture and geometry, by name.
  */
 @meta.define("CjsAvatarDollSlotResource")

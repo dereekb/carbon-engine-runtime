@@ -23,8 +23,7 @@ import { ITr2PoseModifier } from "../../../trinity/core/animation/ITr2PoseModifi
  *
  * Modelled on: EveChildTurret (trinity/trinity/Eve/SpaceObject/Children/EveChildTurret.cpp:714-730)
  * The turret is Carbon's one pose modifier: it hooks itself into its updater, and its destructor unhooks it if it is
- * still the updater's modifier (`EveChildTurret.cpp:32-37`). Chaining is ours (extensions register, "Pose-modifier
- * chaining").
+ * still the updater's modifier (`EveChildTurret.cpp:32-37`). Chaining is ours.
  */
 @meta.define({
     name: "CjsAvatarPoseModifier",

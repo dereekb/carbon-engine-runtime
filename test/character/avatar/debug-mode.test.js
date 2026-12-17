@@ -1,4 +1,4 @@
-// The avatar's debug draw (`CjsAvatar.debugMode`, extensions register: the avatar's debug draw), Graphene's coverage
+// The avatar's debug draw (`CjsAvatar.debugMode`), Graphene's coverage
 // colours moved (graphene ad4de82): in the flat mode every drawn area keeps its own effect, whose diffuse map binds its
 // slot's colour (scaled on an effect the catalogue names) and whose normal and specular maps bind the catalogue's flat
 // maps. An edit while the mode is on draws in debug colours from the frame it goes in. Off, every parameter binds again

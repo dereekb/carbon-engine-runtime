@@ -19,7 +19,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * types use it is data: the build order's step names them. It neither waits nor rolls back.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions register).
+ * One `Setup*` section, split into its own class.
  */
 @meta.define("CjsAvatarBuildBeard")
 export class CjsAvatarBuildBeard

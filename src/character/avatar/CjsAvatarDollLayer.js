@@ -22,7 +22,7 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
  *
  * The effect, the bake and its target are typed, so `GetResources(doll)` reaches what the composition holds.
  *
- * Ours (extensions register): one record per composed layer, so the doll keeps one list.
+ * Ours: one record per composed layer, so the doll keeps one list.
  */
 @meta.define({
     name: "CjsAvatarDollLayer",

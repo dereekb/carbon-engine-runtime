@@ -17,7 +17,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * data: the build order's step names them.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions register).
+ * One `Setup*` section, split into its own class.
  */
 @meta.define("CjsAvatarBuildHair")
 export class CjsAvatarBuildHair

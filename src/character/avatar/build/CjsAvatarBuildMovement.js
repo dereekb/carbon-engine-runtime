@@ -62,7 +62,7 @@ import { CjsAvatarActionCrossFade } from "../animation/CjsAvatarActionCrossFade.
  *
  * Modelled on: EveSOF::SetupControllers (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:2242-2266)
  * Controllers handed to their owner through `ITr2ControllerOwner::AddController`; the graph is built from data rather
- * than loaded (extensions register: movement on Carbon's controllers).
+ * than loaded (movement on Carbon's controllers).
  */
 @meta.define("CjsAvatarBuildMovement")
 export class CjsAvatarBuildMovement

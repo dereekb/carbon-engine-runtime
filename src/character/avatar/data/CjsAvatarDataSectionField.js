@@ -8,7 +8,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * section shows (`CjsAvatarDataPartType.sectionFields`, else the generic's `defaultSectionFields`); the generic holds one
  * row per field (`CjsAvatarDataGeneric.sectionFields`), and `CjsAvatarFactory.GetSectionData` reads both.
  *
- * Ours (extensions register): the paper doll is ours; the client's is Python.
+ * Ours: the paper doll is ours; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSectionField",

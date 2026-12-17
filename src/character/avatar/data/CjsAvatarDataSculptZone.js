@@ -9,7 +9,7 @@ import { vec3 } from "#math/vec3";
  * (`sculptZoneMaps`). A texel is the zone's only where its colour is the zone's exactly
  * (`CjsAvatarDataMgr.GetSculptZoneData`), so a zone's edge band and its anti-aliasing select none.
  *
- * Ours (extensions register): the zone tables (the character creator reference's "Zone to location") are data.
+ * Ours: the zone tables are data.
  * Carbon has no sculpting code; the client's creator is Python, and its sculpt locations ship as
  * `staticdata/character_sculptinglocations.fsdbinary`, which is not read (a later supply mode). Both shipped maps
  * write every zone as (value, 255, value), so a row's colour selects exactly the texels of its value.

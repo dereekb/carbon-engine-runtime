@@ -33,7 +33,7 @@ import { CjsAvatarActionCarry } from "./CjsAvatarActionCarry.js";
  * blended on the root and the child at once, which swung the hips through an arc about 1 m wide.
  * Position and rotation are blended; scale and shear are left as sampled.
  *
- * Ours (extensions register: the base-layer cross-fade): `Tr2GrannyAnimationLayer` samples as authored and the CMF
+ * Ours (the base-layer cross-fade): `Tr2GrannyAnimationLayer` samples as authored and the CMF
  * sequencer overwrites, never blends (`mesh/src/cmf/animation.cpp:810-819`).
  *
  * Modelled on: Tr2ActionAnimateValue (trinity/trinity/Controllers/Actions/Tr2ActionAnimateValue.cpp:62-82)

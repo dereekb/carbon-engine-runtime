@@ -15,7 +15,7 @@ import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
  * generic holds them in binding order (`CjsAvatarDataGeneric.targetOrder`). The foundation is not a target: the
  * archetype part type resolves it.
  *
- * Ours (extensions register): the target rows and their channel lists are data. Carbon ships no paper doll; the
+ * Ours: the target rows and their channel lists are data. Carbon ships no paper doll; the
  * client's is Python.
  */
 @meta.define({

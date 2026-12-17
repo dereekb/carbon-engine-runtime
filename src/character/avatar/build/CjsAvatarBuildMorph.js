@@ -61,7 +61,7 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  * The morph corrections are this class's helper statics.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions register). No Carbon class selects paper doll morph
+ * One `Setup*` section, split into its own class. No Carbon class selects paper doll morph
  * weights; the client's is Python.
  */
 @meta.define("CjsAvatarBuildMorph")

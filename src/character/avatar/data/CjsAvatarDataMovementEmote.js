@@ -11,7 +11,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * `Duration` of the source node's transition into the emote node, and that of the emote node's transition back to the
  * source node (`nodeToken.Transitions`).
  *
- * Ours (extensions register: movement on Carbon's controllers): the movement states file has no emote, and the
+ * Ours (movement on Carbon's controllers): the movement states file has no emote, and the
  * client's graphs that play one run in the closed gstate runtime (`Tr2GStateAnimation::RequestChangeToState`).
  */
 @meta.define({

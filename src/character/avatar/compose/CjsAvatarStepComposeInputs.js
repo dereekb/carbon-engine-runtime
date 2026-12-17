@@ -37,7 +37,7 @@ import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
  * pixel format through the generic's `textureEncodings`; and the output's base (its first layer) takes the median
  * alpha of the `alphaFrom` texture of the layer drawn over it, on the generic's `medianAlphaStride` grid.
  *
- * Ours (extensions register): Carbon has no compositor; a step answering RS_IN_PROGRESS is Carbon's resume shape
+ * Ours: Carbon has no compositor; a step answering RS_IN_PROGRESS is Carbon's resume shape
  * (`TriRenderJob.cpp:33-41, 115-117`; `TriStepTestBlocking.cpp:15-26`).
  */
 @meta.define({

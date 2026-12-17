@@ -57,7 +57,7 @@ import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole
  * the catalogue and never resolves a path: the avatar factory hands it what the catalogue answered. Called by the
  * baked-layer build class (`CjsAvatarBuildLayer`), which writes the layers' paths into the doll's slots.
  *
- * Ours (extensions register): Carbon ships no paper doll; the client's is Python. Data in, data out: decals,
+ * Ours: Carbon ships no paper doll; the client's is Python. Data in, data out: decals,
  * colourised parts, garments, hair and beard heads and projected parts give layers, and the compositor builds the
  * effects from the layers.
  */

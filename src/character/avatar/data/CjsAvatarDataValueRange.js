@@ -7,7 +7,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * value an editor offers for it, with its step. The generic holds one per value
  * (`CjsAvatarDataGeneric.partValueRanges`); the controller hands them on (`CjsAvatarController.GetValueRangeData`).
  *
- * Ours (extensions register): the paper doll is ours; the client's is Python.
+ * Ours: the paper doll is ours; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataValueRange",

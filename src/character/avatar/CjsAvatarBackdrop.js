@@ -24,8 +24,8 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
  * leaves alone a background effect the scene had from elsewhere. The controller holds one
  * (`CjsAvatarController.SetBackdrop`), which the avatar factory makes (`CjsAvatarFactory.CreateBackdrop`).
  *
- * Ours (extensions register): the backdrops are UI textures, and no shipped interior scene authors a background
- * effect; the 2D background-image effect is in the register's interior entry (`backgroundimageinterior.fx`). Its
+ * Ours: the backdrops are UI textures, and no shipped interior scene authors a background
+ * effect; the 2D background-image effect is `backgroundimageinterior.fx`. Its
  * tables are the generic's, and it keeps the one effect it set.
  */
 export class CjsAvatarBackdrop

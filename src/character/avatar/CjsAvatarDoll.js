@@ -117,7 +117,7 @@ import { CjsAvatar } from "./CjsAvatar.js";
  * calls where its own work reaches them. Each copy is the doll's own linked resource, as a flat debug texture is.
  *
  * Modelled on: Tr2SkinnedObjectLod (trinity/trinity/Tr2SkinnedObjectLOD.h:15-77)
- * Several `Tr2SkinnedModel`s on one skinned object, one shown as `visualModel`. Ours (extensions register).
+ * Several `Tr2SkinnedModel`s on one skinned object, one shown as `visualModel`. Ours.
  * The doll uses IRoot for registered identity and graph lifetime; the native LOD helper itself is not an IRoot.
  */
 @meta.define({
@@ -472,7 +472,7 @@ export class CjsAvatarDoll extends IRoot
      * `EndUpdate`, a slot set or taken out is held pending (`SetSlot`, `RemoveSlot`), and the meshes a slot builds are
      * not joined to the model (`AddMeshes`).
      *
-     * Ours (extensions register: in-place edits): Carbon's modular object modifier edits a built object per part tag
+     * Ours (in-place edits): Carbon's modular object modifier edits a built object per part tag
      * (`EveModularObjectModifier.cpp:94-176`), with the part built at once; here a part is built beside the drawn one
      * and put in once its resources are good.
      * @returns {void}
@@ -1052,7 +1052,7 @@ export class CjsAvatarDoll extends IRoot
      * the effect's file, and each of `debugTextures` to its path. Back at `DEBUG_NONE`, each parameter takes back what it
      * held (`_EndDebugMode`). Nothing is built in either direction.
      *
-     * Ours (extensions register: the avatar's debug draw), fed by data. Carbon's debug draws replace every
+     * Ours (the avatar's debug draw), fed by data. Carbon's debug draws replace every
      * batch's pixel shader at draw with one override, which reads each batch's own material
      * (`Tr2RenderContextBase::RenderBatchesWithOverride`, `Tr2RenderContext.cpp:805-880`; `Tr2Shader::ApplyShaderOverride`,
      * `Tr2Shader.cpp:173-181`; called by `Tr2InteriorScene::RenderGeometry`, `Tr2InteriorScene.cpp:835-849`, and
@@ -1248,7 +1248,7 @@ export class CjsAvatarDoll extends IRoot
      * mode the doll keeps what composes it again (its layers, their effects and bakes, and what it was composed with), as
      * the model will change; otherwise `Update` drops them once the composition is drawn.
      *
-     * Ours (extensions register: the avatar's editor mode).
+     * Ours (the avatar's editor mode).
      * @param {boolean} editorMode Whether the avatar is being edited.
      * @returns {void}
      */

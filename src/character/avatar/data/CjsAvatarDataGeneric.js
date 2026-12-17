@@ -1013,8 +1013,8 @@ export class CjsAvatarDataGeneric extends IRoot
     /**
      * Where the editor lists the sections, in the creator's order: its top-level headings and rows, each heading holding
      * further rows and headings (`CjsAvatarDataSectionNode`). Every section is placed exactly once
-     * (`CjsAvatarDataMgr.checkVocabulary`). Ours: the creator's headings (the character creator reference § Sections,
-     * entries and controls), with a placement of ours for each part type its screenshots do not show, which the shipped
+     * (`CjsAvatarDataMgr.checkVocabulary`). Ours: the creator's headings,
+     * with a placement of ours for each part type its screenshots do not show, which the shipped
      * data's description names.
      * @type {CjsAvatarDataSectionNode[]}
      */
@@ -1199,7 +1199,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * Where each character on the stage stands, in the order a host fills them: x and z in metres and the heading about
      * +Y in degrees, as a movement home holds a place (`CjsAvatar.movementHome`, `CjsAvatarActionCarry.readPlace`). The
      * first is where a stage of one character stands; their count is the most characters a stage holds
-     * (`CjsAvatarFactory.GetStageCharacterData`). Ours (extensions register: panel and stage doors).
+     * (`CjsAvatarFactory.GetStageCharacterData`). Ours (panel and stage doors).
      */
     @type.vec3.array()
     stagePlaces = [];
@@ -1487,7 +1487,7 @@ export class CjsAvatarDataGeneric extends IRoot
 
     /**
      * The avatar's debug modes, each its name and its value of `CjsAvatar.DebugMode`
-     * (`CjsAvatarFactory.GetDebugModeListData`, `CjsAvatarController.SetDebugMode`). Ours (extensions register: the
+     * (`CjsAvatarFactory.GetDebugModeListData`, `CjsAvatarController.SetDebugMode`). Ours (the
      * avatar's debug draw), named as Carbon's chooser rows name `bloomDebugMode`'s (`Tr2PostProcessRenderer_Blue.cpp:9-19`).
      * Each value must be one of `CjsAvatar.DebugMode`'s: the doll draws every value but `DEBUG_NONE` as `DEBUG_FLAT`.
      * @type {CjsDataFloat[]}

@@ -334,7 +334,7 @@ import { vec3 } from "#math/vec3";
  * typed member, so no walk enters it.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:16-917)
- * Lookups as `EveSOFDataMgr.cpp:191-660`. Ours (extensions register).
+ * Lookups as `EveSOFDataMgr.cpp:191-660`. Ours.
  */
 @meta.define({
     name: "CjsAvatarDataMgr",
@@ -1384,8 +1384,7 @@ export class CjsAvatarDataMgr extends IRoot
      * An accessory's maps as roles: each region's map of each role `CjsCharacterTextureRoles.pickAccessoryMaps` picks
      * across its folders (`_GetAccessoryFolders`), read as that role of the generic's `textureRoles`, as
      * `_GetGarmentRoles` reads a garment's. Where no map is named for a region or for accessories, a map with no region
-     * in its name stands in while `CjsCharacterTextureRoles.characterAccessoryMapFallback` is on (extensions register,
-     * § *Character accessory map fallback*).
+     * in its name stands in while `CjsCharacterTextureRoles.characterAccessoryMapFallback` is on.
      * @param {string} partName The part folder's `res:` path.
      * @param {string} option The item folder's `res:` path.
      * @param {string} variation The variation, or "".
@@ -1620,7 +1619,7 @@ export class CjsAvatarDataMgr extends IRoot
      * it names one, is the area's authored one; the authored batch type where no row matches, and for every area of a
      * part type with no rows. An area without an effect has the effect name "".
      *
-     * Ours (extensions register): the client's baked characters draw a hair style's areas in batches other than its
+     * Ours: the client's baked characters draw a hair style's areas in batches other than its
      * `.black` authors (`res:/graphics/character/unique/characterselect/<name>/unique.black`); the rows are that rule as
      * data.
      * @param {string} partType The part type's name.
@@ -2424,7 +2423,7 @@ export class CjsAvatarDataMgr extends IRoot
      * (`maxInterruptPercent` 0, which `Tr2SyncToAnimation` is); one that may be interrupted part way has no Carbon
      * finalizer and is refused.
      *
-     * Ours (extensions register: movement on Carbon's controllers). The file is the client's
+     * Ours (movement on Carbon's controllers). The file is the client's
      * (`res:/animation/movementstates.yaml`), read by its Python movement code; Carbon has no reader for it.
      * @param {string} sex The sex's name.
      * @returns {Promise<boolean>} Whether the sex's movement is known; async, as resMan's `ReadResource` is.
@@ -3556,7 +3555,7 @@ export class CjsAvatarDataMgr extends IRoot
      * (`CjsGrannyCurves`, `Tr2GrannyAnimation._sampleAtLocalTime`). Async, as resMan's `FetchResource` is in the
      * browser. Null, logged, for a clip that does not load.
      *
-     * Ours (extensions register: the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer`
+     * Ours (the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer`
      * samples every track as authored).
      * @param {string} path The clip's `res:` path.
      * @param {number} index The clip's animation in the file (`CjsAvatarAnimationClip.index`).
@@ -3698,7 +3697,7 @@ export class CjsAvatarDataMgr extends IRoot
      * values are the row's. A blend whose `Delta` or `Base` is not an animation source has no layer form: it is left
      * out and logged.
      *
-     * Ours (extensions register: animation layer rows); Carbon plays the blends in its closed gstate runtime.
+     * Ours (animation layer rows); Carbon plays the blends in its closed gstate runtime.
      * @param {CjsAvatarDataAnimationLayer} row The row.
      * @param {Tr2GrannyStateRes} graph Its graph.
      * @param {Map<string, object[]>} nodes The graph's nodes (`graphNodes`).

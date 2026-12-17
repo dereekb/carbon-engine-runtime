@@ -34,7 +34,7 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
  * because a skinned area draws with its own joint palette (`Tr2SkinnedModel.cpp:55-95`), which an overlay's merged area
  * blocks on per-object data cannot carry, and the interior scene draws no additive list
  * (`Tr2InteriorScene.cpp:1148-1151`). The other batch lists, `display`,
- * `name`, the curve set and the controllers have no consumer and are not taken. Ours (extensions register): Carbon
+ * `name`, the curve set and the controllers have no consumer and are not taken. Ours: Carbon
  * has no sculpting code.
  */
 @meta.define({

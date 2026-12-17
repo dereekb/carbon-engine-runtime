@@ -38,7 +38,7 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * replacement effect file and its setup (`swapEffects`).
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions register).
+ * One `Setup*` section, split into its own class.
  */
 @meta.define("CjsAvatarBuildLayer")
 export class CjsAvatarBuildLayer
@@ -49,7 +49,7 @@ export class CjsAvatarBuildLayer
      * that effect's setup (`swapEffects`): the effects the client's baked characters draw. On by default. Off, every
      * area draws the effect it authors, for comparing the two; the seams and the lost scattering the rows fix come back.
      * Read each time a build class swaps a part's effects, so a change shows on the parts built after it (all of them
-     * once the character is built again), not on what is drawn now. Ours (extensions register).
+     * once the character is built again), not on what is drawn now. Ours.
      * @type {boolean}
      */
     @meta.setting({
@@ -240,7 +240,7 @@ export class CjsAvatarBuildLayer
      * Moves each built area whose `drawBatchType` is not the batch type it authors into that batch type's list of its
      * mesh, through the mesh's area lists (`Tr2MeshBase.RemoveArea`, `AddArea`), appended in the model's order.
      *
-     * Ours (extensions register): the client's baked characters draw a hair style's areas in other batches than its
+     * Ours: the client's baked characters draw a hair style's areas in other batches than its
      * `.black` authors (`res:/graphics/character/unique/characterselect/<name>/unique.black`); the catalogue gives
      * each area's batch from its part type's `areaBatches` rows (`CjsAvatarDataMgr.GetAreaBatchData`).
      * @param {Array<{ mesh: Tr2Mesh, area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { batchType: number }, drawBatchType: number }>} areas

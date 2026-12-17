@@ -7,7 +7,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * layer names a path for; or `path`, a texture path the operation always binds. The compositor switches on the type
  * and never reads the value to tell them apart (`CjsAvatarCompositor.getLayer`).
  *
- * Ours (extensions register): the operations' texture rows are data (`CjsAvatarDataOperation.textures`). Carbon ships
+ * Ours: the operations' texture rows are data (`CjsAvatarDataOperation.textures`). Carbon ships
  * no paper doll compositor; the client's is Python.
  */
 @meta.define({

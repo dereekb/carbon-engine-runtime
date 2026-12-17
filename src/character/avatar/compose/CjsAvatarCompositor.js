@@ -48,7 +48,7 @@ import { CjsAvatarDollLayer } from "../CjsAvatarDollLayer.js";
  * Modelled on: Tr2Blitter::Draw (trinity/trinity/Tr2Blitter.h:36-42)
  * Driven by `TriStepRenderEffect` (`TriStepRenderEffect.cpp:
  * 28-41`) in a `TriRenderJob` (`TriRenderJob.cpp:18-125`) that `Tr2RenderJobs::Run` keeps while it is in progress
- * (`Tr2RenderJobs.cpp:50-69`). Ours (extensions register): Carbon ships no paper doll compositor; the client's is
+ * (`Tr2RenderJobs.cpp:50-69`). Ours: Carbon ships no paper doll compositor; the client's is
  * Python. Its tables are the generic's data.
  */
 export class CjsAvatarCompositor

@@ -16,7 +16,7 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
  * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-308)
  *
  * Carbon runs its `Setup*` sections in an order written in code (`EveSOF.cpp:198-307`), and a hull's data picks its
- * object's class (`buildClass`, `EveSOFData.h:1544-1550`). Ours (extensions register): the order and each step's class
+ * object's class (`buildClass`, `EveSOFData.h:1544-1550`). Ours: the order and each step's class
  * are data, so a step with no part type (drape, morph) still has its row.
  */
 @meta.define({

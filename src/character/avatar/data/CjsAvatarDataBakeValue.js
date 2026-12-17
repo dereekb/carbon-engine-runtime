@@ -6,7 +6,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * its weight, to one component of a Vector4 parameter of the bake effect. A parameter's components no row reaches are
  * 0; a flag field adds 1 or 0.
  *
- * Ours (extensions register): the packing is derived from the shipped bake shader's DXBC
+ * Ours: the packing is derived from the shipped bake shader's DXBC
  * (`res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobaking.fx`). Carbon ships no paper doll; the
  * client's is Python.
  */

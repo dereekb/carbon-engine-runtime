@@ -62,7 +62,7 @@ import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js
 /**
  * The avatar stage's shadow quality, the `characterShadowQuality` setting's values. The shadow map size each gives the
  * stage's scene is data, the generic's `stageShadowSizes` by these names (`CjsAvatarController.ApplyShadowQuality`).
- * Ours (extensions register): Carbon's `Tr2InteriorScene` takes one size (`m_shadowSize`, `Tr2InteriorScene.h:120`),
+ * Ours: Carbon's `Tr2InteriorScene` takes one size (`m_shadowSize`, `Tr2InteriorScene.h:120`),
  * named as Carbon's own `ShadowQuality` chooser is (`EveSpaceSceneRenderDriver_Blue.cpp:25-30`).
  */
 export const CjsAvatarShadowQuality = {
@@ -126,8 +126,8 @@ export class CjsAvatarController
     /**
      * Whether a sculpt edit holds each morph to the archetype's sculpt limits (`GetSculptLimitData`) where they name it.
      * Off: every morph's weight lies in
-     * minus to plus the generic's `sculptRange` (data, 1 as shipped), which a limit-less morph keeps on too. Ours
-     * (extensions register): the client's creator is Python.
+     * minus to plus the generic's `sculptRange` (data, 1 as shipped), which a limit-less morph keeps on too. Ours:
+     * the client's creator is Python.
      * @type {boolean}
      */
     @meta.setting({
@@ -139,8 +139,8 @@ export class CjsAvatarController
     /**
      * The avatar stage's shadow quality (`CjsAvatarShadowQuality`), which `ApplyShadowQuality` gives a stage's scene as
      * the generic's size for it. Low by default: 1024, the size Carbon's scene starts with (`m_shadowSize`,
-     * `Tr2InteriorScene.cpp:119`). Read at each `ApplyShadowQuality`, so the host calls it again after a change. Ours
-     * (extensions register): the client's creator is Python.
+     * `Tr2InteriorScene.cpp:119`). Read at each `ApplyShadowQuality`, so the host calls it again after a change. Ours:
+     * the client's creator is Python.
      * @type {number}
      */
     @meta.setting({
@@ -303,7 +303,7 @@ export class CjsAvatarController
      *
      * Ours: the definition's bit read in its owner's per-frame pass, as `Tr2Sprite2dContainer` reads `m_isDirty` in its
      * own render and clears it once it has rebuilt (`Tr2Sprite2dContainer.cpp:166, 186, 202`); stepped as Carbon's
-     * `ITr2Updateable` (`ITr2Updateable.h`) is, through the avatar's plugin doors (extensions register).
+     * `ITr2Updateable` (`ITr2Updateable.h`) is, through the avatar's plugin doors.
      * @param {number} realTime Wall-clock Blue time in ticks.
      * @param {number} simTime Scene time in ticks.
      * @returns {void}
@@ -946,7 +946,7 @@ export class CjsAvatarController
      * (`SetSculptControl`); each weight is then held to its morph's range (`GetSculptRangeData`), as `SetSculpt` holds
      * it, so it is the weight the edit keeps.
      *
-     * Ours (extensions register): its axes, one-mode rule and scale are data, with `SetSculpt`'s range.
+     * Ours: its axes, one-mode rule and scale are data, with `SetSculpt`'s range.
      * Carbon has no sculpting code; the client's creator is Python.
      * @param {Object<string, string>} morphs The location's morph for each drag direction, "" for none
      *   (`GetSculptMorphData`, `PickSculptZone`).
@@ -1223,7 +1223,7 @@ export class CjsAvatarController
      * its morphs (`GetSculptMorphData`), each with its weight now (the one a sculpt edit compares with, as
      * `GetMorphListData` gives it), the start a drag passes to `GetSculptDragWeightData`.
      *
-     * Ours (extensions register): Carbon has no sculpting code, and its area pick cannot
+     * Ours: Carbon has no sculpting code, and its area pick cannot
      * name a skinned area (`CjsAvatarSculptPick`).
      * @adapted the scene's pick reads back from the device, which answers a promise in the browser.
      * @param {Tr2InteriorScene} scene The scene the avatar is in.

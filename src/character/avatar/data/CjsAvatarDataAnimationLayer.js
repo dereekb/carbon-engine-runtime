@@ -22,7 +22,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * `clips`, `clip`, `parameters`, `amount`, `mask` and `base`, and its `layer` is a printf format given the blend's index
  * in that order, so the names sort in it.
  *
- * Ours (extensions register): Carbon has no catalogue for a character's animation; its gstate runtime is closed
+ * Ours: Carbon has no catalogue for a character's animation; its gstate runtime is closed
  * Granny SDK (`StdAfx.h:126-130`).
  */
 @meta.define({

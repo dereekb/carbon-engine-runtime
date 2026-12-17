@@ -31,7 +31,7 @@ import { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
  * before it yields for its read back, so nothing else draws the swapped state.
  *
  * Modelled on: EveSpaceScene::BeginView (trinity/trinity/Eve/EveSpaceScene.h:150-151)
- * With `EndView`: a state set for one render and put back after it. Ours (extensions register): Carbon has no sculpting code, and its
+ * With `EndView`: a state set for one render and put back after it. Ours: Carbon has no sculpting code, and its
  * area pick (`PICK_AREA`) cannot name a skinned area: `Tr2SkinnedModel::GetBatchesForArea` commits its batches
  * (`Tr2SkinnedModel.cpp:100-101`) without the mesh and area `Tr2MeshBase::GetBatches` gives each (`Tr2MeshBase.cpp:414`).
  */

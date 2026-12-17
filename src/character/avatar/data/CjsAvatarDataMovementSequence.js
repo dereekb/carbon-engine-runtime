@@ -12,7 +12,7 @@ import { CjsAvatarDataMovementStep } from "./CjsAvatarDataMovementStep.js";
  * that way and ends at the home. The generic holds the rows
  * (`CjsAvatarDataGeneric.movementSequences`; `CjsAvatarController.PlayMovementSequence`).
  *
- * Ours (extensions register: movement on Carbon's controllers): a demo's exit and entrance; Carbon's timeline is
+ * Ours (movement on Carbon's controllers): a demo's exit and entrance; Carbon's timeline is
  * driven by its client, whose sequences are not in the checkout.
  */
 @meta.define({

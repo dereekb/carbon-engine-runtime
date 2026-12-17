@@ -13,8 +13,8 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
  * titled heading whose contents are further nodes, in order. The same shape nests at every level: the creator's
  * Body Modifications holds Piercings, which holds the piercing rows.
  *
- * Ours (extensions register): the game's character creator lists its sections under headings (Eyes, Hair & Headwear,
- * Makeup, Clothes, Body Modifications; the character creator reference § Sections, entries and controls). The paper
+ * Ours: the game's character creator lists its sections under headings (Eyes, Hair & Headwear,
+ * Makeup, Clothes, Body Modifications). The paper
  * doll is ours; the client's is Python.
  */
 @meta.define({

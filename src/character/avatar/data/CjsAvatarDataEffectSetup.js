@@ -9,7 +9,7 @@ import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
  * textures and Vector4 parameters, by name, set on the effect over what its area authors, keyed by the effect path it
  * now draws. The generic holds these in `swapEffectSetups`.
  *
- * Ours (extensions register, the baked-effect swap): the client's baked characters (each
+ * Ours (the baked-effect swap): the client's baked characters (each
  * `unique/characterselect/<name>/unique.black`) bind lookups and set values on the areas they build on another
  * effect, which the areas' authored `.black` files, made for the effect they author, do not hold. Carbon ships no
  * paper doll; the client's is Python.

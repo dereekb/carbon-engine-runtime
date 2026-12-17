@@ -9,7 +9,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * morphs only fitted meshes carry are the fitting group (`sculptFittingGroup`), and the sculpt controls' morphs
  * (`sculptControls`) are in no group.
  *
- * Ours (extensions register): the client's creator is Python.
+ * Ours: the client's creator is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSculptGroup",

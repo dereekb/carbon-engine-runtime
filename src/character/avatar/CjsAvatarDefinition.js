@@ -21,7 +21,7 @@ import "../model/source/CjsCharacterRecipeModifier.js";
  *
  * Its parts tell it of a change through their back-reference, which sets its bit and nothing more, as a sprite tells
  * its container (`Tr2Sprite2dContainerBase::SetChildDirty`, `Tr2Sprite2dContainer.cpp:35-42`). The controller reads
- * the bit and each part's own flag. Ours (extensions register).
+ * the bit and each part's own flag. Ours.
  */
 export class CjsAvatarDefinition
 {

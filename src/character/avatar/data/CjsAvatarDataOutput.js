@@ -18,7 +18,7 @@ import { vec4 } from "#math/vec4";
  * the hair scalp and the beard length take the part's layer alone); or `none` (`base` ""), the first layer handed to it being drawn
  * first (the lashes).
  *
- * Ours (extensions register): the output rows and their sizes are data. Carbon ships no paper doll; the client's is
+ * Ours: the output rows and their sizes are data. Carbon ships no paper doll; the client's is
  * Python.
  */
 @meta.define({

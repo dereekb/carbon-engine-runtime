@@ -27,7 +27,7 @@ import { ITr2Updateable } from "../../../trinity/core/ITr2Updateable.js";
  * avatar's uniform scale (`readScale`) as it moves the avatar: a smaller character covers less ground and does not
  * slide.
  *
- * Ours (extensions register: the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer` samples
+ * Ours (the root-motion carry): Carbon reads no root motion (`Tr2GrannyAnimationLayer` samples
  * every track as authored, `Tr2GrannyAnimationLayer.cpp:209-262`) and moves no model from it.
  *
  * Modelled on: Tr2ActionAnimateValue (trinity/trinity/Controllers/Actions/Tr2ActionAnimateValue.cpp:62-82)

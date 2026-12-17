@@ -7,7 +7,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * (`CjsAvatarSculptOverlay`) and a sculpt pick draws (`CjsAvatarSculptPick`). The generic holds one per region, in
  * order (`CjsAvatarDataGeneric.sculptZoneMaps`); its zones are `sculptZones`.
  *
- * Ours (extensions register): the zone maps and the meshes each region's highlight covers (the head's skin meshes and
+ * Ours: the zone maps and the meshes each region's highlight covers (the head's skin meshes and
  * the body carriers) are data. Carbon has no sculpting code; the client's creator is Python.
  */
 @meta.define({

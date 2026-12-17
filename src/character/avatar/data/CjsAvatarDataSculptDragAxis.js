@@ -11,9 +11,8 @@ import { vec2 } from "#math/vec2";
  * control splits its value (`CjsAvatarDataSculptControl`). The generic holds them in order
  * (`CjsAvatarDataGeneric.sculptDragAxes`; `CjsAvatarController.GetSculptDragWeightData`).
  *
- * Ours (extensions register): the vertical and horizontal pairs and the one-mode rule (a location with only up and
- * down morphs puts both drag axes on them, left acting as up and right as down, character creator reference
- * § Sculpting) are data. The client's creator is Python.
+ * Ours: the vertical and horizontal pairs and the one-mode rule (a location with only up and
+ * down morphs puts both drag axes on them, left acting as up and right as down) are data. The client's creator is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSculptDragAxis",

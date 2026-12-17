@@ -11,8 +11,8 @@ import { freetypeSizeMetrics, freetypeKerning, freetypeBitmapBox } from "./core/
  *
  * Ours: Carbon reads fonts only through FreeType (`Tr2FontManager`), which is
  * not part of the Carbon source and cannot run in the browser without WASM.
- * This reader exists so the browser font manager can hint CFF glyphs itself;
- * see the extensions register. The reader is written from Adobe Technical
+ * This reader exists so the browser font manager can hint CFF glyphs itself.
+ * The reader is written from Adobe Technical
  * Notes #5176 (CFF) and #5177 (Type 2 charstrings) and the OpenType
  * specification; the hinter is ported from FreeType's Adobe CFF engine, under
  * the FreeType License (FTL.TXT).

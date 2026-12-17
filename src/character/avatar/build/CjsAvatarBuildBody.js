@@ -30,7 +30,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * It does not wait: every map is named by path, and resMan loads it.
  *
  * Modelled on: EveSOF::SetupMesh (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:698-737)
- * One `Setup*` section, split into its own class (extensions register).
+ * One `Setup*` section, split into its own class.
  */
 @meta.define("CjsAvatarBuildBody")
 export class CjsAvatarBuildBody

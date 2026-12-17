@@ -45,32 +45,31 @@ import "./animation/CjsAvatarPoseModifier.js";
  * protected. Like `SetLOD`, it writes `visualModel` directly and does not notify, so the LOD helper never hears of a
  * doll's model (characters don't use LOD). The animation updater stays: the rebind (`skinningMatrixCount` 0, then
  * `UpdateBones`) binds the model's meshes to its rig (`Tr2SkinnedObject.cpp:145-152, 195-213`). The doll and the
- * in-place edit are ours (extensions register).
+ * in-place edit are ours.
  *
  * The avatar owns the doll it holds, which is handed to it. It owns its animation
  * updater too, which the avatar factory makes and hands it with the animation layer rows it sets up from
  * (`CjsAvatarFactory.SetupAnimation`, `SetAnimationLayers`), its graph instances (`gStateAnimations`), whose parameters
  * give the paired layers their weights each frame (`PrePhysicsUpdate`), and the sculpt zone highlight the controller
  * hands it (`SetSculptOverlay`), which it shows on the doll and hides before an edit is put in (`SetLOD`).
- * Holding the graph instances and applying a parameter to a layer weight are ours (extensions register).
+ * Holding the graph instances and applying a parameter to a layer weight are ours.
  *
  * A host's plugins reach the avatar through two lists it does not own: the pose producers its pose modifier runs
  * (`poseModifier`, filled by `AddPoseModifier` in pose order), and the updateables it steps each frame
  * (`RegisterUpdateable`). A plugin implements Carbon's `ITr2PoseModifier`, `ITr2Updateable` or both, adds itself
  * and removes itself; the avatar empties both lists when it ends. Holding the pose modifier and stepping updateables
- * are ours (extensions register).
+ * are ours.
  *
  * Its debug draw (`debugMode`) is read each frame and handed to the doll, which binds each drawn area's own effect to
- * flat maps while it is on and puts back what each bound when it goes off (`CjsAvatarDoll.SetDebugMode`). Ours
- * (extensions register: the avatar's debug draw).
+ * flat maps while it is on and puts back what each bound when it goes off (`CjsAvatarDoll.SetDebugMode`). Ours.
  *
  * It owns controllers as a space object does (`controllers`, `AddController`): the movement states'
  * `Tr2Controller` and a `Tr2TimelineController` per movement sequence, which the movement build adds
  * (`CjsAvatarBuildMovement`). It links them to itself, updates them each frame and hands them its variables
  * (`ITr2ControllerOwner`), and their actions find its updater through Carbon's `ITr2GrannyAnimationOwner`
  * (`GetAnimationController`). Its animation pauses as Carbon's updater does (`TogglePauseAnimations`), its updater and
- * timelines with it, and its actions read its animation time (`GetAnimationTime`). Ours (extensions register: movement
- * on Carbon's controllers).
+ * timelines with it, and its actions read its animation time (`GetAnimationTime`). Ours:
+ * movement on Carbon's controllers.
  */
 @meta.define({
     name: "CjsAvatar",
@@ -153,7 +152,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * The place the character stood at its first movement request: x, z and its heading in degrees
      * (`CjsAvatarActionCarry.readPlace`), which a movement sequence that starts at home starts from
-     * (`CjsAvatarController.PlayMovementSequence`); null before. Ours (extensions register: movement on Carbon's controllers).
+     * (`CjsAvatarController.PlayMovementSequence`); null before. Ours (movement on Carbon's controllers).
      * @type {import("#math/vec3").vec3|null}
      */
     movementHome = null;
@@ -178,7 +177,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * What the avatar's debug draw shows (`debugMode`): nothing, so the avatar draws as built, or each slot in one flat
      * colour (`DEBUG_FLAT`). The names and labels a menu lists are data (the generic's `debugModes`, `debugModeLabels`).
-     * Ours (extensions register: the avatar's debug draw), typed as Carbon types `m_bloomDebugMode`
+     * Ours (the avatar's debug draw), typed as Carbon types `m_bloomDebugMode`
      * (`Tr2PostProcessRenderer.h:112-122, 170`).
      */
     static DebugMode = {
@@ -189,7 +188,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * The debug draw's mode (`DebugMode`); `DEBUG_NONE` by default. Read each frame, as Carbon reads
      * `m_bloomDebugMode` each frame (`Tr2PostProcessRenderer.cpp:1053, 1154, 1178`), and handed to the doll
-     * (`PrePhysicsUpdate`). Ours (extensions register: the avatar's debug draw).
+     * (`PrePhysicsUpdate`). Ours (the avatar's debug draw).
      * @type {number}
      */
     @type.int32
@@ -199,7 +198,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Whether the avatar is being edited (character editor mode); false by default. Each avatar holds its own, so one
      * scene holds edited and unedited avatars. Handed to the doll each frame (`PrePhysicsUpdate`,
-     * `CjsAvatarDoll.SetEditorMode`): an edited avatar's doll keeps what composes it again, as the model will change. Ours (extensions register: the avatar's editor mode); Carbon's SOF keeps
+     * `CjsAvatarDoll.SetEditorMode`): an edited avatar's doll keeps what composes it again, as the model will change. Ours (the avatar's editor mode); Carbon's SOF keeps
      * one editor mode for everything it builds (`m_editorMode`, `EveSOF.cpp:115`).
      * @type {boolean}
      */
@@ -449,7 +448,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * (`_PlayAnimationLayerClip`). The clip must be loaded (`CjsAvatarFactory.LoadAnimationClip`), so the updater names
      * it now. A layer's weight, mask and base stay as they are.
      *
-     * Ours (extensions register, the avatar's animation doors): Carbon's client plays a clip with the updater's doors
+     * Ours (the avatar's animation doors): Carbon's client plays a clip with the updater's doors
      * (`AddSecondaryResPath`, `PlayLayerAnimationByName`, `Tr2GrannyAnimation.h:51-52, 77`); the avatar holds the
      * layer rows those doors are called from.
      * @param {string} layerName The layer's name ("" for the base layer).
@@ -495,7 +494,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * value. The avatar does not own the producer: it removes itself (`RemovePoseModifier`) before it ends. Not called
      * from inside a producer's `ModifyPose`: the list is walked in place (as `Tr2TimelineController.cpp:231-234`'s).
      *
-     * Ours (extensions register, the avatar's plugin doors): Carbon's updater holds one modifier
+     * Ours (the avatar's plugin doors): Carbon's updater holds one modifier
      * (`Tr2GrannyAnimation.h:99-102`) and Carbon has no door that adds to a list of them; the add-once check is
      * `Tr2TimelineController::RegisterUpdateable`'s (`Tr2TimelineController.cpp:288-294`).
      * Carbon's updater holds one modifier, so the order among several producers is ours: a number each producer carries.
@@ -515,7 +514,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * producer the list does not hold, or a removal after the avatar ended (no pose modifier), changes nothing. Not
      * called from inside a producer's `ModifyPose`.
      *
-     * Ours (extensions register, the avatar's plugin doors); the removal is
+     * Ours (the avatar's plugin doors); the removal is
      * `Tr2TimelineController::UnRegisterUpdateable`'s (`Tr2TimelineController.cpp:297-303`).
      * @param {ITr2PoseModifier} modifier The producer.
      * @returns {void}
@@ -533,8 +532,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * list is walked in place (as `Tr2TimelineController.cpp:231-234`'s).
      *
      * Carbon's `Tr2TimelineController::RegisterUpdateable` (`Tr2TimelineController.cpp:288-294`), whose list keeps
-     * the registration order; the door is `ITr2Controller`'s (`ITr2Controller.h:67`). On the avatar it is ours
-     * (extensions register, the avatar's plugin doors).
+     * the registration order; the door is `ITr2Controller`'s (`ITr2Controller.h:67`). On the avatar it is ours.
      * @param {ITr2Updateable} updateable The updateable.
      * @returns {void}
      */
@@ -673,7 +671,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * the graph's own parameter set (`Tr2GStateAnimation.SetParameter`, `RequestParameterByName`), the other of
      * Carbon's two stores, which moves no layer weight here.
      *
-     * Ours (extensions register: graph parameters give layer weights): Carbon finds a parameter object by its node and
+     * Ours (graph parameters give layer weights): Carbon finds a parameter object by its node and
      * name (`Tr2GStateAnimation::GetParameterObjectByName`, `Tr2GStateAnimation.cpp:118-128`, private) and sets it
      * (`Tr2GStateParameter::SetValue`, `Tr2GStateParameter.cpp:69-72`); this finds it among the parameters the layer
      * rows were paired with (`SetAnimationLayers`), so a node name two graphs share finds the layer's own.
@@ -732,12 +730,12 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      *
      * @adapted the doll is asked IsGood once per update, before and whether or not it is shown, not where batches are collected as Carbon's objects ask their resources (Tr2IntSkinnedObject.cpp:242-246): the doll's walk covers every slot and compose input, and collection runs once per batch type per view (3 x 5 a frame with shadows); the doll records its answer, and nothing is taken out of a slot or the model to hide a part: each resource is gated where it is used, so the composed targets keep their pixels while an input loads
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
-     * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's (extensions register: the avatar's debug draw)
-     * @adapted the doll is handed the editor mode (`editorMode`, `CjsAvatarDoll.SetEditorMode`) before its work, as the avatar's (extensions register: the avatar's editor mode)
-     * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657; extensions register: movement on Carbon's controllers)
-     * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's (extensions register: the avatar's plugin doors); Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
+     * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's
+     * @adapted the doll is handed the editor mode (`editorMode`, `CjsAvatarDoll.SetEditorMode`) before its work, as the avatar's
+     * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657)
+     * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's; Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
-     * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's (extensions register: graph parameters give layer weights); Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
+     * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's; Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
      * @param {number} time Blue time in ticks.
      * @returns {void}
      */

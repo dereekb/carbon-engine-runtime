@@ -102,7 +102,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * catalogue's doors (`GetOptionFolderData`, `GetBodyCarrierData`), and the catalogue decodes every metadata entry
  * (`decodeModifier`): the rules parse no content path.
  *
- * No Carbon class: the client's paper doll is Python. Ours (extensions register).
+ * No Carbon class: the client's paper doll is Python. Ours.
  */
 export class CjsAvatarRules
 {

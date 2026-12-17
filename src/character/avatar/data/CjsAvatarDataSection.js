@@ -14,7 +14,7 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
  * colour controls. The generic holds one per part type (`CjsAvatarDataGeneric.sections`); where the editor lists it is
  * the generic's `sectionMap`, and the bake order is separate (`bakeOrder`).
  *
- * Ours (extensions register): the paper doll is ours; the client's is Python.
+ * Ours: the paper doll is ours; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataSection",

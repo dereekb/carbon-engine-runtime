@@ -20,7 +20,7 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
  * It does not wait: the model's meshes are named by path, and resMan loads them.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions register).
+ * One `Setup*` section, split into its own class.
  */
 @meta.define("CjsAvatarBuildGarment")
 export class CjsAvatarBuildGarment

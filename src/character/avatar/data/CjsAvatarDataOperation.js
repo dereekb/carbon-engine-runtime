@@ -20,7 +20,7 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * (viewport) it draws into. The generic holds them by name (`CjsAvatarDataGeneric.operations`); a layer names its
  * operation.
  *
- * Ours (extensions register): the operations and the draw's rendering-mode choice are data. Carbon ships no paper doll
+ * Ours: the operations and the draw's rendering-mode choice are data. Carbon ships no paper doll
  * compositor; the client's is Python.
  */
 @meta.define({

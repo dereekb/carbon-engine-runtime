@@ -8,7 +8,7 @@ import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
  * output to that parameter of every area effect of its group that has the parameter (`CjsAvatarBuildLayer.bind`). An
  * output no group the doll holds samples is not composed.
  *
- * Ours (extensions register): the consumer lists are data. Carbon ships no paper doll; the client's is Python.
+ * Ours: the consumer lists are data. Carbon ships no paper doll; the client's is Python.
  */
 @meta.define({
     name: "CjsAvatarDataBinding",

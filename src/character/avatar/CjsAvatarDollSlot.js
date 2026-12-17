@@ -12,7 +12,7 @@ import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
  * made from them. `built` holds no path of its own; the doll requests only what a slot keeps the path of.
  * Every member is typed, so `GetResources(doll)` reaches what a slot holds.
  *
- * Ours (extensions register): one shape for every part type, so the doll empties a slot in one loop.
+ * Ours: one shape for every part type, so the doll empties a slot in one loop.
  */
 @meta.define("CjsAvatarDollSlot")
 export class CjsAvatarDollSlot
