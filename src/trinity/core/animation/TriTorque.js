@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/TriRigidOrientation.h
 import { type } from "#schema";
 import { quat } from "#math/quat";

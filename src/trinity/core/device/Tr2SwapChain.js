@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Tr2SwapChain.h
 //   trinity/trinity/Tr2SwapChain.cpp
 //   trinity/trinity/Tr2SwapChain_Blue.cpp

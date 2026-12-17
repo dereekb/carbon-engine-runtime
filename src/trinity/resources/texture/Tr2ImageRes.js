@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { blue as blueService } from "#blue/blue";
 // Source: trinity/trinity/Resources/Tr2ImageRes.h
 // Source: trinity/trinity/Resources/Tr2ImageRes.cpp

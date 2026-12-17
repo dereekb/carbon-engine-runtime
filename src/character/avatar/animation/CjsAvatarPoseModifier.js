@@ -1,5 +1,5 @@
 import { meta } from "#schema";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { ITr2PoseModifier } from "../../../trinity/core/animation/ITr2PoseModifier.js";
 
 /**

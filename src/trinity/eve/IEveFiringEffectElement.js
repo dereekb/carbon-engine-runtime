@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/IEveFiringEffectElement.h
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 
 
 /**

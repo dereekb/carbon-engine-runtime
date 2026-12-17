@@ -3,8 +3,8 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/LineSetPaths/EveCircle_Blue.cpp
 import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
-import { INotify } from "../../../../blue/exposure/INotify.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { INotify } from "#exposure/interfaces/INotify";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";

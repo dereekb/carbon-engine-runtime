@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: blue/src/BlueObjectProxy.h:11-50
 // Source: blue/src/BlueObjectProxy.cpp:9-165
 // Source: blue/src/BlueObjectProxy_Blue.cpp:8-74

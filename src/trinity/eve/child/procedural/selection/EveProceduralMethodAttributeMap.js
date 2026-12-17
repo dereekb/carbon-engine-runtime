@@ -1,8 +1,8 @@
-import { BeClasses } from "../../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodAttributeMap.h
 import { exposure as be } from "#be";
 import { IsMatch, BlueList } from "#blue";
-import { INotify } from "../../../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 import { EveProceduralMethodAttributeMapParameter } from "./EveProceduralMethodAttributeMapParameter.js";

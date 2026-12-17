@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer

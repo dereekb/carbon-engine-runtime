@@ -1,4 +1,4 @@
-import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 export const FILE_SIGNATURE = 0x66666D63;
 export const FILE_VERSION = 1;
 

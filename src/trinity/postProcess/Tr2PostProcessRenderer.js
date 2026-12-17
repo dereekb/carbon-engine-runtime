@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer.h
 // Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer.cpp
 // Source: trinity/trinity/PostProcess/Tr2PostProcessRenderer_Blue.cpp

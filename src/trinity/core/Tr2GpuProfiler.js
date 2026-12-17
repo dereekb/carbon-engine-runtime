@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2GpuProfiler.h
 // Source: trinity/trinity/Tr2GpuProfiler.cpp
 // Source: trinity/trinity/Tr2GpuProfiler_Blue.cpp
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 import { Succeeded, Tr2FenceAL, Tr2GpuTimerAL, Tr2PipelineStatsQueryAL } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";

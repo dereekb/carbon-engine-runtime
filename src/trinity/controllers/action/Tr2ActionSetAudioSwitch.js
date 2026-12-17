@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch_Blue.cpp

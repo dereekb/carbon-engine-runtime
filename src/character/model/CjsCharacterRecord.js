@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * Base for one character library item: a record read from a file, or a part folder's join the catalogue makes

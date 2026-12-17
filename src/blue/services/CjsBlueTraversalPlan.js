@@ -1,13 +1,13 @@
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { VARTYPE } from "../../global/consts/blue.js";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { VARTYPE } from "#consts/blue";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
-import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
+import { CjsGraphState } from "#exposure/graph/CjsGraphState";
 
 /**
  * One member a part reads, compiled from its row.
  *
  * @typedef {object} CjsBlueTraversalMember
- * @property {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row, handed to a visit.
+ * @property {import("#exposure/VarEntry").VarEntry} row The row, handed to a visit.
  * @property {string} key The member's key on the object.
  * @property {number} index The element of an array member the row names, or -1 (`VarEntry.index`).
  * @property {string|number} slot The value's key in its holder (`VarEntry.slot`).
@@ -302,7 +302,7 @@ export class CjsBlueTraversalPlan
    * The rows of the plan's mask that are or hold class instances (ClassInfo's answer), on an edge the plan follows.
    *
    * @param {ClassInfo} info The class.
-   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows.
+   * @returns {import("#exposure/VarEntry").VarEntry[]} The rows.
    */
   _FollowedRows(info)
   {
@@ -332,7 +332,7 @@ export class CjsBlueTraversalPlan
    * @param {ClassInfo[]} records Every registered class, built.
    * @param {(info: ClassInfo) => boolean} match Whether the plan visits a class.
    * @param {(info: ClassInfo) => boolean} enter Whether the plan reads a class's members.
-   * @param {(info: ClassInfo) => Array<import("../../global/blueexposure/VarEntry.js").VarEntry>} rows The rows the
+   * @param {(info: ClassInfo) => Array<import("#exposure/VarEntry").VarEntry>} rows The rows the
    *   plan follows on a class.
    * @returns {{ classes: Set<string>, types: Set<string> }} The names of the reaching classes, and of the declared
    *   types a row may name to reach one.
@@ -379,7 +379,7 @@ export class CjsBlueTraversalPlan
    * Whether a followed row can lead the walk to a class the plan visits: one of its declared types (`_RowTypes`) is in
    * the table's types, or it declares none and any class reaches.
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row.
+   * @param {import("#exposure/VarEntry").VarEntry} row The row.
    * @param {{ classes: Set<string>, types: Set<string> }} reach The plan's table (`ComputeReach`).
    * @returns {boolean} Whether to follow it.
    */
@@ -409,7 +409,7 @@ export class CjsBlueTraversalPlan
    * The types a row declares for what it holds: a struct row's struct class (in a structure list or a raw struct
    * row), otherwise its `edgeType`.
    *
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row.
+   * @param {import("#exposure/VarEntry").VarEntry} row The row.
    * @returns {Array<string|Function>} The declared types; empty for a row that declares none.
    */
   static _RowTypes(row)

@@ -1,4 +1,4 @@
-import { Backend } from "../global/blueexposure/meta.js";
+import { Backend } from "#exposure/meta";
 import { Failed } from "../trinityal/ALResult.js";
 import { Tr2RenderContextALStub } from "../trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 

@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/ITr2DebugRenderer2.h:127-187
 import { be } from "#schema";
 

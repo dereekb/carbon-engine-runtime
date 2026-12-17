@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * One emote of a sex's character, as data: a movement state the character passes through and does not stay in. It is

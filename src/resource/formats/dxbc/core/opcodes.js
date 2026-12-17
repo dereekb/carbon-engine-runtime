@@ -1,4 +1,4 @@
-import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 /**
  * SM4/SM5 opcode identifiers for DXBC `SHEX`/`SHDR` token streams.
  *

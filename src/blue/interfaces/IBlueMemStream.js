@@ -1,6 +1,6 @@
 // Source: blue/include/IBluePersist.h:46-52 (IBlueMemStream)
-import { meta } from "../../global/blueexposure/index.js";
-import { exposure as be } from "../../global/blueexposure/be.js";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
 import { IBlueStream } from "./IBlueStream.js";
 
 /**

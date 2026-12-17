@@ -1,6 +1,6 @@
 // Source: trinity/trinity/RenderJob/TriStepRenderTexture.h
 import { exposure as be } from "#be";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
 import { Tr2AtlasTexture } from "../../core/Tr2AtlasTexture.js";
 import { Tr2DepthStencil } from "../../core/device/Tr2DepthStencil.js";

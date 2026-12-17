@@ -3,7 +3,7 @@ import { Tr2DeviceResource } from "../../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState.js";
 // Source: trinity/trinity/Eve/UI/EveLineSet.h
 // Source: trinity/trinity/Eve/UI/EveLineSet.cpp
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Hand-maintained after promotion from generated schema intake.
 import { type } from "#schema";
 import { IEveSpaceObject2 } from "../../IEveSpaceObject2.js";

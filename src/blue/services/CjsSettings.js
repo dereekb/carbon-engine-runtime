@@ -1,4 +1,4 @@
-import { SettingCategory } from "../../global/blueexposure/meta.js";
+import { SettingCategory } from "#exposure/meta";
 
 /** The category keys `SetValues` reads a group of settings under. */
 const CATEGORIES = new Set(Object.values(SettingCategory));
@@ -63,7 +63,7 @@ export class CjsSettings
    * and our record beside it. A name registered again replaces both. A value supplied before registration is then
    * applied, the recorded default kept.
    *
-   * @param {import("../../global/blueexposure/meta.js").SettingRecord} record The global record.
+   * @param {import("#exposure/meta").SettingRecord} record The global record.
    * @returns {CjsSettings} This registry.
    * @throws {TypeError} For a value that is not a boolean, number or string, or a held value of another type.
    */

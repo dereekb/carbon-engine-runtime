@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dLineTrace.h
 // Promoted to hand-maintained source 2026-07-23 (Carbon-verified property shell; schema sprite2d/Tr2Sprite2dLineTraceVertex.json.).
 import { type } from "#schema";

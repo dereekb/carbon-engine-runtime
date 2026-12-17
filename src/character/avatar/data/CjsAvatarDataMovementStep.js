@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * One step of a movement sequence (`CjsAvatarDataMovementSequence`): at `time` seconds into the sequence, the movement

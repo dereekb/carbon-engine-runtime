@@ -1,4 +1,4 @@
-import { meta } from "../../../global/blueexposure/index.js";
+import { meta } from "#schema";
 
 /**
  * Terminal constant-buffer bytes with an explicit upload dirty lifecycle.

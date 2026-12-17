@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/TriValueBinding.h (trinity a0d47196)
 // Source: trinity/trinity/TriValueBinding.cpp (trinity a0d47196)
 // Source: trinity/trinity/TriValueBinding_Blue.cpp (trinity a0d47196)
@@ -6,9 +6,9 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { VARTYPE } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
-import { INotify } from "#exposure/INotify";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { VarEntry } from "#exposure/VarEntry";
+import { INotify } from "#exposure/interfaces/INotify";
 import { ITriReroutable } from "../ITriReroutable.js";
 import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
 import { TriCurveSampler } from "../../curves/TriCurveSampler.js";

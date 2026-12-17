@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Curves/Tr2FollowCurveKey.h:23-32
 // Source: trinity/trinity/Curves/Tr2FollowCurveKey_Blue.cpp:6
 

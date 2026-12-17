@@ -1,9 +1,9 @@
 import { exposure as be } from "#be";
 
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 // Source: trinity/trinity/Tr2TextureAnimation.h
 // Source: trinity/trinity/Tr2TextureAnimation.cpp
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { type } from "#schema";
 import { blue } from "#blue";

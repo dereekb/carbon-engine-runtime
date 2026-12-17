@@ -8,13 +8,13 @@
 //   custom binary blocks use a temporary registered owner to decode their bytes;
 // - a member holds no storage yet, so arrays and nested records are created;
 // - an object met again is a `{ _ref }` marker, and the object it means gets `_id`.
-import { VARTYPE } from "../../../global/blueexposure/graphTraits.js";
+import { VARTYPE } from "#exposure/graphTraits";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BlackReader } from "./BlackReader.js";
-import { BeClasses } from "../../exposure/classes/registry.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
+import { BeClasses } from "#exposure/registry";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
 import { mat4 } from "../../../global/math/mat4.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
@@ -113,7 +113,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @adapted Custom binary blocks retain their actual registered decoding owner, unlike ordinary records.
      * @param {string} typeName The owner's class name, as the file gives it.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The block's member.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The block's member.
      * @returns {*} The decoded member.
      */
     _ReadBinaryBlockValue(typeName, entry)
@@ -193,7 +193,7 @@ export class CjsBlackRecordReader extends BlackReader
      *   because struct field records reach here as plain objects
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @returns {void}
      */
     _HandlePropertyFloatArray(holder, key, entry)
@@ -213,7 +213,7 @@ export class CjsBlackRecordReader extends BlackReader
      * @adapted Ordinary authored records use fresh byte primitives without native instance construction.
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @returns {void}
      */
     _HandlePropertyInt64(holder, key, entry)
@@ -227,7 +227,7 @@ export class CjsBlackRecordReader extends BlackReader
      * @adapted Ordinary authored records use fresh byte primitives without native instance construction.
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @returns {void}
      */
     _HandlePropertyUInt64(holder, key, entry)
@@ -241,7 +241,7 @@ export class CjsBlackRecordReader extends BlackReader
      * @adapted Ordinary authored records use fresh byte primitives without native instance construction.
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @returns {void}
      */
     _HandlePropertyIRootPtr(holder, key, entry)
@@ -256,7 +256,7 @@ export class CjsBlackRecordReader extends BlackReader
      * @adapted Ordinary authored records use fresh byte primitives without native instance construction.
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @returns {void}
      */
     _HandlePropertyIRoot(holder, key, entry)
@@ -293,7 +293,7 @@ export class CjsBlackRecordReader extends BlackReader
      * @adapted Ordinary authored records use fresh byte primitives without native instance construction.
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @returns {void}
      */
     _ReadRecordArray(holder, key, entry)
@@ -315,7 +315,7 @@ export class CjsBlackRecordReader extends BlackReader
      * @adapted Ordinary authored records use fresh byte primitives without native instance construction.
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @returns {void}
      */
     _ReadRecordDict(holder, key, entry)
@@ -339,7 +339,7 @@ export class CjsBlackRecordReader extends BlackReader
      * @adapted Ordinary authored records use fresh byte primitives without native instance construction.
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("#exposure/VarEntry").VarEntry} entry The member's compiled entry.
      * @throws {IRootReaderException} When the records do not fit the layout.
      * @returns {void}
      */

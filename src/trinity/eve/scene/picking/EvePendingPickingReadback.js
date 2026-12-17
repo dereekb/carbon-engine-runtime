@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/EvePicking.h
 // Source: trinity/trinity/Eve/EveSpaceScene.cpp (PerformPicking)
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta, type } from "#schema";
 import { Tr2ReadbackAL } from "#trinityal";
 import { PixelFormat } from "#consts/render-context";

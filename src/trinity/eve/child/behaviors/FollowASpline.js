@@ -1,9 +1,9 @@
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { BlueList, IListNotify } from "#blue";
 
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/FollowASpline.h
-import { INotify } from "../../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/FollowASpline.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IBehavior } from "./IBehavior.js";

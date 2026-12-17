@@ -1,11 +1,11 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { blue } from "#blue";
 
 import { exposure as be } from "#be";
 import { ITr2AnimationUpdater } from "./ITr2AnimationUpdater.js";
 // Source: trinity/trinity/Tr2GrannyAnimation.h
 // Source: trinity/trinity/Tr2GrannyAnimation.cpp
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 //
 // Hand-maintained (promoted from src/trinity/generated/trinityCore; the generator skips
 // it while this file exists). Promoted to give GetMeshBoneMatrixList Carbon's

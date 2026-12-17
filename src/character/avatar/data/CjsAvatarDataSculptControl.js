@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * One whole-body sculpt control, as data: its name, its title and the morphs it drives, each named as the morph bake keys it (lower

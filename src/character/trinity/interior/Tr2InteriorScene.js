@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";

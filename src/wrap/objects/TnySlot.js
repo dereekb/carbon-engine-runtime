@@ -1,9 +1,9 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta, type } from "#schema";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
-import { INotify } from "../../blue/exposure/INotify.js";
-import { Copier } from "../../blue/exposure/Copier.js";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
+import { INotify } from "#exposure/interfaces/INotify";
+import { Copier } from "#exposure/Copier";
 import { cjs } from "../../core/CjsLibrary.js";
 import { EveTurretSet } from "../../trinity/eve/attachment/turrets/EveTurretSet.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";

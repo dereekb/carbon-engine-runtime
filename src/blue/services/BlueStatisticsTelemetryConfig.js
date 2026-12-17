@@ -2,7 +2,7 @@
 // Source: blue/src/BlueStatistics_Blue.cpp:99-137
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 
 /**
  * The configuration of a telemetry capture, for `blue.statistics.StartTelemetryFromConfig`.

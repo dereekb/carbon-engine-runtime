@@ -240,7 +240,7 @@ export class CjsLibrarySOF
    * Fetches one hull record, installs it and answers its values.
    *
    * @param {string} name The record file's name.
-   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] GetValues
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] GetValues
    *   options; `skipGUIDs` defaults to true.
    * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
    */
@@ -253,7 +253,7 @@ export class CjsLibrarySOF
    * Fetches one faction record, installs it and answers its values.
    *
    * @param {string} name The record file's name.
-   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
    * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
    */
   FetchFaction(name, options = {})
@@ -265,7 +265,7 @@ export class CjsLibrarySOF
    * Fetches one race record, installs it and answers its values.
    *
    * @param {string} name The record file's name.
-   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
    * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
    */
   FetchRace(name, options = {})
@@ -277,7 +277,7 @@ export class CjsLibrarySOF
    * Fetches one material record, installs it and answers its values.
    *
    * @param {string} name The record file's name.
-   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
    * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
    */
   FetchMaterial(name, options = {})
@@ -289,7 +289,7 @@ export class CjsLibrarySOF
    * Fetches one pattern record, installs it and answers its values.
    *
    * @param {string} name The record file's name.
-   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
    * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
    */
   FetchPattern(name, options = {})
@@ -301,7 +301,7 @@ export class CjsLibrarySOF
    * Fetches one layout record, installs it and answers its values.
    *
    * @param {string} name The record file's name.
-   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
    * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
    */
   FetchLayout(name, options = {})

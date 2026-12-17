@@ -1,11 +1,11 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { BlueList } from "#blue";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { ITr2Pickable } from "../../core/ITr2Pickable.js";
 // Source: trinity/trinity/Eve/UI/EveEllipseSet.h
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 import { IEveSpaceObjectChild } from "../child/IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "../child/EveSpaceObjectChild.js";
 //   trinity/trinity/Eve/UI/EveEllipseSet.cpp
@@ -21,7 +21,7 @@ import { TriBatchType, TriStorageFlags } from "#consts/graphics";
 import { Tr2PickType } from "#consts/graphics/tr2PickType";
 import { Topology, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2Lod } from "#consts/trinity";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { EveChildTransform } from "../child/EveChildTransform.js";
 import { EveEllipseDefinition } from "./EveEllipseDefinition.js";
 import { EveEllipseSetEllipseVertex } from "./EveEllipseSetEllipseVertex.js";

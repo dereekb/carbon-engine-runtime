@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import "#consts/trinity";
@@ -7,7 +7,7 @@ import { type } from "#schema";
 import { blue, EnumRegistrationType, BlueList } from "#blue";
 import { Tr2Lod } from "#consts/trinity";
 import { EveSOFDataTexture } from "./EveSOFDataTexture.js";
-import { BlueStructureList } from "../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { EveSofDataMeshInstance } from "./EveSofDataMeshInstance.js";
 
 /** Defines instanced-mesh geometry, shader, display and LOD policy, textures, and instance transforms. */

@@ -1,8 +1,8 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveChildSmartLightSet.h
 import { exposure as be } from "#be";
 import { IsMatch, BlueList, BlueClasses } from "#blue";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
+import { INotify } from "#exposure/interfaces/INotify";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { IEveSpaceObjectChild } from "../child/IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "../child/EveSpaceObjectChild.js";
@@ -12,7 +12,7 @@ import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
 import { EveChildTransform } from "../child/EveChildTransform.js";
 import { EveChildInheritProperties } from "../child/EveChildInheritProperties.js";
 import { EveEntity } from "../EveEntity.js";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";

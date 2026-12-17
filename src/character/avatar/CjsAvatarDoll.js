@@ -3,7 +3,7 @@ import { blue, IRoot, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { TriRenderJob } from "../../trinity/renderJob/TriRenderJob.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";

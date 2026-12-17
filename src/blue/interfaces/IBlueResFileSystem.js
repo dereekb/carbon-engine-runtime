@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/IBlueResFileSystem.h
 //
 // One place res files can come from. Carbon's paths service holds a list of

@@ -1,6 +1,6 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 
-import { Copier } from "../../blue/exposure/Copier.js";
+import { Copier } from "#exposure/Copier";
 import { cjs } from "../../core/CjsLibrary.js";
 import { EveMeshOverlayEffect } from "../../trinity/eve/overlays/EveMeshOverlayEffect.js";
 

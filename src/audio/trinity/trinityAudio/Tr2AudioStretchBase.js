@@ -1,10 +1,10 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Audio/Tr2AudioStretchBase.h
 import { exposure as be } from "#be";
 // Promoted from generated output 2026-07-18; now hand-owned by the audio
 // layer. Verify against trinityAudio/Tr2AudioStretchBase.json.
 import { type } from "#schema";
-import { IInitialize } from "#exposure/IInitialize";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2Audio } from "../trinityAudioApi/ITr2Audio.js";
 import { AudEmitter } from "../audio/AudEmitter.js";

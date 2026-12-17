@@ -1,4 +1,4 @@
-import { BeClasses } from "../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { parseEnumValues } from "#utils/text";
 import { meta } from "#schema";
 import { vec3 } from "#math/vec3";

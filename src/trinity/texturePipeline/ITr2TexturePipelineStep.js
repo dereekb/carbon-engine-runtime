@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TexturePipeline/ITr2TexturePipelineStep.h:17-22
 import { meta } from "#schema";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 
 /** `ITr2TexturePipelineStep` - one step of a Tr2TexturePipeline. */

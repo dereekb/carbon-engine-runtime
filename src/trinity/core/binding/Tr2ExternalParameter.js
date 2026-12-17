@@ -1,14 +1,14 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Tr2ExternalParameter.h
 // Source: trinity/trinity/Tr2ExternalParameter.cpp
 // Source: trinity/trinity/Tr2ExternalParameter_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { VARTYPE } from "#consts/blue";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
-import { IInitialize } from "#exposure/IInitialize";
-import { INotify } from "#exposure/INotify";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { VarEntry } from "#exposure/VarEntry";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { INotify } from "#exposure/interfaces/INotify";
 import { BlueClasses } from "#blue";
 import { TriValueBinding } from "./TriValueBinding.js";
 

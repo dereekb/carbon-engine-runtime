@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/ITr2SoundEmitterOwner.h:9-14
 import { meta } from "#schema";
 import { exposure as be } from "#be";

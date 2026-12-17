@@ -1,9 +1,9 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceContainer.h
 import { exposure as be } from "#be";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
@@ -27,7 +27,7 @@ import { EveEntity } from "../EveEntity.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { blue, BlueList, IsMatch, BlueClasses } from "#blue";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
-import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 
 /** A child that instantiates a source template across a list of authored or locator-driven transforms, forwarding controller and registration calls to the instances. */
 @be.define({

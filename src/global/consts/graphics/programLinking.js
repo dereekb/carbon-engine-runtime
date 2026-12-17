@@ -1,7 +1,7 @@
 // Ours: when the WebGL2 backend links an effect's shader programs
 // (Tr2EffectStateManager.webgl2ProgramLinking). Carbon creates each program
 // while reading the effect (Tr2EffectStateManager.cpp:572-574).
-import { blueEnums } from "../../enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 
 /**
  * When WebGL2 shader programs link.

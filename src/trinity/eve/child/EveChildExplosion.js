@@ -1,12 +1,12 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildExplosion.h
 //   trinity/trinity/Eve/SpaceObject/Children/EveChildExplosion.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { EDITFLAGS, VARTYPE } from "../../../global/consts/blue.js";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { EDITFLAGS, VARTYPE } from "#consts/blue";
 import { blue, ICopier } from "#blue";
 import { EveChildContainer } from "./EveChildContainer.js";
 import { EveEntity } from "../EveEntity.js";

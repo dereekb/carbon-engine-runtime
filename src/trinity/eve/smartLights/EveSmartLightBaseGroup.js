@@ -2,7 +2,7 @@ import { BlueList } from "#blue";
 
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightBaseGroup.h
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";

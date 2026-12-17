@@ -1,12 +1,12 @@
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.cpp
 import { IsMatch, BlueList } from "#blue";
 import { EveEntity } from "../../EveEntity.js";
-import { INotify } from "../../../../blue/exposure/INotify.js";
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { box3 } from "#math/box3";
 import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 import { mat3 } from "#math/mat3";

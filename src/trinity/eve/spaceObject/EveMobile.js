@@ -8,7 +8,7 @@ import { IEveSpaceObject2ParentData } from "./IEveSpaceObject2ParentData.js";
 import { vec3 } from "#math/vec3";
 import { type } from "#schema";
 import { blue, BlueClasses, BlueList } from "#blue";
-import { IListNotify } from "#exposure/IListNotify";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";

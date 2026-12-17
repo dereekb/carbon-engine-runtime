@@ -1,4 +1,4 @@
-import { VARTYPE } from "../../global/consts/blue.js";
+import { VARTYPE } from "#consts/blue";
 
 /**
  * Our common decoded table representation. The class is an in-process builder;

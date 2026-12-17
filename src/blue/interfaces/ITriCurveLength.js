@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/ITriCurveLength.h:8-13
 import { meta } from "#schema";
 import { exposure as be } from "#be";

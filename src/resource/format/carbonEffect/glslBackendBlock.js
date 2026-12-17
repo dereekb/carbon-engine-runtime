@@ -1,4 +1,4 @@
-import { blueEnums } from "../../../global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { CjsByteWriter } from "../CjsByteWriter.js";
 import { CjsByteReader } from "../CjsByteReader.js";
 import { CjsFormatReadError, CjsFormatWriteError } from "../CjsFormatError.js";

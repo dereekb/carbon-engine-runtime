@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/ITr2EffectValue.h:14-19
 //
 // The flag word every effect parameter shares.

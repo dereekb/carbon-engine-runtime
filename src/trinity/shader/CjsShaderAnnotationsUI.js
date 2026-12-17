@@ -1,5 +1,5 @@
 import { Tr2EffectParameterAnnotationType } from "#consts/shader";
-import { VarEntryUI } from "../../global/blueexposure/VarEntryUI.js";
+import { VarEntryUI } from "#exposure/VarEntryUI";
 
 /**
  * Reads a shader parameter's annotations as an editor's facts about it, so that an inspector shows a shader parameter

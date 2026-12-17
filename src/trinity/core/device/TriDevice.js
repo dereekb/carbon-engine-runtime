@@ -6,7 +6,7 @@ import { ITriDevice } from "./ITriDevice.js";
 // class and calls the AL from it.
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { type } from "#schema";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import {
   convertProjectionCoordToWorldPickRay,
@@ -25,9 +25,9 @@ import "#consts/renderContext/presentation";
 import "#consts/renderContext/upscaling";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
-import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { Tr2UpscalingTechniqueInfo } from "./Tr2UpscalingTechniqueInfo.js";
-import { BeTimer } from "../../../global/blueexposure/BeTimer.js";
+import { BeTimer } from "#exposure/BeTimer";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";

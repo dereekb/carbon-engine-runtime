@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import { quat } from "#math/quat";
-import { ICjsGraphRoot } from "../graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * A saved name and a quaternion value. One of the CjsData<Type> family: plain named values any layer saves as a list,

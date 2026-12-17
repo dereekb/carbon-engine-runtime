@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 
 import { coerceNonNegativeInteger } from "#utils/validation";
 import { CjsError } from "#utils/errors";

@@ -2,8 +2,8 @@
 // Source: blue/src/BlueMemStream.cpp:1-274
 // Source: blue/src/BlueMemStream_Blue.cpp:7-20 (BLUE_DEFINE, the exposure)
 import { ICacheable } from "../interfaces/ICacheable.js";
-import { meta, type } from "../../global/blueexposure/index.js";
-import { exposure as be } from "../../global/blueexposure/be.js";
+import { meta, type } from "#schema";
+import { exposure as be } from "#be";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { IBlueStream } from "../interfaces/IBlueStream.js";
 import { IBlueMemStream } from "../interfaces/IBlueMemStream.js";

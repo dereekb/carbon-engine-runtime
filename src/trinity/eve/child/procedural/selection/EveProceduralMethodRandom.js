@@ -1,9 +1,9 @@
-import { BeClasses } from "../../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodRandom.h
 import { BlueList, IsMatch, INotify, IListNotify } from "#blue";
-import { IInitialize } from "../../../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 import { EveProceduralMethodRandomParameter } from "./EveProceduralMethodRandomParameter.js";

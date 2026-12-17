@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/IBlueOS.h
 //
 // The OS as its consumers see it, reached through its own extern beside

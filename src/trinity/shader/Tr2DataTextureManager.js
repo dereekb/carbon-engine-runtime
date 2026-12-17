@@ -1,6 +1,6 @@
 import { TriDevice } from "../core/device/TriDevice.js";
 import { exposure as be } from "#be";
-import { IInitialize } from "../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Source: trinity/trinity/Shader/Utils/Tr2DataTextureManager.h
 // Source: trinity/trinity/Shader/Utils/Tr2DataTextureManager.cpp
 // Source: trinity/trinity/Shader/Utils/Tr2DataTextureManager_Blue.cpp

@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { Tr2BufferAL } from "../Tr2BufferAL/index.js";
 import { Tr2TextureAL } from "../Tr2TextureAL/index.js";
 import { Tr2ConstantBufferAL } from "../Tr2ConstantBufferAL/index.js";
@@ -85,7 +85,7 @@ import { Tr2PipelineStatsQueryAL } from "../Tr2PipelineStatsQueryAL/index.js";
 //   backend too, so a WebGPU spelling is the faithful thing, not a divergence.
 
 import { meta, SettingBackend, SettingCategory } from "#schema";
-import { registerSetting } from "../../global/blueexposure/meta.js";
+import { registerSetting } from "#exposure/meta";
 import { Tr2RenderContextAL, g_ccpStatistics_gpuFrameTime } from "../Tr2RenderContextAL.js";
 import { isTyped } from "#utils/is";
 import * as CcpLog from "../../global/logging/ccpLog.js";

@@ -2,9 +2,9 @@
 // Source: core/include/ICcpStream.h:8-30 (ICcpStream, IBlueStream's second base)
 //
 // The stream a writer writes to. Only the interface is ported: the writers take any object that implements it.
-import { IRoot } from "../exposure/IRoot.js";
-import { meta } from "../../global/blueexposure/index.js";
-import { exposure as be } from "../../global/blueexposure/be.js";
+import { IRoot } from "#exposure/IRoot";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
 
 /**
  * `IBlueStream`: a Blue stream, read, written and sought by byte.

@@ -12,8 +12,8 @@
 // imports reach Tr2RenderContext_GetMainThreadRenderContext (through the state
 // manager, Tr2RingBuffer and Tr2PerObjectData's Tr2Renderer), so entering this
 // module first evaluates `Tr2RenderContext extends Tr2RenderContextBase` early.
-import { BeClasses } from "../../../global/blueexposure/registry.js";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { BeClasses } from "#exposure/registry";
+import { IRoot } from "#exposure/IRoot";
 import { meta, type } from "#schema";
 import { ITr2RenderContextEvents } from "../../../trinityal/ITr2RenderContextEvents.js";
 import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/index.js";

@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
-import { INotify } from "../../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionPlacementGenerators/EveDistributionPlacementGeneratorVolume.h
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";

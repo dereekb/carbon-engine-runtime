@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveAudioOccluder.h
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveAudioOccluder.cpp
 import { mat4 } from "#math/mat4";

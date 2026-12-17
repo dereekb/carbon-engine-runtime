@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2TextureAtlasMan.h
 // Source: trinity/trinity/Tr2TextureAtlasMan.cpp

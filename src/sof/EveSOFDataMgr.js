@@ -1,12 +1,12 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { ccpHashFnv1 } from "#utils";
 
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr_Blue.cpp
-import { BeClasses } from "../global/blueexposure/registry.js";
-import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
+import { BeClasses } from "#exposure/registry";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { blue } from "#blue";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { EveSOFData } from "./EveSOFData.js";

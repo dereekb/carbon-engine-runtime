@@ -1,7 +1,7 @@
 import { meta } from "#schema";
-import { VarEntry } from "../global/blueexposure/VarEntry.js";
-import { EDITFLAGS, VARTYPE } from "../global/consts/blue.js";
-import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
+import { VarEntry } from "#exposure/VarEntry";
+import { EDITFLAGS, VARTYPE } from "#consts/blue";
+import { ClassInfo } from "#exposure/ClassInfo";
 
 /** Every row origin, ours as well as Carbon's. */
 const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
@@ -123,7 +123,7 @@ export class CjsSOFEditManager
    *
    * @param {object} target The edited object.
    * @param {string} name The edit's name.
-   * @returns {import("../global/blueexposure/VarEntry.js").VarEntry} The row.
+   * @returns {import("#exposure/VarEntry").VarEntry} The row.
    * @throws {TypeError} When the class has no such row.
    */
   _Field(target, name)

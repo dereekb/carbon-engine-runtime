@@ -1,6 +1,6 @@
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
-import { IRoot } from "../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { IBlueEvents } from "../blue/interfaces/IBlueEvents.js";
 // Source: trinity/trinity/UI/Tr2MainWindow.h
 // Source: trinity/trinity/UI/Tr2MainWindow.cpp

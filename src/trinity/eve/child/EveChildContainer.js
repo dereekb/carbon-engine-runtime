@@ -1,17 +1,17 @@
-import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { Tr2PerObjectDataStandard } from "../../core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildContainer_Blue.cpp
-import { INotify } from "../../../blue/exposure/INotify.js";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { EveEntity } from "../EveEntity.js";
-import { IInitialize } from "#exposure/IInitialize";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { BLUELISTEVENT } from "#consts/blue";
 import { mat4 } from "#math/mat4";
 import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";

@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveLocatorSets.h
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveLocatorSets.cpp
 import { mat4 } from "#math/mat4";
@@ -7,7 +7,7 @@ import { vec3 } from "#math/vec3";
 import { type } from "#schema";
 import { MatrixCopyFrom3x4 } from "../lights/lightConversion.js";
 import { Locator } from "./Locator.js";
-import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 
 /** Locator's struct members (Locator.js), copied by value. */
 const LOCATOR_FIELDS = [ "position", "direction", "scale", "boneIndex", "partTag" ];

@@ -1,5 +1,5 @@
 import { meta, type, SettingApplies, SettingBackend, SettingCategory } from "#schema";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
 import { Tr2HostBitmap } from "../../trinity/core/Tr2HostBitmap.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";

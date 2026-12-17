@@ -1,6 +1,6 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Include/ITr2BoundingBox.h
-import { be } from "../../global/blueexposure/index.js";
+import { be } from "#schema";
 
 
 /**

@@ -1,5 +1,5 @@
 import { SelectBackend } from "./platform/backendSelection.js";
-import { Backend } from "../global/blueexposure/meta.js";
+import { Backend } from "#exposure/meta";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { CjsLibraryBackendWebgpu } from "./CjsLibraryBackendWebgpu.js";
 import { CjsLibraryBackendWebgl } from "./CjsLibraryBackendWebgl.js";

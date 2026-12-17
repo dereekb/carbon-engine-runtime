@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { ITr2Pickable } from "../../core/ITr2Pickable.js";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
@@ -30,7 +30,7 @@ import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TriDebugFont } from "../../core/TriDebugTextRenderer.js";
 import { IWorldPosition } from "../../core/IWorldPosition.js";
-import { IInitialize } from "#exposure/IInitialize";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { CcpTime } from "../../../blue/CcpTime.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { ITr2GenericEmitterUpdateArguments } from "../../particle/ITr2GenericEmitter/index.js";

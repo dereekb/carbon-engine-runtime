@@ -6,7 +6,7 @@ import { ITr2DebugRenderable } from "../../../../blue/interfaces/ITr2DebugRender
 import { IsMatch, BlueClasses, BlueList } from "#blue";
 
 import { type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { EveEntity } from "../../EveEntity.js";
 import { EveTurretFiringFXPerMuzzleData } from "./EveTurretFiringFXPerMuzzleData.js";
 import { mat4 } from "#math/mat4";
@@ -14,9 +14,9 @@ import { vec3 } from "#math/vec3";
 import { CjsStretchRuntime } from "../../renderable/stretch/CjsStretchRuntime.js";
 import { ImpactConfiguration } from "../../../generated/include/enums.js";
 import { ITr2ControllerOwner } from "../../../controllers/ITr2ControllerOwner.js";
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
-import { INotify } from "../../../../blue/exposure/INotify.js";
-import { IListNotify } from "../../../../blue/exposure/IListNotify.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { blue } from "../../../../blue/blue.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { EveUpdateContext } from "../../EveUpdateContext.js";

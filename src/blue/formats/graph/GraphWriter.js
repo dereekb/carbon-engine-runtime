@@ -3,16 +3,16 @@
 //
 // Graph's writer: YamlWriter.js copied, changed only where Graph's shape allows. Each event is
 // a JSON value, made where Red makes the yaml package's node, and the root's value is written once as JSON text.
-import { IRoot } from "../../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
-import { meta, type } from "../../../global/blueexposure/index.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
-import { BlueMemberIterator } from "../../../global/blueexposure/BlueMemberIterator.js";
-import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
-import { BlueStructureDataType, VARTYPE } from "../../../global/consts/blue.js";
+import { BeClasses } from "#exposure/registry";
+import { meta, type } from "#schema";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
+import { BlueMemberIterator } from "#exposure/BlueMemberIterator";
+import { BlueVariable } from "#exposure/BlueVariable";
+import { BlueStructureDataType, VARTYPE } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import { Base64 } from "../../format/Base64.js";

@@ -23,7 +23,7 @@ async function loadNamedValue()
 {
   const source = readFileSync(url("../../src/global/data/CjsDataString.js"), "utf8")
     .replace(`from "#schema"`, `from ${JSON.stringify(url("../../npm/dist/global/blueexposure/index.js").href)}`)
-    .replace(`from "../graph/ICjsGraphRoot.js"`, `from ${JSON.stringify(url("../../npm/dist/global/graph/ICjsGraphRoot.js").href)}`);
+    .replace(`from "#exposure/graph/ICjsGraphRoot"`, `from ${JSON.stringify(url("../../npm/dist/global/graph/ICjsGraphRoot.js").href)}`);
   const code = transformSync(source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   return (await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)).CjsDataString;
 }

@@ -8,7 +8,7 @@ import { exposure as be } from "#be";
 // EveSpaceScene::Update and the scene-owned EveUpdateContext member (Carbon
 // m_updateContext - protected, so absent from the Blue schema scan).
 import { type, SettingCategory } from "#schema";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { TriDevice } from "../../core/device/TriDevice.js";
 import { IsMatch, BlueList, IInitialize, INotify, IListNotify, IBlueResource, BlueClasses } from "#blue";
 import { ITr2Scene } from "../../core/ITr2Scene.js";

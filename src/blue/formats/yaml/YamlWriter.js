@@ -6,19 +6,19 @@
 // package's node for it, made where Carbon adds the event, and the package writes the document once. A double-quoted
 // scalar's text is libyaml's, from one function of ours (DoubleQuotedScalarText).
 import { Document, YAMLMap, YAMLSeq, Scalar, Alias, Pair, isDocument, isSeq, isCollection } from "yaml";
-import { IRoot } from "../../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
-import { meta, type } from "../../../global/blueexposure/index.js";
-import { exposure as be } from "../../../global/blueexposure/be.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
-import { BlueMemberIterator } from "../../../global/blueexposure/BlueMemberIterator.js";
-import { BlueStructureDataType, VARTYPE } from "../../../global/consts/blue.js";
+import { BeClasses } from "#exposure/registry";
+import { meta, type } from "#schema";
+import { exposure as be } from "#be";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
+import { BlueMemberIterator } from "#exposure/BlueMemberIterator";
+import { BlueStructureDataType, VARTYPE } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
-import { BlueStructureList } from "../../exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { Base64 } from "../../format/Base64.js";
 import "../../io/MemStream.js";
 

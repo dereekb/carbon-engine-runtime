@@ -1,10 +1,10 @@
 // Source: trinity/trinity/Controllers/Tr2BindingPoint.h
 // Source: trinity/trinity/Controllers/Tr2BindingPoint.cpp
-import { beMapMemberOffset } from "../../../global/blueexposure/blueUtil.js";
+import { beMapMemberOffset } from "#exposure/blueUtil";
 import { blue, BlueClasses, IList, INotify } from "#blue";
 import { meta, type } from "#schema";
-import { VARTYPE } from "../../../global/consts/blue.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { VARTYPE } from "#consts/blue";
+import { ClassInfo } from "#exposure/ClassInfo";
 
 
 
@@ -332,7 +332,7 @@ export class Tr2BindingPoint
    * @adapted No byte offset is accumulated: the row's JavaScript key locates the member. Only Carbon's rows (origin BLUE) are searched, as Carbon's table holds only its own.
    * @param {object|null} object The object whose class is searched.
    * @param {string} name The exposed member name.
-   * @returns {import("../../../global/blueexposure/VarEntry.js").VarEntry|null} The row, or null.
+   * @returns {import("#exposure/VarEntry").VarEntry|null} The row, or null.
    */
   static _FindEntry(object, name)
   {

@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2Denoiser.h
 import { Tr2Renderer } from "./Tr2Renderer.js";
-import { INotify } from "../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Tr2Denoiser.cpp
 //
 // A separable spatial denoiser, run over a noisy single-channel buffer - in

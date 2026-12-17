@@ -32,7 +32,7 @@
  * their decoded family data. Only a policy purge permits implicit revival.
  */
 
-export * from "./exposure/BlueScriptCallback.js";
+export * from "#exposure/BlueScriptCallback";
 export * from "./interfaces/IBlueDynamicResourceConstructor.js";
 export * from "./services/BeInfo.js";
 export * from "./interfaces/IBlueEvents.js";
@@ -59,10 +59,10 @@ export * from "./interfaces/IBlueResource.js";
 export * from "./interfaces/IBlueAsyncResNotifyTarget.js";
 export * from "./resman/BlueAsyncRes.js";
 export * from "./resman/BufferRes.js";
-export * from "./exposure/IPythonMethods.js";
+export * from "#exposure/interfaces/IPythonMethods";
 export * from "./interfaces/ICacheable.js";
-export * from "./exposure/IRoot.js";
-export * from "./exposure/IInitialize.js";
+export * from "#exposure/IRoot";
+export * from "#exposure/interfaces/IInitialize";
 export * from "./interfaces/IUnloadable.js";
 export * from "./interfaces/IBlueObjectBuilder.js";
 export * from "./interfaces/IBlueObjectProxy.js";
@@ -77,12 +77,12 @@ export * from "./interfaces/ITriColorFunction.js";
 export * from "./interfaces/ITriCurveLength.js";
 export * from "./interfaces/ICcpStatisticsAccumulator.js";
 export * from "./interfaces/IMotherLode.js";
-export * from "./exposure/IList.js";
-export * from "./exposure/IBlueDict.js";
-export * from "./exposure/BlueDict.js";
-export * from "./exposure/BlueList.js";
-export * from "./exposure/IListNotify.js";
-export * from "./exposure/INotify.js";
+export * from "#exposure/interfaces/IList";
+export * from "#exposure/IBlueDict";
+export * from "#exposure/BlueDict";
+export * from "#exposure/BlueList";
+export * from "#exposure/interfaces/IListNotify";
+export * from "#exposure/interfaces/INotify";
 export * from "./interfaces/IBlueResFileSystem.js";
 export * from "./io/RemoteFileCache.js";
 export * from "./io/BlueResFileSystemRemote.js";
@@ -117,27 +117,27 @@ export * from "./worker/CjsResManMainThreadLoader.js";
 export * from "./worker/CjsResManWorkerLoader.js";
 export * from "./resman/BlueResMan.js";
 export * from "./interfaces/IBluePaths.js";
-export * from "./exposure/IBlueClasses.js";
-export * from "./exposure/BlueClasses.js";
-export { ClassInfo } from "../global/blueexposure/ClassInfo.js";
-export { VarEntry } from "../global/blueexposure/VarEntry.js";
-export { BlueVariable } from "../global/blueexposure/BlueVariable.js";
-export { BlueMemberIterator } from "../global/blueexposure/BlueMemberIterator.js";
-export { BlueWeakHelper } from "../global/blueexposure/BlueWeakHelper.js";
-export { BlueWeakRef } from "./exposure/BlueWeakRef.js";
-export { BlueWrapper } from "./exposure/BlueWrapper.js";
-export { SliceList } from "./exposure/SliceList.js";
-export { IBlueRtti } from "./exposure/IBlueRtti.js";
-export { BlueRttiValue } from "./exposure/BlueRttiValue.js";
-export { BlueRttiType } from "./exposure/BlueRttiType.js";
-export * from "./exposure/ICopier.js";
-export * from "./exposure/ICopierCustomAssignment.js";
-export * from "./exposure/ICustomPersist.js";
-export * from "./exposure/Copier.js";
+export * from "#exposure/interfaces/IBlueClasses";
+export * from "#exposure/BlueClasses";
+export { ClassInfo } from "#exposure/ClassInfo";
+export { VarEntry } from "#exposure/VarEntry";
+export { BlueVariable } from "#exposure/BlueVariable";
+export { BlueMemberIterator } from "#exposure/BlueMemberIterator";
+export { BlueWeakHelper } from "#exposure/BlueWeakHelper";
+export { BlueWeakRef } from "#exposure/BlueWeakRef";
+export { BlueWrapper } from "#exposure/BlueWrapper";
+export { SliceList } from "#exposure/SliceList";
+export { IBlueRtti } from "#exposure/interfaces/IBlueRtti";
+export { BlueRttiValue } from "#exposure/BlueRttiValue";
+export { BlueRttiType } from "#exposure/BlueRttiType";
+export * from "#exposure/interfaces/ICopier";
+export * from "#exposure/interfaces/ICopierCustomAssignment";
+export * from "#exposure/interfaces/ICustomPersist";
+export * from "#exposure/Copier";
 export { CjsBlue } from "./services/CjsBlue.js";
 export { CjsSettings } from "./services/CjsSettings.js";
 export { blue } from "./blue.js";
-export { CjsBlueEnumRegistry, EnumRegistrationType } from "../global/enums/CjsBlueEnumRegistry.js";
+export { CjsBlueEnumRegistry, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 // The values engine: Blue's dictionary reader and a writer modelled on YamlWriter.
 export * from "./interfaces/IBlueObjectMetadata.js";
 export * from "./services/BlueObjectMetadata.js";
@@ -153,7 +153,7 @@ export * from "./formats/yaml/YamlWriter.js";
 export * from "./formats/black/BlackWriter.js";
 export * from "./formats/yaml/YamlReader.js";
 
-export { CjsBlueScenes } from "./exposure/CjsBlueScenes.js";
+export { CjsBlueScenes } from "#exposure/CjsBlueScenes";
 
 export * from "./interfaces/ITriObserverLocal.js";
 
@@ -168,7 +168,7 @@ blue.callbackMan = BeCallbackMan;
 
 // resMan's budgets are settings on the one manager, its members as Carbon's are: no decorator fits
 // an instance, so each is one registerSetting. Update applies a change that goes through a setter.
-import { registerSetting, SettingCategory } from "../global/blueexposure/meta.js";
+import { registerSetting, SettingCategory } from "#exposure/meta";
 for (const [ name, key ] of [
   [ "resManMaxPrepareTime", "maxPrepareTime" ],
   [ "resManMaxAllowedInPrepareQueue", "maxAllowedInPrepareQueue" ],
@@ -181,7 +181,7 @@ for (const [ name, key ] of [
 ]) registerSetting(blue.resMan, key, { name, category: SettingCategory.RESOURCES }, false);
 
 // The lower exposure manager receives its dependencies; it never imports the holder or services.
-import { CjsBlueDesMan } from "./exposure/CjsBlueDesMan.js";
+import { CjsBlueDesMan } from "#exposure/CjsBlueDesMan";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
 import { CjsBlueScheduler } from "./services/CjsBlueScheduler.js";
 blue.traversal = new CjsBlueTraversal();

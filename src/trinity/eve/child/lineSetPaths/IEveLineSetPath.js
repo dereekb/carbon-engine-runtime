@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 
 
 /**

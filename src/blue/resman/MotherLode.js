@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { blue as blueService } from "../blue.js";
 
@@ -10,7 +10,7 @@ import { assertNonNegativeInteger, assertNonNegativeNumber } from "#utils/valida
 import { normalizeResourcePath } from "#utils/path";
 import { ICacheable } from "../interfaces/ICacheable.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IMotherLode } from "../interfaces/IMotherLode.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";

@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { IsMatch, blue } from "#blue";
-import { INotify } from "#exposure/INotify";
+import { INotify } from "#exposure/interfaces/INotify";
 import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
 import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpressionProgram.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";

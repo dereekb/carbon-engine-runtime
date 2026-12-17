@@ -1,6 +1,6 @@
 import { exposure as be } from "#be";
 
-import { IInitialize } from "../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/EveImpactOverlay.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/EveImpactOverlay.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/EveImpactOverlay_Blue.cpp

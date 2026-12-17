@@ -2,7 +2,7 @@ import { BlueList, IListNotify } from "#blue";
 
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/SplineTunnelGroup.h
-import { INotify } from "../../../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/SplineTunnelGroup.cpp
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";

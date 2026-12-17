@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/IBluePlacementObserver.h:46-51
 // Source: blue/src/IBluePlacementObserver_Blue.cpp:7
 import { meta } from "#schema";

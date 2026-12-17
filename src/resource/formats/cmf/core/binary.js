@@ -1,4 +1,4 @@
-import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { crc32 as sharedCrc32 } from "#utils/checksum";
 
 const textDecoder = new TextDecoder();

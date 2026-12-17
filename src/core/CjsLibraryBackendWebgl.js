@@ -1,6 +1,6 @@
 import { Tr2RenderContextALWebgl2 } from "../trinityal/webgl2/Tr2RenderContextALWebgl2.js";
 import { CjsWebglFormat } from "#resource/formats/webgl";
-import { Backend } from "../global/blueexposure/meta.js";
+import { Backend } from "#exposure/meta";
 import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
 import { Failed } from "../trinityal/ALResult.js";
 import { CompressedFormatsFromProofs } from "./platform/formatProofs.js";

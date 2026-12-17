@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/IBlueResMan.h
 //
 // The resource manager as its CONSUMERS see it. Carbon publishes this

@@ -9,7 +9,7 @@
 // CJS), so `MemberTable` keeps the BLUE rows, in declaration order. The table's end row (`mName` null, `mType`
 // INVALID) is the end of the array. `entry->mGetProperty` is `getProperty`, set on a MAP_PROPERTY* row only.
 
-import { EDITFLAGS, VARTYPE } from "../global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "#consts/blue";
 
 /**
  * Carbon's `type->mMemberTable` of a record: its BLUE rows, in declaration order.

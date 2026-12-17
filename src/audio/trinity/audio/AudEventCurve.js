@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
 // Verify against audio/AudEventCurve.json.
 import { type } from "#schema";
-import { IInitialize } from "#exposure/IInitialize";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { ITriFunction } from "#blue/interfaces/ITriFunction";
 import { ITriCurveLength } from "#blue/interfaces/ITriCurveLength";
 import { TRIEXTRAPOLATION } from "#consts/graphics";
@@ -12,7 +12,7 @@ import { AudEmitter } from "./AudEmitter.js";
 import { IsWwiseInitPosition } from "./AudGameObjResource.js";
 import { AudEventKey } from "../../generated/audio/AudEventKey.js";
 import { BlueList } from "#blue";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import "#consts/graphics/trinityEnums";
 
 /** Fires authored audio events as playback time crosses ordered event keys on a timeline curve. */

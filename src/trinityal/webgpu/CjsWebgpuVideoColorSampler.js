@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 
 // Ours: browsers do not expose VpxDecoder's CPU BGRA frame. Reduce the already

@@ -1,7 +1,7 @@
 import { normalizeResourcePath, normalizeResPath } from "#utils/path";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 import { TriBatchType } from "#consts/graphics";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";

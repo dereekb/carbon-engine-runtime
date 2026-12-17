@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Tr2SolidSet.h
 import { exposure as be } from "#be";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { Tr2PrimitiveSet } from "./Tr2PrimitiveSet.js";

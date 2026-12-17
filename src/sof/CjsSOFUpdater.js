@@ -1,9 +1,9 @@
 import { meta } from "#schema";
-import { getRegisteredClassName } from "../global/blueexposure/className.js";
-import { BeClasses, getRegisteredConstructor } from "../global/blueexposure/registry.js";
-import { BlueClasses } from "../blue/exposure/BlueClasses.js";
-import { BlueStructureList } from "../blue/exposure/BlueStructureList.js";
-import { IBlueStructureList } from "../blue/exposure/IBlueStructureList.js";
+import { getRegisteredClassName } from "#exposure/className";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
+import { BlueClasses } from "#exposure/BlueClasses";
+import { BlueStructureList } from "#exposure/BlueStructureList";
+import { IBlueStructureList } from "#exposure/interfaces/IBlueStructureList";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { TriBatchType } from "#consts/graphics";

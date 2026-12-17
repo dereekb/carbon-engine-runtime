@@ -3,7 +3,7 @@ import { CjsWebgpuDevice } from "../trinityal/webgpu/CjsWebgpuDevice.js";
 import { CjsWebgpuRenderContextAL } from "../trinityal/webgpu/CjsWebgpuRenderContextAL.js";
 import { CjsWebgpuRenderTarget } from "../trinityal/webgpu/core/CjsWebgpuRenderTarget.js";
 import { Tr2VideoAdapter } from "./platform/Tr2VideoAdapter.js";
-import { Backend } from "../global/blueexposure/meta.js";
+import { Backend } from "#exposure/meta";
 import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
 import { ResolveDeviceRequirements } from "./platform/deviceLimits.js";
 import { snapshotWebIdl } from "./platform/browserHelpers.js";

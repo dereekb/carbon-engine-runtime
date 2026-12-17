@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Tr2DebugRenderer.h
 // Source: trinity/trinity/Tr2DebugRenderer.cpp
 // Source: trinity/trinity/Tr2DebugRenderer_Blue.cpp

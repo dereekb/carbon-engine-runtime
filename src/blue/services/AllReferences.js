@@ -22,9 +22,9 @@
 // NOTE ON DECORATORS: this folder cannot use `@` syntax (see CcpTime.js), so the declarations are made imperatively
 // at the bottom of the file.
 import { exposure as be } from "#be";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { BlueClasses } from "../exposure/BlueClasses.js";
-import { IRoot } from "../exposure/IRoot.js";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { BlueClasses } from "#exposure/BlueClasses";
+import { IRoot } from "#exposure/IRoot";
 import { AllReferencesReference } from "./AllReferencesReference.js";
 import { AllReferencesReferences } from "./AllReferencesReferences.js";
 import { BlueOS } from "./BlueOS.js";

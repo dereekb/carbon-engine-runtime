@@ -6,7 +6,7 @@ import { type } from "#schema";
 import { num } from "#math/num";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalarKey } from "../key/Tr2CurveScalarKey.js";
-import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
 import { findCurveSegment } from "./tr2CurveSegmentSearch.js";
 

@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import { blue, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2GrannyAnimationOwner.js";

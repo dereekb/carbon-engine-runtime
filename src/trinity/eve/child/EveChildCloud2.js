@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";

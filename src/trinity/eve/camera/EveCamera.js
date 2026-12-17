@@ -1,10 +1,10 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/EveCamera.h
 import { IsMatch, CcpTime } from "#blue";
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Eve/EveCamera.cpp
 //   trinity/trinity/Eve/EveCamera_Blue.cpp
 import { type } from "#schema";

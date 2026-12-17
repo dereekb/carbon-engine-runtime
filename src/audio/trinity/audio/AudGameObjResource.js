@@ -12,9 +12,9 @@ import { CjsWwiseSoundEngineStub } from "../../../global/audio/CjsWwiseSoundEngi
 // state, bank statuses, prioritization) and `backend` (Wwise-shaped calls)
 // via the statics at the bottom.
 import { BLUELISTEVENT } from "#consts/blue";
-import { IInitialize } from "#exposure/IInitialize";
-import { IListNotify } from "#exposure/IListNotify";
-import { INotify } from "#exposure/INotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
+import { INotify } from "#exposure/interfaces/INotify";
 import { type } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { BlueList } from "#exposure/BlueList";

@@ -5,7 +5,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Particle/Tr2GpuParticleSystem.cpp
 // Source: trinity/trinity/Particle/Tr2GpuParticleSystem_Blue.cpp
 import { IsMatch, INotify, CcpTime } from "#blue";
-import { IInitialize } from "../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 //
 // The GPU particle system: emitters queue emit requests during the scene

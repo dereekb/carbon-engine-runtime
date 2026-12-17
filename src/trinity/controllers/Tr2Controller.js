@@ -1,4 +1,4 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Controllers/Tr2Controller.h
 // Source: trinity/trinity/Controllers/Tr2Controller.cpp
 // Source: trinity/trinity/Controllers/Tr2Controller_Blue.cpp
@@ -9,7 +9,7 @@ import { Tr2ActionSetValue } from "./action/Tr2ActionSetValue.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { type } from "#schema";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { UnlinkReason } from "./enums.js";
 import { blue, BlueList, IListNotify, BlueClasses } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";

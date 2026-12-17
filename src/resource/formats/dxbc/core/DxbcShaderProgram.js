@@ -1,4 +1,4 @@
-import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { DxbcReadError } from "./DxbcReadError.js";
 import { dxbcEnumName } from "./opcodes.js";
 

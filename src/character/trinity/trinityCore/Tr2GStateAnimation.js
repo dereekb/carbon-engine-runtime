@@ -1,6 +1,6 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
-import { IInitialize } from "#exposure/IInitialize";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { ITr2AnimationUpdater } from "../../../trinity/core/animation/ITr2AnimationUpdater.js";
 // Source: trinity/trinity/Tr2GStateAnimation.h
 import { type } from "#schema";

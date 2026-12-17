@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -7,7 +7,7 @@ import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRendere
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 // Source: trinity/trinity/Eve/Renderable/EveSceneStaticParticles.h
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 //   trinity/trinity/Eve/Renderable/EveSceneStaticParticles.cpp
 import { type } from "#schema";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";

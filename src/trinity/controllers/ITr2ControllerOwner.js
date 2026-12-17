@@ -25,7 +25,7 @@
 //   garbage-collected runtime does not have, so the default is `out.Owner =
 //   this` - the same thing once the indirection is gone.
 
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 
 

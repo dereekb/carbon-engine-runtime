@@ -1,6 +1,6 @@
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Font/Tr2FontManager.h
 // Source: trinity/trinity/Font/Tr2FontManager.cpp
 // Source: trinity/trinity/Font/Tr2FontManager_Blue.cpp

@@ -1,5 +1,5 @@
 import { isPlainObject } from "../../global/utils/is.js";
-import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";
 import { CjsLoadingObject } from "../../blue/resman/CjsLoadingObject.js";

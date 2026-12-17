@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import { vec4 } from "#math/vec4";
-import { ICjsGraphRoot } from "../graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * A saved name and a Vector4 value. One of the CjsData<Type> family: plain named values any layer saves as a list, one

@@ -1,7 +1,7 @@
 import { meta, SettingApplies, SettingCategory } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";

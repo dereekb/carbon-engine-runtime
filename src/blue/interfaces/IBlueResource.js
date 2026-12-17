@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/IBlueResource.h:11-31
 //
 // The contract of a resource Blue loads: an identity (path and extension) and the

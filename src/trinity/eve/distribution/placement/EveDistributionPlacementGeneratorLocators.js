@@ -5,8 +5,8 @@ import { type } from "#schema";
 import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacementGenerators.js";
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
-import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
-import { BlueStructureList } from "../../../../blue/exposure/BlueStructureList.js";
+import { IBlueStructureListNotify } from "#exposure/interfaces/IBlueStructureListNotify";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { Locator } from "../../locator/Locator.js";
 
 /** Builds distribution placements from an authored locator list and requests regeneration when that list changes. */

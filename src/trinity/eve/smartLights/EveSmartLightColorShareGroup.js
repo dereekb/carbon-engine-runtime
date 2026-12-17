@@ -1,13 +1,13 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightColorShareGroup.h
 import { exposure as be } from "#be";
 import { IsMatch, BlueList, BlueClasses } from "#blue";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
+import { INotify } from "#exposure/interfaces/INotify";
 import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { EveEntity } from "../EveEntity.js";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";

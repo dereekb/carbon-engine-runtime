@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import { BlueList } from "#blue";
 import { vec2 } from "#math/vec2";
-import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 import { CjsCharacterDataCategory } from "./CjsCharacterDataCategory.js";
 import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
 import { CjsCharacterDataSex } from "./CjsCharacterDataSex.js";

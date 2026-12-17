@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 // Source: trinity/trinity/TriPoolAllocator.h
 // Source: trinity/trinity/TriPoolAllocator.cpp

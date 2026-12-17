@@ -1,4 +1,4 @@
-import { IPythonMethods } from "../../../blue/exposure/IPythonMethods.js";
+import { IPythonMethods } from "#exposure/interfaces/IPythonMethods";
 import { Tr2Rect } from "./Tr2Rect.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/TriRect.h

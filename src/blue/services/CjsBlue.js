@@ -12,11 +12,11 @@ import { CjsBlueResOutputs } from "../io/CjsBlueResOutputs.js";
 import { BlueOS } from "./BlueOS.js";
 import { g_statistics } from "./BlueStatistics.js";
 import { CjsLongAnimationFrames } from "./CjsLongAnimationFrames.js";
-import { BlueClasses } from "../exposure/BlueClasses.js";
-import { CjsBlueScenes } from "../exposure/CjsBlueScenes.js";
-import { BeClasses } from "../exposure/classes/registry.js";
-import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
-import { initializeSettings } from "../../global/blueexposure/meta.js";
+import { BlueClasses } from "#exposure/BlueClasses";
+import { CjsBlueScenes } from "#exposure/CjsBlueScenes";
+import { BeClasses } from "#exposure/registry";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
+import { initializeSettings } from "#exposure/meta";
 import { CjsSettings } from "./CjsSettings.js";
 
 /**

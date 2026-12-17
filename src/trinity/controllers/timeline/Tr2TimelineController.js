@@ -11,7 +11,7 @@ import { UnlinkReason } from "../enums.js";
 import { ITr2ControllerAction } from "../action/ITr2ControllerAction.js";
 import { Tr2ControllerEventHandler } from "../Tr2ControllerEventHandler.js";
 import { Tr2ControllerFloatVariable } from "../expression/Tr2ControllerFloatVariable.js";
-import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatisticsStopwatch.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";

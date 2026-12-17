@@ -3,7 +3,7 @@
 // Source: blue/src/BlueStatistics_Blue.cpp:370-391
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { CcpTelemetry } from "../../global/statistics/CcpTelemetry.js";
 import { BlueTelemetryColor } from "./BlueTelemetryColor.js";
 

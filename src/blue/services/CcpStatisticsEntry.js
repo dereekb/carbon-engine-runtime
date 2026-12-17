@@ -3,7 +3,7 @@
 // Source: blue/src/BlueStatistics_Blue.cpp:13-96
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 

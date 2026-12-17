@@ -4,8 +4,8 @@ import { ITr2DebugRenderable } from "../../blue/interfaces/ITr2DebugRenderable.j
 // Source: trinity/trinity/Eve/EveDistanceField.h
 // Source: trinity/trinity/Eve/EveDistanceField.cpp
 import { IsMatch, BlueList } from "#blue";
-import { INotify } from "../../blue/exposure/INotify.js";
-import { IListNotify } from "../../blue/exposure/IListNotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { color } from "#math/color";

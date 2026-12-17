@@ -1,11 +1,11 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Tr2DynamicBinding.h
 // Source: trinity/trinity/Tr2DynamicBinding.cpp
 // Source: trinity/trinity/Tr2DynamicBinding_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IList } from "#exposure/IList";
-import { INotify } from "#exposure/INotify";
+import { IList } from "#exposure/interfaces/IList";
+import { INotify } from "#exposure/interfaces/INotify";
 import { ISimTimeRebaseNotify } from "#blue/interfaces/ISimTimeRebaseNotify";
 import { blue, CcpTime } from "#blue";
 import { TriValueBinding } from "./TriValueBinding.js";

@@ -1,13 +1,13 @@
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionPlacementGenerators/EveDistributionPlacementGeneratorParentLocators.h
 import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
-import { INotify } from "../../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacementGenerators.js";
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
-import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
+import { IBlueStructureListNotify } from "#exposure/interfaces/IBlueStructureListNotify";
 
 /**
  * Builds distribution placements from a named locator set on the parent space object.

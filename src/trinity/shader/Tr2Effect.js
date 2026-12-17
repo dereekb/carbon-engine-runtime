@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Shader/Tr2Effect.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { Tr2Material } from "./Tr2Material.js";
 import { vec4 } from "#math/vec4";
 import { Tr2ConstantEffectParameter } from "./parameter/Tr2ConstantEffectParameter.js";
@@ -46,7 +46,7 @@ import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
-import { BlueStructureList } from "../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 

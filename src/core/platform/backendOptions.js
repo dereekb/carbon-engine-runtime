@@ -1,4 +1,4 @@
-import { Backend } from "../../global/blueexposure/meta.js";
+import { Backend } from "#exposure/meta";
 
 /** Built-in graphics order; GPU-free is only an explicit mode. */
 export const CjsBackendPreference = Object.freeze([ Backend.WEBGPU, Backend.WEBGL2 ]);

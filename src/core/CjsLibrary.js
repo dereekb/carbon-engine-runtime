@@ -1,5 +1,5 @@
 import { blue, RemoteFileCache, BlueResFileSystemRemote, CjsBlueResFileSystemFetch } from "../blue/index.js";
-import { BeClasses } from "../blue/exposure/classes/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
@@ -15,7 +15,7 @@ import { CjsAudMan } from "../audio/CjsAudMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
 // The SOF's index registers its data classes, which its door's reads through resMan create.
 import { CjsLibrarySOF } from "../sof/index.js";
-import { Backend, registerSetting, SettingApplies, SettingCategory } from "../global/blueexposure/meta.js";
+import { Backend, registerSetting, SettingApplies, SettingCategory } from "#exposure/meta";
 
 /** The device backends, as a setting's `backend` names them, with their labels. */
 const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });

@@ -9,7 +9,7 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
 import { IsMatch, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
 import { FLOAT_MAX } from "../../core/view/TriFrustum.js";
 import { IEveShadowCaster } from "../IEveShadowCaster.js";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";
 import { UnlinkReason } from "../../controllers/enums.js";
 import { ITr2SoundEmitterOwner } from "../ITr2SoundEmitterOwner.js";
@@ -18,10 +18,10 @@ import { ITr2ImpostorSource } from "../../core/mesh/ITr2ImpostorSource/ITr2Impos
 import "#consts/graphics/trinityEnums";
 import "#consts/trinity";
 import { meta, type, SettingCategory } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { blue, BlueClasses } from "#blue";
-import { IInitialize } from "#exposure/IInitialize";
-import { INotify } from "#exposure/INotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { INotify } from "#exposure/interfaces/INotify";
 import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 import { ITr2BoundingBox } from "../../core/ITr2BoundingBox.js";

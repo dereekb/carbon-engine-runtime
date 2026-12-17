@@ -1,6 +1,6 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/ITr2RenderNode.h
-import { be } from "../../../global/blueexposure/index.js";
+import { be } from "#schema";
 
 
 /** Dependency-free contract for one node in a Trinity render graph. */

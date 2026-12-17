@@ -1,12 +1,12 @@
 // Browser selection is ours: native d3dinfo probes linked platforms, while the
 // browser library must rank supplied APIs and keep probe and device lifetimes apart.
-import { Backend } from "../../global/blueexposure/meta.js";
+import { Backend } from "#exposure/meta";
 import { CopyConfiguration, ValidateConfiguration } from "../configurationValues.js";
 import { CjsBackendPreference } from "./backendOptions.js";
 import { ResolveBackendConfiguration } from "./backendConfiguration.js";
 import { CjsLibraryBackendWebgpu } from "../CjsLibraryBackendWebgpu.js";
 import { CjsLibraryBackendWebgl } from "../CjsLibraryBackendWebgl.js";
-export { Backend } from "../../global/blueexposure/meta.js";
+export { Backend } from "#exposure/meta";
 
 /** Why a graphics candidate could not be selected. */
 export const CjsBackendRejection = Object.freeze({

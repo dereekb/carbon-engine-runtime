@@ -8,7 +8,7 @@ import { ITriFunction } from "../../blue/interfaces/ITriFunction.js";
 import { mat4 } from "#math/mat4";
 import { ITr2BoundingBox } from "../core/ITr2BoundingBox.js";
 import { type } from "#schema";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
 
 

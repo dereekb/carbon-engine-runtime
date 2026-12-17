@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { blue, BlueClasses, BlueResManQueue, IBlueCallbackMan } from "#blue";
 import { type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 
 

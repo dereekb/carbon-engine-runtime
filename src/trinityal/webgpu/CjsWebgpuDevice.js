@@ -1,5 +1,5 @@
 const DEVICE_BUFFERS = new WeakMap();
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 import { setWgslDeviceFeatures } from "#resource/format/wgsl-device-features";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";

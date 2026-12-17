@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2GStateParameter.h
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IInitialize } from "#exposure/IInitialize";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 
 /**
  * One parameter of a Tr2GStateAnimation's graph: its parameters node's name, its name and its value. One exists per

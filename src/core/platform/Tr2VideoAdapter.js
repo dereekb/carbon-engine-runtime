@@ -2,7 +2,7 @@ import { ProveWebGPUFormats } from "./webgpuFormatProofs.js";
 import { TEXTURE_FORMATS } from "../../trinityal/webgpu/core/textureLayout.js";
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { optionalString, snapshotFeatures, snapshotWebIdl } from "./browserHelpers.js";
 import { Tr2VideoDriver } from "./Tr2VideoDriver.js";
 

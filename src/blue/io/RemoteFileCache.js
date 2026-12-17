@@ -32,7 +32,7 @@
 //   (`global/utils/resFile.js`), so a host that verifies supplies one.
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { normalizeResPath } from "#utils/path";
 import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";

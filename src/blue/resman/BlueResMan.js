@@ -1,4 +1,4 @@
-import { BeClasses, createInstance } from "../../global/blueexposure/registry.js";
+import { BeClasses, createInstance } from "#exposure/registry";
 // The readers GetReaderForStream makes through Blue's class factory (BlueResMan.cpp:802-803, :827-828).
 import "../formats/black/BlackReader.js";
 import "../formats/yaml/YamlReader.js";
@@ -17,7 +17,7 @@ import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { meta, type } from "#schema";
 import { BlueResManQueue, IBlueResMan } from "../interfaces/IBlueResMan.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { IRootReader } from "../format/IRootReader.js";
 import { IRootReaderException } from "../format/IRootReaderException.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";

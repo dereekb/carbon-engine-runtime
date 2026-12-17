@@ -1,6 +1,6 @@
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { Tr2DisplayMode } from "./Tr2DisplayMode.js";
 import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
 import { Tr2VideoAdapter } from "./Tr2VideoAdapter.js";

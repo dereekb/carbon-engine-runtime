@@ -4,21 +4,21 @@
 //
 // The base every writer shares: it decides what to write, and each writer says how. Always the Python build, so
 // WriteStructureList is ported (BLUE_WITH_PYTHON, IRootWriter.h:76-78).
-import { IRoot } from "../exposure/IRoot.js";
-import { IList } from "../exposure/IList.js";
-import { IBlueStructureList } from "../exposure/IBlueStructureList.js";
-import { ICustomPersist } from "../exposure/ICustomPersist.js";
-import { BlueClasses } from "../exposure/BlueClasses.js";
+import { IRoot } from "#exposure/IRoot";
+import { IList } from "#exposure/interfaces/IList";
+import { IBlueStructureList } from "#exposure/interfaces/IBlueStructureList";
+import { ICustomPersist } from "#exposure/interfaces/ICustomPersist";
+import { BlueClasses } from "#exposure/BlueClasses";
 import { IBlueObjectProxy } from "../interfaces/IBlueObjectProxy.js";
 import { blue } from "../blue.js";
-import { BeClasses } from "../../global/blueexposure/registry.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
-import { meta } from "../../global/blueexposure/index.js";
-import { exposure as be } from "../../global/blueexposure/be.js";
-import { VARTYPE } from "../../global/consts/blue.js";
+import { BeClasses } from "#exposure/registry";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { BlueMemberIterator } from "#exposure/BlueMemberIterator";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
+import { VARTYPE } from "#consts/blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { IBlueDict } from "../exposure/IBlueDict.js";
+import { IBlueDict } from "#exposure/IBlueDict";
 // WriteObjectToFile creates a MemStream by name, which this registers.
 import "../io/MemStream.js";
 

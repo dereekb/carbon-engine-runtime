@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { random as carbonRandom } from "#math/random";
 // Source: parser/include/ccpparser.h (CcpParser::Parse, Program, Observer)
 //

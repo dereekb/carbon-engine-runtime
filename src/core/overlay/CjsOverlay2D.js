@@ -7,7 +7,7 @@
 //
 // Input is not this class's job: attach the input manager to this canvas (it
 // is on top, so it receives the pointer) and let its consumers route.
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 import { blue, IBlueEvents } from "#blue";
 

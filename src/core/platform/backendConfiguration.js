@@ -1,4 +1,4 @@
-import { Backend } from "../../global/blueexposure/meta.js";
+import { Backend } from "#exposure/meta";
 import { CjsLibraryBackendWebgpu } from "../CjsLibraryBackendWebgpu.js";
 import { CjsLibraryBackendWebgl } from "../CjsLibraryBackendWebgl.js";
 

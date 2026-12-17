@@ -1,4 +1,4 @@
-import { blueEnums, EnumRegistrationType } from "../../enums/CjsBlueEnumRegistry.js";
+import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 // Source: imageio/include/PixelFormat.h:11 (PixelFormat)
 // Source: trinity/trinityal/Tr2RenderContextEnum.h:77 (DepthStencilFormat)
 // Source: trinity/shadercompiler/EffectData.h (TextureType)

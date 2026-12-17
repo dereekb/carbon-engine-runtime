@@ -1,11 +1,11 @@
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 import { Tr2DeviceResource } from "../../../core/device/Tr2DeviceResource.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp
 import { EveEntity } from "../../EveEntity.js";
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
@@ -57,8 +57,8 @@ import { LightFeatures } from "../../lights/LightFeatures.js";
 import { LightData } from "../../lights/LightData.js";
 import { trinity } from "../../../CjsTrinity.js";
 import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState.js";
-import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
-import { BlueStructureList } from "../../../../blue/exposure/BlueStructureList.js";
+import { IBlueStructureListNotify } from "#exposure/interfaces/IBlueStructureListNotify";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 
 
 /**

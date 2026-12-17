@@ -1,12 +1,12 @@
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.h
 import { IsMatch, BlueList } from "#blue";
 import { IBehavior } from "./IBehavior.js";
-import { IListNotify } from "../../../../blue/exposure/IListNotify.js";
-import { INotify } from "../../../../blue/exposure/INotify.js";
-import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";

@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.h
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.cpp
 import { exposure as be } from "#be";

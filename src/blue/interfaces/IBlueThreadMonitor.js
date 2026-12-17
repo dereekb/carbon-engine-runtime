@@ -7,7 +7,7 @@
 // JavaScript has no destructors, so a caller restores the returned previous
 // status itself, in a `finally` or when its asynchronous work settles.
 import { meta } from "#schema";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 
 /** `IBlueThreadMonitor` - per-thread status, per blue/include/IBlueThreadMonitor.h. */

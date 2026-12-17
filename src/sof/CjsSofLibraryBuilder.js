@@ -56,7 +56,7 @@ const CATALOGS = {
  * A record fetch's options: how the record is loaded, and the GetValues options its values are written with
  * (`skipGUIDs` defaults to true).
  *
- * @typedef {CjsSofLoadOptions & import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} CjsSofFetchOptions
+ * @typedef {CjsSofLoadOptions & import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} CjsSofFetchOptions
  */
 
 /**
@@ -248,7 +248,7 @@ export class CjsSofLibraryBuilder
    * caller passes `skipGUIDs: false`.
    *
    * @adapted Carbon's GetData returns the data an object holds (trinity/shadercompiler/EffectData.h:182); this returns a detached copy as plain data, so a caller cannot change the catalog through it.
-   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] GetValues options; `skipGUIDs` defaults to true.
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] GetValues options; `skipGUIDs` defaults to true.
    * @returns {object} The catalog as plain data, which SetData takes back once built into an EveSOFData.
    */
   GetData(options = {})

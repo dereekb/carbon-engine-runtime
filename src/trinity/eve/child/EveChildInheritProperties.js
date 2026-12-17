@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInheritProperties.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInheritProperties.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInheritProperties_Blue.cpp

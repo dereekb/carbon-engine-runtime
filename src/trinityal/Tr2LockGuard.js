@@ -23,7 +23,7 @@
 // layer is imported straight from source by its tests and raw Node cannot parse
 // decorator syntax.
 
-import { BeClasses } from "../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 
 

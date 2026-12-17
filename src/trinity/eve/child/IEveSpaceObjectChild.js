@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/IEveSpaceObjectChild.h
 import { exposure as be } from "#be";
 import { Origin } from "#consts/trinity";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 
 
 /**

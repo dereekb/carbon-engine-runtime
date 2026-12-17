@@ -29,7 +29,7 @@
 // object root, which a garbage-collected runtime has no use for.
 
 import { meta } from "#schema";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { UnlinkReason } from "../enums.js";
 import { exposure as be } from "#be";
 

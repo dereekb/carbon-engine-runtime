@@ -6,7 +6,7 @@ import { quat } from "#math/quat";
 import { type } from "#schema";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation } from "../enums.js";
 import { Tr2CurveQuaternionKey } from "../key/Tr2CurveQuaternionKey.js";
-import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
 import { findCurveSegment } from "./tr2CurveSegmentSearch.js";
 

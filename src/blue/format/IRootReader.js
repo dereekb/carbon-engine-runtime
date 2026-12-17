@@ -4,7 +4,7 @@
 // YamlReader and BlackReader implement it, as Carbon's do; DictReader does not
 // (it reads a dictionary, through IRootReaderBase).
 import { meta } from "#schema";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 
 /** `IRootReader` - reads an object tree from a stream, per blue/src/IRootReader.h:15-25. */

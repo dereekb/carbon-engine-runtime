@@ -3,20 +3,20 @@
 //
 // The base every reader shares: it finds a member's row, then hands the member to the handler for the row's type,
 // which reads the value through the format's Read* methods.
-import { IRoot } from "../exposure/IRoot.js";
-import { IList } from "../exposure/IList.js";
-import { IBlueStructureList } from "../exposure/IBlueStructureList.js";
-import { ICustomPersist } from "../exposure/ICustomPersist.js";
-import { BlueClasses } from "../exposure/BlueClasses.js";
-import { BeClasses } from "../../global/blueexposure/registry.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
-import { BlueVariable } from "../../global/blueexposure/BlueVariable.js";
-import { meta } from "../../global/blueexposure/index.js";
-import { exposure as be } from "../../global/blueexposure/be.js";
-import { VARTYPE, EDITFLAGS } from "../../global/consts/blue.js";
+import { IRoot } from "#exposure/IRoot";
+import { IList } from "#exposure/interfaces/IList";
+import { IBlueStructureList } from "#exposure/interfaces/IBlueStructureList";
+import { ICustomPersist } from "#exposure/interfaces/ICustomPersist";
+import { BlueClasses } from "#exposure/BlueClasses";
+import { BeClasses } from "#exposure/registry";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { beMapMemberOffset } from "#exposure/blueUtil";
+import { BlueVariable } from "#exposure/BlueVariable";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
+import { VARTYPE, EDITFLAGS } from "#consts/blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { IBlueDict } from "../exposure/IBlueDict.js";
+import { IBlueDict } from "#exposure/IBlueDict";
 import { IRootReaderException } from "./IRootReaderException.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";

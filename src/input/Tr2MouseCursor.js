@@ -1,6 +1,6 @@
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
-import { IRoot } from "../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/UI/Tr2MouseCursor.h
 // Source: trinity/trinity/UI/Tr2MouseCursor.cpp
 // Source: trinity/trinity/UI/Tr2MouseCursor_Blue.cpp

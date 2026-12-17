@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Include/ITr2Updateable.h
 //
 // Carbon's single-method update contract: anything registered with a

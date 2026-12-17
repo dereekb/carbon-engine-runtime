@@ -1,8 +1,8 @@
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/EveBaseDistributionMethod.h
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { BlueList } from "#blue";
 import { type } from "#schema";
@@ -16,7 +16,7 @@ import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
 import { DistributionEntityLifeTimeEvent } from "./attributeModifiers/enums.js";
 import { IEveDistributionSpawnModifier } from "./spawnModifiers/IEveDistributionSpawnModifier.js";
-import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 
 /** Manages an authored placement pool and updates its live entities through placement generators, spawners, and lifetime modifiers. */
 @be.define({

@@ -7,8 +7,8 @@ import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { EveEntity } from "../EveEntity.js";
 import { EveComponentType } from "../EntityComponents.js";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { INotify } from "#exposure/interfaces/INotify";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 //
 // The attachment-side booster family (EveBoosterSet2 + renderable + trails)

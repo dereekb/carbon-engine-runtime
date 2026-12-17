@@ -3,7 +3,7 @@
 // Sets this thread's status for a scope and restores the previous one when
 // the scope ends. Carbon restores it in the destructor; JavaScript has no
 // destructors, so the owner calls `Destruct`, normally in a `finally`.
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 import { BeThreadMonitor } from "./BlueThreadMonitor.js";
 

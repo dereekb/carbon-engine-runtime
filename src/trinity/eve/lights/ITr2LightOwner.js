@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Lights/ITr2LightOwner.h:10-16
 //
 // Carbon also registers this as the "LightOwner" component type (ITr2LightOwner.h:18,

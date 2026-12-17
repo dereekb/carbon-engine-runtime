@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import { vec4 } from "#math/vec4";
-import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 // Additional discovery: scenes_prs.yaml
 // Resource pattern: res:/graphics/character/*

@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/UI/EveEllipseDefinition.h
 import { type } from "#schema";
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Eve/UI/EveEllipseDefinition.cpp
 import { vec3 } from "#math/vec3";
 

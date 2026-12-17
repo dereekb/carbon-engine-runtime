@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/ITr2PickableScene.h
 // Source: trinity/trinity/ITr2PickableScene.cpp
 import { meta } from "#schema";

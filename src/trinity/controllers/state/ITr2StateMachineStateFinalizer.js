@@ -8,7 +8,7 @@
 // hedged: the hedge was emulating the empty bodies one call site at a time.
 
 import { meta } from "#schema";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 
 

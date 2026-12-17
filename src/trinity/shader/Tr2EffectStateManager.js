@@ -1,5 +1,5 @@
 // Source: trinity/trinity/Shader/Tr2EffectStateManager.h
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta, type, SettingCategory, SettingBackend } from "#schema";
 import { Tr2BufferAL } from "../../trinityal/Tr2BufferAL/index.js";
 import { Tr2VertexLayoutAL } from "../../trinityal/Tr2VertexLayoutAL/index.js";

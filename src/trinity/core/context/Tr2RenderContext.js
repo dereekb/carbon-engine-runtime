@@ -1,5 +1,5 @@
 // Source: trinity/trinity/Tr2RenderContext.h (name/role)
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 //   trinity/trinityal/*/Tr2RenderContext*.h (command surface)
 // Combines two Carbon context surfaces.
@@ -17,7 +17,7 @@ import { exposure as be } from "#be";
 //    Fork/Join parallel encoding is deliberately omitted - it exists to spread
 //    batch encoding across threads, and there is one.
 import { meta, SettingCategory, type } from "#schema";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
 import { TextureAddressMode, TextureFilter, Topology, Tr2ColorSpace } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";

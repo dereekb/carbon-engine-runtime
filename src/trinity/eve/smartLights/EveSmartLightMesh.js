@@ -1,11 +1,11 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { BlueList, BlueClasses } from "#blue";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightMesh.h
 import { exposure as be } from "#be";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { IEveShadowCaster } from "../IEveShadowCaster.js";
-import { INotify } from "../../../blue/exposure/INotify.js";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
 //   trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightMesh.cpp
 //   trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightMesh_Blue.cpp

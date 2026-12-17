@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Font/Tr2SBit.h
 // Source: trinity/trinity/Font/Tr2SBit.cpp
 // Source: trinity/trinity/Font/Tr2Sbit_Blue.cpp

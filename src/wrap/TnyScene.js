@@ -1,9 +1,9 @@
-import { BeClasses } from "../global/blueexposure/registry.js";
-import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
+import { BeClasses } from "#exposure/registry";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { meta, type } from "#schema";
-import { VarEntry } from "../global/blueexposure/VarEntry.js";
-import { ICjsGraphRoot } from "../global/graph/ICjsGraphRoot.js";
-import { INotify } from "../blue/exposure/INotify.js";
+import { VarEntry } from "#exposure/VarEntry";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
+import { INotify } from "#exposure/interfaces/INotify";
 import { mat4 } from "#math/mat4";
 import { blue } from "../blue/index.js";
 import { cjs } from "../core/CjsLibrary.js";

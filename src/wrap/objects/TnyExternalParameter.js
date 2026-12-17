@@ -1,6 +1,6 @@
 import { meta } from "#schema";
 import { CjsDataPath } from "../../global/data/CjsDataPath.js";
-import { INotify } from "../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 
 /**
  * One of the object's external parameters by name (a banner's `AllianceLogoResPath` and the rest), saved as its

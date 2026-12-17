@@ -1,5 +1,5 @@
 import { blue } from "#blue";
-import { BeClasses } from "../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // CarbonEngineJS original (no Carbon counterpart). The audio system
 // composition root: owns the AudManager + AudStaticDataRepository + WebAudio
 // backend and wires them into the AudGameObjResource realization seams.

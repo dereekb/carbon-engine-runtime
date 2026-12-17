@@ -13,19 +13,19 @@
 //
 // Additional values forms cover dict members as objects of name to value, structure lists as arrays of record
 // bags, live objects where a bag would describe one, and JavaScript-only VARTYPEs.
-import { exposure as be } from "../../../global/blueexposure/be.js";
-import { meta } from "../../../global/blueexposure/meta.js";
-import { type, isPlainObject } from "../../../global/blueexposure/type.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { EDITFLAGS, BLUELISTEVENT, VARTYPE } from "../../../global/consts/blue.js";
-import { IRoot } from "../../exposure/IRoot.js";
-import { IInitialize } from "../../exposure/IInitialize.js";
-import { BlueClasses } from "../../exposure/BlueClasses.js";
-import { ICustomPersist } from "../../exposure/ICustomPersist.js";
-import { IList } from "../../exposure/IList.js";
-import { IBlueStructureList } from "../../exposure/IBlueStructureList.js";
-import { INotify } from "../../exposure/INotify.js";
-import { BeClasses } from "../../exposure/classes/registry.js";
+import { exposure as be } from "#be";
+import { meta } from "#exposure/meta";
+import { type, isPlainObject } from "#exposure/type";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { EDITFLAGS, BLUELISTEVENT, VARTYPE } from "#consts/blue";
+import { IRoot } from "#exposure/IRoot";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { BlueClasses } from "#exposure/BlueClasses";
+import { ICustomPersist } from "#exposure/interfaces/ICustomPersist";
+import { IList } from "#exposure/interfaces/IList";
+import { IBlueStructureList } from "#exposure/interfaces/IBlueStructureList";
+import { INotify } from "#exposure/interfaces/INotify";
+import { BeClasses } from "#exposure/registry";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
@@ -908,7 +908,7 @@ export class DictReader extends IRoot
    * @adapted values carry the records as an array of bags by field name, where Carbon's dict holds `items`, each a
    *   list of member values (:548-582); each record is a new instance of the item class, each field of the list's
    *   structure definition read by its handler, as Carbon reads each `memberDef` (:559-652), then appended
-   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} structureList The list the member holds.
+   * @param {import("#exposure/BlueStructureList").BlueStructureList} structureList The list the member holds.
    * @carbon
    */
   _ReadStructureList(structureList)

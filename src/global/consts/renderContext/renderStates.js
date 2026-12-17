@@ -1,4 +1,4 @@
-import { blueEnums } from "../../enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 // Source: trinity/trinityal/Tr2RenderContextEnum.h
 //   (CullMode, ColorWriteEnable, CompareFunc, FillMode, BlendMode, BlendOperation)
 //

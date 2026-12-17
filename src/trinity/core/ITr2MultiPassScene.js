@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Include/ITr2MultiPassScene.h:16-44
 import { meta } from "#schema";
 import { PassType, RenderPassResult } from "../generated/include/enums.js";

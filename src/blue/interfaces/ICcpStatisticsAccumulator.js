@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/ICcpStatisticsAccumulator.h:7-10
 import { meta } from "#schema";
 import { exposure as be } from "#be";

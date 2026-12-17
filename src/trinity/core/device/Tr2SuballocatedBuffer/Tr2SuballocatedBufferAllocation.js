@@ -18,7 +18,7 @@
 //
 // Resource release and public allocation destruction return ranges through Free.
 // MapForReading remains unported.
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { type, meta } from "#schema";
 
 

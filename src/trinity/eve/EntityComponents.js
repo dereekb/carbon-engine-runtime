@@ -8,7 +8,7 @@ import { ReflectionMode } from "#consts/graphics";
 import { ReflectionSetting } from "../generated/eve/enums.js";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { SettingCategory } from "#schema";
-import { registerSetting } from "../../global/blueexposure/meta.js";
+import { registerSetting } from "#exposure/meta";
 import { blue } from "#blue";
 
 export { ReflectionMode, ReflectionSetting };

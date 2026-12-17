@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { color } from "#math/color";
 import { GradientPrefix, RasterizeGradient } from "../procedural/gradientTexture.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";

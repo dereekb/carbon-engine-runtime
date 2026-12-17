@@ -1,6 +1,6 @@
 
 import { exposure as be } from "#be";
-import { IInitialize } from "../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Source: trinity/trinity/Tr2PostProcess.h
 // Source: trinity/trinity/Tr2PostProcess.cpp
 import { type } from "#schema";

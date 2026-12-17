@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 import { type } from "#schema";
 // Source: trinity/trinity/Include/TriMatrix.h, TriMatrix.cpp, TriMatrix_Blue.cpp
@@ -7,7 +7,7 @@ import { ITriMatrix } from "./ITriMatrix.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
+import { BlueVariable } from "#exposure/BlueVariable";
 
 /**
  * Carbon's Blue wrapper over a Matrix. Carbon's TriMatrix inherits Matrix, and its

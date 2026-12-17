@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Include/ITr2ValueBinding.h:9-20 (trinity a0d47196)
 import { meta } from "#schema";
 import { exposure as be } from "#be";

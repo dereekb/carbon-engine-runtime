@@ -1,12 +1,12 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.cpp
 import { exposure as be } from "#be";
 import { BlueList, BlueClasses, IsMatch } from "#blue";
-import { IListNotify } from "../../../blue/exposure/IListNotify.js";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { EveEntity } from "../EveEntity.js";
-import { INotify } from "../../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { type } from "#schema";

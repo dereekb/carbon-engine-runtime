@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Tr2PyValueBinding_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { INotify } from "#exposure/INotify";
+import { INotify } from "#exposure/interfaces/INotify";
 import { ITr2ValueBinding } from "../curves/ITr2ValueBinding.js";
 /** @import { TriCurveSetTime } from "../curves/TriCurveSetTime.js" */
 

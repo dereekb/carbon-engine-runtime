@@ -5,9 +5,9 @@ import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { ITriObserverLocal } from "../../../blue/interfaces/ITriObserverLocal.js";
 import { type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
-import { IInitialize } from "#exposure/IInitialize";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 
 
 /**

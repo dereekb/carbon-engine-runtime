@@ -1,4 +1,4 @@
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { BlueOS } from "./BlueOS.js";
 
 /**

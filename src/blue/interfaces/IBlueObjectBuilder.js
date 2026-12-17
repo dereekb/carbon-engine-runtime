@@ -1,4 +1,4 @@
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: blue/include/IBlueObjectBuilder.h:8-25
 //
 // What builds the object behind a BlueObjectProxy. The proxy hands back the

@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/Tr2PerObjectData.h (Tr2PerObjectData base)
 //
 // Per-object render data. Carries Carbon's uint64_t m_pickingPointer

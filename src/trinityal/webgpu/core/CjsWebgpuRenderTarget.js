@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Attachment and target ownership for the WebGPU backend.
 import { meta } from "#schema";
 //

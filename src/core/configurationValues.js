@@ -1,4 +1,4 @@
-import { BeClasses } from "../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
 import { IBlueResFileSystem } from "../blue/interfaces/IBlueResFileSystem.js";
 import { ICjsBlueResOutput } from "../blue/interfaces/ICjsBlueResOutput.js";

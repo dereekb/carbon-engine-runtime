@@ -21,7 +21,7 @@
 // dynamic offset must be a multiple of.
 
 
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 import { g_ccpStatistics_bufferBytesWritten } from "../CjsWebgpuDevice.js";
 function fail(message)

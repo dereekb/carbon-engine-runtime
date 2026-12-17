@@ -1,12 +1,12 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { BeClasses } from "#exposure/registry";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { meta, type } from "#schema";
 import { BlueList } from "#blue";
-import { VarEntry } from "../../global/blueexposure/VarEntry.js";
-import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { VarEntry } from "#exposure/VarEntry";
+import { EDITFLAGS, VARTYPE } from "#consts/blue";
 import { vec4 } from "#math/vec4";
-import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
-import { INotify } from "../../blue/exposure/INotify.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
+import { INotify } from "#exposure/interfaces/INotify";
 import { cjs } from "../../core/CjsLibrary.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2ExternalParameter } from "../../trinity/core/binding/Tr2ExternalParameter.js";

@@ -1,6 +1,6 @@
 // Source: trinity/trinity/include/ITriDevice.h:30-52
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 
 /**
  * Carbon ITriDevice (trinity/trinity/include/ITriDevice.h:30-52): the device's aspect ratio, screen-to-projection

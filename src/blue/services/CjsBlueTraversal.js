@@ -1,7 +1,7 @@
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfo } from "#exposure/ClassInfo";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
-import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
-import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
+import { CjsGraphState } from "#exposure/graph/CjsGraphState";
 import { CjsBlueTraversalPlan } from "./CjsBlueTraversalPlan.js";
 import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
 

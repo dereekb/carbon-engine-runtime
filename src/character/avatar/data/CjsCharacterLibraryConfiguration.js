@@ -1,6 +1,6 @@
 import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { getRegisteredConstructor } from "#exposure/registry";
 import { CjsCharacterGeneric } from "./CjsCharacterGeneric.js";
 import { genericDefaults } from "./defaults/generic.js";
 

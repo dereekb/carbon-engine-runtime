@@ -1,4 +1,4 @@
-import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { adler32 } from "#utils/checksum";
 import { asUint8Array, getArrayBufferViewName } from "#utils/bytes";
 import {

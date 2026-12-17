@@ -1,8 +1,8 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/LineSetPaths/EveLineChildContainer.h
 import { exposure as be } from "#be";
 import { BlueList } from "#blue";
-import { IListNotify } from "../../../../blue/exposure/IListNotify.js";
-import { INotify } from "../../../../blue/exposure/INotify.js";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
+import { INotify } from "#exposure/interfaces/INotify";
 // Promoted from generated intake so its required IEveLineSetPath behavior remains explicit.
 import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";

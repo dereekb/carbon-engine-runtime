@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2HostBitmap.h
 // Source: trinity/trinity/Tr2HostBitmap.cpp
 // Source: trinity/trinity/Tr2HostBitmap_Blue.cpp
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 // Maintained promotion: native ImageIO storage replaces the generated model snapshots.
 // Saving (Save, PySaveAsync) and the explicit unimplemented Trinity methods remain unsupported.

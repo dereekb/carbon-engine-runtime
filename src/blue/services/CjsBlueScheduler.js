@@ -1,4 +1,4 @@
-import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
+import { CjsGraphState } from "#exposure/graph/CjsGraphState";
 import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";

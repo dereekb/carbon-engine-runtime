@@ -11,9 +11,9 @@ import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObj
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
 import { type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
-import { IInitialize } from "#exposure/IInitialize";
-import { INotify } from "#exposure/INotify";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
+import { INotify } from "#exposure/interfaces/INotify";
 import { ITr2ControllerOwner } from "../../../controllers/ITr2ControllerOwner.js";
 import { EveChildInstanceContainer } from "../../child/EveChildInstanceContainer.js";
 import { Tr2Lod } from "../../EveLODHelper.js";

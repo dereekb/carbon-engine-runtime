@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObject/Children/IEveInheritPropertiesOwner.h
 //
 // The capability a child must CARRY to receive inherited faction colours.

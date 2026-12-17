@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Interior/Tr2InteriorLightSet.h
 import { meta } from "#schema";
 import { mat4 } from "#math/mat4";

@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import { CjsDataFloat } from "../../global/data/CjsDataFloat.js";
-import { INotify } from "../../blue/exposure/INotify.js";
+import { INotify } from "#exposure/interfaces/INotify";
 import { Type } from "../../trinity/controllers/enums.js";
 
 /**

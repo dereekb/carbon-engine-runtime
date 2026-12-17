@@ -1,4 +1,4 @@
-import { blueEnums, EnumRegistrationType } from "../../enums/CjsBlueEnumRegistry.js";
+import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 // Source: trinity/trinityal/Tr2RenderContextEnum.h (SwapEffect, PresentInterval, RenderState)
 
 export const SwapEffect = {

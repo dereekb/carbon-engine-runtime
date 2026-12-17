@@ -4,14 +4,14 @@
 //
 // The Black (binary) writer: a header, the narrow and wide string tables, then the objects. Always the Python build, so
 // WriteStructureList and PatchStringsInStructureList are ported (BLUE_WITH_PYTHON, BlackWriter.cpp:255-305).
-import { IRoot } from "../../exposure/IRoot.js";
-import "../../exposure/BlueClasses.js";
-import { BeClasses } from "../../../global/blueexposure/registry.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { meta, type } from "../../../global/blueexposure/index.js";
-import { exposure as be } from "../../../global/blueexposure/be.js";
-import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
-import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "../../../global/consts/blue.js";
+import { IRoot } from "#exposure/IRoot";
+import "#exposure/BlueClasses";
+import { BeClasses } from "#exposure/registry";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { meta, type } from "#schema";
+import { exposure as be } from "#be";
+import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
+import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import "../../io/MemStream.js";

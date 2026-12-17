@@ -1,8 +1,8 @@
-import { VARTYPE } from "../../global/consts/blue.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { VARTYPE } from "#consts/blue";
+import { ClassInfo } from "#exposure/ClassInfo";
+import { getRegisteredConstructor } from "#exposure/registry";
 import { isPlainObject } from "../../global/utils/is.js";
-import { getClassRegistrations } from "../../blue/exposure/classes/registry.js";
+import { getClassRegistrations } from "#exposure/registry";
 
 const PYTHON_OBJECT = "tag:yaml.org,2002:python/object:";
 /** Every row origin, ours as well as Carbon's. */
@@ -179,7 +179,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
 /**
  * Each class member's shared row by exposed name, the nearest row of a name first.
  * @param {Function} Constructor A registered class.
- * @returns {Map<string, import("../../global/blueexposure/VarEntry.js").VarEntry>} The rows.
+ * @returns {Map<string, import("#exposure/VarEntry").VarEntry>} The rows.
  */
 function MemberRows(Constructor)
 {
@@ -190,7 +190,7 @@ function MemberRows(Constructor)
 
 /**
  * The declared record class a row or its item holds, or null for a value type.
- * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|undefined} row The member row.
+ * @param {import("#exposure/VarEntry").VarEntry|undefined} row The member row.
  * @returns {?Function} The class.
  */
 function RecordClass(row)

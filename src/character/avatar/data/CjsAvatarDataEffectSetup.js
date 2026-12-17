@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import { BlueList } from "#blue";
-import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 import { CjsDataPath } from "../../../global/data/CjsDataPath.js";
 import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 

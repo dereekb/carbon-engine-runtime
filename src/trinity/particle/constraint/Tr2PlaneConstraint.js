@@ -1,9 +1,9 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Particle/Tr2PlaneConstraint.h
 import { IsMatch, BlueList, IListNotify, INotify } from "#blue";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";

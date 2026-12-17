@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/RenderJob/TriStepSetVariableStore.h
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.

@@ -2,7 +2,7 @@ import { meta, type } from "#schema";
 import { blue, BlueList } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import { vec4 } from "#math/vec4";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
 

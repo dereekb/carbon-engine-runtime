@@ -3,13 +3,13 @@
 // Source: blue/src/BlueStatistics_Blue.cpp:474-1030, :1030-1405
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IRoot } from "../exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 import { CcpStatistics } from "../../global/statistics/CcpStatistics.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpTelemetry } from "../../global/statistics/CcpTelemetry.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { CcpTelemetryConfig } from "../../global/statistics/CcpTelemetryConfig.js";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { CcpColor } from "../../global/consts/ccpColor.js";
 import { CcpStatisticsEntry } from "./CcpStatisticsEntry.js";
 import { BlueTelemetryCategory } from "./BlueTelemetryCategory.js";

@@ -1,7 +1,7 @@
 import { blue } from "#blue";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier_Blue.cpp

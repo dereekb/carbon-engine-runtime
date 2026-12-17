@@ -89,7 +89,7 @@ export class TriCurveSampler
    *
    * @implemented
    * @param {object} source The binding's source object.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} valueEntry The source attribute's row.
+   * @param {import("#exposure/VarEntry").VarEntry} valueEntry The source attribute's row.
    * @returns {TriCurveSampler} The sampler, empty when source cannot be sampled.
    */
   static find(source, valueEntry)

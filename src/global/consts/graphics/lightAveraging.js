@@ -3,7 +3,7 @@
 // (videoplayer/VpxDecoder.cpp:255-272); the browser decodes, so each backend
 // takes the average its own way. One enum per backend, so each setting offers
 // only its own options. OFF is 0 in both; no other value is shared.
-import { blueEnums } from "../../enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 
 /**
  * The WebGL2 backend's video average colour (Tr2PlatformInfo.webgl2LightAveraging).

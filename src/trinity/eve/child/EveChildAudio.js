@@ -2,15 +2,15 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildAudio.cpp
 import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
-import { INotify } from "../../../blue/exposure/INotify.js";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 

@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Finalizers/Tr2SyncToAnimation.cpp
 // Source: trinity/trinity/Controllers/Finalizers/Tr2SyncToAnimation_Blue.cpp
 import { type } from "#schema";
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses } from "#exposure/registry";
 import { ITr2GrannyAnimationOwner } from "../core/animation/ITr2GrannyAnimationOwner.js";
 import { ITr2StateMachineStateFinalizer } from "./state/ITr2StateMachineStateFinalizer.js";
 
