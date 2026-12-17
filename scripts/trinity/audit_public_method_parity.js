@@ -346,16 +346,24 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
         }
         // A browser wrapper can keep its Blue name while declaring its C++
         // original, just as the native-method audit already resolves aliases.
+        const renamed = [];
         for (const decorator of member.decorators ?? [])
         {
           const call = decorator.expression;
           if (call?.type !== "CallExpression" || !isCarbonDecorator(call, "renamed")) continue;
           const original = call.arguments[0];
-          if (original?.type !== "StringLiteral") continue;
+          if (original?.type === "StringLiteral") renamed.push(original.value);
+        }
+        for (const comment of member.leadingComments ?? [])
+        {
+          for (const tag of comment.value.matchAll(/@renamed\s+(\w+)/gu)) renamed.push(tag[1]);
+        }
+        for (const original of renamed)
+        {
           // A twin JS splits off by name (a Be::Time ...Ticks overload) must not erase the exposure of the
           // exact-name method it sits beside.
-          const existing = methods.get(original.value);
-          methods.set(original.value, existing ? { ...existing, hasCarbon: existing.hasCarbon || metadata.hasCarbon } : metadata);
+          const existing = methods.get(original);
+          methods.set(original, existing ? { ...existing, hasCarbon: existing.hasCarbon || metadata.hasCarbon } : metadata);
         }
       }
       // A `be.mapMethod*("Name")` on a member exposes Carbon's `Name`, whatever the member is called here.
@@ -456,7 +464,10 @@ async function ReadSchemaClasses(directory, declarations)
     const native = Array.isArray(doc.nativeMethods)
       ? doc.nativeMethods.map(entry => ({ target: entry.cppName, blueName: null, declaredOn: entry.declaredOn, static: entry.static === true, native: true }))
       : [];
-    const merged = [ ...(Array.isArray(doc.methods) ? doc.methods : []), ...native ];
+    // `methods` also lists the pure virtuals the class must implement, with no exposure macro: they need a body, as
+    // a native method does, and no exposure.
+    const mapped = (Array.isArray(doc.methods) ? doc.methods : []).map(method => method.macro ? method : { ...method, native: true });
+    const merged = [ ...mapped, ...native ];
     if (!merged.length) continue;
     const record = {
       family: doc.family ?? null,

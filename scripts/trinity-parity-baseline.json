@@ -37,6 +37,7 @@
     "missing-schema Tr2CurveScalarKey",
     "missing-schema Tr2EffectParam",
     "missing-schema Tr2Key",
+    "missing-schema Tr2Rect",
     "missing-schema Tr2SamplerOverride",
     "missing-schema Tr2SamplerOverrideData",
     "missing-schema Tr2ShaderOption",
