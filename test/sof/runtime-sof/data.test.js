@@ -953,6 +953,11 @@ test("SOF manager projections copy authored vectors and per-application layers",
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
 
+  // Asking for the build class prepares no hull, and a record that stores none is a ship (EveSOFData.cpp:346).
+  for (const name of manager.ListHullDataNames()) assert.equal(manager.GetHullBuildClass(name), data.hull.find(hull => hull.name === name).buildClass ?? 0);
+  assert.ok([ ...manager._hullData.values() ].every(entry => entry.projection === null), "no hull is prepared");
+  assert.equal(manager.GetHullBuildClass("nohull"), null);
+
   // A record is prepared on its first request (EveSOFDataMgr.SetData, adapted),
   // so the copy is taken there: an edit after it does not reach the projection.
   const material = manager.GetMaterialData("rust");

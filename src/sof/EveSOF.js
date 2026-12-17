@@ -4504,6 +4504,16 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetGenericData();
   }
 
+  /** Acquires the catalog and, with a partial catalogue, the named hull's record file. */
+  async _EnsureHullRecord(name, options)
+  {
+    await this._EnsureCatalogReady(options);
+    if (this._sofLibraryBuilder)
+    {
+      await this._sofLibraryBuilder._FetchNamed("hull", name, options.catalog ?? {});
+    }
+  }
+
   /**
    * Acquires the hull catalog before returning its normalized projection.
    * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
@@ -4511,12 +4521,23 @@ export class EveSOF extends IRoot
   async GetHullData(name, options = {})
   {
     name = String(name);
-    await this._EnsureCatalogReady(options);
-    if (this._sofLibraryBuilder)
-    {
-      await this._sofLibraryBuilder._FetchNamed("hull", name, options.catalog ?? {});
-    }
+    await this._EnsureHullRecord(name, options);
     return this.dataMgr.GetHullData(name);
+  }
+
+  /**
+   * Ours: acquires the hull's record as `GetHullData` does, then answers its
+   * build class without preparing the hull (EveSOFDataMgr.GetHullBuildClass).
+   *
+   * @param {string} name The hull's name, as listed.
+   * @param {object} [options] As `GetHullData`.
+   * @returns {Promise<number|null>} An `EveSOFDataHull.BuildClass` value, or null for an unknown hull.
+   */
+  async GetHullBuildClass(name, options = {})
+  {
+    name = String(name);
+    await this._EnsureHullRecord(name, options);
+    return this.dataMgr.GetHullBuildClass(name);
   }
 
   /**

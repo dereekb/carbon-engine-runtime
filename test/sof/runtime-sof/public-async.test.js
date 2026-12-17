@@ -45,6 +45,7 @@ const operations = {
   PlanLayoutFromDNA: sof => sof.PlanLayoutFromDNA(DNA),
   GetGenericData: sof => sof.GetGenericData(),
   GetHullData: sof => sof.GetHullData("test"),
+  GetHullBuildClass: sof => sof.GetHullBuildClass("test").then(buildClass => buildClass === 0),
   GetFactionData: sof => sof.GetFactionData("neutral"),
   GetRaceData: sof => sof.GetRaceData("neutral"),
   GetMaterialData: sof => sof.GetMaterialData("paint"),

@@ -191,6 +191,19 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
+   * Ours: an exact hull's build class, read from its stored record. Asking
+   * every hull for it prepares none of them, which `GetHullData` would.
+   *
+   * @param {string} name The hull's name, as listed.
+   * @returns {number|null} An `EveSOFDataHull.BuildClass` value, or null for an unknown hull.
+   */
+  GetHullBuildClass(name)
+  {
+    const entry = this._hullData.get(String(name));
+    return entry === undefined ? null : readBuildClass(entry.record);
+  }
+
+  /**
    * Tests the exact faction key in the manager's normalized projection table.
    *
    * @implemented
@@ -735,6 +748,18 @@ function updateNamed(target, name, value, projector)
   return true;
 }
 
+/**
+ * A hull record's build class. A record that stores none has EveSOFDataHull's default, BUILDCLASS_SHIP
+ * (EveSOFData.cpp:346); Carbon copies it at EveSOFDataMgr.cpp:677.
+ *
+ * @param {object} record Authored hull record.
+ * @returns {number} An `EveSOFDataHull.BuildClass` value.
+ */
+function readBuildClass(record)
+{
+  return Number(record.buildClass ?? 0);
+}
+
 function projectHull(value)
 {
   const opaqueAreas = projectAreas(value.opaqueAreas);
@@ -748,8 +773,7 @@ function projectHull(value)
   }
   return {
     ...value,
-    // EveSOFDataHull's default, BUILDCLASS_SHIP, for a record that stores none (EveSOFData.cpp:346); Carbon copies it at EveSOFDataMgr.cpp:677.
-    buildClass: Number(value.buildClass ?? 0),
+    buildClass: readBuildClass(value),
     impactEffectType: Number(value.impactEffectType ?? 0),
     geometryResFilePath: String(value.geometryResFilePath ?? ""),
     boundingSphere: copyArray(value.boundingSphere, [0, 0, 0, 0]),
