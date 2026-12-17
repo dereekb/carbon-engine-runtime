@@ -4,6 +4,8 @@ import { Cutout } from "./Cutout.js";
 /**
  * `ImageIO::Metadata` - what an image file carries besides its pixels.
  *
+ * Carbon: ImageIO::Metadata (imageio/include/Tr2ImageHandler.h:40-44)
+ *
  * @carbon
  */
 export class Metadata

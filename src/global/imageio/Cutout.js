@@ -4,6 +4,8 @@
 /**
  * `ImageIO::Cutout` - the normalized sub-rectangle a PNG can declare.
  *
+ * Carbon: ImageIO::Cutout (imageio/include/Tr2ImageHandler.h:18-34)
+ *
  * @carbon
  */
 export class Cutout

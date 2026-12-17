@@ -15,6 +15,8 @@
 /**
  * `ImageIO::LoadParameters` - the parameters of one image read.
  *
+ * Carbon: ImageIO::LoadParameters (imageio/include/Tr2ImageHandler.h:50-61)
+ *
  * @carbon
  */
 export class LoadParameters
