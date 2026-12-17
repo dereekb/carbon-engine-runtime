@@ -10,6 +10,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import {
   blue, BlueAsyncRes, BlueResMan, BlueResManQueue, IBlueAsyncResNotifyTarget, IBlueCallbackMan, IBlueResMan, IBluePaths, IBlueResource
 } from "../../npm/dist/blue/index.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import "../support/frameLoop.js";
 const { fieldRow, memberRows, methodRow } = classRows(ClassInfo);
 
@@ -216,6 +217,69 @@ test("a missing file queues the failure notice and releases cached data", async 
   assert.equal(res.cleanups, 1);
   assert.equal(resMan.rebuilds.filter(value => value === res).length, 0);
   assert.equal(resMan.releases.filter(value => value === res).length, 1);
+});
+
+/** The warnings logged from now until the test ends, as [facility, object, message]. */
+function warnings(t)
+{
+  const logged = [];
+  const sink = (channel, type, userData, message) => { if (type === CcpLog.LogType.LOGTYPE_WARN) logged.push([ channel.facility, channel.object, message ]); };
+  CcpLog.RegisterLogEcho(sink);
+  t.after(() => CcpLog.UnregisterLogEcho(sink));
+  return logged;
+}
+
+test("each failed load warns once, with its path and the reason (BlueAsyncRes.cpp:131)", async t =>
+{
+  const { resMan, paths } = setup(t), logged = warnings(t);
+  const load = async (path, resource = new TestRes()) => { resource.Initialize(path, ""); await resMan.Run(resMan.queued.pop()); await resMan.Run(resMan.queued.pop()); };
+  const line = (path, reason) => [ "blue", "Main", `BlueAsyncRes::LoadAsync: Failed to load '${path}': ${reason}` ];
+
+  await load("res:/missing.bin");
+  assert.equal(logged.length, 1);
+  assert.deepEqual(logged[0], line("res:/missing.bin", logged[0][2].split("': ")[1]));
+
+  const refused = new TestRes();
+  refused._DoOpenStream = async () => { throw new TypeError("Failed to fetch"); };
+  await load("res:/refused.bin?tag=1", refused);
+  assert.deepEqual(logged[1], line("res:/refused.bin?tag=1", "Failed to fetch"));
+
+  paths.files.set("res:/broken.bin", { form: "bytes", data: new Uint8Array(2) });
+  const broken = new TestRes();
+  broken.loadResult = BlueAsyncRes.LoadingResult.LR_FAILED;
+  await load("res:/broken.bin", broken);
+  assert.deepEqual(logged[2], line("res:/broken.bin", "Failed to load resource: res:/broken.bin"));
+  assert.equal(logged.length, 3);
+});
+
+test("a load that works, a failed prepare and a cancelled load do not warn", async t =>
+{
+  const { resMan, paths } = setup(t), logged = warnings(t);
+  paths.files.set("res:/a.bin", { form: "bytes", data: new Uint8Array(2) });
+
+  const good = new TestRes(), unprepared = new TestRes();
+  unprepared.prepareResult = false;
+  for (const resource of [ good, unprepared ])
+  {
+    resource.Initialize("res:/a.bin", "");
+    await resMan.Run(resMan.queued.pop());
+    await resMan.Run(resMan.queued.pop());
+  }
+  assert.deepEqual([ good._isGood, unprepared._isGood, unprepared._isPrepared ], [ true, false, true ]);
+
+  // Cancelled, shut down and reloaded while the read is under way, which then fails.
+  for (const end of [ "CancelPendingLoad", "Shutdown", "Reload" ])
+  {
+    const resource = new TestRes();
+    let refuse;
+    resource._DoOpenStream = () => new Promise((_resolve, reject) => { refuse = reject; });
+    resource.Initialize("res:/a.bin", "");
+    const loading = resMan.Run(resMan.queued.pop());
+    resource[end]();
+    refuse(new TypeError("Failed to fetch"));
+    await loading;
+  }
+  assert.deepEqual(logged, []);
 });
 
 test("Reload cancels and queues a fresh load; starting it is not a change", t =>

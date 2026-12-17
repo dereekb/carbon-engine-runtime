@@ -9,6 +9,7 @@ import { getRegisteredClassName } from "../../global/blueexposure/className.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { BlueResManQueue } from "../interfaces/IBlueResMan.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "../services/BlueStatistics.js";
 
@@ -555,6 +556,7 @@ export class BlueAsyncRes extends IBlueResource
    *
    * @adapted logical background work queues prepare on MAIN even on the same
    *   JavaScript thread, so the existing main-thread time slice remains effective.
+   * @adapted the warning of a failed load (BlueAsyncRes.cpp:131) ends with the reason, which Carbon does not have here.
    * @returns {Promise<void>}
    * @carbon
    */
@@ -589,9 +591,16 @@ export class BlueAsyncRes extends IBlueResource
       this._loadCbId = 0;
       this._loadSucceeded = result !== BlueAsyncRes.LoadingResult.LR_FAILED && !failure;
       this._notify = result !== BlueAsyncRes.LoadingResult.LR_SUCCESS_DONTNOTIFY;
-      if (!this._loadSucceeded) blue.resMan._RecordResourceFailure(this, failure || new Error(
-        "Failed to load resource: " + this.GetPath()));
-      else blue.resMan._LogResourceEvent(this, "decoded", "Decoded %s", this.GetPath());
+      if (this._loadSucceeded)
+      {
+        blue.resMan._LogResourceEvent(this, "decoded", "Decoded %s", this.GetPath());
+      }
+      else
+      {
+        const reason = failure || new Error("Failed to load resource: " + this.GetPath());
+        blue.resMan._RecordResourceFailure(this, reason);
+        CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("blue"), "BlueAsyncRes::LoadAsync: Failed to load '%S': %s", this.GetPath(), reason.message);
+      }
       const flags = this._isUrgent ? IBlueCallbackMan.BCBF_URGENT : 0;
       this._prepareCbId = blue.resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN,
         this._loadSucceeded ? BlueAsyncRes._staticPrepareAsync : BlueAsyncRes._staticFailedLoadNotify,
