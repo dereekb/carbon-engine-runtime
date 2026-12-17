@@ -2221,7 +2221,8 @@ export class EveSpaceScene extends ITr2Scene
     if (IsMatch(property, "reflectionProbe") || IsMatch(property, "envMapResPath"))
     {
       this._staticEnvMapTextureRes = null;
-      if (this._staticEnvMapHandle)
+      // Carbon's GetResource answers nothing for an empty path (BlueResMan.cpp:171-174); ours throws.
+      if (this._staticEnvMapHandle && this.envMapResPath)
         this._staticEnvMapTextureRes = blue.resMan.GetResource(this.envMapResPath);
       if (this.reflectionProbe && this.reflectionProbe.IsValid())
       {

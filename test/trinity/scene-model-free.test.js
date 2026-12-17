@@ -27,6 +27,8 @@ test("real nebula scene changes update only the notified texture and release emp
   assert.equal(scene.envMap2, unrelated);
   scene.SetValues({ envMap1ResPath: "" });
   assert.equal(scene.envMap1, null);
+  scene.SetValues({ envMapResPath: "" });
+  assert.equal(scene._staticEnvMapTextureRes, null, "an empty path asks for nothing");
   assert.equal(requests.length, count + 1);
   scene.SetValues({ lowQualityNebulaResPath: assets.c07.object.lowQualityNebulaResPath });
   assert.equal(requests.length, count + 1);
