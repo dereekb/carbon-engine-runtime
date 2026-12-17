@@ -9,7 +9,7 @@ import { ReflectionMode, TriBatchType } from "#consts/graphics";
 import { TelemetryZone } from "../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../global/statistics/trinityTelemetryCategory.js";
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
-import { StringUtils } from "../global/utils/StringUtils.js";
+import { StringUtils } from "./StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";

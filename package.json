@@ -190,6 +190,7 @@
     "#utils": "./src/global/utils/index.js",
     "#utils/errors": "./src/global/utils/errors/index.js",
     "#utils/resfile": "./src/global/utils/resFile.js",
+    "#utils/effectPath": "./src/trinity/shader/effectPath.js",
     "#utils/*": "./src/global/utils/*.js",
     "#consts": "./src/global/consts/index.js",
     "#consts/blue": "./src/blue/exposure/consts/index.js",

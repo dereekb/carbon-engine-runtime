@@ -25,3 +25,4 @@ export * from "./layout/index.js";
 export * from "./pattern/index.js";
 export * from "./race/index.js";
 export * from "./shared/index.js";
+export { StringUtils } from "./StringUtils.js";

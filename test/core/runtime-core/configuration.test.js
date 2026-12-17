@@ -9,7 +9,7 @@ import { Tr2GrannyStateRes } from "../../../npm/dist/trinity/resources/geometry/
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
-import { GetEffectPathDefaults, SetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
+import { GetEffectPathDefaults, SetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import "../../support/frameLoop.js";
 
 // The library keeps no copy of its configuration: each start applies what it is given to

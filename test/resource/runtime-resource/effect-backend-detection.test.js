@@ -11,7 +11,7 @@ import {
   EffectPlatformFromPath,
   ResolveEffectPath,
   TranslatedEffectPlatforms
-} from "../../../npm/dist/global/utils/index.js";
+} from "../../../npm/dist/trinity/shader/effectPath.js";
 
 test("the platform is read back out of a resolved path", () =>
 {

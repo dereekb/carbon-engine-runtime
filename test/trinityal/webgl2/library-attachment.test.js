@@ -8,7 +8,7 @@ import { CjsWebglFormat } from "../../../npm/dist/resource/formats/webgl/index.j
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";
-import { GetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
+import { GetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import { Tr2RenderContextALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2TextureAL, Tr2BitmapDimensions } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";

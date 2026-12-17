@@ -11,7 +11,7 @@
 // supplies SHADERMODEL 3/4/5 for lo/hi/depth; compile each tier with that value
 // so authored quality branches retain their resources and behavior. An
 // effect is referenced as `res:/graphics/effect/cjs/<dir>/<name>.fx`, which
-// ResolveEffectPath (global/utils/effectPath.js) maps to these files. The
+// ResolveEffectPath (trinity/shader/effectPath.js) maps to these files. The
 // output folder is what a tools-core overlay imports to serve them.
 //
 // Files are read from the folder holding both `custom/` and Carbon's

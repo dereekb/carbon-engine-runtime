@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2Effect, Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
-import { SetEffectPathDefaults } from "../../npm/dist/global/utils/effectPath.js";
+import { SetEffectPathDefaults } from "../../npm/dist/trinity/shader/effectPath.js";
 
 // An authored /effect/ path is first looked for in the committed backend's own
 // tree, through BePaths::FileExists (tools-core's composed index answers for

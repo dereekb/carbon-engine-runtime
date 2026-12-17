@@ -9,7 +9,7 @@ import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/inde
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
 import { registerSetting, SettingCategory } from "../../../npm/dist/blue/exposure/meta.js";
-import { GetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
+import { GetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import "../../support/frameLoop.js";
 

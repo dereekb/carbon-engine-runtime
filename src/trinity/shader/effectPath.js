@@ -19,7 +19,7 @@ import { normalizeResourcePath } from "#utils/path";
 // hand and gets the same answer, and this module imports nothing but path
 // normalization, so the cycle with Tr2PlatformInfo cannot form.
 //
-// It lives in global/utils, not on Tr2Effect where Carbon substitutes,
+// It is a file of its own, not part of Tr2Effect where Carbon substitutes,
 // because effect shorthand has to become a real file path OUTSIDE Trinity too:
 // the tools, the resource layer and the host all resolve the same paths. This
 // module is the one place that keeps that mapping, so every caller gets the
