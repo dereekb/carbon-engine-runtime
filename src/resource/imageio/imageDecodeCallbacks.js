@@ -14,7 +14,6 @@ import { CjsTgaFormat } from "../formats/tga/CjsTgaFormat.js";
 import { CjsVtaFormat } from "../formats/vta/CjsVtaFormat.js";
 import { CjsGifFormat } from "../formats/gif/CjsGifFormat.js";
 import { CjsImageFormat } from "../format/CjsImageFormat.js";
-import { createDdsBitmap } from "../formats/dds/ddsBitmap.js";
 
 /** The job's name on BeCallbackMan. */
 export const DECODE_BITMAP_CALLBACK = "image.decodeBitmap";
@@ -66,7 +65,7 @@ export function DecodeBitmap(payload)
  */
 export function convertBitmap(payload)
 {
-  const bitmap = createDdsBitmap(payload.packet);
+  const bitmap = CjsImageFormat.createBitmap(payload.packet);
   if (!CjsImageFormat.convertImage(bitmap, payload.format)) return null;
 
   return {

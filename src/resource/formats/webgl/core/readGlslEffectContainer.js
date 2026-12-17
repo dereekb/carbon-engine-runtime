@@ -1,5 +1,5 @@
 import { CjsCarbonEffectFormat } from "../../carbonEffect/index.js";
-import { readGlslBackendBlock } from "./glslBackendBlock.js";
+import { readGlslBackendBlock } from "../../../format/carbonEffect/glslBackendBlock.js";
 import {
     CARBON_BACKEND_ENGINE_ID,
     peekBackendEngineId

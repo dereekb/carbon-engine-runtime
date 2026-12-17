@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { buildEffectPackage } from "../../../../../src/resource/formats/webgl/core/effectPackage.js";
 import { CjsCarbonEffectReader } from "../../../../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
-import { readGlslBackendBlock, writeGlslBackendBlock } from "../../../../../src/resource/formats/webgl/core/glslBackendBlock.js";
+import { readGlslBackendBlock, writeGlslBackendBlock } from "../../../../../src/resource/format/carbonEffect/glslBackendBlock.js";
 import { buildGlslBackendBodySet } from "../../../../../src/resource/formats/webgl/core/glslBackendBodySet.js";
 import { shaderStageNames } from "../../../../../src/resource/format/effect/shaderStageNames.js";
 

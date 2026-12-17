@@ -4,7 +4,7 @@ import { IsDepthTextureRead } from "./depthTextureReads.js";
 import { ADDRESS_MODES_SYMBOL } from "./emulatedAddressing.js";
 import { IMMEDIATE_CONSTANTS_LAYOUT } from "./immediateConstantBuffer.js";
 import { CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
-import { requireWgslFeature } from "./wgslDeviceFeatures.js";
+import { requireWgslFeature } from "../../../../format/carbonEffect/wgslDeviceFeatures.js";
 
 const KIND_ORDER = Object.freeze({
     "uniform-buffer": 0,

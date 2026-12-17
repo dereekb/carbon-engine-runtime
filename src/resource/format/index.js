@@ -19,4 +19,5 @@ export * from "./CjsStringTable.js";
 export * from "./carbonEffect/index.js";
 export * from "./CjsFormat.js";
 export * from "./CjsImageFormat.js";
+export { toJsonAcyclic } from "./jsonPolicies.js";
 export * from "./CjsTableData.js";

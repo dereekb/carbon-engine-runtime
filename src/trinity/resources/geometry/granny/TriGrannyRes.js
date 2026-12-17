@@ -6,7 +6,6 @@ import { type, meta } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { CjsGr2Format } from "#resource/formats/gr2";
-import { readGr2Sections } from "#resource/formats/gr2/core/reader.js";
 import { assertResourcePayloadObject, resourcePayloadError } from "../../resourceBoundary.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { TriGeometryRes } from "../TriGeometryRes.js";
@@ -228,7 +227,7 @@ export class TriGrannyRes extends BlueAsyncRes
     const attempt = resMan._GetResourceLoad(this);
     const descriptor = blueService.resMan.GetResourceFormat(this);
     // The section array is read from the header first: the read may transfer the bytes to a worker.
-    const sections = readGr2Sections(this._dataStream.data);
+    const sections = CjsGr2Format.readSections(this._dataStream.data);
     const payload = await resMan.ReadFormatOnce(this, descriptor, this._dataStream.data,
       resMan._GetResourceRequest(this));
     resMan._AssertResourceLoad(this, attempt);

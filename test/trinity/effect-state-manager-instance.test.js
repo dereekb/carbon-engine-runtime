@@ -9,7 +9,7 @@ import { CullMode, ShaderType, Topology } from "../../npm/dist/global/consts/ren
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 import { Tr2RenderContextALWebgl2 } from "../../npm/dist/trinityal/webgl2/index.js";
 import { FakeWebgl2 } from "../trinityal/webgl2/fakeWebgl2.js";
-import { writeGlslBackendBlock } from "../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
 
 // An empty output list is what the emitter writes for a pass with no colour output.
 const noOutputs = { backendBlock: { bytes: writeGlslBackendBlock({ stages: { pixel: { stageOutputs: [] } } }) }, registers: [] };

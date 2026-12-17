@@ -5,7 +5,7 @@ import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "../../../../../src/resource
 import {
     readGlslBackendBlock,
     writeGlslBackendBlock
-} from "../../../../../src/resource/formats/webgl/core/glslBackendBlock.js";
+} from "../../../../../src/resource/format/carbonEffect/glslBackendBlock.js";
 
 /**
  * One pass's lowering data covering every binding kind the emitter produces.

@@ -207,6 +207,19 @@ export class CjsYamlFormat extends CjsFormat
     }
 
     /**
+     * The parsed source itself, for a caller that checks or reads it in steps: its syntax, its alias limit, its
+     * document and its raw values.
+     *
+     * @param {string|ArrayBuffer|ArrayBufferView} input YAML text or UTF-8 bytes.
+     * @param {object} values A format instance's configuration (`GetConfiguration`).
+     * @returns {CjsYamlReader} The reader, with the source parsed.
+     */
+    static createReader(input, values)
+    {
+        return new CjsYamlReader(input, values);
+    }
+
+    /**
      * Provides the one-shot YAML JSON conversion entry point.
      *
      * @param {*} value Converted YAML value of any shape.

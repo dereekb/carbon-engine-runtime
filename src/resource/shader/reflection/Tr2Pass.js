@@ -8,7 +8,7 @@ import { Tr2EffectStageInput } from "./Tr2EffectStageInput.js";
 import { recordBytes, toRecordBlob } from "./carbonRecordFields.js";
 import { CARBON_BACKEND_ENGINE_ID, peekBackendEngineId } from "../../format/carbonEffect/backendEngineId.js";
 import { readBackendBlock } from "../../format/carbonEffect/carbonEffectBackendBlock.js";
-import { readGlslBackendBlock } from "../../formats/webgl/core/glslBackendBlock.js";
+import { readGlslBackendBlock } from "../../format/carbonEffect/glslBackendBlock.js";
 
 /** Reflected effect pass; Carbon's interned program and state handles are kept as authored data. */
 export class Tr2Pass

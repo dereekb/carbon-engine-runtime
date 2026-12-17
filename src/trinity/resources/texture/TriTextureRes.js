@@ -11,7 +11,7 @@ import { CjsJpegFormat } from "#resource/formats/jpeg";
 import { CjsVtaFormat } from "#resource/formats/vta";
 import { CjsPngFormat } from "#resource/formats/png";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
+import { CjsImageFormat } from "#resource/format";
 import { CjsDdsFormat } from "#resource/formats/dds";
 import { CJS_COMPRESS_BC7, compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";
 import { PixelFormat as P, TextureType as T, IsCompressedFormat } from "#consts/render-context";
@@ -173,14 +173,14 @@ export class TriTextureRes extends BlueAsyncRes
       const packet = await context.resMan.ReadFormatOnce(context.resource, DDS_BITMAP_DESCRIPTOR, bytes, {
         ...context, emit: "bitmap"
       });
-      bitmap = createDdsBitmap(packet);
+      bitmap = CjsImageFormat.createBitmap(packet);
     }
     else if (TriTextureRes._isDecodedImage(ImageIO.getImageHandler(ImageIO.getExtension(context.path))))
     {
       const Format = ImageIO.getImageHandler(ImageIO.getExtension(context.path));
       try
       {
-        bitmap = createDdsBitmap(await TriTextureRes._decodeImageBitmap(Format, bytes, context));
+        bitmap = CjsImageFormat.createBitmap(await TriTextureRes._decodeImageBitmap(Format, bytes, context));
       }
       catch (error)
       {
@@ -325,7 +325,7 @@ export class TriTextureRes extends BlueAsyncRes
         else
         {
           const original = bitmap;
-          bitmap = createDdsBitmap(encoded);
+          bitmap = CjsImageFormat.createBitmap(encoded);
           pendingLoadCompression.set(bitmap, { original, policy: request.policy });
           diagnostic.outcome = "compressed";
           diagnostic.outputFormat = bitmap.GetFormat(); diagnostic.outputBytes = encoded.data.length;

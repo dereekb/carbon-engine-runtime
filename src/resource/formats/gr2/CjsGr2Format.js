@@ -2,7 +2,8 @@ import { CjsFormat } from "../../format/CjsFormat.js";
 import { canCloneFormatOptions } from "../../format/workerOptions.js";
 
 import { curves } from "./core/curves.js";
-import { GR2_MAGICS, bytesToHex } from "./core/reader.js";
+import { GR2_MAGICS, bytesToHex, readGr2Sections } from "./core/reader.js";
+import { projectShared } from "./core/shared.js";
 import { tangents } from "./core/tangents.js";
 import { inspectGsfRaw, isGsfRaw, projectGsf } from "./core/gsf.js";
 import { writeGr2, writeSharedGr2 } from "./core/writer.js";
@@ -316,11 +317,37 @@ export class CjsGr2Format extends CjsFormat
      * Static one-shot raw read.
      *
      * @param {Uint8Array|Buffer|object} input Raw .gr2 bytes or an existing raw read result.
+     * @param {object} [options] Read options; not applied to an existing result.
+     * @param {boolean} [options.rawArrays=false] Give each numeric array as a typed array.
      * @returns {import("./core/reader.js").RawGr2ReadResult} The raw reflected read result.
      */
-    static readRaw(input)
+    static readRaw(input, options = {})
     {
-        return readRawInput(input);
+        return readRawInput(input, options);
+    }
+
+    /**
+     * Reads a file's section array from its header, without decompressing anything.
+     *
+     * @param {Uint8Array} bytes Raw .gr2 bytes.
+     * @returns {Array<import("./core/reader.js").Gr2SectionHeader>} The sections, in file order.
+     */
+    static readSections(bytes)
+    {
+        return readGr2Sections(bytes);
+    }
+
+    /**
+     * Projects a reflected granny_file_info graph into the shared GR2 data.
+     *
+     * @param {object} fileInfo The file info of a raw read result.
+     * @param {number} version Granny file format revision.
+     * @param {object} [options] Projection options.
+     * @returns {object} The shared projection.
+     */
+    static projectShared(fileInfo, version, options = {})
+    {
+        return projectShared(fileInfo, version, options);
     }
 
     /**

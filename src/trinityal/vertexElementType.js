@@ -15,7 +15,6 @@
 // NO BACKEND VOCABULARY APPEARS HERE. `Float16` is a fact; `float16x2` is
 // WebGPU's name for a use of it, and WebGL2 spells the same use differently and
 // with different restrictions. Each backend projects.
-import { elementTypeSize } from "#resource/formats/cmf/core/utils/vertex.js";
 
 
 /**
@@ -27,16 +26,16 @@ import { elementTypeSize } from "#resource/formats/cmf/core/utils/vertex.js";
  * value, which is exactly the distinction both backends draw.
  */
 const ELEMENT_TYPES = {
-  Float32: { base: "float", normalized: false },
-  Float16: { base: "float", normalized: false },
-  UInt16Norm: { base: "uint", normalized: true },
-  UInt16: { base: "uint", normalized: false },
-  Int16Norm: { base: "sint", normalized: true },
-  Int16: { base: "sint", normalized: false },
-  UInt8Norm: { base: "uint", normalized: true },
-  UInt8: { base: "uint", normalized: false },
-  Int8Norm: { base: "sint", normalized: true },
-  Int8: { base: "sint", normalized: false }
+  Float32: { base: "float", normalized: false, bytes: 4 },
+  Float16: { base: "float", normalized: false, bytes: 2 },
+  UInt16Norm: { base: "uint", normalized: true, bytes: 2 },
+  UInt16: { base: "uint", normalized: false, bytes: 2 },
+  Int16Norm: { base: "sint", normalized: true, bytes: 2 },
+  Int16: { base: "sint", normalized: false, bytes: 2 },
+  UInt8Norm: { base: "uint", normalized: true, bytes: 1 },
+  UInt8: { base: "uint", normalized: false, bytes: 1 },
+  Int8Norm: { base: "sint", normalized: true, bytes: 1 },
+  Int8: { base: "sint", normalized: false, bytes: 1 }
 };
 
 
@@ -97,7 +96,7 @@ export function VertexElementType(element)
     throw new RangeError(`Unsupported vertex element type "${type}"`);
   }
 
-  const bytes = elementTypeSize(type);
+  const bytes = described.bytes;
   const count = element.elementCount ?? 0;
 
   if (!Number.isInteger(count) || count < 1 || count > 4)

@@ -1,6 +1,6 @@
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { configureResourceManager } from "../support/configuredResMan.js";
-import { createDdsBitmap } from "../../npm/dist/resource/formats/dds/ddsBitmap.js";
+import { CjsImageFormat } from "../../npm/dist/resource/format/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Worker } from "node:worker_threads";
@@ -109,9 +109,9 @@ test("DDS worker preserves native BC cube and short-file output and resource bit
     assert.deepEqual(packet,expected);
     assert.ok(bytes.byteLength > 0);
     const texture = new TriTextureRes();
-    texture.CreateFromHostBitmap(createDdsBitmap(packet));
+    texture.CreateFromHostBitmap(CjsImageFormat.createBitmap(packet));
     const image = new Tr2ImageRes();
-    image.bitmap = createDdsBitmap(packet);
+    image.bitmap = CjsImageFormat.createBitmap(packet);
     image.width = image.bitmap.GetWidth();
     image.height = image.bitmap.GetHeight();
     assert.ok(BeClasses.DynamicCast(texture.GetBitmap(),HostBitmap));

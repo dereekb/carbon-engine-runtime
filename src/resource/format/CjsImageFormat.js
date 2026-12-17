@@ -78,6 +78,36 @@ export class CjsImageFormat extends CjsFormat
   }
 
   /**
+   * Materialize an image format's bitmap packet - DDS's `readBitmap` or any
+   * image format's `readBitmapAsync`, from a worker or this thread - as the
+   * canonical mutable image object.
+   *
+   * Format results can be shared by the manager's decoded cache. Copy storage
+   * into this resource's bitmap so later image mutations cannot modify another
+   * resource or the retained decode. This copies bytes; it does not decode again.
+   *
+   * @param {object} packet Plain bitmap packet: description, data and metadata.
+   * @returns {HostBitmap} Independently owned bitmap with native class identity.
+   */
+  static createBitmap(packet)
+  {
+    const bitmap = new HostBitmap();
+    const d = packet.description;
+    if (!(packet.data instanceof Uint8Array)
+      || !bitmap.CreateFromBitmapDimensions(BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize))
+      || bitmap.GetRawDataSize() !== packet.data.byteLength)
+    {
+      throw new TypeError("Invalid bitmap payload.");
+    }
+    bitmap.GetRawData().set(packet.data);
+    const metadata = new Metadata();
+    metadata.cutout = Object.assign(new Cutout(), packet.metadata.cutout);
+    metadata.metadata = packet.metadata.metadata.slice();
+    bitmap.metadata = metadata;
+    return bitmap;
+  }
+
+  /**
    * The bytes of a sniff candidate, or null when the input is not binary. Never
    * throws: `is` must answer false on garbage rather than fail.
    *

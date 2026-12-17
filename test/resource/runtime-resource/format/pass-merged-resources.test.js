@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { Tr2Pass } from "../../../../src/resource/shader/reflection/Tr2Pass.js";
 import { writeBackendBlock } from "../../../../src/resource/format/carbonEffect/carbonEffectBackendBlock.js";
-import { writeGlslBackendBlock } from "../../../../src/resource/formats/webgl/core/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "../../../../src/resource/format/carbonEffect/glslBackendBlock.js";
 import { blob, stage, str } from "./carbonEffectSynthetic.js";
 
 const DETAIL_MERGE = {

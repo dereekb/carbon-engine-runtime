@@ -1,7 +1,7 @@
 import {
     buildCarbonEffectContainer
 } from "../../../format/carbonEffect/buildCarbonEffectContainer.js";
-import { writeGlslBackendBlock } from "./glslBackendBlock.js";
+import { writeGlslBackendBlock } from "../../../format/carbonEffect/glslBackendBlock.js";
 
 /**
  * The WebGL 2 backend adapter for the shared Carbon container builder.

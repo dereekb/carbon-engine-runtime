@@ -157,7 +157,7 @@ async function queueCompression(payload, signal)
  * Compresses a whole bitmap packet on BeCallbackMan. Ours: Carbon has only the surface entry
  * (`Tr2DxtCompressSurfaceAsync`); host bitmaps, texture loads and the texture pipeline compress whole packets.
  *
- * @param {import("#resource/formats/dds/core/helpers.js").DdsBitmapPacket} packet Uncompressed bitmap packet.
+ * @param {object} packet Uncompressed bitmap packet: description, data and metadata, as `CjsDdsFormat.readBitmap` gives.
  * @param {number} format Carbon compression mode.
  * @param {object} [options={}] Encoder options and cancellation.
  * @param {number} [options.quality] Squish quality 0-2.

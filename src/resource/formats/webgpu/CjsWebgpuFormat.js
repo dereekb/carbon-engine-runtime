@@ -4,7 +4,7 @@ import { buildWgsl } from "./core/wgsl/emitWgsl.js";
 import { buildWgslBindingPlan } from "./core/wgsl/buildWgslBindingPlan.js";
 import { buildWgslSet } from "./core/wgsl/buildWgslSet.js";
 import { buildEffectPackage } from "./core/packageEffect.js";
-import { setWgslDeviceFeatures } from "./core/wgsl/wgslDeviceFeatures.js";
+import { setWgslDeviceFeatures } from "../../format/carbonEffect/wgslDeviceFeatures.js";
 import { FORMAT_WEBGPU_PACKAGE_VERSION } from "./core/packageMetadata.js";
 import {
     CARBON_WEBGPU_ANALYSIS_FORMAT,

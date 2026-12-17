@@ -16,7 +16,7 @@ import { ALResult } from "../../trinityal/ALResult.js";
 import { compressBitmapAsync } from "./Tr2DxtCompressor.js";
 import { Tr2TextureSubresource, Failed } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
-import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
+import { CjsImageFormat } from "#resource/format";
 
 /**
  * Whether a pixel accessor may touch this bitmap: the guard Tr2HostBitmap::SetPixel, GetPixel,
@@ -434,7 +434,7 @@ export class Tr2HostBitmap extends IRoot
         data: this.GetRawData(), metadata: this.metadata ?? { cutout: {}, metadata: [] }
       }, compressionFormat, { ...options, quality: qualityLevel });
       if (options.signal && options.signal.aborted) return false;
-      return output.CreateFromHostBitmap(createDdsBitmap(packet));
+      return output.CreateFromHostBitmap(CjsImageFormat.createBitmap(packet));
     }
     catch (error)
     {

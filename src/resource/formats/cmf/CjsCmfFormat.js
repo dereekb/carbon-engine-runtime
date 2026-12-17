@@ -7,8 +7,16 @@ import { CjsFormat } from "../../format/CjsFormat.js";
  * data by default.
  */
 
-import { decodeAnimationCurve, sampleAnimationCurve, sampleQuaternionCurve } from "./core/animation.js";
-import { packGraphBuffers } from "./core/pack.js";
+import {
+    blendAdditivePose,
+    blendPoses,
+    decodeAnimationCurve,
+    restPose,
+    sampleAnimationCurve,
+    sampleQuaternionCurve,
+    sampleScalarCurve
+} from "./core/animation.js";
+import { packGraphBuffers, packIndexBuffer, packVertexBuffer } from "./core/pack.js";
 import { buildCmfFromShared } from "./core/shared.js";
 import { writeCmf, writeCmfAsync } from "./core/writer.js";
 import {
@@ -357,6 +365,85 @@ export class CjsCmfFormat extends CjsFormat
     static sampleQuaternionCurve(out, curve, time)
     {
         return sampleQuaternionCurve(out, curve, time);
+    }
+
+    /**
+     * Samples a decoded one-component curve: cmf::SampleScalarCurve (mesh/src/cmf/animation.cpp:308-311).
+     *
+     * @param {import("./core/helpers.js").CmfDecodedCurve} curve A decoded one-component curve.
+     * @param {number} time The sample time.
+     * @returns {number} The value.
+     */
+    static sampleScalarCurve(curve, time)
+    {
+        return sampleScalarCurve(curve, time);
+    }
+
+    /**
+     * Copies a skeleton's rest transforms into a pose: cmf::RestPose (mesh/src/cmf/animation.cpp:451-456).
+     *
+     * @param {Array<{position: vec3, orientation: quat, scaleShear: mat3}>} outPose The pose to rest.
+     * @param {Array<object>} skeleton Bones carrying restPosition, restOrientation and restScaleShear.
+     * @returns {Array<object>} outPose.
+     */
+    static restPose(outPose, skeleton)
+    {
+        return restPose(outPose, skeleton);
+    }
+
+    /**
+     * Blends two poses by a bone mask and a weight: cmf::BlendPoses (mesh/src/cmf/animation.cpp:486-494).
+     *
+     * @param {Array<object>} outPose Receives the blend; may be poseA.
+     * @param {Array<object>} poseA The pose blended from.
+     * @param {Array<object>} poseB The pose blended toward.
+     * @param {ArrayLike<number>} boneWeights One weight per bone.
+     * @param {number} alpha The layer weight.
+     * @returns {Array<object>} outPose.
+     */
+    static blendPoses(outPose, poseA, poseB, boneWeights, alpha)
+    {
+        return blendPoses(outPose, poseA, poseB, boneWeights, alpha);
+    }
+
+    /**
+     * Applies an additive clip's difference from its base pose: cmf::BlendAdditivePose (mesh/src/cmf/animation.cpp:511-525).
+     *
+     * @param {Array<object>} outPose Receives the result; may be poseA.
+     * @param {Array<object>} poseA The pose the difference is applied to.
+     * @param {Array<object>} basePose The additive clip's base pose.
+     * @param {Array<object>} additivePose The additive clip's sampled pose.
+     * @param {ArrayLike<number>} boneWeights One weight per bone.
+     * @param {number} alpha The layer weight.
+     * @returns {Array<object>} outPose.
+     */
+    static blendAdditivePose(outPose, poseA, basePose, additivePose, boneWeights, alpha)
+    {
+        return blendAdditivePose(outPose, poseA, basePose, additivePose, boneWeights, alpha);
+    }
+
+    /**
+     * Interleaves vertex channels into vertex-buffer bytes.
+     *
+     * @param {Array<import("./core/helpers.js").CmfVertexElement>} decl Vertex declaration.
+     * @param {import("./core/helpers.js").CmfVertexChannels} vertex Flat arrays by channel name.
+     * @returns {{ bytes: Uint8Array, stride: number, count: number }} The bytes, stride and vertex count.
+     */
+    static packVertexBuffer(decl, vertex)
+    {
+        return packVertexBuffer(decl, vertex);
+    }
+
+    /**
+     * Packs face groups, or a complete index stream, into index-buffer bytes.
+     *
+     * @param {Array<object>} groups Face groups.
+     * @param {ArrayLike<number>|null} [indexBuffer=null] Complete authored index stream.
+     * @returns {{ bytes: Uint8Array, stride: number, count: number }} The bytes, stride and index count.
+     */
+    static packIndexBuffer(groups, indexBuffer = null)
+    {
+        return packIndexBuffer(groups, indexBuffer);
     }
 
     /**

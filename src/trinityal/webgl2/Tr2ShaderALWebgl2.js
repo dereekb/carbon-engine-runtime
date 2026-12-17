@@ -30,7 +30,7 @@ import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
 import { ShaderType } from "#consts/render-context";
-import { readGlslBackendBlock } from "#resource/formats/webgl/core/glslBackendBlock.js";
+import { readGlslBackendBlock } from "#resource/format";
 
 /** The WebGL format's stage name for each Carbon shader type WebGL2 can run. */
 const GLSL_STAGE_NAME = Object.freeze({

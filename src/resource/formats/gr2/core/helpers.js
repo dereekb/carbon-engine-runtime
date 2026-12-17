@@ -411,9 +411,9 @@ function toBytes(input)
  *     existing raw read result returned unchanged.
  * @returns {import("./reader.js").RawGr2ReadResult} The raw reflected read result.
  */
-export function readRawInput(input)
+export function readRawInput(input, options = {})
 {
-    return isRawGr2Result(input) ? input : readGr2Raw(toBytes(input));
+    return isRawGr2Result(input) ? input : readGr2Raw(toBytes(input), options);
 }
 
 /**

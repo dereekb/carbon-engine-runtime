@@ -9,7 +9,7 @@ import { CjsMusicEngineScheduledSegment } from "./internal/CjsMusicEngineSchedul
 import { MusicInstance } from "./internal/MusicInstance.js";
 import { CjsAudioParamSchedule } from "./internal/CjsAudioParamSchedule.js";
 import { CjsMusicEngineFade } from "./internal/CjsMusicEngineFade.js";
-import { wwiseIdFromName as hashWwiseName } from "#resource/formats/bnk/wwise";
+import { CjsBnkFormat } from "#resource/formats/bnk";
 import { evaluateWwiseInterpolation } from "./internal/wwiseCurve.js";
 import {
     evaluateWwiseRtpcCurve,
@@ -100,7 +100,7 @@ import {
 export function wwiseIdFromName(name)
 {
     if (typeof name === "number") return name >>> 0;
-    return hashWwiseName(name);
+    return CjsBnkFormat.wwise.wwiseIdFromName(name);
 }
 
 const DEFAULT_FADE_SECONDS = 1;

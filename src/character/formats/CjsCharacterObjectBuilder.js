@@ -4,7 +4,7 @@ import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";
 import { CjsLoadingObject } from "../../blue/resman/CjsLoadingObject.js";
 import { CjsCharacterYamlFormat } from "#resource/formats/character";
-import { CjsYamlReader } from "#resource/formats/yaml/core/CjsYamlReader.js";
+import { CjsYamlFormat } from "#resource/formats/yaml";
 import { createCharacterYamlTagHandlers, normalizeCharacterYamlValues } from "./yaml.js";
 
 /**
@@ -21,7 +21,7 @@ import { createCharacterYamlTagHandlers, normalizeCharacterYamlValues } from "./
  */
 export class CjsCharacterObjectBuilder
 {
-    /** @type {CjsYamlReader|null} The source's YAML reader, made from its bytes when it is parsed; null before. */
+    /** @type {object|null} The source's YAML reader (`CjsYamlFormat.createReader`), made from its bytes when it is parsed; null before. */
     _reader = null;
 
     /** The character format this source is read through; it decodes the strings the file writes values into. */
@@ -65,7 +65,7 @@ export class CjsCharacterObjectBuilder
             uniqueKeys: options.uniqueKeys ?? kind !== "sculptingLimits"
         });
         this._format = format;
-        this._reader = new CjsYamlReader(bytes, format.GetConfiguration());
+        this._reader = CjsYamlFormat.createReader(bytes, format.GetConfiguration());
         this._reader.AssertSyntax();
         this._reader.AssertAliasLimit();
     }

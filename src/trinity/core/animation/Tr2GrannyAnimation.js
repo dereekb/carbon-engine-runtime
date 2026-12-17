@@ -23,7 +23,6 @@ import { CjsCmfFormat } from "#resource/formats/cmf";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { GrannyBoneOffset } from "./GrannyBoneOffset.js";
 import { Tr2GrannyAnimationLayer } from "./Tr2GrannyAnimationLayer.js";
-import { restPose } from "#resource/formats/cmf/core/animation.js";
 import { Tr2Renderer } from "../Tr2Renderer.js";
 import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
@@ -1440,7 +1439,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this._sortLayers();
     if (!this.IsInitialized()) return;
     // cpp:2083-2091: the composite pose is rest-posed with the first layer.
-    if (this._tmpPose.length === 0) restPose(this._tmpPose, this._runtimeModel.bones);
+    if (this._tmpPose.length === 0) CjsCmfFormat.restPose(this._tmpPose, this._runtimeModel.bones);
     layer.InitializeAnimationLayer(this);
   }
 
@@ -1455,7 +1454,7 @@ export class Tr2GrannyAnimation extends IInitialize
   _restTmpPose()
   {
     const bones = this._runtimeModel.bones;
-    if (this._layers.size > 0 && this._tmpPose.length !== bones.length) restPose(this._tmpPose, bones);
+    if (this._layers.size > 0 && this._tmpPose.length !== bones.length) CjsCmfFormat.restPose(this._tmpPose, bones);
   }
 
   /**
@@ -1520,7 +1519,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this._sortLayers();
     if (!this.IsInitialized()) return;
     // cpp:2226-2234.
-    if (this._tmpPose.length === 0) restPose(this._tmpPose, this._runtimeModel.bones);
+    if (this._tmpPose.length === 0) CjsCmfFormat.restPose(this._tmpPose, this._runtimeModel.bones);
     layer.InitializeAnimationLayer(this);
   }
 

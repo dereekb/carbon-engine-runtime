@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blueEnums } from "../../../../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
-import "../../../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
+import "../../../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
 
 test("GLSL_BACKEND_STAGE preserves every original ordinal wire value", () =>
 {

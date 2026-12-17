@@ -1,21 +1,21 @@
-import { blueEnums } from "../../../../global/enums/CjsBlueEnumRegistry.js";
-import { CjsByteWriter } from "../../../format/CjsByteWriter.js";
-import { CjsByteReader } from "../../../format/CjsByteReader.js";
-import { CjsFormatReadError, CjsFormatWriteError } from "../../../format/CjsFormatError.js";
+import { blueEnums } from "../../../global/enums/CjsBlueEnumRegistry.js";
+import { CjsByteWriter } from "../CjsByteWriter.js";
+import { CjsByteReader } from "../CjsByteReader.js";
+import { CjsFormatReadError, CjsFormatWriteError } from "../CjsFormatError.js";
 import {
     readInlineString,
     readTransformSection,
     writeInlineString,
     writeTransformSection
-} from "../../../format/carbonEffect/carbonEffectResourceTransform.js";
+} from "./carbonEffectResourceTransform.js";
 import {
     CARBON_BACKEND_ENGINE_ID,
     readBackendEngineId
-} from "../../../format/carbonEffect/backendEngineId.js";
-import { dxbcEnumName } from "../../dxbc/core/opcodes.js";
-import { DxbcComponentTypeNames } from "../../dxbc/core/DxbcSignatureChunk.js";
-import { DxbcResourceDimensionNames } from "../../dxbc/core/decoder.js";
-import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "../../../format/carbonEffect/carbonEffectBackendBlock.js";
+} from "./backendEngineId.js";
+import { dxbcEnumName } from "../../formats/dxbc/core/opcodes.js";
+import { DxbcComponentTypeNames } from "../../formats/dxbc/core/DxbcSignatureChunk.js";
+import { DxbcResourceDimensionNames } from "../../formats/dxbc/core/decoder.js";
+import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "./carbonEffectBackendBlock.js";
 
 /**
  * The WebGL 2 pass block: what the GLSL text declares but cannot say how to

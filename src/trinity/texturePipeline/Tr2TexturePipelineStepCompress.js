@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 // Schema: format-carbon resources/Tr2TexturePipelineStepCompress.json; maintained by the runtime resource layer.
 import { type, meta } from "#schema";
 import { compressBitmapAsync } from "../core/Tr2DxtCompressor.js";
-import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
+import { CjsImageFormat } from "#resource/format";
 import { PixelFormat as P } from "#consts/render-context";
 import { Tr2DxtCompressionFormat as F } from "#consts/trinity";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
@@ -85,7 +85,7 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
       }, data: bitmap.GetRawData(), metadata: bitmap.metadata || { cutout: {}, metadata: [] } }, mode,
       { ...options, srgb: [P.PIXEL_FORMAT_BC1_UNORM_SRGB, P.PIXEL_FORMAT_BC2_UNORM_SRGB, P.PIXEL_FORMAT_BC3_UNORM_SRGB].includes(this.format) });
       if (options.signal && options.signal.aborted) return false;
-      bitmap.Swap(createDdsBitmap(encoded));
+      bitmap.Swap(CjsImageFormat.createBitmap(encoded));
       return true;
     }
     catch

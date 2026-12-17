@@ -7,7 +7,7 @@ import { Tr2TextureAL } from "../Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2SamplerStateAL } from "../Tr2SamplerStateAL/Tr2SamplerStateAL.js";
 import { MAX_RESOURCES_IN_STAGE } from "../Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 import { ShaderType } from "#consts/render-context";
-import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format/carbonEffect/carbonEffectBackendBlock";
+import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format";
 
 /** @import { Tr2ShaderProgramALWebgl2 } from "./Tr2ShaderProgramALWebgl2.js" */
 

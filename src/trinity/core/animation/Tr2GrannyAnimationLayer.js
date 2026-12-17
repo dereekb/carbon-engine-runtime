@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Tr2GrannyAnimationLayer.cpp
 import { meta } from "#schema";
 import { CjsGrannyCurves } from "../../curves/track/CjsGrannyCurves.js";
-import { blendAdditivePose, blendPoses, restPose, sampleScalarCurve } from "#resource/formats/cmf/core/animation.js";
+import { CjsCmfFormat } from "#resource/formats/cmf";
 
 
 /** Carbon `cmf::AnimationPlayer::GetDurationLeft`'s "never ends" value (mesh/src/cmf/animation.cpp:690-693). */
@@ -32,7 +32,7 @@ const morphSample = new Float32Array(1); // alloc: module scratch, made once at 
  */
 function sampleMorphTrack(track, time, duration)
 {
-  if (track.cmfCurve) return sampleScalarCurve(track.cmfCurve, time);
+  if (track.cmfCurve) return CjsCmfFormat.sampleScalarCurve(track.cmfCurve, time);
 
   morphSample[0] = 0;
   CjsGrannyCurves.sampleGrannyCurve(morphSample, track.grannyCurve, time, false, duration);
@@ -634,7 +634,7 @@ export class Tr2GrannyAnimationLayer
         if (this.weight === 0) return;
 
         // cpp:702-703.
-        restPose(this._cmfBasePose, skeleton);
+        CjsCmfFormat.restPose(this._cmfBasePose, skeleton);
         if (this.baseAnimation)
         {
           const duration = grannyAnimation._getAnimationDuration(this.baseAnimation);
@@ -647,7 +647,7 @@ export class Tr2GrannyAnimationLayer
         // cpp:709-718.
         if (this.controlParamEnabled)
         {
-          restPose(compositePose, skeleton);
+          CjsCmfFormat.restPose(compositePose, skeleton);
           const duration = grannyAnimation._getAnimationDuration(animation.animation);
           grannyAnimation._sampleAtLocalTime(compositePose, animation.animation, this.controlParam * duration);
         }
@@ -655,7 +655,7 @@ export class Tr2GrannyAnimationLayer
         {
           this._sampleSequencer(grannyAnimation, compositePose);
         }
-        blendAdditivePose(resultPose, resultPose, this._cmfBasePose, compositePose, this.boneMask, this.weight);
+        CjsCmfFormat.blendAdditivePose(resultPose, resultPose, this._cmfBasePose, compositePose, this.boneMask, this.weight);
       }
     }
     else
@@ -668,7 +668,7 @@ export class Tr2GrannyAnimationLayer
       {
         this._sampleSequencer(grannyAnimation, compositePose);
       }
-      blendPoses(resultPose, resultPose, compositePose, this.boneMask, this.weight);
+      CjsCmfFormat.blendPoses(resultPose, resultPose, compositePose, this.boneMask, this.weight);
     }
   }
 
@@ -686,7 +686,7 @@ export class Tr2GrannyAnimationLayer
    */
   _sampleControlParam(grannyAnimation, pose)
   {
-    restPose(pose, grannyAnimation._runtimeModel.bones);
+    CjsCmfFormat.restPose(pose, grannyAnimation._runtimeModel.bones);
 
     const finished = this._finishedAnimations;
     for (let index = 0; index < finished.length; index++)

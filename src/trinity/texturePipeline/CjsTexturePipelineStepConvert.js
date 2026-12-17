@@ -3,7 +3,7 @@ import { meta, type } from "#schema";
 import { BeCallbackMan, BlueCallbackMan } from "#blue/services/BlueCallbackMan";
 import { PixelFormat } from "#consts/render-context";
 import { CONVERT_BITMAP_CALLBACK } from "#resource/imageio/decode-callbacks";
-import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
+import { CjsImageFormat } from "#resource/format";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 
 /**
@@ -83,7 +83,7 @@ export class CjsTexturePipelineStepConvert
         }, BlueCallbackMan.BCBF_NONE, id);
         if (!result || (signal && signal.aborted)) return false;
 
-        converted.set(path, createDdsBitmap(result));
+        converted.set(path, CjsImageFormat.createBitmap(result));
       }
 
       for (const [path, bitmap] of converted) inputs.set(path, bitmap);

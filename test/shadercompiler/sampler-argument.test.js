@@ -11,7 +11,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { CjsCarbonEffectReader } from "../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { readBackendBlock } from "../../src/resource/format/index.js";
-import { readGlslBackendBlock } from "../../src/resource/formats/webgl/core/glslBackendBlock.js";
+import { readGlslBackendBlock } from "../../src/resource/format/carbonEffect/glslBackendBlock.js";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
 import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/core/platforms.js";
 import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";

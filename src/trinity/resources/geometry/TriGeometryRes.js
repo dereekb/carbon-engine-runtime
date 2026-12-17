@@ -3,7 +3,6 @@ import { CjsMeshConstructor, MeshPrefix } from "./CjsMeshConstructor.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
-import { packVertexBuffer, packIndexBuffer } from "#resource/formats/cmf/core/pack.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Source: trinity/trinity/Resources/TriGeometryRes.cpp
@@ -22,8 +21,6 @@ import { TriStorageFlags } from "#consts/graphics";
 import { Tr2RaycastGeometryRes } from "./Tr2RaycastGeometryRes.js";
 import { CjsGr2Format } from "#resource/formats/gr2";
 import { CjsCmfFormat } from "#resource/formats/cmf";
-import { projectShared } from "#resource/formats/gr2/core/shared.js";
-import { readGr2Raw } from "#resource/formats/gr2/core/reader.js";
 import { TriGeometryResMeshData } from "./TriGeometryResMeshData.js";
 import { TriGeometryResLodData } from "./TriGeometryResLodData.js";
 import { TriGeometryResAreaData } from "./TriGeometryResAreaData.js";
@@ -50,7 +47,7 @@ import {
   resourcePayloadError
 } from "../resourceBoundary.js";
 
-/** @typedef {import("#resource/formats/cmf/core/helpers.js").CmfGraph} CmfGraph */
+/** @typedef {object} CmfGraph The CMF graph `CjsCmfFormat` reads: meshes, skeletons and animations as plain data. */
 
 /** WebGPU's `arrayStride` alignment, which WebGL2 also satisfies trivially. */
 const STRIDE_ALIGNMENT = 4;
@@ -237,7 +234,7 @@ export class TriGeometryRes extends BlueAsyncRes
     const lod = mesh.lods ? mesh.lods[lodIndex] : undefined;
     const channels = (lod ? lod.vertex : undefined) ?? mesh.vertex ?? {};
 
-    const vertex = AlignStride(packVertexBuffer(decl, channels));
+    const vertex = AlignStride(CjsCmfFormat.packVertexBuffer(decl, channels));
 
     return { decl, vertex, index: TriGeometryRes.packLodIndices(mesh, lodIndex) };
   }
@@ -272,7 +269,7 @@ export class TriGeometryRes extends BlueAsyncRes
     const lodGroups = lod ? lod.indices : undefined;
     const groups = lodGroups ?? mesh.indices ?? null;
     const indexBuffer = (lod ? lod.indexBuffer : undefined) ?? (lodGroups ? null : mesh.indexBuffer) ?? null;
-    const packedIndices = groups || indexBuffer ? packIndexBuffer(groups, indexBuffer) : null;
+    const packedIndices = groups || indexBuffer ? CjsCmfFormat.packIndexBuffer(groups, indexBuffer) : null;
 
     return packedIndices && packedIndices.count > 0
       ? { bytes: packedIndices.bytes, format: packedIndices.stride === 4 ? "uint32" : "uint16", count: packedIndices.count }
@@ -1080,7 +1077,7 @@ export class TriGeometryRes extends BlueAsyncRes
       // Bytes are read as the granny file info, as the geometry route reads them.
       if (bytes.grannyFileFormatRevision === undefined)
       {
-        const raw = readGr2Raw(bytes, { rawArrays: true });
+        const raw = CjsGr2Format.readRaw(bytes, { rawArrays: true });
         return this.ReadGrannyFile({ grannyFileInfo: raw.fileInfo, version: raw.version });
       }
       // A shared projection handed in (TriGrannyRes, which reads the gr2raw route as shared data) is
@@ -1164,7 +1161,7 @@ export class TriGeometryRes extends BlueAsyncRes
         MeshBindings: (model.MeshBindings ?? []).map(binding => ({ ...binding, Mesh: stripped.get(binding.Mesh) ?? binding.Mesh }))
       })
     };
-    this._grannySharedInfo = projectShared(view, this._grannyVersion);
+    this._grannySharedInfo = CjsGr2Format.projectShared(view, this._grannyVersion);
     return this._grannySharedInfo;
   }
 
