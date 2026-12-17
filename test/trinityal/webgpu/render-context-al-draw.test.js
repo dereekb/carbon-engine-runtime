@@ -77,7 +77,7 @@ function composed()
 
       return { kind: "sampler", descriptor };
     },
-    queue: { writeBuffer(buffer, offset) { created.writes.push([ buffer.descriptor.label, offset ]); }, submit() {} },
+    queue: { writeBuffer(buffer, offset) { created.writes.push([ buffer.descriptor.label, offset ]); }, submit() {}, onSubmittedWorkDone: () => Promise.resolve() },
     createRenderPipeline(descriptor)
     {
       const pipeline = { id: pipelines.length + 1, descriptor };

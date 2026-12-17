@@ -398,6 +398,17 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   }
 
   /**
+   * Whether the GPU is so far behind that no frame should be started.
+   *
+   * @adapted see Tr2RenderContextAL.IsFrameLimitReached
+   * @returns {boolean} Whether the backend's frame limit is reached; false with no backend installed.
+   */
+  IsFrameLimitReached()
+  {
+    return this._al ? this._al.IsFrameLimitReached() : false;
+  }
+
+  /**
    * Whether a device exists behind this context.
    *
    * Carbon's context answers this because it INHERITS the abstraction layer,

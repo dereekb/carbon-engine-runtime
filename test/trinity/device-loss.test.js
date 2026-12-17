@@ -35,7 +35,7 @@ function fakeDevice(name)
     made,
     destroyed: false,
     lost,
-    queue: { writeBuffer() {}, writeTexture() {}, submit() {} },
+    queue: { writeBuffer() {}, writeTexture() {}, submit() {}, onSubmittedWorkDone: () => Promise.resolve() },
     pushErrorScope() {},
     popErrorScope: () => Promise.resolve(null),
     createShaderModule: descriptor => ({ kind: "module", descriptor, device }),

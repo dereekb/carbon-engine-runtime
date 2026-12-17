@@ -54,7 +54,8 @@ function fakeDevice()
           submits.push(commands);
           for (const command of commands) run[command.type](command);
         }
-      }
+      },
+      onSubmittedWorkDone: () => Promise.resolve()
     },
     pushErrorScope() {},
     popErrorScope: () => Promise.resolve(null),

@@ -64,6 +64,9 @@ let s_frameTimeSum = 0.0;
 let s_currentFpsValue = 0;
 let s_generatedFpsSum = 0;
 
+// ShouldSkipFrame's function static (cpp:1264).
+let s_tickCounter = 0;
+
 // Carbon's TriDevice.cpp includes the classes (:6, :7, :15; Tr2RenderContext.h through StdAfx.h). Each module leads
 // back to a Tr2DeviceResource, whose module imports this one, so the Trinity index hands them in
 // (TriDevice.registerClasses).
@@ -1424,6 +1427,13 @@ export class TriDevice extends ITriDevice
       return this;
     }
 
+    // TriDevice12.cpp:323-327.
+    if (this.ShouldSkipFrame())
+    {
+      this.Throttle();
+      return this;
+    }
+
     // A device this one made that is no longer valid has been removed.
     if (this._hasDevice && !this.DeviceExists())
     {
@@ -1585,6 +1595,53 @@ export class TriDevice extends ITriDevice
    */
   Throttle()
   {
+  }
+
+  /**
+   * Whether this tick draws nothing (`TriDevice.cpp:1262-1276`): while the window is hidden, all but one tick in 50, since
+   * the update still has work to do now and then; and while the GPU is behind.
+   *
+   * @adapted the GPU check is ours. Carbon blocks in Present until an earlier frame is done (MetalWorkQueue.mm:557,
+   *   Tr2PrimaryRenderContextDx12.cpp:972); JavaScript cannot block, so the frame is not started.
+   * @returns {boolean} Whether to skip the frame.
+   * @carbon
+   */
+  ShouldSkipFrame()
+  {
+    if (this.allowThrottling && this.GetThrottling(ThrottlingReason.WINDOW_HIDDEN))
+    {
+      s_tickCounter = (s_tickCounter + 1) % 50;
+      if (s_tickCounter !== 0) return true;
+    }
+    return Tr2RenderContext_GetMainThreadRenderContext().IsFrameLimitReached();
+  }
+
+  /**
+   * Turns one reason for throttling on or off (`TriDevice.cpp:1278-1288`).
+   *
+   * @implemented
+   * @param {number} reason A `TriDevice.ThrottlingReason` value.
+   * @param {boolean} on Whether it applies.
+   * @returns {void}
+   * @carbon
+   */
+  SetThrottling(reason, on)
+  {
+    if (on) this.throttlingState |= reason;
+    else this.throttlingState &= ~reason;
+  }
+
+  /**
+   * Whether a reason for throttling applies (`TriDevice.cpp:1290-1293`).
+   *
+   * @implemented
+   * @param {number} reason A `TriDevice.ThrottlingReason` value.
+   * @returns {boolean} Whether it is on.
+   * @carbon
+   */
+  GetThrottling(reason)
+  {
+    return (this.throttlingState & reason) !== 0;
   }
 
   /**

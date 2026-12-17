@@ -332,6 +332,16 @@ export class CjsWebgpuDevice
   }
 
   /**
+   * Settles once the GPU has finished everything submitted so far; a lost device settles it too.
+   *
+   * @returns {Promise<void>} The queue's own promise.
+   */
+  OnSubmittedWorkDone()
+  {
+    return this.GetDevice().queue.onSubmittedWorkDone();
+  }
+
+  /**
    * Acquires or accepts a replacement adapter/device and advances the device
    * generation.
    */

@@ -403,6 +403,19 @@ export class Tr2RenderContextAL
   }
 
   /**
+   * Whether the GPU is so far behind that no frame should be started. False here: only WebGPU
+   * answers for itself, since the browser holds a WebGL2 page back on its own and the stub has no GPU.
+   *
+   * @adapted Carbon blocks inside Present until an earlier frame is done (MetalWorkQueue.mm:557,
+   *   Tr2PrimaryRenderContextDx12.cpp:972). JavaScript cannot block, so TriDevice.ShouldSkipFrame asks this instead.
+   * @returns {boolean} Whether the frame limit is reached.
+   */
+  IsFrameLimitReached()
+  {
+    return false;
+  }
+
+  /**
    * Carbon: Tr2RenderContextAL::GetStackSizeDS (trinity/trinityal/stub/Tr2RenderContextStub.h:250). Each backend overrides it.
    *
    * @abstract

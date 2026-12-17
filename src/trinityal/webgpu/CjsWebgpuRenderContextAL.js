@@ -84,7 +84,8 @@ import { Tr2PipelineStatsQueryAL } from "../Tr2PipelineStatsQueryAL/index.js";
 //   hatches. Ours are `GetWebgpu` and `GetWorkQueue` - Carbon names these per
 //   backend too, so a WebGPU spelling is the faithful thing, not a divergence.
 
-import { meta } from "#schema";
+import { meta, SettingBackend, SettingCategory } from "#schema";
+import { registerSetting } from "../../global/blueexposure/meta.js";
 import { Tr2RenderContextAL, g_ccpStatistics_gpuFrameTime } from "../Tr2RenderContextAL.js";
 import { isTyped } from "#utils/is";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -825,6 +826,27 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   _frameNumber = 0;
 
   /**
+   * The most frames the GPU may have unfinished before the next one waits. Metal's m_frameSemaphore starts at the same 2
+   * (`MetalWorkQueue.mm:97`). Higher keeps a busy GPU fuller, and shows older frames.
+   */
+  static maxFramesInFlight = 2;
+
+  /** Submitted frames the GPU has not finished: what Metal's m_frameSemaphore counts down. */
+  _framesInFlight = 0;
+
+  /**
+   * Whether the GPU has `maxFramesInFlight` frames unfinished.
+   *
+   * @adapted Metal waits on m_frameSemaphore in BlitToDrawableAndPresent (`MetalWorkQueue.mm:557`) and its completed
+   *   handler signals it (`:654-667`). JavaScript cannot wait, so the caller starts no frame while this is true.
+   * @returns {boolean} Whether the limit is reached.
+   */
+  IsFrameLimitReached()
+  {
+    return this._framesInFlight >= CjsWebgpuRenderContextAL.maxFramesInFlight;
+  }
+
+  /**
    * The frame being recorded now.
    *
    * @implemented
@@ -1166,6 +1188,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     {
       // EndFrame has already closed the last pass, so finishing here is safe.
       this._webgpu.Submit([ this._commandEncoder.finish() ]);
+      this._framesInFlight += 1;
+      this._webgpu.OnSubmittedWorkDone().then(() => { this._framesInFlight -= 1; });
       this._ReleaseSubmittedResources();
       this._workQueue.SetCommandEncoder(null);
       this._commandEncoder = null;
@@ -4061,3 +4085,11 @@ meta.define({
   name: "CjsWebgpuRenderContextAL",
   inherit: [ Tr2RenderContextAL ]
 })(CjsWebgpuRenderContextAL);
+
+// A call, as the define above is. At 0 no frame would ever start, so the values begin at 1.
+registerSetting(CjsWebgpuRenderContextAL, "maxFramesInFlight", {
+  name: "webgpuMaxFramesInFlight",
+  category: SettingCategory.DEVICE,
+  backend: SettingBackend.WEBGPU,
+  values: [ 1, 2, 3, 4 ]
+}, false);
