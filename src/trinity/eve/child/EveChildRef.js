@@ -29,7 +29,8 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
  *
  * One divergence, forced: Carbon's BeResMan->LoadObject returns the object
  * synchronously; the JS resource manager resolves it asynchronously, so the
- * child joins (registered and forwarded to) once the file has loaded.
+ * child joins (registered and forwarded to) once the file has loaded. Calls
+ * that change the child wait for it meanwhile, and the ref has a load state.
  */
 @be.define({
   name: "EveChildRef",
@@ -145,6 +146,18 @@ export class EveChildRef extends EveSpaceObjectChild
   _loadCbId = 0;
 
   /**
+   * Ours: the calls made while the child loads, in order, to be made once it has joined; null when none is loading.
+   * Carbon's load returns before anyone can call the ref, ours does not.
+   */
+  _pendingChildCalls = null;
+
+  /**
+   * Ours: how far the child's load is, an `EveChildRef.LoadState`. Carbon's load returns before anyone can ask, ours
+   * does not.
+   */
+  _loadState = EveChildRef.LoadState.UNINITIALIZED;
+
+  /**
    * Scratch for Carbon's local `newParams` (cpp:185, 200), the by-value copy of the caller's params handed to the
    * child. Per instance, not class scratch: a ref can reach another ref through a container, so one class-level
    * record would be overwritten while that container still reads it as its params.
@@ -221,7 +234,28 @@ export class EveChildRef extends EveSpaceObjectChild
   }
 
   /**
-   * Drops a load still in flight; what it built is ended when it arrives.
+   * Ours: how far the child's load is. Carbon's load returns before anyone can ask, ours does not.
+   *
+   * @returns {number} An `EveChildRef.LoadState`.
+   */
+  GetLoadState()
+  {
+    return this._loadState;
+  }
+
+  /**
+   * Ours: whether the child's load has ended, with a child or without one. Carbon's load returns before anyone can
+   * ask, ours does not.
+   *
+   * @returns {boolean} True when loaded or failed; false before a load and during one.
+   */
+  IsComplete()
+  {
+    return this._loadState === EveChildRef.LoadState.LOADED || this._loadState === EveChildRef.LoadState.FAILED;
+  }
+
+  /**
+   * Drops a load still in flight and the calls waiting for its child; what it built is ended when it arrives.
    * Modelled on: BlueAsyncRes::CancelPendingLoad (blue/src/BlueAsyncRes.cpp:234-255)
    *
    * @adapted the number is this object's own counter and only goes up; Carbon's comes from its queue and returns to 0.
@@ -230,14 +264,17 @@ export class EveChildRef extends EveSpaceObjectChild
   CancelPendingLoad()
   {
     this._loadCbId++;
+    this._pendingChildCalls = null;
+    if (this._loadState === EveChildRef.LoadState.LOADING) this._loadState = EveChildRef.LoadState.UNINITIALIZED;
   }
 
   /**
    * Carbon EveChildRef::LoadChild (cpp:342-360): drops the old child, loads
    * the file as an EveSpaceObjectChild, registers it.
    *
-   * @adapted the load resolves later (see the class note). Returns whether a
-   *   load was started; a failure logs as Carbon's does.
+   * @adapted the load resolves later (see the class note), so it returns nothing; once the child has joined, the
+   *   calls that waited for it are made. A failure logs as Carbon's does and drops them.
+   * @returns {void}
    * @carbon
    */
   LoadChild()
@@ -247,9 +284,10 @@ export class EveChildRef extends EveSpaceObjectChild
     this.child = null;
 
     this.CancelPendingLoad();
+    this._pendingChildCalls = [];
+    this._loadState = EveChildRef.LoadState.LOADING;
     const loadCbId = this._loadCbId;
     const path = this.resPath;
-    if (!path) return false;
 
     Promise.resolve(blue.resMan.LoadObject(path)).then(object =>
     {
@@ -258,17 +296,23 @@ export class EveChildRef extends EveSpaceObjectChild
         if (object) object.Destruct();
         return;
       }
+      const pending = this._pendingChildCalls;
+      this._pendingChildCalls = null;
+
       const child = BeClasses.DynamicCast(object, EveSpaceObjectChild);
       if (!child)
       {
+        this._loadState = EveChildRef.LoadState.FAILED;
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Red file ${path} is invalid or not an Eve Child type.`);
         return;
       }
       this.child = child;
+      this._loadState = EveChildRef.LoadState.LOADED;
       this.RegisterChild(child);
       this.RegisterComponents();
+
+      for (const call of pending) call();
     });
-    return true;
   }
 
   /**
@@ -318,11 +362,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::AddToEffectChildrenList (cpp:109-115).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   AddToEffectChildrenList(child)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.AddToEffectChildrenList(child));
+      return;
+    }
     const owner = BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner);
     if (owner) owner.AddToEffectChildrenList(child);
   }
@@ -330,11 +379,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::RemoveFromEffectChildrenList (cpp:117-123).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   RemoveFromEffectChildrenList(child)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.RemoveFromEffectChildrenList(child));
+      return;
+    }
     const owner = BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner);
     if (owner) owner.RemoveFromEffectChildrenList(child);
   }
@@ -342,11 +396,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetProceduralContainerVariable (cpp:125-131).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   SetProceduralContainerVariable(name, value)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.SetProceduralContainerVariable(name, value));
+      return;
+    }
     if (this.child !== null) this.child.SetProceduralContainerVariable(name, value);
   }
 
@@ -388,11 +447,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::RegisterWithQuadRenderer (cpp:165-171).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.RegisterWithQuadRenderer(quadRenderer));
+      return;
+    }
     if (this.child !== null) this.child.RegisterWithQuadRenderer(quadRenderer);
   }
 
@@ -462,11 +526,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::PlayCurveSet (cpp:216-222).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   PlayCurveSet(name, rangeName = "")
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.PlayCurveSet(name, rangeName));
+      return;
+    }
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.PlayCurveSet(name, rangeName);
   }
@@ -474,11 +543,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::StopCurveSet (cpp:224-230).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   StopCurveSet(name)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.StopCurveSet(name));
+      return;
+    }
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.StopCurveSet(name);
   }
@@ -486,11 +560,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::UpdateCurveSet (cpp:232-238).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   UpdateCurveSet(name, time)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.UpdateCurveSet(name, time));
+      return;
+    }
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.UpdateCurveSet(name, time);
   }
@@ -526,11 +605,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::PlayAllCurveSets (cpp:258-264).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   PlayAllCurveSets()
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.PlayAllCurveSets());
+      return;
+    }
     const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.PlayAllCurveSets();
   }
@@ -538,11 +622,16 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetShaderOption (cpp:266-272).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   SetShaderOption(name, value)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.SetShaderOption(name, value));
+      return;
+    }
     if (this.child !== null) this.child.SetShaderOption(name, value);
   }
 
@@ -566,42 +655,62 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::ChangeLOD (cpp:279-285).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   ChangeLOD(lod)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.ChangeLOD(lod));
+      return;
+    }
     if (this.child !== null) this.child.ChangeLOD(lod);
   }
 
   /**
    * Carbon EveChildRef::SetControllerVariable (cpp:287-293).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   SetControllerVariable(name, value)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.SetControllerVariable(name, value));
+      return;
+    }
     if (this.child !== null) this.child.SetControllerVariable(name, value);
   }
 
   /**
    * Carbon EveChildRef::HandleControllerEvent (cpp:295-301).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   HandleControllerEvent(name)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.HandleControllerEvent(name));
+      return;
+    }
     if (this.child !== null) this.child.HandleControllerEvent(name);
   }
 
   /**
    * Carbon EveChildRef::SetInheritProperties (cpp:303-312).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   SetInheritProperties(colorSet)
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.SetInheritProperties(colorSet));
+      return;
+    }
     const owner = this.child ? BeClasses.DynamicCast(this.child, IEveInheritPropertiesOwner) : null;
     if (owner) owner.SetInheritProperties(colorSet);
   }
@@ -609,10 +718,15 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::StartControllers (cpp:314-320).
    *
-   * @implemented
+   * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   StartControllers()
   {
+    if (this._pendingChildCalls !== null)
+    {
+      this._pendingChildCalls.push(() => this.StartControllers());
+      return;
+    }
     if (this.child !== null) this.child.StartControllers();
   }
 
@@ -914,6 +1028,23 @@ export class EveChildRef extends EveSpaceObjectChild
   {
     return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
+
+  /**
+   * Ours: the states of the child's load (`GetLoadState`). Carbon's load returns before anyone can ask, ours does not.
+   */
+  static LoadState = {
+    /** No load has started, or the last one was cancelled. */
+    UNINITIALIZED: 0,
+
+    /** The file is being read; calls that change the child wait for it. */
+    LOADING: 1,
+
+    /** The child has joined. */
+    LOADED: 2,
+
+    /** The file could not be read, or holds no child. */
+    FAILED: 3
+  };
 }
 
 // EveChildRef_Blue.cpp: native exposure; unported contracts: IShaderConfigurer.
