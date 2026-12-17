@@ -12,6 +12,7 @@ import { vec4 } from "#math/vec4";
 
 import { EveChildPartData, EveChildPartDataPartData } from "./child/EveChildPartData/index.js";
 import { EveChildInstancedMeshes } from "./child/EveChildInstancedMeshes/index.js";
+import { EveSpaceObjectChild } from "./child/EveSpaceObjectChild.js";
 import { EveStation2 } from "./spaceObject/EveStation2.js";
 import { Tr2Lod } from "./EveLODHelper.js";
 import { Tr2QuadRenderer } from "../core/Tr2QuadRenderer/Tr2QuadRenderer.js";
@@ -59,9 +60,6 @@ export class EveModularObjectModifier extends IRoot
   /** @carbon */
   _sof = null;
 
-  /** Ours: what loads a part's child object (`LoadChild`), handed to `Create`; null for none. */
-  _objectLoader = null;
-
   /** Serializes asynchronous hull/resource edits across sessions on one owner. */
   static _pendingEdits = new WeakMap();
 
@@ -71,7 +69,7 @@ export class EveModularObjectModifier extends IRoot
    * @adapted
    * @carbon
    */
-  Create(object, sof, objectLoader = null)
+  Create(object, sof)
   {
     if (this._object && EveModularObjectModifier._pendingEdits.has(this._object))
     {
@@ -79,7 +77,6 @@ export class EveModularObjectModifier extends IRoot
     }
     this._object = object;
     this._sof = sof;
-    this._objectLoader = objectLoader;
     this._data = object.effectChildren.find(child => BeClasses.DynamicCast(child, EveChildPartData) !== null) ?? null;
     if (!this._data)
     {
@@ -156,7 +153,14 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Loads and attaches one resource child, returning its unique part tag.
    *
-   * @adapted promise-capable browser acquisition shares the owner's edit order.
+   * Carbon: AddChild (trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier.cpp:132-146).
+   *
+   * @adapted `blue.resMan.LoadObject` answers a promise, so edits of one owner run one after another.
+   * @param {string} resourcePath The child's file.
+   * @param {ArrayLike<number>} position The part's position (vec3).
+   * @param {ArrayLike<number>} rotation The part's rotation (quat).
+   * @param {ArrayLike<number>} scale The part's scale (vec3).
+   * @returns {Promise<number>} The part's tag, or `INVALID_PART_TAG` when the file gives no child.
    */
   async AddChild(resourcePath, position, rotation, scale)
   {
@@ -176,12 +180,7 @@ export class EveModularObjectModifier extends IRoot
   async _AddChild(resourcePath, position, rotation, scale)
   {
     this._AssertReady();
-    if (!this._objectLoader)
-    {
-      throw new Error("EveModularObjectModifier.AddChild requires a CjsEveChildResourceLoader.");
-    }
-
-    const child = await this._objectLoader.LoadChild(String(resourcePath), this._object);
+    const child = BeClasses.DynamicCast(await blue.resMan.LoadObject(resourcePath), EveSpaceObjectChild);
     if (!child) return EveModularObjectModifier.INVALID_PART_TAG;
 
     child.Setup(scale, rotation, position, Tr2Lod.TR2_LOD_LOW);
@@ -440,7 +439,7 @@ export class EveModularObjectModifier extends IRoot
  * Creates an empty modular station after the injected SOF catalog is ready.
  * @adapted Awaits the JavaScript SOF startup using the existing Blue services.
  */
-export async function CreateModularObject(sof, factionName = "", raceName = "", objectLoader = null)
+export async function CreateModularObject(sof, factionName = "", raceName = "")
 {
   await sof.Initialize(blue);
   const object = new EveStation2();
@@ -449,14 +448,14 @@ export async function CreateModularObject(sof, factionName = "", raceName = "", 
   data.race = String(raceName);
   object.AddToEffectChildrenList(data);
   object.Initialize();
-  return [ object, new EveModularObjectModifier().Create(object, sof, objectLoader) ];
+  return [ object, new EveModularObjectModifier().Create(object, sof) ];
 }
 
 
 /** Opens a modular edit session on an existing object. */
-export function ModifyModularObject(object, sof, objectLoader = null)
+export function ModifyModularObject(object, sof)
 {
-  return new EveModularObjectModifier().Create(object, sof, objectLoader);
+  return new EveModularObjectModifier().Create(object, sof);
 }
 
 

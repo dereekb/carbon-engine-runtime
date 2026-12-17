@@ -80,7 +80,8 @@ test("promise child acquisition shares the modular owner order", { timeout: 5000
   sof.dataMgr.SetData(data());
   const owner = new EveStation2();
   owner.Initialize();
-  const modifier = new EveModularObjectModifier().Create(owner, sof, { LoadChild: async () => { await ready.promise; return new EveChildMesh(); } });
+  const { requests } = installSofResMan(async () => { await ready.promise; return new EveChildMesh(); });
+  const modifier = new EveModularObjectModifier().Create(owner, sof);
   const child = modifier.AddChild("res:/child.red", POSITION, ROTATION, SCALE);
   const hull = add(modifier);
   await nextTurn();
@@ -88,6 +89,21 @@ test("promise child acquisition shares the modular owner order", { timeout: 5000
   ready.resolve();
   assert.deepEqual(await Promise.all([child, hull]), [1, 2]);
   assert.deepEqual(parts(owner).map(part => part.partId), [1, 2]);
+  assert.deepEqual(requests, ["res:/child.red"], "the child loads through blue.resMan, as Carbon's AddChild does");
+});
+
+// Carbon: LoadObject<EveSpaceObjectChild> answers null for an object of another class (EveModularObjectModifier.cpp:134).
+test("AddChild answers the invalid tag and adds nothing for a file of another class", { timeout: 5000 }, async () => {
+  const sof = new EveSOF();
+  sof.dataMgr.SetData(data());
+  const owner = new EveStation2();
+  owner.Initialize();
+  const modifier = new EveModularObjectModifier().Create(owner, sof);
+  const before = owner.effectChildren.length;
+  installSofResMan(() => new EveStation2());
+  assert.equal(await modifier.AddChild("res:/station.red", POSITION, ROTATION, SCALE), EveModularObjectModifier.INVALID_PART_TAG);
+  assert.equal(owner.effectChildren.length, before);
+  assert.equal(parts(owner).length, 0);
 });
 
 test("CreateModularObject waits for the injected SOF catalog", async () => {
@@ -137,9 +153,8 @@ for (const method of ["AddHull", "AddChild"])
     sof.dataMgr.SetData(data());
     const owner = new EveStation2();
     owner.Initialize();
-    const modifier = new EveModularObjectModifier().Create(owner, sof, {
-      LoadChild: async () => { entered.resolve(); await ready.promise; return new EveChildMesh(); }
-    });
+    installSofResMan(async () => { entered.resolve(); await ready.promise; return new EveChildMesh(); });
+    const modifier = new EveModularObjectModifier().Create(owner, sof);
     const leading = modifier.AddChild("res:/first.red", POSITION, ROTATION, SCALE);
     const position = [1, 2, 3], rotation = [0, 0, 0, 1], scale = [2, 2, 2];
     const pending = method === "AddHull"

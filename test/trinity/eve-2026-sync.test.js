@@ -1,6 +1,7 @@
 import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
 import test from "node:test";
 import { UpdateContext } from "../support/eveUpdateContext.js";
+import { installSofResMan } from "../support/sofResMan.js";
 import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
@@ -666,14 +667,9 @@ test("EveModularObjectModifier AddChild is atomic and keeps bounds current", asy
 {
   const object = new EveStation2();
   object.Initialize();
-  const loader = {
-    LoadChild(path)
-    {
-      return path === "res:/child.red" ? new EveChildMesh() : null;
-    }
-  };
+  installSofResMan(path => path === "res:/child.red" ? new EveChildMesh() : null);
   const modifier = new EveModularObjectModifier().Create(
-    object, { BuildChild: () => false }, loader);
+    object, { BuildChild: () => false });
   const partData = object.effectChildren.find(child => child instanceof EveChildPartData);
 
   const id = (await modifier.AddChild(
