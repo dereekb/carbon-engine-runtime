@@ -1070,6 +1070,16 @@ test("EveSpaceObject2 determines locator types with joint priority and unchanged
   assert.equal(indexOut.index, 0);
 });
 
+test("GetPerObjectData uploads no bones without an animation updater", () =>
+{
+  // Carbon: EveSpaceObject2::GetPerObjectData (EveSpaceObject2.cpp:1420) tests the pointer before IsInitialized.
+  const object = new EveSpaceObject2();
+  object.animationUpdater = null;
+  const data = object.GetPerObjectData();
+  assert.equal(data.vs.Get("boneOffsets")[2], 0);
+  assert.equal(data.ps, object._psData);
+});
+
 test("EveSpaceObject2 typed locator transforms use current skeleton world matrices and copy outputs", t =>
 {
   const { object, animation } = createLocatorAnimationFixture(t);

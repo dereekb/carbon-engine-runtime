@@ -2961,7 +2961,8 @@ export class EveSpaceObject2 extends IInitialize
    */
   GetPerObjectData(_accumulator = null)
   {
-    if (this.animationUpdater.IsInitialized())
+    const animated = this.animationUpdater !== null && this.animationUpdater.IsInitialized();
+    if (animated)
     {
       const boneCount = this.animationUpdater.GetMeshBoneCount();
       this._vsData.SetIndex("boneOffsets", 2, [ boneCount ]);
@@ -2979,7 +2980,7 @@ export class EveSpaceObject2 extends IInitialize
     const data = new Tr2PerObjectDataStandard();
     data.vs = this._vsData;
     data.ps = this._psData;
-    if (blockCapacity && this.animationUpdater.IsInitialized())
+    if (blockCapacity && animated)
     {
       data.SetBoneBlock(this.animationUpdater.GetMeshBoneMatrixList(), this.animationUpdater.GetMeshBoneCount(), blockCapacity, "EveSpaceObject2");
     }
