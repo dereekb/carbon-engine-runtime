@@ -1,7 +1,7 @@
 // Source: imageio/Tr2BmpHandler.cpp:12-173,222-244
 import { asUint8Array } from "#utils/bytes";
 import { BitmapDimensions, Cutout, ImageIOResult } from "#imageio";
-import { PixelFormat } from "#consts/render-context";
+import { PixelFormat } from "../../../consts/pixelFormat.js";
 
 const Code = ImageIOResult.Code;
 const BMP_SIGNATURE = 0x4d42;

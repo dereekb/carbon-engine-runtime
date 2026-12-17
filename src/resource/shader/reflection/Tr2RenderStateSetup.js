@@ -19,15 +19,7 @@
 // different shape because WebGPU folds state into a pipeline at creation while
 // WebGL mutates it per draw.
 import { color } from "#math/color";
-import {
-  BlendMode,
-  BlendOperation,
-  ColorWriteEnable,
-  CompareFunc,
-  CullMode,
-  FillMode,
-  RenderState
-} from "#consts/render-context";
+import { BlendMode, BlendOperation, ColorWriteEnable, CompareFunc, CullMode, FillMode, RenderState } from "../../consts/renderStates.js";
 import { float32FromBits } from "#utils/bytes";
 
 /**

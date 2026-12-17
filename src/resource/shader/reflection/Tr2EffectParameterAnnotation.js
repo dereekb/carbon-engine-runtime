@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Shader/Tr2EffectDescription.h
 import { assertCarbonRecord } from "../../format/carbonRecordGuard.js";
 
-import { Tr2EffectParameterAnnotationType } from "#consts/shader";
+import { Tr2EffectParameterAnnotationType } from "../../consts/effectParameterAnnotation.js";
 import { dwordToFloat } from "#math/num";
 import {
 } from "#utils/is";

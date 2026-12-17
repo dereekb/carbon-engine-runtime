@@ -4,7 +4,8 @@ import { CjsImageFormat } from "../../format/CjsImageFormat.js";
 import { isDdsSaveSupported, writeDds } from "./core/ddsWrite.js";
 import { loadCcpMetadata } from "./core/ccpMetadata.js";
 import { BitmapDimensions, Cutout, HostBitmap, ImageIOResult, LoadParameters, Metadata } from "#imageio";
-import { PixelFormat, PixelFormatFromCanonical, TextureType } from "#consts/render-context";
+import { PixelFormat, PixelFormatFromCanonical } from "../../consts/pixelFormat.js";
+import { TextureType } from "../../consts/textureType.js";
 import {
     DEFAULT_VALUES,
     decodeDdsSlice,

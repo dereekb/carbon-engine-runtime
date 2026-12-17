@@ -45,7 +45,7 @@
 //   Carbon's pixel keeps color2's RGB, which shows wherever alpha is ignored.
 
 import { ImageUtility } from "#imageio";
-import { PixelFormat } from "#consts/render-context";
+import { PixelFormat } from "../../../consts/pixelFormat.js";
 
 
 /**

@@ -1,1 +1,1 @@
-export * from "./effectParameterAnnotation.js";
+export { Tr2EffectParameterAnnotationType } from "#resource/consts";

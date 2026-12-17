@@ -1,6 +1,7 @@
 // Source: imageio/PsdHandler.cpp
 import { ImageIOResult } from "#imageio";
-import { GetBytesPerPixel, PixelFormat as F, TextureType } from "#consts/render-context";
+import { GetBytesPerPixel, PixelFormat as F } from "../../../consts/pixelFormat.js";
+import { TextureType } from "../../../consts/textureType.js";
 
 /**
  * Carbon Psd::IsSaveSupported (PsdHandler.cpp:332-344), including mip acceptance.

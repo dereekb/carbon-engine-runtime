@@ -2,7 +2,7 @@
 // Source: imageio/Tr2BmpHandler.cpp
 import { asUint8Array } from "#utils/bytes";
 import { HostBitmap, ImageIOResult } from "#imageio";
-import { PixelFormat } from "#consts/render-context";
+import { PixelFormat } from "../../consts/pixelFormat.js";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsImageFormat } from "../../format/CjsImageFormat.js";
 import { doReadHeader, getFormat, readImage } from "./core/helpers.js";

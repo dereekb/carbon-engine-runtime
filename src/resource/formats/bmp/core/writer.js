@@ -1,6 +1,7 @@
 // Source: imageio/Tr2BmpHandler.cpp:257-377
 import { ImageIOResult } from "#imageio";
-import { PixelFormat, TextureType } from "#consts/render-context";
+import { PixelFormat } from "../../../consts/pixelFormat.js";
+import { TextureType } from "../../../consts/textureType.js";
 
 /**
  * Carbon IsSaveSupported (Tr2BmpHandler.cpp:257-267).

@@ -1,1 +1,1 @@
-export * from "./metadata.js";
+export { StreamType } from "#resource/consts";

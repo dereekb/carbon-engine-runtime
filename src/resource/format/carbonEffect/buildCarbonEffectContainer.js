@@ -9,7 +9,7 @@ import {
 } from "../../formats/hlsl/core/carbonTypedViews.js";
 import { CjsFormatWriteError } from "../CjsFormatError.js";
 import { CjsDxbcFormat } from "../../formats/dxbc/index.js";
-import { RegisterType } from "#consts/render-context";
+import { RegisterType } from "../../consts/shaderTypes.js";
 
 /**
  * Assembles a backend effect container: Carbon's v15 record layout carrying our

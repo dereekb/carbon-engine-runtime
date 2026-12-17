@@ -2,8 +2,8 @@
 // Source: trinity/trinity/Tr2HostBitmap.cpp:512-557.
 // The shared BC encoder visits every mip, face and volume slice without modifying source storage.
 import { BitmapDimensions } from "#imageio";
-import { PixelFormat as P } from "#consts/render-context";
-import { Tr2DxtCompressionFormat as F } from "#consts/trinity";
+import { PixelFormat as P } from "../../../consts/pixelFormat.js";
+import { Tr2DxtCompressionFormat as F } from "../../../consts/dxtCompression.js";
 import { compressMasked } from "../core/libsquish.js";
 import { bc7encCompressBlock, bc7encCompressBlockParamsInit } from "../core/bc7enc.js";
 

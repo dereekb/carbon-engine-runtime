@@ -1,5 +1,5 @@
 import { canCloneFormatOptions } from "./workerOptions.js";
-import { StreamType } from "#consts/media";
+import { StreamType } from "../consts/streamType.js";
 
 /**
  * A format's registered id for diagnostic messages. The format registry is

@@ -1,7 +1,7 @@
 import { asUint8Array } from "#utils/bytes";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsImageFormat } from "../../format/CjsImageFormat.js";
-import { TextureType } from "#consts/render-context";
+import { TextureType } from "../../consts/textureType.js";
 import {
     DEFAULT_VALUES,
     OUTPUT_IMAGE,

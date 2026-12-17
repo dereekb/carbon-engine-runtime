@@ -5,7 +5,7 @@ import { resolveSelectedOptions } from "../../carbonEffect/core/metadata.js";
 import { normalizeEffectPermutation, validateResolvedPermutation } from "../../../format/effect/effectPermutationSelection.js";
 import { buildEffectBindingManifest } from "../../../format/effect/effectBindingManifest.js";
 import { Tr2EffectResource } from "../../../shader/reflection/Tr2EffectResource.js";
-import { ShaderType as RenderContext } from "#consts/render-context";
+import { ShaderType as RenderContext } from "../../../consts/shaderTypes.js";
 import { shaderStageName } from "../../../format/effect/shaderStageNames.js";
 import { projectSampler, projectResource, projectConstant, projectPipelineInput, projectRegister } from "../../../format/effect/effectProjection.js";
 

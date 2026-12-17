@@ -19,8 +19,7 @@ const SHARED_FORMAT_MODULES = new Set([
     "global/utils/validation.js", // the 64-bit schema decoder's pure argument checks
     "global/math/random.js", // num.js's own import
     "global/math/sseReciprocalSqrtTable.json.js", // num.js's own import
-    "global/consts/media/metadata.js", // CjsFormat's StreamType
-    "blue/exposure/enums/CjsBlueEnumRegistry.js", // where metadata.js registers its enums; imports nothing
+    "resource/consts/streamType.js", // CjsFormat's StreamType
 ].map(name => path.join(PACKAGE_ROOT, "npm", "dist", name)));
 
 test("the built FSD entry imports directly and identifies synthetic modern bytes", async () =>

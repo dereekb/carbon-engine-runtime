@@ -1,7 +1,8 @@
 // Source: imageio/Tr2DdsHandler.cpp:524-774,961-1003.
 // Corrects Carbon's DDS topology and sRGB descriptions. Logical extents stay unpadded.
 import { BitmapDimensions } from "#imageio";
-import { PixelFormat as P, TextureType as T } from "#consts/render-context";
+import { PixelFormat as P } from "../../../consts/pixelFormat.js";
+import { TextureType as T } from "../../../consts/textureType.js";
 import { CjsByteWriter } from "../../../format/CjsByteWriter.js";
 import { getRawDataSize } from "../../../codecs/bcn/carbon/dxtCompression.js";
 import { saveCcpMetadata } from "./ccpMetadata.js";

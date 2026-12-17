@@ -1,5 +1,5 @@
 import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
-export { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUISH_QUALITY_DEFAULT } from "./dxtCompression.js";
+export { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUISH_QUALITY_DEFAULT } from "#resource/consts";
 // Source: trinity/trinity/Resources/Tr2LodResource.h
 
 /**

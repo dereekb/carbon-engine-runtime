@@ -15,7 +15,8 @@
       "resource/formats",
       "resource/format",
       "resource/codecs",
-      "resource/imageio"
+      "resource/imageio",
+      "resource/consts"
     ],
     "why": [
       "A single format is importable by anything: by every layer here, and by",

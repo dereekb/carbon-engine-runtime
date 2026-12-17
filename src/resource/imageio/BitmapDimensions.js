@@ -22,13 +22,8 @@
 // are the `create__` static factories, each built as Carbon's initializer list
 // builds it.
 
-import {
-  PixelFormat,
-  TextureType,
-  IsCompressedFormat,
-  GetBlockByteSize,
-  GetBytesPerPixel
-} from "../../global/consts/renderContext/index.js";
+import { PixelFormat, IsCompressedFormat, GetBlockByteSize, GetBytesPerPixel } from "../consts/pixelFormat.js";
+import { TextureType } from "../consts/textureType.js";
 
 
 /**

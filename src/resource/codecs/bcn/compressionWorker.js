@@ -5,7 +5,7 @@
 // (BlueCallbackMan.RegisterCallbackModule; registered through
 // BCN_CALLBACK_MODULES).
 import { compressBitmap, compressSurface, compressionPixelFormat } from "./carbon/dxtCompression.js";
-import { PixelFormat as P } from "#consts/render-context";
+import { PixelFormat as P } from "../../consts/pixelFormat.js";
 
 /**
  * Execute one clone-safe compression request without touching a live resource.

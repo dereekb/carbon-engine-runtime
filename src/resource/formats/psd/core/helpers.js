@@ -1,7 +1,7 @@
 // Source: imageio/PsdHandler.cpp
 import { asUint8Array } from "#utils/bytes";
 import { Cutout, ImageIOResult } from "#imageio";
-import { PixelFormat as F } from "#consts/render-context";
+import { PixelFormat as F } from "../../../consts/pixelFormat.js";
 
 const Code = ImageIOResult.Code;
 const COMPONENTS_BGRA = [ 2, 1, 0, 3 ];

@@ -25,13 +25,8 @@
 // `diverged:` and reported upstream. Behaviour
 // that is Carbon's design rather than a defect is kept and marked `quirk:`.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import {
-  PixelFormat,
-  TextureType,
-  IsCompressedFormat,
-  GetBlockByteSize,
-  GetBytesPerPixel
-} from "../../global/consts/renderContext/index.js";
+import { PixelFormat, IsCompressedFormat, GetBlockByteSize, GetBytesPerPixel } from "../consts/pixelFormat.js";
+import { TextureType } from "../consts/textureType.js";
 import { BitmapDimensions } from "./BitmapDimensions.js";
 import { ImageUtility } from "./ImageUtility.js";
 

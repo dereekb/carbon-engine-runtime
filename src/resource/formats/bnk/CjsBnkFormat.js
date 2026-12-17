@@ -1,4 +1,4 @@
-import { StreamType } from "#consts/media";
+import { StreamType } from "../../consts/streamType.js";
 import { asUint8Array } from "#utils/bytes";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsFormatResourceCache } from "../../format/CjsFormatResourceCache.js";

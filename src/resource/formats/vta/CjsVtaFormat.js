@@ -1,6 +1,6 @@
 import { asUint8Array } from "#utils/bytes";
 import { ImageIOResult } from "#imageio";
-import { PixelFormatFromCanonical } from "#consts/render-context";
+import { PixelFormatFromCanonical } from "../../consts/pixelFormat.js";
 import { CjsImageFormat } from "../../format/CjsImageFormat.js";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import {

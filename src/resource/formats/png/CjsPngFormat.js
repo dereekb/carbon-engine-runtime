@@ -3,7 +3,8 @@ import { decompressBytes } from "#utils/compression";
 import { crc32 } from "#utils/checksum";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsImageFormat } from "../../format/CjsImageFormat.js";
-import { TextureType, PixelFormat } from "#consts/render-context";
+import { TextureType } from "../../consts/textureType.js";
+import { PixelFormat } from "../../consts/pixelFormat.js";
 import { ImageIOResult, Cutout } from "#imageio";
 import {
     decodePngToRgba,
