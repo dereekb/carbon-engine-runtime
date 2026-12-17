@@ -1,3 +1,4 @@
+import { readImmediateConstants } from "../../../../../npm/dist/resource/format/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -2506,6 +2507,44 @@ test("fragment lowering reads a dynamically indexed immediate constant buffer", 
     const shader = CjsWebgpuFormat.buildWgsl(program, { source: "synthetic-icb" });
     assert.match(shader.code, /const icb = array<vec4<f32>, 2>\(vec4<f32>\(1\.0, bitcast<f32>\(0x80000000u\), 0\.0, 0\.0\), vec4<f32>\(0\.0, 2\.0, 0\.0, 0\.0\)\);/u);
     assert.match(shader.code, /icb\[[^\]]+\]\.x/u);
+});
+
+test("a table of up to 64 rows is a constant array; a longer one is bound, its rows in a comment", () =>
+{
+    const icbOperand = register("immediate_constant_buffer", null, { swizzle: "xyzw" });
+    icbOperand.indices = [ { values: [], relative: register("temp", 0, { selected: "x" }) } ];
+    const build = rowCount => CjsWebgpuFormat.buildWgsl({
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("BLENDINDICES", 1, 1) ], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            {
+                offset: 2, opcode: 0, opcodeName: "customdata", isDeclaration: true, ...DECODED, operands: [],
+                customData: { immediateConstantBuffer: Array.from({ length: rowCount }, (_, row) => [ row, 0, 0x80000000, 0x3f800000 ]
+                    .map(uint32 => ({ uint32, float32: new Float32Array(Uint32Array.of(uint32).buffer)[0] }))) }
+            },
+            {
+                offset: 4, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
+                declaration: { registerIndex: 1, interpolationModeName: "linear" },
+                operands: [ register("input", 1) ]
+            },
+            instruction(6, "ftou", [ register("temp", 0, { mask: "x" }), register("input", 1, { selected: "x" }) ]),
+            instruction(10, "mov", [ register("output", 0, { mask: "xyzw" }), icbOperand ]),
+            instruction(14, "ret", [])
+        ]
+    }, { source: "synthetic-long-icb" });
+
+    const array = build(64);
+    assert.match(array.code, /const icb = array<vec4<f32>, 64>\(/u);
+    assert.equal(array.program.bindings.length, 0);
+
+    const bound = build(65);
+    assert.doesNotMatch(bound.code, /const icb/u);
+    assert.match(bound.code, /@group\(0\) @binding\(0\) var<storage, read> cjsImmediateConstants: array<vec4<f32>>;/u);
+    assert.match(bound.code, /cjsImmediateConstants\[[^\]]+\]\.x/u);
+    const words = readImmediateConstants(bound.code);
+    assert.equal(words.length, 65 * 4);
+    assert.deepEqual(Array.from(words.subarray(64 * 4)), [ 64, 0, 0x80000000, 0x3f800000 ]);
 });
 
 test("fragment lowering gathers the sampler-selected channel with textureGather", () =>

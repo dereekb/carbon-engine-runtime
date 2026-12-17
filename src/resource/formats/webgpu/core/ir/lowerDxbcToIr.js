@@ -1,3 +1,4 @@
+import { immediateConstantBufferBindings } from "../wgsl/immediateConstantBuffer.js";
 import { clonePlain } from "#utils/object";
 import { CjsDxbcFormat } from "../../../dxbc/index.js";
 import { analyzeRegisterValues, operandRoles } from "./analyzeRegisterValues.js";
@@ -571,7 +572,10 @@ export function lowerDxbcToIr(input, options = {})
                 ? { tailTokens: clonePlain(instruction.tailTokens) }
                 : {})
         })),
-        bindings: declarationInstructions.map(buildBinding).filter(Boolean),
+        bindings: [
+            ...declarationInstructions.map(buildBinding).filter(Boolean),
+            ...immediateConstantBufferBindings(immediateConstantBuffer)
+        ],
         immediateConstantBuffer,
         constTables: constTableExtraction.tables,
         instructions,

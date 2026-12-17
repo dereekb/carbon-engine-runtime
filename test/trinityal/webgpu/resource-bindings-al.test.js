@@ -6,7 +6,7 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { ALResult, Tr2BitmapDimensions } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
-import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
+import { writeBackendBlock, writeImmediateConstants } from "../../../npm/dist/resource/format/index.js";
 
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });
 const BUFFER_USAGE = Object.freeze({ UNIFORM: 16, COPY_DST: 32, VERTEX: 64, INDEX: 128, STORAGE: 256 });
@@ -102,6 +102,41 @@ test("Direct binding resolves every non-uniform slot against the program, by the
   assert.equal(entries.get("0:2"), sampler.TrinityALImpl_GetObject().GetSampler());
   assert.equal(entries.get("0:3").buffer.id, "bones");
   assert.equal(created.textures, 0, "nothing needed a dummy");
+});
+
+test("a shader's own constants are one buffer, filled when its program is made and released with it", () =>
+{
+  const { al, created } = composed();
+  const written = [], destroyed = [], released = [];
+  const device = al.GetWebgpu().GetDevice();
+  device.createBuffer = descriptor => ({ kind: "buffer", descriptor, destroy() { destroyed.push(descriptor.label); } });
+  device.queue.writeBuffer = (buffer, offset, bytes) => written.push([ buffer, offset, Array.from(bytes) ]);
+  al.ReleaseLater = release => released.push(release);
+
+  const bindings = [ { group: 0, binding: 0, resourceKind: "sampled-resource", registerSpace: 0, registerIndex: 128, visibility: [ "fragment" ],
+    type: "array<vec4<f32>>", structureStride: 16, generatedSymbol: "cjsImmediateConstants" } ];
+  const block = writeBackendBlock({ bindGroups: [ { group: 0, bindings } ], transforms: [] });
+  const signature = { registers: [], pipelineInputs: [], backendBlock: { bytes: block, size: block.byteLength } };
+  const words = Uint32Array.from({ length: 65 * 4 }, (_, index) => index);
+  const program = al.CreateShaderProgram([
+    al.CreateShader(ShaderType.VERTEX_SHADER, VERTEX_WGSL, signature, "v.wgsl"),
+    al.CreateShader(ShaderType.PIXEL_SHADER, `${FRAGMENT_WGSL}\n${writeImmediateConstants(words)}\n`, signature, "f.wgsl")
+  ]);
+
+  assert.equal(written.length, 1, "filled once");
+  const [ buffer, offset, data ] = written[0];
+  assert.deepEqual([ buffer.descriptor.size, offset, data ], [ 65 * 16, 0, Array.from(words) ]);
+  assert.equal(buffer.descriptor.usage & BUFFER_USAGE.STORAGE, BUFFER_USAGE.STORAGE);
+
+  assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
+  for (let frame = 0; frame < 2; frame += 1) assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
+  assert.equal(al._resourceBindings.GetEntries().get("0:0").buffer, buffer, "bound as it is");
+  assert.deepEqual([ written.length, created.buffers ], [ 1, 0 ], "nothing is written again, and no dummy stands in");
+
+  program.Destroy();
+  assert.deepEqual(destroyed, [], "a frame that drew with it may not be submitted yet");
+  for (const release of released) release();
+  assert.deepEqual(destroyed, [ "Tr2ShaderProgramAL.constants" ]);
 });
 
 test("a texture is told whether it is the attached depth, and again when that changes within a batch", () =>

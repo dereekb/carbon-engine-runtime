@@ -240,7 +240,8 @@ export function validateExactComputeEnvelope(program, context = "WGSL exact comp
     }
     rejectTailTokens(program.declarations, "declaration", context);
     rejectTailTokens(program.instructions, "instruction", context);
-    for (const binding of program.bindings) validateBinding(program, binding, context);
+    // A binding the translator adds has no declaration to agree with.
+    for (const binding of program.bindings) if (binding.synthetic === undefined) validateBinding(program, binding, context);
     return true;
 }
 

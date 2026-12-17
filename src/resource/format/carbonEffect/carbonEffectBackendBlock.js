@@ -94,6 +94,47 @@ export const CARBON_BACKEND_TYPED_VIEW = Object.freeze([ "", "R32_FLOAT", "R32_U
 export const CARBON_BACKEND_ADDRESS_MODES_SYMBOL = "cjsAddressModes";
 
 /**
+ * The generated symbol of a long immediate constant buffer, a read-only
+ * storage binding the translator adds (webgpu/core/wgsl/immediateConstantBuffer.js)
+ * and the backend fills itself, once. Its rows never change and belong to the
+ * shader, so they travel in the WGSL, in a comment of this name at its end.
+ */
+export const CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL = "cjsImmediateConstants";
+
+/**
+ * The WGSL comment that carries an immediate constant buffer's rows.
+ *
+ * @param {Uint32Array} words The rows' bits, four words each.
+ * @returns {string} The comment line.
+ */
+export function writeImmediateConstants(words)
+{
+    const bytes = new Uint8Array(words.buffer, words.byteOffset, words.byteLength); // alloc: once per shader translated with a table
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return `// ${CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL} ${btoa(binary)}`;
+}
+
+/**
+ * The rows `writeImmediateConstants` wrote into a WGSL module.
+ *
+ * @param {string} source The module's WGSL.
+ * @returns {Uint32Array|null} The rows' bits, or null when the module carries none.
+ */
+export function readImmediateConstants(source)
+{
+    const match = IMMEDIATE_CONSTANTS_COMMENT.exec(source);
+    if (match === null) return null;
+
+    const binary = atob(match[1]);
+    const bytes = new Uint8Array(binary.length); // alloc: once per shader that carries a table
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new Uint32Array(bytes.buffer); // alloc: the caller's view of them
+}
+
+const IMMEDIATE_CONSTANTS_COMMENT = new RegExp(`^// ${CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL} ([A-Za-z0-9+/=]+)$`, "mu");
+
+/**
  * The prefix of a pixel shader's per-target UNORM override, `cjsUnormTarget<N>`
  * for the output at location N. The backend sets it on a pipeline whose target
  * N is a float stand-in for a 16-bit UNORM format, and the output is then

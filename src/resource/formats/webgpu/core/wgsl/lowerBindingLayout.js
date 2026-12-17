@@ -2,6 +2,8 @@ import { normalizeResourceTransformPlan } from "./buildResourceTransformPlan.js"
 import { TYPED_VIEW_FORMATS } from "./wgslTypedViews.js";
 import { IsDepthTextureRead } from "./depthTextureReads.js";
 import { ADDRESS_MODES_SYMBOL } from "./emulatedAddressing.js";
+import { IMMEDIATE_CONSTANTS_LAYOUT } from "./immediateConstantBuffer.js";
+import { CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
 import { requireWgslFeature } from "./wgslDeviceFeatures.js";
 
 const KIND_ORDER = Object.freeze({
@@ -16,6 +18,12 @@ const KIND_PREFIX = Object.freeze({
     "sampled-resource": "t",
     sampler: "s",
     "storage-resource": "u"
+});
+
+/** The symbols of the bindings the translator adds and the backend fills itself. */
+const SYNTHETIC_SYMBOL = Object.freeze({
+    "emulated-addressing": ADDRESS_MODES_SYMBOL,
+    "immediate-constants": CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL
 });
 
 const STAGE_VISIBILITY = Object.freeze({ vertex: "vertex", pixel: "fragment", compute: "compute" });
@@ -392,6 +400,7 @@ function typedBufferLayout(program, binding, policy)
 
 function sampledResourceLayout(program, binding, policy, nearest)
 {
+    if (binding.synthetic === "immediate-constants") return IMMEDIATE_CONSTANTS_LAYOUT;
     if (binding.resourceDimension === "buffer") return typedBufferLayout(program, binding, policy);
     return binding.structureStride === null || binding.structureStride === undefined
         ? textureLayout(program, binding, nearest)
@@ -619,8 +628,8 @@ function lowerOne(program, binding, bindingIndex, policy, nearest)
         identity,
         scopeIdentity: `${identity}@${visibility}`,
         resourceKind: binding.resourceKind,
-        generatedSymbol: binding.synthetic === "emulated-addressing"
-            ? ADDRESS_MODES_SYMBOL
+        generatedSymbol: binding.synthetic
+            ? SYNTHETIC_SYMBOL[binding.synthetic]
             : `${KIND_PREFIX[binding.resourceKind]}${registerIndex}${registerSpace ? `_space${registerSpace}` : ""}`,
         registerSpace,
         registerIndex,

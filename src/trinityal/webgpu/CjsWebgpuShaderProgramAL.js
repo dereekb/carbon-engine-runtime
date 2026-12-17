@@ -9,6 +9,7 @@ import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Tr2RegisterMapAL } from "#trinityal";
 import { ShaderType } from "#consts/render-context";
 import { WEBGPU_STAGE_NAME } from "./CjsWebgpuShaderAL.js";
+import { ForgetBindingResource } from "./core/bindingIndex.js";
 
 /**
  * WebGPU's `GPUShaderStage` bit for each stage name the backend block uses.
@@ -106,6 +107,15 @@ export class CjsWebgpuShaderProgramAL
 
   /** The merged bindings, one entry per `(group, binding)` slot. */
   _bindings = [];
+
+  /**
+   * The device buffers of the stages' own constants (CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL), filled once; their
+   * bindings name them as `deviceBuffer`.
+   */
+  _constantBuffers = [];
+
+  /** The render context the program was created on, which releases its buffers; null until Create. */
+  _renderContext = null;
 
   /** `GPUBindGroupLayout` per group, contiguous from group zero. */
   _bindGroupLayouts = [];
@@ -234,6 +244,19 @@ export class CjsWebgpuShaderProgramAL
           }))
       }));
     }
+
+    for (const binding of bindings)
+    {
+      if (!binding.constants) continue;
+
+      const handle = webgpu.CreateDeviceBuffer({
+        label: "Tr2ShaderProgramAL.constants", size: binding.constants.byteLength, usage: webgpu.GetBufferUsage().STORAGE
+      });
+      webgpu.WriteDeviceBuffer(handle, binding.constants);
+      this._constantBuffers.push(handle);
+      binding.deviceBuffer = webgpu.GetDeviceBuffer(handle);
+    }
+    this._renderContext = renderContext;
 
     this._pipelineLayout = device.createPipelineLayout({
       label: "Tr2ShaderProgramAL.layout",
@@ -369,6 +392,10 @@ export class CjsWebgpuShaderProgramAL
    */
   Destroy()
   {
+    for (const { deviceBuffer } of this._bindings) if (deviceBuffer) ForgetBindingResource(deviceBuffer);
+    for (const handle of this._constantBuffers) this._renderContext.ReleaseLater(() => handle.Destroy());
+    this._constantBuffers = [];
+    this._renderContext = null;
     // Layout objects have no destroy(); dropping the references releases them.
     this._shaders = [];
     this._registerMap = new Tr2RegisterMapAL();

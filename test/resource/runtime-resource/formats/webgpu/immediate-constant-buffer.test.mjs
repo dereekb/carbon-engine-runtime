@@ -1,47 +1,56 @@
-// A long immediate constant buffer is several constant arrays: WGSL guarantees 2047 elements for one, D3D allows 4096.
+// A long immediate constant buffer is bound as data: its rows travel in the shader's WGSL, and the backend makes one
+// buffer of them.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-    immediateConstantBufferLines, immediateConstantBufferNames, immediateConstantBufferRow
-} from "../../../../../npm/dist/resource/formats/webgpu/core/wgsl/immediateConstantBuffer.js";
+import { CjsWebgpuFormat } from "../../../../../npm/dist/resource/formats/webgpu/index.js";
+import { CjsCarbonEffectFormat } from "../../../../../npm/dist/resource/formats/carbonEffect/index.js";
+import { CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL, readImmediateConstants, writeImmediateConstants } from "../../../../../npm/dist/resource/format/index.js";
+import { clientResources } from "../../../../support/clientResources.js";
 
-const rows = count => Array.from({ length: count }, (_, index) => `row${index}`);
+const FILTER = "res:/graphics/effect.dx11/managed/space/system/reflection/reflectionfilteractivision128.sm_depth";
+const BLUR = "res:/graphics/effect.dx11/managed/space/postprocess/bokeh.sm_depth";
+const resources = await clientResources();
+const skip = resources.skip ?? false;
 
-/** Reads a row the way the emitted WGSL does: its arrays, and the tests of `icbRow`. */
-function read(lines, index)
+/** The bits of the immediate constant buffer in an effect's first pass, as its bytecode holds them. */
+function sourceWords(bytes, stageType)
 {
-    const arrays = new Map(), body = lines.find(line => line.startsWith("fn icbRow"));
-    for (const line of lines)
-    {
-        const match = /^const (\w+) = array<vec4<f32>, (\d+)>\((.*)\);$/.exec(line);
-        if (!match) continue;
-        const values = match[3].split(", ");
-        assert.equal(values.length, Number(match[2]), `${match[1]} says how long it is`);
-        assert.ok(values.length <= 2047, `${match[1]} fits one constant array`);
-        arrays.set(match[1], values);
-    }
-    for (const [ , , limit, name, offset ] of body.matchAll(/(if \(i < (\d+)\) \{ )?return (\w+)\[i(?: - (\d+))?\];/g))
-    {
-        if (limit === undefined || index < Number(limit)) return arrays.get(name)[index - Number(offset ?? 0)];
-    }
+    const { techniques } = CjsCarbonEffectFormat.readDescription(CjsCarbonEffectFormat.read(bytes, { emit: "raw" }), 0);
+    const program = CjsWebgpuFormat.buildShaderIr(techniques[0].passes[0].stageInputs[stageType].sourceProgram.bytes);
+    return program.immediateConstantBuffer.flatMap(row => row.map(value => value.uint32));
 }
 
-test("a buffer that fits is one array, indexed directly", () =>
+test("the rows read back from the WGSL bit for bit, negative zero and a NaN's payload included", () =>
 {
-    assert.deepEqual(immediateConstantBufferLines(rows(2)), [ "const icb = array<vec4<f32>, 2>(row0, row1);" ]);
-    assert.equal(immediateConstantBufferLines(rows(2047)).length, 1);
-    assert.equal(immediateConstantBufferRow(2047, "i32(a)"), "icb[i32(a)]");
-    assert.deepEqual(immediateConstantBufferNames(2047), [ "icb" ]);
+    const words = Uint32Array.of(0x3f800000, 0x80000000, 0x7fc00123, 0xffffffff, 0, 1, 2, 0x7f800000);
+    const source = `fn main() {}\n${writeImmediateConstants(words)}\n`;
+    assert.deepEqual(readImmediateConstants(source), words);
+    assert.equal(readImmediateConstants("fn main() {}\n"), null);
 });
 
-for (const count of [ 2048, 2524, 4096 ])
-test(`a buffer of ${count} rows is split, and every row reads back`, () =>
+test("the reflection filter's 2,524 rows are one read-only storage buffer, translated and read from its package", { skip }, async () =>
 {
-    const lines = immediateConstantBufferLines(rows(count));
-    for (const index of [ 0, 1, 2046, 2047, 2048, 4093, 4094, 4095 ].filter(index => index < count))
-        assert.equal(read(lines, index), `row${index}`);
-    assert.equal(immediateConstantBufferRow(count, 7), "icbRow(7)");
+    const bytes = await resources.Read(FILTER), expected = sourceWords(bytes, 2);
+    assert.equal(expected.length, 2524 * 4);
 
-    const declared = lines.map(line => /^(?:const|fn) (\w+)/.exec(line)[1]);
-    assert.deepEqual(immediateConstantBufferNames(count), declared, "every name it declares is taken");
+    const built = CjsWebgpuFormat.buildEffect(bytes, { source: FILTER });
+    for (const shaders of [ built.wgsl.shaders, CjsWebgpuFormat.read(built.bytes).shaders ])
+    {
+        const { code } = shaders[0];
+        assert.match(code, /@group\(0\) @binding\(\d+\) var<storage, read> cjsImmediateConstants: array<vec4<f32>>;/u);
+        assert.doesNotMatch(code, /const icb|icbRow/u);
+        assert.deepEqual(Array.from(readImmediateConstants(code)), expected);
+    }
+
+    const bound = built.wgsl.layouts[0].bindGroups[0].bindings.filter(binding => binding.generatedSymbol === CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL);
+    assert.deepEqual(bound.map(({ resourceKind, registerIndex, buffer }) => [ resourceKind, registerIndex, buffer ]),
+        [ [ "sampled-resource", 128, { type: "read-only-storage", hasDynamicOffset: false, minBindingSize: 16 } ] ]);
+});
+
+test("a short table stays a constant array, and adds no binding", { skip }, async () =>
+{
+    const built = CjsWebgpuFormat.buildEffect(await resources.Read(BLUR), { source: BLUR });
+    const { code } = built.wgsl.shaders.find(shader => shader.code.includes("const icb"));
+    assert.match(code, /const icb = array<vec4<f32>, (39|40|36)>\(/u);
+    assert.doesNotMatch(code, /cjsImmediateConstants/u);
 });

@@ -1,8 +1,8 @@
 import { DepthTextureReadHelpers } from "./depthTextureReads.js";
 import { EmulatedAddressingHelpers } from "./emulatedAddressing.js";
-import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_UNORM_TARGET_OVERRIDE } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
+import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_UNORM_TARGET_OVERRIDE, writeImmediateConstants } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
 import { lowerDxbcToIr } from "../ir/lowerDxbcToIr.js";
-import { immediateConstantBufferLines, immediateConstantBufferNames } from "./immediateConstantBuffer.js";
+import { immediateConstantBufferName, immediateConstantBufferWords } from "./immediateConstantBuffer.js";
 import { lowerComputeProgram } from "./lowerComputeProgram.js";
 import { lowerFragmentProgram } from "./lowerFragmentProgram.js";
 import { lowerVertexProgram } from "./lowerVertexProgram.js";
@@ -154,7 +154,7 @@ function f32Literal(value)
 function emitImmediateConstantBuffer(lines, rows)
 {
     const vectors = rows.map((row) => `vec4<f32>(${row.map(f32Literal).join(", ")})`);
-    lines.push(...immediateConstantBufferLines(vectors), "");
+    lines.push(`const ${immediateConstantBufferName(rows.length)} = array<vec4<f32>, ${rows.length}>(${vectors.join(", ")});`, "");
 }
 
 function emitConstTables(lines, tables)
@@ -293,7 +293,7 @@ export function computeWorkgroupVariableDeclarations(program)
     {
         if (typeof binding.generatedSymbol === "string") occupied.add(binding.generatedSymbol);
     }
-    if (program.immediateConstantBuffer) for (const name of immediateConstantBufferNames(program.immediateConstantBuffer.length)) occupied.add(name);
+    if (program.immediateConstantBuffer) occupied.add(immediateConstantBufferName(program.immediateConstantBuffer.length));
     for (const table of program.constTables || [])
     {
         if (typeof table.symbol === "string") occupied.add(table.symbol);
@@ -419,7 +419,8 @@ export function buildWgsl(input, options = {})
         ? interfaceOutputs.find((field) => field.attribute.kind !== "builtin" && field.attribute.index === 0 && field.type === "vec4<f32>")
         : null;
     if (coverageTarget) lines.push(`override ${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE}: u32 = 0u;`, "");
-    if (program.immediateConstantBuffer) emitImmediateConstantBuffer(lines, program.immediateConstantBuffer);
+    const boundConstants = program.immediateConstantBuffer ? immediateConstantBufferWords(program.immediateConstantBuffer) : null;
+    if (program.immediateConstantBuffer && boundConstants === null) emitImmediateConstantBuffer(lines, program.immediateConstantBuffer);
     if (program.constTables) emitConstTables(lines, program.constTables);
     const workgroupDeclarations = computeWorkgroupVariableDeclarations(program);
     if (workgroupDeclarations.length) lines.push(...workgroupDeclarations, "");
@@ -606,6 +607,8 @@ export function buildWgsl(input, options = {})
     {
         lines.splice(helperInsertionPoint, 0, ...DepthTextureReadHelpers(usedDepthHelpers));
     }
+
+    if (boundConstants !== null) lines.push(writeImmediateConstants(boundConstants), "");
 
     return {
         kind: "wgsl-shader",

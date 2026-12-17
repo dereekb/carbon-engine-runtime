@@ -118,6 +118,9 @@ function resolveBinding(readSlot, binding, renderContext, storage)
     return renderContext.GetDummyStorageTexture(storageTexture.format, storageTexture.viewDimension, storage.dummies++);
   }
 
+  // The shader's own constants, which its program holds (CjsWebgpuShaderProgramAL.Create).
+  if (binding.deviceBuffer) return { buffer: binding.deviceBuffer };
+
   // A storage buffer: read-only ones are SRVs, writable ones UAVs.
   const kind = binding.buffer.type === "storage" ? "uav" : "srv";
   const slot = findBindingSlot(readSlot, kind, binding);

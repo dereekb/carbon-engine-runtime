@@ -1,4 +1,4 @@
-import { immediateConstantBufferRow } from "./immediateConstantBuffer.js";
+import { immediateConstantBufferName } from "./immediateConstantBuffer.js";
 import { fixedSourceLanes, inputRegisterIndex, scalarImmediate } from "../ir/sourceLanes.js";
 import {
     validateIndexableTempOperand,
@@ -368,7 +368,7 @@ function icbParts(program, instruction, operandIndex, operand, destinationMask, 
     }
     const vectorIndex = cbufferVectorIndex(program, instruction, operandIndex, operand, inputs);
     const parts = sourceComponents(operand, destinationMask, count, activeComponents)
-        .map((component) => `${immediateConstantBufferRow(program.immediateConstantBuffer.length, vectorIndex)}.${component}`);
+        .map((component) => `${immediateConstantBufferName(program.immediateConstantBuffer.length)}[${vectorIndex}].${component}`);
     if (expectedScalarType === "float32") return parts;
     if (![ "int32", "uint32", "bitpattern32" ].includes(expectedScalarType))
     {

@@ -34,7 +34,10 @@ import { g_ccpStatistics_shaderModulesCreated } from "./CjsWebgpuDevice.js";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "#trinityal";
 import { ShaderType } from "#consts/render-context";
-import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_UNORM_TARGET_OVERRIDE, readBackendBlock } from "#resource/format";
+import {
+  CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL, CARBON_BACKEND_UNORM_TARGET_OVERRIDE, readBackendBlock,
+  readImmediateConstants
+} from "#resource/format";
 
 /**
  * The entry point every stage in a Carbon WebGPU container has.
@@ -159,7 +162,8 @@ function StageBindings(type, signature)
         registerIndex: binding.registerIndex,
         registerSpace: binding.registerSpace,
         // The backend tells a binding it fills itself by its symbol: the
-        // emulated-addressing modes buffer (CARBON_BACKEND_ADDRESS_MODES_SYMBOL).
+        // emulated-addressing modes buffer (CARBON_BACKEND_ADDRESS_MODES_SYMBOL)
+        // and the shader's own constants (CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL).
         generatedSymbol: binding.generatedSymbol,
         // Exactly one of these is present, already in GPUBindGroupLayoutEntry
         // form - the reader derives it from the WGSL type text.
@@ -263,6 +267,10 @@ export class CjsWebgpuShaderAL
     if (bindings === null) return ALResult.E_INVALIDARG;
 
     this._source = wgslFrom(bytecode);
+    for (const binding of bindings)
+    {
+      if (binding.generatedSymbol === CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL) binding.constants = readImmediateConstants(this._source);
+    }
     this._module = webgpu.GetDevice().createShaderModule({
       label: shaderPath || "Tr2ShaderAL",
       code: this._source
