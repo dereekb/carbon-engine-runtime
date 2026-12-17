@@ -30,13 +30,13 @@ function setup(t, finish)
 
 const fail = geometry => failResourceFixture(geometry, new Error("Failed to fetch"));
 
-test("a failed resource without an owner is forgotten after 10 seconds without use, the setting's default", t =>
+test("a failed resource without an owner is forgotten after 1 second without use, the setting's default", t =>
 {
   const { manager, geometry, sweep } = setup(t, fail);
 
-  assert.equal(manager.failedResourceTime, 10);
-  assert.deepEqual(sweep(10999), []);
-  assert.deepEqual(sweep(11000), [ KEY ]);
+  assert.equal(manager.failedResourceTime, 1);
+  assert.deepEqual(sweep(1999), []);
+  assert.deepEqual(sweep(2000), [ KEY ]);
   assert.equal(manager.motherLode.Lookup(KEY), null);
 
   // The handle stays failed: whoever still holds it does not load it again.
@@ -62,7 +62,7 @@ test("the setting is resMan's own member", () =>
   const { owner, key } = blue.settings.FindSetting("resManFailedResourceTime");
   assert.equal(owner, blue.resMan);
   assert.equal(key, "failedResourceTime");
-  assert.equal(blue.settings.GetDefault("resManFailedResourceTime"), 10);
+  assert.equal(blue.settings.GetDefault("resManFailedResourceTime"), 1);
 });
 
 test("a failed resource with an owner is kept until the owner lets go", t =>
@@ -83,8 +83,8 @@ test("a failed resource that is pinned, or was used within the time, is kept", t
   assert.deepEqual(sweep(50000), []);
   manager.motherLode.Unpin(KEY);
   geometry._lastUsedTime = 50500;
-  assert.deepEqual(sweep(60000), []);
-  assert.deepEqual(sweep(60500), [ KEY ]);
+  assert.deepEqual(sweep(51000), []);
+  assert.deepEqual(sweep(51500), [ KEY ]);
 });
 
 test("a loaded resource and one still loading are left to the idle limit", t =>
