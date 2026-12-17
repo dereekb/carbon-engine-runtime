@@ -376,6 +376,8 @@ export class TnyHangar extends TnyScene
         this._timers.clear();
         for (const bay of this._bays) if (bay.ship) this._Release(bay, false);
         for (const object of this.GetObjects()) this.RemoveObject(object);
+        // The hangar object is this scene's own; the ships are the caller's, and stay alive.
+        if (this.hangar !== null) this.hangar.wrapped.Destruct();
     }
 
     /**

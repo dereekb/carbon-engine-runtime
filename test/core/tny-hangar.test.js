@@ -235,6 +235,8 @@ test("a ship built elsewhere docks with SetShip, and Destruct leaves the scene a
         assert.equal(native[curve], null, `${curve} is the ship's own again`);
     assert.deepEqual(hangar.GetObjects(), []);
     assert.equal(hangar.GetShip(1), null);
+    assert.equal(station.IsDestructed(), true, "the hangar object was the hangar's own");
+    assert.equal(dockers[0].IsDestructed(), true, "and so was the docking effect");
 });
 
 test("Destruct takes out the ships the hangar added, including one still dissolving", async t =>
@@ -257,6 +259,7 @@ test("Destruct takes out the ships the hangar added, including one still dissolv
     assert.deepEqual(Array.from(scene.objects), [ bystander ]);
     assert.equal(first.wrapped.translationCurve, null);
     assert.equal(second.wrapped.translationCurve, null);
+    assert.deepEqual([ first, second ].map(ship => ship.wrapped.IsDestructed()), [ false, false ], "the ships are the caller's");
 });
 
 test("a dissolving ship the caller put in the scene stays there", async t =>

@@ -1119,7 +1119,7 @@ export class BlueVariable
    * Carbon: ConvertFromPython<IROOTPTR> (blueexposure/BlueVariable.cpp:352-401): None clears the member; otherwise
    * an object, which must have the row's interface when the row names one.
    *
-   * @adapted Update retires an accepted replacement, or a list item it converts to null, through its supplied manager before storing it; raw conversion keeps direct reference assignment.
+   * @adapted Update ends the object an accepted replacement overwrites, through its supplied manager, before storing it; null only takes the old one out, alive; raw conversion keeps direct reference assignment.
    *   The member takes the object, as the smart pointer's assignment locks it: a pending object is claimed; a weak
    *   member takes nothing.
    *   The interface test reads the object's compiled interfaces, Carbon's QueryInterface.
@@ -1128,8 +1128,7 @@ export class BlueVariable
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
    * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructItem(options): boolean,
-   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index or, when
-   *   the holder is the member's list, the item's position in it.
+   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index.
    * @returns {boolean} False for an invalid object or refused removal.
    * @throws {TypeError} When an update removes an existing pointer without its manager.
    */
@@ -1139,12 +1138,12 @@ export class BlueVariable
     if (options !== undefined && options.pointerUpdate !== undefined)
     {
       const old = holder[key];
-      if (old != null && old !== value)
+      // Null only takes the old object out; another object overwrites it, so it ends.
+      if (old != null && value !== null && old !== value)
       {
         const { desMan, parent, member, index } = options.pointerUpdate;
         if (desMan === null || desMan === undefined) throw new TypeError(`Pointer update for ${member} requires a destruction manager.`);
         if (!desMan.DestructItem({ parent, member, index, item: old, skipNotify: true })) return false;
-        if (value === null) return true;
       }
     }
     if (value !== null && entry.edgeKind !== "weak") BeClasses.graph.desMan.Claim(value);

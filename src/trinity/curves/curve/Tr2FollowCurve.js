@@ -37,7 +37,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    */
   _Destructor()
   {
-    this.keys.Clear();
+    this.keys.DestructAllItems();
     this.keys.SetNotify(null);
   }
 

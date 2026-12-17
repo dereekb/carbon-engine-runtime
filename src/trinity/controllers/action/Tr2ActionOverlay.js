@@ -161,7 +161,12 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
     const controllerOwner = controller.GetOwner();
     let owner = CastTo(controllerOwner, "EveSpaceObject2");
     if (!owner && this.targetAnotherOwner) owner = this._GetRedirectedOwner(controllerOwner);
-    if (owner && this.removeOnStop) owner.overlayEffects.DestructItem(this._overlay);
+    if (owner && this.removeOnStop)
+    {
+      owner.RemoveOverlayEffect(this._overlay);
+      // Carbon's m_overlay is the last holder, dropped below.
+      this._overlay.Destruct();
+    }
     this._overlay = null;
   }
 

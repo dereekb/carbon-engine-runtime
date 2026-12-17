@@ -68,12 +68,12 @@ be.define({ name: "DesManEmptyEndingResourceLink", inherit: [ IRoot, IBlueAsyncR
 /** The compiled teardown of a class. */
 const teardownOf = Class => ClassInfo.exposeToBlue(Class).compiled.teardown;
 
-/** Releases an object from a list its member holds, and returns its state afterwards. */
+/** Takes an object out of a list its member holds and ends it, and returns its state afterwards. */
 function release(object)
 {
   const list = boundList(IRoot);
   list.Append(object);
-  list.Remove(0);
+  list.DestructItem(object);
   return object.__cjs.state;
 }
 
@@ -127,7 +127,7 @@ test("each failing condition still waits for claims", () =>
   assert.equal(release(wrapped), PENDING, "a wrapper sees it end");
 });
 
-test("a LUT effect cleared from a post-process ends at once and starts no claims walk", () =>
+test("a LUT effect cleared from a post-process is only taken out and starts no claims walk", () =>
 {
   const postProcess = new Tr2PostProcess2();
   const lut = new Tr2PPLutEffect();
@@ -135,7 +135,7 @@ test("a LUT effect cleared from a post-process ends at once and starts no claims
   const pending = desMan._pendingCount;
   postProcess.ClearLuts();
   assert.equal(postProcess.luts.length, 0);
-  assert.equal(lut.__cjs.state, DESTRUCTED);
+  assert.equal(lut.IsDestructed(), false);
   assert.equal(desMan._pendingCount, pending);
 
   const walks = desMan._claimsWalksBegun;

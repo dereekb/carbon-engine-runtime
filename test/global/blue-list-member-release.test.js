@@ -3,10 +3,10 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { blue, IListNotify } from "../../npm/dist/blue/index.js";
+import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 
-// A list a member has told (type.list) releases each item it lets go through that member's row: an owned member's
-// item waits for claims, a boundary member's ends at once. DestructItem and the owner's ending take back only an
-// item still waiting, and release it with their own context.
+// Remove and Clear only take an item out of a list: it stays alive. What ends an item does so through the row of the
+// member that holds the list (type.list): an owned member's item waits for claims, a boundary member's ends at once.
 
 const blueUrl = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
 const beUrl = new URL("../../npm/dist/global/blueexposure/be.js", import.meta.url).href;
@@ -44,25 +44,65 @@ const { ReleaseLeaf, ReleaseOwner } = await load(`
 const manager = blue.desMan;
 const entryOf = object => manager._pending.find(entry => entry?.object === object);
 
-test("an owned member's list queues the item it lets go; a boundary member's ends it at once", t =>
+test("Remove and Clear leave the item alive, in a boundary member's list too", () =>
+{
+  const owner = new ReleaseOwner(), leaves = Array.from({ length: 4 }, () => new ReleaseLeaf());
+  for (const list of [ owner.items, owner.roots ])
+  {
+    for (const leaf of leaves) list.Append(leaf);
+    list.Remove(0);
+    list.pop();
+    list.Clear();
+    assert.equal(list.length, 0);
+  }
+
+  for (const leaf of leaves)
+  {
+    assert.equal(leaf.IsPendingDestruct(), false);
+    assert.equal(leaf.IsDestructed(), false);
+  }
+});
+
+test("a list's DestructItem queues an owned member's item and ends a boundary member's at once", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
   const owner = new ReleaseOwner(), item = new ReleaseLeaf(), root = new ReleaseLeaf();
   owner.items.Append(item);
   owner.roots.Append(root);
 
-  owner.items.Remove(0);
-  owner.roots.Remove(0);
+  assert.equal(owner.items.DestructItem(item), true);
+  assert.equal(owner.roots.DestructItem(root), true);
+  assert.equal(owner.roots.DestructItem(root), false, "the list no longer holds it");
 
+  assert.deepEqual([ owner.items.length, owner.roots.length ], [ 0, 0 ]);
   assert.equal(item.IsPendingDestruct(), true);
   assert.equal(entryOf(item).options, null);
   assert.equal(root.IsDestructed(), true);
   assert.equal(root.ends, 1);
 });
 
-test("Clear and Replace release through the row too", t =>
+test("DestructAllItems empties the list with one notice and ends each item as DestructItem does", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
+  const owner = new ReleaseOwner(), leaves = Array.from({ length: 4 }, () => new ReleaseLeaf()), events = [];
+  for (const leaf of leaves.slice(0, 2)) owner.items.Append(leaf);
+  for (const leaf of leaves.slice(2)) owner.roots.Append(leaf);
+  const observer = new IListNotify();
+  observer.OnListModified = event => events.push(event);
+  owner.roots.SetNotify(observer);
+
+  owner.items.DestructAllItems();
+  owner.roots.DestructAllItems();
+  owner.roots.DestructAllItems();
+
+  assert.deepEqual(events, [ BLUELISTEVENT.BELIST_UNLOADSTART ], "an empty list tells nobody");
+  assert.deepEqual([ owner.items.length, owner.roots.length ], [ 0, 0 ]);
+  assert.deepEqual(leaves.map(leaf => leaf.IsPendingDestruct()), [ true, true, false, false ]);
+  assert.deepEqual(leaves.map(leaf => leaf.IsDestructed()), [ false, false, true, true ]);
+});
+
+test("overwriting ends the old item: Replace, and ReplaceItems for what the new contents leave out", () =>
+{
   const owner = new ReleaseOwner(), [ a, b, c ] = [ new ReleaseLeaf(), new ReleaseLeaf(), new ReleaseLeaf() ];
   owner.roots.Append(a);
   owner.roots.Append(b);
@@ -71,9 +111,9 @@ test("Clear and Replace release through the row too", t =>
   assert.equal(a.IsDestructed(), true);
   assert.equal(c.IsDestructed(), false);
 
-  owner.roots.Clear();
+  owner.roots.ReplaceItems([ c ]);
   assert.equal(b.IsDestructed(), true);
-  assert.equal(c.IsDestructed(), true);
+  assert.equal(c.IsDestructed(), false, "an item the new contents hold is kept");
 });
 
 test("a throwing observer undoes nothing: the item stays erased and the throw leaves before its release", t =>
@@ -85,12 +125,12 @@ test("a throwing observer undoes nothing: the item stays erased and the throw le
   observer.OnListModified = () => { throw new Error("list notify failed"); };
   owner.items.SetNotify(observer);
 
-  assert.throws(() => owner.items.Remove(0), /list notify failed/);
+  assert.throws(() => owner.items.DestructItem(item), /list notify failed/);
   assert.equal(owner.items.length, 0);
   assert.equal(item.IsPendingDestruct(), false);
 });
 
-test("DestructItem re-releases a waiting item with its own options", t =>
+test("the desMan's DestructItem releases a list's item once, with its options", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
   const owner = new ReleaseOwner(), item = new ReleaseLeaf();

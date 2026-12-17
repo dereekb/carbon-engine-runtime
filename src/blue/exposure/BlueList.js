@@ -72,7 +72,7 @@ export class BlueList extends Array
   }
 
   /**
-   * Stops observing before the native vector clear. The destruction manager retains the released targets.
+   * Stops observing before the native vector clear. The destruction manager releases the items of a list it ends.
    * Carbon: ~BlueList_Impl (blueexposure/include/BlueListUtil.h:198-204).
    * @adapted No Python debugItems reference exists; JavaScript Unlock cannot count the removed references.
    * @returns {void}
@@ -152,7 +152,8 @@ export class BlueList extends Array
   }
 
   /**
-   * Replaces all the contents as ReadList does: Remove(-1), a quiet fill, then LOADFINISHED.
+   * Replaces all the contents as ReadList does: Remove(-1), a quiet fill, then LOADFINISHED. An old item the new
+   * contents leave out ends.
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477).
    *
    * The graph's list write. Null items are skipped, as ReadList skips them.
@@ -162,7 +163,7 @@ export class BlueList extends Array
    */
   ReplaceItems(items)
   {
-    const info = {};
+    const info = {}, before = Array.from(this);
 
     this.Remove(-1);
     this.GetInfo(info);
@@ -172,6 +173,7 @@ export class BlueList extends Array
     {
       if (item !== null) this.Append(item);
     }
+    BlueList._ReleaseDropped(this, before);
 
     this.SetNotify(info.notify);
     if (info.notify) info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, this);
@@ -222,8 +224,9 @@ export class BlueList extends Array
    * Keys failing RangeCheck return false without mutation (BlueListUtil.h:643-646).
    *
    * @carbon
-   * @adapted JavaScript storage replaces the native vector. Where Carbon unlocks an item, it goes to the desMan
-   *   (`_release`).
+   * @adapted JavaScript storage replaces the native vector. Carbon unlocks the item, which ends it when the list was its
+   *   last holder; JavaScript cannot count holders, so the item stays alive and is its other holders' or the caller's.
+   *   `DestructItem` takes out and ends.
    * @param {number} key Item index or -1 to clear.
    * @returns {boolean} Whether the index was valid.
    */
@@ -233,18 +236,14 @@ export class BlueList extends Array
     {
       if (!this.length) return true;
       if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_UNLOADSTART, 0, 0, null, this);
-      while (this.length) BlueList._release(this, Array.prototype.pop.call(this));
+      this.length = 0;
       return true;
     }
     if (!BlueList._RangeCheck(key, this.length, false)) return false;
     const value = this[key];
     for (let i = key + 1; i < this.length; i++) this[i - 1] = this[i];
     this.length--;
-    if (value)
-    {
-      if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
-      BlueList._release(this, value);
-    }
+    if (value && this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
     return true;
   }
 
@@ -263,7 +262,23 @@ export class BlueList extends Array
   {
     const key = this.FindKey(item);
     if (key === -1) return false;
-    return this.Remove(key);
+    this.Remove(key);
+    BlueList._release(this, item);
+    return true;
+  }
+
+  /**
+   * Takes every item out of the list, with Clear's one notice, and has each ended as `DestructItem` does.
+   *
+   * Ours: Carbon's Clear ends the items whose last holder was the list (BlueListUtil.h:625-640).
+   *
+   * @returns {void}
+   */
+  DestructAllItems()
+  {
+    const items = Array.from(this);
+    this.Clear();
+    for (let i = items.length - 1; i >= 0; i--) if (items[i]) BlueList._release(this, items[i]);
   }
 
   /**
@@ -414,19 +429,21 @@ export class BlueList extends Array
   }
 
   /**
-   * Removes first, then inserts the replacement, as native Replace does.
+   * Removes first, then inserts the replacement, as native Replace does. The old item ends (`DestructItem`).
    * Native quirk: an invalid replacement can therefore leave the old item
    * removed (BlueListUtil.h:273-278); it is not an atomic operation.
    *
    * @carbon
-   * @implemented
+   * @adapted the old item goes to the desMan, where Carbon's Remove unlocks it, as overwriting ends what was there.
    * @param {number} key Item index.
    * @param {object} value Replacement item.
    * @returns {boolean} Whether removal and insertion both succeeded.
    */
   Replace(key, value)
   {
+    const old = this[key];
     if (!this.Remove(key)) return false;
+    if (old) BlueList._release(this, old);
     return this.Insert(key, value);
   }
 
@@ -442,6 +459,7 @@ export class BlueList extends Array
   AssignFrom(other)
   {
     if (!BlueList._SameListType(this, other)) throw new TypeError("BlueList.AssignFrom requires the same configured list type.");
+    const before = Array.from(this);
     this.Remove(-1);
     for (let i = 0; i < other.length; i++)
     {
@@ -449,6 +467,7 @@ export class BlueList extends Array
       BeClasses.graph.desMan.Claim(other[i]);
       Array.prototype.push.call(this, other[i]);
     }
+    BlueList._ReleaseDropped(this, before);
   }
 
   /**
@@ -471,7 +490,7 @@ export class BlueList extends Array
   AssignTo(other, copier)
   {
     if (!BlueList._SameListType(this, other)) return false;
-    if (!other.Remove(-1)) return false;
+    other.DestructAllItems();
     other.length = this.length;
     Array.prototype.fill.call(other, null);
     let i = 0;
@@ -689,6 +708,12 @@ export class BlueList extends Array
     for (let i = list.length; i > index; i--) list[i] = list[i - 1];
     list[index] = value;
     if (value && list._notify) list._notify.OnListModified(BLUELISTEVENT.BELIST_INSERTED, index, 0, value, list);
+  }
+
+  /** Hands the desMan each item a refilled list held before and no longer holds: it was overwritten. */
+  static _ReleaseDropped(list, before)
+  {
+    for (const item of before) if (item && !list.includes(item)) BlueList._release(list, item);
   }
 
   /**

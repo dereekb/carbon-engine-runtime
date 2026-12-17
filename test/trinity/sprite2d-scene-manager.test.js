@@ -24,7 +24,7 @@ test("building a sprite scene leaves the scene list unchanged", t =>
   assert.deepEqual(Array.from(blue.scenes), before);
 });
 
-test("removing a sprite child ends it at once, with no claims round", t =>
+test("DestructItem ends a sprite child at once, with no claims round", t =>
 {
   const scene = new Tr2Sprite2dScene();
   t.after(() => scene.Destruct());
@@ -37,15 +37,15 @@ test("removing a sprite child ends it at once, with no claims round", t =>
   scene.curveSets.Append(curveSet);
   const pending = blue.desMan._pendingCount;
 
-  container.children.Remove(container.children.indexOf(nested));
-  assert.equal(nested.IsDestructed(), true, "a container's removed child ends at once");
+  container.children.DestructItem(nested);
+  assert.equal(nested.IsDestructed(), true, "a container's child ends at once");
 
-  scene.children.Remove(0);
-  assert.equal(container.IsDestructed(), true, "the scene's removed child ends at once");
+  scene.children.DestructItem(container);
+  assert.equal(container.IsDestructed(), true, "the scene's child ends at once");
   assert.equal(inner.IsDestructed(), true, "and what it held ends with it");
 
-  scene.background.Remove(0);
-  scene.curveSets.Remove(0);
+  scene.background.DestructItem(background);
+  scene.curveSets.DestructItem(curveSet);
   assert.equal(background.IsDestructed(), true);
   assert.equal(curveSet.IsDestructed(), true);
   assert.equal(blue.desMan._pendingCount, pending, "nothing waits for a claims round");

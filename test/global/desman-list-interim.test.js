@@ -4,8 +4,8 @@ import { blue, IRoot, BlueList } from "../../npm/dist/blue/index.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { bindListMember } from "../support/listMembers.js";
 
-// A list hands each item it lets go to the desMan through the row of the member
-// that holds it, with no parent; for an owned member the claims walk decides.
+// A list hands each item it ends to the desMan through the row of the member that
+// holds it, with no parent; for an owned member the claims walk decides.
 
 // Its _Destructor makes its ending not empty, so a release waits for claims.
 class InterimLeaf extends IRoot
@@ -47,25 +47,25 @@ const manager = blue.desMan;
 const entryOf = object => manager._pending.find(entry => entry?.object === object);
 const leaves = count => Array.from({ length: count }, (_, value) => Object.assign(new InterimLeaf(), { value }));
 
-test("Remove, Clear and Replace hand each item they let go to the desMan, with no parent", t =>
+test("DestructItem and Replace hand the item to the desMan, with no parent; Clear does not", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
   const list = new ListOwner().items, [ a, b, c, d ] = leaves(4);
   for (const leaf of [ a, b, c ]) list.Append(leaf);
 
-  list.Remove(0);
+  list.DestructItem(a);
   assert.equal(a.IsPendingDestruct(), true);
   assert.equal(entryOf(a).boundary, null);
   assert.equal(entryOf(a).options, null);
 
   list.Replace(0, d);
-  assert.equal(b.IsPendingDestruct(), true, "Replace removes the old item");
+  assert.equal(b.IsPendingDestruct(), true, "Replace ends the old item");
   assert.equal(d.IsPendingDestruct(), false, "and takes the new one");
 
   list.Clear();
   assert.equal(list.length, 0);
-  assert.equal(c.IsPendingDestruct(), true);
-  assert.equal(d.IsPendingDestruct(), true);
+  assert.equal(c.IsPendingDestruct(), false);
+  assert.equal(d.IsPendingDestruct(), false);
 });
 
 test("an item taken out and put back before the claims walk stays held", t =>
@@ -79,14 +79,14 @@ test("an item taken out and put back before the claims walk stays held", t =>
   assert.equal(a.IsPendingDestruct(), false);
   assert.equal(b.IsPendingDestruct(), false);
 
-  const moved = owner.items.splice(0, 1)[0];
-  assert.equal(moved.IsPendingDestruct(), true);
-  owner.items.splice(1, 0, moved);
-  assert.equal(moved.IsPendingDestruct(), false);
-  assert.equal(entryOf(moved), undefined);
+  owner.items.DestructItem(b);
+  assert.equal(b.IsPendingDestruct(), true);
+  owner.items.splice(1, 0, b);
+  assert.equal(b.IsPendingDestruct(), false);
+  assert.equal(entryOf(b), undefined);
 });
 
-test("DestructItem on a list item keeps its boundary and options, which Remove alone does not carry", t =>
+test("the desMan's DestructItem on a list item keeps its boundary and options", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
   const owner = new ListOwner(), scope = new IRoot(), [ a ] = leaves(1);

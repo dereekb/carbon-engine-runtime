@@ -176,7 +176,7 @@ export class CjsAvatarSculptOverlay
     }
 
     /**
-     * Removes every copy `Show` added, each from its mesh's transparent areas where it still is
+     * Removes and ends every copy `Show` added, each from its mesh's transparent areas where it still is
      * (`EveSpaceObject2::RemoveOverlayEffect`, `EveSpaceObject2.cpp:3327-3335`).
      * @returns {void}
      */
@@ -185,11 +185,7 @@ export class CjsAvatarSculptOverlay
         for (const [ mesh, copies ] of this._added)
         {
             const areas = mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT);
-            for (const copy of copies)
-            {
-                const index = areas.FindKey(copy);
-                if (index >= 0) areas.Remove(index);
-            }
+            for (const copy of copies) areas.DestructItem(copy);
         }
         this._added.length = 0;
     }

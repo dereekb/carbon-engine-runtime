@@ -855,7 +855,7 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: stores an object member's new object, when it is another than the one held; null releases it.
+   * Ours: stores an object member's new object, when it is another than the one held; null takes the held one out, alive.
    *
    * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438) stores what CopyTo made.
    *
@@ -1127,6 +1127,8 @@ export class GraphUpdater
       list.GetInfo(info);
       list.SetNotify(null);
       for (const item of next) if (list.Append(item) === false) throw GraphUpdater._FAILED;
+      // What the new contents leave out is overwritten, so it ends.
+      for (const item of items) if (!list.includes(item)) BeClasses.graph.desMan.ReleaseChild(member, item);
       list.SetNotify(info.notify);
       if (info.notify) info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
       return !same;
@@ -1140,11 +1142,11 @@ export class GraphUpdater
 
   /**
    * Ours: edits a held list by GUID: an item without one is appended, an item with a held one is updated in place,
-   * `{ _guid, _delete: true }` removes that item, and every omitted item keeps its place. A removal is the item slot's
-   * IROOTPTR conversion of null, which hands the item to the destruction manager's DestructItem without a notice of
-   * its own; the owner hears of the list once, in the walk's final OnModified batch. Values that name every item the
-   * list holds after the edits also give its order: an item out of place is moved, a native list through its own
-   * Move (BlueListUtil.h:739-768); values that name only some items leave the order as it is.
+   * `{ _guid, _delete: true }` removes that item, and every omitted item keeps its place. A removal is
+   * the destruction manager's DestructItem without a notice of its own; the owner hears of the list once, in the
+   * walk's final OnModified batch. Values that name every item the list holds after the edits also give its order: an
+   * item out of place is moved, a native list through its own Move (BlueListUtil.h:739-768); values that name only
+   * some items leave the order as it is.
    * @adapted Values item edits use session identity; Carbon supplies native Append admission and insertion notices
    *   (BlueListUtil.h:594-615). Plain arrays admit through the row's item interfaces, as _copyObjectList does; a
    *   reference array stores through its item row's converter, a list member's plain array by push.
@@ -1186,8 +1188,7 @@ export class GraphUpdater
 
         byGuid.delete(value._guid);
         const index = nativeList !== null ? nativeList.FindKey(held) : list.indexOf(held);
-        const pointerUpdate = { desMan: this._updateOperation.desMan, parent: object, member: member.key, index };
-        if (!this._ConvertFrom(slot, row, list, index, null, { pointerUpdate })) throw GraphUpdater._FAILED;
+        this._updateOperation.desMan.DestructItem({ parent: object, member: member.key, item: held, index, skipNotify: true });
         changed = true;
         continue;
       }

@@ -75,7 +75,7 @@ test(`two ships share a ${kind} group, and the second still draws when the first
   shipWith(scene, renderer, second);
   assert.equal(renderer.GetEffectRecords().size, 1, "the same content is one group");
 
-  scene.objects.Remove(scene.objects.indexOf(firstShip));
+  scene.objects.DestructItem(firstShip);
   blue.desMan.ProcessAllPendingDeletes();
   assert.equal(first.effect === null || first.effect.IsDestructed(), true, "the first ship ended with its effect");
 

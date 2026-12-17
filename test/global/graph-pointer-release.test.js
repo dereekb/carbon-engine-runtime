@@ -152,17 +152,18 @@ for (const target of ["values", "json"])
 {
   const options = { target, source: target };
 
-  test(`${target}: pointer null clears and queues the old owned target`, () => withRemovalObservation(calls =>
+  for (const [ label, OwnerType ] of [ [ "owned", Owner ], [ "boundary", BoundaryOwner ] ])
+  test(`${target}: null takes an ${label} pointer's target out, alive`, () => withRemovalObservation(calls =>
   {
-    const owner = new Owner(), old = owner.child = new ChildA();
+    const owner = new OwnerType(), old = owner.child = new ChildA();
     const input = { child: null };
     assert.equal(owner.SetValues(input, options), true);
     assert.equal(owner.child, null);
     assert.deepEqual(input, { child: null });
-    assert.equal(old.IsPendingDestruct(), true);
+    assert.equal(old.IsPendingDestruct(), false);
     assert.equal(old.IsDestructed(), false);
-    assert.equal(manager._pendingCount, 1);
-    checkRemoval(calls, owner, old);
+    assert.equal(manager._pendingCount, 0);
+    assert.deepEqual(calls, []);
   }));
 
   test(`${target}: pointer boundary clears before immediate ending`, () => withRemovalObservation(calls =>
@@ -172,8 +173,8 @@ for (const target of ["values", "json"])
     {
       events.push(owner.child);
     };
-    owner.SetValues({ child: null }, options);
-    assert.equal(owner.child, null);
+    owner.SetValues({ child: { _type: "PointerReleaseB", value: 7 } }, options);
+    assert.ok(owner.child instanceof ChildB);
     assert.deepEqual(events, [null]);
     assert.equal(old.IsDestructed(), true);
     assert.equal(manager._pendingCount, 0);
@@ -296,15 +297,15 @@ for (const target of ["values", "json"])
 
   for (const [label, OwnerType, ChildType] of [["weak", WeakOwner, ChildA], ["borrowed", BorrowedOwner, ChildA], ["resource", Owner, ResourceChild]])
   {
-    test(`${target}: ${label} pointer removal never ends or queues its target`, () => withRemovalObservation(calls =>
+    test(`${target}: ${label} pointer replacement never ends or queues its target`, () => withRemovalObservation(calls =>
     {
       const owner = new OwnerType(), old = owner.child = new ChildType();
       old.OnDestruct = () =>
       {
         throw new Error("excluded target must not end");
       };
-      owner.SetValues({ child: null }, options);
-      assert.equal(owner.child, null);
+      owner.SetValues({ child: { _type: "PointerReleaseB", value: 7 } }, options);
+      assert.ok(owner.child instanceof ChildB);
       assert.equal(old.IsPendingDestruct(), false);
       assert.equal(old.IsDestructed(), false);
       assert.equal(manager._pendingCount, 0);

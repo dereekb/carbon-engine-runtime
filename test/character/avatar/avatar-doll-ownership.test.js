@@ -37,11 +37,11 @@ test("an object only the avatar's doll holds survives the claims pass; the doll 
     avatar.SetFrontDoll(doll);
     scene.AddDynamic(avatar);
 
-    // A list lets the mesh go: it waits for the claims pass, which finds the doll's slot holding it.
+    // A list ends the mesh: it waits for the claims pass, which finds the doll's slot holding it.
     const list = boundList(Tr2Mesh);
     list.Append(mesh);
-    list.Remove(0);
-    assert.equal(state(mesh), CjsGraphState.State.PENDING, "the list's release queues the mesh");
+    list.DestructItem(mesh);
+    assert.equal(state(mesh), CjsGraphState.State.PENDING, "ending it through the list queues the mesh");
     blue.desMan.ProcessClaims();
     blue.desMan.Tick();
     assert.equal(state(mesh), ACTIVE, "the claims pass reaches the mesh through the avatar's doll");
@@ -94,8 +94,8 @@ test("a composed output's render target outlives the job that drew it, with mips
     }
     const steps = jobs.flatMap(job => job.steps.slice());
 
-    // The one-off render jobs let a job that has run go (Tr2RenderJobs.Run): it ends, then its steps, then what they own.
-    once.Clear();
+    // A job that has run ends, then its steps, then what they own.
+    once.DestructAllItems();
     runDesManUntil(blue.desMan, () => blue.desMan._pendingCount > 0);
     assert.equal(steps.every(step => step.IsDestructed()), true, "the jobs' steps have ended");
     for (const texture of doll.targets) assert.equal(texture.wrappedRenderTarget.IsDestructed(), false, `the ${texture.name} output's target stays`);

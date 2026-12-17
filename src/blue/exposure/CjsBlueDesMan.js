@@ -187,20 +187,8 @@ export class CjsBlueDesMan
       }
       else position = nativeList ? held.FindKey(item) : held.indexOf(item);
       if (position === -1) return false;
-      if (nativeList)
-      {
-        // BlueList erases, notifies, then releases the item itself, without this removal's boundary or options.
-        // An item left waiting for claims is taken back and released with them; one that ended at once (a boundary
-        // member), or was left alone, is not released twice.
-        held.Remove(position);
-        if (CjsBlueDesMan._isPending(item))
-        {
-          this.Claim(item);
-          this.ReleaseChild(row, item, boundary, options);
-        }
-        return true;
-      }
-      held.splice(position, 1);
+      if (nativeList) held.Remove(position);
+      else held.splice(position, 1);
     }
     this.ReleaseChild(row, item, boundary, options);
     // BlueVariable.cpp:353-361 releases the old pointer during conversion, before BluePyWrap.cpp:937-952
@@ -248,16 +236,6 @@ export class CjsBlueDesMan
   }
 
   /**
-   * Whether an object waits for claims: a list item released without its holder's context is, until taken back.
-   * @param {object} object The object.
-   * @returns {boolean} Whether it is pending.
-   */
-  static _isPending(object)
-  {
-    return object.__cjs != null && object.__cjs.state === CjsGraphState.State.PENDING;
-  }
-
-  /**
    * Runs C++ destruction in class-declaration order: each level's explicit body, its own members in reverse
    * order, then its bases. Embedded values end here; released pointers wait for the ordinary claims pass.
    * Carbon: RootRefLock::FinalDelete (blueexposure/include/BlueClass.h:157-161).
@@ -299,20 +277,14 @@ export class CjsBlueDesMan
     for (const level of teardown.levels)
     {
       // These two native templates store their vector in the JavaScript Array itself, not a field.
-      // BlueList_Impl's body clears it through Remove(-1), which releases each item without this ending's context.
-      // Capture at this level, after derived bodies; take back each item left waiting for claims, and release it
-      // with this ending's context before its bases. An item that ended at once, or was left alone, stays so.
+      // BlueList_Impl's body clears it through Remove(-1), so capture at this level, after derived bodies, and release
+      // each item with this ending's context before its bases.
       const listItems = level.owner.ctor === BlueList ? Array.from(object) : null;
       if (level.destructor !== null) level.destructor.call(object);
       for (const row of level.members) this._ReleaseMember(object, row, immediate, boundary);
 
       if (listItems !== null)
-        for (let i = listItems.length - 1; i >= 0; i--)
-        {
-          if (listItems[i] === null || !CjsBlueDesMan._isPending(listItems[i])) continue;
-          this.Claim(listItems[i]);
-          this._ReleaseValue(listItems[i], "ref", immediate, boundary);
-        }
+        for (let i = listItems.length - 1; i >= 0; i--) this._ReleaseValue(listItems[i], "ref", immediate, boundary);
 
       // BlueStructureList.h:439 owns a vector<T>; its empty body does not remove or notify.
       // Destroy the by-value records as implicit storage release, before the native base levels.

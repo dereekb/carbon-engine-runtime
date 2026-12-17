@@ -305,7 +305,7 @@ export class EveChildExplosion extends EveChildContainer
       this.UnRegisterComponents();
     }
     // Carbon's Clear drops each spawned copy's last holder (cpp:102); an object a member still holds stays.
-    for (let i = this.objects.length - 1; i >= 0; i--) this.objects.DestructItem(this.objects[i]);
+    this.objects.DestructAllItems();
     this.isPlaying = false;
     this._sharedObjects.clear();
     this._globalExplosionInstances.length = 0;

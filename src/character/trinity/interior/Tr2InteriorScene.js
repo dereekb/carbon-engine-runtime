@@ -1705,6 +1705,16 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
+   * Lets every shadow map go, where Carbon clears the list that is their last holder (cpp:686, 691).
+   * @returns {void}
+   */
+  _EndLightRenderTargets()
+  {
+    for (const target of this.lightRenderTargets) target.Destroy();
+    this.lightRenderTargets.DestructAllItems();
+  }
+
+  /**
    * Carbon SetupShadowMaps (h:150, cpp:656-701): clears m_shadowMapsDirty (cpp:658), sizes the maps from
    * `shadowSize`, at least 1 (cpp:660), for the first `shadowCount` lights (cpp:661-669). The D32 depth surface is
    * kept unless it is invalid or another width, else created, even with no lights (cpp:671-679). The R32_FLOAT
@@ -1745,17 +1755,9 @@ export class Tr2InteriorScene extends IInitialize
     if (targets.length !== 0)
     {
       const first = targets[0];
-      if (!first || !first.IsValid() || first.GetWidth() !== size)
-      {
-        for (const target of targets) target.Destroy();
-        targets.Clear();
-      }
+      if (!first || !first.IsValid() || first.GetWidth() !== size) this._EndLightRenderTargets();
     }
-    while (targets.length > count)
-    {
-      for (const target of targets) target.Destroy();
-      targets.Remove(-1);
-    }
+    if (targets.length > count) this._EndLightRenderTargets();
     while (targets.length < count)
     {
       const target = new Tr2RenderTarget();
@@ -1924,7 +1926,6 @@ export class Tr2InteriorScene extends IInitialize
   _Destructor()
   {
     for (const target of this.lightRenderTargets) target.Destroy();
-    this.lightRenderTargets.Clear();
     if (this._lightDepthStencil) this._lightDepthStencil.Destroy();
     this._lightDepthStencil = null;
     if (this.backgroundCubemapRes !== null) this.RemoveCachedData(this.backgroundCubemapRes);

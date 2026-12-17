@@ -2413,7 +2413,7 @@ export class CjsAvatarFactory
             if (source !== null)
             {
                 source.geometryResPath = skeleton;
-                source.meshes.Remove(-1);
+                source.meshes.DestructAllItems();
                 model = blue.classes.CloneTo(source);
             }
         }

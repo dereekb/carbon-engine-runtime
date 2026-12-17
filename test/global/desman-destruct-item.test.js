@@ -27,6 +27,7 @@ afterEach(() =>
 async function makeManager()
 {
   const manager = asDoor(new CjsBlueDesMan());
+  manager.maxTimeForPendingDeletes = 0; // a pass ends everything due, whatever the machine's speed
   const traversal = new CjsBlueTraversal(), scheduler = new CjsBlueScheduler();
   scheduler.traversal = traversal;
   await manager.Initialize({ traversal, scheduler, scenes: [] });

@@ -1375,9 +1375,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
     this._depthStack = null;
     this._clipStack = null;
     this.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
-    this.children.Clear();
-    this.background.Clear();
-    this.curveSets.Clear();
     this.ubershader2d = this.ubershader3d = null;
   }
 

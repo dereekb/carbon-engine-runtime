@@ -216,20 +216,15 @@ for (const target of ["values", "json"])
         assert.deepEqual(calls, []);
     }));
 
-    test(`${target}: null on a pointer member releases it through DestructItem`, () => withRemovals(calls =>
+    test(`${target}: null on a pointer member takes the object out, alive`, () => withRemovals(calls =>
     {
         const owner = new DeleteOwner(), old = owner.child = new DeleteLeaf();
         assert.equal(owner.SetValues({ child: null }, options), true);
         assert.equal(owner.child, null);
-        assert.equal(calls.length, 1);
-        assert.equal(calls[0].parent, owner);
-        assert.equal(calls[0].member, "child");
-        assert.equal(calls[0].item, old);
-        assert.equal(calls[0].skipNotify, true);
+        assert.deepEqual(calls, []);
         assert.deepEqual(owner.notices, ["child"]);
-        assert.equal(old.IsPendingDestruct(), true);
-        manager.ProcessAllPendingDeletes();
-        assert.equal(old.IsDestructed(), true);
+        assert.equal(old.IsPendingDestruct(), false);
+        assert.equal(old.IsDestructed(), false);
     }));
 
     test(`${target}: replacing a pointer member's object ends the old one`, () => withRemovals(calls =>

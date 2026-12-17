@@ -25,7 +25,7 @@ test("an effect ended inside a boundary tree ends its texture parameters at once
 
   // scene.objects is a boundary member, so the root ends at once with its tree; the effect's resources go as its
   // member, released with that ending (Tr2Effect.cpp:266-280 leaves m_resources to member release).
-  scene.objects.Remove(scene.objects.indexOf(root));
+  scene.objects.DestructItem(root);
   assert.equal(effect.IsDestructed(), true);
   for (const parameter of [ normal, layer ])
   {
