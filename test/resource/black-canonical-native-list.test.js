@@ -30,8 +30,6 @@ class Owner {
         this.items = setup.list;
     }
     after = 0;
-    ordinary = [];
-    values = [];
     notifications = [];
     OnModified(name) { this.notifications.push(name); }
 }
@@ -44,13 +42,9 @@ meta.define(Item, { name: "BlackNativeListItem", interfaces: [ INotify ], member
 meta.define(WrongItem, { name: "BlackNativeListWrongItem" , interfaces: [ WrongItem ]});
 meta.decorateField(Owner, "items", type.list("BlackNativeListItem", LIST_READONLY));
 meta.decorateField(Owner, "after", type.uint32);
-meta.decorateField(Owner, "ordinary", type.list("BlackNativeListItem"));
-meta.decorateField(Owner, "values", type.array("BlackNativeListItem"));
 meta.define(Owner, { name: "BlackNativeListOwner", interfaces: [ INotify ], members: [
   [ be.ATTR, "items", 20 ],
-  [ be.ATTR, "after", 16 ],
-  [ be.ATTR, "ordinary", 16 ],
-  [ be.ATTR, "values", 16 ]
+  [ be.ATTR, "after", 16 ]
 ] });
 
 class Observer extends IListNotify {
@@ -184,27 +178,18 @@ test("a non-Array exact mapped IList is populated once and retained through shar
     assert.deepEqual(observer.events.map(e=>e.event),[BELIST_UNLOADSTART,BELIST_LOADFINISHED]);
 });
 
-test("ordinary list and array retain their prior null and reference behavior", () => {
-    begin();
-    const { root } = read(wire(f => [f.Object(2,"BlackNativeListItem")], f => [
-        ["ordinary",concat([u32(3),f.Object(2),f.Object(0),f.Object(2)])],
-        ["values",concat([u32(2),f.Object(0),f.Object(2)])]
-    ]));
-    assert.deepEqual(root.ordinary,[root.items[0],root.items[0]]);
-    assert.deepEqual(root.values,[null,root.items[0]]);
-});
-
 class UnmappedList extends BlueList {}
 meta.define(UnmappedList, { name: "BlackNativeUnmappedList" , interfaces: [ UnmappedList ]});
-test("Array inheritance without an exact IList mapping keeps the ordinary population path", () => {
+// The reader takes a member for a list only when it casts to IList; otherwise it reads an object's members there
+// (IRootReader.cpp:161-188), which a list's bytes are not.
+test("Array inheritance without an exact IList mapping is not read as a list", () => {
     const list = ownerItems(new UnmappedList());
     const { observer } = begin(list);
     list.Remove = () => { throw Error("unmapped Remove must not run"); };
     list.Append = () => { throw Error("unmapped Append must not run"); };
-    list.push = Array.prototype.push;
-    read(wire(f => [f.Object(2,"BlackNativeListWrongItem"),f.Object(0)]));
+    assert.throws(() => read(wire(f => [f.Object(2,"BlackNativeListItem"),f.Object(0)])), /Invalid attribute/);
     assert.equal(list.length,1);
-    assert.ok(list[0] instanceof WrongItem);
+    assert.equal(list[0],setup.old);
     assert.deepEqual(observer.events,[]);
 });
 

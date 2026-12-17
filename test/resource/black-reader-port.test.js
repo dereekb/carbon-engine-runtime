@@ -106,8 +106,6 @@ class Owner extends IRoot
     leaf = null;
     typed = null;
     embedded = new Inner();
-    array = [];
-    held = [ "old" ];
     records = new BlueStructureList(Record);
     list = new BlueList();
     notified = [];
@@ -128,8 +126,6 @@ be.define({ name: "BlackPortOwner", interfaces: [ INotify ], members: persisted(
     leaf: type.rootRef(),
     typed: type.rootRef("BlackPortLeaf"),
     embedded: type.object.embed(),
-    array: type.array("BlackPortLeaf"),
-    held: type.list("BlackPortLeaf"),
     records: type.structList("BlackPortRecord"),
     list: type.list("BlackPortLeaf"),
     // MAP_ATTRIBUTE on the accessor: read and written through it.
@@ -207,12 +203,13 @@ test("references: null, shared and repeated objects, and Initialize once per obj
     const root = read(f.Finish(f.Object(1, "BlackPortOwner", [
         [ "leaf", f.Object(2, "BlackPortLeaf", [ [ "value", u32(7) ] ]) ],
         [ "typed", f.Object(2) ],
-        [ "array", f.List([ f.Object(2), f.Object(0) ]) ]
+        [ "list", f.List([ f.Object(2), f.Object(0) ]) ]
     ])));
     assert.equal(root.leaf.value, 7);
     assert.equal(root.typed, root.leaf);
     assert.equal(root.leaf.initialized, 1);
-    assert.deepEqual(root.array, [ root.leaf, null ], "an array member keeps null items");
+    assert.equal(root.list.GetSize(), 1, "a null is not appended (BlackReader.cpp:493-501)");
+    assert.equal(root.list[0], root.leaf);
 });
 
 test("SetDoInitialize(false) stops Initialize", () =>
@@ -266,14 +263,6 @@ test("ReadList goes through the list's own methods, silently, then says load fin
     assert.equal(root.list[0], root.list[1]);
     assert.equal(events.at(-1), BLUELISTEVENT.BELIST_LOADFINISHED);
     assert.equal(events.filter(event => event === BLUELISTEVENT.BELIST_LOADFINISHED).length, 1);
-});
-
-test("a list member holding a plain array keeps its identity and drops nulls", () =>
-{
-    const f = new Fixture();
-    const root = read(f.Finish(f.Object(1, "BlackPortOwner", [ [ "held", f.List([ f.Object(0), f.Object(2, "BlackPortLeaf") ]) ] ])));
-    assert.equal(root.held.length, 1);
-    assert.ok(root.held[0] instanceof Leaf);
 });
 
 test("a structure list becomes item instances; a short record keeps later members' defaults", () =>
@@ -747,15 +736,17 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
             assert.equal(result.list, held);
             return result.list;
         }
+        // A member that does not cast to IList is read as an object's members (IRootReader.cpp:161-188), which a
+        // list's bytes are not: none of its list methods runs.
         function rejects(data)
         {
             const reader = new BlackReader();
             assert.equal(reader.ReadFromStream(data), null);
-            assert.equal(reader.GetErrorMessage(), "list: Member list has incompatible array storage");
+            assert.match(reader.GetErrorMessage(), /Invalid attribute/);
+            assert.deepEqual(held.calls ?? [], []);
         }
         const mapped = bytesFor("BlackListDispatchMappedOwner", () => new Storage());
         const chained = bytesFor("BlackListDispatchChainedOwner", () => new Chained());
-        const plain = bytesFor("BlackListDispatchArrayOwner", () => []);
         for (const data of [mapped, chained])
         {
             const list = read(data);
@@ -764,23 +755,18 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
             assert.ok(list.items[0] instanceof Item);
             assert.equal(list.items[0], list.items[1]);
         }
-        const array = read(plain);
-        assert.equal(array.length, 2);
-        assert.ok(array[0] instanceof Item);
-        assert.equal(array[0], array[1]);
         rejects(bytesFor("BlackListDispatchOmittedOwner", () => new Omitted()));
         rejects(bytesFor("BlackListDispatchNativeOwner", () => new NativeOnly()));
 
         const classes = new BlueClasses();
         const registration = classes.GetClassRegistration("IList");
         assert.ok(registration);
+        // The cast reads the class's own interface table (BlueClasses.cpp:388-400), not which classes are registered.
         try
         {
             classes.UnregisterClasses([{ name: "IList" }]);
-            assert.equal(classes.QueryThisInterface(new Storage(), IList, Storage, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
-            rejects(mapped);
-            rejects(chained);
-            assert.equal(read(plain).length, 2);
+            assert.equal(read(mapped).items.length, 2);
+            assert.equal(read(chained).items.length, 2);
         }
         finally
         {

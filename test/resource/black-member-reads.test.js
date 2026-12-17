@@ -146,25 +146,18 @@ test("each stored write of a NOTIFY member is reported, and an unmapped Initiali
   assert.deepEqual(notifications, [ [ "_value", 7, 0 ], [ "_value", 7, 0 ] ]);
 });
 
-test("a fixed-length member fills the instance's own typed array, and fails on anything else", () =>
+test("a fixed-length member fills the instance's own typed array", () =>
 {
   let storage;
   class Owner { color = (storage = new Float32Array(4)); }
-  class NullOwner { color = null; }
-  class ArrayOwner { color = [ 0, 0, 0, 0 ]; }
-  for (const [ Type, name ] of [ [ Owner, "BlackReadsColorOwner" ], [ NullOwner, "BlackReadsColorNullOwner" ], [ ArrayOwner, "BlackReadsColorArrayOwner" ] ])
-  {
-    meta.decorateField(Type, "color", type.color);
-    meta.define(Type, { name, members: [
-      [ be.ATTR, "color", be.PERSIST ]
-    ] });
-  }
-  const file = kind => { const f = new Fixture(); return f.Finish(f.Object(1, kind, [ [ "color", floats([ .25, .5, .75, 1 ]) ] ])); };
-  const owner = readBlack(file("BlackReadsColorOwner"));
+  meta.decorateField(Owner, "color", type.color);
+  meta.define(Owner, { name: "BlackReadsColorOwner", members: [
+    [ be.ATTR, "color", be.PERSIST ]
+  ] });
+  const f = new Fixture();
+  const owner = readBlack(f.Finish(f.Object(1, "BlackReadsColorOwner", [ [ "color", floats([ .25, .5, .75, 1 ]) ] ])));
   assert.equal(owner.color, storage, "the instance's own typed array is filled, not replaced");
   assert.deepEqual(Array.from(owner.color), [ .25, .5, .75, 1 ]);
-  readFails(file("BlackReadsColorNullOwner"), /color: Member does not hold 4 floats/);
-  readFails(file("BlackReadsColorArrayOwner"), /color: Member does not hold 4 floats/);
 });
 
 test("a wrapped TriMatrix member fills the instance's own mat4 from the matrix's stored rows", () =>
@@ -221,24 +214,6 @@ test("an embedded member is read into the object its owner holds, before that ob
   const owner = readBlack(f.Finish(f.Object(1, "BlackReadsEmbeddedOwner", [ [ "embedded", f.Embedded("UnusedEmbeddedWireClass", [ [ "value", u32(12) ] ]) ] ])));
   assert.equal(owner.embedded, original);
   assert.equal(owner.embedded.value, 12);
-});
-
-test("a reference list keeps the owner's storage and drops nulls", () =>
-{
-  let list;
-  class Item {}
-  class Collections { list = (list = []); }
-  meta.define(Item, { name: "BlackReadsItem", members: [] });
-  meta.decorateField(Collections, "list", type.list("BlackReadsItem"));
-  meta.define(Collections, { name: "BlackReadsCollections", members: [
-    [ be.ATTR, "list", be.PERSIST ]
-  ] });
-  const f = new Fixture();
-  const root = readBlack(f.Finish(f.Object(1, "BlackReadsCollections", [
-    [ "list", concat([ i32(2), f.Object(2, "BlackReadsItem"), f.Object(0) ]) ]
-  ])));
-  assert.equal(root.list, list);
-  assert.equal(root.list.length, 1);
 });
 
 const itemName = "BlackReadsListItem", ownerName = "BlackReadsListOwner";

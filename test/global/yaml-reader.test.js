@@ -104,8 +104,13 @@ test("reads all metadata into the side table; values export preserves the metada
 test("backward aliases have no 100-alias cap; native forward/self references fail", () => {
   class Leaf extends IRoot { value = 0; }
   const leaf = register(Leaf, { value: type.int32 });
-  class Root extends IRoot { items = []; self = null; }
-  const root = register(Root, { items: type.array({ kind: "rootRef" }), self: type.rootRef() });
+  class Root extends IRoot
+  {
+    items = new BlueList();
+    self = null;
+    constructor() { super(); bindListMember(this.items, Root, "items"); }
+  }
+  const root = register(Root, { items: type.list(leaf), self: type.rootRef() });
   const text = `type: ${root}\nitems:\n- &shared {type: ${leaf}, value: 9}\n` + "- *shared\n".repeat(727);
   const object = read(text);
   assert.equal(object.items.length, 728);
