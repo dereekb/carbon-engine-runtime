@@ -6,9 +6,7 @@ import { test, beforeEach, afterEach } from "node:test";
 
 import { normalizeResourcePath } from "../../../npm/dist/global/utils/path.js";
 import { num } from "../../../npm/dist/global/math/num.js";
-import {
-  BlueResMan
-} from "../../../npm/dist/resource/index.js";
+import { BlueResMan } from "../../../npm/dist/blue/index.js";
 import {
   ParseColor,
   RasterizeSolidColor,

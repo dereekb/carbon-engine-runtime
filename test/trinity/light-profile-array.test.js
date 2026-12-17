@@ -222,7 +222,7 @@ test("a lightProfilePath of one space loads with a null profile, as Carbon's doe
 {
   const { Tr2SpotLight } = await import("../../npm/dist/trinity/index.js");
   const { blue } = await import("../../npm/dist/blue/index.js");
-  const { BlueResMan } = await import("../../npm/dist/resource/index.js");
+  const { BlueResMan } = await import("../../npm/dist/blue/index.js");
   const CcpLog = await import("../../npm/dist/global/logging/ccpLog.js");
   const { Fixture } = await import("../support/blackFixture.js");
 

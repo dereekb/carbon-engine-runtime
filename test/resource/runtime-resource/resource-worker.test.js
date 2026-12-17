@@ -2,15 +2,13 @@ import { blue } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import * as Blue from "../../../npm/dist/blue/index.js";
 import * as RuntimeResource from "../../../npm/dist/resource/index.js";
-import {
-  CjsResManMainThreadLoader,
-  CjsResManWorkerLoader,
-  BlueResMan,
-  BlueResManQueue
-} from "../../../npm/dist/resource/index.js";
+import * as RuntimeResourceFormat from "../../../npm/dist/resource/format/index.js";
+import { CjsResManMainThreadLoader, CjsResManWorkerLoader, BlueResMan, BlueResManQueue } from "../../../npm/dist/blue/index.js";
 import { CjsResManWorker } from "../../../npm/dist/blue/worker/CjsResManWorker.js";
 import { LoadData } from "../../support/loadData.js";
 import { RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
@@ -20,12 +18,22 @@ const workerFormatUrl = pathToFileURL(
   path.join(root, "test", "resource", "runtime-resource", "fixtures", "worker-format.mjs")
 ).href;
 
-test("ResMan worker types expose their owning class ancestry", () => {
-  assert.equal(
-    RuntimeResource.CjsResManMainThreadLoader,
-    CjsResManMainThreadLoader
-  );
-  assert.equal(RuntimeResource.CjsResManWorkerLoader, CjsResManWorkerLoader);
+test("the resource manager's worker is a Blue subpath", () => {
+  const { exports } = JSON.parse(readFileSync(path.join(root, "npm", "package.json"), "utf8"));
+
+  assert.equal(exports["./blue/worker/res-man"], "./dist/blue/worker/CjsResManWorker.js");
+  assert.equal("./resource/worker" in exports, false);
+});
+
+test("the resource entry points export none of Blue's manager classes", () => {
+  for (const name of [
+    "CjsLoadingObject", "BlueAsyncRes", "ResourceHandlerMode", "CjsFormatRoute", "CjsFormatStore", "MotherLode",
+    "getMotherLodeKey", "CjsResManMainThreadLoader", "CjsResManWorkerLoader", "BlueResManQueue", "BlueResMan"
+  ]) {
+    assert.ok(name in Blue, name);
+    assert.equal(name in RuntimeResource, false, name);
+    assert.equal(name in RuntimeResourceFormat, false, name);
+  }
   assert.equal("CjsResourceMainThreadLoader" in RuntimeResource, false);
   assert.equal("CjsResourceWorkerLoader" in RuntimeResource, false);
   assert.equal("CjsResourceWorkerProtocol" in RuntimeResource, false);

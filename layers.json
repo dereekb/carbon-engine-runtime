@@ -70,11 +70,7 @@
     },
     "resource/index.js": {
       "mayImport": [
-        "resource",
-        "blue"
-      ],
-      "why": [
-        "Re-exports Blue's resource manager classes (#blue) for consumers of @carbonenginejs/runtime/resource."
+        "resource"
       ]
     }
   },

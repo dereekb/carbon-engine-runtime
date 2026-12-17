@@ -8,7 +8,7 @@ import { BlueResMan } from "../../../npm/dist/blue/resman/BlueResMan.js";
 
 import { blue, BlueResManQueue } from "../../../npm/dist/blue/index.js";
 
-import { BlueResManQueue as RootBlueResManQueue } from "../../../npm/dist/resource/index.js";
+import { BlueResManQueue as RootBlueResManQueue } from "../../../npm/dist/blue/index.js";
 
 import { LoadData } from "../../support/loadData.js";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, BlueResMan } from "../../../npm/dist/blue/index.js";
-import { getMotherLodeKey } from "../../../npm/dist/resource/index.js";
+import { getMotherLodeKey } from "../../../npm/dist/blue/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { RegisterDataLoader } from "../../support/testDataRes.js";
 import "../../support/frameLoop.js";

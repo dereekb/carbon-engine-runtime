@@ -4,7 +4,7 @@
  * and the v15 compiled-effect container built from them.
  *
  * This is deliberately separate from the `./formats` subpaths, which expose
- * concrete registerable format classes. It also exposes the format base, store,
+ * concrete registerable format classes. It also exposes the format base
  * and plain payload contract needed to consume an isolated format reader.
  *
  * See `docs/resource/formats/carbon-effect-container.md`.
@@ -19,5 +19,4 @@ export * from "./CjsStringTable.js";
 export * from "./carbonEffect/index.js";
 export * from "./CjsFormat.js";
 export * from "./CjsImageFormat.js";
-export { CjsFormatRoute, CjsFormatStore } from "../../blue/resman/CjsFormatStore.js";
 export * from "./CjsTableData.js";

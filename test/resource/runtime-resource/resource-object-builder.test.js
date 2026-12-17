@@ -4,13 +4,7 @@ import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 import { meta, type, be } from "../../../npm/dist/global/blueexposure/index.js";
 import { BlackReader } from "../../../npm/dist/blue/formats/black/BlackReader.js";
-import {
-  CjsLoadingObject,
-  MotherLode,
-  BlueResMan,
-  BlueAsyncRes,
-  getMotherLodeKey
-} from "../../../npm/dist/resource/index.js";
+import { CjsLoadingObject, MotherLode, BlueResMan, BlueAsyncRes, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
 import { RegisterDataLoader } from "../../support/testDataRes.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";

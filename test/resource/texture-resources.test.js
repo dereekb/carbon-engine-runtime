@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { buildVta } from "../support/vtaFixture.js";
 
-import { BlueResMan } from "../../npm/dist/resource/index.js";
+import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/index.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";

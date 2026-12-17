@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsFormatStore } from "../../../npm/dist/resource/index.js";
+import { CjsFormatStore } from "../../../npm/dist/blue/index.js";
 import { TriGrannyRes, TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 import { CjsDdsFormat } from "../../../npm/dist/resource/formats/dds/index.js";

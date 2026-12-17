@@ -3,7 +3,7 @@ import { FakeWebgl2, FakeRenderContext } from "../trinityal/webgl2/fakeWebgl2.js
 import assert from "node:assert/strict";
 import test from "node:test";
 import { VideoPlayer } from "../../npm/dist/core/platform/index.js";
-import { BlueResMan } from "../../npm/dist/resource/index.js";
+import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { RegisterVideoPlaylists } from "../../npm/dist/core/platform/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import { RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";

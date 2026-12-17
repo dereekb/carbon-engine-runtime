@@ -13,7 +13,7 @@ import {
   RegisterGradientTexture
 } from "../../npm/dist/trinity/core/index.js";
 
-import { BlueResMan } from "../../npm/dist/resource/index.js";
+import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 
 // Carbon's wire shape (GradientTexture.cpp:10-23, Tr2CurveScalar.h:54-70):
