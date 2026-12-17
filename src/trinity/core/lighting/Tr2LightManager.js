@@ -499,8 +499,7 @@ export class Tr2LightManager extends Tr2DeviceResource
    * Carbon's exact order - flags gate, brightness gate, frustum cull, pixel
    * cutoff, premultiply+fade, defaults for everything a caller cannot
    * supply. The direction default is (1,0,0), never zero - a zero direction
-   * is a legal bit pattern the shader normalises into NaN (contract §"third
-   * texel"). The fade scales by the radius only when scaleBrightness is set
+   * is a legal bit pattern the shader normalises into NaN. The fade scales by the radius only when scaleBrightness is set
    * (Tr2LightManager.cpp:396-399).
    *
    * @implemented
@@ -1637,7 +1636,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     if (!this._frustum.IsSphereVisible__CenterRadius(position, radius)) return 0;
     const size = this._frustum.GetPixelSizeAccross__CenterRadius(position, radius);
     if (!(size > this._adjustedCutoff)) return 0;
-    // Contract §"Colour carries the radius": the fade band sits ABOVE the
+    // The fade band sits ABOVE the
     // cutoff - absent at the cutoff, full brightness FADE_SIZE above it.
     return Math.min((size - this._adjustedCutoff) / FADE_SIZE, 1);
   }
@@ -1739,7 +1738,7 @@ export class Tr2LightManager extends Tr2DeviceResource
 
       // Texel 1: colour (premultiplied at Add time) + the packed word -
       // innerRadius f16 low, flags u16 high with the biased profile slot in
-      // bits 4-15 (contract §"The packed flag word").
+      // bits 4-15.
       this._packed[f + 4] = record.color[0];
       this._packed[f + 5] = record.color[1];
       this._packed[f + 6] = record.color[2];

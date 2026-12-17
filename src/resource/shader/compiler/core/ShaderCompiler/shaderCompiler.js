@@ -314,8 +314,8 @@ export function CompileEffectFile(shaderPath, { read, compilers, defines = [], i
 
     // Not in Carbon: a browser target's passes each end in the runtime's
     // backend block reference, which its readers expect under effect.webgpu/
-    // and the WebGL2 path with no fallback (runtime carbon-effect-container.md,
-    // "The optional trailing block").
+    // and the WebGL2 path with no fallback (docs/resource/formats/
+    // carbon-effect-container.md, "The optional trailing block").
     const platform = GetPlatform(defines, session);
     const output = {
         version: DATA_VERSION,

@@ -9,8 +9,7 @@
 //   resMan.RegisterObjectLoader("bin", bytes => ...);
 //   resMan.RegisterExtension("bin", TestDataRes);
 //
-// GetResource serves Res classes only; plain decoded data has no resource
-// (resman-in-the-browser.md, 2026-11-01).
+// GetResource serves Res classes only; plain decoded data has no resource.
 import { BlueAsyncRes, blue } from "../../npm/dist/blue/index.js";
 
 /** A test resource holding its reader's decoded value. */

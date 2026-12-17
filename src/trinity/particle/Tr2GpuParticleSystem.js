@@ -448,7 +448,7 @@ export class Tr2GpuParticleSystem extends IInitialize
   static EmitterParamsGpu = Tr2GpuParticleSystemEmitterParamsGpu;
 
   /**
-   * Per-call scratch (source-style § Typed arrays and scratch): the clear and
+   * Per-call scratch: the clear and
    * sort constants' four u32 words, and a frustum plane. No method here calls
    * back into another system while holding a slot.
    */
@@ -813,7 +813,7 @@ export class Tr2GpuParticleSystem extends IInitialize
    * the update timer (cpp:413-414).
    *
    * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
-   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
+   *   when made (Tr2DeviceResource.cpp:10-13).
    * @param {number} dt The frame time.
    * @param {Float32Array|number[]} originShift The world origin shift.
    * @param {object} renderContext The Tr2RenderContext.
@@ -973,7 +973,7 @@ export class Tr2GpuParticleSystem extends IInitialize
    * timed by the emit timer (cpp:578-579).
    *
    * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
-   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
+   *   when made (Tr2DeviceResource.cpp:10-13).
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
@@ -1013,7 +1013,7 @@ export class Tr2GpuParticleSystem extends IInitialize
    * incremental merges up to the capacity, timed by the sort timer (cpp:611-612).
    *
    * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
-   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
+   *   when made (Tr2DeviceResource.cpp:10-13).
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
@@ -1103,7 +1103,7 @@ export class Tr2GpuParticleSystem extends IInitialize
    * timer (cpp:689-690).
    *
    * @adapted the timer is renewed before it starts: our device resources register on use, where Carbon's register
-   *   when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
+   *   when made (Tr2DeviceResource.cpp:10-13).
    * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */

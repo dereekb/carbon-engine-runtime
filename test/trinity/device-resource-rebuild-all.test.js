@@ -15,7 +15,7 @@ function RunDestructors(object)
   for (const destructor of ClassInfo.exposeToBlue(object.constructor).compiled.teardown.destructors) destructor.call(object);
 }
 
-// The idle sweep releases TRISTORAGE_ALL (device-resource-registration.md, 2026-11-12), so everything it can
+// The idle sweep releases TRISTORAGE_ALL, so everything it can
 // reach must rebuild after ALL: OnPrepareResources creates what is missing (Tr2DeviceResource.h:47-62).
 // Sweepable = registered with TriDevice after use and not _neverPurge. The sweep is mimicked directly
 // (unregister, ReleaseResources(ALL)); the next use must prepare again with the same live AL object count.

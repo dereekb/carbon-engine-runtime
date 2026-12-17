@@ -66,7 +66,7 @@ export class TriRenderStep extends IRoot
    * the step's timer starts (TriRenderStep.cpp:39-53).
    *
    * @adapted the step renews its timer before starting it: our device resources register on use, where Carbon's
-   *   register when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
+   *   register when made (Tr2DeviceResource.cpp:10-13).
    * @param {object} renderContext The render context.
    * @returns {void}
    * @carbon

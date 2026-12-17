@@ -8,7 +8,7 @@ import "../../support/frameLoop.js";
 
 // While resource monitoring is on, resMan logs each resource's load at its
 // events on its "ResMan" channel, with the resource's MotherLode key as the
-// saga (resman-in-the-browser.md).
+// saga.
 
 /** Collects resMan's resource lines until the test ends; monitoring on unless told otherwise. */
 function recordResourceLines(t, monitoring = true)

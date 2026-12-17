@@ -1,7 +1,6 @@
 // TEST HELPER, not a runtime API.
 //
-// Plain decoded data is not a resource and not an object (resman-in-the-browser.md,
-// 2026-11-01): a caller reads it with ReadResource and the extension's format.
+// Plain decoded data is not a resource and not an object: a caller reads it with ReadResource and the extension's format.
 // Tests that exercise resource lifecycle load it through a test Res class
 // instead (testDataRes.js); this helper reads that resource's value.
 

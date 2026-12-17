@@ -871,7 +871,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * destructor.
    *
    * @adapted the section's timer is renewed before it begins: our device resources register on use, where
-   *   Carbon's register when made (Tr2DeviceResource.cpp:10-13; device-resource-registration.md).
+   *   Carbon's register when made (Tr2DeviceResource.cpp:10-13).
    * @param {Tr2ProfileTimer} timer The section's timer.
    * @param {string} name The section's name.
    * @param {Tr2ProfileTimer} rootTimer The root timer.

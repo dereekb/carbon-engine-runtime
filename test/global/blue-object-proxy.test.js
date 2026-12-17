@@ -245,7 +245,7 @@ test("BlackReader maps IBlueObjectBuilder, as Carbon's BlackReader does (BlackRe
 {
   const { BlackReader } = await import("../../npm/dist/blue/formats/black/BlackReader.js");
   const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-  // Its MAP_INTERFACE table; BlackReader does not inherit the interface's bodies yet (type-system.md, Black and Red port).
+  // Its MAP_INTERFACE table; BlackReader does not inherit the interface's bodies yet.
   assert.ok(ClassInfo.exposeToBlue(BlackReader).interfaceTable.includes("IBlueObjectBuilder"));
   assert.equal(typeof new BlackReader().GetErrorMessage(), "string");
   // The interface's empty bodies (IBlueObjectBuilder.h:19-22); the proxy calls them directly.

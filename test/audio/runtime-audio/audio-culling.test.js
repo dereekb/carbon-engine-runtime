@@ -718,7 +718,7 @@ test("Unmute keeps Carbon's order: the forced wake runs while still muted", () =
     // AudGameObjResource.cpp:1026-1040 calls ForceCullingStateChange (Wake)
     // before clearing m_muted, so Wake returns early and the object stays
     // culled; clearing the flag first (the order this port used before) would
-    // wake it here. Docketed in carbon-known-defects.md.
+    // wake it here.
     emitter.Unmute();
     assert.equal(emitter.IsMuted(), false);
     assert.equal(emitter.IsCulled(), true, "Carbon's Unmute leaves it culled");

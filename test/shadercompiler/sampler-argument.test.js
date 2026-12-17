@@ -223,8 +223,7 @@ test("Dawn: each call to G samples the global texture with its own sampler's sta
 });
 
 // A GLSL uniform carries one sampler state, so T sampled through two samplers
-// needs one texture unit per (texture, sampler) pair (texture-sampler-pairing.md
-// § The contract): two resource bindings for T's register, each paired with one
+// needs one texture unit per (texture, sampler) pair: two resource bindings for T's register, each paired with one
 // of the two sampler registers, and the two sites reading different uniforms.
 /**
  * Asserts the GLSL binds T once per sampler, each unit paired with one of them.

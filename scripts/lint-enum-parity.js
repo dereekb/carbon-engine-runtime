@@ -123,7 +123,7 @@ function registeredSources(source, file)
  *
  * Tolerated so the VALUE still gets checked - a renamed member would otherwise
  * read as absent and its value would never be compared - but the caller reports
- * the rename, because enum-placement.md requires the donor's member names
+ * the rename, because our enums keep the donor's member names
  * exactly and a stripped prefix is how two vocabularies stop being
  * interchangeable.
  */

@@ -303,8 +303,7 @@ test("identical stages across permutations share one compile, as Carbon's m_comp
     assert.equal(second.techniques[0].passes[0].stages[1].shaderData, first.techniques[0].passes[0].stages[1].shaderData);
 });
 
-// Carbon defects, reproduced (numbers are assigned in the organization's
-// research/carbon-known-defects.md).
+// Carbon defects, reproduced.
 
 test("a forward declaration takes the parameters its definition gained, without their bindings (EffectCompilerMetal.cpp:203-294 at a0d47196)", () =>
 {

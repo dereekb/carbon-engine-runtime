@@ -1,7 +1,6 @@
 import { TriDevice } from "../../npm/dist/trinity/index.js";
 // Infrastructure device resources keep Carbon's constructor registration and are never evicted
-// on Carbon's registry, outside the sweep (docs internal/decisions/device-resource-registration.md,
-// Revised lifecycle § 1); their Destruct unregisters, as Carbon's destructor does.
+// on Carbon's registry, outside the sweep; their Destruct unregisters, as Carbon's destructor does.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { trinity, EveSpaceScene } from "../../npm/dist/index.js";
