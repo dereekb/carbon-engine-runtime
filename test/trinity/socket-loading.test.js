@@ -44,6 +44,24 @@ test("socket hydration loads without a hook and replays calls after native regis
     "EveChildSocket.cpp:479-500 registers before Initialize:185-191 binds/propagates");
 });
 
+test("every call that changes the plug waits for it and is made in order", async t =>
+{
+  const requests = loader(t);
+  const socket = new EveChildSocket(), plug = new EveChildPlug(), calls = [], colors = [], quadRenderer = {};
+  const made = [["SetShaderOption","FOG","ON"],["ChangeLOD",2],["RegisterWithQuadRenderer",quadRenderer],["PlayCurveSet","Loop","range"],
+    ["UpdateCurveSet","Loop",5],["StopCurveSet","Loop"],["PlayAllCurveSets"],["StopAllCurveSets"],["SetInheritProperties",colors]];
+  for (const [name] of made) t.mock.method(plug, name, (...args) => { calls.push([name,...args]); });
+  socket.resPath = "res:/plug.red";
+  socket.Initialize();
+  for (const [name,...args] of made) socket[name](...args);
+  assert.deepEqual(calls,[]);
+  requests[0].resolve(plug);
+  await tick();
+  assert.deepEqual(calls,made);
+  socket.ChangeLOD(1);
+  assert.deepEqual(calls.at(-1),["ChangeLOD",1],"and goes straight through afterwards");
+});
+
 test("socket reload unregisters immediately and rejects stale same-path and cleared-path loads", async t =>
 {
   const requests = loader(t);

@@ -126,7 +126,10 @@ export class EveChildSocket extends EveSpaceObjectChild
   /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
   _loadCbId = 0;
 
-  /** Calls made during loading, replayed after binding in their original order. */
+  /**
+   * Ours: the calls made while the plug loads, in order, made once it has joined and is bound; null when none is loading.
+   * Carbon's load returns before anyone can call the socket, ours does not.
+   */
   _pendingPlugCalls = null;
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
@@ -162,10 +165,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   _newParams = new EveChildUpdateParams();
 
   /**
-   * Carbon EveChildSocket.cpp:431-437 forwards an event. Adapted: retain calls
-   * made while the synchronous native load is pending in JavaScript.
+   * Carbon EveChildSocket.cpp:431-437 forwards an event.
    *
-   * @adapted
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   HandleControllerEvent(name)
   {
@@ -350,10 +352,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon Initialize (cpp:185-191) always succeeds. Adapted: binding,
-   * propagation, and deferred forwarding follow asynchronous LoadChild.
+   * Carbon Initialize (cpp:185-191) always succeeds.
    *
-   * @adapted
+   * @adapted binding, propagation and the kept calls follow once the plug has loaded; Carbon's load returns first.
    * @carbon
    */
   Initialize()
@@ -507,10 +508,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon cpp:423-429 forwards a variable. Adapted: replay calls made during
-   * asynchronous loading after the plug has been registered and bound.
+   * Carbon cpp:423-429 forwards a variable.
    *
-   * @adapted
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   SetControllerVariable(name, value)
   {
@@ -519,10 +519,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon cpp:447-453 starts the plug controllers. Adapted: defer starts made
-   * during loading until the native registration/binding order is complete.
+   * Carbon cpp:447-453 starts the plug controllers.
    *
-   * @adapted
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   StartControllers()
   {
@@ -531,10 +530,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon cpp:344-350 forwards to the plug. Adapted: queued while the plug is
-   * still loading, as SetControllerVariable is.
+   * Carbon cpp:344-350 forwards to the plug.
    *
-   * @adapted
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   PlayAllCurveSets()
@@ -544,9 +542,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon cpp:352-358 forwards to the plug. Adapted: queued while loading.
+   * Carbon cpp:352-358 forwards to the plug.
    *
-   * @adapted
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   StopAllCurveSets()
@@ -556,9 +554,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon cpp:360-366 forwards to the plug. Adapted: queued while loading.
+   * Carbon cpp:360-366 forwards to the plug.
    *
-   * @adapted
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   PlayCurveSet(name, rangeName = "")
@@ -568,9 +566,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon cpp:368-374 forwards to the plug. Adapted: queued while loading.
+   * Carbon cpp:368-374 forwards to the plug.
    *
-   * @adapted
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   StopCurveSet(name)
@@ -580,14 +578,15 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon cpp:376-382 forwards a sample to the plug; while it loads there is no plug and the sample is dropped.
+   * Carbon cpp:376-382 forwards a sample to the plug.
    *
-   * @implemented
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
   UpdateCurveSet(name, time)
   {
-    if (this.plug) this.plug.UpdateCurveSet(name, time);
+    if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.UpdateCurveSet(name, time));
+    else if (this.plug) this.plug.UpdateCurveSet(name, time);
   }
 
   /**
@@ -750,17 +749,15 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket::RegisterWithQuadRenderer (cpp:288-294): the plug registers; display is not consulted.
    *
-   * @implemented
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
    * @returns {void}
    * @carbon
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    if (this.plug)
-    {
-      this.plug.RegisterWithQuadRenderer(quadRenderer);
-    }
+    if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.RegisterWithQuadRenderer(quadRenderer));
+    else if (this.plug) this.plug.RegisterWithQuadRenderer(quadRenderer);
   }
 
   /**
@@ -856,17 +853,15 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket::ChangeLOD (cpp:415-421): passes the LOD on to the plug.
    *
-   * @implemented
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @param {number} lod A `Tr2Lod`.
    * @returns {void}
    * @carbon
    */
   ChangeLOD(lod)
   {
-    if (this.plug)
-    {
-      this.plug.ChangeLOD(lod);
-    }
+    if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.ChangeLOD(lod));
+    else if (this.plug) this.plug.ChangeLOD(lod);
   }
 
   /**
@@ -874,33 +869,29 @@ export class EveChildSocket extends EveSpaceObjectChild
    * Carbon (h:96), and EveChildSocket is not an IEveInheritPropertiesOwner (h:21-31), so Carbon's owners, which reach
    * children through that interface, never call it.
    *
-   * @implemented
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @param {Array<vec4>|null} colorSet The colours, in SOF property order.
    * @returns {void}
    * @carbon
    */
   SetInheritProperties(colorSet)
   {
-    if (this.plug)
-    {
-      this.plug.SetInheritProperties(colorSet);
-    }
+    if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.SetInheritProperties(colorSet));
+    else if (this.plug) this.plug.SetInheritProperties(colorSet);
   }
 
   /**
    * Carbon EveChildSocket::SetShaderOption (cpp:402-408): forwards to the plug.
    *
-   * @implemented
+   * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @param {string} name
    * @param {string} value
    * @carbon
    */
   SetShaderOption(name, value)
   {
-    if (this.plug)
-    {
-      return this.plug.SetShaderOption(name, value);
-    }
+    if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.SetShaderOption(name, value));
+    else if (this.plug) this.plug.SetShaderOption(name, value);
   }
 
   /**
