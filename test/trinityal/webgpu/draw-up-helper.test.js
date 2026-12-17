@@ -183,7 +183,7 @@ test("four draws use four slots and the fifth comes back around", () =>
 
   // In the next frame every slot's first storage is free again, so a full
   // cycle at the same size - slot zero included - creates nothing.
-  al._frameNumber += 1;
+  al._sceneNumber += 1;
   for (let i = 0; i < 4; ++i) assert.equal(al.DrawPrimitiveUP(2, vertices(6), 12), ALResult.S_OK);
   assert.equal(buffers.length, 5);
 });
@@ -199,14 +199,14 @@ test("a slot grows for a bigger batch and never shrinks again", () =>
   // Each ring cycle in its own frame, so only the growth creates storage (a
   // same-frame revisit renames; see the test above).
   // Back to slot zero with ten times the geometry: that slot is recreated.
-  al._frameNumber += 1;
+  al._sceneNumber += 1;
   assert.equal(al.DrawPrimitiveUP(20, vertices(60), 12), ALResult.S_OK);
   assert.equal(buffers.length, 5);
   assert.equal(buffers[4].descriptor.size, 720);
 
   // Around again at the small size: the grown slot still fits, so no sixth.
   for (let i = 0; i < 3; ++i) al.DrawPrimitiveUP(2, vertices(6), 12);
-  al._frameNumber += 1;
+  al._sceneNumber += 1;
   assert.equal(al.DrawPrimitiveUP(2, vertices(6), 12), ALResult.S_OK);
   assert.equal(buffers.length, 5);
 });

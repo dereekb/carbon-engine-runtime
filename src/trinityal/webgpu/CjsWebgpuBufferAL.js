@@ -146,11 +146,11 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   /** The `GPUBufferUsage` mask every renamed storage is created with. */
   _usageMask = 0;
 
-  /** The AL context, whose recording frame number decides when to rename. */
+  /** The AL context, whose recording scene number decides when to rename. */
   _al = null;
 
-  /** The recording frame of the last map, or -1. */
-  _mappedFrame = -1;
+  /** The recording scene of the last map, or -1. */
+  _mappedScene = -1;
 
   /** The retained CPU shadow; see the head comment on why it is retained. */
   _shadow = null;
@@ -217,7 +217,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
     this._handleIndex = 0;
     this._usageMask = mask;
     this._al = al;
-    this._mappedFrame = -1;
+    this._mappedScene = -1;
     this._webgpu = webgpu;
     this._desc = Object.assign(new Tr2BufferDescriptionAL(), desc);
     this._shadow = new Uint8Array(this._handle.size);
@@ -294,18 +294,20 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   }
 
   /**
-   * WRITE_OFTEN renaming: the first map in a frame writes the first storage,
-   * each later map in the same frame the next one, created on demand. Draws
+   * WRITE_OFTEN renaming: the first map in a scene writes the first storage,
+   * each later map in the same scene the next one, created on demand. Draws
    * already recorded keep the storage they bound (`GetDeviceBuffer` is read at
-   * the draw).
+   * the draw). By scene, not by frame: each scene is submitted on its own, and
+   * a write is ordered after every earlier submit, so only a draw of the scene
+   * being recorded can still lose its bytes.
    */
   _Rename()
   {
-    const frame = this._al.GetRecordingFrameNumber();
+    const scene = this._al.GetRecordingSceneNumber();
 
-    if (frame !== this._mappedFrame)
+    if (scene !== this._mappedScene)
     {
-      this._mappedFrame = frame;
+      this._mappedScene = scene;
       this._handleIndex = 0;
     }
     else
@@ -456,7 +458,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
     this._handles = [];
     this._handleIndex = 0;
     this._al = null;
-    this._mappedFrame = -1;
+    this._mappedScene = -1;
     this._webgpu = null;
     this._desc = null;
     this._shadow = null;

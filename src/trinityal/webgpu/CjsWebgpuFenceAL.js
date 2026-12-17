@@ -5,23 +5,23 @@
 // fence: `PutFence` records the frame being recorded and `IsReached` asks
 // whether the device has rendered that frame (`Tr2FenceALMetal.mm:40-62`).
 //
-// "Rendered" here is SUBMITTED, as `CjsWebgpuRenderContextAL.GetRenderedFrameNumber`
-// records: WebGPU orders a later `writeBuffer` after every earlier submit, so
-// a region whose frame has been submitted can be rewritten safely. That is
-// what `Tr2DynamicRingBuffer` asks a fence.
+// Ours counts scenes, not frames: WebGPU submits at every EndScene and orders a
+// later `writeBuffer` after every earlier submit, so a region whose scene has
+// been submitted can be rewritten safely. That is what `Tr2DynamicRingBuffer`
+// asks a fence; the frame number would hold each region until the next Present.
 import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "#trinityal";
 import { RenderContextALOf } from "../renderContextAL.js";
 
-/** A frame fence: reached once the frame it was put in has been submitted.
+/** A fence: reached once the scene it was put in has been submitted.
  *
  * Carbon: Tr2FenceAL (trinity/trinityal/metal/Tr2FenceALMetal.h:12)
  */
 export class CjsWebgpuFenceAL
 {
-  /** m_frame */
-  _frame = 0;
+  /** m_frame: the scene it was put in. */
+  _scene = 0;
 
   /** m_isValid */
   _isValid = false;
@@ -70,9 +70,9 @@ export class CjsWebgpuFenceAL
   }
 
   /**
-   * Metal's `PutFence` (`mm:40-51`): remembers the frame being recorded.
+   * Metal's `PutFence` (`mm:40-51`): remembers what is being recorded.
    *
-   * @implemented
+   * @adapted the scene, where Metal remembers the frame (see IsReached).
    * @param {object} renderContext The context recording the frame.
    * @returns {number} An `ALResult`.
    */
@@ -82,7 +82,7 @@ export class CjsWebgpuFenceAL
 
     if (!this._isValid || !al || !al.IsValid()) return ALResult.E_FAIL;
 
-    this._frame = al.GetRecordingFrameNumber();
+    this._scene = al.GetRecordingSceneNumber();
     this._hasBeenPut = true;
 
     return ALResult.S_OK;
@@ -93,9 +93,9 @@ export class CjsWebgpuFenceAL
    * the stub's `{ result, isReached }` shape.
    *
    * @adapted Metal compares against frames the GPU has COMPLETED; ours are
-   *   frames SUBMITTED (GetRenderedFrameNumber), because WebGPU reports
+   *   scenes SUBMITTED (GetRecordingSceneNumber), because WebGPU reports
    *   completion only through a promise. A later writeBuffer is ordered after
-   *   every earlier submit, so a submitted frame's region is safe to rewrite.
+   *   every earlier submit, so a submitted scene's region is safe to rewrite.
    * @param {object} renderContext The context whose frames are counted.
    * @returns {{result: number, isReached: boolean}} The answer.
    */
@@ -105,7 +105,7 @@ export class CjsWebgpuFenceAL
 
     if (!this._isValid || !this._hasBeenPut || !al || !al.IsValid()) return { result: ALResult.E_FAIL, isReached: false };
 
-    return { result: ALResult.S_OK, isReached: al.GetRenderedFrameNumber() >= this._frame };
+    return { result: ALResult.S_OK, isReached: al.GetRecordingSceneNumber() > this._scene };
   }
 
   /**

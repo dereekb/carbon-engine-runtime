@@ -61,7 +61,9 @@ export class CjsWebgpuConstantBufferAL
 
   /**
    * m_token: the arena region the shadow was last uploaded to, and for which
-   * frame. `frame` is -1 after a Lock (Carbon's `Invalidate`), so the next bind
+   * scene: Carbon's `frame`, as the arena starts each scene empty
+   * (CjsWebgpuRenderContextAL._UploadConstants). `scene` is -1 after a Lock
+   * (Carbon's `Invalidate`), so the next bind
    * uploads again - to a NEW region.
    *
    * PUBLIC BECAUSE THE CONTEXT WRITES IT, as Carbon's does: the upload lives on
@@ -69,7 +71,7 @@ export class CjsWebgpuConstantBufferAL
    * straight into the buffer's impl - `buffer.m_buffer->m_token`
    * (`Tr2RenderContextMetal.mm:688-697`).
    */
-  _token = { frame: -1, page: 0, offset: 0, size: 0 };
+  _token = { scene: -1, page: 0, offset: 0, size: 0 };
 
   /** A process-unique identity, for caches and diagnostics. Zero until Create. */
   _id = 0;
@@ -121,7 +123,7 @@ export class CjsWebgpuConstantBufferAL
   {
     if (!this.IsValid()) return { result: ALResult.E_FAIL, data: null };
 
-    this._token.frame = -1;
+    this._token.scene = -1;
 
     return { result: ALResult.S_OK, data: this._shadowCopy };
   }
@@ -194,7 +196,7 @@ export class CjsWebgpuConstantBufferAL
   {
     this._shadowCopy = new Uint8Array(0);
     this._size = 0;
-    this._token = { frame: -1, page: 0, offset: 0, size: 0 };
+    this._token = { scene: -1, page: 0, offset: 0, size: 0 };
     this._id = 0;
   }
 

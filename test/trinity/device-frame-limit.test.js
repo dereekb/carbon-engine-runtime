@@ -17,16 +17,17 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 async function withSlowGpu(body)
 {
   const waiting = [];
+  let lose;
   const gpuDevice = {
     features: new Set(),
-    lost: new Promise(() => {}),
+    lost: new Promise(resolve => { lose = () => resolve({ reason: "unknown", message: "lost" }); }),
     queue: { writeBuffer() {}, writeTexture() {}, submit() {}, onSubmittedWorkDone: () => new Promise(resolve => waiting.push(resolve)) },
     pushErrorScope() {},
     popErrorScope: () => Promise.resolve(null),
     createShaderModule: () => ({}),
     createSampler: () => ({}),
     createBuffer: () => ({ destroy() {} }),
-    createCommandEncoder: () => ({ beginRenderPass() {}, finish: () => "commands" }),
+    createCommandEncoder: () => ({ beginRenderPass: () => ({ end() {}, setViewport() {}, setScissorRect() {} }), finish: () => "commands" }),
     destroy() {}
   };
   const webgpu = new CjsWebgpuDevice({
@@ -39,6 +40,8 @@ async function withSlowGpu(body)
     dispatcher: { PrepareAccumulator: () => null, EncodeAccumulator() {} },
     renderTarget: {
       Configure() {},
+      AcquireFrame: () => ({}),
+      CreateRenderPassDescriptor: () => ({}),
       GetWidth: () => 64,
       GetHeight: () => 64,
       GetFormat: () => "bgra8unorm",
@@ -57,8 +60,17 @@ async function withSlowGpu(body)
   try
   {
     assert.equal(device.CreateSimpleDevice({ canvas: true }, 64, 64), true);
-    device.SetRenderJobs({ RunUpdate() { frames.updated += 1; }, Run() { frames.drawn += 1; } });
-    await body({ device, al, frames, finish, waiting });
+    // A frame draws into the canvas, which is what makes it one; a pick or a capture only ends a scene of its own.
+    device.SetRenderJobs({
+      RunUpdate() { frames.updated += 1; },
+      Run()
+      {
+        frames.drawn += 1;
+        al.SetRenderTarget(0, al.GetDefaultBackBuffer());
+        al.Clear({ clearColor: true });
+      }
+    });
+    await body({ device, al, frames, finish, waiting, lose });
   }
   finally
   {
@@ -94,7 +106,93 @@ test("a frame is not started while the GPU has two unfinished, and is once it fi
   });
 });
 
-test("Trinity/AL/FramesInFlight counts the submitted frames the GPU has not finished", async () =>
+test("a pick between frames is no frame: it neither ages the frame number nor uses up the limit", async () =>
+{
+  const entry = blue.statistics.Find("Trinity/AL/FramesInFlight");
+
+  await withSlowGpu(async ({ device, al, frames, finish }) =>
+  {
+    blue.settings.SetValue("webgpuMaxFramesInFlight", 1);
+    try
+    {
+      device.HandleRenderTick(0, 0);
+      const recording = al.GetRecordingFrameNumber();
+      await finish();
+
+      for (let i = 0; i < 5; i++) { al.BeginScene(); al.EndScene(); }
+      CcpStatistics.Update();
+      assert.equal(al.GetRecordingFrameNumber(), recording, "the pool ages by this number");
+      assert.equal(al.IsFrameLimitReached(), false);
+      assert.equal(entry.GetValue(), 0);
+
+      device.HandleRenderTick(0, 0);
+      assert.equal(frames.drawn, 2);
+      assert.equal(al.GetRecordingFrameNumber(), recording + 1);
+    }
+    finally
+    {
+      blue.settings.SetValue("webgpuMaxFramesInFlight", 2);
+    }
+  });
+});
+
+test("at a limit of 1 a skipped tick presents nothing, and the next one starts once the frame is finished", async () =>
+{
+  await withSlowGpu(async ({ device, al, frames, finish }) =>
+  {
+    blue.settings.SetValue("webgpuMaxFramesInFlight", 1);
+    try
+    {
+      for (let frame = 1; frame <= 5; frame++)
+      {
+        device.HandleRenderTick(0, 0);
+        assert.equal(frames.drawn, frame);
+
+        for (let i = 0; i < 3; i++) device.HandleRenderTick(0, 0);
+        assert.equal(frames.drawn, frame, "skipped");
+        assert.equal(al.GetRenderedFrameNumber(), frame, "a skipped tick does not present");
+
+        const wait = al.WaitForFrame();
+        await finish();
+        await wait;
+        assert.equal(al.IsFrameLimitReached(), false);
+      }
+    }
+    finally
+    {
+      blue.settings.SetValue("webgpuMaxFramesInFlight", 2);
+    }
+  });
+});
+
+test("a device lost with a frame in flight is found once the browser settles that frame", async () =>
+{
+  await withSlowGpu(async ({ device, al, frames, finish, lose }) =>
+  {
+    blue.settings.SetValue("webgpuMaxFramesInFlight", 1);
+    try
+    {
+      device.HandleRenderTick(0, 0);
+      lose();
+      await flush();
+      device.HandleRenderTick(0, 0);
+      assert.equal(frames.drawn, 1, "the limit still holds the tick");
+
+      // A lost device settles its queue's promises, as a finished frame does.
+      await finish();
+      assert.equal(al.IsFrameLimitReached(), false);
+      device.HandleRenderTick(0, 0);
+      assert.equal(device._deviceLost, true, "the tick reaches the loss");
+      assert.equal(frames.drawn, 1);
+    }
+    finally
+    {
+      blue.settings.SetValue("webgpuMaxFramesInFlight", 2);
+    }
+  });
+});
+
+test("Trinity/AL/FramesInFlight counts the presented frames the GPU has not finished", async () =>
 {
   const entry = blue.statistics.Find("Trinity/AL/FramesInFlight");
   const read = () => { CcpStatistics.Update(); return entry.GetValue(); };

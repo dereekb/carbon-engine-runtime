@@ -44,11 +44,11 @@ function fakeDevice()
 
 /**
  * A render context AL stand-in: Create asks it for validity and the device, a
- * WRITE_OFTEN map for the frame being recorded (`frame`, advanced by tests).
+ * WRITE_OFTEN map for the scene being recorded (`scene`, advanced by tests).
  */
 function contextFor(webgpu, valid = true)
 {
-  return { IsValid: () => valid, GetWebgpu: () => webgpu, frame: 1, GetRecordingFrameNumber() { return this.frame; }, ReleaseLater(release) { release(); } };
+  return { IsValid: () => valid, GetWebgpu: () => webgpu, scene: 1, GetRecordingSceneNumber() { return this.scene; }, ReleaseLater(release) { release(); } };
 }
 
 function deviceAndContext()
@@ -180,7 +180,7 @@ test("a WRITE_OFTEN buffer mapped twice in one frame renames, and reuses its sto
 
   // Next frame: its writes queue after this frame's submit, so the first
   // storage is free again and nothing new is created.
-  context.frame += 1;
+  context.scene += 1;
   const created = fake.calls.filter(call => call[0] === "createBuffer").length;
   buffer.MapForWriting(context);
   buffer.UnmapForWriting();

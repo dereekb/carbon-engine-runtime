@@ -119,10 +119,10 @@ import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStati
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
 /**
- * Submitted frames the GPU has not finished. Ours: Metal counts them in m_frameSemaphore (`MetalWorkQueue.mm:97, 557`)
+ * Presented frames the GPU has not finished. Ours: Metal counts them in m_frameSemaphore (`MetalWorkQueue.mm:97, 557`)
  * and publishes no statistic.
  */
-const framesInFlight = new CcpStaticStatisticsEntry("Trinity/AL/FramesInFlight", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Submitted frames the GPU has not finished");
+const framesInFlight = new CcpStaticStatisticsEntry("Trinity/AL/FramesInFlight", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Presented frames the GPU has not finished");
 
 // MetalContext.mm:11-15: the constant data a frame uploads, which the constant arena holds.
 const constantDataSize = new CcpStaticStatisticsEntry("Trinity/AL/constantDataSize", true, CcpStatisticsType_t.CST_MEMORY, "Total size of constant data uploaded per frame");
@@ -133,11 +133,11 @@ const INDEX_FORMAT = Object.freeze({ 2: "uint16", 4: "uint32" });
 /** Bind groups kept before the cache is dropped and rebuilt. */
 const MAX_CACHED_BIND_GROUPS = 1024;
 
-/** Frames a cached bind group may go unused before the sweep drops it (_SweepBindGroups). */
-const BIND_GROUP_MAX_IDLE_FRAMES = 120;
+/** Scenes a cached bind group may go unused before the sweep drops it (_SweepBindGroups). */
+const BIND_GROUP_MAX_IDLE_SCENES = 120;
 
-/** How often, in frames, _SweepBindGroups looks. */
-const BIND_GROUP_SWEEP_FRAMES = 60;
+/** How often, in scenes, _SweepBindGroups looks. */
+const BIND_GROUP_SWEEP_SCENES = 60;
 
 /** The dummy texture format per binding sample type; float and unfilterable-float use rgba8unorm. */
 const DUMMY_TEXTURE_FORMAT = { uint: "r8uint", sint: "r8sint", depth: "depth32float" };
@@ -837,7 +837,16 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   static maxFramesInFlight = 2;
 
-  /** A promise per submitted frame the GPU has not finished, oldest first: what Metal's m_frameSemaphore counts down. */
+  /**
+   * The scenes ended so far. Ours, beside Carbon's frame number: WebGPU submits at every EndScene, and a pick or a
+   * capture is a scene of its own between two frames.
+   */
+  _sceneNumber = 0;
+
+  /**
+   * A promise per presented frame the GPU has not finished, oldest first: what Metal's m_frameSemaphore counts down.
+   * A scene that drew into the canvas is one, since the browser presents the canvas after its submit; a pick is not.
+   */
   _framesInFlight = [];
 
   /**
@@ -868,7 +877,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * The frame being recorded now.
    *
    * @implemented
-   * @returns {number} One past the last frame submitted.
+   * @returns {number} One past the last frame presented.
    */
   GetRecordingFrameNumber()
   {
@@ -876,17 +885,24 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * The last frame handed to the device.
+   * The scene being recorded now, for what is safe to write again once its scene is submitted: WebGPU orders a
+   * `writeBuffer` after every earlier submit, and before the submit of the scene being recorded.
    *
-   * SUBMISSION, NOT COMPLETION. `GPUQueue.submit` returns without waiting, and
-   * the only handle on actual completion is `onSubmittedWorkDone`, a promise -
-   * so a truthful "rendered" count would lag by an unbounded amount and could
-   * not be read synchronously. This counts submitted frames, and a ring buffer
-   * fencing against it is therefore protected by submission order rather than
-   * by GPU completion.
+   * @returns {number} One past the last scene submitted.
+   */
+  GetRecordingSceneNumber()
+  {
+    return this._sceneNumber + 1;
+  }
+
+  /**
+   * The last frame presented (`Present`), as Metal counts it (`MetalContext.mm:465-470`).
    *
-   * @implemented
-   * @returns {number} Frames submitted.
+   * @adapted PRESENTED, NOT COMPLETED. `GPUQueue.submit` returns without waiting, and the only handle on actual
+   *   completion is `onSubmittedWorkDone`, a promise - so a truthful "rendered" count would lag by an unbounded
+   *   amount and could not be read synchronously. A presented frame was submitted before, so a ring buffer fencing
+   *   against this number is protected by submission order rather than by GPU completion.
+   * @returns {number} Frames presented.
    */
   GetRenderedFrameNumber()
   {
@@ -1199,19 +1215,25 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this._psoDescription.shaderProgram = null;
     this._pipelineDirty = true;
 
-    this._frameNumber += 1;
+    this._sceneNumber += 1;
     this._SweepBindGroups();
 
     if (this._commandEncoder)
     {
       // EndFrame has already closed the last pass, so finishing here is safe.
       this._webgpu.Submit([ this._commandEncoder.finish() ]);
-      this._framesInFlight.push(this._webgpu.OnSubmittedWorkDone().then(() =>
+
+      // Counted here rather than at Present, which runs at the start of the next tick: that tick asks for the count
+      // before it presents, and a skipped one does not present at all.
+      if (this._frame !== null)
       {
-        this._framesInFlight.shift();
+        this._framesInFlight.push(this._webgpu.OnSubmittedWorkDone().then(() =>
+        {
+          this._framesInFlight.shift();
+          framesInFlight.Set(this._framesInFlight.length);
+        }));
         framesInFlight.Set(this._framesInFlight.length);
-      }));
-      framesInFlight.Set(this._framesInFlight.length);
+      }
       this._ReleaseSubmittedResources();
       this._workQueue.SetCommandEncoder(null);
       this._commandEncoder = null;
@@ -1705,7 +1727,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * a Present during an open frame closed it underneath its owner.
    *
    * The browser presents a configured canvas after the submission that drew
-   * into its current texture, so the swap-chain half has nothing to do.
+   * into its current texture, so the swap-chain half has nothing to do. The
+   * frame number advances here and nowhere else, as in every Carbon backend
+   * (`Tr2PrimaryRenderContextDx11.cpp:652`, `MetalContext.mm:465-470`,
+   * `Tr2RenderContextStub.cpp:277-281`): what ages by it, such as the pool
+   * that holds the exposure buffer, must not age with a pick.
    *
    * The frame timer's last time becomes `Trinity/AL/GpuFrameTime`, as dx11's
    * Present sets it (`Tr2PrimaryRenderContextDx11.cpp:567-574`).
@@ -1719,6 +1745,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     const frameTime = this._frameTimer.GetTime(this);
     if (frameTime > 0) g_ccpStatistics_gpuFrameTime.Set__double(frameTime);
 
+    this._frameNumber += 1;
     this.ResetRenderTargets();
 
     return ALResult.S_OK;
@@ -2388,7 +2415,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       {
         bindGroup = cached.bindGroup;
         depthShadows = cached.depthShadows;
-        cached.frame = this._frameNumber;
+        cached.scene = this._sceneNumber;
       }
       else
       {
@@ -2412,7 +2439,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
           const shadowed = resource && typeof resource === "object" ? DEPTH_SHADOW_VIEWS.get(resource) : undefined;
           if (shadowed) (depthShadows ??= []).push(shadowed);
         }
-        this._bindGroups.set(key, { bindGroup, frame: this._frameNumber, depthShadows });
+        this._bindGroups.set(key, { bindGroup, scene: this._sceneNumber, depthShadows });
         // A destroyed texture or buffer drops the groups binding it
         // (bindingIndex.js); the age sweep in EndScene catches the rest.
         for (const object of boundObjects) RegisterBindingUse(object, this._bindGroups, key);
@@ -2459,24 +2486,26 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Drops cached bind groups no draw has used for BIND_GROUP_MAX_IDLE_FRAMES.
+   * Drops cached bind groups no draw has used for BIND_GROUP_MAX_IDLE_SCENES.
    * A resized render target makes new views and simply stops binding the old
    * ones - nothing destroys them explicitly - so an explicit forget alone would
    * keep those groups, and the objects they bind, until the size cap cleared
    * everything. DX12's frame-local descriptor heaps are reset each frame
    * (DescriptorStateCacheDx12::Reset); ageing keeps the working set and lets
-   * the rest go. Swept every BIND_GROUP_SWEEP_FRAMES frames.
+   * the rest go. Swept every BIND_GROUP_SWEEP_SCENES scenes. By scene and not
+   * by frame: the sweep runs where a scene ends, and losing a group early only
+   * costs making it again.
    *
    * @returns {number} How many groups were dropped.
    */
   _SweepBindGroups()
   {
-    if (this._frameNumber % BIND_GROUP_SWEEP_FRAMES !== 0) return 0;
-    const oldest = this._frameNumber - BIND_GROUP_MAX_IDLE_FRAMES;
+    if (this._sceneNumber % BIND_GROUP_SWEEP_SCENES !== 0) return 0;
+    const oldest = this._sceneNumber - BIND_GROUP_MAX_IDLE_SCENES;
     let dropped = 0;
     for (const [ key, entry ] of this._bindGroups)
     {
-      if (entry.frame < oldest)
+      if (entry.scene < oldest)
       {
         this._bindGroups.delete(key);
         dropped += 1;
@@ -2536,7 +2565,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     if (!this._webgpu) return null;
 
-    const token = { frame: 0, page: 0, offset: 0, size: 0 };
+    const token = { scene: 0, page: 0, offset: 0, size: 0 };
     return this._UploadConstants(data, size, token);
   }
 
@@ -2578,19 +2607,20 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    *
    * @param {ArrayBufferView} constantBuffer The bytes.
    * @param {number} size Bytes the region must hold at least.
-   * @param {{frame: number, page: number, offset: number, size: number}} token The token to refresh.
-   * @returns {{frame: number, page: number, offset: number, size: number}} The token.
+   * @param {{scene: number, page: number, offset: number, size: number}} token The token to refresh.
+   * @returns {{scene: number, page: number, offset: number, size: number}} The token.
    */
   _UploadConstants(constantBuffer, size, token)
   {
-    const frameNo = this.GetRecordingFrameNumber();
+    // The arena starts each scene empty (BeginScene), so a region from an earlier scene of the same frame is gone.
+    const sceneNo = this.GetRecordingSceneNumber();
     const wanted = Math.max(size, constantBuffer.byteLength);
 
-    if (token.frame !== frameNo || token.size < wanted)
+    if (token.scene !== sceneNo || token.size < wanted)
     {
       const region = this._Arena().Allocate(constantBuffer, wanted);
 
-      token.frame = frameNo;
+      token.scene = sceneNo;
       token.page = region.page;
       token.offset = region.offset;
       token.size = region.size;

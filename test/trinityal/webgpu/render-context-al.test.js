@@ -509,17 +509,20 @@ test("caps answer for WebGPU rather than for the stub", () =>
   assert.equal(al.GetCaps(), al.GetCaps());
 });
 
-test("the frame number counts submitted frames and recording is one ahead", async () =>
+test("the frame number advances when a frame is presented, the scene number at every EndScene", () =>
 {
   const al = ready();
+  const numbers = () => [ al.GetRenderedFrameNumber(), al.GetRecordingFrameNumber(), al.GetRecordingSceneNumber() ];
+  assert.deepEqual(numbers(), [ 0, 1, 1 ]);
 
-  assert.equal(al.GetRenderedFrameNumber(), 0);
-  assert.equal(al.GetRecordingFrameNumber(), 1);
+  // A pick between two frames is a scene and not a frame (MetalContext.mm:465-470).
+  al.EndScene();
+  al.BeginScene();
+  al.EndScene();
+  assert.deepEqual(numbers(), [ 0, 1, 3 ]);
 
-  await al.EndScene();
-
-  assert.equal(al.GetRenderedFrameNumber(), 1);
-  assert.equal(al.GetRecordingFrameNumber(), 2);
+  al.Present();
+  assert.deepEqual(numbers(), [ 1, 2, 3 ]);
 });
 
 test("SetConstants binds per stage and register, and rejects what Carbon rejects", () =>
