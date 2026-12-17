@@ -1082,7 +1082,7 @@ export class EveSwarm extends EveShip2
       this.renderables[this.targetIndex].UnRegister(componentRegistry);
     }
 
-    this.renderables.splice(this.targetIndex, 1);
+    this.renderables.DestructItem(this.renderables[this.targetIndex]);
     if (this.debugShowForces)
     {
       this._debugInfo.pop();

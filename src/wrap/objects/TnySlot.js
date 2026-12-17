@@ -365,8 +365,7 @@ export class TnySlot extends ICjsGraphRoot
         set.locatorName = this.locatorName;
         set.slotNumber = this.number;
         const index = ship.turretSets.indexOf(this._set);
-        ship.turretSets.Remove(index);
-        ship.turretSets.Insert(index, set);
+        ship.turretSets.Replace(index, set);
         this._set = set;
         ship.RebuildTurretPositions();
     }

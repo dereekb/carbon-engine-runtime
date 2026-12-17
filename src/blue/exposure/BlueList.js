@@ -249,6 +249,24 @@ export class BlueList extends Array
   }
 
   /**
+   * Takes an item out of the list, with Remove's notice, and has it ended: for code that knows the item is finished.
+   * The list's own row decides how, as for the desMan's DestructItem: a boundary member's item ends now, another waits
+   * for the claims walk, and a weak or not-owned one is only taken out.
+   *
+   * Ours: Carbon's Remove ends an item only when the list was its last holder (BlueListUtil.h:656-658), which
+   * JavaScript cannot count, so the caller says so.
+   *
+   * @param {object} item The item.
+   * @returns {boolean} Whether the list held it.
+   */
+  DestructItem(item)
+  {
+    const key = this.FindKey(item);
+    if (key === -1) return false;
+    return this.Remove(key);
+  }
+
+  /**
    * Reads an item, or null when the key fails RangeCheck (BlueListUtil.h:670-678).
    * RangeCheck admits -1, which then reaches vector::at and throws; here that
    * is the RangeError from At. Raw JS holes represent null storage.

@@ -94,8 +94,7 @@ export class TnyOverlays
         for (const [ overlay, record ] of [ ...this._added ])
         {
             if (record.path !== path) continue;
-            const index = object.overlayEffects.indexOf(overlay);
-            if (index !== -1) object.overlayEffects.Remove(index);
+            object.overlayEffects.DestructItem(overlay);
             for (const [ attribute, value ] of record.before) this.owner._Bind(object, attribute).SetValue(value);
             this._added.delete(overlay);
             removed = true;

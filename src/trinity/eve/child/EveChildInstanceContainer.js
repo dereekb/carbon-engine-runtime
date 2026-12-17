@@ -495,7 +495,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   {
     this.UnRegisterComponents();
     this.UnregisterChildren(this.instances);
-    this.instances.Clear();
+    // Carbon's Clear drops the last holder of each copy this container made (cpp:343).
+    for (let i = this.instances.length - 1; i >= 0; i--) this.instances.DestructItem(this.instances[i]);
   }
 
   /**
@@ -518,7 +519,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
         front.UnRegister(this.GetComponentRegistry());
       }
       this.UnregisterChild(this.instances[0]);
-      this.instances.splice(0, 1);
+      this.instances.DestructItem(this.instances[0]);
     }
   }
 

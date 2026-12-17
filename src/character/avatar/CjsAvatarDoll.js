@@ -739,9 +739,9 @@ export class CjsAvatarDoll extends IRoot
     /**
      * Lets go of what a slot that left this doll built, as Carbon's last reference to each dropping would
      * (`RootRefLock::FinalDelete`, `BlueClass.h:157-161`): a joined mesh leaves the model's mesh list through the list's
-     * own remove (Carbon's `Tr2Model` has `AddMesh` and no `RemoveMesh`, `Tr2Model.h:35-49`), which releases it to the
+     * own `DestructItem` (Carbon's `Tr2Model` has `AddMesh` and no `RemoveMesh`, `Tr2Model.h:35-49`), which hands it to the
      * desMan, as the model owns its meshes; an area leaves each mesh it is in, for every batch type, as Carbon's loops
-     * over `TRIBATCHTYPE_COUNT_OF_BATCH_TYPES`, each list releasing it; an effect ends with its areas
+     * over `TRIBATCHTYPE_COUNT_OF_BATCH_TYPES`, and then ends; an effect ends with its areas
      * (`Tr2MeshArea.effect`); the geometry a morph bake made is resMan's and is only dropped. A pending slot's meshes
      * were never joined (`AddMeshes` during an update, `CjsAvatarDollSlot.joined`) and nothing else holds them, so they
      * end here. Each of the slot's effects leaves its consumer group (`consumers`), and a full-colour copy no parameter
@@ -749,7 +749,7 @@ export class CjsAvatarDoll extends IRoot
      * parameters (`_debugSaved`), and finds the drawn areas again.
      *
      * `CjsAvatarDollSlot.built` is an owned list, as a pending slot's meshes are its alone; once joined, a mesh is owned by
-     * `model.meshes` too, whose remove is the one that releases it.
+     * `model.meshes` too, whose `DestructItem` ends it.
      *
      * A mesh that leaves a model this doll's avatar shows needs its rig bindings reset, which is the caller's
      * (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`).
@@ -780,10 +780,8 @@ export class CjsAvatarDoll extends IRoot
 
                 if (slot.joined)
                 {
-                    const index = this.model.meshes.FindKey(mesh);
-                    // `Remove(-1)` empties the list (`BlueList.Remove`), so a missing mesh would take every other with it.
-                    if (index === -1) throw new Error("Avatar doll: the slot's mesh " + mesh.name + " is not in the doll's model");
-                    this.model.meshes.Remove(index);
+                    if (!this.model.meshes.DestructItem(mesh))
+                        throw new Error("Avatar doll: the slot's mesh " + mesh.name + " is not in the doll's model");
                 }
                 else mesh.Destruct();
             }
@@ -800,6 +798,7 @@ export class CjsAvatarDoll extends IRoot
                 {
                     for (let type = 0; type < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; type++) owner.RemoveArea(type, area);
                 }
+                area.Destruct();
             }
         }
 

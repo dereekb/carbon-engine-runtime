@@ -444,7 +444,8 @@ export class PlayFX extends IBehavior
       const diff = this._count - agentSize;
       for (let i = 0; i < diff; i++)
       {
-        this.generatedFiringEffects.pop();
+        // The last holder in Carbon (cpp:270), so the copy ends.
+        this.generatedFiringEffects.DestructItem(this.generatedFiringEffects[this.generatedFiringEffects.length - 1]);
       }
       this._count = agentSize;
     }

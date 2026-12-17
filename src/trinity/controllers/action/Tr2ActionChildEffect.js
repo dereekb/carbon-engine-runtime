@@ -285,6 +285,8 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
       {
         owner.RemoveFromEffectChildrenList(child);
         if (this._ownsChild) this._ReleaseChildDeviceResources(child, owner);
+        // Carbon's m_child is the last holder, dropped below.
+        child.Destruct();
       }
     }
     this._child = null;

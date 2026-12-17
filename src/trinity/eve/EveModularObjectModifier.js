@@ -233,7 +233,8 @@ export class EveModularObjectModifier extends IRoot
     for (let index = this._object.effectChildren.length - 1; index >= 0; index--)
     {
       const child = this._object.effectChildren[index];
-      if (child.GetPartTag() === part.partId) this._object.RemoveFromEffectChildrenList(child);
+      // Carbon's RemoveFromEffectChildrenList drops the part's last holder; here the list is told to end the child.
+      if (child.GetPartTag() === part.partId) this._object.effectChildren.DestructItem(child);
     }
 
     // A part's locators are owned by its child and merged by the object, so

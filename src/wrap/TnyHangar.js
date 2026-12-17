@@ -634,12 +634,7 @@ export class TnyHangar extends TnyScene
         bay.undockPending = bay.undocking = bay.leftDock = false;
         const finish = () =>
         {
-            const objects = this.wrapped.objects;
-            if (effect)
-            {
-                const index = objects.indexOf(effect);
-                if (index !== -1) objects.Remove(index);
-            }
+            if (effect) this.wrapped.objects.DestructItem(effect);
             Object.assign(ship.wrapped, saved);
             if (onReleased !== null) onReleased();
             else if (dissolve && this._objects.includes(ship)) this.RemoveObject(ship);
