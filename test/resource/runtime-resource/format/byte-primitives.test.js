@@ -128,6 +128,20 @@ test("CjsStringTable deduplicates on exact bytes with no suffix merging", () =>
     assert.ok(table.offsetOf(red) >= 0);
 });
 
+test("CjsStringTable gives one reference to equal bytes, whichever way they came", () =>
+{
+    const table = new CjsStringTable();
+    const asBytes = table.addBytes(Uint8Array.of(0x61, 0x00));
+    assert.equal(table.addString("a"), asBytes);
+    assert.equal(table.addString("a"), asBytes);
+    assert.equal(table.addString("\ud800"), table.addString("\udfff"), "both lone surrogates encode as U+FFFD");
+    assert.equal(table.entryCount, 2);
+
+    // A known string is still answered once offsets are out.
+    table.offsetOf(asBytes);
+    assert.equal(table.addString("a"), asBytes);
+});
+
 test("CjsStringTable copies the bytes it is given so later mutation cannot shift the arena", () =>
 {
     const table = new CjsStringTable();

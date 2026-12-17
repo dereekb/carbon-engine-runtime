@@ -95,6 +95,9 @@ export class CjsStringTable
     /** The entries by content hash, for finding a repeat (Carbon's m_table finds one by content). */
     _buckets = new Map();
 
+    /** Ours: the reference each text was given, so a repeated string is not encoded and hashed again. */
+    _references = new Map();
+
     /** The table's byte length, every entry's bytes (Carbon's m_size). */
     _byteLength = 0;
 
@@ -149,10 +152,17 @@ export class CjsStringTable
      */
     addString(value)
     {
-        const text = textEncoder.encode(String(value));
-        const bytes = new Uint8Array(text.length + 1);
-        bytes.set(text, 0);
-        return this._add(bytes);
+        const text = String(value);
+        const known = this._references.get(text);
+        if (known !== undefined) return known;
+
+        const encoded = textEncoder.encode(text);
+        const bytes = new Uint8Array(encoded.length + 1);
+        bytes.set(encoded, 0);
+        const reference = this._add(bytes);
+
+        this._references.set(text, reference);
+        return reference;
     }
 
     /**

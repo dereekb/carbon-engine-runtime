@@ -26,6 +26,26 @@ test("compareUtf8 sorts multi-byte sequences by byte, not by code unit", () =>
     assert.ok("\u{1F600}" < "�");
 });
 
+test("compareUtf8 gives the encoded bytes' order on both sides of the surrogates", () =>
+{
+    const encoder = new TextEncoder();
+    // Units below the surrogates, lone surrogates (which encode as U+FFFD), pairs, and units above them, alone and
+    // after a shared start.
+    const units = [ "", "a", "\u00ff", "\u07ff", "\u0800", "\ud7ff", "\ud800", "\udfff", "\ue000", "\uff21", "\ufffd", "\uffff", "\u{10000}", "\u{10ffff}" ];
+    const values = units.flatMap(unit => [ unit, `shared${unit}`, `${unit}z`, `\u{1F600}${unit}` ]);
+    for (const left of values)
+    {
+        for (const right of values)
+        {
+            assert.equal(
+                Math.sign(compareUtf8(left, right)),
+                Math.sign(compareTableBlobs(encoder.encode(left), encoder.encode(right))),
+                `${JSON.stringify(left)} vs ${JSON.stringify(right)}`
+            );
+        }
+    }
+});
+
 test("compareUtf8 differs from localeCompare exactly where it matters", () =>
 {
     // Case. localeCompare treats it as a minor difference and puts "a" first;

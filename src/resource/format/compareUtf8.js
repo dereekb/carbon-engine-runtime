@@ -18,14 +18,38 @@ const textEncoder = new TextEncoder();
  * `StringTable.h:109-122`) and when it sorts annotation keys before writing them
  * (`strcmp`, `EffectData.h:613-616`).
  *
+ * Below the surrogates a string's code units are in the order of its bytes, so
+ * they are compared as they are. Only at a surrogate, or a unit above them, are
+ * the bytes needed.
+ *
  * @param {string} left First string.
  * @param {string} right Second string.
  * @returns {number} Negative, zero, or positive ordering result.
  */
 export function compareUtf8(left, right)
 {
-    const a = textEncoder.encode(String(left));
-    const b = textEncoder.encode(String(right));
+    const a = String(left), b = String(right);
+    const shared = Math.min(a.length, b.length);
+    for (let index = 0; index < shared; index += 1)
+    {
+        const x = a.charCodeAt(index), y = b.charCodeAt(index);
+        if (x >= 0xd800 || y >= 0xd800) return compareBytes(a, b);
+        if (x !== y) return x - y;
+    }
+    return a.length - b.length;
+}
+
+/**
+ * Compares two strings by their encoded bytes.
+ *
+ * @param {string} left First string.
+ * @param {string} right Second string.
+ * @returns {number} Negative, zero, or positive ordering result.
+ */
+function compareBytes(left, right)
+{
+    const a = textEncoder.encode(left);
+    const b = textEncoder.encode(right);
     const shared = Math.min(a.length, b.length);
     for (let index = 0; index < shared; index += 1)
     {
