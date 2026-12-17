@@ -1,4 +1,3 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { crc32 as sharedCrc32 } from "#utils/checksum";
 
 const textDecoder = new TextDecoder();
@@ -218,14 +217,13 @@ export class CmfBinaryReader
  * Returns the symbolic enum name or an unknown-value label for the CMF binary
  * reader.
  *
- * @param {Object<string, number>} names Registered enum values by name.
+ * @param {string[]} names The enum's names, by value.
  * @param {number} value Enum value.
  * @returns {string} The name, or `Unknown(value)`.
  */
 export function enumName(names, value)
 {
-    const member = blueEnums.GetEnumInfo(blueEnums.GetEnumName(names)).members[value];
-    return member ? member.name : `Unknown(${value})`;
+    return names[value] ?? `Unknown(${value})`;
 }
 
 /**

@@ -1,14 +1,14 @@
 import {
-    AnimationChannelTargetType,
-    ElementType,
+    AnimationChannelTargetTypeByValue,
+    ElementTypeByValue,
     FILE_SIGNATURE,
     FILE_VERSION,
-    Interpolation,
-    MeshTopology,
-    SectionCompression,
-    SectionType,
+    InterpolationByValue,
+    MeshTopologyByValue,
+    SectionCompressionByValue,
+    SectionTypeByValue,
     STRUCT_SIZE,
-    Usage
+    UsageByValue
 } from "./constants.js";
 import {
     CmfBinaryReader,
@@ -264,8 +264,8 @@ function readSection(reader, offset)
         compressedSize: reader.u32(offset + 4),
         uncompressedSize: reader.u32(offset + 8),
         gpuAlignment: reader.u16(offset + 12),
-        type: enumName(SectionType, reader.u8(offset + 14)),
-        compression: enumName(SectionCompression, reader.u8(offset + 15))
+        type: enumName(SectionTypeByValue, reader.u8(offset + 14)),
+        compression: enumName(SectionCompressionByValue, reader.u8(offset + 15))
     };
 }
 
@@ -333,7 +333,7 @@ function readMesh(reader, offset)
         uvDensities: readFloatArray(reader, readSpan(reader, offset + 112, 4, 4)),
         bounds: readBounds(reader, offset + 128),
         audioOcclusionMesh: readAudioOcclusionMesh(reader, offset + 152),
-        topology: enumName(MeshTopology, reader.u8(offset + 208)),
+        topology: enumName(MeshTopologyByValue, reader.u8(offset + 208)),
         skeleton: readSkeletonIndex(reader.u8(offset + 209))
     };
 }
@@ -348,9 +348,9 @@ function readMesh(reader, offset)
 function readVertexElement(reader, offset)
 {
     return {
-        usage: enumName(Usage, reader.u8(offset)),
+        usage: enumName(UsageByValue, reader.u8(offset)),
         usageIndex: reader.u8(offset + 1),
-        type: enumName(ElementType, reader.u8(offset + 2)),
+        type: enumName(ElementTypeByValue, reader.u8(offset + 2)),
         elementCount: reader.u8(offset + 3),
         offset: reader.u32(offset + 4)
     };
@@ -576,7 +576,7 @@ function readAnimationChannel(reader, offset)
 {
     return {
         target: readString(reader, offset),
-        targetType: enumName(AnimationChannelTargetType, reader.u8(offset + 16)),
+        targetType: enumName(AnimationChannelTargetTypeByValue, reader.u8(offset + 16)),
         curveIndex: reader.u32(offset + 20)
     };
 }
@@ -592,9 +592,9 @@ function readAnimationCurve(reader, offset)
 {
     return {
         valueDimension: reader.u8(offset),
-        interpolation: enumName(Interpolation, reader.u8(offset + 1)),
-        knotType: enumName(ElementType, reader.u8(offset + 2)),
-        valueType: enumName(ElementType, reader.u8(offset + 3)),
+        interpolation: enumName(InterpolationByValue, reader.u8(offset + 1)),
+        knotType: enumName(ElementTypeByValue, reader.u8(offset + 2)),
+        valueType: enumName(ElementTypeByValue, reader.u8(offset + 3)),
         knotCount: reader.u32(offset + 4),
         knots: readByteArray(reader, readSpan(reader, offset + 8, 1, 1)),
         values: readByteArray(reader, readSpan(reader, offset + 24, 1, 1))

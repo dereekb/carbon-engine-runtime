@@ -16,6 +16,7 @@ import {
     sampleQuaternionCurve,
     sampleScalarCurve
 } from "./core/animation.js";
+import { AnimationChannelTargetType, ElementType, Interpolation, MeshTopology, Usage } from "./core/constants.js";
 import { packGraphBuffers, packIndexBuffer, packVertexBuffer } from "./core/pack.js";
 import { buildCmfFromShared } from "./core/shared.js";
 import { writeCmf, writeCmfAsync } from "./core/writer.js";
@@ -592,6 +593,21 @@ export class CjsCmfFormat extends CjsFormat
     // The writer's own graph is the default: `write` takes a CMF-native graph,
     // while `writeShared` converts a shared geometry root through it first.
     // Both are lossless - CMF is the container this package writes for keeps.
+    /** What a vertex element holds; a graph names it. Carbon: cmf::Usage. */
+    static Usage = Usage;
+
+    /** How a vertex element, knot or curve value is stored; a graph names it. Carbon: cmf::ElementType. */
+    static ElementType = ElementType;
+
+    /** A mesh's topology; a graph names it. Carbon: cmf::MeshTopology. */
+    static MeshTopology = MeshTopology;
+
+    /** What an animation channel drives; a graph names it. Carbon: cmf::AnimationChannelTargetType. */
+    static AnimationChannelTargetType = AnimationChannelTargetType;
+
+    /** How a curve interpolates; a graph names it. Carbon: cmf::Interpolation. */
+    static Interpolation = Interpolation;
+
     static inputs = CjsFormat.defineInputs({
         cmf: { default: true, options: [ "compress" ] },
         shared: { options: [ "compress" ] }

@@ -1,4 +1,3 @@
-import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 export const FILE_SIGNATURE = 0x66666D63;
 export const FILE_VERSION = 1;
 
@@ -36,7 +35,7 @@ export const STRUCT_SIZE = Object.freeze({
     Mesh: 216
 });
 
-export const Usage = blueEnums.Create("resource.cmf.Usage", {
+export const Usage = {
     "Position": 0,
     "Normal": 1,
     "Tangent": 2,
@@ -47,9 +46,12 @@ export const Usage = blueEnums.Create("resource.cmf.Usage", {
     "BoneWeights": 7,
     "PackedTangent": 8,
     "PackedTangentLegacy": 9
-});
+};
 
-export const ElementType = blueEnums.Create("resource.cmf.ElementType", {
+/** The names of `Usage`, by value. */
+export const UsageByValue = Object.keys(Usage);
+
+export const ElementType = {
     "Float32": 0,
     "Float16": 1,
     "UInt16Norm": 2,
@@ -60,37 +62,55 @@ export const ElementType = blueEnums.Create("resource.cmf.ElementType", {
     "UInt8": 7,
     "Int8Norm": 8,
     "Int8": 9
-});
+};
 
-export const MeshTopology = blueEnums.Create("resource.cmf.MeshTopology", {
+/** The names of `ElementType`, by value. */
+export const ElementTypeByValue = Object.keys(ElementType);
+
+export const MeshTopology = {
     "TriangleList": 0,
     "PointList": 1
-});
+};
 
-export const SectionType = blueEnums.Create("resource.cmf.SectionType", {
+/** The names of `MeshTopology`, by value. */
+export const MeshTopologyByValue = Object.keys(MeshTopology);
+
+export const SectionType = {
     "Data": 0,
     "GpuBuffer": 1,
     "Metadata": 2
-});
+};
 
-export const SectionCompression = blueEnums.Create("resource.cmf.SectionCompression", {
+/** The names of `SectionType`, by value. */
+export const SectionTypeByValue = Object.keys(SectionType);
+
+export const SectionCompression = {
     "None": 0,
     "MeshOptimizerVertexBuffer": 1,
     "MeshOptimizerIndexBuffer": 2
-});
+};
 
-export const AnimationChannelTargetType = blueEnums.Create("resource.cmf.AnimationChannelTargetType", {
+/** The names of `SectionCompression`, by value. */
+export const SectionCompressionByValue = Object.keys(SectionCompression);
+
+export const AnimationChannelTargetType = {
     "BonePosition": 0,
     "BoneRotation": 1,
     "BoneScale": 2,
     "MorphTarget": 3,
     "Other": 4
-});
+};
 
-export const Interpolation = blueEnums.Create("resource.cmf.Interpolation", {
+/** The names of `AnimationChannelTargetType`, by value. */
+export const AnimationChannelTargetTypeByValue = Object.keys(AnimationChannelTargetType);
+
+export const Interpolation = {
     "Step": 0,
     "Linear": 1
-});
+};
+
+/** The names of `Interpolation`, by value. */
+export const InterpolationByValue = Object.keys(Interpolation);
 
 export const CMF_CLASS_KEYS = [
     "Root",
