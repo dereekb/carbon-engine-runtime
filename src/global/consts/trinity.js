@@ -50,7 +50,8 @@ export const Origin = {
 // 70 names; emulateDriverReset is registered by both TriDevice11 and TriDevice12.
 
 /**
- * The names Carbon registers engine settings under: `be.setting` takes only these, `meta.setting` none of them.
+ * The names Carbon registers engine settings under: `be.setting` takes only these, `meta.setting` none of them
+ * (lint:setting-names).
  */
 export const TriSettingNames = Object.freeze([
     "alphaCutoutShadowsEnabled",

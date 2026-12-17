@@ -171,7 +171,7 @@ function decorate(decorator, Owner, key, value)
   for (const initializer of initializers) initializer.call(Owner);
 }
 
-test("meta.setting and be.setting take one bag, and check it against Carbon's names", () =>
+test("meta.setting and be.setting take one bag, and check it", () =>
 {
   class Owner {}
   decorate(meta.setting({ name: "demoOnlySetting", category: SettingCategory.DEBUGGING }), Owner, "demoOnlySetting", 2);
@@ -192,9 +192,6 @@ test("meta.setting and be.setting take one bag, and check it against Carbon's na
   assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, user: 1 }), TypeError);
   assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, default: 1 }), TypeError, "the field holds the default");
   assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, enum: { A: 0 } }), TypeError, "an unregistered enum");
-  assert.throws(bad({ name: "newBloom", category: SettingCategory.DEBUGGING }), TypeError, "a Carbon name takes be.setting");
-  assert.throws(() => decorate(be.setting({ name: "demoNotCarbon", category: SettingCategory.DEBUGGING }), class {}, "x", 0), TypeError,
-    "be.setting takes only Carbon's names");
 
   // What the decorator receives for an instance field.
   assert.throws(() => be.setting({ name: "debugLODShader", category: SettingCategory.DEBUGGING })(undefined, { kind: "field", static: false, name: "debugLODShader" }), TypeError);

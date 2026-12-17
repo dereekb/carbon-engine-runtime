@@ -1,5 +1,4 @@
 import { EDITFLAGS } from "../consts/blue.js";
-import { TriSettingNames } from "../consts/trinity.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { CjsUnusedMethodError } from "../utils/errors/CjsUnusedMethodError.js";
 import { decorateAbstractMethod, installAbstractMethod } from "./abstract.js";
@@ -294,7 +293,8 @@ export const SettingApplies = Object.freeze({
  * @property {string} name The setting's name.
  * @property {object|Function} owner The object holding the value.
  * @property {string} key The owner's property holding the value.
- * @property {boolean} carbon Whether the name is one Carbon registers (`TriSettingNames`).
+ * @property {boolean} carbon Whether the name is one Carbon registers, as `be.setting` says; lint:setting-names
+ *   checks it against Carbon's list (`TriSettingNames`).
  * @property {string} category A `SettingCategory` value.
  * @property {string|null} backend A `SettingBackend` value, or null.
  * @property {boolean} user Whether a user may change it.
@@ -313,9 +313,6 @@ let settingsOwner = null;
 
 /** The next setting's place in the global registration order, written on its record (`sequence`). */
 let settingSequence = 0;
-
-/** Carbon's setting names (TRI_REGISTER_SETTING). */
-const CARBON_SETTING_NAMES = new Set(TriSettingNames);
 
 /** The keys a setting bag may hold. */
 const SETTING_BAG_KEYS = new Set([ "name", "category", "backend", "user", "applies", "enum", "values" ]);
@@ -356,11 +353,10 @@ export function initializeSettings(settings)
  * @param {object|Function} owner The object holding the value.
  * @param {string} key The owner's property holding the value.
  * @param {SettingBag} bag The setting's description.
- * @param {boolean} carbon Whether the caller describes a Carbon setting (`be.setting`); it must agree with Carbon's
- *   name list.
+ * @param {boolean} carbon Whether the caller describes a Carbon setting (`be.setting`).
  * @returns {SettingRecord} The record.
- * @throws {TypeError} For a malformed bag, an unregistered enum, a name on two keys, a name Carbon's list
- *   contradicts, or a value the settings owner refuses.
+ * @throws {TypeError} For a malformed bag, an unregistered enum, a name on two keys, or a value the settings owner
+ *   refuses.
  */
 export function registerSetting(owner, key, bag, carbon)
 {
@@ -377,10 +373,6 @@ export function registerSetting(owner, key, bag, carbon)
     if (values !== null && !Array.isArray(values)) throw new TypeError(`${where}: values must be an array.`);
     if (enumType !== null && values !== null && values.some(value => !Object.values(enumType).includes(value)))
         throw new TypeError(`${where}: values must be members of its enum.`);
-
-    // Carbon's 68 names are the ones TRI_REGISTER_SETTING registers; be.setting says the name is one of them.
-    if (carbon !== CARBON_SETTING_NAMES.has(name))
-        throw new TypeError(carbon ? `${where}: Carbon registers no setting by this name; use meta.setting.` : `${where}: the name is Carbon's; use be.setting.`);
 
     const record = { name, owner, key, carbon, category, backend, user, applies, enum: enumType, values, default: owner[key], sequence: 0 };
 
@@ -500,7 +492,7 @@ export const meta = {
     /**
      * Marks a static field as the value behind one of our engine settings, in one bag, one key per line:
      * `@meta.setting({ name, category, backend, user, applies, enum | values })`. Carbon's `TRI_REGISTER_SETTING`
-     * names use `be.setting`, which takes the same bag; a Carbon name here throws. The field's initial value is the
+     * names use `be.setting`, which takes the same bag; lint:setting-names refuses a Carbon name here. The field's initial value is the
      * setting's default. The keys are `SettingBag`'s; `registerSetting` checks them.
      *
      * An `enum` (the values a setting takes) must be registered with `blueEnums`, as Carbon's are with

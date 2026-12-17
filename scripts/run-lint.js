@@ -20,6 +20,7 @@ const STEPS = [
     "lint:instanceof",
     "lint:constructor-name",
     "lint:hash-private",
+    "lint:setting-names",
     "lint:list-members",
     "lint:private-references",
     "lint:typed-array-alloc",
