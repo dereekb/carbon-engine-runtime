@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/Tr2GrannyStateRes.h
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { assertResourcePayloadObject, resourceFormatRequiredError, resourcePayloadError } from "../../resourceBoundary.js";
-import { CjsGr2Format } from "../../../../resource/formats/gr2/CjsGr2Format.js";
+import { CjsGr2Format } from "#resource/formats/gr2";
 
 /**
  * Runtime-owned GState resource.

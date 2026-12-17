@@ -3,7 +3,7 @@ import { CjsMeshConstructor, MeshPrefix } from "./CjsMeshConstructor.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
-import { packVertexBuffer, packIndexBuffer } from "../../../resource/formats/cmf/core/pack.js";
+import { packVertexBuffer, packIndexBuffer } from "#resource/formats/cmf/core/pack.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Source: trinity/trinity/Resources/TriGeometryRes.cpp
@@ -20,10 +20,10 @@ import { BlueAsyncRes, ICacheable, IBlueResource } from "#blue";
 import { ITr2InstanceData } from "../../core/mesh/ITr2InstanceData/ITr2InstanceData.js";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2RaycastGeometryRes } from "./Tr2RaycastGeometryRes.js";
-import { CjsGr2Format } from "../../../resource/formats/gr2/index.js";
-import { CjsCmfFormat } from "../../../resource/formats/cmf/index.js";
-import { projectShared } from "../../../resource/formats/gr2/core/shared.js";
-import { readGr2Raw } from "../../../resource/formats/gr2/core/reader.js";
+import { CjsGr2Format } from "#resource/formats/gr2";
+import { CjsCmfFormat } from "#resource/formats/cmf";
+import { projectShared } from "#resource/formats/gr2/core/shared.js";
+import { readGr2Raw } from "#resource/formats/gr2/core/reader.js";
 import { TriGeometryResMeshData } from "./TriGeometryResMeshData.js";
 import { TriGeometryResLodData } from "./TriGeometryResLodData.js";
 import { TriGeometryResAreaData } from "./TriGeometryResAreaData.js";
@@ -50,7 +50,7 @@ import {
   resourcePayloadError
 } from "../resourceBoundary.js";
 
-/** @typedef {import("../../../resource/formats/cmf/core/helpers.js").CmfGraph} CmfGraph */
+/** @typedef {import("#resource/formats/cmf/core/helpers.js").CmfGraph} CmfGraph */
 
 /** WebGPU's `arrayStride` alignment, which WebGL2 also satisfies trivially. */
 const STRIDE_ALIGNMENT = 4;

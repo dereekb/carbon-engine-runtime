@@ -1,4 +1,4 @@
-import { CjsTableData } from "../../resource/format/CjsTableData.js";
+import { CjsTableData } from "#resource/format/tables";
 
 // Source: our Tny orchestration extension; see services/README.md.
 // Carbon's db/StringStore and Blue resource caches do not route host data providers.

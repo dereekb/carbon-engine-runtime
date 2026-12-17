@@ -1,9 +1,9 @@
-import { CjsCarbonEffectFormat } from "../../resource/formats/carbonEffect/index.js";
+import { CjsCarbonEffectFormat } from "#resource/formats/carbonEffect";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Shader/Tr2Shader.h
 // Source: trinity/trinity/Shader/Tr2Shader.cpp
 import { type, meta } from "#schema";
-import { Tr2EffectDescription } from "../../resource/shader/reflection/Tr2EffectDescription.js";
+import { Tr2EffectDescription } from "#resource/shader";
 import { exposure as be } from "#be";
 
 /** GPU-free selected shader and its complete source reflection graph. */

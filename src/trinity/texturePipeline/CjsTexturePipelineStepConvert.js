@@ -2,8 +2,8 @@
 import { meta, type } from "#schema";
 import { BeCallbackMan, BlueCallbackMan } from "#blue/services/BlueCallbackMan";
 import { PixelFormat } from "#consts/render-context";
-import { CONVERT_BITMAP_CALLBACK } from "../../resource/imageio/imageDecodeCallbacks.js";
-import { createDdsBitmap } from "../../resource/formats/dds/ddsBitmap.js";
+import { CONVERT_BITMAP_CALLBACK } from "#resource/imageio/decode-callbacks";
+import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 
 /**

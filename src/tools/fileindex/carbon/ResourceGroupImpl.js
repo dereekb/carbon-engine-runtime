@@ -15,7 +15,7 @@
 // byte-identical to yaml-cpp.
 import { meta } from "#schema";
 import { parse, stringify } from "yaml";
-import { CjsResFileIndexFormat } from "../../../resource/formats/resfileindex/CjsResFileIndexFormat.js";
+import { CjsResFileIndexFormat } from "#resource/formats/resfileindex";
 import { DocumentParameter } from "./DocumentParameter.js";
 import { Parameter } from "./ParameterInfo.js";
 import { ResourceInfo } from "./ResourceInfo.js";

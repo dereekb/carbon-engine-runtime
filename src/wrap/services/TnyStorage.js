@@ -1,4 +1,4 @@
-import { CjsStorage } from "../../resource/storage/CjsStorage.js";
+import { CjsStorage } from "#resource/storage/CjsStorage";
 import { TnyStore } from "./TnyStore.js";
 
 /**

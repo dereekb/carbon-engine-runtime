@@ -23,7 +23,7 @@ import { CjsCmfFormat } from "#resource/formats/cmf";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { GrannyBoneOffset } from "./GrannyBoneOffset.js";
 import { Tr2GrannyAnimationLayer } from "./Tr2GrannyAnimationLayer.js";
-import { restPose } from "../../../resource/formats/cmf/core/animation.js";
+import { restPose } from "#resource/formats/cmf/core/animation.js";
 import { Tr2Renderer } from "../Tr2Renderer.js";
 import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 

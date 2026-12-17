@@ -8,8 +8,8 @@ import { PixelFormat, TextureType } from "#consts/render-context";
 import { num } from "#math/num";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
-import { CjsIESFormat } from "../../resource/formats/ies/CjsIESFormat.js";
-import { ImageIO } from "../../resource/imageio/ImageIO.js";
+import { CjsIESFormat } from "#resource/formats/ies";
+import { ImageIO } from "#resource/imageio";
 
 /** PROFILE_LIGHTMAP_SIZE (Tr2LightProfileRes.cpp:14): the profile strip's width. */
 const PROFILE_LIGHTMAP_SIZE = 1024;

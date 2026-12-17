@@ -1,6 +1,6 @@
-import { CjsPngFormat } from "../resource/formats/png/CjsPngFormat.js";
-import { CjsVtaFormat } from "../resource/formats/vta/CjsVtaFormat.js";
-import { CjsGr2Format } from "../resource/formats/gr2/CjsGr2Format.js";
+import { CjsPngFormat } from "#resource/formats/png";
+import { CjsVtaFormat } from "#resource/formats/vta";
+import { CjsGr2Format } from "#resource/formats/gr2";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2ImageRes } from "../trinity/resources/texture/Tr2ImageRes.js";
 import { TriGeometryRes } from "../trinity/resources/geometry/TriGeometryRes.js";
@@ -9,12 +9,12 @@ import { SolidColorTextureConstructor } from "../trinity/resources/procedural/So
 import { CjsTextureArrayConstructor } from "../trinity/resources/texture/CjsTextureArrayConstructor.js";
 import { CjsTexturePackConstructor } from "../trinity/resources/texture/CjsTexturePackConstructor.js";
 import { CjsMeshConstructor } from "../trinity/resources/geometry/CjsMeshConstructor.js";
-import { CjsIESFormat } from "../resource/formats/ies/CjsIESFormat.js";
+import { CjsIESFormat } from "#resource/formats/ies";
 import { Tr2LightProfileRes } from "../trinity/resources/Tr2LightProfileRes.js";
 import { TriGrannyRes } from "../trinity/resources/geometry/granny/TriGrannyRes.js";
 import { Tr2GrannyStateRes } from "../trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
-import { BCN_CALLBACK_MODULES } from "../resource/codecs/bcn/carbon/dxtCompressionAsync.js";
-import { IMAGE_DECODE_CALLBACK_MODULES } from "../resource/imageio/imageDecodeCallbacks.js";
+import { BCN_CALLBACK_MODULES } from "#resource/codecs/bcn";
+import { IMAGE_DECODE_CALLBACK_MODULES } from "#resource/imageio/decode-callbacks";
 
 // Carbon stores these declarations with each Res class. CjsLibrary consumes
 // this data through its existing configuration path; importing it registers nothing.

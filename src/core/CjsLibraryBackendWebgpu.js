@@ -7,7 +7,7 @@ import { Backend } from "../global/blueexposure/meta.js";
 import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
 import { ResolveDeviceRequirements } from "./platform/deviceLimits.js";
 import { snapshotWebIdl } from "./platform/browserHelpers.js";
-import { CjsWebgpuFormat } from "../resource/formats/webgpu/CjsWebgpuFormat.js";
+import { CjsWebgpuFormat } from "#resource/formats/webgpu";
 import { CompressedFormatsFromProofs } from "./platform/formatProofs.js";
 
 /**

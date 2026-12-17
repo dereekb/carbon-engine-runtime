@@ -3,8 +3,8 @@ import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/r
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";
 import { CjsLoadingObject } from "../../blue/resman/CjsLoadingObject.js";
-import { CjsCharacterYamlFormat } from "../../resource/formats/character/CjsCharacterYamlFormat.js";
-import { CjsYamlReader } from "../../resource/formats/yaml/core/CjsYamlReader.js";
+import { CjsCharacterYamlFormat } from "#resource/formats/character";
+import { CjsYamlReader } from "#resource/formats/yaml/core/CjsYamlReader.js";
 import { createCharacterYamlTagHandlers, normalizeCharacterYamlValues } from "./yaml.js";
 
 /**

@@ -2,7 +2,7 @@
 // Tr2VideoAdapterInfoALDx11 uses CheckFormatSupport; Tr2Renderer additionally
 // tries shader creation for geometry support. Here a claimed texture usage
 // is exercised before it can become a proven capability.
-import { decodeBlockSlice } from "../../resource/codecs/bcn/core/bcDecode.js";
+import { decodeBlockSlice } from "#resource/codecs/bcn";
 
 export const PROOF_SIZE = 32;
 export const PROOF_TOLERANCES = { uncompressed: 1, bc1: 3, bc2: 3, bc3: 3, bc4: 2, bc5: 2, bc6h: 2, bc7: 1, srgb: 3 };

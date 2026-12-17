@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Tr2GrannyAnimationLayer.cpp
 import { meta } from "#schema";
 import { CjsGrannyCurves } from "../../curves/track/CjsGrannyCurves.js";
-import { blendAdditivePose, blendPoses, restPose, sampleScalarCurve } from "../../../resource/formats/cmf/core/animation.js";
+import { blendAdditivePose, blendPoses, restPose, sampleScalarCurve } from "#resource/formats/cmf/core/animation.js";
 
 
 /** Carbon `cmf::AnimationPlayer::GetDurationLeft`'s "never ends" value (mesh/src/cmf/animation.cpp:690-693). */

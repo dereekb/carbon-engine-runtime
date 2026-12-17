@@ -12,11 +12,11 @@ import { BitmapDimensions, EMPTY, HostBitmap, LoadParameters } from "#imageio";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { Tr2AsyncSave } from "../resources/Tr2AsyncSave.js";
 import { ALResult } from "../../trinityal/ALResult.js";
-import { ImageIO } from "../../resource/imageio/ImageIO.js";
+import { ImageIO } from "#resource/imageio";
 import { compressBitmapAsync } from "./Tr2DxtCompressor.js";
 import { Tr2TextureSubresource, Failed } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
-import { createDdsBitmap } from "../../resource/formats/dds/ddsBitmap.js";
+import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
 
 /**
  * Whether a pixel accessor may touch this bitmap: the guard Tr2HostBitmap::SetPixel, GetPixel,

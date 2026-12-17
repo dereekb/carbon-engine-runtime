@@ -15,7 +15,7 @@
 // NO BACKEND VOCABULARY APPEARS HERE. `Float16` is a fact; `float16x2` is
 // WebGPU's name for a use of it, and WebGL2 spells the same use differently and
 // with different restrictions. Each backend projects.
-import { elementTypeSize } from "../resource/formats/cmf/core/utils/vertex.js";
+import { elementTypeSize } from "#resource/formats/cmf/core/utils/vertex.js";
 
 
 /**

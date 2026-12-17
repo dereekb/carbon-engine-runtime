@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 // Schema: format-carbon resources/Tr2TexturePipelineStepCompress.json; maintained by the runtime resource layer.
 import { type, meta } from "#schema";
 import { compressBitmapAsync } from "../core/Tr2DxtCompressor.js";
-import { createDdsBitmap } from "../../resource/formats/dds/ddsBitmap.js";
+import { createDdsBitmap } from "#resource/formats/dds/ddsBitmap.js";
 import { PixelFormat as P } from "#consts/render-context";
 import { Tr2DxtCompressionFormat as F } from "#consts/trinity";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";

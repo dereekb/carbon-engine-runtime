@@ -1,5 +1,5 @@
-import { CjsFormat } from "../../../resource/format/CjsFormat.js";
-import { toJsonAcyclic } from "../../../resource/format/jsonPolicies.js";
+import { CjsFormat } from "#resource/format/CjsFormat";
+import { toJsonAcyclic } from "#resource/format/jsonPolicies";
 import { CjsBlackRecordReader } from "./CjsBlackRecordReader.js";
 
 /** The format's extension and magic (BlackReader.cpp:54). */

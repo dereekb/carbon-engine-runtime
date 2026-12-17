@@ -40,7 +40,7 @@ export class TnyStore
      * Read one key from this collection using the owner storage queue.
      * @param {string|number} key Record identity within this collection.
      * @param {object} [options] Read version and expiry options accepted by CjsStorage.
-     * @returns {Promise<import("../../resource/storage/CjsStorage.js").CjsStorageReadResult>} Value or cache-miss details.
+     * @returns {Promise<import("#resource/storage/CjsStorage").CjsStorageReadResult>} Value or cache-miss details.
      */
     async Read(key, options)
     {
@@ -52,7 +52,7 @@ export class TnyStore
      * @param {string|number} key Record identity within this collection.
      * @param {*} value Value to write.
      * @param {object} [options] Storage kind, version and expiry options.
-     * @returns {Promise<import("../../resource/storage/CjsStorage.js").CjsStorageWriteResult>} Storage outcome.
+     * @returns {Promise<import("#resource/storage/CjsStorage").CjsStorageWriteResult>} Storage outcome.
      */
     async Write(key, value, options)
     {
@@ -62,7 +62,7 @@ export class TnyStore
     /**
      * Write a batch of values scoped to this collection.
      * @param {object[]} entries Batch records forwarded to storage.
-     * @returns {Promise<import("../../resource/storage/CjsStorage.js").CjsStorageWriteResult>} Storage outcome.
+     * @returns {Promise<import("#resource/storage/CjsStorage").CjsStorageWriteResult>} Storage outcome.
      */
     async WriteBatch(entries)
     {

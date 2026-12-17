@@ -10,7 +10,7 @@ import { BlueAsyncRes } from "#blue/resman/BlueAsyncRes";
 import { ICacheable } from "#blue/interfaces/ICacheable";
 import { IBlueResource } from "#blue/interfaces/IBlueResource";
 import { validateResourcePayload } from "../resources/resourceBoundary.js";
-import { CjsCarbonEffectFormat } from "../../resource/formats/carbonEffect/index.js";
+import { CjsCarbonEffectFormat } from "#resource/formats/carbonEffect";
 import { Tr2Shader } from "./Tr2Shader.js";
 import { EffectCarriesBackendBlock, EffectPlatformFromPath } from "#utils/effectPath";
 import * as CcpLog from "../../global/logging/ccpLog.js";

@@ -1,7 +1,7 @@
 const DEVICE_BUFFERS = new WeakMap();
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta } from "#schema";
-import { setWgslDeviceFeatures } from "../../resource/formats/webgpu/core/wgsl/wgslDeviceFeatures.js";
+import { setWgslDeviceFeatures } from "#resource/formats/webgpu/core/wgsl/wgslDeviceFeatures.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 

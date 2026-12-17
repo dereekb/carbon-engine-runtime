@@ -28,7 +28,7 @@ import { CjsAvatarDefinition } from "../CjsAvatarDefinition.js";
 import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
 import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.js";
 import { CjsGrannyCurves } from "../../../trinity/curves/track/CjsGrannyCurves.js";
-import { CjsYamlFormat } from "../../../resource/formats/yaml/CjsYamlFormat.js";
+import { CjsYamlFormat } from "#resource/formats/yaml";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
