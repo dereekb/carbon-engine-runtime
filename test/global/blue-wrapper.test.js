@@ -16,6 +16,9 @@ import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { IBlueStructureListNotify } from "../../npm/dist/blue/exposure/IBlueStructureListNotify.js";
 import { meta } from "../../npm/dist/global/blueexposure/meta.js";
+import { be, type } from "../../npm/dist/global/blueexposure/index.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { listHolders } from "../support/listMembers.js";
 
 /** Records each list event as [event, key]. */
 class Recorder extends IListNotify
@@ -198,7 +201,7 @@ test("Concatenating lists of two item types succeeds: SliceList is BlueList<IRoo
   const owner = new Owner();
   const a = MakeItem(1), other = new Owner();
   owner.items.Append(a);
-  const second = new BlueList(Owner, { className: "BlueWrapperTestOwner" });
+  const second = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be })(Owner);
   second.Append(other);
 
   const joined = BlueWrapper.create(owner.items).PyseqConcat(BlueWrapper.create(second)).Object();

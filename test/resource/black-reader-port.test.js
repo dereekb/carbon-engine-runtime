@@ -24,6 +24,7 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 
 
 import { Fixture, bytesOf, concat, u8, u16, i32, u32, f32, i64, floats } from "../support/blackFixture.js";
+import { bindListMember } from "../support/listMembers.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";
 const { memberRows } = classRows(ClassInfo);
@@ -108,9 +109,10 @@ class Owner extends IRoot
     array = [];
     held = [ "old" ];
     records = new BlueStructureList(Record);
-    list = new BlueList(Leaf, { className: "BlackPortLeaf" });
+    list = new BlueList();
     notified = [];
     _prop = 0;
+    constructor() { super(); bindListMember(this.list, Owner, "list"); }
     get prop() { return this._prop; }
     set prop(value) { this._prop = value + 1; }
     OnModified(name) { this.notified.push(name); }

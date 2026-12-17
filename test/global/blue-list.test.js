@@ -85,6 +85,15 @@ const { ItemHolder } = await load(`
   }
 `);
 
+const { ReadOnlyHolder } = await load(`
+  @be.define({ name: "TestBlueListReadOnlyHolder", inherit: [ IRoot ], chainTo: IRoot, members: [] })
+  export class ReadOnlyHolder extends IRoot
+  {
+    @type.list("TestBlueListItem", ${IList.LISTOPS.LIST_READONLY})
+    items = new BlueList();
+  }
+`);
+
 function MakeList(items = [])
 {
   const list = new ItemHolder().items;
@@ -118,17 +127,15 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
   assert.equal("Initialize" in list, false);
 });
 
-test("explicit template information and one observer are separate from operation enforcement", () =>
+test("the member's template information and one observer are separate from operation enforcement", () =>
 {
   assert.throws(() => new BlueList().Append(MakeItem(0)), /no member holds needs its item type/u, "a bare list no member holds throws at its first admission");
-  assert.throws(() => new BlueList(Item, { className: "" }), /className/u);
-  assert.throws(() => new BlueList(Item, { listOps: 1.5 }), /listOps/u);
-  const list = new BlueList(Item, { className: "ExplicitItemAlias", listOps: IList.LISTOPS.LIST_READONLY });
+  const list = new ReadOnlyHolder().items;
   const observer = new Observer();
   list.SetNotify(observer);
   const info = { retained: true };
   assert.equal(list.GetInfo(info), undefined);
-  assert.deepEqual(info, { retained: true, iid: Item, clsid: "ExplicitItemAlias", listOps: 7, notify: observer });
+  assert.deepEqual(info, { retained: true, iid: Item, clsid: "TestBlueListItem", listOps: 7, notify: observer });
   assert.equal(list.Append(MakeItem(1)), true, "native listOps is metadata, not an operation guard");
   assert.equal(observer.events.length, 1);
   assert.throws(() => list.SetNotify({ OnListModified() {} }), /IListNotify/u);

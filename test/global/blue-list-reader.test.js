@@ -10,6 +10,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { bindListMember } from "../support/listMembers.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";
 
@@ -33,12 +34,17 @@ meta.define(WrongItem, { name: "BlueListReaderWrongItem", interfaces: [ WrongIte
 
 class Owner
 {
-  items = new BlueList(Item, { className: itemName, listOps: IList.LISTOPS.LIST_READONLY });
+  items = new BlueList();
   target = null;
   ordinary = [];
   numbers = [];
+
+  constructor()
+  {
+    bindListMember(this.items, Owner, "items");
+  }
 }
-meta.decorateField(Owner, "items", type.list(itemName));
+meta.decorateField(Owner, "items", type.list(itemName, IList.LISTOPS.LIST_READONLY));
 meta.decorateField(Owner, "target", type.rootRef(itemName));
 meta.decorateField(Owner, "ordinary", type.list(itemName));
 meta.decorateField(Owner, "numbers", type.array("int32"));
@@ -70,7 +76,7 @@ function MakeItem(value)
 function Setup(old = [ MakeItem(9) ])
 {
   const owner = new Owner(), observer = new Observer();
-  owner.items.push(...old);
+  for (const item of old) owner.items.Append(item);
   owner.items.SetNotify(observer);
   return { owner, observer, list: owner.items };
 }

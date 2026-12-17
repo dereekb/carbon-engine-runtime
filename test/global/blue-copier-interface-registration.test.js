@@ -8,6 +8,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { type, be, meta } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BeClasses, getClassRegistration, unregisterClass } from "../../npm/dist/global/blueexposure/registry.js";
+import { listHolders } from "../support/listMembers.js";
 
 function withReplacement(name, Contract, exercise)
 {
@@ -116,6 +117,8 @@ test("Copier retains configured list storage while IList registration changes", 
     class Item {}
     class OtherItem {}
     be.define({ name: itemName })(Item);
+    be.define({ name: "CopierOwnershipListOtherItem" })(OtherItem);
+    const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
     class Leaf extends IRoot { value = 0; }
     meta.decorateField(Leaf, "value", type.int32);
     be.define({ name: "CopierOwnershipListLeaf", interfaces: [ Item ], members: [
@@ -134,7 +137,7 @@ test("Copier retains configured list storage while IList registration changes", 
     const leaf = value => Object.assign(new Leaf(), { value });
     const list = (value, contract = Item) =>
     {
-        const items = new BlueList(contract);
+        const items = boundList(contract);
         items.push(leaf(value));
         return items;
     };

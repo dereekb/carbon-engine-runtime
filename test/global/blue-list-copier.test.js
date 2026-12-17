@@ -13,6 +13,8 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { bindListMember, listHolders } from "../support/listMembers.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";
 
@@ -20,6 +22,7 @@ import "../../npm/dist/blue/index.js";
 
 const { FALLBACK, FAILURE, SUCCESS } = ICopier.OverrideResult;
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
+const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
 
 class ItemContract {}
 meta.define(ItemContract, { name: "BlueListCopierItem" });
@@ -48,9 +51,15 @@ be.define({ name: "BlueListCopierDerivedLeaf", interfaces: [ ItemContract ], mem
 
 class Host extends IRoot
 {
-  items = new BlueList(ItemContract);
+  items = new BlueList();
   sibling = null;
   initialized = 0;
+
+  constructor()
+  {
+    super();
+    bindListMember(this.items, Host, "items");
+  }
 
   Initialize()
   {
@@ -132,10 +141,10 @@ test("configured list copy preserves destination and observer, pre-sizes, and fi
   assert.equal(destination.initialized, 1);
 });
 
-test("empty explicitly configured lists dispatch before the object-content heuristic", () =>
+test("empty lists dispatch before the object-content heuristic", () =>
 {
   class UnregisteredItem {}
-  class EmptyHost extends IRoot { items = new BlueList(UnregisteredItem); }
+  class EmptyHost extends IRoot { items = new BlueList(); }
   meta.decorateField(EmptyHost, "items", type.list("BlueListCopierUnregisteredItem"));
   be.define({ name: "BlueListCopierEmptyHost", members: [
     [ be.ATTR, "items", be.PERSIST ]
@@ -155,12 +164,18 @@ test("empty explicitly configured lists dispatch before the object-content heuri
   assert.deepEqual(observer.events, [], "empty success sends no finish notification");
 });
 
-test("array declarations preserve explicit storage and notify the owner after list completion", () =>
+test("a list member's owner is notified after list completion, and an array does not replace the list", () =>
 {
-  class ArrayHost extends IRoot
+  class NotifiedHost extends IRoot
   {
-    items = new BlueList(ItemContract);
+    items = new BlueList();
     modified = [];
+
+    constructor()
+    {
+      super();
+      bindListMember(this.items, NotifiedHost, "items");
+    }
 
     _OnNotifyMember(name)
     {
@@ -169,11 +184,11 @@ test("array declarations preserve explicit storage and notify the owner after li
       return true;
     }
   }
-  meta.decorateField(ArrayHost, "items", type.array({ kind: "rootRef", className: "BlueListCopierItem" }));
-  be.define({ name: "BlueListCopierArrayHost", interfaces: [ INotify ], members: [
+  meta.decorateField(NotifiedHost, "items", type.list("BlueListCopierItem"));
+  be.define({ name: "BlueListCopierNotifiedHost", interfaces: [ INotify ], members: [
     [ be.ATTR, "items", be.PERSIST ]
-  ] })(ArrayHost);
-  const source = new ArrayHost(), destination = new ArrayHost(), original = destination.items;
+  ] })(NotifiedHost);
+  const source = new NotifiedHost(), destination = new NotifiedHost(), original = destination.items;
   source.items.push(MakeLeaf(12));
   const observer = Observe(original);
   assert.equal(new Copier().CopyTo(source, destination), destination);
@@ -188,16 +203,21 @@ test("array declarations preserve explicit storage and notify the owner after li
 
 test("explicit/plain and mismatched empty configurations cannot bypass validation", () =>
 {
-  class OtherItem {}
   class OtherList extends BlueList {}
+  const other = new OtherList();
+  bindListMember(other, Host, "items");
+  class ReadOnlyHost extends IRoot {}
+  meta.decorateField(ReadOnlyHost, "items", type.list("BlueListCopierItem", IList.LISTOPS.LIST_READONLY));
+  be.define({ name: "BlueListCopierReadOnlyHost", inherit: [ IRoot ], chainTo: IRoot, members: [] })(ReadOnlyHost);
+  const readOnly = new BlueList();
+  bindListMember(readOnly, ReadOnlyHost, "items");
   const pairs = [
-    [ new BlueList(ItemContract), [] ],
-    [ [], new BlueList(ItemContract) ],
-    [ new BlueList(ItemContract), null ],
-    [ new BlueList(ItemContract), new BlueList(OtherItem) ],
-    [ new BlueList(ItemContract), new OtherList(ItemContract) ],
-    [ new BlueList(ItemContract, { className: "BlueListCopierLeaf" }), new BlueList(ItemContract, { className: "BlueListCopierDerivedLeaf" }) ],
-    [ new BlueList(ItemContract), new BlueList(ItemContract, { listOps: IList.LISTOPS.LIST_READONLY }) ]
+    [ boundList(ItemContract), [] ],
+    [ [], boundList(ItemContract) ],
+    [ boundList(ItemContract), null ],
+    [ boundList(ItemContract), boundList(Leaf) ],
+    [ boundList(ItemContract), other ],
+    [ boundList(ItemContract), readOnly ]
   ];
   for (const [ from, to ] of pairs)
   {
@@ -214,7 +234,9 @@ test("nominal source custom assignment is required despite an inherited AssignTo
 {
   class ListWithoutAssignment extends BlueList {}
   be.define({ name: "BlueListCopierListWithoutAssignment", interfaces: [ IList ] })(ListWithoutAssignment);
-  const source = new ListWithoutAssignment(ItemContract), destination = new ListWithoutAssignment(ItemContract);
+  const source = new ListWithoutAssignment(), destination = new ListWithoutAssignment();
+  bindListMember(source, Host, "items");
+  bindListMember(destination, Host, "items");
   source.AssignTo = () => assert.fail("unmapped assignment must not be called");
   assert.equal(new Copier().CopyTo(source, destination), null);
   const from = new Host(), to = new Host();
@@ -225,14 +247,14 @@ test("nominal source custom assignment is required despite an inherited AssignTo
 
 test("generic root and embedded struct copies need no fabricated registered list identity", () =>
 {
-  const source = new BlueList(ItemContract), destination = new BlueList(ItemContract);
+  const source = boundList(ItemContract), destination = boundList(ItemContract);
   source.push(MakeLeaf(8));
   assert.equal(getRegisteredConstructor("BlueList"), null);
   assert.equal(new Copier().CopyTo(source), null, "no constructor configuration is guessed");
   assert.equal(new Copier().CopyTo(source, destination), destination);
   assert.equal(destination[0].value, 8);
   assert.notEqual(destination[0], source[0]);
-  class EmbeddedHost extends IRoot { items = new BlueList(ItemContract); }
+  class EmbeddedHost extends IRoot { items = boundList(ItemContract); }
   meta.decorateField(EmbeddedHost, "items", type.object.embed("IList"));
   be.define({ name: "BlueListCopierEmbeddedHost", members: [
     [ be.ATTR, "items", be.PERSIST ]
@@ -253,7 +275,7 @@ test("the enclosing copy shares child identities across custom assignment and si
   assert.notEqual(copy.items[0], shared);
   assert.equal(copy.items[0], copy.items[1]);
   assert.equal(copy.items[0], copy.sibling);
-  const direct = new BlueList(ItemContract);
+  const direct = boundList(ItemContract);
   assert.equal(new Copier().CopyTo(source.items, direct), direct);
   assert.equal(direct[0], direct[1], "a supplied list root owns one memo scope too");
 });
@@ -273,7 +295,7 @@ test("registered parent cycles close only on allocated targets, retaining suppli
 
 test("generic list self-reference fails without fabricating allocation or mapping a supplied root", () =>
 {
-  const source = new BlueList(IList), destination = new BlueList(IList);
+  const source = boundList(IList), destination = boundList(IList);
   source.push(source);
   const observer = Observe(destination);
   assert.equal(new Copier().CopyTo(source, destination), null);
