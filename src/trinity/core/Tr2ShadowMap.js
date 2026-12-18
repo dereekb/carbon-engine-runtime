@@ -274,6 +274,10 @@ export class Tr2ShadowMap extends INotify
    * Creates the logical effect/denoiser state and registers Carbon's two shadow globals as textures with no provider,
    * Carbon's `RegisterVariable( name, static_cast<ITr2TextureProvider*>( nullptr ) )` (Tr2ShadowMap.cpp:43-44): a
    * TEXTURE_RES variable, so an effect built before the first frame publishes the map already binds it.
+   *
+   * Quirk (Tr2ShadowMap.cpp:26-57, :91; Carbon known defect CE-380): the constructor leaves `SplitInfo.x` at 0, and only
+   * a Setup that changes size or count, or OnModified, writes the split count. The scene's map is made with no Setup
+   * (EveSpaceSceneRenderDriver.cpp:260), so it publishes 0 with 16 splits live. Read `GetSplitCount()` for the count.
    */
   constructor()
   {
