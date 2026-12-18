@@ -295,6 +295,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   /** Providers whose texture-change event this parameter listens to (Carbon's m_resource and m_lowResResource). */
   _listening = new WeakSet();
 
+  /** Ours: the providers OnRemovedFromMaterial stopped listening to, which OnAddedToMaterial listens to again. */
+  _pausedProviders = null;
+
   /**
    * Carbon's RegisterListener<TriTextureParameter, &OnTextureChanged>
    * (TriTextureParameter.cpp:225, :235, :258) on a provider's texture-change
@@ -560,7 +563,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Registers a material to be notified when the texture changes; duplicates are
    * ignored.
    *
-   * @implemented
+   * @adapted a parameter its last material let go of listens again to the providers
+   *   that let-go paused, if it still uses them (see OnRemovedFromMaterial).
    * @carbon
    */
 
@@ -570,13 +574,27 @@ export class TriTextureParameter extends ITriEffectTextureParameter
     {
       this._materials.push(material);
     }
+    if (this._pausedProviders !== null)
+    {
+      for (const provider of this._pausedProviders)
+      {
+        if (provider === this.resource || provider === this._lowResResource) this._Listen(provider);
+      }
+      this._pausedProviders = null;
+    }
   }
 
   /**
    * Stops notifying a material; the material reference is dropped, not the
    * texture.
    *
-   * @implemented
+   * @adapted when the last material lets go, the parameter also stops listening to
+   *   its providers, as Carbon's does when its last owner releases it and its weak
+   *   ref in their events dies (an effect's teardown, Tr2Effect._Destructor, removes
+   *   every resource this way). JavaScript cannot see the last reference go, and a
+   *   texture that has settled never broadcasts again to drop the entry, so a shared
+   *   texture kept one per parameter that ever used it. With no material, a texture
+   *   change has no one to tell (OnTextureChanged); OnAddedToMaterial listens again.
    * @carbon
    */
 
@@ -586,6 +604,13 @@ export class TriTextureParameter extends ITriEffectTextureParameter
     if (index >= 0)
     {
       this._materials.splice(index, 1);
+    }
+    if (this._materials.length === 0)
+    {
+      const paused = [ this.resource, this._lowResResource ].filter(provider => provider && this._listening.has(provider));
+      if (paused.length === 0) return;
+      for (const provider of paused) this._StopListening(provider);
+      this._pausedProviders = paused;
     }
   }
 

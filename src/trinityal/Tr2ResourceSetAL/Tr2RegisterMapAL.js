@@ -5,6 +5,9 @@ import { ShaderType } from "#consts/render-context";
 
 export const MAX_RESOURCES_IN_STAGE = 32;
 
+/** One category's rows, every slot unmapped (255). */
+const MakeRows = () => Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
+
 /**
  * Stage/register to dense resource index, with counts spanning all stages.
  *
@@ -22,13 +25,18 @@ export class Tr2RegisterMapAL
   /** @carbon */
   samplerCount = 0;
   /** @carbon */
-  srvs = Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
+  srvs = null;
   /** @carbon */
-  uavs = Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
+  uavs = null;
   /** @carbon */
-  samplers = Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
+  samplers = null;
 
-  /** JS adaptation: named selectors replace C++ constructor overloads. */
+  /**
+   * JS adaptation: named selectors replace C++ constructor overloads.
+   *
+   * Ours: srvs, uavs and samplers are made here, once: as field defaults a copy made 18 typed arrays and dropped
+   * them. The engine writes no map after its constructor (descriptions and effects share maps on that rule).
+   */
   constructor({ stage = null, signature = null, shaders = null, stages = [], signatures = [], copy = null } = {})
   {
     // Deterministic 255 replaces uninitialized default arrays. Carbon only
@@ -43,6 +51,9 @@ export class Tr2RegisterMapAL
       this.samplers = copy.samplers.map(row => row.slice());
       return;
     }
+    this.srvs = MakeRows();
+    this.uavs = MakeRows();
+    this.samplers = MakeRows();
     if (signature)
     {
       stages = [ stage ];

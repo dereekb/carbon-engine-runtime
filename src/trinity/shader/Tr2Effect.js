@@ -48,6 +48,34 @@ import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 
+/** Ours: each pass's register map and the stages and signatures it was built from, keyed weakly by the pass. */
+const passRegisterMaps = new WeakMap();
+
+/**
+ * Ours: the register map a pass's stage signatures make, one per pass object rather than one per effect.
+ *
+ * A map depends only on those signatures in stage order, and nothing writes one after its constructor
+ * (Tr2ResourceSetDescriptionAL keeps the map it is given), so every effect on one shader permutation shares it:
+ * `Tr2EffectRes.GetShader` caches a shader per permutation and its passes with it. Carbon builds one per pass
+ * description; a map per effect instance was the largest V8-heap holder in a long Afterlife run (18 small typed
+ * arrays each). A reloaded shader brings new pass objects, and a pass whose stages or signatures changed since is
+ * mapped again.
+ *
+ * @param {object} pass A reflected pass.
+ * @param {number[]} stages The pass's existing stages, in its stage order.
+ * @param {object[]} signatures Those stages' signatures.
+ * @returns {Tr2RegisterMapAL} The pass's map.
+ */
+function sharedPassRegisterMap(pass, stages, signatures)
+{
+  const cached = passRegisterMaps.get(pass);
+  if (cached !== undefined && cached.stages.length === stages.length
+    && cached.stages.every((stage, i) => stage === stages[i] && cached.signatures[i] === signatures[i])) return cached.map;
+  const map = new Tr2RegisterMapAL({ stages, signatures });
+  passRegisterMaps.set(pass, { stages, signatures, map });
+  return map;
+}
+
 /** Tr2Effect_Blue.cpp:93: a one-entry chooser whose description is the effect file-dialog filter. */
 const EffectFileChooser = Object.freeze({
   SELECT_EFFECT: 0
@@ -633,9 +661,9 @@ export class Tr2Effect extends Tr2Material
    * allocated, through `Tr2MaterialStageInput`'s own `AllocateConstants` /
    * `GetSharedConstantBuffer`. The rest is unported.
    *
-   * @adapted Device-free JS reflection supplies stage signatures in authored order; pass
-   *   descriptions allocate their map here and sampler states are seeded by the applying
-   *   context.
+   * @adapted Device-free JS reflection supplies stage signatures in authored order; every
+   *   effect on a pass shares that pass's register map (sharedPassRegisterMap) and sampler
+   *   states are seeded by the applying context.
    * @returns {void}
    */
   _BuildParametersForPasses()
@@ -666,7 +694,7 @@ export class Tr2Effect extends Tr2Material
           signatures.push(pass.stageInputs[stage].signature);
         }
         passParameters.resourceSetDesc = new Tr2ResourceSetDescriptionAL({
-          registers: new Tr2RegisterMapAL({ stages, signatures })
+          registers: sharedPassRegisterMap(pass, stages, signatures)
         });
         passParameters.resourceSetHash = 0;
         passParameters.resourceSetDirty = true;
