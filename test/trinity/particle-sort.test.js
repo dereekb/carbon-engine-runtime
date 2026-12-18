@@ -28,7 +28,7 @@ function setup(t, cpuPosition = false, withPosition = true)
   system.IsGood();system.PrepareResources();
   const buffer = system.GetGpuBuffer();
   const map = buffer.MapForWriting.bind(buffer), unmap = buffer.UnmapForWriting__WrittenRange.bind(buffer);
-  const state = {maps: 0, unmaps: 0, bytes: null, fail: false};
+  const state = {maps: 0, unmaps: 0, ranges: [], bytes: null, fail: false};
   buffer.MapForWriting = value =>
   {
     state.maps++;
@@ -37,7 +37,8 @@ function setup(t, cpuPosition = false, withPosition = true)
     state.bytes = result.data;
     return result;
   };
-  buffer.UnmapForWriting__WrittenRange = (...args) => { state.unmaps++; unmap(...args); };
+  buffer.UnmapForWriting = () => assert.fail("SortParticles names its written range: the whole unmap uploads maxParticleCount records");
+  buffer.UnmapForWriting__WrittenRange = (offset, size, value) => { state.unmaps++; state.ranges.push([offset, size]); unmap(offset, size, value); };
   return {context, system, args, state};
 }
 
@@ -61,6 +62,7 @@ test("SortParticles uploads far-to-near full records without reordering CPU stor
   for (const [destination, original] of [1, 2, 0].entries())
     assert.deepEqual(floats.subarray(destination * stride, (destination + 1) * stride), source.subarray(original * stride, (original + 1) * stride));
   assert.equal(state.maps, 1); assert.equal(state.unmaps, 1);
+  assert.deepEqual(state.ranges, [[0, 3 * stride * 4]], "sorted: only the live prefix of the 5-record buffer is named");
 });
 
 test("SortParticles uses inverse world coordinates and accepts CPU-only POSITION", t =>
