@@ -6,7 +6,7 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2_Blue.cpp
-import { IsMatch, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
+import { IsMatch, BlueList, IBlueAsyncResNotifyTarget, CcpTime } from "#blue";
 import { FLOAT_MAX } from "../../core/view/TriFrustum.js";
 import { IEveShadowCaster } from "../IEveShadowCaster.js";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
@@ -2062,11 +2062,10 @@ export class EveSpaceObject2 extends IInitialize
     this.animationUpdater.Update(updateContext.GetDeltaT());
 
     // LOD-gated curve/overlay stamp (Carbon EveSpaceObject2::UpdateSyncronous:
-    // ShouldUpdate(m_lodLevelWithChildren, time - m_lastCurveUpdateTime) -
-    // adapted to lodLevel, m_lodLevelWithChildren is unported). Overlay effects
-    // receive the context time as BOTH clocks, as Carbon does; the async pass
-    // updates curve sets only on frames stamped here.
-    if (EveLODHelper.ShouldUpdate(this.lodLevel, time - this._lastCurveUpdateTime))
+    // ShouldUpdate(m_lodLevelWithChildren, time - m_lastCurveUpdateTime)).
+    // Overlay effects receive the context time as BOTH clocks, as Carbon does;
+    // the async pass updates curve sets only on frames stamped here.
+    if (EveLODHelper.ShouldUpdate(this._lodLevelWithChildren, CcpTime.timeAsDouble(time - this._lastCurveUpdateTime)))
     {
       this._lastCurveUpdateTime = time;
       for (const overlay of this.overlayEffects)
