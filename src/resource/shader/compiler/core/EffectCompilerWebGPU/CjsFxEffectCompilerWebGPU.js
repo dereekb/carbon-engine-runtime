@@ -435,7 +435,10 @@ export class CjsFxEffectCompilerWebGPU
                     structureStride: resource.structureStride ?? undefined,
                     arrayLayerCount: 0,
                     type: resource.type,
+                    // Integer texture loads require the matching sample type in the WebGPU layout.
                     ...(resource.type.startsWith("texture_depth_") ? { texture: { sampleType: "depth" } } : {}),
+                    ...(resource.type.startsWith("texture_") && resource.type.endsWith("<u32>") ? { texture: { sampleType: "uint" } } : {}),
+                    ...(resource.type.startsWith("texture_") && resource.type.endsWith("<i32>") ? { texture: { sampleType: "sint" } } : {}),
                     // WebGPU binds a WGSL sampler_comparison only through a
                     // "comparison" sampler layout entry; the block's default is "filtering".
                     ...(resource.type === "sampler_comparison" ? { sampler: { type: "comparison" } } : {}),
