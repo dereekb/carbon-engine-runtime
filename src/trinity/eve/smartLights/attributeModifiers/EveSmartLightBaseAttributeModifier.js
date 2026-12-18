@@ -8,8 +8,12 @@ import { type } from "#schema";
 import { INotify } from "#blue";
 import { LifeTimeFormulas } from "./enums.js";
 
-/** Power-curve exponents for authored m_crossFadeCurve values: EVE build 3698585 wrote 5 wherever 3682781 wrote an m_crossFadeIntensity of 9.0288. */
-const CROSS_FADE_CURVE_EXPONENTS = new Map([ [ 5, Math.fround(9.0288) ] ]);
+/**
+ * Ours: power-curve exponents for authored m_crossFadeCurve values, each the m_crossFadeIntensity the same nodes had in
+ * build 3682781. The .black files of build 3857798 author two values: 1 on 8 modifiers (6 had 2, two had 1.8726) and 5
+ * on 46 (43 had 9.0288, two ControllerVariableListeners had 7, one is new).
+ */
+const CROSS_FADE_CURVE_EXPONENTS = new Map([ [ 1, 2 ], [ 5, Math.fround(9.0288) ] ]);
 
 /** The exponent a modifier's crossfade position is raised to: its authored curve's, else crossFadeIntensity. */
 function crossFadeExponent(modifier)
@@ -76,12 +80,11 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   /**
    * m_crossFadeCurve (int) [READWRITE, PERSIST]
    *
-   * EVE build 3698585 authors this in place of m_crossFadeIntensity: a field absent from the public Carbon header and
-   * exposure block. Its 44 authored values are all 5, each on a modifier 3682781 authored with an intensity of 9.0288.
-   * Carbon's curve enum is not known here: a value in CROSS_FADE_CURVE_EXPONENTS keeps the power curve its intensity
-   * gave; 0 (unwritten) and any other value use crossFadeIntensity, which older builds author.
+   * EVE builds from 3698585 on author this in place of m_crossFadeIntensity: a field absent from the public Carbon
+   * header and exposure block. Carbon's curve enum is not known here: a value in CROSS_FADE_CURVE_EXPONENTS keeps the
+   * power curve its intensity gave; 0 (unwritten) and any other value use crossFadeIntensity, which older builds author.
    *
-   * @adapted EVE build 3698585's field, newer than the Carbon source; its curve 5 drives the crossfade exponent.
+   * @adapted EVE build 3698585's field, newer than the Carbon source; its curves 1 and 5 drive the crossfade exponent.
    * @type {number}
    */
   @type.int32

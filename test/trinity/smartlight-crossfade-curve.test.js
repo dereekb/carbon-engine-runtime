@@ -5,13 +5,16 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { blackBuilder } from "../support/blackReader.js";
 import { EveSmartLightBaseAttributeModifier } from "../../npm/dist/trinity/eve/smartLights/attributeModifiers/EveSmartLightBaseAttributeModifier.js";
+import { EveSmartLightAttributeModifierBucket } from "../../npm/dist/trinity/eve/smartLights/attributeModifiers/EveSmartLightAttributeModifierBucket.js";
 import { EveSmartLightAttributeModifierColor } from "../../npm/dist/trinity/eve/smartLights/attributeModifiers/EveSmartLightAttributeModifierColor.js";
+import { EveSmartLightAttributeModifierControllerVariableListener } from "../../npm/dist/trinity/eve/smartLights/attributeModifiers/EveSmartLightAttributeModifierControllerVariableListener.js";
 
 // EVE build 3698585 authors m_crossFadeCurve (int) where 3682781 authored
 // m_crossFadeIntensity (float), and renamed m_delayedActivation to
-// m_activationDelay. Its 44 authored curves are all 5, each where 3682781
-// authored an intensity of 9.0288.
+// m_activationDelay. Build 3857798's .black files author two curves: 5, where
+// 3682781 authored an intensity of 9.0288, and 1, where it authored 2.
 const OLD_INTENSITY = Math.fround(9.0288);
+const CURVE_EXPONENTS = [ [ 1, 2 ], [ 5, OLD_INTENSITY ] ];
 
 const { memberRows } = classRows(ClassInfo);
 
@@ -21,10 +24,10 @@ function Persisted(name)
   return row ? (row.editFlags & EDITFLAGS.PERSIST) !== 0 : undefined;
 }
 
-function Decode(fields)
+function Decode(fields, kind = "EveSmartLightAttributeModifierColor")
 {
   const fixture = new BlackFixture();
-  const reader = blackBuilder(fixture.Finish(fixture.Object(1, "EveSmartLightAttributeModifierColor", fields)));
+  const reader = blackBuilder(fixture.Finish(fixture.Object(1, kind, fields)));
   const modifier = reader.CreateObject(0);
   assert.equal(reader.GetErrorMessage(), "");
   assert.notEqual(modifier, null);
@@ -32,9 +35,9 @@ function Decode(fields)
 }
 
 /** activationValue through a deactivation and a reactivation, 12 steps of 0.1 s each. */
-function CrossFade(setup)
+function CrossFade(setup, Type = EveSmartLightAttributeModifierColor)
 {
-  const modifier = new EveSmartLightAttributeModifierColor();
+  const modifier = new Type();
   setup(modifier);
   modifier.Initialize();
   const values = [ modifier.activationValue ];
@@ -103,6 +106,55 @@ test("crossfade curve 5 keeps the power curve its intensity gave; an unknown cur
   assert.notDeepEqual(curve5, linear);
   assert.equal(curve5[0], 1);
   assert.equal(curve5.at(-1), 1);
+});
+
+test("every curve EVE authors keeps the power curve its old intensity gave, on each class that authors one", () =>
+{
+  for (const Type of [ EveSmartLightAttributeModifierColor, EveSmartLightAttributeModifierControllerVariableListener, EveSmartLightAttributeModifierBucket ])
+  {
+    const linear = CrossFade(() => {}, Type);
+    for (const [ curve, exponent ] of CURVE_EXPONENTS)
+    {
+      const values = CrossFade(modifier => { modifier.crossFadeCurve = curve; }, Type);
+      assert.deepEqual(values, CrossFade(modifier => { modifier.crossFadeIntensity = exponent; }, Type), `${Type.name} curve ${curve}`);
+      assert.notDeepEqual(values, linear, `${Type.name} curve ${curve} is not linear`);
+      // An authored curve wins over the old field beside it.
+      assert.deepEqual(CrossFade(modifier => { modifier.crossFadeCurve = curve; modifier.crossFadeIntensity = 4; }, Type), values);
+    }
+  }
+  // Halfway through a 1 s activation a curve of exponent 2 is at a quarter.
+  const modifier = new EveSmartLightAttributeModifierColor();
+  modifier.startsActive = false;
+  modifier.crossFadeCurve = 1;
+  modifier.Initialize();
+  modifier.UpdateActivationStrength(1, 0.5);
+  assert.equal(modifier.activationValue, 0.25);
+});
+
+test("a curve with no known exponent, and none, use crossFadeIntensity", () =>
+{
+  for (const intensity of [ 1, 2, 4, OLD_INTENSITY ])
+  {
+    const old = CrossFade(modifier => { modifier.crossFadeIntensity = intensity; });
+    for (const curve of [ 0, 2, 3, 4, 6, -1 ])
+    {
+      assert.deepEqual(CrossFade(modifier => { modifier.crossFadeCurve = curve; modifier.crossFadeIntensity = intensity; }), old, `curve ${curve}, intensity ${intensity}`);
+    }
+  }
+});
+
+test("canonical Black reads a ControllerVariableListener's curve, the other class EVE authors it on", () =>
+{
+  const listener = Decode([ [ "crossFadeCurve", U32(1) ] ], "EveSmartLightAttributeModifierControllerVariableListener");
+  assert.equal(listener.crossFadeCurve, 1);
+  assert.equal(listener.crossFadeIntensity, 1);
+});
+
+test("a nonzero activationDelay wins over delayedActivation; zero leaves the old field in charge", () =>
+{
+  const half = Activation(modifier => { modifier.delayedActivation = 0.5; });
+  assert.deepEqual(Activation(modifier => { modifier.activationDelay = 0.5; modifier.delayedActivation = 0.2; }), half);
+  assert.deepEqual(Activation(modifier => { modifier.activationDelay = 0; modifier.delayedActivation = 0.5; }), half);
 });
 
 test("activationDelay holds activation as delayedActivation did; no delay does not hold", () =>
