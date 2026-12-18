@@ -28,7 +28,7 @@ import { vec4 } from "#math/vec4";
 import { meta, type } from "#schema";
 import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
 import { BLUELISTEVENT } from "#consts/blue";
-import { BeObjectMetadata, IsMatch, IListNotify, BlueList, BlueClasses } from "#blue";
+import { BeObjectMetadata, IsMatch, IListNotify, BlueList, BlueClasses, CcpTime } from "#blue";
 import { EveEntity } from "../EveEntity.js";
 import { ReflectionMode, TriBatchType } from "#consts/graphics";
 import { EveSpaceObjectDecal } from "../attachment/decal/EveSpaceObjectDecal.js";
@@ -38,7 +38,7 @@ import { EveChildTransform, applyTransformModifiers } from "./EveChildTransform.
 import { Origin } from "#consts/trinity";
 import { EveComponentType, EntityComponents } from "../EntityComponents.js";
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
-import { Tr2Lod } from "../EveLODHelper.js";
+import { EveLODHelper, Tr2Lod } from "../EveLODHelper.js";
 import { Tr2PerObjectData } from "../../core/rawData/perObjectData/Tr2PerObjectData.js";
 import { IEveSpaceObject2ParentData } from "../spaceObject/IEveSpaceObject2ParentData.js";
 import { TR2_PICK_TYPE_DEFAULT, Tr2PickType } from "#consts/graphics/tr2PickType";
@@ -248,6 +248,12 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /** @carbon */
   _parentOverlayEffects = null;
+
+  /** m_overlayUpdateLod (h:247): the parent's LOD from the last UpdateVisibility, which throttles the overlay effect updates. @carbon */
+  _overlayUpdateLod = Tr2Lod.TR2_LOD_UNSPECIFIED;
+
+  /** m_lastOverlayUpdateTime (h:246): the time the overlay effects were last updated. @carbon */
+  _lastOverlayUpdateTime = 0;
 
   /** m_parentData (IEveSpaceObject2::ParentData) - refreshed from the space
    *
@@ -1124,8 +1130,17 @@ export class EveChildMesh extends EveSpaceObjectChild
   {
     if (this.damageOverlay) this.damageOverlay.UpdateSyncronous(updateContext);
 
-    const time = updateContext.GetTime();
-    for (const overlay of this.overlayEffects) overlay.Update(time, time);
+    if (this.overlayEffects.length)
+    {
+      const time = updateContext.GetTime();
+      if (EveLODHelper.ShouldUpdate(this._overlayUpdateLod, CcpTime.timeAsDouble(time - this._lastOverlayUpdateTime)))
+      {
+        // overlay effect curves need to be updated on the game thread because they may have references
+        // to attributes that are not thread safe, particularly the parent's clipSphereFactor
+        this._lastOverlayUpdateTime = time;
+        for (const overlay of this.overlayEffects) overlay.Update(time, time);
+      }
+    }
 
     const updater = this.animationUpdater;
     if (updater)
@@ -1399,6 +1414,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     this.currentScreenSize = -1;
     this._instancesVisible = false;
     this.currentInstanceScreenSize = -1;
+    this._overlayUpdateLod = parentLod;
 
     if (!this._hasUpdated)
     {
