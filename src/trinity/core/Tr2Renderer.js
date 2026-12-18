@@ -1446,6 +1446,10 @@ export class Tr2Renderer
    * aspect, field of view and clips read back from a matrix. `_11 _22 _33
    * _43` are indices 0, 5, 10 and 14.
    *
+   * Bug (Tr2Renderer.cpp:83; Carbon known defect CE-381): the back clip is `_43 / (1 + _33)`. When far/near is large
+   * enough, the float32 `_33 = far / (near - far)` is exactly -1 and the back clip is infinite (SSAO then blacks out
+   * opaque surfaces). Callers keep the near/far ratio in range.
+   *
    * @param {mat4} proj The projection to read.
    * @returns {void}
    */
