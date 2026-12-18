@@ -301,14 +301,16 @@ test("object-level curve sets and overlays receive the context time as both cloc
 
   object.overlayEffects.push(new OverlayFake());
 
-  // Distinct clocks: scene realTime 7, simTime 3. Carbon passes the CONTEXT
-  // time (simTime) as BOTH arguments to object-level curve sets and overlay
-  // effects - the scene's realTime must not leak through.
-  scene.Update(7, 3);
+  // Distinct clocks: scene realTime 7 s, simTime 3 s, in Blue ticks. Carbon passes
+  // the CONTEXT time (simTime) as BOTH arguments to object-level curve sets and
+  // overlay effects - the scene's realTime must not leak through. Times of a
+  // second or more pass the curve LOD gate at an unspecified LOD
+  // (EveSpaceObject2.cpp:562).
+  scene.Update(7e7, 3e7);
 
   assert.deepEqual(calls, [
-    ["overlay", 3, 3],
-    ["curveSet", 3, 3]
+    ["overlay", 3e7, 3e7],
+    ["curveSet", 3e7, 3e7]
   ]);
 });
 
