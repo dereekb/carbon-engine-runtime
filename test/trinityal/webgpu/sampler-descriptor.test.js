@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { NormalizeSamplerDescription } from "../../../npm/dist/trinityal/Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import {
   CarbonSamplerDescriptor,
   IsEmulatedAddressMode
@@ -99,7 +100,7 @@ test("mirror is native and is not flattened", () =>
 
 test("a comparison sampler carries its compare function", () =>
 {
-  const descriptor = CarbonSamplerDescriptor({ ...QUADV5_S0, comparison: true, comparisonFunc: 4 });
+  const descriptor = CarbonSamplerDescriptor(NormalizeSamplerDescription({ ...QUADV5_S0, comparison: true, comparisonFunc: 4 }));
 
   assert.equal(descriptor.compare, "less-equal");
 });
@@ -110,4 +111,12 @@ test("an unknown authored value refuses rather than substituting", () =>
   assert.throws(() => CarbonSamplerDescriptor({ ...QUADV5_S0, addressU: 9 }), /address mode/);
   assert.throws(() => CarbonSamplerDescriptor({ ...QUADV5_S0, minFilter: 9 }), /filter/);
   assert.throws(() => CarbonSamplerDescriptor(null), /no authored state/);
+});
+
+test("the normalized V5 atlas sampler keeps its Greater comparison on WebGPU", () =>
+{
+  const raw = { ...QUADV5_S0, comparison: true, comparisonFunc: 5 };
+  const descriptor = CarbonSamplerDescriptor(NormalizeSamplerDescription(raw));
+  assert.equal(descriptor.compare, "greater");
+  assert.equal(CarbonSamplerDescriptor(NormalizeSamplerDescription(QUADV5_S0)).compare, undefined);
 });

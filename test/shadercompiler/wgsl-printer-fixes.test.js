@@ -5,6 +5,7 @@ import { Platform } from "../../src/resource/shader/compiler/core/platforms.js";
 import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
 import { readBackendBlock } from "../../src/resource/format/index.js";
 import { CarbonSamplerDescriptor } from "../../src/trinityal/webgpu/core/samplerDescriptor.js";
+import { NormalizeSamplerDescription } from "../../src/trinityal/Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import { parse } from "./support/parse.js";
 import { getDevice, releaseDevice, wgslErrors } from "./support/dawn.js";
 
@@ -568,7 +569,7 @@ test("SampleCmpLevelZero reads mip 0 through the effect's own comparison sampler
     {
         device.queue.writeTexture({ texture, mipLevel: 0 }, new Uint16Array([0x8000, 0x8000, 0x8000, 0x8000]), { bytesPerRow: 4 }, [2, 2]);
         device.queue.writeTexture({ texture, mipLevel: 1 }, new Uint16Array([0xFFFF]), { bytesPerRow: 2 }, [1, 1]);
-        const sampler = device.createSampler(CarbonSamplerDescriptor(record));
+        const sampler = device.createSampler(CarbonSamplerDescriptor(NormalizeSamplerDescription(record)));
         const entries = bindings.map(binding => ({ binding: binding.binding, resource: binding.generatedSymbol === "T" ? texture.createView() : sampler }));
         assert.deepEqual(await draw(source, entries, VERTEX, layout), [1, 0, 0, 1]);
     }

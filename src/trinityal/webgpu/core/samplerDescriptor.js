@@ -100,7 +100,7 @@ function filterMode(filter, which)
 /**
  * Builds a `GPUSamplerDescriptor` from authored Carbon sampler state.
  *
- * @param {object} sampler Authored state, as carried at `binding.carbon.sampler`.
+ * @param {object} sampler A normalized Tr2SamplerDescription (`NormalizeSamplerDescription`).
  * @param {string} [label] Optional label for the created sampler.
  * @returns {object} A descriptor for `CjsWebgpuDevice.CreateSampler`.
  */
@@ -140,7 +140,7 @@ export function CarbonSamplerDescriptor(sampler, label)
         maxAnisotropy: anisotropic && filtersAllLinear ? (sampler.maxAnisotropy ?? 1) : 1
     };
 
-    if (sampler.comparison)
+    if (sampler.isComparisonFilter)
     {
         const compare = COMPARE_FUNCTIONS[sampler.comparisonFunc];
 
