@@ -22,6 +22,7 @@ import { Tr2CurveScalar } from "../../../curves/curve/Tr2CurveScalar.js";
 import { CjsStretchRuntime } from "./CjsStretchRuntime.js";
 import { sph3 } from "#math/sph3";
 import { Tr2Light } from "../../lights/Tr2Light.js";
+import { EveLODHelper } from "../../EveLODHelper.js";
 import { TriCurveSet } from "../../../curves/TriCurveSet.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
@@ -187,6 +188,8 @@ export class EveStretch extends IEveFiringEffectElement
   @type.object.ref("EveTransform")
   moveObject = null;
 
+  /** m_lastCurveUpdateTime (h:131): the time the curves were last updated. @carbon */
+  _lastCurveUpdateTime = 0;
   /** @carbon */
   _sourcePosition = vec3.create();
   /** @carbon */
@@ -337,10 +340,8 @@ export class EveStretch extends IEveFiringEffectElement
    * after StartMoving), then the move-completion set and the curve sets take the
    * ABSOLUTE scene time, all in seconds.
    *
-   * @adapted Carbon's curve-LOD gate (`m_useCurveLod` with
-   *   EveLODHelper::ShouldUpdate on m_lodLevel) is not applied. lodLevel is set by
-   *   UpdateVisibility's child LOD merge, which is not ported, so the gate would
-   *   read the default level and update the curves once a second.
+   * The curves update only when `useCurveLod` is off or EveLODHelper::ShouldUpdate allows it for lodLevel (set by UpdateVisibility).
+   *
    * @carbon
    */
   UpdateCurves(context)
@@ -348,9 +349,16 @@ export class EveStretch extends IEveFiringEffectElement
     const time = context.GetTime();
     if (!this.update) return;
     if (this.moving && this.startTime === -1) this.startTime = time;
-    if (this.moving && this.progressCurve) this.progressCurve.UpdateValue(CcpTime.timeAsDouble(time - this.startTime));
-    if (this.moveCompletion) this.moveCompletion.Update(CcpTime.timeAsDouble(time));
-    for (const curveSet of this.curveSets) curveSet.Update(CcpTime.timeAsDouble(time));
+
+    const delta = CcpTime.timeAsDouble(time - this._lastCurveUpdateTime);
+
+    if (!this.useCurveLod || EveLODHelper.ShouldUpdate(this.lodLevel, delta))
+    {
+      this._lastCurveUpdateTime = time;
+      if (this.moving && this.progressCurve) this.progressCurve.UpdateValue(CcpTime.timeAsDouble(time - this.startTime));
+      if (this.moveCompletion) this.moveCompletion.Update(CcpTime.timeAsDouble(time));
+      for (const curveSet of this.curveSets) curveSet.Update(CcpTime.timeAsDouble(time));
+    }
   }
 
   /**
@@ -363,11 +371,13 @@ export class EveStretch extends IEveFiringEffectElement
    * to destination with the progress curve. Carbon quirk, kept: the move direction is flipped once more when not -Z
    * forward, so when a stretch child was placed both flips cancel.
    *
-   * @adapted the child LOD merge is not ported; parentTransform is unused, as in Carbon.
+   * @adapted parentTransform is unused, as in Carbon.
    * @carbon
    */
   UpdateVisibility(context, _parentTransform = EveStretch._identity)
   {
+    this.lodLevel = Tr2Lod.TR2_LOD_LOW;
+
     if (!this.display) return;
     const { vec3_0, vec3_1, vec3_2, quat_0, mat4_0 } = EveStretch.scratch;
     vec3.normalize(vec3_0, vec3.subtract(vec3_0, this._sourcePosition, this._destinationPosition));
@@ -379,6 +389,8 @@ export class EveStretch extends IEveFiringEffectElement
       if (this._useTransformsForStretch) mat4.multiply(mat4_0, this._sourceTransform, EveStretch._sourceCorrection);
       else mat4.fromRotationTranslation(mat4_0, quat.rotationArcCarbon(quat_0, EveStretch._yAxis, vec3_0), this._sourcePosition);
       this.sourceObject.UpdateVisibility(context, mat4_0);
+      // The object's LOD is the highest of its move, stretch, dest and source object's LODs
+      this.lodLevel = EveLODHelper.MergeLOD(this.lodLevel, this.sourceObject.GetLODLevel());
     }
 
     if (this.destObject && this._displayDestObject)
@@ -386,6 +398,7 @@ export class EveStretch extends IEveFiringEffectElement
       vec3.set(vec3_2, this._destObjectScale, this._destObjectScale, this._destObjectScale);
       mat4.fromRotationTranslationScale(mat4_0, quat.rotationArcCarbon(quat_0, EveStretch._yAxis, vec3_0), this._destinationPosition, vec3_2);
       this.destObject.UpdateVisibility(context, mat4_0);
+      this.lodLevel = EveLODHelper.MergeLOD(this.lodLevel, this.destObject.GetLODLevel());
     }
 
     if (this.stretchObject)
@@ -405,6 +418,12 @@ export class EveStretch extends IEveFiringEffectElement
         mat4.fromRotationTranslationScale(mat4_0, quat.arcFromForwardCarbon(quat_0, vec3_0), this._sourcePosition, vec3_2);
       }
       this.stretchObject.UpdateVisibility(context, mat4_0);
+      this.lodLevel = EveLODHelper.MergeLOD(this.lodLevel, this.stretchObject.GetLODLevel());
+
+      // also combine in a LOD based on the sphere around dest and source points. This way we avoid getting
+      // too low results when the stretcher is too small (animation!)
+      sph3.fromPointsCarbon__TwoPoints(EveStretch._sphere, this._sourcePosition, this._destinationPosition);
+      this.lodLevel = EveLODHelper.MergeLOD__SphereUpdateContext(this.lodLevel, EveStretch._sphere, context);
     }
 
     if (this.moveObject)
@@ -426,6 +445,7 @@ export class EveStretch extends IEveFiringEffectElement
       }
       mat4.fromRotationTranslation(mat4_0, quat_0, vec3_1);
       this.moveObject.UpdateVisibility(context, mat4_0);
+      this.lodLevel = EveLODHelper.MergeLOD(this.lodLevel, this.moveObject.GetLODLevel());
     }
   }
 

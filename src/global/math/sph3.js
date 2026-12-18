@@ -303,6 +303,27 @@ sph3.fromPointsCarbon = function(out, points)
     return out;
 };
 
+/**
+ * Carbon's BoundingSphereFromPoints( sphere, point1, point2 ) (trinity/Utilities/BoundingSphere.cpp:264-270):
+ * the sphere through two points, its radius padded by 1e-4.
+ *
+ * @param {sph3} out
+ * @param {ArrayLike<number>} point1 An [x, y, z].
+ * @param {ArrayLike<number>} point2 An [x, y, z].
+ * @returns {sph3}
+ */
+sph3.fromPointsCarbon__TwoPoints = function(out, point1, point2)
+{
+    const ax = 0.5 * (point2[0] - point1[0]);
+    const ay = 0.5 * (point2[1] - point1[1]);
+    const az = 0.5 * (point2[2] - point1[2]);
+    out[0] = ax + point1[0];
+    out[1] = ay + point1[1];
+    out[2] = az + point1[2];
+    out[3] = Math.hypot(ax, ay, az) + 1e-4;
+    return out;
+};
+
 const SPHERE_EPSILON = 1e-4;
 
 /** BoundingSphereFromPoints for 0-4 points starting at `start` (cpp:285-353). */
