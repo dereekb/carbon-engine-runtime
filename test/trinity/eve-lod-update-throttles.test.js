@@ -1,0 +1,84 @@
+// Carbon throttles curve and overlay-effect updates by LOD (EveLODHelper::ShouldUpdate):
+// EveSpaceObject2 overlays on m_lodLevelWithChildren (EveSpaceObject2.cpp:562), EveChildMesh overlays (EveChildMesh.cpp:1130-1141) and EveStretch curves (EveStretch.cpp:151-171).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EveChildMesh, EveMeshOverlayEffect, EveSpaceObject2, EveSpaceScene, EveStretch, EveUpdateContext, Tr2Lod, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/index.js";
+
+const SECOND = 10_000_000;
+
+function contextAt(seconds)
+{
+  const context = new EveUpdateContext();
+  context.SetTime(seconds * SECOND);
+  return context;
+}
+
+test("a space object throttles its overlay effects by the LOD with its children, not its own LOD", t =>
+{
+  const object = new EveSpaceObject2(), overlay = new EveMeshOverlayEffect(), times = [];
+  t.mock.method(overlay, "Update", (time) => times.push(time));
+  object.overlayEffects.push(overlay);
+  object.lodLevel = Tr2Lod.TR2_LOD_HIGH;
+  object._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
+
+  object.UpdateSyncronous(contextAt(5));
+  object.UpdateSyncronous(contextAt(5.5));
+  assert.deepEqual(times, [ 5 * SECOND ]);
+  object.UpdateSyncronous(contextAt(6.5));
+  assert.deepEqual(times, [ 5 * SECOND, 6.5 * SECOND ]);
+});
+
+test("a child mesh updates its overlay effects at the rate of the LOD its parent gave UpdateVisibility", t =>
+{
+  const child = new EveChildMesh(), overlay = new EveMeshOverlayEffect(), times = [];
+  t.mock.method(overlay, "Update", (time) => times.push(time));
+  child.overlayEffects.push(overlay);
+
+  child._overlayUpdateLod = Tr2Lod.TR2_LOD_LOW;
+  child.UpdateSyncronous(contextAt(5), null);
+  child.UpdateSyncronous(contextAt(5.5), null);
+  assert.deepEqual(times, [ 5 * SECOND ], "low detail waits a second");
+  child.UpdateSyncronous(contextAt(6.5), null);
+  assert.deepEqual(times, [ 5 * SECOND, 6.5 * SECOND ]);
+
+  child._overlayUpdateLod = Tr2Lod.TR2_LOD_HIGH;
+  child.UpdateSyncronous(contextAt(6.6), null);
+  assert.equal(times.length, 3, "high detail updates every frame");
+});
+
+test("EveStretch.UpdateCurves updates its curves at the rate of its LOD unless useCurveLod is off", () =>
+{
+  const stretch = new EveStretch();
+  let updates = 0;
+  stretch.moveCompletion = { Update: () => updates++ };
+
+  stretch.lodLevel = Tr2Lod.TR2_LOD_LOW;
+  stretch.UpdateCurves(contextAt(5));
+  stretch.UpdateCurves(contextAt(5.5));
+  assert.equal(updates, 1, "low detail waits a second");
+  stretch.UpdateCurves(contextAt(6.5));
+  assert.equal(updates, 2);
+
+  stretch.useCurveLod = false;
+  stretch.UpdateCurves(contextAt(6.6));
+  assert.equal(updates, 3, "without curve LOD every call updates");
+});
+
+test("the background pass visits and collects the background objects and the warp tunnel (EveSpaceScene.cpp:2038-2108)", () =>
+{
+  const scene = new EveSpaceScene();
+  const calls = [];
+  const space = name => ({
+    UpdateVisibility: () => calls.push(`${name}.UpdateVisibility`),
+    GetRenderables: (out, impostors) => calls.push(`${name}.GetRenderables ${impostors}`)
+  });
+  scene.backgroundObjects.push(space("background"));
+  scene.warpTunnel = space("warpTunnel");
+
+  const context = Tr2RenderContext_GetMainThreadRenderContext();
+  scene.RenderBackgroundPassObjects(null, null, context, null, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
+  assert.deepEqual(calls, [
+    "background.UpdateVisibility", "background.GetRenderables null",
+    "warpTunnel.UpdateVisibility", "warpTunnel.GetRenderables null"
+  ]);
+});
