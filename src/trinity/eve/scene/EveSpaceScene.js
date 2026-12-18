@@ -39,7 +39,6 @@ import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js
 import { DefaultKeyGenerator, EffectKeyGenerator, TriRenderBatchAccumulator } from "../../core/batch/TriRenderBatch/index.js";
 import { Tr2RenderUtils } from "../../core/Tr2RenderUtils.js";
 import { PER_FRAME_PS, PER_FRAME_VS, Tr2Renderer } from "../../core/Tr2Renderer.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { BackgroundRenderingReason } from "../../generated/eve/enums.js";
 import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 import { Tr2OcclusionBuffer } from "../effect/lensflare/Tr2OcclusionBuffer.js";
@@ -2354,8 +2353,6 @@ export class EveSpaceScene extends ITr2Scene
    */
   _velocityMapDirty = false;
 
-  /** Scene parts the background pass does not draw yet, each warned once. */
-  _warnedBackgroundParts = new Set();
 
   /**
    * Carbon's free function RegisterWithVariableStore (EveSpaceScene.cpp:4253-4266,
@@ -3274,10 +3271,7 @@ export class EveSpaceScene extends ITr2Scene
    * tunnel. For a reflection render the nebula intensity is swapped for the
    * background reflection intensity around the draw.
    *
-   * @adapted the nebula, seeded starfield and planets are ported. Background objects
-   *   and the warp tunnel each log
-   *   a warning once when the scene has them, rather than being skipped
-   *   silently, so this never reports distortion batches yet.
+   * @adapted the warp tunnel's distortion draw hands RenderDistortionBatches a view of the secondary batch map, which is a JS Map here
    * @param {object|null} depthMap The scene depth.
    * @param {object|null} distortionMap The distortion map.
    * @param {Tr2RenderContext} renderContext The frame's context.
@@ -3289,7 +3283,9 @@ export class EveSpaceScene extends ITr2Scene
   RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, reason)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderBackgroundPassObjects");
-    const hasBackgroundDistortionBatches = false;
+    let hasBackgroundDistortionBatches = false;
+    const visible = [];
+    const transparentObjects = [];
 
     if (this.backgroundEffect)
     {
@@ -3314,7 +3310,36 @@ export class EveSpaceScene extends ITr2Scene
       this.starfield.GetBatches(this._secondaryAdditiveBatches, null);
       this.RenderBatch(this._secondaryAdditiveBatches, RenderingMode.RM_ALPHA_ADDITIVE, renderContext);
     }
-    if (this.backgroundObjects.length) this._WarnBackgroundPart("backgroundObjects", "background objects in the background pass");
+    if (this.backgroundObjects.length)
+    {
+      for (const object of this.backgroundObjects)
+      {
+        object.UpdateVisibility(this.updateContext, IDENTITY);
+        object.GetRenderables(visible, null);
+      }
+      if (visible.length)
+      {
+        const esm = renderContext.GetEffectStateManager();
+        this.GetAllBatchesFromRenderables(visible, transparentObjects, false, this._secondaryBatches, renderContext);
+        this.PrepareTransparentBatch(transparentObjects, this._secondaryBatches);
+        this.FinalizeBatches(this._secondaryBatches);
+
+        esm.ApplyStandardStates(RenderingMode.RM_DEPTH_ONLY);
+        renderContext.RenderBatches(this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_DEPTH), "Depth");
+
+        this.RenderOpaqueBatches(this._secondaryBatches, renderContext);
+        this.RenderTransparentBatches(this._secondaryBatches, renderContext);
+
+        if (this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_OPAQUE).GetBatchCount() || this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_DECAL).GetBatchCount())
+        {
+          renderContext.Clear({ clearDepth: true, depth: 0 });
+        }
+
+        this.ClearBatches(this._secondaryBatches);
+      }
+      visible.length = 0;
+      transparentObjects.length = 0;
+    }
     if (this.planets.length)
     {
       this.RenderPlanets(renderContext);
@@ -3332,7 +3357,26 @@ export class EveSpaceScene extends ITr2Scene
         }
       }
     }
-    if (this.warpTunnel) this._WarnBackgroundPart("warpTunnel", "the warp tunnel in the background pass");
+    if (this.warpTunnel)
+    {
+      renderContext.Clear({ clearDepth: true, depth: 0 });
+
+      this.warpTunnel.UpdateVisibility(this.updateContext, IDENTITY);
+      this.warpTunnel.GetRenderables(visible, null);
+
+      this.GetTransparentBatchesFromRenderables(visible, transparentObjects, distortionMap !== null, this._secondaryBatches, renderContext);
+      this.PrepareTransparentBatch(transparentObjects, this._secondaryBatches);
+      this.FinalizeBatches(this._secondaryBatches);
+      this.RenderTransparentBatches(this._secondaryBatches, renderContext);
+      if (reason === EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR)
+      {
+        if (distortionMap !== null)
+        {
+          hasBackgroundDistortionBatches = this.RenderDistortionBatches({ GetAccumulator: type => this._secondaryBatches.get(type) }, distortionMap, depthMap, renderContext);
+        }
+      }
+      this.ClearBatches(this._secondaryBatches);
+    }
 
     renderContext.GetEffectStateManager().EndManagedRendering();
     TelemetryZone.end(zone);
@@ -3410,6 +3454,27 @@ export class EveSpaceScene extends ITr2Scene
     for (const batch of batches.values()) batch.SetTriPoolAllocator(pool);
     const types = [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_ADDITIVE, TriBatchType.TRIBATCHTYPE_DEPTH ];
     if (includeDistortions) types.push(TriBatchType.TRIBATCHTYPE_DISTORTION);
+    for (const item of renderables)
+    {
+      const data = item.GetPerObjectData(batches.get(TriBatchType.TRIBATCHTYPE_OPAQUE));
+      for (const type of types) item.GetBatches(batches.get(type), type, data, reason);
+      if (item.HasTransparentBatches()) transparent.push({ object: item, distance: item.GetSortValue() });
+    }
+  }
+
+  /**
+   * Gathers additive and distortion batches from a list of renderables and populates the list of renderables with transparencies (cpp:1110-1127).
+   * Adapted: no parallel tasks; the context carries the pool.
+   *
+   * @adapted
+   * @carbon
+   */
+  GetTransparentBatchesFromRenderables(renderables, transparent, includeDistortions, batches, context, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
+  {
+    const pool = context.GetTriPoolAllocator();
+    if (!renderables.length) return;
+    for (const batch of batches.values()) batch.SetTriPoolAllocator(pool);
+    const types = includeDistortions ? [ TriBatchType.TRIBATCHTYPE_ADDITIVE, TriBatchType.TRIBATCHTYPE_DISTORTION ] : [ TriBatchType.TRIBATCHTYPE_ADDITIVE ];
     for (const item of renderables)
     {
       const data = item.GetPerObjectData(batches.get(TriBatchType.TRIBATCHTYPE_OPAQUE));
@@ -3602,14 +3667,6 @@ export class EveSpaceScene extends ITr2Scene
         this.ApplyPerFrameData(context);
       }
     }
-  }
-
-  /** Logs once per scene that part of Carbon's background pass is not drawn yet. */
-  _WarnBackgroundPart(key, what)
-  {
-    if (this._warnedBackgroundParts.has(key)) return;
-    this._warnedBackgroundParts.add(key);
-    CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "%s", `EveSpaceScene: ${what} is not ported yet; it is not drawn.`);
   }
 
   /**
